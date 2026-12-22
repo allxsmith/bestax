@@ -40,14 +40,16 @@ export function Speakers() {
   const [track, setTrack] = useState<TrackId | null>(null);
   const [query, setQuery] = useState('');
   const words = query.trim().toLowerCase();
+  const matches = (person: (typeof SPEAKERS)[number]) =>
+    !words ||
+    [person.name, person.company, talkById(person.talk)?.title ?? '']
+      .join(' ')
+      .toLowerCase()
+      .includes(words);
+  // A keynote has no track, so only the search narrows them.
+  const keynotes = KEYNOTES.filter(matches);
   const people = REST.filter(
-    person =>
-      (!track || person.track === track) &&
-      (!words ||
-        [person.name, person.company, talkById(person.talk)?.title ?? '']
-          .join(' ')
-          .toLowerCase()
-          .includes(words))
+    person => (!track || person.track === track) && matches(person)
   );
   return (
     <>
@@ -58,14 +60,14 @@ export function Speakers() {
       />
       <Band>
         <Columns>
-          {KEYNOTES.map((person, index) => (
+          {keynotes.map(person => (
             <Column key={person.id} size="half">
               <Box fullHeight>
                 <Flex alignItems="center" gap="5" flexWrap="wrap">
                   <Avatar
                     name={person.name}
                     size={96}
-                    color={index ? 'info' : 'primary'}
+                    color={person === KEYNOTES[0] ? 'primary' : 'info'}
                   />
                   <Block mb="0" flexGrow="1">
                     <ToneTag tone="warning" icon="star" isRounded>
@@ -138,7 +140,7 @@ export function Speakers() {
           </Column>
         </Columns>
 
-        {people.length ? (
+        {people.length > 0 && (
           <TeamGrid
             layout="stacked"
             surface="card"
@@ -147,7 +149,8 @@ export function Speakers() {
             columns={{ mobile: 1, tablet: 2, desktop: 4 }}
             people={people.map(speakerPerson)}
           />
-        ) : (
+        )}
+        {people.length + keynotes.length === 0 && (
           <EmptyState
             icon={<Icon name="magnifying-glass" />}
             title="No speakers match"
@@ -173,8 +176,8 @@ export function Speakers() {
           mt="5"
           role="status"
         >
-          Showing {people.length} of {REST.length} announced so far · more are
-          announced every Tuesday
+          Showing {people.length + keynotes.length} of {SPEAKERS.length}{' '}
+          announced so far · more are announced every Tuesday
         </Paragraph>
       </Band>
     </>

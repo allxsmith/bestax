@@ -11,18 +11,26 @@ const STARTING = [
 ];
 
 const listeners = new Set<() => void>();
-let saved: string[] = read();
+let saved: string[] = stored() ?? STARTING;
 
-function read(): string[] {
+/** What this browser keeps, or null when it keeps nothing readable. */
+function stored(): string[] | null {
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (Array.isArray(stored))
-      return stored.filter((id): id is string => typeof id === 'string');
+    const kept: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    if (Array.isArray(kept))
+      return kept.filter((id): id is string => typeof id === 'string');
   } catch {
-    // Storage is blocked or holds something else: start over.
+    // Storage is blocked or holds something else.
   }
-  return STARTING;
+  return null;
 }
+
+// Another tab saved or removed a talk.
+window.addEventListener('storage', event => {
+  if (event.key !== KEY && event.key !== null) return;
+  saved = stored() ?? STARTING;
+  listeners.forEach(listener => listener());
+});
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
@@ -32,6 +40,8 @@ function subscribe(listener: () => void) {
 }
 
 export function toggleSaved(id: string) {
+  // Start from what is kept, which another tab may have changed.
+  saved = stored() ?? saved;
   saved = saved.includes(id) ? saved.filter(s => s !== id) : [...saved, id];
   try {
     localStorage.setItem(KEY, JSON.stringify(saved));

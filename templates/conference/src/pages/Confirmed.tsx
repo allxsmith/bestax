@@ -48,23 +48,46 @@ const NEXT: Array<[icon: string, title: string, text: string, to: string]> = [
   ],
 ];
 
-/** The two days as a calendar file, which any calendar app opens. */
-const calendar = (order: Order) =>
-  [
+/** What an order holds: each tier bought, and each workshop. */
+const held = (order: Order) => ({
+  tiers: TIERS.filter(tier => (order.tickets[tier.id] ?? 0) > 0),
+  workshops: WORKSHOPS.filter(({ id }) => order.workshops.includes(id)),
+});
+
+/** The days and workshops bought, as a calendar file any calendar app opens. */
+const calendar = (order: Order) => {
+  const { tiers, workshops } = held(order);
+  const event = (id: string, lines: string[]) => [
+    'BEGIN:VEVENT',
+    `UID:${order.id}-${id}@glasspier.example`,
+    'DTSTAMP:20270101T000000Z',
+    ...lines,
+    'LOCATION:Glasspier Hall\\, Pier 4\\, Quayside Road\\, Port Aldine',
+    'END:VEVENT',
+  ];
+  return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
     'PRODID:-//Glasspier//Tickets//EN',
-    'BEGIN:VEVENT',
-    `UID:${order.id}@glasspier.example`,
-    'DTSTAMP:20270101T000000Z',
-    'DTSTART;VALUE=DATE:20270617',
-    'DTEND;VALUE=DATE:20270619',
-    'SUMMARY:Glasspier 2027',
-    'LOCATION:Glasspier Hall\\, Pier 4\\, Quayside Road\\, Port Aldine',
-    `DESCRIPTION:Order ${order.id}. Doors open at 08:30 both days.`,
-    'END:VEVENT',
+    ...workshops.flatMap(workshop =>
+      event(workshop.id, [
+        `DTSTART:${workshop.utc[0]}`,
+        `DTEND:${workshop.utc[1]}`,
+        `SUMMARY:${workshop.title}`,
+        `DESCRIPTION:A Glasspier workshop. Order ${order.id}.`,
+      ])
+    ),
+    ...(tiers.length
+      ? event('days', [
+          'DTSTART;VALUE=DATE:20270617',
+          'DTEND;VALUE=DATE:20270619',
+          'SUMMARY:Glasspier 2027',
+          `DESCRIPTION:Order ${order.id}. Doors open at 08:30 both days.`,
+        ])
+      : []),
     'END:VCALENDAR',
   ].join('\r\n');
+};
 
 const receipt = (order: Order) => {
   const { lines, discount, total } = totals(order);
@@ -92,8 +115,9 @@ const Fact = ({ label, value }: { label: string; value: string }) => (
 
 export function Confirmed() {
   const order = loadOrder();
-  const tier = TIERS.find(each => (order.tickets[each.id] ?? 0) > 0);
-  const workshop = WORKSHOPS.find(each => order.workshops.includes(each.id));
+  const { tiers, workshops } = held(order);
+  const { seats } = totals(order);
+  const others = seats - 1;
   return (
     <Band>
       <Columns isCentered>
@@ -123,7 +147,9 @@ export function Confirmed() {
               We’ve sent your ticket and receipt to{' '}
               <Strong>{order.email}</Strong>.
               {order.guest &&
-                ` ${order.guest} gets a link to fill in their own details.`}
+                (others > 1
+                  ? ` ${order.guest} gets a link where the other ${others} can add their details.`
+                  : ` ${order.guest} gets a link to fill in their own details.`)}
             </Paragraph>
           </Block>
 
@@ -137,11 +163,23 @@ export function Confirmed() {
                     gap="3"
                   >
                     <Brand />
-                    {tier && (
-                      <ToneTag tone="primary" icon="ticket" isRounded>
-                        {tier.name}
-                      </ToneTag>
-                    )}
+                    <Flex flexWrap="wrap" gap="1">
+                      {tiers.map(tier => (
+                        <ToneTag
+                          key={tier.id}
+                          tone="primary"
+                          icon="ticket"
+                          isRounded
+                        >
+                          {tier.name}
+                        </ToneTag>
+                      ))}
+                      {tiers.length === 0 && (
+                        <ToneTag tone="primary" icon="ticket" isRounded>
+                          Workshop only
+                        </ToneTag>
+                      )}
+                    </Flex>
                   </Flex>
                   <Paragraph
                     textSize="7"
@@ -162,14 +200,22 @@ export function Confirmed() {
                     gap={4}
                     mt="4"
                   >
-                    <Fact label="When" value="17–18 June 2027" />
-                    <Fact label="Doors" value="08:30 both days" />
+                    {tiers.length > 0 && (
+                      <>
+                        <Fact label="When" value="17–18 June 2027" />
+                        <Fact label="Doors" value="08:30 both days" />
+                      </>
+                    )}
                     <Fact label="Where" value="Glasspier Hall, Pier 4" />
-                    {workshop && (
+                    {workshops.map(workshop => (
                       <Fact
-                        label="Workshop"
-                        value={`${workshop.starts}, the day before`}
+                        key={workshop.id}
+                        label={`Workshop, 16 June at ${workshop.starts.replace('Wed ', '')}`}
+                        value={workshop.title}
                       />
+                    ))}
+                    {seats > 1 && (
+                      <Fact label="Ticket" value={`1 of ${seats}`} />
                     )}
                     <Fact label="Order" value={order.id} />
                   </Grid>

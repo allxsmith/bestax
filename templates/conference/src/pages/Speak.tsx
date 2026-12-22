@@ -33,14 +33,7 @@ import { Band } from '../blocks/marketing-kit';
 import { IconPoints } from '../composites/IconPoints';
 import { PageHead } from '../composites/PageHead';
 import { ToneTag } from '../composites/ToneTag';
-import {
-  CFP_CLOSES,
-  CFP_STEPS,
-  FILTER_TRACKS,
-  SPEAKER_PERKS,
-  TRACKS,
-  daysUntil,
-} from '../content';
+import { CFP_STEPS, FILTER_TRACKS, SPEAKER_PERKS, TRACKS } from '../content';
 
 const FORMATS = [
   { value: 'Talk', text: '40 minutes' },
@@ -143,7 +136,6 @@ export function Speak() {
   const [sent, setSent] = useState<Proposal | null>(null);
   const summaryRef = useRef<HTMLDivElement>(null);
   const sentRef = useRef<HTMLDivElement>(null);
-  const days = daysUntil(CFP_CLOSES);
   const found = listed(problems);
 
   const set = <Key extends keyof Proposal>(key: Key, value: Proposal[Key]) =>
@@ -173,9 +165,7 @@ export function Speak() {
         crumbs={[['Call for proposals']]}
         eyebrow={
           <ToneTag tone="warning" icon="hourglass-half" isRounded>
-            {days > 0
-              ? `Closes 28 February · ${days} days left`
-              : 'Proposals have closed'}
+            Closes 28 February
           </ToneTag>
         }
         title="Speak at Glasspier 2027"

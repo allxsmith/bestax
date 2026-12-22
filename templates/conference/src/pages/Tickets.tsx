@@ -24,12 +24,10 @@ import { PageHead } from '../composites/PageHead';
 import { TicketTiers } from '../composites/TicketTiers';
 import { ToneTag, TrackTag } from '../composites/ToneTag';
 import {
-  EARLY_BIRD_ENDS,
   EARLY_SALES,
   WORKSHOPS,
   WORKSHOP_PRICE,
   WORKSHOP_SEATS,
-  daysUntil,
   money,
 } from '../content';
 
@@ -55,7 +53,6 @@ const HELP: Array<[icon: string, title: string, text: string, cta: string]> = [
 ];
 
 export function Tickets() {
-  const days = daysUntil(EARLY_BIRD_ENDS);
   const sold = EARLY_SALES[EARLY_SALES.length - 1].sold;
   return (
     <>
@@ -63,9 +60,7 @@ export function Tickets() {
         crumbs={[['Tickets']]}
         eyebrow={
           <ToneTag tone="warning" icon="clock" isRounded>
-            {days > 0
-              ? `Early bird ends 31 January · ${days} days left`
-              : 'Early bird has ended'}
+            Early bird ends 31 January
           </ToneTag>
         }
         title="Tickets"

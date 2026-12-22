@@ -158,7 +158,7 @@ export function Checkout() {
           : 'Enter your email address, like maya@larchway.example',
       guest:
         seats > 1 && ownDetails && !EMAIL.test(guest.trim())
-          ? 'Enter the email we should send their link to'
+          ? 'Enter the email we should send the link to'
           : undefined,
       conduct: conduct
         ? undefined
@@ -395,14 +395,18 @@ export function Checkout() {
                     </Switch>
                     <Paragraph textSize="7" textColor="grey" mb="4">
                       {ownDetails
-                        ? 'We email them a link to fill in their own details.'
+                        ? seats === 2
+                          ? 'We email them a link to fill in their own details.'
+                          : `We email one person a link where all ${seats - 1} can add their details.`
                         : 'You can add their names from the link in your confirmation email.'}
                     </Paragraph>
                     {ownDetails && (
                       <Input
                         id="guest-email"
                         type="email"
-                        label="Their email"
+                        label={
+                          seats === 2 ? 'Their email' : 'Who gets the link'
+                        }
                         iconLeftName="envelope"
                         value={guest}
                         onChange={event => setGuest(event.target.value)}
@@ -446,8 +450,8 @@ export function Checkout() {
                 >
                   {' '}
                   I’ve read the{' '}
-                  <Link as={RouterLink} to="/conduct">
-                    code of conduct
+                  <Link as={RouterLink} to="/conduct" target="_blank">
+                    code of conduct (opens in a new tab)
                   </Link>{' '}
                   and will follow it.
                 </Checkbox>

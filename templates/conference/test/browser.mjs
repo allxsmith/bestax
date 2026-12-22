@@ -1,10 +1,20 @@
 /**
  * Drives Glasspier's pages in a browser: the checkout from its mistakes to
- * the ticket, the saved schedule, the call for proposals, and every page's
- * width on a phone. `pnpm --filter @allxsmith/bestax-docs browser-test
- * conference` runs it against a build of the template's project.
+ * the ticket, a workshop bought alone, the saved schedule, the speakers'
+ * search, the call for proposals, and every page's width on a phone.
+ * `pnpm --filter @allxsmith/bestax-docs browser-test conference` runs it
+ * against a build of the template's project.
  */
-const SCENARIOS = ['checkout', 'schedule', 'proposal', 'phone'];
+import { readFile } from 'node:fs/promises';
+
+const SCENARIOS = [
+  'checkout',
+  'workshop',
+  'schedule',
+  'speakers',
+  'proposal',
+  'phone',
+];
 
 const PAGES = [
   '',
@@ -107,20 +117,76 @@ export async function run({
       await page.close();
     }
 
+    if (scenarios.includes('workshop')) {
+      const record = recorder('workshop');
+      const page = await open(
+        'tickets/checkout?workshop=profiling-on-a-slow-phone'
+      );
+      await page.getByLabel('Full name').fill('Maya Lindgren');
+      await page
+        .getByLabel('Email', { exact: true })
+        .fill('maya@larchway.example');
+      await page.getByLabel('Card number').fill('0000 0000 0000 0000');
+      await page.getByLabel('Expires').fill('12/30');
+      await page.getByLabel('Security code').fill('123');
+      await page.getByRole('checkbox', { name: /code of conduct/ }).check();
+      await page.getByRole('button', { name: /^Pay/ }).click();
+      record(
+        'a workshop bought alone names the workshop',
+        await shows(page.getByText('Profiling on a slow phone'))
+      );
+      record(
+        'and not the days it does not cover',
+        (await page.getByText('08:30 both days').count()) === 0
+      );
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'Add to calendar' }).click(),
+      ]);
+      const text = await readFile(await file.path(), 'utf8');
+      record(
+        'its calendar file holds the workshop alone',
+        text.includes('DTSTART:20270616T123000Z') && !text.includes('20270617')
+      );
+      await page.close();
+    }
+
     if (scenarios.includes('schedule')) {
       const record = recorder('schedule');
       const page = await open('schedule');
-      const save = page.getByRole('button', { name: /^Save “/ }).first();
+      // Some talks start out saved, so pick one that isn't.
+      const save = page
+        .getByRole('button', { name: /^Save “/, pressed: false })
+        .first();
       const name = await save.getAttribute('aria-label');
       await save.click();
       const saved = page.getByRole('button', { name, pressed: true });
       record('a talk can be saved', await shows(saved), name);
       await page.reload();
       record('and stays saved after a reload', await shows(saved));
+      await page.evaluate(() => window.scrollTo(0, 400));
+      await page.getByRole('button', { name: 'Design', exact: true }).click();
+      await page.waitForURL(/track=design/);
+      record(
+        'a track narrows the talks and leaves the page where it was',
+        (await page.evaluate(() => window.scrollY)) > 0
+      );
       await page.getByLabel('Search talks or speakers').fill('zzzz');
       record(
         'a search with no match leaves no talks',
         (await page.getByRole('button', { name: /^Save “/ }).count()) === 0
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('speakers')) {
+      const record = recorder('speakers');
+      const page = await open('speakers');
+      await page.getByLabel(/^Search by name/).fill('Amara');
+      record(
+        'a search finds a keynote speaker too',
+        (await shows(page.getByText('Showing 1 of'))) &&
+          (await page.getByText('No speakers match').count()) === 0
       );
       await page.close();
     }

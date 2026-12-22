@@ -18,7 +18,7 @@ export interface Order {
   code: string;
   name: string;
   email: string;
-  /** The second attendee, emailed a link to fill in their own details. */
+  /** Who gets the link where the other attendees add their details. */
   guest?: string;
   /** The card's last four digits: all of a card the demo keeps. */
   card?: string;

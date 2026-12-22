@@ -840,6 +840,8 @@ export interface Workshop {
   track: TrackId;
   time: string;
   starts: string;
+  /** When it runs, in UTC, for the calendar file. */
+  utc: [start: string, end: string];
   left: number;
   level: string;
 }
@@ -861,6 +863,7 @@ export const WORKSHOPS: Workshop[] = [
     track: 'a11y',
     time: '09:30–12:30',
     starts: 'Wed 09:30',
+    utc: ['20270616T083000Z', '20270616T113000Z'],
     left: 9,
     level: 'Beginner',
   },
@@ -871,6 +874,7 @@ export const WORKSHOPS: Workshop[] = [
     track: 'design',
     time: '09:30–12:30',
     starts: 'Wed 09:30',
+    utc: ['20270616T083000Z', '20270616T113000Z'],
     left: 3,
     level: 'Intermediate',
   },
@@ -881,6 +885,7 @@ export const WORKSHOPS: Workshop[] = [
     track: 'perf',
     time: '13:30–16:30',
     starts: 'Wed 13:30',
+    utc: ['20270616T123000Z', '20270616T153000Z'],
     left: 17,
     level: 'Intermediate',
   },
@@ -891,6 +896,7 @@ export const WORKSHOPS: Workshop[] = [
     track: 'build',
     time: '13:30–16:30',
     starts: 'Wed 13:30',
+    utc: ['20270616T123000Z', '20270616T153000Z'],
     left: 0,
     level: 'Beginner',
   },
@@ -1126,10 +1132,3 @@ export const money = (amount: number) =>
     minimumFractionDigits: amount % 1 ? 2 : 0,
     maximumFractionDigits: 2,
   });
-
-/** A whole number of days from now to a date, never below zero. */
-export const daysUntil = (date: Date, now = new Date()) =>
-  Math.max(0, Math.ceil((date.getTime() - now.getTime()) / 86_400_000));
-
-export const EARLY_BIRD_ENDS = new Date('2027-01-31T23:59:59+00:00');
-export const CFP_CLOSES = new Date('2027-02-28T23:59:59+00:00');

@@ -84,7 +84,10 @@ export function Schedule() {
   ].sort();
 
   const setTrack = (next: TrackId | null) =>
-    setParams(next ? { track: next } : {}, { replace: true });
+    setParams(next ? { track: next } : {}, {
+      replace: true,
+      preventScrollReset: true,
+    });
 
   return (
     <>

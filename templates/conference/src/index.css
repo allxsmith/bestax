@@ -3,6 +3,11 @@
  * Bulma's own variables, so it follows the color scheme.
  */
 
+/* A link to a section, or to a field to fix, stops below the navbar. */
+html {
+  scroll-padding-top: 5rem;
+}
+
 /*
  * The navbar stays at the top of the window as the page scrolls. Bulma's
  * fixed navbar needs a class and a padding on the body, which a component
