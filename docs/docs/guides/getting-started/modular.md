@@ -252,6 +252,8 @@ Others draw on a stock Bulma component without adjusting it.
 
 - `form/checkboxcard` and `form/radiocard` are Bulma cards, so a build that uses them wants `bulma/sass/components/card` too.
 
+- `form/timegrid` lays out a row of Bulma buttons as a grid, so a build that uses it wants `bulma/sass/elements/button` and `elements/button` too, which draws the checked slot in forced colors.
+
 - `elements/stat`'s `Stats` row is Bulma's smart grid, so a build with one wants `bulma/sass/grid/grid` too.
 
 - `form/dropzone` is Bulma's file widget, so a build that uses it wants `bulma/sass/form/file` and bestax's `form/file`, for the zone's focus ring, too, and its remove buttons are delete buttons, so it wants `bulma/sass/elements/delete` and `elements/delete` as well.

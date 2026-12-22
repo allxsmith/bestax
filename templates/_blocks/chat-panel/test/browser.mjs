@@ -21,6 +21,7 @@ export const SCENARIOS = [
   'files',
   'preview',
   'phone',
+  'spacing',
 ];
 
 export async function run({
@@ -391,6 +392,17 @@ export async function run({
         'a file with no registered component previews nothing',
         await panel.getByText('Nothing to preview').isVisible()
       );
+      const controls = async () => [
+        await panel.getByRole('radio', { name: 'Narrow' }).count(),
+        await panel.getByRole('button', { name: 'Reload the preview' }).count(),
+      ];
+      const without = await controls();
+      record(
+        'preview',
+        'with nothing to preview, there is no width to pick and no Reload',
+        without.every(count => count === 0),
+        without.join()
+      );
       await panel.getByRole('tab', { name: /Code/ }).click();
       await panel.getByRole('button', { name: /groupByDay\.ts/ }).click();
       await page
@@ -401,6 +413,13 @@ export async function run({
         'preview',
         "a file's registered component shows in the preview",
         await panel.getByText('18 of 20 seats used').isVisible()
+      );
+      const shown = await controls();
+      record(
+        'preview',
+        'with a preview, both are there',
+        shown.every(count => count === 1),
+        shown.join()
       );
       await panel.getByRole('tab', { name: /Code/ }).click();
       await panel.getByRole('button', { name: /SeatsCard\.tsx/ }).click();
@@ -445,6 +464,114 @@ export async function run({
       await sheet.getByRole('button', { name: 'Back to the chat' }).click();
       await sheet.waitFor({ state: 'hidden' });
       record('phone', 'the back button closes it', true);
+      await page.close();
+    });
+
+    await guarded('spacing', async () => {
+      const page = await desktop();
+      for (const [name, width] of [
+        ['beside the page', 1280],
+        ['on a phone', 390],
+        ['on a small phone', 320],
+      ]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(app);
+        const band = await page.locator('.chat-panel').evaluate(panel => {
+          const tabs = panel.querySelector('.tabs').getBoundingClientRect();
+          const bar = panel
+            .querySelector('.chat-panel-toolbar')
+            .getBoundingClientRect();
+          const box = panel.getBoundingClientRect();
+          return [bar.top - tabs.bottom, bar.left - box.left].map(Math.round);
+        });
+        record(
+          'spacing',
+          `${name}, the view starts right under the tabs and fills the panel`,
+          band.every(gap => Math.abs(gap) <= 1),
+          band.join(', ')
+        );
+        const foot = await page.locator('.chat-panel').evaluate(panel => {
+          const right = panel.getBoundingClientRect().right;
+          return [
+            ...panel.querySelectorAll('.is-active .chat-panel-foot button'),
+          ].every(button => button.getBoundingClientRect().right <= right);
+        });
+        record('spacing', `${name}, the foot's buttons all fit`, foot);
+        await page
+          .locator('.chat-panel-toolbar .popover')
+          .getByRole('button')
+          .click();
+        const room = await page
+          .getByRole('dialog', { name: 'Files' })
+          .last()
+          .evaluate(panel => {
+            const box = panel.getBoundingClientRect();
+            const list = panel
+              .querySelector('.menu-list')
+              .getBoundingClientRect();
+            return [
+              list.top - box.top,
+              box.right - list.right,
+              box.bottom - list.bottom,
+              list.left - box.left,
+            ].map(Math.round);
+          });
+        record(
+          'spacing',
+          `${name}, the file picker is padded on every side`,
+          room.every(side => side >= 12),
+          room.join(', ')
+        );
+        await page.keyboard.press('Escape');
+        await page.getByRole('tab', { name: /Files/ }).click();
+        const tags = await page
+          .getByRole('tree', { name: 'Files' })
+          .evaluate(tree =>
+            [...tree.querySelectorAll('.tag')].map(tag =>
+              Math.round(
+                tag.closest('[role="treeitem"]').getBoundingClientRect().right -
+                  tag.getBoundingClientRect().right
+              )
+            )
+          );
+        record(
+          'spacing',
+          `${name}, each file's tags sit inside its row`,
+          tags.length > 0 && tags.every(room => room >= 0),
+          tags.join(', ')
+        );
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(app);
+      await page.getByRole('button', { name: 'Close the panel' }).click();
+      const opener = page.getByRole('button', { name: 'Open the panel' });
+      await opener.click();
+      await page.getByRole('tab', { name: /Files/ }).click();
+      await page.getByRole('treeitem', { name: /SeatsCard\.tsx/ }).click();
+      await page.getByRole('tab', { name: 'Preview' }).click();
+      const widthOf = () =>
+        page
+          .locator('.chat-panel-canvas .box')
+          .evaluate(card => card.getBoundingClientRect().width);
+      const wide = await widthOf();
+      await page.getByRole('radio', { name: 'Narrow' }).check({ force: true });
+      const narrow = await widthOf();
+      record(
+        'spacing',
+        'Narrow draws the preview visibly narrower than Wide',
+        wide - narrow >= 40,
+        `${wide} to ${narrow}`
+      );
+      await page
+        .getByRole('complementary', { name: 'Side panel' })
+        .getByRole('button', { name: 'Close' })
+        .click();
+      await page.waitForTimeout(200);
+      record(
+        'spacing',
+        'closing the panel takes focus back to what opened it',
+        await opener.evaluate(el => el === el.ownerDocument.activeElement)
+      );
       await page.close();
     });
   } finally {
