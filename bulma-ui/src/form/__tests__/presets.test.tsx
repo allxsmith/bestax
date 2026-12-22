@@ -176,7 +176,6 @@ describe('the list of presets', () => {
   });
 
   it('hydrates a function the server’s clock ruled out', async () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     vi.useFakeTimers({ now: june(20), toFake: ['Date'] });
     const el: ReactElement = (
       <DateInput
@@ -191,7 +190,6 @@ describe('the list of presets', () => {
       />
     );
     const container = document.createElement('div');
-    document.body.appendChild(container);
     container.innerHTML = renderToString(el);
     expect(
       Array.from(
@@ -199,12 +197,22 @@ describe('the list of presets', () => {
       ).map(b => b.disabled)
     ).toEqual([false, true]);
     vi.setSystemTime(june(8));
-    const root = await act(async () => hydrateRoot(container, el));
-    expect(error).not.toHaveBeenCalled();
-    expect(button('Today')).toBeEnabled();
-    await act(async () => root.unmount());
-    container.remove();
-    error.mockRestore();
+    document.body.appendChild(container);
+    // Watched from here on: React 18 warns about layout effects in the server
+    // render above, which under jsdom uses the client's.
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    let root: ReturnType<typeof hydrateRoot> | undefined;
+    try {
+      await act(async () => {
+        root = hydrateRoot(container, el);
+      });
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(button('Today')).toBeEnabled();
+    } finally {
+      errorSpy.mockRestore();
+      await act(async () => root?.unmount());
+      container.remove();
+    }
   });
 });
 
