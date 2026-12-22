@@ -61,7 +61,10 @@ export type FormSelectProps<TFieldValues extends FieldValues = FieldValues> =
  * The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the field's error shows as the select's own `color` and `message`.
  *
  * An option's value is a string, so the field is one too: for a number, have
- * the schema turn it into one (`z.coerce.number<string>()`). A field the form holds
+ * the schema turn it into one (`z.coerce.number<string>()`). Coercing turns
+ * `""` into `0`, so a number field that can be empty needs its string checked
+ * first: `z.string().min(1, 'Pick one').pipe(z.coerce.number<string>())`.
+ * A field the form holds
  * as `undefined` or `null` shows as `""`, or as nothing selected with
  * `multiple`. Give a single select an empty option
  * (`<option value="">Pick one</option>`) when the field can start empty:

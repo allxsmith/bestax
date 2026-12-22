@@ -97,4 +97,34 @@ describe('FormSelect with `multiple`', () => {
     await user.deselectOptions(select, ['tue', 'wed']);
     expect(form.getValues('days')).toEqual([]);
   });
+
+  it('hands onSubmit a number, and shows an error for the empty option', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const seats = z.object({
+      seats: z.string().min(1, 'Pick a size').pipe(z.coerce.number<string>()),
+    });
+    function Seats() {
+      const form = useForm({ schema: seats, defaultValues: { seats: '' } });
+      return (
+        <Form form={form} onSubmit={values => onSubmit(values)}>
+          <FormSelect name="seats" control={form.control} label="Seats">
+            <option value="">Pick a size</option>
+            <option value="2">2</option>
+          </FormSelect>
+          <button type="submit">Price it</button>
+        </Form>
+      );
+    }
+    render(<Seats />);
+    await user.click(screen.getByRole('button', { name: 'Price it' }));
+    expect(screen.getByLabelText('Seats')).toHaveAccessibleDescription(
+      'Pick a size'
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    await user.selectOptions(screen.getByLabelText('Seats'), '2');
+    await user.click(screen.getByRole('button', { name: 'Price it' }));
+    expect(onSubmit).toHaveBeenCalledWith({ seats: 2 });
+  });
 });
