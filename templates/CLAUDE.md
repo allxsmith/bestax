@@ -235,7 +235,8 @@ in every template that uses the piece, in one change.
     with the words its manifest gives. At `#card` the same page shows the scene alone, at its
     first seed and its default kind with no words, across the window, which is the picture the
     gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering the
-    window. The kit itself, which draws nothing, has no project.
+    window. A scene whose props draw more than its seeds show, such as `card-art`'s designs, can
+    have a `preview/` of its own, which answers `#card` too. The kit itself, which draws nothing, has no project.
   - `test/` for its tests, `CLAUDE.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
@@ -314,6 +315,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
   the kit's `SceneProps` and imports the kit as `../scene-kit`. Its `test/<name>.svg` is its
   reference picture, the component's markup at its default props, and its `image-provenance.json`
   records that picture, and the picture of each other kind of a scene with kinds (below).
+  A scene may take props of its own beside the kit's, for words a template sets in the drawing, as
+  `book-cover` takes a book's `title` and `author`. Each is optional, and the reference picture
+  is the scene without them.
 - **Its description** in `block.json` is one plain sentence of what the picture shows, and the
   scene's default label says the same sentence, so a screen reader, the gallery, a template's
   `CLAUDE.md` and the provenance record all describe it alike. It names objects, never colors or

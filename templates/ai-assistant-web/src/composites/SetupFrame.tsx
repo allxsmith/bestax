@@ -1,12 +1,17 @@
 import type { ReactNode } from 'react';
+import { Link, Outlet } from 'react-router';
 import {
   Box,
+  Button,
   Container,
+  EmptyState,
   Flex,
   Navbar,
   Section,
   Steps,
 } from '@allxsmith/bestax-bulma';
+import { hasSeat } from '../account/plans.ts';
+import { useSession } from '../blocks/auth-kit';
 import { SchemeToggle } from '../blocks/color-scheme';
 import { BrandLink } from './Brand.tsx';
 
@@ -64,9 +69,32 @@ export function SetupFrame({
           </Flex>
         </Container>
       </Navbar>
-      <Section flexGrow="1">
-        <Container>{children}</Container>
-      </Section>
+      <Flex as="main" flexDirection="column" flexGrow="1">
+        <Section>
+          <Container>{children}</Container>
+        </Section>
+      </Flex>
     </Box>
+  );
+}
+
+/**
+ * The pages for choosing and paying for a plan. The team's owner pays for
+ * everyone in it, so its admins and members are told so instead.
+ */
+export function OwnPlan() {
+  if (!hasSeat(useSession())) return <Outlet />;
+  return (
+    <SetupFrame>
+      <EmptyState
+        icon="users"
+        title="Your team has you covered"
+        description="You're on Plus through your team, and its owner looks after the plan."
+      >
+        <Button as={Link} to="/app" color="primary">
+          Go to Skimstone
+        </Button>
+      </EmptyState>
+    </SetupFrame>
   );
 }
