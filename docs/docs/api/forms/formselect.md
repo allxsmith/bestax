@@ -110,14 +110,15 @@ function Days() {
 
 ### Numbers
 
-An option's value is a string, so the field is one too. `z.coerce.number()` in the schema hands
-`onSubmit` a number.
+An option's value is a string, so the field is one too. `z.coerce.number<string>()` in the
+schema hands `onSubmit` a number, and the `<string>` keeps the field a string to TypeScript, so
+`name` still takes it.
 
 ```tsx live
 import { z } from 'zod';
 
 function Seats() {
-  const schema = z.object({ seats: z.coerce.number() });
+  const schema = z.object({ seats: z.coerce.number<string>() });
   const form = useForm({ schema, defaultValues: { seats: '2' } });
   const [cost, setCost] = useState(0);
 
