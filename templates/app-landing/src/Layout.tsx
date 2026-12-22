@@ -6,6 +6,7 @@ import {
   useLocation,
   useMatches,
   useNavigationType,
+  type Location,
 } from 'react-router';
 import { Button, Icon, Theme, ToastContainer } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
@@ -27,6 +28,15 @@ function usePageTitle() {
         ? `${title} - ${APP.name}`
         : `${APP.name} - plant care that knows the weather`;
   }, [title]);
+}
+
+/**
+ * What a page's scroll place is kept under. The router gives the page a tab
+ * opened at, and each one a plain `#main` link reached, the same key, so
+ * those go by their address.
+ */
+function placeOf({ key, pathname, search, hash }: Location) {
+  return key === 'default' ? pathname + search + hash : key;
 }
 
 /**
@@ -126,7 +136,7 @@ export function Layout() {
         copyright="© 2026 Rainpip Co. An invented company, made for a bestax template."
       />
       <ToastContainer />
-      <ScrollRestoration />
+      <ScrollRestoration getKey={placeOf} />
     </Theme>
   );
 }
