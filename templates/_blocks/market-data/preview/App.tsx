@@ -5,6 +5,7 @@ import {
   Flex,
   Paragraph,
   Section,
+  Span,
   Table,
   Tbody,
   Td,
@@ -94,39 +95,60 @@ function Detail({ coin }: { coin: Instrument }) {
   // A step finer than the price's last decimal.
   const fine = useBook(coin, { step: 0.0004 });
   const last = day[day.length - 1];
+  // The same day three ways: as the quote has it, in hours, and as one candle.
+  const [whole] = useCandles(coin, { count: 1, minutes: 1440 });
+  const ways = [
+    [quote.open, quote.high, quote.low],
+    [
+      hours[0].open,
+      Math.max(...hours.map(({ high }) => high)),
+      Math.min(...hours.map(({ low }) => low)),
+    ],
+    [whole.open, whole.high, whole.low],
+  ];
   const small = useQuote(SMALL);
   const dust = useBook(DUST);
   return (
     <Paragraph id="detail">
-      Tick <output id="tick">{tick}</output>. {coin.name} trades at{' '}
-      <output id="price">{formatPrice(coin, quote.price)}</output>, between a
-      best bid of{' '}
-      <output id="bid">{formatPrice(coin, book.bids[0].price)}</output> and a
+      Tick <Span id="tick">{tick}</Span>. {coin.name} trades at{' '}
+      <Span id="price">{formatPrice(coin, quote.price)}</Span>, between a best
+      bid of <Span id="bid">{formatPrice(coin, book.bids[0].price)}</Span> and a
       best ask of{' '}
-      <output id="ask">
+      <Span id="ask">
         {formatPrice(coin, book.asks[book.asks.length - 1].price)}
-      </output>
-      . Its latest candle, at <output id="time">{last.time}</output>, closes at{' '}
-      <output id="close">{formatPrice(coin, last.close)}</output>, the hour's at{' '}
-      <output id="hour">{formatPrice(coin, hours[23].close)}</output>, and the
-      thirty days from <output id="first-day">{days[0].time}</output> to{' '}
-      <output id="last-day">{days[29].time}</output> end at{' '}
-      <output id="day-close">{formatPrice(coin, days[29].close)}</output>. Tansy
-      is at <output id="small">{formatPrice(SMALL, small.price)}</output>, and
-      Dustmote has <output id="dust-bids">{dust.bids.length}</output> bids, the
-      lowest at{' '}
-      <output id="dust-low">
+      </Span>
+      . Its latest candle, at <Span id="time">{last.time}</Span>, closes at{' '}
+      <Span id="close">{formatPrice(coin, last.close)}</Span>, the hour's at{' '}
+      <Span id="hour">{formatPrice(coin, hours[23].close)}</Span>, and the
+      thirty days from <Span id="first-day">{days[0].time}</Span> to{' '}
+      <Span id="last-day">{days[29].time}</Span> end at{' '}
+      <Span id="day-close">{formatPrice(coin, days[29].close)}</Span>. Tansy is
+      at <Span id="small">{formatPrice(SMALL, small.price)}</Span>, and Dustmote
+      has <Span id="dust-bids">{dust.bids.length}</Span> bids, the lowest at{' '}
+      <Span id="dust-low">
         {formatPrice(DUST, dust.bids[dust.bids.length - 1]?.price ?? 0)}
-      </output>
+      </Span>
       . Asked for a finer step, {coin.name}'s book still starts at{' '}
-      <output id="fine-bid">{formatPrice(coin, fine.bids[0].price)}</output> and{' '}
-      <output id="fine-ask">
+      <Span id="fine-bid">{formatPrice(coin, fine.bids[0].price)}</Span> and{' '}
+      <Span id="fine-ask">
         {formatPrice(coin, fine.asks[fine.asks.length - 1].price)}
-      </output>
+      </Span>
       . A move too small to show reads{' '}
-      <output id="flat">
+      <Span id="flat">
         <Change value={-0.004} />
-      </output>
+      </Span>
+      . Its day opened, peaked and dipped at{' '}
+      <Span id="day">
+        {ways[0].map(price => formatPrice(coin, price)).join(', ')}
+      </Span>
+      , which its hours put at{' '}
+      <Span id="day-by-hours">
+        {ways[1].map(price => formatPrice(coin, price)).join(', ')}
+      </Span>{' '}
+      and its one-day candle at{' '}
+      <Span id="day-whole">
+        {ways[2].map(price => formatPrice(coin, price)).join(', ')}
+      </Span>
       .
     </Paragraph>
   );
