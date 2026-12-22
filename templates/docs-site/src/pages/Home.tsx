@@ -180,7 +180,7 @@ export function Home() {
                       </Link>
                     </Title>
                     <Paragraph>{start.text}</Paragraph>
-                    <Span textSize="7" textColor="grey">
+                    <Span textSize="7">
                       <Icon name="clock" size="small" /> {start.time}
                     </Span>
                   </Card.Content>

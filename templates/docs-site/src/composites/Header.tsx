@@ -44,7 +44,7 @@ export function Header() {
         <Navbar.Item
           as={RouterLink}
           to="/"
-          aria-label={`${SITE.name} docs, home`}
+          aria-label={`${SITE.name} Docs home`}
         >
           <Brand />
         </Navbar.Item>

@@ -82,7 +82,7 @@ export function DocPage() {
         <SubTitle as="p" textSize="5" mb="4">
           <Words text={doc.summary} />
         </SubTitle>
-        <Flex gap="4" flexWrap="wrap" textSize="7" textColor="grey" mb="5">
+        <Flex gap="4" flexWrap="wrap" textSize="7" mb="5">
           {doc.minutes && (
             <Span>
               <Icon name="clock" size="small" /> {doc.minutes} min read

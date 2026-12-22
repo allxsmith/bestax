@@ -18,7 +18,7 @@ export function WaitChart() {
         hasLegend
         height={260}
       />
-      <Figure.Caption textSize="7" textColor="grey" mt="2">
+      <Figure.Caption textSize="7" mt="2">
         Seconds before each retry, from a base of two seconds and with no
         jitter.
       </Figure.Caption>
