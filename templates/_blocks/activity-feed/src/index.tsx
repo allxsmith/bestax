@@ -99,7 +99,9 @@ function List({ events, live }: { events: ActivityEvent[]; live: boolean }) {
           first={k === 0}
           tint={live && k === 0 ? (event.color ?? 'success') : undefined}
         >
-          <Column isNarrow>
+          {/* On a phone the avatar or the icon steps aside, so the event and
+              its value have the row. */}
+          <Column isNarrow displayMobile="none">
             {event.subject ? (
               <Avatar
                 name={event.subject}
