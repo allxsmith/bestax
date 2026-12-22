@@ -14,6 +14,7 @@ import { PasswordInput } from '../PasswordInput';
 import { Rate } from '../Rate';
 import { Slider } from '../Slider';
 import { Taginput } from '../Taginput';
+import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
 import { TreeSelect } from '../TreeSelect';
 
@@ -92,6 +93,13 @@ const cases: Case[] = [
     name: 'Rate',
     render: h => <Rate defaultValue={3} {...h} />,
     moveInside: user => user.click(screen.getAllByRole('radio')[1]!),
+  },
+  {
+    name: 'TimeGrid',
+    render: h => (
+      <TimeGrid label="Time" data={['09:00', '09:30', '10:00']} {...h} />
+    ),
+    moveInside: user => user.keyboard('{ArrowRight}'),
   },
   {
     name: 'ColorInput',
