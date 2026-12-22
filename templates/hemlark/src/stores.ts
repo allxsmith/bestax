@@ -67,6 +67,20 @@ export function useInStock() {
       );
 }
 
+const FEW = 3;
+
+/** Whether a piece is running out: some are left, but only a few of any size. */
+export function useRunningLow() {
+  const stock = useStock();
+  return (piece: Piece) => {
+    const counts = piece.colors.flatMap(({ name }) =>
+      piece.sizes.map(size => stock(piece, name, size))
+    );
+    const most = Math.max(...counts);
+    return most > 0 && most <= FEW;
+  };
+}
+
 const orders = createMockOrders({
   key: 'hemlark-orders',
   prefix: 'HL',

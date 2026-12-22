@@ -55,6 +55,30 @@
   );
 }
 
+/* On a phone, the footer's lists stand two across under the brand. */
+@media (max-width: 768px) {
+  .shop-footer .columns {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .shop-footer .column {
+    flex: none;
+    width: 50%;
+  }
+
+  .shop-footer .column:first-child {
+    width: 100%;
+  }
+}
+
+/* Bulma keeps a dialog's title on one line, under the close button when the
+   name is long. This one wraps. */
+.modal-card .modal-card-title {
+  flex-shrink: 1;
+  line-height: 1.2;
+}
+
 /* A picture cut to rounded corners, which a scene has no prop for. */
 .framed {
   border-radius: var(--bulma-radius-large);

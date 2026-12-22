@@ -265,7 +265,7 @@ function Listing({
               />
             }
           />
-          <Block my="4">
+          <Block mt="4" mb={active.length > 0 ? '4' : '0'}>
             <ActiveFilters
               facets={filters.facets}
               values={values}
