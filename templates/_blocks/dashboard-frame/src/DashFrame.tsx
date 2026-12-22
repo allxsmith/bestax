@@ -2,14 +2,7 @@
 // with a link for each row, a search over the rows and panels, the alerts
 // under the bell and the light and dark switch.
 import type { ReactNode } from 'react';
-import {
-  Block,
-  Box,
-  Flex,
-  Icon,
-  Paragraph,
-  Strong,
-} from '@allxsmith/bestax-bulma';
+import { Box, Flex, Icon, Paragraph, Strong } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { AppShell, Notifications, SearchButton } from '../app-shell';
 import { SchemeToggle } from '../color-scheme';
@@ -174,9 +167,7 @@ export function DashFrame({
             }))}
             footer={alerts.length === 0 ? 'Nothing is firing.' : undefined}
           />
-          <Block mb="0" displayMobile="none">
-            <SchemeToggle />
-          </Block>
+          <SchemeToggle />
         </>
       }
     >

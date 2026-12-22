@@ -43,6 +43,7 @@ export function Overview({ id }: { id: RowId }) {
   const network = networkRates(host, card);
   const root = host.mounts[0];
   const full = mountPercent(root);
+  const disk = rules.find(rule => rule.id === 'disk')?.state;
   const firing = rules.filter(rule => rule.state === 'firing').length;
   const moved = Math.round((load.one(at) - load.one(at - HOUR)) * 100) / 100;
   const inbound = network.inbound(at);
@@ -89,7 +90,7 @@ export function Overview({ id }: { id: RowId }) {
           id="root-disk"
           title="Root disk"
           compact
-          status={full >= 90 ? 'firing' : undefined}
+          status={disk === 'firing' || disk === 'pending' ? disk : undefined}
         >
           <GaugeBody
             value={Math.round(full)}
