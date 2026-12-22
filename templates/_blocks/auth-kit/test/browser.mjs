@@ -1702,7 +1702,7 @@ async function securityFlows(
   record(
     scenario,
     'Cancel during a passkey check ends it there',
-    /cancelled/.test(stopped) && stillThere,
+    /canceled/.test(stopped) && stillThere,
     stopped || 'no error in the dialog'
   );
   await presence(true);
@@ -1750,7 +1750,7 @@ async function securityFlows(
   record(
     scenario,
     'Cancel before the passkey prompt opens stops it',
-    /cancelled/.test(early) && stillListed,
+    /canceled/.test(early) && stillListed,
     early || 'no error in the dialog'
   );
   await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
@@ -1771,7 +1771,7 @@ async function securityFlows(
   record(
     scenario,
     "Cancel while the check is being answered stops an app's own change",
-    /cancelled/.test(appLate) &&
+    /canceled/.test(appLate) &&
       keyRequests === 1 &&
       (await frame.getByTestId('export-key').count()) === 0,
     `${appLate || 'no error in the dialog'}, ${keyRequests} request for the key`
@@ -1838,7 +1838,7 @@ async function securityFlows(
   record(
     scenario,
     "Cancel while the passkey's check is being answered stops the change",
-    /cancelled/.test(late) && keptLate,
+    /canceled/.test(late) && keptLate,
     `${late || 'no error in the dialog'}, ${removals} removals sent`
   );
   // Leaving the security center during a passkey check stops its change too.
@@ -1988,7 +1988,7 @@ async function securityFlows(
   record(
     scenario,
     'Cancel ends the browser’s passkey request',
-    /cancelled/.test(await frame.getByTestId('error').textContent()),
+    /canceled/.test(await frame.getByTestId('error').textContent()),
     await frame.getByTestId('error').textContent()
   );
   await presence(true);
@@ -3022,7 +3022,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   );
 }
 
-/** Account recovery: cancelled once, then finished. */
+/** Account recovery: canceled once, then finished. */
 async function recoveryFlows(scenario, { frame, go, record }) {
   await signOutFrom(frame, go);
   // With none under way, the page's question gets an answer rather than an
@@ -3122,7 +3122,7 @@ async function recoveryFlows(scenario, { frame, go, record }) {
   await frame.waitForTimeout(1500);
   record(
     scenario,
-    'a cancelled recovery shows no error beside its notice',
+    'a canceled recovery shows no error beside its notice',
     (await frame.getByTestId('error').count()) === 0,
     await errorText(frame)
   );
