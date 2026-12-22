@@ -240,6 +240,8 @@ The button stays at the physical right in a right-to-left page, as Bulma's right
 [`FormPasswordInput`](../forms/formpasswordinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the password, validates it with a schema, and shows the field's error as the input's `color` and `message`.
 
 ```tsx live
+import { z } from 'zod';
+
 function NewPassword() {
   const schema = z.object({
     password: z.string().min(8, 'Use at least 8 characters'),

@@ -225,6 +225,8 @@ function example() {
 [`FormPinInput`](../forms/formpininput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the code, validates it with a schema, and shows the field's error as the input's `color` and `message`.
 
 ```tsx live
+import { z } from 'zod';
+
 function Verify() {
   const schema = z.object({
     code: z.string().length(6, 'Enter all six digits'),

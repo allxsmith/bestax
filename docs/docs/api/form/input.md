@@ -756,6 +756,8 @@ Inside a `Control` with no `Field` around it, `Input` renders no `Field` of its 
 [`FormInput`](../forms/forminput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the value, validates it with a schema, and shows the field's error as the input's `color` and `message`.
 
 ```tsx live
+import { z } from 'zod';
+
 function Signup() {
   const schema = z.object({ email: z.email('Enter an email address') });
   const form = useForm({ schema, defaultValues: { email: '' } });

@@ -124,6 +124,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ['Composer', ['backgroundColor', 'color']],
     ['FileCard', ['backgroundColor', 'color']],
     ['Form', ['backgroundColor', 'color']],
+    ['FormAutocomplete', ['bgColor', 'textColor']],
     [
       'FormField',
       [
@@ -213,7 +214,11 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
         'visibilityWidescreenOnly',
       ],
     ],
+    ['FormInput', ['bgColor', 'textColor']],
+    ['FormPasswordInput', ['bgColor', 'textColor']],
+    ['FormPinInput', ['backgroundColor', 'bgColor', 'textColor']],
     ['FormSubmit', ['backgroundColor']],
+    ['FormTextArea', ['bgColor', 'textColor']],
     ['FunnelChart', ['bgColor', 'textColor']],
     ['Heatmap', ['bgColor', 'textColor']],
     ['LineChart', ['bgColor', 'textColor']],
@@ -365,6 +370,16 @@ export const DEPRECATED_PROPS: Readonly<
     isFullWidth: {
       replacement: 'isFullwidth',
       note: 'Use `isFullwidth` instead — `isFullwidth` wins if both are set.',
+    },
+  },
+  FormAutocomplete: {
+    dropdown: {
+      replacement: null,
+      note: 'It will be removed in the next major version, with nothing in its place.',
+    },
+    selected: {
+      replacement: null,
+      note: 'Nothing reads it, and `onSelect` is what reports a pick. It will be removed in the next major version.',
     },
   },
   FormSubmit: {

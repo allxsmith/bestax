@@ -178,6 +178,11 @@ const categories = [
       { name: 'FormTreeSelect', link: '/docs/api/forms/formtreeselect' },
       { name: 'useForm', link: '/docs/api/forms/useform' },
       { name: 'useFormField', link: '/docs/api/forms/useformfield' },
+      { name: 'FormInput', link: '/docs/api/forms/forminput' },
+      { name: 'FormTextArea', link: '/docs/api/forms/formtextarea' },
+      { name: 'FormPasswordInput', link: '/docs/api/forms/formpasswordinput' },
+      { name: 'FormPinInput', link: '/docs/api/forms/formpininput' },
+      { name: 'FormAutocomplete', link: '/docs/api/forms/formautocomplete' },
     ],
   },
 ];
