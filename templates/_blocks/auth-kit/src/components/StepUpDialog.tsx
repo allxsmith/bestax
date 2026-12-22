@@ -1,11 +1,13 @@
-import { useId } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import { Form, useNavigation } from 'react-router';
 import { Button, Icon, PasswordInput, PinInput } from '@allxsmith/bestax-bulma';
 import {
+  canCancelCheck,
   cancelStepUp,
   STEP_UP_INTENT,
   type StepUpFields,
   type StepUpMethods,
+  watchChecks,
 } from '../stepUp.ts';
 import { AccountDialog, DialogActions } from './AccountDialog.tsx';
 import { FormError, OrDivider } from './AuthLayout.tsx';
@@ -48,10 +50,12 @@ export function StepUpDialog({
       : undefined);
   const busy = Boolean(way);
   // While a check runs, the dialog stays: putting it away wouldn't stop
-  // the change. Cancel then ends a passkey prompt, which ends the check.
+  // the change. Cancel then ends a passkey check, until the check passes and
+  // the change is on its way.
+  const cancellable = useSyncExternalStore(watchChecks, canCancelCheck);
   const close = busy ? undefined : onClose;
   const cancel = busy
-    ? way === 'passkey'
+    ? way === 'passkey' && cancellable
       ? cancelStepUp
       : undefined
     : onClose;
