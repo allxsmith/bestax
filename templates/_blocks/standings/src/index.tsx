@@ -73,7 +73,7 @@ export function Standings({
   empty,
 }: StandingsProps) {
   if (rows.length === 0 && empty) return <>{empty}</>;
-  const hasForm = rows.some(row => row.form !== undefined);
+  const hasForm = rows.some(row => row.form);
   const phone = (column: StandingsColumn) =>
     column.onPhone ? undefined : 'none';
   // The last column keeps the box's own padding at its edge. With last
@@ -95,7 +95,7 @@ export function Standings({
             <Span aria-hidden>#</Span>
             <Span visibility="sr-only">Place</Span>
           </Th>
-          <Th>{teamLabel}</Th>
+          <Th className="league-standings-team">{teamLabel}</Th>
           {columns.map((column, c) => (
             <Th
               key={column.key}
@@ -161,7 +161,7 @@ export function Standings({
               ))}
               {hasForm && (
                 <Td isVcentered isNarrow displayTouch="none" pr="5">
-                  {row.form !== undefined && <FormChips form={row.form} />}
+                  {row.form && <FormChips form={row.form} />}
                 </Td>
               )}
             </Tr>

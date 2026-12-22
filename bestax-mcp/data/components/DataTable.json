@@ -26,6 +26,10 @@
       "code": "function example() {\n  const countries = [\n    'Argentina',\n    'Brazil',\n    'Canada',\n    'Denmark',\n    'Egypt',\n    'France',\n    'Ghana',\n    'Hungary',\n    'India',\n    'Japan',\n    'Kenya',\n    'Lebanon',\n    'Mexico',\n    'Norway',\n  ].map((name, i) => ({ id: name, name, code: String(100 + i * 7) }));\n\n  return (\n    <DataTable\n      caption=\"Countries\"\n      columns={[\n        { id: 'name', header: 'Country', sortable: true, isRowHeader: true },\n        { id: 'code', header: 'Code', align: 'right' },\n      ]}\n      data={countries}\n      pageSize={5}\n      isFullwidth\n    />\n  );\n}"
     },
     {
+      "title": "Fewer Page Numbers",
+      "code": "function example() {\n  const countries = [\n    'Argentina',\n    'Brazil',\n    'Canada',\n    'Denmark',\n    'Egypt',\n    'France',\n    'Ghana',\n    'Hungary',\n    'India',\n    'Japan',\n    'Kenya',\n    'Lebanon',\n    'Mexico',\n    'Norway',\n  ].map((name, i) => ({ id: name, name, code: String(100 + i * 7) }));\n\n  return (\n    <DataTable\n      caption=\"Countries\"\n      columns={[\n        { id: 'name', header: 'Country', sortable: true, isRowHeader: true },\n        { id: 'code', header: 'Code', align: 'right' },\n      ]}\n      data={countries}\n      pageSize={2}\n      paginationProps={{ siblingCount: 0, size: 'small' }}\n      isFullwidth\n    />\n  );\n}"
+    },
+    {
       "title": "Searching and Filtering",
       "code": "function example() {\n  const books = [\n    { id: 'b1', title: 'Le Petit Prince', author: 'Saint-Exupéry', year: 1943 },\n    { id: 'b2', title: 'Les Misérables', author: 'Hugo', year: 1862 },\n    { id: 'b3', title: 'L’Étranger', author: 'Camus', year: 1942 },\n    { id: 'b4', title: 'Madame Bovary', author: 'Flaubert', year: 1857 },\n    { id: 'b5', title: 'La Peste', author: 'Camus', year: 1947 },\n  ];\n\n  return (\n    <LocaleProvider locale=\"fr\">\n      <DataTable\n        caption=\"Livres\"\n        columns={[\n          { id: 'title', header: 'Titre', sortable: true, isRowHeader: true },\n          { id: 'author', header: 'Auteur', sortable: true },\n          {\n            id: 'year',\n            header: 'Année',\n            align: 'right',\n            filterFn: (row, value) => row.year < Number(value),\n          },\n        ]}\n        data={books}\n        hasSearch\n        isFullwidth\n        labels={{ search: 'Rechercher' }}\n        toolbar={table => (\n          <Select\n            label=\"Parution\"\n            value={String(table.state.filters.year ?? '')}\n            onChange={event => table.setFilter('year', event.target.value)}\n          >\n            <option value=\"\">Toutes les années</option>\n            <option value=\"1900\">Avant 1900</option>\n          </Select>\n        )}\n      />\n    </LocaleProvider>\n  );\n}"
     },
@@ -228,6 +232,15 @@
           "type": "(row: TRow) => DataTableRowProps",
           "default": null,
           "description": "Props of your own for a row's `Tr`, such as a handler or a class. The table's own (`isSelected`) win. To wrap a row in a `ContextMenu`, build the table from `useDataTable`'s props instead.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "paginationProps",
+          "type": "DataTablePaginationExtraProps",
+          "default": null,
+          "description": "Props of your own for the table's `Pagination`, such as `siblingCount` for fewer page numbers around the current one on a narrow screen, or `size`. The table's own win: the page count, the page shown, what choosing one does, and the name it takes from `labels.pagination` or the table's own.",
           "required": false,
           "inherited": false,
           "deprecated": false

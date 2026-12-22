@@ -211,7 +211,10 @@ function Invoices({ data, all = false }: { data: Data; all?: boolean }) {
               <Table.Th>Date</Table.Th>
               <Table.Th>Status</Table.Th>
               <Table.Th textAlign="right">Amount</Table.Th>
-              <Table.Th pr="4">
+              {/* A visually hidden name is placed against the nearest
+                  positioned box, so the cell is one, and the name stays in
+                  the table's scroll box rather than widen the page. */}
+              <Table.Th pr="4" relative>
                 <Span visibility="sr-only">Download</Span>
               </Table.Th>
             </Table.Tr>
@@ -219,10 +222,19 @@ function Invoices({ data, all = false }: { data: Data; all?: boolean }) {
           <Table.Tbody>
             {rows.map(i => (
               <Table.Tr key={i.id}>
-                <Table.Td pl="5" fontFamily="monospace">
+                {/* An invoice's number and date keep whole, so on a phone
+                    the table scrolls rather than break them. No helper keeps
+                    text to its line, so it's a style. */}
+                <Table.Td
+                  pl="5"
+                  fontFamily="monospace"
+                  style={{ whiteSpace: 'nowrap' }}
+                >
                   {i.id}
                 </Table.Td>
-                <Table.Td>{day(i.date)}</Table.Td>
+                <Table.Td style={{ whiteSpace: 'nowrap' }}>
+                  {day(i.date)}
+                </Table.Td>
                 <Table.Td>
                   <InvoiceTag status={i.status} />
                 </Table.Td>
@@ -251,11 +263,17 @@ function Details({ data }: { data: Data }) {
   const next = invoices[0];
   return (
     <SectionBox icon="circle-info" title="Details" mb="4">
-      <DescriptionList hasDividers orientation="horizontal">
+      {/* Beside each other in the narrow column from a tablet up, and the
+          label above its value on a phone, where the value needs the width. */}
+      <DescriptionList
+        hasDividers
+        orientation="horizontal"
+        orientationMobile="vertical"
+      >
         <DescriptionList.Item
           label="Workspace ID"
           value={
-            <Flex alignItems="center" gap="1" justifyContent="flex-end">
+            <Flex alignItems="center" gap="1">
               <Span fontFamily="monospace" textSize="7">
                 {c.id}
               </Span>
