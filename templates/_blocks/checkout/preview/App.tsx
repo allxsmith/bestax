@@ -27,6 +27,7 @@ import {
   OrderLines,
   OrderProgress,
   OrderThanks,
+  amountDue,
   orderFacts,
   orderSummaryRows,
   useCheckout,
@@ -41,7 +42,8 @@ const PROMOS: Record<string, number> = { TEATIME: 10 };
 const SPOTS = ['By the front door', 'With a neighbor', 'In the porch'];
 
 // What the address asks the preview to show: `?covered` pays the whole order
-// with something else, and `?known` has an account's address arrive late.
+// with something else, and `?known` has an account's address arrive late,
+// or with `?known=part` one with no phone and a state the form doesn't list.
 const asked = new URLSearchParams(window.location.search);
 
 const picture = (line: CartLine) => (
@@ -62,9 +64,9 @@ function Form({ onPlaced }: { onPlaced: (order: Order) => void }) {
             lastName: 'Adair',
             street: '12 Fuller Lane',
             city: 'Juniper Flats',
-            region: 'OR',
+            region: asked.get('known') === 'part' ? 'Oregon' : 'OR',
             postal: '97488',
-            phone: '(555) 014-2290',
+            phone: asked.get('known') === 'part' ? undefined : '(555) 014-2290',
           },
         }),
       1500
@@ -194,7 +196,9 @@ export default function App() {
                   title="What is coming"
                   lines={<OrderLines lines={order.lines} picture={picture} />}
                   rows={orderSummaryRows(order.totals, undefined, 'Tax')}
-                  total={formatMoney(order.totals.total, { cents: 'always' })}
+                  total={formatMoney(amountDue(order.totals), {
+                    cents: 'always',
+                  })}
                 />
               </Column>
               <Column>
