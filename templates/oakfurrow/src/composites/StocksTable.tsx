@@ -2,7 +2,6 @@
 import { Link } from 'react-router';
 import {
   Block,
-  Box,
   Paragraph,
   Table,
   Tbody,
@@ -14,6 +13,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Sparkline } from '../blocks/chart-panel';
 import { useLive } from '../blocks/live-data';
+import { SectionBox } from '../blocks/section-box';
 import { Change, candlesAt, formatPrice, quoteAt } from '../blocks/market-data';
 import type { Stock } from '../data/stocks';
 import { StockName } from './StockName';
@@ -21,10 +21,15 @@ import { StockName } from './StockName';
 const MONTH = { count: 22, minutes: 1440 };
 
 export function StocksTable({
+  title,
+  icon,
   stocks,
   label,
   empty,
 }: {
+  /** The card's heading and its icon, where the page's own isn't enough. */
+  title?: string;
+  icon?: string;
   stocks: Stock[];
   label: string;
   /** What to say when there are none. */
@@ -33,15 +38,21 @@ export function StocksTable({
   const { tick } = useLive();
   if (!stocks.length) {
     return (
-      <Box>
+      <SectionBox title={title} icon={icon}>
         <Paragraph textAlign="centered" textColor="grey">
           {empty}
         </Paragraph>
-      </Box>
+      </SectionBox>
     );
   }
   return (
-    <Box p="0">
+    <SectionBox
+      title={title}
+      icon={icon}
+      flush
+      overflow="hidden"
+      pb={title ? '4' : undefined}
+    >
       <Table isResponsive isFullwidth aria-label={label} mb="0">
         <Thead>
           <Tr>
@@ -96,7 +107,7 @@ export function StocksTable({
                   textWeight="semibold"
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
-                  ${formatPrice(stock, quote.price)}
+                  {`$${formatPrice(stock, quote.price)}`}
                   <Block mb="0" displayTablet="none">
                     <Change value={quote.change} />
                   </Block>
@@ -112,6 +123,6 @@ export function StocksTable({
           })}
         </Tbody>
       </Table>
-    </Box>
+    </SectionBox>
   );
 }

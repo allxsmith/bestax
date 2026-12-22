@@ -40,6 +40,7 @@ import {
 import { OrderTicket } from '../blocks/order-ticket';
 import { brokerApi, type BrokerState, type Side } from '../api';
 import { StockName } from '../composites/StockName';
+import { onMarketDays } from '../data/days';
 import {
   INDEX,
   STOCKS,
@@ -139,7 +140,8 @@ function Header({ stock, account }: { stock: Stock; account: BrokerState }) {
 function Price({ stock }: { stock: Stock }) {
   const [rangeId, setRangeId] = useState('3M');
   const range = RANGES.find(({ id }) => id === rangeId) ?? RANGES[2];
-  const points = useCandles(stock, range);
+  const candles = useCandles(stock, range);
+  const points = range.minutes < 1440 ? candles : onMarketDays(candles);
   const market = useCandles(INDEX, range);
   const quote = useQuote(stock);
   const isIndex = stock.symbol === INDEX.symbol;
@@ -364,16 +366,18 @@ const TWO_WEEKS = { count: 10, minutes: 1440 };
 function Sectors() {
   const { tick } = useLive();
   const cells = STOCKS.flatMap(stock =>
-    candlesAt(stock, tick, TWO_WEEKS).map(({ time, open, close }) => ({
-      sector: stock.sector,
-      time,
-      move: Math.round(((close - open) / open) * 1000) / 10,
-    }))
+    onMarketDays(candlesAt(stock, tick, TWO_WEEKS)).map(
+      ({ time, open, close }) => ({
+        sector: stock.sector,
+        time,
+        move: Math.round(((close - open) / open) * 1000) / 10,
+      })
+    )
   );
   return (
     <ChartPanel
       icon="table-cells"
-      title="Sectors, the last ten days"
+      title="Sectors, the last ten trading days"
       note="Each day's move, in percent, by invented sector"
       mt="5"
     >

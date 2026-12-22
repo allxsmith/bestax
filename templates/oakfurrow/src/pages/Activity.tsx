@@ -35,7 +35,7 @@ export function Activity() {
         title="Activity"
         description="Every trade in the demo account."
       />
-      <Box p="0">
+      <Box p="0" overflow="hidden">
         {trades.length ? (
           <Table isResponsive isFullwidth aria-label="Trades" mb="0">
             <Thead>
