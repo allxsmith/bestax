@@ -61,18 +61,34 @@ function useColumns(): DataTableColumn<Contact>[] {
   const { companyName, person, tasks } = useCrm();
   const narrow = useNarrow();
   return useMemo(() => {
+    const nextStep = (c: Contact) => {
+      const next = tasks.find(t => t.contact === c.id && !t.done);
+      return next
+        ? `${KIND[next.kind].label}, ${dueInLine(next.due)}`
+        : 'None set';
+    };
     const all: (DataTableColumn<Contact> & { wide?: boolean })[] = [
       {
         id: 'name',
         header: 'Name',
         sortable: true,
         isRowHeader: true,
-        // What the search reads, which is all the cell shows.
+        // What the search reads. A phone has only this column, so it reads
+        // what the others would say too.
         format: (name, c) =>
           [
             name,
             c.email,
-            ...(narrow ? [c.role, companyName(c.company), c.relationship] : []),
+            ...(narrow
+              ? [
+                  c.role,
+                  companyName(c.company),
+                  c.relationship,
+                  person(c.owner),
+                  lastSpoke(c),
+                  nextStep(c),
+                ]
+              : []),
           ]
             .map(String)
             .join(', '),
@@ -136,18 +152,14 @@ function useColumns(): DataTableColumn<Contact>[] {
         sortable: true,
         sortDescFirst: true,
         wide: true,
+        format: (_, c) => lastSpoke(c),
         cell: c => <LastSpoke contact={c} />,
       },
       {
         id: 'next',
         header: 'Next step',
         wide: true,
-        accessor: c => {
-          const next = tasks.find(t => t.contact === c.id && !t.done);
-          return next
-            ? `${KIND[next.kind].label}, ${dueInLine(next.due)}`
-            : 'None set';
-        },
+        accessor: nextStep,
       },
     ];
     return all.filter(column => !(narrow && column.wide));
@@ -202,8 +214,8 @@ export function Contacts() {
     selectionMode: 'multiple',
     pageSize,
   });
-  const { search, sort } = table.state;
-  const sheet = useDataTable({ columns: useSheet(), data: rows, search, sort });
+  // The export holds the rows the table lets through, in its order.
+  const sheet = useDataTable({ columns: useSheet(), data: table.getRows() });
   // A selection is of the rows on show, so a filter starts it again.
   const shown = `${view.key}|${owner}|${company}`;
   const [selectionFor, setSelectionFor] = useState(shown);

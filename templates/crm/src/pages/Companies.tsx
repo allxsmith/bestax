@@ -16,6 +16,7 @@ import {
   Paragraph,
   Select,
   Span,
+  StatusRegion,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { shortMoney } from '../api';
@@ -26,6 +27,14 @@ import { HealthTag, Owner } from '../composites/Tags';
 import { isOpen, total, useCrm } from '../composites/useCrm';
 
 const SHOWN = 9;
+/** How many companies the filters let through, for a screen reader. */
+const sayFound = ({ id }: { id: string }) =>
+  id === '0'
+    ? 'No companies match'
+    : id === '1'
+      ? '1 company'
+      : `${id} companies`;
+
 const HEALTH: Health[] = ['Strong', 'Steady', 'At risk', 'New'];
 
 function CompanyCard({ company: c }: { company: Company }) {
@@ -92,6 +101,7 @@ export function Companies() {
       (!industry || c.industry === industry) &&
       `${c.name} ${c.industry} ${c.city}`.toLowerCase().includes(words)
   );
+  const filtered = Boolean(words || health || industry);
   const shown = all ? found : found.slice(0, SHOWN);
   const industries = [...new Set(companies.map(c => c.industry))].sort();
   return (
@@ -131,6 +141,10 @@ export function Companies() {
           ))}
         </Select>
       </Flex>
+      <StatusRegion
+        items={filtered ? [{ id: String(found.length) }] : []}
+        describe={sayFound}
+      />
       {shown.length ? (
         <>
           <Columns isMultiline>
@@ -146,7 +160,7 @@ export function Companies() {
               </Column>
             ))}
           </Columns>
-          <Paragraph textAlign="centered" role="status">
+          <Paragraph textAlign="centered">
             {shown.length} of {found.length}{' '}
             {found.length === 1 ? 'company' : 'companies'}
           </Paragraph>

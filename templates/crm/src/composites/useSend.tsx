@@ -10,7 +10,8 @@ export function useSend(): [
   problem: ReactNode,
 ] {
   const { refresh } = useCrm();
-  const [problem, setProblem] = useState<string>();
+  // Each failure is a toast of its own, so the same one twice shows twice.
+  const [problem, setProblem] = useState<{ id: number; text: string }>();
   const send = async (change: () => Promise<unknown>) => {
     try {
       await change();
@@ -18,13 +19,15 @@ export function useSend(): [
       await refresh();
       return true;
     } catch (error) {
-      setProblem(errorMessage(error));
+      const text = errorMessage(error);
+      setProblem(last => ({ id: (last?.id ?? 0) + 1, text }));
       return false;
     }
   };
   const toast = problem && (
     <Toast
-      message={problem}
+      key={problem.id}
+      message={problem.text}
       type="danger"
       duration={6000}
       onClose={() => setProblem(undefined)}

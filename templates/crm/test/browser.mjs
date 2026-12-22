@@ -20,6 +20,13 @@ const PAGES = [
   '/app/tasks',
 ];
 
+/** What a download holds, as text. */
+async function textOf(file) {
+  let text = '';
+  for await (const part of await file.createReadStream()) text += part;
+  return text;
+}
+
 /** A signed-in page, with the mock API's worker in charge. */
 async function signedIn(browser, app, width) {
   const context = await browser.newContext({
@@ -198,6 +205,38 @@ const SCENARIOS = {
         () => true,
         () => false
       )
+    );
+    await page.context().close();
+  },
+
+  async export({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390);
+    await open(page, app, '/app/contacts');
+    // Only the next step says this, in a column a phone has no room for.
+    await page
+      .getByRole('searchbox', { name: 'Search contacts' })
+      .fill('Call,');
+    const links = page.locator('#contacts tbody th a[href^="/app/contacts/"]');
+    expect(
+      'a phone’s search reads the columns it has no room for',
+      await shows(links.first())
+    );
+    const names = await links.allInnerTexts();
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Export CSV' }).click(),
+    ]);
+    const [head, ...rows] = (await textOf(file)).trim().split('\r\n');
+    expect(
+      'the export has every column',
+      /Phone.*Owner.*Last contact/.test(head),
+      head
+    );
+    expect(
+      'and the rows the search let through, in their order',
+      rows.length >= names.length &&
+        names.every((name, k) => rows[k].startsWith(name)),
+      { names, rows: rows.length }
     );
     await page.context().close();
   },
