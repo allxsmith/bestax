@@ -172,12 +172,21 @@ export async function run({
       record('a talk can be saved', await shows(saved), name);
       await page.reload();
       record('and stays saved after a reload', await shows(saved));
-      await page.evaluate(() => window.scrollTo(0, 400));
-      await page.getByRole('button', { name: 'Design', exact: true }).click();
+      // A little way down, with the filters still in view.
+      const track = page.getByRole('button', { name: 'Design', exact: true });
+      await page.setViewportSize({ width: 1280, height: 600 });
+      await track.evaluate(button =>
+        window.scrollBy(0, button.getBoundingClientRect().top - 200)
+      );
+      const before = await page.evaluate(() => window.scrollY);
+      await track.click();
       await page.waitForURL(/track=design/);
+      await page.waitForTimeout(300);
+      const after = await page.evaluate(() => window.scrollY);
       record(
         'a track narrows the talks and leaves the page where it was',
-        (await page.evaluate(() => window.scrollY)) > 0
+        before > 0 && after === before,
+        `${before} / ${after}`
       );
       await page.getByLabel('Search talks or speakers').fill('zzzz');
       record(
@@ -204,8 +213,11 @@ export async function run({
       const page = await open('speak');
       const send = page.getByRole('button', { name: 'Send proposal' });
       await send.click();
-      const sent = page.getByText('Your proposal is');
-      record('an empty proposal is not sent', (await sent.count()) === 0);
+      const sent = page.getByText('Thanks, Leilani');
+      record(
+        'an empty proposal is not sent, and the page says so',
+        await shows(page.getByText('sent yet'))
+      );
       await page.getByLabel('Name', { exact: true }).fill('Leilani Kahale');
       await page
         .getByLabel('Email', { exact: true })
