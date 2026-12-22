@@ -154,7 +154,7 @@
           "name": "eventTemplate",
           "type": "( event: TEvent, state: EventCalendarEventState ) => React.ReactNode",
           "default": null,
-          "description": "Draws an event's content, in place of its time and title. It's inside the event's button, so return phrasing content with nothing in it to click or focus. An event on several weeks or days is drawn in pieces, and this is called for each. Say what it draws in `getEventLabel` too, since the event's accessible name replaces its content.",
+          "description": "Draws an event's content, in place of its time and title. It's inside the event's button, so return phrasing content with nothing in it to click or focus. An event on several weeks or days is drawn in pieces, and this is called for each. Say what it draws in `getEventLabel` too, since the event's accessible name replaces its content. A bar and a chip show one line of it, cut with an ellipsis. A block on the time grid shows the lines that fit whole, counted in the event's own line height, so anything taller than a line of its text (an image, larger text) can still be cut part way: keep to text at the size it's given.",
           "required": false,
           "inherited": false,
           "deprecated": false
