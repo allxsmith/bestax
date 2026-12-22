@@ -90,6 +90,11 @@ browser. One test number subscribes, one is declined, and one asks you to confir
 app swaps the field for its payment provider's own, hosted by the provider, and never handles a
 card number itself.
 
+What a person is on comes from one place, `usePaid` in the same file, which the header, the message
+caps, Usage and Billing all read. A new account starts on Free. The team's owner pays for everyone
+in it, so only an owner opens Billing, and an owner or an admin opens Team, by `requireRole` in
+`src/App.tsx`.
+
 ## Sharing, memory and the rest
 
 The chats, the shared links, the memories and the project files live in the browser for the visit,

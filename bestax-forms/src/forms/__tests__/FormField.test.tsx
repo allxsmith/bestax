@@ -1,6 +1,12 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Fieldset, Input, Numberinput } from '@allxsmith/bestax-bulma';
+import {
+  Checkbox,
+  Checkboxes,
+  Fieldset,
+  Input,
+  Numberinput,
+} from '@allxsmith/bestax-bulma';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { Form } from '../Form';
@@ -377,6 +383,45 @@ describe('FormField', () => {
       render(<WithSchema />);
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
       expect(onSubmit).not.toHaveBeenCalled();
+    });
+  });
+
+  // Checkboxes has no `color` prop, so `color` there is the text color
+  // helper. The FormField page says to take it out of the spread.
+  describe('a control with no color prop', () => {
+    function Toppings({ keepColor }: { keepColor: boolean }) {
+      const form = useForm({ defaultValues: { toppings: [] as string[] } });
+      return (
+        <Form form={form} onSubmit={() => {}}>
+          <FormField
+            name="toppings"
+            control={form.control}
+            rules={{ required: 'Pick at least one' }}
+            render={({ field: { color, ...field } }) => (
+              <Checkboxes
+                label="Toppings"
+                {...field}
+                {...(keepColor ? { color } : {})}
+              >
+                <Checkbox value="cheese">Cheese</Checkbox>
+              </Checkboxes>
+            )}
+          />
+          <button type="submit">Save</button>
+        </Form>
+      );
+    }
+
+    it.each([
+      ['turns the text red with the plain spread', true],
+      ['keeps the text as it is with color taken out', false],
+    ])('%s, and the message is red either way', async (_, keepColor) => {
+      render(<Toppings keepColor={keepColor} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      const group = screen.getByRole('group', { name: 'Toppings' });
+      expect(group.classList.contains('has-text-danger')).toBe(keepColor);
+      expect(group).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByText('Pick at least one')).toHaveClass('is-danger');
     });
   });
 });

@@ -15,7 +15,7 @@
     },
     {
       "title": "An Optional Number",
-      "code": "import { z } from 'zod';\n\nfunction Budget() {\n  const schema = z.object({ budget: z.number().nullable() });\n  const form = useForm({ schema, defaultValues: { budget: null } });\n\n  return (\n    <Form form={form} aria-label=\"Budget\" onSubmit={() => {}}>\n      <FormNumberinput\n        name=\"budget\"\n        label=\"Budget\"\n        message=\"Leave it empty for no limit\"\n        min={0}\n        step={50}\n      />\n      <Buttons>\n        <FormSubmit>Save</FormSubmit>\n        <Button onClick={() => form.setValue('budget', null)}>No limit</Button>\n      </Buttons>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Budget() {\n  const schema = z.object({ budget: z.number().nullable() });\n  const form = useForm({ schema, defaultValues: { budget: null } });\n\n  return (\n    <Form form={form} aria-label=\"Budget\" onSubmit={() => {}}>\n      <FormNumberinput\n        name=\"budget\"\n        label=\"Budget\"\n        message=\"Leave it empty for no limit\"\n        min={0}\n        step={50}\n      />\n      <Buttons>\n        <FormSubmit>Save</FormSubmit>\n        <Button type=\"button\" onClick={() => form.setValue('budget', null)}>\n          No limit\n        </Button>\n      </Buttons>\n    </Form>\n  );\n}"
     },
     {
       "title": "Stepper",
@@ -219,6 +219,15 @@
           "type": "{ increase?: string; decrease?: string }",
           "default": null,
           "description": "The buttons' names, in your app's language, in both variants.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows the value and lets nothing change it: no typing, and the buttons are disabled and the arrow keys do nothing. The field still takes focus and its value still posts with a form. To stop only typing and keep the buttons, use `editable={false}`. Beside `editable={false}`, `readOnly` stops the buttons too, and an explicit `readOnly={false}` lets the input be typed in.",
           "required": false,
           "inherited": true,
           "deprecated": false

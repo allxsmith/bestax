@@ -15,10 +15,16 @@ says how to move to a real backend.
 - A signed-in account page goes in `accountRoutes`, under a `PageHeading`, with its sections as
   bestax `Card`s titled by `CardTitle`. A change that adds or takes away a way in asks for a fresh
   check first, as the security center's does.
+- For a fresh check before one of the app's own changes, guard its mock handler with
+  `requireFreshCheck` from `mocks/freshCheck.ts`, wrap the route's action in `withStepUp`, and
+  show `StepUpDialog` with the `stepUp` it answers. Never write a second "confirm it's you".
 - Roles live on the account (`owner`, `admin`, `member`), and the team is every account. Change
   one through `teamApi.setRole`, which keeps the team an owner. If the app has a team page, give
   its path to `configureAuth` as `teamPath`, so the security center sends the team's only owner
   there before deleting the account.
+- An app whose accounts are personal, with no team (a bank, a shop), sets `personalAccounts: true`
+  in `configureAuth`. Anyone may then delete their account, after the same fresh check, and the
+  kit's pages don't speak of a team or a role. Give such an app no `teamPath` and no `requireRole`.
 - Routes go in `src/App.tsx` under `authRoot`. Give every page route a `page(title, group)`
   handle, and guard signed-in routes with `requireSignedIn` or `requireRole`.
 - Pages read the user with `useSession()` and call the API through `src/blocks/auth-kit/api/`,

@@ -123,12 +123,15 @@ export function ProductPreview() {
               </Span>
             </Tag>
           </Flex>
-          <Flex alignItems="center" gap="2">
+          {/* The periods never wrap among themselves: the export button
+              sits close, and wraps under them before they would. */}
+          <Flex alignItems="center" gap="1" flexWrap="wrap">
             <SegmentedControl
               aria-label="Period"
               color="primary"
               size="small"
               defaultValue="30"
+              flexShrink="0"
             >
               <SegmentedControl.Segment value="1">
                 Today
