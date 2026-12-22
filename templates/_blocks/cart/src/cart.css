@@ -1,0 +1,153 @@
+/*
+ * What no helper prop gives the cart: a line's picture at a fixed width
+ * with the rest taking the room left, the line between one cart line and
+ * the next, amounts in figures that line up, the bordered row of a
+ * pairing, and the drawer's width and foot. The classes are unprefixed, as
+ * in the stylesheet every template loads.
+ */
+.cart-amount {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cart-items {
+  margin: 0;
+  list-style: none;
+}
+
+.cart-item {
+  display: flex;
+  gap: 1rem;
+  padding-block: 1.25rem;
+}
+
+.cart-item:first-child {
+  padding-block-start: 0;
+}
+
+.cart-item:last-child {
+  padding-block-end: 0;
+}
+
+.cart-item + .cart-item {
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.cart-item-picture {
+  flex-shrink: 0;
+  width: 7rem;
+  overflow: hidden;
+  border-radius: var(--bulma-radius-medium);
+}
+
+.cart-item-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.cart-item-what {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cart-item-link {
+  color: var(--bulma-text-strong);
+}
+
+.cart-item-link:hover {
+  text-decoration: underline;
+}
+
+/* The stepper and Remove sit at the foot of the line, however tall its
+   picture is. */
+.cart-item-actions {
+  flex-wrap: wrap;
+  margin-block-start: auto;
+}
+
+.cart-item-quantity.field {
+  margin-bottom: 0;
+}
+
+.cart-item-quantity input {
+  width: 2.75rem;
+  text-align: center;
+}
+
+.cart-item.is-compact {
+  padding-block: 0.75rem;
+}
+
+.cart-item.is-compact:first-child {
+  padding-block-start: 0;
+}
+
+.cart-item.is-compact .cart-item-picture {
+  width: 4.5rem;
+}
+
+@media screen and (max-width: 768px) {
+  .cart-item-picture {
+    width: 6rem;
+  }
+}
+
+.cart-shipping-line {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.cart-shipping .cart-shipping-bar {
+  margin-bottom: 0;
+}
+
+.cart-promo {
+  margin-block-end: 1rem;
+}
+
+.cart-summary-rows {
+  display: grid;
+  gap: 0.625rem;
+  font-size: var(--bulma-size-small);
+}
+
+.cart-suggestion {
+  padding: 0.75rem;
+  border: 1px solid var(--bulma-border-weak);
+  border-radius: var(--bulma-radius-large);
+}
+
+.cart-suggestion + .cart-suggestion {
+  margin-block-start: 0.5rem;
+}
+
+.cart-suggestion-picture {
+  flex-shrink: 0;
+  width: 3.5rem;
+  overflow: hidden;
+  border-radius: var(--bulma-radius);
+}
+
+/* The drawer is never wider than the window, so a phone gets all of it. */
+.cart-drawer {
+  max-width: 100vw;
+}
+
+.cart-drawer-title {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.cart-drawer-foot {
+  display: block;
+}
+
+.cart-drawer-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 0.5rem;
+}
