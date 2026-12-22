@@ -380,12 +380,14 @@ describe('collect', () => {
   });
 
   it("reads every package's elements, and what the others' types leave out", () => {
-    // The charts and the AI kit take the library's helper props, so their
-    // elements are read too, and a rule that keys on the tables knows them.
+    // The charts, the AI kit and the forms package take the library's helper
+    // props, so their elements are read too, and a rule that keys on the
+    // tables knows them.
     const byPackage = {
       '@allxsmith/bestax-bulma': ['Box', 'Card', 'Content'],
       '@allxsmith/bestax-charts': ['BarChart'],
       '@allxsmith/bestax-ai': ['Markdown'],
+      '@allxsmith/bestax-forms': ['Form'],
     };
     const packageOf = name =>
       Object.keys(byPackage).find(pkg => byPackage[pkg].includes(name));
@@ -424,12 +426,17 @@ describe('collect', () => {
       'Box',
       'Card',
       'Content',
+      'Form',
       'Markdown',
     ]);
     // A part that leaves nothing out has no entry, and neither has a library
     // element, which the rules judge on every helper prop whatever its type.
     assert.deepEqual([...helperPropsLeftOut], [['Markdown', ['color', 'm']]]);
-    assert.deepEqual([...inheritsHelpers].sort(), ['BarChart', 'Markdown']);
+    assert.deepEqual([...inheritsHelpers].sort(), [
+      'BarChart',
+      'Form',
+      'Markdown',
+    ]);
   });
 
   it('notes the elements whose props type takes the helper props type', () => {
