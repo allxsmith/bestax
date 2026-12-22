@@ -38,6 +38,7 @@ function Testimonials() {
                     name="George Ipsum"
                     alt=""
                     size={256}
+                    mb="5"
                     color="primary"
                   />
                   <Title size="3">George Ipsum</Title>

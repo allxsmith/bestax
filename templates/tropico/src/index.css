@@ -188,8 +188,9 @@
 
 /*
  * The bowl of fruit at the contact section's right edge, at its own size,
- * centered on the edge so half of it shows, as the original's plate sat there,
- * and below the tablet width as wide as the plate showed.
+ * centered on the edge so half of it shows, as the original's plate sat there.
+ * Below the tablet width it is as wide as the plate showed, and narrows with a
+ * phone, so its sparkles stay clear of the heading.
  */
 .contact-plate {
   top: 50%;
@@ -200,7 +201,7 @@
 
 @media screen and (max-width: 768px) {
   .contact-plate {
-    width: 520px;
+    width: min(520px, 87vw);
   }
 }
 
