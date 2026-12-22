@@ -95,7 +95,7 @@ export const ErrorAfterSubmit: Story = {
   render: () => <PlanForm />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const control = canvas.getByLabelText('Plan');
+    const control = canvas.getByRole('combobox', { name: 'Plan' });
     await expect(control).toHaveAccessibleDescription(
       'You can change it later'
     );
