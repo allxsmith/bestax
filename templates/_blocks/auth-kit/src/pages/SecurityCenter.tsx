@@ -17,7 +17,6 @@ import {
   type ActionFunctionArgs,
 } from 'react-router';
 import {
-  startAuthentication,
   startRegistration,
   WebAuthnAbortService,
 } from '@simplewebauthn/browser';
@@ -50,13 +49,19 @@ import {
   FormError,
   FormNotice,
   IconTile,
-  OrDivider,
 } from '../components/AuthLayout.tsx';
 import { AccountDialog, DialogActions } from '../components/AccountDialog.tsx';
 import { DemoInbox } from '../components/DemoInbox.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
+import { StepUpDialog } from '../components/StepUpDialog.tsx';
 import { errorMessage } from '../errors.ts';
 import { syncPasskeys } from '../passkeys.ts';
+import {
+  confirmItsYou,
+  needsStepUp,
+  offerStepUp,
+  signInAgainIf,
+} from '../stepUp.ts';
 import { rememberDeletedAccount } from './AccountChanges.tsx';
 
 // The security center: how the account signs in, where it's signed in, and
@@ -76,18 +81,6 @@ type Fields = Record<string, string>;
 let addingCancelled = false;
 function cancelAdding() {
   addingCancelled = true;
-  WebAuthnAbortService.cancelCeremony();
-}
-
-// The same for Cancel during a passkey check: before the check's options
-// come back there's no prompt to end, so the check is marked to stop
-// before it opens one. Checks are numbered, and Cancel marks every one
-// started so far, so a later submission can't unmark one whose options
-// are still on their way.
-let checksStarted = 0;
-let checksCancelled = 0;
-function cancelCheck() {
-  checksCancelled = checksStarted;
   WebAuthnAbortService.cancelCeremony();
 }
 
@@ -202,44 +195,6 @@ async function perform(fields: Fields) {
   }
 }
 
-// The fresh check, by the way the visitor picked.
-async function stepUp(fields: Fields) {
-  if (fields.method === 'passkey') {
-    const check = (checksStarted += 1);
-    const { options } = await accountApi.stepUpOptions();
-    if (check <= checksCancelled)
-      throw new Error('The passkey request was cancelled.');
-    const response = await startAuthentication({ optionsJSON: options });
-    return accountApi.stepUp({ method: 'passkey', response });
-  }
-  if (fields.method === 'code')
-    return accountApi.stepUp({ method: 'code', code: fields.code });
-  return accountApi.stepUp({ method: 'password', password: fields.password });
-}
-
-// A session that ended meanwhile (another device changed the password, say)
-// goes to sign in, and comes back here after.
-function signInAgainIf(error: unknown, request: Request) {
-  if (error instanceof ApiError && error.status === 401) {
-    const { pathname } = new URL(request.url);
-    throw redirect(`/sign-in?next=${encodeURIComponent(pathname)}`);
-  }
-}
-
-// What the step-up dialog offers, for the change it holds. The change goes
-// into the page as data, so a new password never rides along: after the
-// check, its dialog asks for it.
-async function askToStepUp(fields: Fields, request: Request) {
-  try {
-    const { methods } = await accountApi.stepUpOptions();
-    const { password: _secret, ...retry } = fields;
-    return { methods, retry };
-  } catch (error) {
-    signInAgainIf(error, request);
-    throw error;
-  }
-}
-
 // Makes a change. One that needs a fresh check comes back asking for it.
 // A deleted account has no page here: the visitor goes on, signed out, to
 // one that says it's gone.
@@ -258,11 +213,11 @@ async function attempt(fields: Fields, request: Request) {
             error: 'The passkey request was cancelled.',
           }
         : undefined;
-    if (error instanceof ApiError && error.code === 'step_up') {
-      const stepUp = cancelled()
-        ? undefined
-        : await askToStepUp(fields, request);
-      return cancelled() ?? { intent: fields.intent, stepUp };
+    if (needsStepUp(error)) {
+      const before = cancelled();
+      if (before) return before;
+      const offer = await offerStepUp(fields, request);
+      return cancelled() ?? { intent: fields.intent, ...offer };
     }
     return { intent: fields.intent, error: errorMessage(error) };
   }
@@ -276,7 +231,7 @@ export async function securityAction({ request }: ActionFunctionArgs) {
   if (form.intent === 'check-first')
     return {
       intent: form.for,
-      stepUp: await askToStepUp({ intent: form.for }, request),
+      ...(await offerStepUp({ intent: form.for }, request)),
     };
   if (form.intent !== 'step-up')
     return leaveIfDeleted(await attempt(form, request));
@@ -290,13 +245,12 @@ export async function securityAction({ request }: ActionFunctionArgs) {
     return { intent: 'step-up', error: 'Start the change again.' };
   }
   try {
-    await stepUp(form);
+    await confirmItsYou(form);
   } catch (error) {
     signInAgainIf(error, request);
     return {
       intent: fields.intent,
-      error: errorMessage(error),
-      stepUp: await askToStepUp(fields, request),
+      ...(await offerStepUp(fields, request, errorMessage(error))),
     };
   }
   // The passkey prompt just used the click that started it, and a browser
@@ -315,7 +269,7 @@ export async function securityAction({ request }: ActionFunctionArgs) {
 
 function leaveIfDeleted<T extends object>(outcome: T) {
   if ('deleted' in outcome) throw redirect(DELETED_PATH);
-  return outcome;
+  return outcome as Exclude<T, { deleted: true }>;
 }
 
 const DELETED_PATH = '/account-deleted';
@@ -642,7 +596,7 @@ export function SecurityCenter() {
         }
       >
         <Paragraph textColor="grey" mb="3">
-          Sign out of a device you don't recognise.
+          Sign out of a device you don't recognize.
         </Paragraph>
         {state.sessions.map(session => (
           <Media
@@ -881,7 +835,7 @@ export function SecurityCenter() {
         <FormDialog
           icon="fingerprint"
           title="Add a passkey"
-          intro="It signs you in from now on. Give it a name you'll recognise."
+          intro="It signs you in from now on. Give it a name you'll recognize."
           onClose={putAway}
           cancel={null}
           action={
@@ -930,6 +884,7 @@ export function SecurityCenter() {
         <StepUpDialog
           methods={stepUp.methods}
           retry={stepUp.retry}
+          what={STEP_UP_FOR[stepUp.retry.intent]}
           error={answer && 'error' in answer ? answer.error : undefined}
           checking={
             submitting === 'step-up' ? String(sent?.get('method')) : undefined
@@ -1222,133 +1177,4 @@ function Submit({
   children: ReactElement<{ form?: string; type?: string }>;
 }) {
   return cloneElement(children, { form, type: 'submit' });
-}
-
-// Confirm it's you: a passkey first, then an app code or the password,
-// whichever the account has. Passing makes the change it was opened for.
-function StepUpDialog({
-  methods,
-  retry,
-  error,
-  checking,
-  onClose,
-}: {
-  methods: { passkey: boolean; code: boolean; password: boolean };
-  retry: Fields;
-  error?: string;
-  // The way being checked, while the check (and the change after it) runs.
-  checking?: string;
-  onClose: () => void;
-}) {
-  const id = useId();
-  const busy = Boolean(checking);
-  // While a check runs, the dialog stays: putting it away wouldn't stop
-  // the change. Cancel then ends a passkey prompt, which ends the check.
-  const close = busy ? undefined : onClose;
-  const cancel = busy
-    ? checking === 'passkey'
-      ? cancelCheck
-      : undefined
-    : onClose;
-  const carry = (
-    <input type="hidden" name="retry" value={JSON.stringify(retry)} />
-  );
-  const typed = methods.code || methods.password;
-  const ways = [
-    methods.passkey && 'your passkey',
-    methods.code
-      ? 'a code from your authenticator app'
-      : methods.password && 'your password',
-  ].filter(Boolean);
-  // An account single sign-on made has its organization's sign-in as the
-  // check, which only signing in again renews.
-  if (!ways.length)
-    return (
-      <AccountDialog
-        icon="shield-halved"
-        title="Confirm it's you"
-        intro="Your organization's sign-in is how this account confirms it's you. Sign in again, then make the change within five minutes."
-        onClose={close}
-        footer={
-          <DialogActions onCancel={close}>
-            <Form method="post" action="/sign-out">
-              <Button type="submit" color="primary">
-                <Icon name="right-from-bracket" />
-                <span>Sign out to sign in again</span>
-              </Button>
-            </Form>
-          </DialogActions>
-        }
-      />
-    );
-  return (
-    <AccountDialog
-      icon="shield-halved"
-      title="Confirm it's you"
-      intro={`${STEP_UP_FOR[retry.intent] ?? 'This change'} needs a fresh check. Use ${ways.join(', or ')}.`}
-      onClose={close}
-      footer={
-        <DialogActions onCancel={cancel}>
-          {typed && (
-            <Button
-              type="submit"
-              form={id}
-              name="intent"
-              value="step-up"
-              isLoading={busy}
-            >
-              {methods.code
-                ? 'Confirm with the code'
-                : 'Confirm with your password'}
-            </Button>
-          )}
-        </DialogActions>
-      }
-    >
-      <FormError error={error} />
-      {methods.passkey && (
-        <Form method="post">
-          {carry}
-          <input type="hidden" name="method" value="passkey" />
-          <Button
-            type="submit"
-            name="intent"
-            value="step-up"
-            color="primary"
-            isFullwidth
-            isLoading={busy}
-          >
-            <Icon name="fingerprint" />
-            <span>Use your passkey</span>
-          </Button>
-        </Form>
-      )}
-      {methods.passkey && typed && <OrDivider>Or</OrDivider>}
-      {typed && (
-        <Form method="post" id={id}>
-          {carry}
-          <input
-            type="hidden"
-            name="method"
-            value={methods.code ? 'code' : 'password'}
-          />
-          {methods.code ? (
-            <PinInput
-              label="Authenticator code"
-              name="code"
-              length={6}
-              required
-            />
-          ) : (
-            <PasswordInput
-              label="Your password"
-              name="password"
-              autoComplete="current-password"
-              required
-            />
-          )}
-        </Form>
-      )}
-    </AccountDialog>
-  );
 }

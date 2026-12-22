@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Sapling on a chart",
+  "description": "A young tree growing from a stack of coins, its trunk climbing in straight runs and turns like a rising line on a chart, with leaves at every turn.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Grow the sapling",
+    "says": "The sapling puts out a new shoot"
+  }
+}

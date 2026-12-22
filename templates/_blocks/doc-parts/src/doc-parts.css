@@ -1,0 +1,101 @@
+/*
+ * What no component or helper sets. Colors and sizes are Bulma's own
+ * variables, so each follows the color scheme.
+ */
+
+/* A Box with a hairline in place of its shadow, for a panel that belongs
+   to the words around it. No helper draws a border. */
+.doc-panel {
+  --bulma-box-shadow: 0 0 0 1px var(--bulma-border);
+}
+
+/* A callout's words are strong, to read on its color in both schemes. */
+.doc-callout {
+  --bulma-box-color: var(--bulma-text-strong);
+}
+
+/* A panel inside a link takes primary's line under the pointer. */
+a:hover > .doc-panel {
+  --bulma-box-shadow: 0 0 0 1px var(--bulma-primary);
+}
+
+/* A panel that holds rows or tabs edge to edge is cut at its corners. */
+.doc-panel.is-flush {
+  --bulma-box-padding: 0;
+  overflow: hidden;
+}
+
+/* The rows of a panel, a line between one and the next. */
+.doc-panel-row + .doc-panel-row {
+  border-top: 1px solid var(--bulma-border-weak);
+}
+
+/* A type is as long as it is, so it wraps where a tag wouldn't. */
+.doc-field-type {
+  height: auto;
+  max-width: 100%;
+  min-height: 2em;
+  overflow-wrap: anywhere;
+  padding-block: 0.25em;
+  white-space: normal;
+}
+
+/* A table's head in a panel, on the scheme's second shade. */
+.doc-panel thead {
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+/* A heading's own link shows while the reader is on the heading, and on a
+   screen that can't hover it always does. */
+.doc-heading-link {
+  opacity: 0;
+}
+
+.doc-heading:hover .doc-heading-link,
+.doc-heading-link:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .doc-heading-link {
+    opacity: 1;
+  }
+}
+
+/* Tabs over a code block, joined to it: no space between the two, the block
+   gives up its own corners to the panel's, and the current tab takes
+   primary, where Bulma's takes the link color. */
+.doc-code-tabs .tabs-root {
+  --bulma-tabs-content-padding: 0;
+}
+
+.doc-code-tabs .tabs {
+  --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
+  --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
+
+  margin-bottom: 0;
+}
+
+.doc-code-tabs .code-block {
+  --bulma-code-block-radius: 0;
+}
+
+/* What's on the page stays beside it as it scrolls, under the header of an
+   AppFrame where there is one. Contents taller than the window scroll on
+   their own, with room around them for a link's focus ring. */
+.on-this-page {
+  --on-this-page-top: calc(var(--bulma-app-frame-header-height, 0px) + 1.5rem);
+
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--on-this-page-top));
+  position: sticky;
+  top: var(--on-this-page-top);
+}
+
+.on-this-page > .table-of-contents {
+  margin: -0.25rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem;
+}
