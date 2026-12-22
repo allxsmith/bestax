@@ -14,7 +14,7 @@ import { Family } from './pages/Family.tsx';
 import { GameSheet } from './pages/GameSheet.tsx';
 import { Home } from './pages/Home.tsx';
 import { News } from './pages/News.tsx';
-import { Register } from './pages/Register.tsx';
+import { Register, RegisterCheck } from './pages/Register.tsx';
 import { Registered } from './pages/Registered.tsx';
 import { Results } from './pages/Results.tsx';
 import { Rinks } from './pages/Rinks.tsx';
@@ -105,6 +105,11 @@ export function createAppRouter() {
                   path: 'register',
                   Component: Register,
                   ...page('Register a player', 'App'),
+                },
+                {
+                  path: 'register/check',
+                  Component: RegisterCheck,
+                  ...page('Registration with things to fix', 'App'),
                 },
                 {
                   path: 'register/done',

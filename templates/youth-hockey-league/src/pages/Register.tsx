@@ -33,12 +33,7 @@ import { NightPanel } from '../composites/NightPanel.tsx';
 import { PageHead } from '../composites/PageHead.tsx';
 import { CHILDREN, NEXT } from '../data/content.ts';
 import { fullMonthDay, monthDay, seasonStart, today } from '../data/dates.ts';
-import {
-  GROUPS,
-  LEARN_TO_PLAY,
-  NEXT_SEASON,
-  TOWNS,
-} from '../data/league.ts';
+import { GROUPS, LEARN_TO_PLAY, NEXT_SEASON, TOWNS } from '../data/league.ts';
 import {
   saveRegistration,
   useRegistrations,
@@ -69,7 +64,9 @@ const bornIn = (turns: [number, number]) =>
   `Born ${START - turns[1]} to ${START - turns[0]}`.replace(
     /(\d+) to (\d+)/,
     (_all, first: string, last: string) =>
-      Number(last) - Number(first) === 1 ? `${first} or ${last}` : `${first} to ${last}`
+      Number(last) - Number(first) === 1
+        ? `${first} or ${last}`
+        : `${first} to ${last}`
   );
 
 const JERSEYS = [
@@ -143,7 +140,9 @@ function starting(player: string | null, saved: Registration[]): Form {
     guardian: 'Sam Ellery',
     guardianPhone: '(555) 017-9902',
     health:
-      child.id === 'iris' ? 'Mild asthma; inhaler in the bag’s side pocket.' : '',
+      child.id === 'iris'
+        ? 'Mild asthma; inhaler in the bag’s side pocket.'
+        : '',
     helps: [HELPS[0]],
   };
 }
@@ -160,8 +159,7 @@ function check(form: Form): Problems {
   }
   const digits = form.guardianPhone.replace(/\D/g, '').length;
   if ((form.guardian.trim() || form.guardianPhone.trim()) && digits < 10) {
-    problems.guardianPhone =
-      'Enter a full phone number, like (555) 017-9902.';
+    problems.guardianPhone = 'Enter a full phone number, like (555) 017-9902.';
   }
   if (!form.conduct) {
     problems.conduct = 'Agree to the code of conduct to register.';
@@ -178,7 +176,14 @@ const SUMMARY: [keyof Form, (form: Form) => string][] = [
   ['conduct', () => 'Agree to the code of conduct'],
 ];
 
-const COUNTS = ['', 'One thing', 'Two things', 'Three things', 'Four things', 'Five things'];
+const COUNTS = [
+  '',
+  'One thing',
+  'Two things',
+  'Three things',
+  'Four things',
+  'Five things',
+];
 
 /** A section of the form: its number on a disc, its title and a line under it. */
 function Step({
@@ -231,13 +236,31 @@ export function Register() {
   return <RegisterForm key={player} player={player} />;
 }
 
-function RegisterForm({ player }: { player: string }) {
+/** The same form as it looks once it has been sent with three things wrong. */
+export function RegisterCheck() {
+  return <RegisterForm player="iris" checked />;
+}
+
+function RegisterForm({
+  player,
+  checked = false,
+}: {
+  player: string;
+  /** Opens with a birth date missing, half a phone number and no agreement. */
+  checked?: boolean;
+}) {
   const id = useId();
   const navigate = useNavigate();
   const session = useSession();
   const saved = useRegistrations();
-  const [form, setForm] = useState<Form>(() => starting(player, saved));
-  const [problems, setProblems] = useState<Problems>({});
+  const [form, setForm] = useState<Form>(() =>
+    checked
+      ? { ...starting(player, []), born: '', guardianPhone: '555 01' }
+      : starting(player, saved)
+  );
+  const [problems, setProblems] = useState<Problems>(() =>
+    checked ? check(form) : {}
+  );
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm(current => ({ ...current, [key]: value }));
@@ -258,7 +281,8 @@ function RegisterForm({ player }: { player: string }) {
     : 'Your player';
   const town = TOWNS.find(one => one.id === form.town)!;
   // A second child is one more than the family's players already signed up.
-  const child = CHILDREN.find(one => one.id === player)?.id ?? `new-${name.toLowerCase()}`;
+  const child =
+    CHILDREN.find(one => one.id === player)?.id ?? `new-${name.toLowerCase()}`;
   const others =
     CHILDREN.filter(one => one.id === 'noah' && one.id !== child).length +
     saved.filter(one => one.child !== child).length;
@@ -452,7 +476,11 @@ function RegisterForm({ player }: { player: string }) {
                 >
                   <Columns isMultiline gap="3">
                     {PROGRAMS.map(one => (
-                      <Column key={one.id} sizeTablet="half" sizeWidescreen="one-quarter">
+                      <Column
+                        key={one.id}
+                        sizeTablet="half"
+                        sizeWidescreen="one-quarter"
+                      >
                         <RadioCard
                           value={one.id}
                           color="primary"

@@ -141,7 +141,11 @@ export function Team() {
                       <Tag
                         color="warning"
                         isLight
-                        title={player.letter === 'C' ? 'Captain' : 'Alternate captain'}
+                        title={
+                          player.letter === 'C'
+                            ? 'Captain'
+                            : 'Alternate captain'
+                        }
                       >
                         {player.letter}
                         <Span visibility="sr-only">
@@ -158,11 +162,7 @@ export function Team() {
                 </Td>
                 {lines && (
                   <>
-                    <Td
-                      isAligned="right"
-                      isVcentered
-                      displayMobile="none"
-                    >
+                    <Td isAligned="right" isVcentered displayMobile="none">
                       {skater?.games ?? goalie?.games}
                     </Td>
                     <Td isAligned="right" isVcentered>
@@ -248,9 +248,7 @@ export function Team() {
               .join(', '),
           }
         }
-        renderVenue={venue => (
-          <Link to={`/rinks#${next?.rink}`}>{venue}</Link>
-        )}
+        renderVenue={venue => <Link to={`/rinks#${next?.rink}`}>{venue}</Link>}
       />
       <Section pt="5">
         <Container>
@@ -278,9 +276,9 @@ export function Team() {
                     {rosterBox}
                     <Callout icon="shield-heart" tone="primary" mt="5" mb="0">
                       Players show as a first name and last initial, with no
-                      photos. A family can ask the league office to leave a
-                      name off the site altogether, and the roster shows the
-                      number alone.
+                      photos. A family can ask the league office to leave a name
+                      off the site altogether, and the roster shows the number
+                      alone.
                       {!group.scored &&
                         ` ${group.label} keeps no scores or stats, so its roster has none.`}
                     </Callout>
@@ -288,7 +286,12 @@ export function Team() {
                   <Column>
                     <SectionBox icon="clipboard-user" title="Coaches and staff">
                       {staff.map(person => (
-                        <Flex key={person.name} alignItems="center" gap="3" mb="3">
+                        <Flex
+                          key={person.name}
+                          alignItems="center"
+                          gap="3"
+                          mb="3"
+                        >
                           <Avatar name={person.name} size="40x40" aria-hidden />
                           <Block mb="0">
                             <Paragraph textWeight="semibold">
@@ -400,7 +403,11 @@ export function Team() {
                           }))}
                           dataKey="game"
                           series={[
-                            { name: 'points', label: 'Points', color: 'primary' },
+                            {
+                              name: 'points',
+                              label: 'Points',
+                              color: 'primary',
+                            },
                           ]}
                           height={280}
                         />
@@ -409,12 +416,18 @@ export function Team() {
                     <Column>
                       <SectionBox icon="chart-simple" title="The season so far">
                         {[
-                          ['Record', recordLine(place.row), 'wins, losses, ties'],
+                          [
+                            'Record',
+                            recordLine(place.row),
+                            'wins, losses, ties',
+                          ],
                           ['Goals for', place.row.goalsFor, ''],
                           ['Goals against', place.row.goalsAgainst, ''],
                           [
                             'Penalty minutes a game',
-                            (place.row.penaltyMinutes / place.row.played).toFixed(1),
+                            (
+                              place.row.penaltyMinutes / place.row.played
+                            ).toFixed(1),
                             '',
                           ],
                         ].map(([label, value, hint]) => (
@@ -444,7 +457,10 @@ export function Team() {
             </Tabs.Content>
           </Tabs>
           {games.length === 0 && (
-            <EmptyState title="No games yet" description="The schedule is on its way." />
+            <EmptyState
+              title="No games yet"
+              description="The schedule is on its way."
+            />
           )}
         </Container>
       </Section>

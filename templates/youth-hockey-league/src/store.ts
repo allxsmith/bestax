@@ -35,8 +35,9 @@ const START: State = { group: 'u12', registrations: [] };
 
 function read(): State {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as
-      Partial<State> | null;
+    const saved = JSON.parse(
+      localStorage.getItem(KEY) ?? 'null'
+    ) as Partial<State> | null;
     return {
       group: isGroup(saved?.group) ? saved.group : START.group,
       registrations: Array.isArray(saved?.registrations)

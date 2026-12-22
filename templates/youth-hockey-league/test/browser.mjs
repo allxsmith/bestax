@@ -1,0 +1,289 @@
+/**
+ * The youth hockey league's site, in Chromium against a build of the project,
+ * by docs/scripts/part-browser-test.mjs (`browser-test youth-hockey-league`):
+ *
+ *   pages-fit-the-window   every page has one h1 and is no wider than the
+ *                          window, from a narrow phone to a small laptop
+ *   the-youngest-group     U10 shows no score, no table and no stats on any
+ *                          of its pages, and says why
+ *   players-are-children   a roster gives a first name, an initial and a
+ *                          number, and no page shows a photo
+ *   the-numbers-agree      a game's score on the results page is its sheet's,
+ *                          and a team's points are the table's
+ *   registration           the form waits for a sign-in, says what to fix,
+ *                          places a player by birth year, and saves
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document */
+
+const PUBLIC = [
+  '/',
+  '/teams/u12',
+  '/teams/u12/kettle-bend',
+  '/schedule/u12',
+  '/results/u12',
+  '/results/u12/game-40',
+  '/standings/u12',
+  '/standings/u10',
+  '/rinks',
+  '/tournaments',
+  '/tournaments/harvest-cup',
+  '/news',
+  '/news/holiday-cup-schedule',
+];
+
+const FAMILY = ['/register', '/register/check', '/register/done', '/family'];
+
+/** Opens `path` and waits for its heading. */
+async function open(page, app, path) {
+  await page.goto(`${app}${path}`);
+  await page.locator('main h1').first().waitFor();
+}
+
+/** Signs in as the demo's first account, once the mock API's worker answers. */
+async function signIn(page, app) {
+  await page.goto(`${app}/sign-in`);
+  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  const problem = await page.evaluate(async () => {
+    const listed = await fetch('/api/demo/accounts');
+    const [first] = listed.ok ? (await listed.json()).accounts : [];
+    if (!first) return 'the demo lists no account';
+    const signed = await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: first.email }),
+    });
+    return signed.ok ? null : `signing in answered ${signed.status}`;
+  });
+  if (problem) throw new Error(problem);
+}
+
+async function measure(page, path, width, expect) {
+  const [scroll, client, headings] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+    document.querySelectorAll('h1').length,
+  ]);
+  expect(`${path} is no wider than the window, ${width}`, scroll <= client, {
+    scroll,
+    client,
+  });
+  expect(`${path} has one h1, ${width}`, headings === 1, { headings });
+}
+
+const SCENARIOS = {
+  async 'pages-fit-the-window'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    const WIDTHS = [320, 390, 768, 1024];
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of PUBLIC) {
+        await open(page, app, path);
+        await measure(page, path, width, expect);
+      }
+    }
+    await signIn(page, app);
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const path of FAMILY) {
+        await open(page, app, path);
+        await measure(page, path, width, expect);
+      }
+    }
+    await page.close();
+  },
+
+  async 'the-youngest-group'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    for (const path of [
+      '/results/u10',
+      '/standings/u10',
+      '/results/u10/game-1',
+    ]) {
+      await open(page, app, path);
+      expect(
+        `${path} says why there are no scores`,
+        await page.getByText('U10 plays for the fun of it').isVisible()
+      );
+      expect(
+        `${path} has no table`,
+        (await page.locator('main').getByRole('table').count()) === 0
+      );
+    }
+    for (const path of [
+      '/schedule/u10',
+      '/teams/u10',
+      '/teams/u10/kettle-bend',
+    ]) {
+      await open(page, app, path);
+      const text = await page.locator('main').innerText();
+      expect(
+        `${path} shows no score, record or points`,
+        !/\d\s*–\s*\d/.test(text) && !/\bpts\b/i.test(text),
+        { found: text.match(/.*(\d\s*–\s*\d|\bpts\b).*/i)?.[0] }
+      );
+    }
+    expect(
+      'a U10 team has no stats tab',
+      (await page.getByRole('tab', { name: 'Roster' }).count()) === 1 &&
+        (await page.getByRole('tab', { name: 'Stats' }).count()) === 0
+    );
+    await page.close();
+  },
+
+  async 'players-are-children'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    for (const path of ['/teams/u10/rimeford', '/teams/u12/kettle-bend']) {
+      await open(page, app, path);
+      const names = await page
+        .getByRole('table', { name: /roster/ })
+        .locator('tbody th > div > span:first-child')
+        .allInnerTexts();
+      expect(
+        `${path} gives a first name and an initial`,
+        names.length === 15 &&
+          names.every(name => /^\p{L}+ \p{Lu}\.$/u.test(name.trim())),
+        { names }
+      );
+    }
+    for (const path of PUBLIC) {
+      await open(page, app, path);
+      const photos = await page
+        .locator('main img:not([src$=".svg"]):not([src^="data:image/svg"])')
+        .count();
+      expect(`${path} shows no photo`, photos === 0, { photos });
+    }
+    await page.close();
+  },
+
+  async 'the-numbers-agree'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await open(page, app, '/results/u12');
+    const link = page.locator('a[href="/results/u12/game-40"]').first();
+    const listed = await link.getAttribute('aria-label');
+    await link.click();
+    const totals = page
+      .getByRole('table', { name: 'Goals by period' })
+      .locator('tbody td:last-child');
+    await totals.first().waitFor();
+    const [home, away] = await totals.allInnerTexts();
+    const scores = listed.match(/\d+(?=[,:])/g);
+    expect(
+      'the results and the game sheet give the same score',
+      scores.join() === [home, away].map(n => n.trim()).join(),
+      { listed, home, away }
+    );
+    await open(page, app, '/standings/u12');
+    const row = page
+      .getByRole('table', { name: /U12 standings/ })
+      .getByRole('row', { name: /Kettle Bend Herons/ });
+    const cells = await row.getByRole('cell').allInnerTexts();
+    await open(page, app, '/teams/u12/kettle-bend');
+    const points = (await page.locator('main').innerText()).match(
+      /(\d+) pts/
+    )?.[1];
+    expect(
+      "a team's points are the table's",
+      Boolean(points) && cells.some(cell => cell.trim() === points),
+      { points, cells }
+    );
+    await page.close();
+  },
+
+  async registration({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await page.goto(`${app}/register`);
+    await page.waitForURL(/sign-in/);
+    expect('the form waits for a sign-in', true);
+    await signIn(page, app);
+    await open(page, app, '/register/check');
+    const alert = page.getByTestId('error-summary');
+    expect(
+      'the form with things to fix names all three',
+      (await alert.getByRole('listitem').count()) === 3,
+      { alert: await alert.innerText() }
+    );
+    await open(page, app, '/register?player=new');
+    await page
+      .getByRole('button', { name: /^Register/ })
+      .last()
+      .click();
+    expect(
+      'an empty form says what is missing and takes focus there',
+      (await alert.getByRole('listitem').count()) === 4 &&
+        (await alert.evaluate(box => box === document.activeElement)),
+      { alert: await alert.innerText() }
+    );
+    await page.getByLabel('First name').fill('Wren');
+    await page.getByLabel('Last name').fill('Ellery');
+    const born = `${await page.evaluate(() => {
+      const now = new Date();
+      // Next season starts in the year after this one's, and U10 turns nine in it.
+      return now.getFullYear() - (now.getMonth() < 7 ? 1 : 0) + 1 - 9;
+    })}-05-14`;
+    await page.getByLabel('Birth date').fill(born);
+    expect(
+      'a birth date places the player',
+      await page.getByText(/^Plays U10 in/).isVisible(),
+      { born }
+    );
+    await page.getByRole('checkbox', { name: /code of conduct/ }).check();
+    await page.getByRole('button', { name: 'Register Wren' }).click();
+    await page
+      .getByRole('heading', { level: 1, name: 'Wren is registered' })
+      .waitFor();
+    await page.reload();
+    await page
+      .getByRole('heading', { level: 1, name: 'Wren is registered' })
+      .waitFor();
+    expect('the registration is saved in the browser', true);
+    await page.close();
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`youth-hockey-league: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ browser, app, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

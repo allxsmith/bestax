@@ -1,4 +1,4 @@
-import { Link, Navigate } from 'react-router';
+import { Link } from 'react-router';
 import {
   Block,
   Box,
@@ -22,12 +22,21 @@ import { fullMonthDay, longDay } from '../data/dates.ts';
 import { NEXT_SEASON, TOWNS, homeOf } from '../data/league.ts';
 import { useRegistrations } from '../store.ts';
 
+/** What the page shows when it's opened with nothing sent from this browser. */
+const SAMPLE = {
+  first: 'Iris',
+  last: 'Ellery',
+  town: 'kettle-bend',
+  program: 'U12',
+  pay: 'rink',
+  total: 430,
+};
+
+/** The page a sent registration lands on: whose it is, and what happens next. */
 export function Registered() {
   const session = useSession();
   const saved = useRegistrations();
-  const registration = saved[saved.length - 1];
-  // Nothing was sent from this browser, so there is nothing to confirm.
-  if (!registration) return <Navigate to="/register" replace />;
+  const registration = saved[saved.length - 1] ?? SAMPLE;
   const town = TOWNS.find(one => one.id === registration.town) ?? TOWNS[0];
   const steps = [
     [

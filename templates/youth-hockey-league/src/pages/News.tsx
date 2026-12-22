@@ -44,7 +44,11 @@ export function News() {
         {first && <NewsCard article={first} big level="h2" />}
         <Columns isMultiline mt="5">
           {rest.map(article => (
-            <Column key={article.slug} sizeTablet="half" sizeDesktop="one-third">
+            <Column
+              key={article.slug}
+              sizeTablet="half"
+              sizeDesktop="one-third"
+            >
               <NewsCard article={article} level="h2" />
             </Column>
           ))}

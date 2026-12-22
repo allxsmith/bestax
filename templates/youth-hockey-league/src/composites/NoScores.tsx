@@ -35,8 +35,8 @@ export function NoScores({ group }: { group: Group }) {
       </Title>
       <Paragraph>
         Every {group.label} game is about learning the game, so we don't post
-        scores, standings or points. Teams still play {LEAGUE.rounds} games
-        and a festival at the end of the season.
+        scores, standings or points. Teams still play {LEAGUE.rounds} games and
+        a festival at the end of the season.
       </Paragraph>
       <Columns textAlign="left" mt="5" mb="5">
         {[

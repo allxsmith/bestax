@@ -251,12 +251,7 @@ export const HOLIDAY_CUP = TOURNAMENTS[0];
 /* ------------------------------------------------------------------ */
 
 export type NewsCategory =
-  | 'Rinks'
-  | 'Tournaments'
-  | 'League'
-  | 'Coaching'
-  | 'Community'
-  | 'Games';
+  'Rinks' | 'Tournaments' | 'League' | 'Coaching' | 'Community' | 'Games';
 
 export interface Article {
   slug: string;
@@ -405,8 +400,7 @@ export const NEWS: Article[] = [
     slug: 'harvest-cup-champions',
     category: 'Games',
     title: 'Harvest Cup: Herons take U12, Moose take U14',
-    summary:
-      'Both finals were decided by two goals. U10 played its festival.',
+    summary: 'Both finals were decided by two goals. U10 played its festival.',
     date: day(-19),
     icon: 'flag-checkered',
     tone: 'info',

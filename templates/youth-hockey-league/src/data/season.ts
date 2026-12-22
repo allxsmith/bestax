@@ -622,7 +622,10 @@ export function linesOf(group: GroupId) {
   }
   for (const line of skaters.values()) line.points = line.goals + line.assists;
   for (const line of goalies.values()) line.rate = rate(line.saves, line.shots);
-  const all = { skaters: [...skaters.values()], goalies: [...goalies.values()] };
+  const all = {
+    skaters: [...skaters.values()],
+    goalies: [...goalies.values()],
+  };
   lines.set(group, all);
   return all;
 }
@@ -641,9 +644,7 @@ export function leadersOf(group: GroupId) {
       .sort((a, b) => b.saves / b.shots - a.saves / a.shots)
       .slice(0, 5),
     fairPlay: [...table]
-      .sort(
-        (a, b) => a.penaltyMinutes / a.played - b.penaltyMinutes / b.played
-      )
+      .sort((a, b) => a.penaltyMinutes / a.played - b.penaltyMinutes / b.played)
       .slice(0, 5)
       .map(row => ({
         town: row.town,

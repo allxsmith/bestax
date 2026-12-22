@@ -154,7 +154,9 @@ export function GameSheet() {
               flush
             >
               {periods.map(period => {
-                const goals = sheet.goals.filter(goal => goal.period === period);
+                const goals = sheet.goals.filter(
+                  goal => goal.period === period
+                );
                 return (
                   <Block key={period} mb="0">
                     <Title
@@ -176,7 +178,11 @@ export function GameSheet() {
                       <Block key={goal.time} mb="0">
                         {g > 0 && <Divider my="0" />}
                         <Flex alignItems="center" gap="3" px="5" py="2">
-                          <Span textSize="7" textWeight="semibold" textColor="grey">
+                          <Span
+                            textSize="7"
+                            textWeight="semibold"
+                            textColor="grey"
+                          >
                             {goal.time}
                           </Span>
                           <TeamMark team={teamOf(id, goal.team)} size="small" />
@@ -189,7 +195,9 @@ export function GameSheet() {
                               {goal.tag && (
                                 <Tag
                                   color={
-                                    goal.tag === 'Game winner' ? 'success' : 'info'
+                                    goal.tag === 'Game winner'
+                                      ? 'success'
+                                      : 'info'
                                   }
                                   isLight
                                 >

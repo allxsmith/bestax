@@ -122,7 +122,9 @@ export function Home() {
   const stored = useGroup();
   const [shown, setShown] = useState<GroupId | 'all'>(stored);
   const games = (
-    shown === 'all' ? GROUPS.flatMap(group => weekendOf(group.id)) : weekendOf(shown)
+    shown === 'all'
+      ? GROUPS.flatMap(group => weekendOf(group.id))
+      : weekendOf(shown)
   ).sort((a, b) => a.date.getTime() - b.date.getTime());
   const table = tableOf('u12')!;
   return (
@@ -180,7 +182,11 @@ export function Home() {
               icon: 'hockey-puck',
             })),
           ].map((program, p) => (
-            <Column key={program.label} sizeMobile="half" sizeDesktop="one-quarter">
+            <Column
+              key={program.label}
+              sizeMobile="half"
+              sizeDesktop="one-quarter"
+            >
               <Box mb="0" fullHeight>
                 <IconTile
                   name={program.icon}
@@ -254,7 +260,12 @@ export function Home() {
               <Standings
                 label="U12 standings"
                 columns={[
-                  { key: 'gp', label: 'GP', title: 'Games played', onPhone: true },
+                  {
+                    key: 'gp',
+                    label: 'GP',
+                    title: 'Games played',
+                    onPhone: true,
+                  },
                   { key: 'pts', label: 'PTS', title: 'Points', onPhone: true },
                 ]}
                 sortedBy="pts"

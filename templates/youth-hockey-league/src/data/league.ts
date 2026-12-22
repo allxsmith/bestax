@@ -169,12 +169,7 @@ export const CLOSURE = {
 
 /** One of Bulma's colors, which a team's mark and its page's band take. */
 export type Tone =
-  | 'primary'
-  | 'link'
-  | 'info'
-  | 'success'
-  | 'warning'
-  | 'danger';
+  'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
 
 export type TownId =
   | 'kettle-bend'
@@ -388,19 +383,81 @@ const PINNED: Record<string, Pinned[]> = {
 };
 
 const FIRST_NAMES = [
-  'Ada', 'Amara', 'Anton', 'Arlo', 'Beau', 'Callie', 'Cora', 'Dario', 'Devi',
-  'Eden', 'Elsie', 'Emil', 'Ezra', 'Freya', 'Gus', 'Hattie', 'Hugo', 'Imani',
-  'Isla', 'Jude', 'June', 'Kenji', 'Kira', 'Lars', 'Layla', 'Lena', 'Levi',
-  'Louisa', 'Malik', 'Mateo', 'Milo', 'Nadia', 'Nico', 'Olive', 'Omar',
-  'Otis', 'Pia', 'Quinn', 'Rafi', 'Reese', 'Remy', 'Rosa', 'Sadie', 'Silas',
-  'Skye', 'Soren', 'Tate', 'Thea', 'Uma', 'Vera', 'Wes', 'Willa', 'Wyatt',
-  'Yara', 'Zane',
+  'Ada',
+  'Amara',
+  'Anton',
+  'Arlo',
+  'Beau',
+  'Callie',
+  'Cora',
+  'Dario',
+  'Devi',
+  'Eden',
+  'Elsie',
+  'Emil',
+  'Ezra',
+  'Freya',
+  'Gus',
+  'Hattie',
+  'Hugo',
+  'Imani',
+  'Isla',
+  'Jude',
+  'June',
+  'Kenji',
+  'Kira',
+  'Lars',
+  'Layla',
+  'Lena',
+  'Levi',
+  'Louisa',
+  'Malik',
+  'Mateo',
+  'Milo',
+  'Nadia',
+  'Nico',
+  'Olive',
+  'Omar',
+  'Otis',
+  'Pia',
+  'Quinn',
+  'Rafi',
+  'Reese',
+  'Remy',
+  'Rosa',
+  'Sadie',
+  'Silas',
+  'Skye',
+  'Soren',
+  'Tate',
+  'Thea',
+  'Uma',
+  'Vera',
+  'Wes',
+  'Willa',
+  'Wyatt',
+  'Yara',
+  'Zane',
 ];
 
 const INITIALS = 'ABCDFGHJKLMNPRSTVW';
 const GOALIE_NUMBERS = [1, 29, 30, 31, 33, 35];
 const SPOTS: Position[] = [
-  'D', 'D', 'D', 'D', 'D', 'F', 'F', 'F', 'F', 'F', 'F', 'F', 'F', 'G', 'G',
+  'D',
+  'D',
+  'D',
+  'D',
+  'D',
+  'F',
+  'F',
+  'F',
+  'F',
+  'F',
+  'F',
+  'F',
+  'F',
+  'G',
+  'G',
 ];
 
 const rosters = new Map<string, Player[]>();

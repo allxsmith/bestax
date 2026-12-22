@@ -21,7 +21,11 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { Callout } from '../blocks/auth-kit';
-import { Bracket, type BracketRound, type BracketSlot } from '../blocks/bracket';
+import {
+  Bracket,
+  type BracketRound,
+  type BracketSlot,
+} from '../blocks/bracket';
 import { TeamMark, TeamName } from '../blocks/league-kit';
 import { SectionBox } from '../blocks/section-box';
 import { Crumbs } from '../composites/Crumbs.tsx';
@@ -75,7 +79,12 @@ function roundsOf(cup: Cup, id: GroupId, bracket: CupGroup): BracketRound[] {
         name: 'Final',
         when: longDay(cup.last),
         matches: [
-          { id: 'final', top: slot(top, bottom), bottom: slot(bottom, top), note: when },
+          {
+            id: 'final',
+            top: slot(top, bottom),
+            bottom: slot(bottom, top),
+            note: when,
+          },
         ],
       },
     ];
@@ -86,7 +95,15 @@ function roundsOf(cup: Cup, id: GroupId, bracket: CupGroup): BracketRound[] {
   const seeded = (place: number): BracketSlot =>
     table
       ? { team: teamOf(id, table[place - 1].town), seed: `${place}` }
-      : { placeholder: ['', 'Winner of Pool A', 'Winner of Pool B', 'Second in Pool B', 'Second in Pool A'][place] };
+      : {
+          placeholder: [
+            '',
+            'Winner of Pool A',
+            'Winner of Pool B',
+            'Second in Pool B',
+            'Second in Pool A',
+          ][place],
+        };
   return [
     {
       id: 'semifinals',
@@ -202,7 +219,11 @@ export function Tournament() {
               {cup.facts.map(([icon, text]) => (
                 <Column key={text} sizeTablet="half" sizeDesktop="one-quarter">
                   <IconText>
-                    <Icon name={icon} textColor="primary" colorShade="on-scheme" />
+                    <Icon
+                      name={icon}
+                      textColor="primary"
+                      colorShade="on-scheme"
+                    />
                     <span>{text}</span>
                   </IconText>
                 </Column>
@@ -235,7 +256,8 @@ export function Tournament() {
                     ? bracket.final[0]
                     : bracket.final[1]
                   : null;
-                const champion = winner && teamOf(group.id, winner.town as TownId);
+                const champion =
+                  winner && teamOf(group.id, winner.town as TownId);
                 return (
                   <Tabs.Content.Item key={group.id} index={g}>
                     <Box>

@@ -105,7 +105,11 @@ export function Family() {
               const next = nextOf(child);
               const done = registered(child.id);
               return (
-                <Box key={child.id} as="article" data-testid={`child-${child.id}`}>
+                <Box
+                  key={child.id}
+                  as="article"
+                  data-testid={`child-${child.id}`}
+                >
                   <Flex alignItems="center" flexWrap="wrap" gap="4" mb="4">
                     <Jersey
                       number={child.number}

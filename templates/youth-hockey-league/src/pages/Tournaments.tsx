@@ -15,7 +15,13 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { PageHead } from '../composites/PageHead.tsx';
 import { TOURNAMENTS, type Tournament } from '../data/content.ts';
-import { dateTile, daySpan, fromToday, fullMonthDay, monthTag } from '../data/dates.ts';
+import {
+  dateTile,
+  daySpan,
+  fromToday,
+  fullMonthDay,
+  monthTag,
+} from '../data/dates.ts';
 import { SEASON } from '../data/league.ts';
 
 /** Where a tournament stands, as its card's Tag. */

@@ -1,4 +1,10 @@
-import { Link, Outlet, ScrollRestoration, useMatch, useParams } from 'react-router';
+import {
+  Link,
+  Outlet,
+  ScrollRestoration,
+  useMatch,
+  useParams,
+} from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { PageTitle } from './blocks/auth-kit';
 import { useColorMode } from './blocks/color-scheme';
