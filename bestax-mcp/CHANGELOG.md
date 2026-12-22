@@ -1,3 +1,17 @@
+## [1.20.10](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.9...bestax-mcp@1.20.10) (2026-12-22)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep TimeGrid's pick, last slot and spacing in four edge cases ([b68e5bb](https://github.com/allxsmith/bestax/commit/b68e5bbece4554134c7de717301e48e7404cf490))
+
+
+### Features
+
+* **bulma-ui:** add TimeGrid, a grid of time slots where one is picked ([5a691cc](https://github.com/allxsmith/bestax/commit/5a691cc8aba01199188a58f04608a92716d24abd)), closes [#2907](https://github.com/allxsmith/bestax/issues/2907)
+* **bulma-ui:** pick a week or a quarter with granularity, and show week numbers ([673571c](https://github.com/allxsmith/bestax/commit/673571c612e38ad9418cf223d61245bad9b92617)), closes [#2904](https://github.com/allxsmith/bestax/issues/2904)
+* **bulma-ui:** write a quarter's field with the quarter label ([ef31e5f](https://github.com/allxsmith/bestax/commit/ef31e5f52c8b1274f30b894aeef385e2ca70edcf))
+
 ## [1.20.9](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.8...bestax-mcp@1.20.9) (2026-12-21)
 
 

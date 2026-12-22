@@ -296,8 +296,10 @@ export function Home() {
           eyebrow="People"
           title="Used for the work nobody sees"
         />
+        {/* The arrows would sit over the words, and the dots do their job. */}
         <Carousel
           ariaLabel="What people say"
+          arrow={false}
           itemsToShow={1}
           itemsToShowTablet={2}
           itemsToShowDesktop={3}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
 import {
   Block,
@@ -25,6 +25,7 @@ import { MEMORIES, type Memory } from '../../app/data.ts';
 import { Panel, Row } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 import { useSettings } from '../../settings.tsx';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { useVisitState } from '../../visit.tsx';
 
 const LIMIT = 1500;
@@ -85,12 +86,25 @@ export function SettingsMemory() {
     'Be brief. Use metric units. Say when you are not sure.'
   );
 
+  const keepFocus = useKeepFocus();
+  /** Closes the editor and goes back to the button that opened it. */
+  const doneEditing = () => {
+    if (editing) keepFocus(`#edit-${editing.id}`);
+    setEditing(undefined);
+  };
+  const forget = (id: string) => {
+    const at = memories.findIndex(memory => memory.id === id);
+    // The next one down, else the one above, else the box to add one.
+    const near = memories[at + 1] ?? memories[at - 1];
+    keepFocus(...(near ? [`#forget-${near.id}`] : []), '#memory-add');
+    setMemories(list => list.filter(other => other.id !== id));
+  };
   const save = () => {
     if (!editing) return;
     setMemories(list =>
       list.map(memory => (memory.id === editing.id ? editing : memory))
     );
-    setEditing(undefined);
+    doneEditing();
   };
   const add = () => {
     const text = adding.trim();
@@ -100,6 +114,8 @@ export function SettingsMemory() {
       ...list,
     ]);
     setAdding('');
+    // The button has nothing left to add, so the box takes the next one.
+    document.getElementById('memory-add')?.focus();
   };
 
   return (
@@ -138,16 +154,23 @@ export function SettingsMemory() {
               style={{ borderTop: '1px solid var(--bulma-border-weak)' }}
             >
               {editing?.id === memory.id ? (
-                <>
+                <Fragment key="editing">
                   <Block mb="0" style={{ flex: '1 1 0', minWidth: 0 }}>
                     <Input
+                      id="memory-edit"
                       aria-label="Memory"
                       size="small"
                       value={editing.text}
                       onChange={event =>
                         setEditing({ ...editing, text: event.target.value })
                       }
-                      onKeyDown={event => event.key === 'Enter' && save()}
+                      onKeyDown={event => {
+                        if (event.key !== 'Enter') return;
+                        // Or the same press would open it again, on the
+                        // button focus goes to.
+                        event.preventDefault();
+                        save();
+                      }}
                     />
                   </Block>
                   <IconButton
@@ -161,11 +184,11 @@ export function SettingsMemory() {
                     icon="xmark"
                     size="small"
                     aria-label="Leave it as it was"
-                    onClick={() => setEditing(undefined)}
+                    onClick={doneEditing}
                   />
-                </>
+                </Fragment>
               ) : (
-                <>
+                <Fragment key="reading">
                   <Block mb="0" style={{ flex: '1 1 0', minWidth: 0 }}>
                     <Paragraph mb="0">{memory.text}</Paragraph>
                     <Paragraph textSize="7" textColor="grey" mb="0">
@@ -176,19 +199,20 @@ export function SettingsMemory() {
                     icon="pen"
                     size="small"
                     aria-label={`Edit: ${memory.text}`}
-                    onClick={() => setEditing(memory)}
+                    id={`edit-${memory.id}`}
+                    onClick={() => {
+                      setEditing(memory);
+                      keepFocus('#memory-edit');
+                    }}
                   />
                   <IconButton
                     icon="trash"
                     size="small"
                     aria-label={`Forget: ${memory.text}`}
-                    onClick={() =>
-                      setMemories(list =>
-                        list.filter(other => other.id !== memory.id)
-                      )
-                    }
+                    id={`forget-${memory.id}`}
+                    onClick={() => forget(memory.id)}
                   />
-                </>
+                </Fragment>
               )}
             </Flex>
           ))
@@ -197,6 +221,7 @@ export function SettingsMemory() {
         <Flex gap="2" mt="3" alignItems="flex-start">
           <Block mb="0" style={{ flex: '1 1 0', minWidth: 0 }}>
             <Input
+              id="memory-add"
               aria-label="Something to remember"
               placeholder="Add something to remember"
               value={adding}

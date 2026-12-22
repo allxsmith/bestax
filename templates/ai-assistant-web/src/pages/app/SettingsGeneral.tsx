@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import {
   Button,
   Buttons,
@@ -128,7 +128,8 @@ export function SettingsGeneral() {
         </Row>
         <Row label="Accent" help="The color your own messages are marked with.">
           <Popover
-            position="bottom-right"
+            position="auto"
+            appendToBody
             ariaLabel="Pick an accent"
             trigger={
               <Button size="small">
@@ -137,7 +138,14 @@ export function SettingsGeneral() {
               </Button>
             }
           >
-            <Popover.Body>
+            {/* It scrolls on a short screen, so all of it can be reached. */}
+            <Popover.Body
+              style={{
+                maxWidth: 'calc(100vw - 5rem)',
+                maxHeight: 'max(12rem, 100vh - 26rem)',
+                overflowY: 'auto',
+              }}
+            >
               <ColorPicker
                 label="Accent"
                 format="hex"
@@ -216,6 +224,12 @@ export function SettingsGeneral() {
           data={LANGUAGES}
           value={settings.language}
           onChange={language => language && set({ language })}
+          // Two columns side by side fit a phone, however narrow.
+          style={
+            {
+              '--bulma-cascader-column-width': 'min(11rem, (100vw - 4rem) / 2)',
+            } as CSSProperties
+          }
         />
         <Combobox
           label="Time zone"
@@ -226,7 +240,7 @@ export function SettingsGeneral() {
           empty="No time zone matches"
         />
         <LocaleProvider locale={settings.language}>
-          <Paragraph textSize="7" textColor="grey">
+          <Paragraph textSize="7" textColor="grey" mb="4">
             Numbers will read like{' '}
             <NumberFormatter value={1234567.5} textColor="current" /> and prices
             like{' '}

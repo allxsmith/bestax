@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Post list",
+  "description": "Stories or news posts as cards or rows: a cover, the section, the title as a router link, a line, the byline, and pagination.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}

@@ -1,0 +1,12 @@
+/*
+ * The one rule the bar needs that no component or helper sets: it is held
+ * at the foot of the window, across its width, over the page, on the page's
+ * own background.
+ */
+.audio-mini-player {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  background-color: var(--bulma-scheme-main);
+  border-top: 1px solid var(--bulma-border-weak);
+}

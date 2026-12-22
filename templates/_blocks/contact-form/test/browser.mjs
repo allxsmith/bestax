@@ -115,7 +115,14 @@ export async function run({
         'a topic that is needed is asked for',
         (await tuner.getByText('Pick a topic.').count()) === 1
       );
+      const group = tuner.getByRole('radiogroup').first();
+      const asked = await group.getAttribute('aria-invalid');
       await pickCard(tuner, 'A tuning');
+      record(
+        'its cards are marked as the problem until one is picked',
+        asked === 'true' && (await group.getAttribute('aria-invalid')) === null,
+        String(asked)
+      );
       await press(tuner).click();
       record(
         'a tuning needs its day',
@@ -174,7 +181,7 @@ export async function run({
       await shop.getByLabel('Email').press('Enter');
       record(
         'Enter sends the form, and never presses Cancel',
-        (await page.getByText('Cancelled').count()) === 0
+        (await page.getByText('Canceled').count()) === 0
       );
       const back = page.getByRole('link', { name: 'Back to the shop' });
       await back.waitFor();
