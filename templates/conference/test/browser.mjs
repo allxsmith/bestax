@@ -14,6 +14,7 @@ const SCENARIOS = [
   'schedule',
   'speakers',
   'proposal',
+  'venue',
   'phone',
 ];
 
@@ -291,6 +292,22 @@ export async function run({
       await tick(page, /may publish/);
       await send.click();
       record('a full one is', await shows(sent));
+      await page.close();
+    }
+
+    if (scenarios.includes('venue')) {
+      const record = recorder('venue');
+      const page = await open('venue');
+      // Someone who speaks to the page says the words they see.
+      const seen = await page.locator('main').getByText('Copy code').count();
+      const named = await page
+        .getByRole('button', { name: /^Copy code for \w/ })
+        .count();
+      record(
+        'each hotel button is named by the words it shows',
+        seen > 0 && named === seen,
+        `${named} of ${seen}`
+      );
       await page.close();
     }
 

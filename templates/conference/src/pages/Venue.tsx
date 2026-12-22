@@ -230,7 +230,7 @@ export function Venue() {
                       value={code}
                       size="small"
                       labels={{ copy: 'Copy code', copied: 'Copied' }}
-                      aria-label={`Copy ${name}'s code`}
+                      aria-label={`Copy code for ${name}`}
                     />
                   </Flex>
                 </Card.Content>
