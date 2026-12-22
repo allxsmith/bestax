@@ -64,7 +64,7 @@ function Section({
           radius="normal"
         />
         <Span>
-          <Title as="h2" size="5" mb="1" id={`${id}-title`}>
+          <Title as="h3" textSize="5" mb="1" id={`${id}-title`}>
             {section.label}
           </Title>
           <Paragraph textSize="7">{text}</Paragraph>
@@ -138,7 +138,7 @@ export function Settings() {
     >
       <Flex px="5" py="5" justifyContent="center">
         <Flex flexDirection="column" flexGrow="1" style={{ maxWidth: '60rem' }}>
-          <Title as="h2" size="3" mb="1">
+          <Title as="h2" textSize="3" mb="1">
             Settings
           </Title>
           <Paragraph mb="5">

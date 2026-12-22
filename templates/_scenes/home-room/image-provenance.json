@@ -1,0 +1,35 @@
+{
+  "scene": "home-room",
+  "images": [
+    {
+      "path": "test/home-room.svg",
+      "sha256": "99b11e172976b50d873e7fa8409451386afd14710a8edfcee820de693bc3606d",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A living room: a sofa with cushions under a framed picture, a tall window, a floor lamp, a potted plant and a rug on a wooden floor.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/home-room-kitchen.svg",
+      "sha256": "8b99a0ee7d02647d372cadbbe34423b72b52fca01880364e3c8aaec04b714c2b",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A kitchen: an island with stools under pendant lamps, cabinets either side of a window, a counter along the wall and a bowl of fruit.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/home-room-bedroom.svg",
+      "sha256": "fcdece17d4c68018ba16d9d817fdd009b06457f751bd3797af8a08ebe260bb0e",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-room/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A bedroom: a made bed between two bedside lamps, a framed picture over the headboard, a window with curtains and a rug.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

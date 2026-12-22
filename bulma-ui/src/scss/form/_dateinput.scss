@@ -243,6 +243,24 @@ $calendar-radius: cv.getVar('radius') !default;
   gap: 2px;
 }
 
+// With `weekNumbers`, each row starts with its week's number, in a column
+// as wide as a day's, drawn as the day names are.
+.#{iv.$class-prefix}dateinput.#{iv.$class-prefix}has-week-numbers {
+  .#{iv.$class-prefix}dateinput-day-names,
+  .#{iv.$class-prefix}dateinput-week {
+    grid-template-columns: repeat(8, 1fr);
+  }
+}
+
+.#{iv.$class-prefix}dateinput-week-number {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: cv.getVar('dateinput-day-name-size');
+  font-variant-numeric: tabular-nums;
+  color: cv.getVar('dateinput-day-name-color');
+}
+
 .#{iv.$class-prefix}dateinput-day-name {
   text-align: center;
   font-size: cv.getVar('dateinput-day-name-size');
@@ -377,6 +395,26 @@ $calendar-radius: cv.getVar('radius') !default;
   }
 }
 
+// A week picker picks the whole row, so the row answers the pointer and the
+// keyboard: its days that aren't picked take the hover fill together, and
+// the row holding keyboard focus takes the ring, around the ring of the day
+// the keys are on.
+.#{iv.$class-prefix}dateinput.#{iv.$class-prefix}is-week-granularity
+  .#{iv.$class-prefix}dateinput-week {
+  border-radius: cv.getVar('dateinput-cell-radius');
+
+  &:hover
+    .#{iv.$class-prefix}dateinput-cell:not(:disabled):not(
+      .#{iv.$class-prefix}is-selected
+    ):not(.#{iv.$class-prefix}is-in-range) {
+    background-color: cv.getVar('dateinput-cell-hover-bg');
+  }
+  &:has(.#{iv.$class-prefix}dateinput-cell:focus-visible) {
+    outline: 2px solid cv.getVar('dateinput-focus-ring-color');
+    outline-offset: 1px;
+  }
+}
+
 .#{iv.$class-prefix}dateinput-years-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -398,6 +436,11 @@ $calendar-radius: cv.getVar('radius') !default;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 0.4rem;
+
+  // The quarter picker's one row of four.
+  &.#{iv.$class-prefix}is-quarters {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
 // Year and month cells share a look: one cell high, filling their column.

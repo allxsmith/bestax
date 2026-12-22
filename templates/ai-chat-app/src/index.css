@@ -43,3 +43,40 @@
   --bulma-button-ghost-color: var(--bulma-text-strong);
   --bulma-button-ghost-hover-color: var(--bulma-text-strong);
 }
+
+/* The browser's own scrollbars and form controls follow the scheme on
+   screen: the one the header's switch sets, or the system's. */
+:root {
+  color-scheme: light dark;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* On a phone the composer's pickers open over it, as wide as it is. Beside
+   a button halfway along the row, the panel would run to the screen's edge.
+   769px is Bulma's tablet breakpoint. */
+@media screen and (max-width: 768px) {
+  .composer .popover {
+    position: static;
+  }
+
+  .composer .popover-content {
+    right: 0;
+    left: 0;
+    width: auto;
+    max-width: none;
+  }
+}
+
+/* Off a phone, the chat's options are wide enough to read a title in. */
+@media screen and (min-width: 769px) {
+  .chat-options {
+    --bulma-popover-min-width: 18rem;
+  }
+}

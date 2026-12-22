@@ -1,0 +1,52 @@
+/*
+ * What no helper prop gives the list: the line between two rows, and a tile
+ * of one size whatever its icon's width. The classes are unprefixed, as in
+ * the stylesheet every template loads.
+ */
+.doc-list {
+  margin: 0;
+  list-style: none;
+}
+
+.doc-list > li + li {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.doc-list-tile {
+  flex-shrink: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: var(--bulma-radius);
+  background-color: var(--bulma-scheme-main-ter);
+}
+
+/* The status sits beside the name, and drops under it where the two are
+   tight. */
+.doc-list-words {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.doc-list-name {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.doc-list-words > .tag {
+  height: auto;
+  min-height: 2em;
+  max-width: 100%;
+  white-space: normal;
+}
+
+.doc-list-frame {
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
