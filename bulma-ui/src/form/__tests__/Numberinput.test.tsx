@@ -1,7 +1,11 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Numberinput, NumberInput } from '../Numberinput';
+import {
+  Numberinput,
+  NumberInput,
+  type NumberinputProps,
+} from '../Numberinput';
 import { Field } from '../Field';
 import { Control } from '../Control';
 import { resetDevWarnings } from '../../helpers/devWarnings';
@@ -735,6 +739,72 @@ describe('Numberinput', () => {
       expect(screen.getByText('null')).toBeInTheDocument();
     });
 
+    it('reports null for a number typed outside min and max, then cleared', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={15}
+          min={10}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole('spinbutton');
+      fireEvent.change(input, { target: { value: '2' } });
+      clear(input);
+      expect(handleChange).toHaveBeenCalledTimes(1);
+      expect(handleChange).toHaveBeenCalledWith(null);
+      fireEvent.blur(input);
+      expect(input).toHaveValue(null);
+    });
+
+    // A lone `-` typed and deleted: the field reads '' for both, so the
+    // delete fires no change, and leaving the field is where it's caught.
+    it('reports null on blur for a lone minus that was deleted', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={5}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole<HTMLInputElement>('spinbutton');
+      Object.defineProperty(input, 'validity', {
+        configurable: true,
+        value: { badInput: true },
+      });
+      clear(input);
+      Object.defineProperty(input, 'validity', {
+        configurable: true,
+        value: { badInput: false },
+      });
+      fireEvent.blur(input);
+      expect(handleChange).toHaveBeenCalledTimes(1);
+      expect(handleChange).toHaveBeenCalledWith(null);
+      expect(input).toHaveValue(null);
+    });
+
+    it('keeps the props of the component a single object type', () => {
+      // Both compiled before `allowEmpty`, and a union would break them.
+      interface Wrapped extends React.ComponentProps<typeof Numberinput> {
+        extra?: string;
+      }
+      type Picked = Omit<React.ComponentProps<typeof Numberinput>, 'label'>;
+      const wrapped: Wrapped = { label: 'A', defaultValue: 1 };
+      const picked: Picked = { defaultValue: 2 };
+      const asProps: NumberinputProps = wrapped;
+      render(
+        <>
+          <Numberinput {...asProps} />
+          <Numberinput label="B" {...picked} />
+        </>
+      );
+      expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
+    });
+
     it('takes null only with allowEmpty, in its types', () => {
       const onNumber = (value: number) => value;
       render(
@@ -754,7 +824,7 @@ describe('Numberinput', () => {
       expect(screen.getByRole('spinbutton')).toHaveValue(null);
     });
 
-    it('reports null once for a field that is already empty', () => {
+    it('reports nothing for a field that is already empty', () => {
       const handleChange = vi.fn();
       render(<Numberinput label="Age" allowEmpty onChange={handleChange} />);
       clear(screen.getByRole('spinbutton'));

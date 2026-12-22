@@ -91,8 +91,10 @@ export interface NumberinputProps
   /**
    * Lets the field be emptied. With `true`, a cleared field stays empty,
    * `onChange` is called with `null` for it, and `value` and `defaultValue`
-   * take `null` for an empty field too. Hold `null`, not `undefined`, for an
-   * empty `value`: `undefined` hands the value back to the Numberinput.
+   * take `null` for an empty field too. Hold the `null` it reports in a
+   * `value` you control, not `undefined`, which hands the value back to the
+   * Numberinput, and not the old number, which goes straight back in the
+   * field.
    * Without it, Enter or leaving a cleared field puts the last value back and
    * `onChange` only ever gets a number. An empty field has no number to hold
    * to `min` and `max`, and a step from it starts at 0.
@@ -185,7 +187,8 @@ export interface NumberinputProps
    * one, while a step away from them does nothing. It isn't called either while the field is empty or holds text
    * that isn't a number yet, such as a lone `-`: Enter or leaving the field
    * puts the last value back, and a step starts from the last value. With
-   * `allowEmpty`, a cleared field stays empty and it's called with `null`.
+   * `allowEmpty` that changes for an empty field: it stays empty, and this is
+   * called with `null`.
    */
   onChange?: ((value: number) => void) | undefined;
 }
@@ -386,15 +389,34 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
       [setOwnValue, clampValue, onChange]
     );
 
+    // Under `allowEmpty`: the field is empty, and a caller hears of it once.
+    const clearValue = useCallback(() => {
+      setDraft(null);
+      if (currentValue !== undefined) {
+        setOwnValue(undefined);
+        reportEmpty?.(null);
+      }
+    }, [currentValue, setOwnValue, reportEmpty]);
+
     // Ends the draft before a caller's handler, or a form, reads the field:
     // a number outside `min` and `max` is clamped and reported, and with no
     // number the last value comes back. A field that turned `readOnly` with
-    // a draft in it drops the draft, since nothing changes its value.
+    // a draft in it drops the draft, since nothing changes its value. Under
+    // `allowEmpty` a draft the field no longer shows was deleted, a lone `-`
+    // typed and taken out again, which fires no change of its own.
     const commit = () => {
       if (!draft) return;
+      const input = inputRef.current;
+      const emptied =
+        allowEmpty &&
+        !readOnly &&
+        !!input &&
+        input.value === '' &&
+        !input.validity?.badInput;
       // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the caller's onBlur or the form reads the field right after
       flushSync(() => {
-        if (isNaN(draftNumber) || readOnly) setDraft(null);
+        if (emptied) clearValue();
+        else if (isNaN(draftNumber) || readOnly) setDraft(null);
         else updateValue(draftNumber);
       });
     };
@@ -442,11 +464,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
       (e: React.ChangeEvent<HTMLInputElement>) => {
         const text = e.target.value;
         if (allowEmpty && text === '' && !e.target.validity?.badInput) {
-          setDraft(null);
-          if (currentValue !== undefined) {
-            setOwnValue(undefined);
-            reportEmpty?.(null);
-          }
+          clearValue();
           return;
         }
         const newValue = parseFloat(text);
@@ -456,14 +474,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
           setDraft({ over: currentValue, text });
         }
       },
-      [
-        allowEmpty,
-        currentValue,
-        setOwnValue,
-        reportEmpty,
-        clampValue,
-        updateValue,
-      ]
+      [allowEmpty, currentValue, clearValue, clampValue, updateValue]
     );
 
     // Handle keyboard
@@ -788,7 +799,16 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
       </>
     );
   }
-);
+  // Two call signatures: the first takes either props type, and the last
+  // keeps `React.ComponentProps<typeof Numberinput>` at `NumberinputProps`,
+  // the single object type it was before `allowEmpty` (TypeScript reads the
+  // last signature), so code that picks from it or extends it still compiles.
+) as ((
+  props: NumberinputAnyProps & React.RefAttributes<HTMLInputElement>
+) => React.ReactNode) &
+  React.ForwardRefExoticComponent<
+    NumberinputProps & React.RefAttributes<HTMLInputElement>
+  >;
 
 Numberinput.displayName = 'Numberinput';
 
