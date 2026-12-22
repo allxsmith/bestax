@@ -1,0 +1,76 @@
+/*
+ * What the components' props can't lay out. The classes are unprefixed, as
+ * in the stylesheet every template loads.
+ *
+ * A fixture in a narrow list, or in a stacked one at any width: its time across
+ * the top, the two teams one over the other with the score beside them both,
+ * and where it is played across the bottom. No helper prop names a grid's
+ * columns, or the rows a cell spans.
+ */
+.league-fixtures {
+  container-type: inline-size;
+}
+
+.league-fixture {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.league-fixture-when,
+.league-fixture-venue {
+  grid-column: 1 / -1;
+}
+
+.league-fixture-score {
+  grid-row: span 2;
+}
+
+/* A team's name keeps to one line, cut short where its column ends. */
+.league-fixture-team {
+  min-width: 0;
+}
+
+.league-fixture-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A score's digits keep their width and stay on one line. */
+.league-fixture-score .box {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/*
+ * In a list with room for it, a page's width on a desktop, a fixture is one
+ * row, which in a narrower one would leave the names a few letters each. The
+ * list's own width decides, so a half-width column stacks on a wide window
+ * too: its time over its label, the home
+ * team with its mark nearest the score, the score, the away team, and where
+ * it is played. The two teams share the room the rest leaves, so every score
+ * in a day lines up under the one above.
+ */
+@container (min-width: 56rem) {
+  .league-fixtures:not(.is-stacked) .league-fixture {
+    grid-template-columns: 6rem minmax(0, 1fr) 7rem minmax(0, 1fr) 15rem;
+  }
+
+  .league-fixtures:not(.is-stacked) .league-fixture-when,
+  .league-fixtures:not(.is-stacked) .league-fixture-venue {
+    grid-column: auto;
+  }
+
+  .league-fixtures:not(.is-stacked) .league-fixture-when {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .league-fixtures:not(.is-stacked) .league-fixture-score {
+    grid-row: auto;
+  }
+
+  .league-fixtures:not(.is-stacked) .league-fixture-team.is-home {
+    flex-direction: row-reverse;
+  }
+}

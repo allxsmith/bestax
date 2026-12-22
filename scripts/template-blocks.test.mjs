@@ -66,6 +66,7 @@ import {
   stricterNode,
   templatePaths,
   trackedTemplates,
+  STYLES_GROUP,
 } from './lib/templates.mjs';
 import {
   PORT_MANIFEST,
@@ -165,6 +166,11 @@ const HERO = {
   'CLAUDE.project.md':
     '### Props\n\nIt takes a `title`.\n\n```tsx\n<Hero />\n\n\n<Hero />\n```\n',
 };
+
+/** A Vite config a part brings in place of the base's. */
+const SKY_CONFIG = `// the sky
+export default { build: { ${STYLES_GROUP}] } } } } };
+`;
 
 /** The problems with the fixture, each once. */
 const problemsOf = root => checkTemplates(root);
@@ -383,6 +389,21 @@ describe('a part', () => {
       /hero\/block\.json: `dependencies\["react-router"\]` is "8\.5\.4"/
     );
     assert.match(problems[2], /hero\/block\.json: .*unknown field `extra`/);
+  });
+
+  it('refuses a scene named as a kit that does not say it is one', () => {
+    const root = tree({
+      before: r => {
+        writePart(r, SCENE_KIT);
+        writePart(r, 'scene:first-aid-kit', { fields: { internal: false } });
+      },
+    });
+    const { problems } = readParts(root);
+    assert.equal(problems.length, 1);
+    assert.match(
+      problems[0],
+      /first-aid-kit\/block\.json: a scene whose name ends in -kit is a kit/
+    );
   });
 
   it("takes a mascot's words on a scene, and never on a block", () => {
@@ -787,7 +808,7 @@ describe('a template built from parts', () => {
         },
       });
       writePart(root, 'scene:sky', {
-        files: { 'root/vite.config.ts': '// the sky\n' },
+        files: { 'root/vite.config.ts': SKY_CONFIG },
         fields: { overrides: { '@levischuck/tiny-cbor': '0.4.2' } },
       });
     },
@@ -815,7 +836,7 @@ describe('a template built from parts', () => {
       );
     }
     // The scene's Vite config takes the base's place.
-    assert.equal(byPath['vite.config.ts'].content.toString(), '// the sky\n');
+    assert.equal(byPath['vite.config.ts'].content.toString(), SKY_CONFIG);
     const pkg = JSON.parse(byPath['package.json'].content);
     assert.equal(pkg.dependencies['react-router'], '^8.5.4');
     assert.deepEqual(pkg.engines, { node: '>=22.22.0' });
@@ -1295,12 +1316,22 @@ describe("a part's own project, listed for its captures", () => {
     assert.match(problems[1], /scene-setter\/ starts with "scene-"/);
   });
 
-  it('is every part with a preview, and every scene but the kit', () => {
+  it('gives none of the kits in the library a project', () => {
+    const slugs = partPreviews(readShared(REPO)).map(({ slug }) => slug);
+    assert.ok(slugs.includes('scene-key-shield'));
+    assert.deepEqual(
+      slugs.filter(slug => /^scene-.*-kit$/.test(slug)),
+      []
+    );
+  });
+
+  it('is every part with a preview, and every scene but a kit', () => {
     const root = tree({
       before: r => {
         writePart(r, 'block:hero', { files: HERO });
         writePart(r, 'block:bare');
         writePart(r, SCENE_KIT);
+        writePart(r, 'scene:hill-kit', { fields: { scenes: ['scene-kit'] } });
         writePart(r, 'scene:sky', { fields: { scenes: ['scene-kit'] } });
       },
     });
@@ -1988,6 +2019,91 @@ describe('no Tailwind CSS and no shadcn', () => {
   });
 });
 
+describe("Bulma's stylesheet, ahead of a project's own", () => {
+  const CSS = "import '@allxsmith/bestax-bulma/bestax.css';\n";
+  const APP = "import App from './App.tsx';\n";
+  const ORDER =
+    /src\/main\.tsx must import @allxsmith\/bestax-bulma\/bestax\.css ahead of/;
+  const SPLIT = /must keep a build's stylesheets in one file/;
+
+  /** The problems of a template whose `file` holds `text`. */
+  function withFile(file, text) {
+    const root = tree({ slugs: ['one'] });
+    write(root, `templates/${file}`, text);
+    stage(root);
+    return problemsOf(root);
+  }
+  const withMain = text => withFile('one/src/main.tsx', text);
+
+  it('comes first in src/main.tsx, after packages that bring no styles', () => {
+    assert.deepEqual(
+      withMain(`import { StrictMode } from 'react';\n${CSS}${APP}`),
+      []
+    );
+    assert.deepEqual(withMain(`${CSS}import './index.css';\n${APP}`), []);
+  });
+
+  it("names a main.tsx where the project's own code or styles come first", () => {
+    for (const text of [
+      `${APP}${CSS}`,
+      `import './index.css';\n${CSS}${APP}`,
+      `import '@fontsource/inter/400.css';\n${CSS}${APP}`,
+      APP,
+      `// ${CSS}${APP}`,
+    ]) {
+      assert.ok(
+        withMain(text).some(p => ORDER.test(p)),
+        text
+      );
+    }
+  });
+
+  it('names a Vite config that lets a build split the stylesheets', () => {
+    const config = `import { defineConfig } from 'vite';\nexport default defineConfig({ build: { ${STYLES_GROUP}] } } } } });\n`;
+    const problems = withFile('_base/vite.config.ts', config);
+    assert.deepEqual(problems, []);
+    for (const text of [
+      'export default {};\n',
+      // Grouping some of the stylesheets, or none, leaves the rest split.
+      config.replace('/\\.css$/', '/bulma/'),
+      `/* ${config} */ export default {};\n`,
+      `// ${STYLES_GROUP}\nexport default {};\n`,
+    ]) {
+      assert.match(withFile('_base/vite.config.ts', text)[0], SPLIT, text);
+    }
+  });
+
+  it("holds a config that takes the base's place to it, in every project", () => {
+    const root = tree({
+      before: r =>
+        writePart(r, 'block:hero', {
+          files: { ...HERO, 'root/vite.config.ts': 'export default {};\n' },
+        }),
+      slugs: ['one', 'two'],
+      fields: { one: { blocks: ['hero'] } },
+    });
+    const problems = problemsOf(root);
+    assert.equal(problems.length, 2, problems.join('\n'));
+    for (const at of ['templates/one', 'templates/_blocks/hero']) {
+      assert.ok(
+        problems.some(p =>
+          p.startsWith(
+            `templates/_blocks/hero/root/vite.config.ts, which ${at} ships,`
+          )
+        ),
+        at
+      );
+    }
+  });
+
+  it('holds in every project the repo ships', () => {
+    assert.deepEqual(
+      checkTemplates(REPO).filter(p => ORDER.test(p) || SPLIT.test(p)),
+      []
+    );
+  });
+});
+
 describe('the page viewer every template holds', () => {
   /** The viewer's folder, with a preview, as its block holds it. */
   const VIEWER = {
@@ -2014,7 +2130,7 @@ describe('the page viewer every template holds', () => {
       write(
         root,
         `templates/${slug}/src/main.tsx`,
-        `import App from './App.tsx';\n${START}`
+        `import '@allxsmith/bestax-bulma/bestax.css';\nimport App from './App.tsx';\n${START}`
       );
     }
     stage(root);

@@ -16,6 +16,7 @@ import {
   Stack,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { useSession } from '../blocks/auth-kit';
 import { PERSON } from '../chat/seed.ts';
 import { useChats } from '../chat/store.tsx';
 import { BrandLink } from '../composites/Brand.tsx';
@@ -36,6 +37,7 @@ const DATE = new Intl.DateTimeFormat('en-US', {
 export function Shared() {
   const { id } = useParams();
   const store = useChats();
+  const session = useSession();
   const chat = store.chats.find(other => other.id === id);
   const share = chat?.metadata?.share;
   // Every take the chat holds, so the copy keeps the ones that were shared
@@ -59,12 +61,20 @@ export function Shared() {
       >
         <BrandLink to="/" />
         <Buttons mb="0">
-          <Button as={Link} to="/sign-in" size="small">
-            Sign in
-          </Button>
-          <Button as={Link} to="/sign-up" size="small" color="primary">
-            Try Skimstone
-          </Button>
+          {session ? (
+            <Button as={Link} to="/app" size="small" color="primary">
+              Open Skimstone
+            </Button>
+          ) : (
+            <>
+              <Button as={Link} to="/sign-in" size="small">
+                Sign in
+              </Button>
+              <Button as={Link} to="/sign-up" size="small" color="primary">
+                Try Skimstone
+              </Button>
+            </>
+          )}
         </Buttons>
       </Flex>
 
