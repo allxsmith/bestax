@@ -1,12 +1,15 @@
+import { useState } from 'react';
 import { createMemoryRouter, Link } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import {
+  Box,
   Button,
   Container,
   Flex,
   Hero,
   Icon,
   IconButton,
+  Modal,
   Section,
   Span,
   Strong,
@@ -19,13 +22,25 @@ import { SiteNavbar } from './blocks/site-navbar';
 // `&contained=1` holds it to the hero's Container width. `?brand=long` gives
 // it a brand too wide for a phone, which the browser test holds the block to
 // giving way to the call button and the burger. `?at=/events/poetry` opens it
-// on that page.
+// on that page. `?book=dialog` makes the call to action a button that opens a
+// dialog, which the browser test closes to see where the keyboard goes.
 const query = new URLSearchParams(window.location.search);
 const overHero = query.get('over') === 'hero';
 const contained = query.get('contained') === '1';
 const longBrand = query.get('brand') === 'long';
+const bookInDialog = query.get('book') === 'dialog';
+
+function BookButton({ onClick }: { onClick: () => void }) {
+  return (
+    <Button color="primary" onClick={onClick}>
+      <Icon name="ticket" />
+      <span>Book a seat</span>
+    </Button>
+  );
+}
 
 function Page() {
+  const [booking, setBooking] = useState(false);
   const navbar = (
     <SiteNavbar
       brand={
@@ -63,10 +78,14 @@ function Page() {
         <IconButton icon={<Icon name="phone" />} aria-label="Call the shop" />
       }
       actions={
-        <Button as={Link} to="/events" color="primary">
-          <Icon name="ticket" />
-          <span>Book a seat</span>
-        </Button>
+        bookInDialog ? (
+          <BookButton onClick={() => setBooking(true)} />
+        ) : (
+          <Button as={Link} to="/events" color="primary">
+            <Icon name="ticket" />
+            <span>Book a seat</span>
+          </Button>
+        )
       }
       transparent={overHero}
       contained={contained}
@@ -96,6 +115,17 @@ function Page() {
           </Title>
         </Container>
       </Section>
+      <Modal
+        isActive={booking}
+        onClose={() => setBooking(false)}
+        aria-label="Book a seat"
+      >
+        <Modal.Background onClick={() => setBooking(false)} />
+        <Modal.Content>
+          <Box>Call the shop to book.</Box>
+        </Modal.Content>
+        <Modal.Close />
+      </Modal>
     </>
   );
 }
