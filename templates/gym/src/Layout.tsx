@@ -5,6 +5,7 @@ import {
   useLocation,
   useMatches,
   useNavigationType,
+  type Location,
 } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
@@ -25,6 +26,15 @@ function usePageTitle() {
         ? `${title} - ${CLUB.name}`
         : `${CLUB.name} - coached classes in the old rail shed`;
   }, [title]);
+}
+
+/**
+ * What a page's scroll place is kept under. The router gives the page a tab
+ * opened at, and each one a plain `#main` link reached, the same key, so
+ * those go by their address.
+ */
+function placeOf({ key, pathname, search, hash }: Location) {
+  return key === 'default' ? pathname + search + hash : key;
 }
 
 /**
@@ -91,7 +101,7 @@ export function Layout() {
         ]}
         copyright={`© 2026 ${CLUB.name} ${CLUB.kind}. An invented gym, made for a bestax template.`}
       />
-      <ScrollRestoration />
+      <ScrollRestoration getKey={placeOf} />
     </Theme>
   );
 }

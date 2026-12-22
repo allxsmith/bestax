@@ -380,6 +380,44 @@ export async function run({
             ) < 200
         )
       );
+
+      // The page a tab opened at and one a plain link reached keep their own
+      // places, so Back to the first finds it at its top.
+      const goTo = async path => {
+        await page
+          .locator(`a[href="${path}"]`)
+          .first()
+          .evaluate(link => link.click());
+        await page.waitForURL(`**${path}`);
+      };
+      await page.goto('about:blank');
+      await page.goto(`${base}timetable`);
+      await goTo('/memberships');
+      await page.locator('#passes').waitFor();
+      await page.evaluate(() => {
+        window.location.hash = '#passes';
+      });
+      await page.waitForFunction(() => window.scrollY > 0);
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await page.waitForFunction(() => window.scrollY === 150);
+      await goTo('/timetable');
+      await page.goBack();
+      await page.goBack();
+      await page.goBack();
+      await page.waitForURL('**/timetable');
+      // Two frames, so a scroll the page makes once it's drawn has happened.
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+      const top = await page.evaluate(() => window.scrollY);
+      record(
+        'the page the tab opened at keeps its own place',
+        top === 0,
+        `${top}`
+      );
       await page.close();
     }
 
