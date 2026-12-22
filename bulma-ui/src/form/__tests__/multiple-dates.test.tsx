@@ -264,18 +264,6 @@ describe.each([
     expect(onChange).toHaveBeenCalledWith([june(12)]);
   });
 
-  it('picks no day a min with a time of day rules out', () => {
-    vi.useFakeTimers({ now: june(10, 16), toFake: ['Date'] });
-    const onChange = vi.fn();
-    render(el({ min: june(9, 12), onChange }));
-    expect(day(9)).toBeDisabled();
-    fireEvent.keyDown(grid(), { key: 'ArrowLeft' });
-    fireEvent.keyDown(grid(), { key: 'Enter' });
-    for (const [dates] of onChange.mock.calls) {
-      expect(dates).not.toContainEqual(june(9));
-    }
-  });
-
   it.each(['day', 'month'])('toggles a %s once for a held key', granularity => {
     const onChange = vi.fn();
     render(el({ granularity, defaultValue: [june(3)], onChange }));
@@ -292,6 +280,43 @@ describe.each([
     // `fireEvent` gives false once a handler stops the button's own click.
     expect(fireEvent.keyDown(year, { key: 'Enter' })).toBe(true);
     expect(fireEvent.keyDown(year, { key: 'Enter', repeat: true })).toBe(false);
+  });
+});
+
+describe('a min with a time of day', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: june(10, 16), toFake: ['Date'] });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('allows its day in a MultiDateInput, by click and by key', () => {
+    const onChange = vi.fn();
+    render(<MultiDateInput inline min={new Date()} onChange={onChange} />);
+    expect(day(9)).toBeDisabled();
+    fireEvent.click(day(10));
+    expect(onChange).toHaveBeenLastCalledWith([june(10)]);
+    fireEvent.keyDown(grid(), { key: 'ArrowLeft' });
+    fireEvent.keyDown(grid(), { key: 'Enter' });
+    expect(onChange).toHaveBeenLastCalledWith([]);
+  });
+
+  it('rules its day out in a Calendar, which picks nothing before it', () => {
+    const onChange = vi.fn();
+    render(
+      <Calendar
+        selectionMode="multiple"
+        min={june(9, 12)}
+        onChange={onChange}
+      />
+    );
+    expect(day(9)).toBeDisabled();
+    fireEvent.keyDown(grid(), { key: 'ArrowLeft' });
+    fireEvent.keyDown(grid(), { key: 'Enter' });
+    for (const [dates] of onChange.mock.calls) {
+      expect(dates).not.toContainEqual(june(9));
+    }
   });
 });
 

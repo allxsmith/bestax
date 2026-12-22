@@ -120,14 +120,15 @@ export interface MultiDateInputBaseProps extends Omit<
    * `Intl.DateTimeFormat` options. Defaults to `'YYYY-MM-DD'`, or to
    * `'YYYY-MM'` / `'YYYY-Q'` / `'YYYY'` when `granularity` is `'month'` /
    * `'quarter'` / `'year'`, where `Q` writes the quarter with its letter,
-   * `Q3`, from `labels.quarter`. `labels.dateSeparator` goes between the dates, so change that too
-   * for a format that has commas of its own.
+   * `Q3`, from `labels.quarter`. `labels.dateSeparator` goes between the
+   * dates, so change that too for a format that has commas of its own.
    * @defaultValue 'YYYY-MM-DD'
    */
   format?: DateFormatOption;
   /**
-   * Earliest date that can be picked. One before year 1, or none, counts as
-   * the start of year 1.
+   * Earliest date that can be picked, whatever its time of day, so
+   * `new Date()` allows today. One before year 1, or none, counts as the
+   * start of year 1.
    */
   min?: Date | undefined;
   /** Latest date that can be picked. */
@@ -211,7 +212,7 @@ export const MultiDateInputBase = forwardRef<
     maxSelected,
     onOpen,
     onClose,
-    min,
+    min: minProp,
     max,
     disabled: disabledProp,
     readOnly,
@@ -285,6 +286,9 @@ export const MultiDateInputBase = forwardRef<
     .map(d => formatDate(d, resolvedFormat, locale, quarterLetter))
     .join(t.dateSeparator);
 
+  // The dates picked are midnights, so a `min` of `new Date()` has to be one
+  // too, or today couldn't be picked.
+  const min = useMemo(() => minProp && startOfDay(minProp), [minProp]);
   // The day the keys move from, with no time of day, which would put the last
   // day of `max` past it.
   const reachable = (d: Date) =>
