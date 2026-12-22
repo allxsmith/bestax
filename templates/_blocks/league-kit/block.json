@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "League kit",
+  "description": "What the league blocks are built with: a team's mark and name, its last results as chips, and the look a league sets once.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0"
+  },
+  "internal": true
+}

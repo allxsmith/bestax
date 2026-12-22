@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Outlet } from 'react-router';
 import {
   Block,
   Container,
@@ -29,6 +30,15 @@ export function DocPage({
     >
       <Container style={{ maxWidth: width }}>{children}</Container>
     </Block>
+  );
+}
+
+/** The auth kit's account pages, which bring no padding of their own. */
+export function AccountPages() {
+  return (
+    <DocPage width="64rem">
+      <Outlet />
+    </DocPage>
   );
 }
 

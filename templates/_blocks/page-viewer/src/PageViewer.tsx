@@ -1,4 +1,10 @@
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useId,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from 'react';
 import {
   Avatar,
   Badge,
@@ -48,6 +54,15 @@ function usePhone() {
     () => window.matchMedia(PHONE).matches
   );
 }
+
+// Where the button floats: tight against the right edge, a quarter of the way
+// down. A corner belongs to the template, whose chat keeps Send in one and
+// whose panels keep their buttons in the others, none of which scroll out
+// from under it. Here it sits mostly in the page's margin, over what scrolls.
+const BUTTON_PLACE = {
+  '--bulma-affix-offset-vertical': '25%',
+  '--bulma-affix-offset-horizontal': '0.25rem',
+} as CSSProperties;
 
 // The file each template's pages are drawn in when no route names one.
 const APP_FILE = 'src/App.tsx';
@@ -140,7 +155,7 @@ function Viewer({
 
   return (
     <>
-      <FloatButtons position="bottom-right">
+      <FloatButtons position="top-right" style={BUTTON_PLACE}>
         <Badge
           content={unread}
           overlap="circle"
@@ -151,7 +166,8 @@ function Viewer({
             aria-label={name}
             icon={<Icon name="compass" variant="regular" />}
             color={neutral}
-            size="medium"
+            // A phone's margin is narrow, so the button is smaller there.
+            size={phone ? 'small' : undefined}
             aria-expanded={open}
             aria-haspopup="dialog"
             onClick={() => {
@@ -226,7 +242,7 @@ function Viewer({
                 )}
               </Stack>
             </Group>
-            <Sidebar.Close />
+            <Sidebar.Close onClick={close} />
           </Sidebar.Header>
           <Sidebar.Body>
             {here && (

@@ -3,7 +3,8 @@
  * docs/scripts/part-browser-test.mjs (`browser-test block:data-table-panel`):
  * a view's tab narrows the rows, selecting rows shows the bar of actions and
  * its count, a search that matches nothing shows the panel's own message,
- * and the range under the table follows the rows to a page.
+ * and the range under the table follows the rows to a page. On a phone the
+ * page numbers keep to one row, from the first page to the last.
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
@@ -28,10 +29,10 @@ export async function run({ playwright, url, log = console.log }) {
     });
     await page.goto(app);
     const range = () =>
-      page.getByText(/^Showing \d+ to \d+ of \d+ orders$/).innerText();
+      page.getByText(/^Showing \d+ to \d+ of [\d,]+ orders$/).innerText();
     record(
       'the range names the rows shown',
-      (await range()) === 'Showing 1 to 8 of 42 orders',
+      (await range()) === 'Showing 1 to 8 of 1,040 orders',
       await range()
     );
 
@@ -94,10 +95,50 @@ export async function run({ playwright, url, log = console.log }) {
       .selectOption('16');
     record(
       'the range follows the rows to a page',
-      (await range()) === 'Showing 1 to 16 of 42 orders',
+      (await range()) === 'Showing 1 to 16 of 1,040 orders',
       await range()
     );
     await page.close();
+
+    // On a phone the pager shows fewer numbers round the current page, so
+    // they keep to one row rather than leave the last one alone under them:
+    // on the first page, on one in the middle, which has a gap each side, and
+    // near the end, where the numbers are at their widest.
+    for (const width of [320, 360, 375]) {
+      const phone = await browser.newPage({
+        viewport: { width, height: 800 },
+      });
+      await phone.goto(app);
+      const pager = phone.getByRole('navigation', { name: /pages$/ });
+      // The pager names only the pages round the current one, and the last.
+      const press = async (name, times = 1) => {
+        for (let k = 0; k < times; k += 1)
+          await pager.getByRole('button', { name }).click();
+      };
+      const pages = {
+        1: async () => {},
+        10: () => press(/^Next/, 9),
+        128: async () => {
+          await press(/ 130$/);
+          await press(/^Prev/, 2);
+        },
+      };
+      for (const [number, goTo] of Object.entries(pages)) {
+        await goTo();
+        const current = await pager.locator('[aria-current=page]').innerText();
+        const tops = await pager.evaluate(nav =>
+          [...nav.querySelectorAll('.pagination-list > li')].map(item =>
+            Math.round(item.getBoundingClientRect().top)
+          )
+        );
+        record(
+          `at ${width}, the page numbers are one row on page ${number}`,
+          current === number && tops.length > 1 && new Set(tops).size === 1,
+          JSON.stringify({ current, tops })
+        );
+      }
+      await phone.close();
+    }
   } catch (error) {
     record('a step threw', false, String(error?.message ?? error));
   } finally {

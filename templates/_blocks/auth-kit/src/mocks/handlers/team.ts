@@ -37,7 +37,7 @@ const lastOwner = () =>
   fail(
     409,
     'last_owner',
-    'You’re the team’s only owner. Make someone else an owner first.'
+    'You’re the team’s only owner, and a team always keeps one.'
   );
 
 export const teamHandlers = [
