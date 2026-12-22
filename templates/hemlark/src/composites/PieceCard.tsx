@@ -3,15 +3,29 @@ import { ProductCard, salePercent } from '../blocks/product-card';
 import { useSaved } from '../blocks/saved-items';
 import { ratings, type Piece } from '../data/products';
 import { useShopping } from '../shopping';
-import { savedPieces, useInStock } from '../stores';
+import { savedPieces, useInStock, useRunningLow } from '../stores';
 import { PiecePicture } from './Pictures';
 
-function PieceBadge({ piece, soldOut }: { piece: Piece; soldOut: boolean }) {
+function PieceBadge({
+  piece,
+  soldOut,
+  low,
+}: {
+  piece: Piece;
+  soldOut: boolean;
+  low: boolean;
+}) {
   if (soldOut) return <Tag isRounded>Sold out</Tag>;
   if (piece.was !== undefined)
     return (
       <Tag color="danger" isLight isRounded>
         Sale −{salePercent(piece.price, piece.was)}%
+      </Tag>
+    );
+  if (low)
+    return (
+      <Tag color="warning" isLight isRounded>
+        Low stock
       </Tag>
     );
   if (piece.isNew)
@@ -45,6 +59,7 @@ export function PieceCard({
 }) {
   const saved = useSaved(savedPieces);
   const inStock = useInStock();
+  const runningLow = useRunningLow();
   const { quickAdd } = useShopping();
   const available = inStock(piece);
   return (
@@ -62,7 +77,13 @@ export function PieceCard({
       }}
       color={color}
       picture={<PiecePicture piece={piece} color={color} />}
-      badge={<PieceBadge piece={piece} soldOut={!available} />}
+      badge={
+        <PieceBadge
+          piece={piece}
+          soldOut={!available}
+          low={runningLow(piece)}
+        />
+      }
       saved={saved.has(piece.id)}
       onSavedChange={() => saved.toggle(piece.id)}
       onQuickAdd={

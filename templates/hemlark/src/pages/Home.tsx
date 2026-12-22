@@ -175,38 +175,40 @@ const MENDED = [
 
 function Mended() {
   return (
-    <Section bgColor="scheme-main-bis">
+    <Section>
       <Container>
-        <Columns isVCentered gap="6">
-          <Column>
-            <Picture id="fieldwork-overshirt" color="Clay" view="detail" />
-          </Column>
-          <Column>
-            <Eyebrow icon="scissors">Repairs for life</Eyebrow>
-            <DisplayTitle as="h2" textSize="2" mt="4" mb="3">
-              Made to be mended
-            </DisplayTitle>
-            <Paragraph textSize="5" mb="5">
-              Wear it hard. When a seam goes or a button walks off, send it back
-              and we fix it, free, for as long as you own it.
-            </Paragraph>
-            <Stack gap="4" mb="5">
-              {MENDED.map(({ icon, title, text }) => (
-                <Flex key={title} gap="3" alignItems="flex-start">
-                  <IconTile name={icon} />
-                  <Block mb="0">
-                    <Strong display="block">{title}</Strong>
-                    <Paragraph>{text}</Paragraph>
-                  </Block>
-                </Flex>
-              ))}
-            </Stack>
-            <Button as={Link} to="/repairs">
-              <span>How repairs work</span>
-              <Icon name="arrow-right" />
-            </Button>
-          </Column>
-        </Columns>
+        <Block className="framed" bgColor="scheme-main-bis" mb="0">
+          <Columns isVCentered gap="0">
+            <Column>
+              <Picture id="fieldwork-overshirt" color="Clay" view="detail" />
+            </Column>
+            <Column p="6">
+              <Eyebrow icon="scissors">Repairs for life</Eyebrow>
+              <DisplayTitle as="h2" textSize="2" mt="4" mb="3">
+                Made to be mended
+              </DisplayTitle>
+              <Paragraph textSize="5" mb="5">
+                Wear it hard. When a seam goes or a button walks off, send it
+                back and we fix it, free, for as long as you own it.
+              </Paragraph>
+              <Stack gap="4" mb="5">
+                {MENDED.map(({ icon, title, text }) => (
+                  <Flex key={title} gap="3" alignItems="flex-start">
+                    <IconTile name={icon} />
+                    <Block mb="0">
+                      <Strong display="block">{title}</Strong>
+                      <Paragraph>{text}</Paragraph>
+                    </Block>
+                  </Flex>
+                ))}
+              </Stack>
+              <Button as={Link} to="/repairs">
+                <span>How repairs work</span>
+                <Icon name="arrow-right" />
+              </Button>
+            </Column>
+          </Columns>
+        </Block>
       </Container>
     </Section>
   );

@@ -1,5 +1,15 @@
 /* Hemlark's own touches, in Bulma's variables, so no Bulma color changes. */
 
+/* Links, and what Bulma draws in its link color, take the shop's blue. */
+:root,
+[data-theme] {
+  --bulma-link-h: var(--bulma-primary-h);
+  --bulma-link-s: var(--bulma-primary-s);
+  --bulma-link-l: var(--bulma-primary-l);
+  --bulma-link-invert-l: var(--bulma-primary-invert-l);
+  --bulma-link-on-scheme-l: var(--bulma-primary-on-scheme-l);
+}
+
 /* The display face, for page titles, section titles and the brand. No helper
    sets a font family that isn't Bulma's. */
 .is-display {
@@ -43,6 +53,30 @@
     var(--bulma-danger-s),
     var(--bulma-danger-on-scheme-l)
   );
+}
+
+/* On a phone, the footer's lists stand two across under the brand. */
+@media (max-width: 768px) {
+  .shop-footer .columns {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .shop-footer .column {
+    flex: none;
+    width: 50%;
+  }
+
+  .shop-footer .column:first-child {
+    width: 100%;
+  }
+}
+
+/* Bulma keeps a dialog's title on one line, under the close button when the
+   name is long. This one wraps. */
+.modal-card .modal-card-title {
+  flex-shrink: 1;
+  line-height: 1.2;
 }
 
 /* A picture cut to rounded corners, which a scene has no prop for. */
