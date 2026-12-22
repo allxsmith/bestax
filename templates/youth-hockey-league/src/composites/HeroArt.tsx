@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { Block } from '@allxsmith/bestax-bulma';
 import { NightRink } from '../scenes/night-rink';
 import { SceneButton } from '../scenes/scene-kit';
 
@@ -23,5 +24,25 @@ export function HeroShot() {
     >
       <HeroArt />
     </SceneButton>
+  );
+}
+
+/**
+ * The scene behind the hero's words from a tablet up, dimmed on their side:
+ * the rink's pale boards run behind them.
+ */
+export function HeroBackdrop() {
+  return (
+    <>
+      <HeroArt fit="cover" />
+      <Block
+        overlay
+        mb="0"
+        style={{
+          backgroundImage:
+            'linear-gradient(90deg, hsla(var(--bulma-primary-h), var(--bulma-primary-s), 5%, 0.8) 35%, transparent 70%)',
+        }}
+      />
+    </>
   );
 }

@@ -24,7 +24,7 @@ import { Band, Eyebrow, IconTile } from '../blocks/marketing-kit';
 import { SectionBox } from '../blocks/section-box';
 import { Standings } from '../blocks/standings';
 import { GameDays, groupLabel } from '../composites/Games.tsx';
-import { HeroArt, HeroShot } from '../composites/HeroArt.tsx';
+import { HeroBackdrop, HeroShot } from '../composites/HeroArt.tsx';
 import { NewsCard } from '../composites/NewsCard.tsx';
 import { NightPanel } from '../composites/NightPanel.tsx';
 import { ClosureNotice } from '../composites/Notice.tsx';
@@ -133,7 +133,7 @@ export function Home() {
         <BackdropHero
           size="medium"
           navbar={<SiteNav transparent />}
-          backdrop={<HeroArt fit="cover" />}
+          backdrop={<HeroBackdrop />}
           phoneArt={<HeroShot />}
         >
           <Columns>

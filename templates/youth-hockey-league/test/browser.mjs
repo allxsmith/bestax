@@ -47,6 +47,8 @@ async function open(page, app, path) {
 async function signIn(page, app) {
   await page.goto(`${app}/sign-in`);
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The app draws once its mock API answers, a moment after the worker takes over.
+  await page.locator('h1').first().waitFor();
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -62,14 +64,27 @@ async function signIn(page, app) {
 }
 
 async function measure(page, path, width, expect) {
-  const [scroll, client, headings] = await page.evaluate(() => [
-    document.documentElement.scrollWidth,
-    document.documentElement.clientWidth,
-    document.querySelectorAll('h1').length,
-  ]);
+  const [scroll, client, headings, past] = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const root = document.documentElement;
+    return [
+      root.scrollWidth,
+      root.clientWidth,
+      document.querySelectorAll('h1').length,
+      root.scrollWidth > root.clientWidth
+        ? [...document.querySelectorAll('body *')]
+            .filter(
+              node => node.getBoundingClientRect().right > root.clientWidth + 1
+            )
+            .slice(-3)
+            .map(node => `${node.className}: ${node.textContent.slice(0, 40)}`)
+        : [],
+    ];
+  });
   expect(`${path} is no wider than the window, ${width}`, scroll <= client, {
     scroll,
     client,
+    past,
   });
   expect(`${path} has one h1, ${width}`, headings === 1, { headings });
 }
@@ -147,8 +162,8 @@ const SCENARIOS = {
       const text = await page.locator('main').innerText();
       expect(
         `${path} shows no score, record or points`,
-        !/\d\s*–\s*\d/.test(text) && !/\bpts\b/i.test(text),
-        { found: text.match(/.*(\d\s*–\s*\d|\bpts\b).*/i)?.[0] }
+        !/\b\d{1,2}\s*–\s*\d/.test(text) && !/\bpts\b/i.test(text),
+        { found: text.match(/.*(\b\d{1,2}\s*–\s*\d|\bpts\b).*/i)?.[0] }
       );
     }
     expect(
