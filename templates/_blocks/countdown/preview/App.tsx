@@ -22,7 +22,9 @@ const SOON = fromToday({ minutes: 1.5 });
 const HELD = Date.UTC(2027, 0, 4, 9, 0);
 // The width a card has on a 390px phone, where four large tiles must fit.
 const PHONE_CARD = { maxWidth: 300 };
-const HELD_TO = new Date(HELD + 2 * 86_400_000 + 5 * 3_600_000 + 60_000);
+// Five milliseconds past a whole minute, as a date worked out from today's
+// clock would be: the time to its next change is always five away.
+const HELD_TO = new Date(HELD + 2 * 86_400_000 + 5 * 3_600_000 + 5);
 
 function Sample({ title, children }: { title: string; children: ReactNode }) {
   return (

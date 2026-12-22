@@ -211,6 +211,22 @@ export async function run({
         held.join() === '02 days,05 hours,01 minutes',
         held.join(', ')
       );
+      await page.evaluate(() => {
+        const set = window.setTimeout;
+        window.waits = 0;
+        window.setTimeout = (...args) => {
+          window.waits += 1;
+          return set(...args);
+        };
+      });
+      // In small steps, so React can set the next timeout between them.
+      for (let step = 0; step < 100; step++) await page.clock.runFor(10);
+      const waits = await page.evaluate(() => window.waits);
+      record(
+        'and reads that clock about once a second, not over and over',
+        waits > 0 && waits < 20,
+        `${waits} timeouts in a second`
+      );
       const never = await tiles(page, 'never');
       record(
         'a `to` that is no date reads zero, as one long past',
