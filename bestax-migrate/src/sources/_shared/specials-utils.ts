@@ -621,6 +621,7 @@ export const FIELD_SCOPED: ReadonlySet<string> = new Set([
   'Taginput',
   'TextArea',
   'TimeInput',
+  'TimeRangeInput',
 ]);
 
 /** Attribute filter a source applies before an element becomes plain HTML. */

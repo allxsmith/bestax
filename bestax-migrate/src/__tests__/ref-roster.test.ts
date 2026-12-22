@@ -163,6 +163,8 @@ const SUMMARISED_AS_FORM_CONTROLS = [
   'TextAreaBase',
   'TimeInput',
   'TimeInputBase',
+  'TimeRangeInput',
+  'TimeRangeInputBase',
   'TreeSelect',
 ] as const;
 
