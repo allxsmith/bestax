@@ -141,6 +141,7 @@ export function Schedule() {
           <option value="taproom">{VENUES.taproom.name}</option>
         </Select>
         <SegmentedControl
+          color="primary"
           aria-label="Which nights"
           value={show}
           onChange={value => setShow(value as Show)}

@@ -48,6 +48,7 @@ export function Standings() {
         text="Ten weeks done. The top four in each division went on to the playoffs."
         actions={
           <SegmentedControl
+            color="primary"
             aria-label="Division"
             value={shown}
             onChange={value => setShown(value as 'both' | Division)}
@@ -81,10 +82,8 @@ export function Standings() {
               data={chart}
               dataKey="team"
               series={[{ name: 'diff', label: 'Points difference' }]}
-              type="diverging"
               height={260}
               hasLegend={false}
-              showTable
             />
           </ChartPanel>
         </Cell>

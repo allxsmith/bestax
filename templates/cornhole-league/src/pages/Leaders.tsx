@@ -36,7 +36,14 @@ const board = (
     detail: line.team.name,
     value: write(line[key]),
     progress: Math.round((line[key] / lead) * 100),
-    avatar: <Avatar name={line.player.name} size="32x32" aria-hidden />,
+    avatar: (
+      <Avatar
+        color="primary"
+        name={line.player.name}
+        size="32x32"
+        aria-hidden
+      />
+    ),
   }));
 };
 
@@ -91,6 +98,7 @@ export function Leaders() {
         text="The league's sharpest throwers. A player needs sixty frames in a season to make a list."
         actions={
           <SegmentedControl
+            color="primary"
             aria-label="Over"
             value={range}
             onChange={value => setRange(value as Range)}
@@ -168,7 +176,6 @@ export function Leaders() {
           type="stacked"
           unit="%"
           height={280}
-          showTable
         />
       </ChartPanel>
     </Page>

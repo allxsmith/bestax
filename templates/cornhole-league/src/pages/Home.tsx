@@ -211,7 +211,13 @@ export function Home() {
               Standings
             </Title>
           </Block>
-          <Link as={RouterLink} to="/standings" textWeight="semibold">
+          <Link
+            as={RouterLink}
+            to="/standings"
+            textWeight="semibold"
+            textColor="primary"
+            colorShade="on-scheme"
+          >
             <IconText>
               <span>Full standings</span>
               <Icon name="arrow-right" />
@@ -285,7 +291,13 @@ export function Home() {
               Who's throwing hot
             </Title>
           </Block>
-          <Link as={RouterLink} to="/leaders" textWeight="semibold">
+          <Link
+            as={RouterLink}
+            to="/leaders"
+            textWeight="semibold"
+            textColor="primary"
+            colorShade="on-scheme"
+          >
             <IconText>
               <span>All leaders</span>
               <Icon name="arrow-right" />
@@ -325,8 +337,12 @@ export function Home() {
       <LogoRow caption="League nights are brought to you by" logos={SPONSORS} />
 
       <CallToAction
-        eyebrow={NEXT_SEASON}
-        icon="seedling"
+        eyebrow={
+          <Tag color="white" isRounded>
+            <Icon name="seedling" size="small" />
+            <span>{NEXT_SEASON}</span>
+          </Tag>
+        }
         title="Sign-ups for spring are open"
         text={`Ten Thursdays from ${monthDay(SPRING_FIRST_NIGHT)}, $60 a team, boards and bags on us. ${
           left > 0
@@ -351,7 +367,17 @@ export function Home() {
             </Button>
           </>
         }
-        note="Nothing to pay now. Pay on the first night."
+        note={
+          <Paragraph
+            textSize="7"
+            textColor="primary"
+            colorShade="90"
+            textAlign="centered"
+            mt="3"
+          >
+            Nothing to pay now.
+          </Paragraph>
+        }
       />
     </>
   );

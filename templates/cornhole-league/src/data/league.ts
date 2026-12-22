@@ -6,7 +6,7 @@ export const LEAGUE = {
   name: 'Clovermead Cornhole',
   long: 'Clovermead County Cornhole League',
   county: 'Clovermead County',
-  email: 'commissioner@clovermead.example',
+  email: 'hi@clovermead.example',
   since: 2019,
 };
 

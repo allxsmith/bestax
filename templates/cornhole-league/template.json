@@ -54,7 +54,7 @@
     "bracket",
     "team-header"
   ],
-  "scenes": ["garden-party"],
+  "scenes": ["backyard-cornhole"],
   "dependencies": {
     "@fontsource-variable/fredoka": "^5.3.1",
     "@fortawesome/fontawesome-free": "^7.2.0",

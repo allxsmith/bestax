@@ -32,7 +32,12 @@ function makeColumns(narrow: boolean): DataTableColumn<PlayerLine>[] {
       accessor: line => line.player.name,
       cell: line => (
         <Flex alignItems="center" gap="3">
-          <Avatar name={line.player.name} size={32} aria-hidden />
+          <Avatar
+            color="primary"
+            name={line.player.name}
+            size={32}
+            aria-hidden
+          />
           <Block mb="0">
             <PlayerLink player={line.player} />
             {narrow && <TeamName team={line.team} size="small" isMuted />}
@@ -161,6 +166,7 @@ export function Players() {
               ))}
             </Select>
             <SegmentedControl
+              color="primary"
               aria-label="Division"
               value={division}
               onChange={value => {

@@ -77,7 +77,7 @@ export function Player() {
         mb="5"
       >
         <Flex alignItems="center" gap="4">
-          <Avatar name={player.name} size={96} aria-hidden />
+          <Avatar color="primary" name={player.name} size={96} aria-hidden />
           <Block mb="0">
             <Title as="h1" textSize="2" textSizeMobile="3" mb="2">
               {player.name}
@@ -88,8 +88,7 @@ export function Player() {
               <Tag isRounded>
                 <Icon name="calendar-check" size="small" />
                 <span>
-                  Throwing here since{' '}
-                  {LEAGUE.since + (PLAYERS.indexOf(player) % 5)}
+                  Here since {LEAGUE.since + (PLAYERS.indexOf(player) % 5)}
                 </span>
               </Tag>
             </Tags>
@@ -181,7 +180,6 @@ export function Player() {
               hasDots
               yAxisProps={{ domain: [0, 12], ticks: [0, 3, 6, 9, 12] }}
               height={280}
-              showTable
             />
           </ChartPanel>
           <Notification mt="5" mb="0" isLight color="warning">
@@ -216,7 +214,6 @@ export function Player() {
               showLabels
               labelsType="percent"
               height={280}
-              showTable
             />
           </ChartPanel>
         </Cell>

@@ -21,7 +21,7 @@ export function PlayerLink({ player }: { player: Player }) {
 export function PlayerChip({ player }: { player: Player }) {
   return (
     <Flex alignItems="center" gap="2">
-      <Avatar name={player.name} size={32} aria-hidden />
+      <Avatar color="primary" name={player.name} size={32} aria-hidden />
       <PlayerLink player={player} />
     </Flex>
   );

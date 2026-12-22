@@ -22,3 +22,21 @@
   --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
   --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
 }
+
+/*
+ * The breadcrumb's links in the same shade, for the same reason, and the page
+ * you are on in the text's own color.
+ */
+.breadcrumb {
+  --bulma-breadcrumb-item-color: var(--bulma-primary-on-scheme);
+  --bulma-breadcrumb-item-active-color: var(--bulma-text);
+}
+
+/*
+ * A cell shares its row's width rather than growing to its widest line, so
+ * on a narrow phone a table scrolls in its box and words wrap, and the page
+ * never runs past the window. No helper sets a minimum width.
+ */
+.grid > .cell {
+  min-width: 0;
+}

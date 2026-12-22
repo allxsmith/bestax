@@ -19,7 +19,11 @@ export function FramePoints({ frame }: { frame: Pick<Frame, 'side' | 'pts'> }) {
   if (!frame.side) return <Span textColor="grey">Wash</Span>;
   return (
     <Tag color={SIDE_COLOR[frame.side]} isLight>
-      {SIDE_NAME[frame.side]} +{frame.pts}
+      <Span displayTablet="none" visibility="sr-only">
+        {SIDE_NAME[frame.side]}{' '}
+      </Span>
+      <Span displayMobile="none">{SIDE_NAME[frame.side]}&nbsp;</Span>+
+      {frame.pts}
     </Tag>
   );
 }
@@ -36,7 +40,7 @@ export function FrameTable({
   frames: readonly Frame[];
 }) {
   return (
-    <Table isFullwidth isNarrow aria-label={label} mb="0">
+    <Table isResponsive isFullwidth isNarrow aria-label={label} mb="0">
       <Thead>
         <Tr>
           <Th pl="5" isNarrow>
@@ -45,8 +49,12 @@ export function FrameTable({
               #
             </Span>
           </Th>
-          <Th>Red bags</Th>
-          <Th>Blue bags</Th>
+          <Th>
+            Red<Span displayMobile="none"> bags</Span>
+          </Th>
+          <Th>
+            Blue<Span displayMobile="none"> bags</Span>
+          </Th>
           <Th>
             <abbr title="Points the frame scored">Pts</abbr>
           </Th>

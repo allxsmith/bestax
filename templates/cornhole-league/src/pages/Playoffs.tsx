@@ -69,7 +69,7 @@ const CHAMPIONS = [
 
 /** The bracket, with the quarterfinals played and playoff night to come, how the playoffs work, and who won before. */
 export function Playoffs() {
-  const when = evening(PLAYOFF_NIGHT).toLowerCase();
+  const when = evening(PLAYOFF_NIGHT);
   const taproom = VENUES.taproom;
   return (
     <Page>

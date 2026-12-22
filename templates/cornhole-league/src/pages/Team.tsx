@@ -159,7 +159,12 @@ export function Team() {
                           gap="3"
                         >
                           <Flex alignItems="center" gap="3">
-                            <Avatar name={player.name} size={48} aria-hidden />
+                            <Avatar
+                              color="primary"
+                              name={player.name}
+                              size={48}
+                              aria-hidden
+                            />
                             <Block mb="0">
                               <PlayerLink player={player} />
                               <Paragraph textSize="7" textColor="grey">
@@ -198,10 +203,8 @@ export function Team() {
                     data={weeklyDiff(team)}
                     dataKey="week"
                     series={[{ name: 'diff', label: 'Points difference' }]}
-                    type="diverging"
                     height={220}
                     hasLegend={false}
-                    showTable
                   />
                 </ChartPanel>
               </Cell>
@@ -213,7 +216,13 @@ export function Team() {
               note="Newest first"
               icon="list-check"
               actions={
-                <Link as={RouterLink} to="/schedule" textSize="7">
+                <Link
+                  as={RouterLink}
+                  to="/schedule"
+                  textSize="7"
+                  textColor="primary"
+                  colorShade="on-scheme"
+                >
                   Full schedule
                 </Link>
               }

@@ -224,7 +224,7 @@ const SCENARIOS = {
           1,
       { alert: await alert.innerText() }
     );
-    await page.getByRole('checkbox', { name: /league rules/ }).check();
+    await page.getByRole('checkbox', { name: /league rules/ }).press('Space');
     await send.click();
     const done = page.getByRole('heading', {
       level: 1,

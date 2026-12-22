@@ -9,6 +9,7 @@ import {
   Grid,
   Icon,
   IconText,
+  Span,
   Table,
   Tabs,
   Tag,
@@ -20,10 +21,9 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { LineChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
-import { TeamName } from '../blocks/league-kit';
 import { Scoreboard } from '../blocks/scoreboard';
 import { SectionBox } from '../blocks/section-box';
-import { BagLegend } from '../composites/Bags';
+import { BagLegend, SIDE_COLOR } from '../composites/Bags';
 import { FrameTable } from '../composites/FrameTable';
 import { Page } from '../composites/Page';
 import { Crumbs } from '../composites/PageHead';
@@ -217,7 +217,6 @@ export function Match() {
                               ticks: [0, 7, 14, 21, 28],
                             }}
                             height={260}
-                            showTable
                           />
                         </ChartPanel>
                       </Cell>
@@ -228,6 +227,7 @@ export function Match() {
                           flush
                         >
                           <Table
+                            isResponsive
                             isFullwidth
                             isNarrow
                             aria-label="Throwers, whole match"
@@ -253,12 +253,21 @@ export function Match() {
                               {throwers.map(({ player, team, line }) => (
                                 <Tr key={player.id}>
                                   <Th scope="row" pl="5" textWeight="normal">
-                                    <PlayerLink player={player} />
-                                    <TeamName
-                                      team={team}
-                                      size="small"
-                                      isMuted
-                                    />
+                                    <Flex alignItems="center" gap="1">
+                                      <Icon
+                                        name="circle"
+                                        size="small"
+                                        textColor={
+                                          SIDE_COLOR[
+                                            team === home ? 'red' : 'blue'
+                                          ]
+                                        }
+                                      />
+                                      <PlayerLink player={player} />
+                                    </Flex>
+                                    <Span visibility="sr-only">
+                                      , {team.name}
+                                    </Span>
                                   </Th>
                                   <Td isVcentered textAlign="right">
                                     {line.frames}

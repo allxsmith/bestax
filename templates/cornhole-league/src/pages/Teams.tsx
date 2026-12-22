@@ -54,6 +54,7 @@ export function Teams() {
           onChange={event => setQuery(event.target.value)}
         />
         <SegmentedControl
+          color="primary"
           aria-label="Division"
           value={division}
           onChange={value => setDivision(value as 'all' | Division)}

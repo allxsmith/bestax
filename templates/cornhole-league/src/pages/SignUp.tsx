@@ -4,13 +4,11 @@ import {
   Block,
   Box,
   Button,
-  Cell,
   Checkbox,
   Column,
   Columns,
   DescriptionList,
   Flex,
-  Grid,
   Icon,
   IconText,
   Input,
@@ -261,9 +259,9 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 value={entry.night}
                 onChange={value => set('night', value as Night)}
               >
-                <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={3}>
+                <Columns isMultiline mb="0">
                   {(Object.keys(NIGHTS) as Night[]).map(key => (
-                    <Cell key={key}>
+                    <Column sizeTablet="half" key={key}>
                       <RadioCard
                         value={key}
                         color="primary"
@@ -275,9 +273,9 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                         }
                         description={`${NIGHTS[key].text} ${NIGHTS[key].when}, ${SPOTS[key].of} spots.`}
                       />
-                    </Cell>
+                    </Column>
                   ))}
-                </Grid>
+                </Columns>
               </Radios>
               <Block mt="4" mb="0">
                 <Paragraph
@@ -288,6 +286,7 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                   How much have you played?
                 </Paragraph>
                 <SegmentedControl
+                  color="primary"
                   aria-labelledby={`${id}-played-label`}
                   value={entry.played}
                   onChange={value => set('played', value as Entry['played'])}
@@ -313,16 +312,16 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
               note="The captain hears from us about schedules and scores."
               mb="5"
             >
-              <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={4}>
-                <Cell>
+              <Columns isMultiline mb="0">
+                <Column sizeTablet="half">
                   <Input
                     label="Captain's name"
                     iconLeftName="user"
                     autoComplete="name"
                     {...text('captain')}
                   />
-                </Cell>
-                <Cell>
+                </Column>
+                <Column sizeTablet="half">
                   <Input
                     label="Captain's email"
                     type="email"
@@ -330,16 +329,16 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                     autoComplete="email"
                     {...text('captainEmail')}
                   />
-                </Cell>
-                <Cell>
+                </Column>
+                <Column sizeTablet="half">
                   <Input
                     label="Partner's name"
                     iconLeftName="user"
                     autoComplete="off"
                     {...text('partner')}
                   />
-                </Cell>
-                <Cell>
+                </Column>
+                <Column sizeTablet="half">
                   <Input
                     label="Partner's email"
                     type="email"
@@ -347,8 +346,8 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                     autoComplete="off"
                     {...text('partnerEmail')}
                   />
-                </Cell>
-                <Cell>
+                </Column>
+                <Column sizeTablet="half">
                   <Input
                     label="Captain's phone"
                     type="tel"
@@ -361,8 +360,8 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                     }
                     messageColor={problems.phone ? 'danger' : undefined}
                   />
-                </Cell>
-                <Cell>
+                </Column>
+                <Column sizeTablet="half">
                   <Input
                     label="A sub, if you have one"
                     iconLeftName="user-plus"
@@ -372,13 +371,13 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                     value={entry.sub}
                     onChange={event => set('sub', event.target.value)}
                   />
-                </Cell>
-              </Grid>
+                </Column>
+              </Columns>
             </SectionBox>
 
             <SectionBox title="3. Shirts and the fine print" mb="5">
-              <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={4} mb="4">
-                <Cell>
+              <Columns isMultiline mb="4">
+                <Column sizeTablet="half">
                   <Select
                     label={`${first(entry.captain, 'The captain')}'s shirt`}
                     iconLeftName="shirt"
@@ -390,8 +389,8 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                       <option key={size}>{size}</option>
                     ))}
                   </Select>
-                </Cell>
-                <Cell>
+                </Column>
+                <Column sizeTablet="half">
                   <Select
                     label={`${first(entry.partner, 'Your partner')}'s shirt`}
                     iconLeftName="shirt"
@@ -403,8 +402,8 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                       <option key={size}>{size}</option>
                     ))}
                   </Select>
-                </Cell>
-              </Grid>
+                </Column>
+              </Columns>
               <Block mb="3">
                 <Checkbox
                   id={`${id}-rules`}

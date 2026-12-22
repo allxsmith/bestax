@@ -191,10 +191,9 @@ export function AdminScores() {
     return (
       <Box
         shadow="shadowless"
-        bgColor={SIDE_COLOR[side]}
-        backgroundColorShade="soft"
         mb="0"
         fullHeight
+        style={{ border: `1px solid var(--bulma-${SIDE_COLOR[side]})` }}
       >
         <Flex justifyContent="space-between" alignItems="center" gap="2" mb="3">
           <Flex alignItems="center" gap="2">
@@ -218,6 +217,7 @@ export function AdminScores() {
         <Grid isFixed fixedCols={2} gap={3}>
           <Cell>
             <Numberinput
+              compact
               label="In the hole"
               value={mine.holes}
               min={0}
@@ -231,6 +231,7 @@ export function AdminScores() {
           </Cell>
           <Cell>
             <Numberinput
+              compact
               label="On the board"
               value={mine.boards}
               min={0}
@@ -261,6 +262,7 @@ export function AdminScores() {
         actions={
           <>
             <SegmentedControl
+              color="primary"
               aria-label="How to enter"
               value={mode}
               onChange={value => setMode(value as 'frames' | 'scores')}
@@ -366,10 +368,10 @@ export function AdminScores() {
                   </Paragraph>
                 ) : (
                   <>
-                    <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={4}>
-                      <Cell>{sidePanel('red')}</Cell>
-                      <Cell>{sidePanel('blue')}</Cell>
-                    </Grid>
+                    <Columns isMultiline mb="0">
+                      <Column sizeTablet="half">{sidePanel('red')}</Column>
+                      <Column sizeTablet="half">{sidePanel('blue')}</Column>
+                    </Columns>
                     <Flex
                       justifyContent="space-between"
                       alignItems="center"

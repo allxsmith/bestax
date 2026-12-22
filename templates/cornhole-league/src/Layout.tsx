@@ -100,7 +100,7 @@ export function Layout() {
             </Flex>
           ) : (
             <Button as={RouterLink} to="/join" color="primary">
-              <Icon name="clipboard-list" />
+              <Icon name="clipboard-list" displayDesktopOnly="none" />
               <span>Sign up a team</span>
             </Button>
           )
