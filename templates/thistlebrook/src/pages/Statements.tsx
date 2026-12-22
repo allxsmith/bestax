@@ -10,7 +10,6 @@ import {
   Paragraph,
   Span,
   Table,
-  Tag,
   Tbody,
   Td,
   Th,
@@ -20,6 +19,7 @@ import {
 import { BarChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import {
+  StatusTag,
   Callout,
   Figure,
   PageHeader,
@@ -50,15 +50,13 @@ function download({ id, month, period, balance, paidOn }: Statement) {
 
 function Paid({ statement, due }: { statement: Statement; due: string }) {
   return statement.paidOn ? (
-    <Tag color="success" isLight>
-      <Icon name="check" size="small" />
-      <Span>Paid {statement.paidOn}</Span>
-    </Tag>
+    <StatusTag color="success" icon="check">
+      Paid {statement.paidOn}
+    </StatusTag>
   ) : (
-    <Tag color="warning" isLight>
-      <Icon name="clock" size="small" />
-      <Span>Due {shortDay(due)}</Span>
-    </Tag>
+    <StatusTag color="warning" icon="clock">
+      Due {shortDay(due)}
+    </StatusTag>
   );
 }
 

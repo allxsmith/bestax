@@ -23,12 +23,12 @@ import {
   Progress,
   Span,
   Switch,
-  Tag,
 } from '@allxsmith/bestax-bulma';
 import { PieChart, type ChartSlice } from '@allxsmith/bestax-charts';
 import { StepUpDialog, useSession, withStepUp } from '../blocks/auth-kit';
 import { ChartPanel } from '../blocks/chart-panel';
 import {
+  StatusTag,
   Callout,
   Figure,
   PageHeader,
@@ -285,9 +285,9 @@ export function Cards() {
                   Blocked
                 </Span>
                 {limits.blocked.map(id => (
-                  <Tag key={id} color="danger" isLight>
+                  <StatusTag key={id} color="danger">
                     {id}
-                  </Tag>
+                  </StatusTag>
                 ))}
               </Flex>
             )}
