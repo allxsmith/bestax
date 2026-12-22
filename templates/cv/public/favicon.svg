@@ -1,1 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="A blocky letter K"><title>A blocky letter K</title><rect width="64" height="64" rx="12" fill="#c7340a"/><rect width="64" height="58" rx="12" fill="#ff470f"/><rect x="8" y="4" width="48" height="4" fill="#ff6a3a"/><path fill="#a82a06" d="M24 12h4v4h-4zM48 12h4v4h-4zM24 16h4v4h-4zM44 16h8v4h-8zM24 20h4v4h-4zM40 20h8v4h-8zM24 24h4v4h-4zM36 24h8v4h-8zM32 28h8v4h-8zM32 32h4v4h-4zM24 36h4v4h-4zM36 36h4v4h-4zM24 40h8v4h-8zM40 40h4v4h-4zM24 44h4v4h-4zM32 44h4v4h-4zM44 44h4v4h-4zM24 48h4v4h-4zM36 48h4v4h-4zM48 48h4v4h-4zM16 52h12v4h-12zM40 52h12v4h-12z"/><path fill="#fff6ee" d="M16 12h8v4h-8zM40 12h8v4h-8zM16 16h8v4h-8zM36 16h8v4h-8zM16 20h8v4h-8zM32 20h8v4h-8zM16 24h8v4h-8zM28 24h8v4h-8zM16 28h16v4h-16zM16 32h16v4h-16zM16 36h8v4h-8zM28 36h8v4h-8zM16 40h8v4h-8zM32 40h8v4h-8zM16 44h8v4h-8zM36 44h8v4h-8zM16 48h8v4h-8zM40 48h8v4h-8z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="tile" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#ff8a55"/>
+      <stop offset="0.5" stop-color="#ff470f"/>
+      <stop offset="1" stop-color="#cf3205"/>
+    </linearGradient>
+    <radialGradient id="sheen" cx="0.3" cy="0.15" r="0.6">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="letter" gradientUnits="userSpaceOnUse" x1="0" y1="14" x2="0" y2="50">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#ffe9df"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#tile)"/>
+  <rect width="64" height="64" rx="14" fill="url(#sheen)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="#ffd2bf" stroke-opacity="0.6" stroke-width="1.5"/>
+  <g fill="none" stroke="#8f2504" stroke-opacity="0.55" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" transform="translate(2 2.5)">
+    <path d="M24 18V46"/>
+    <path d="M27 33L41 18.5"/>
+    <path d="M31 29.5L42 46"/>
+  </g>
+  <g fill="none" stroke="url(#letter)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M24 18V46"/>
+    <path d="M27 33L41 18.5"/>
+    <path d="M31 29.5L42 46"/>
+  </g>
+</svg>

@@ -44,6 +44,7 @@ import { ApiError } from '../api/client.ts';
 import { demoApi, type OutboxMessage } from '../api/demo.ts';
 import { authConfig } from '../config.ts';
 import {
+  breakable,
   Callout,
   FormError,
   FormNotice,
@@ -56,9 +57,9 @@ import { StepUpDialog } from '../components/StepUpDialog.tsx';
 import { errorMessage } from '../errors.ts';
 import { syncPasskeys } from '../passkeys.ts';
 import {
-  askToStepUp,
   confirmItsYou,
   needsStepUp,
+  offerStepUp,
   signInAgainIf,
 } from '../stepUp.ts';
 import { rememberDeletedAccount } from './AccountChanges.tsx';
@@ -213,10 +214,10 @@ async function attempt(fields: Fields, request: Request) {
           }
         : undefined;
     if (needsStepUp(error)) {
-      const stepUp = cancelled()
-        ? undefined
-        : await askToStepUp(fields, request);
-      return cancelled() ?? { intent: fields.intent, stepUp };
+      const before = cancelled();
+      if (before) return before;
+      const offer = await offerStepUp(fields, request);
+      return cancelled() ?? { intent: fields.intent, ...offer };
     }
     return { intent: fields.intent, error: errorMessage(error) };
   }
@@ -230,7 +231,7 @@ export async function securityAction({ request }: ActionFunctionArgs) {
   if (form.intent === 'check-first')
     return {
       intent: form.for,
-      stepUp: await askToStepUp({ intent: form.for }, request),
+      ...(await offerStepUp({ intent: form.for }, request)),
     };
   if (form.intent !== 'step-up')
     return leaveIfDeleted(await attempt(form, request));
@@ -249,8 +250,7 @@ export async function securityAction({ request }: ActionFunctionArgs) {
     signInAgainIf(error, request);
     return {
       intent: fields.intent,
-      error: errorMessage(error),
-      stepUp: await askToStepUp(fields, request),
+      ...(await offerStepUp(fields, request, errorMessage(error))),
     };
   }
   // The passkey prompt just used the click that started it, and a browser
@@ -269,20 +269,13 @@ export async function securityAction({ request }: ActionFunctionArgs) {
 
 function leaveIfDeleted<T extends object>(outcome: T) {
   if ('deleted' in outcome) throw redirect(DELETED_PATH);
-  return outcome;
+  return outcome as Exclude<T, { deleted: true }>;
 }
 
 const DELETED_PATH = '/account-deleted';
 
 // The phrase that confirms deleting the account, which the API checks too.
 const DELETE_PHRASE = 'delete my account';
-
-// An address, with places a long one may wrap: after each dot and the @.
-function breakable(address: string) {
-  return address
-    .split(/(?<=[.@])/)
-    .flatMap((part, index) => (index ? [<wbr key={index} />, part] : [part]));
-}
 
 function when(at: number) {
   const date = new Date(at);
@@ -702,9 +695,9 @@ export function SecurityCenter() {
               mb={authConfig.teamPath ? '4' : undefined}
               data-testid="last-owner"
             >
-              Make someone else an owner
-              {authConfig.teamPath ? ' on the Team page' : ''} first, so the
-              team isn't left without one. Then you can delete your account.
+              {authConfig.teamPath
+                ? "Make someone else an owner on the Team page first, so the team isn't left without one. Then you can delete your account."
+                : "A team always keeps an owner, so this account can't be deleted while it's the only one."}
             </Callout>
             {authConfig.teamPath && (
               <Button as={Link} to={authConfig.teamPath} size="small">

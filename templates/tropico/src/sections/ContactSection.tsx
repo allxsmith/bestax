@@ -1,4 +1,5 @@
 import {
+  Block,
   Column,
   Columns,
   Container,
@@ -9,6 +10,7 @@ import {
   TextAreaBase,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { FruitBowl } from '../scenes/fruit-bowl';
 
 const fields = ['Name', 'Phone Number', 'Email'];
 
@@ -16,13 +18,19 @@ const fields = ['Name', 'Phone Number', 'Email'];
  * "Contact Us" and the map below it, on the home page and the contact page.
  * The fields have only placeholders, as in the original, so each takes its
  * placeholder as its `aria-label` too, which names it for a screen reader
- * once something is typed in it.
+ * once something is typed in it. The bowl of fruit half past the section's
+ * right edge is the scene library's, where the original's plate sat, behind
+ * the form and still, since nothing should move behind a form. It is
+ * decoration, so screen readers pass over it.
  */
 function ContactSection() {
   return (
     <>
-      <Section id="contact-section">
-        <Container>
+      <Section id="contact-section" pos="relative">
+        <Block pos="absolute" mb="0" className="contact-plate" aria-hidden>
+          <FruitBowl still />
+        </Block>
+        <Container pos="relative">
           <Columns>
             <Column size="half">
               <Title size="2">Contact Us</Title>

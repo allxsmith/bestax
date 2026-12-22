@@ -31,8 +31,9 @@ it and starts it.
 - The carousels are bestax's `Carousel` in place of the original's bulma-carousel script, set up
   in `src/sections/TropicoCarousel.tsx` to stop at either end as bulma-carousel does.
 - `src/index.css` is the original's stylesheet, ported, after the lines that set back the look of
-  the Bulma 0.9 it was made for, and `public/images/` holds the pictures drawn for this port (see
-  [Images](#images)).
+  the Bulma 0.9 it was made for. The pictures are drawn by `src/scenes/fruit-bowl/`,
+  `src/scenes/fresh-fruit/` and `src/scenes/fruit-slices/` (see [Images](#images)), and `public/`
+  holds the favicon.
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
   bestax's `Button` through `className`.
@@ -55,32 +56,45 @@ it and starts it.
   original's are links with no address, which a keyboard can't reach.
 - The contact form's fields show which one has focus, with an orange line under it. The
   original's text inputs show no sign of focus.
-- The form fields and social buttons have accessible names, the images have alternative text,
-  and the map has a title.
+- The form fields and social buttons have accessible names, the fresh fruits' pictures have
+  alternative text, and the map has a title.
+- The customer in the testimonials is shown by the initials of their name, in place of a photo.
+- The port has a favicon, a pineapple drawn for it. The original has none.
 - `index.html` pins Bulma's light scheme, as the original's design is light only.
+
+## Color contrast
+
+The services cards' titles are `orange` (`#ffa500`) on white, which reads at 1.97:1, under the
+4.5:1 WCAG asks of text. They are kept as the original draws them. To raise it, darken the color in
+the `.title.card-product-description` rule in `src/index.css`.
 
 ## Images
 
-Every image in `public/images` is voxel art drawn by code for this port:
-[`scenes/tropico.mjs`](https://github.com/allxsmith/bestax/blob/main/docs/scripts/template-art/scenes/tropico.mjs)
-in the bestax repository places every block, and the renderer beside it writes the SVG, so running
-it again writes the same files. No photo, illustration, stock image or image-generation model went
-into any of them, and none copies existing artwork. [`image-provenance.json`](image-provenance.json)
-records each one, with what it shows, its SHA-256 and what it replaces.
+The pictures come from the bestax scene library, as React components that draw their SVG in the
+page:
 
-- `slide-img.svg`, a bowl of tropical fruit, in the opening carousel.
-- `card-item-1.svg`, an orange, the services cards' icon.
-- `orange.svg` and `guava.svg`, oranges and guavas, in the fresh fruits list.
-- `client.svg`, the customer in the testimonials.
-- `tasty-banner.svg`, fruit scattered on green, behind the "Very tasty fruits" banner.
-- `orange-dish.svg`, half a plate of orange slices, at the contact section's right edge.
+- `src/scenes/fruit-bowl/` draws a wooden bowl heaped with tropical fruit, a pineapple standing
+  tall among bananas, oranges, a mango and a halved papaya. It is the picture in each of the
+  opening carousel's slides, and, half past the edge, the plate behind the contact form.
+- `src/scenes/fresh-fruit/` draws a few pieces of one fruit, oranges or guavas, whole and halved,
+  for the fresh fruits list. Its `kind` picks the fruit.
+- `src/scenes/fruit-slices/` draws slices of fruit scattered round a calm band, behind the "Very
+  tasty fruits" banner, where the white title sits on the band.
 
-They replace the original's images, whose sources the original does not record, and the two
-photos it loads from technext.github.io for the banner and the contact section, so this port ships
-and loads only images made for it.
+[`templates/_scenes`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes) in the bestax
+repository holds their sources and their reference pictures. They take the place of the original's
+images, whose sources the original does not record, and of the two photos it loads from
+technext.github.io for the banner and the contact section. The services cards' fruit is Font
+Awesome's lemon, an icon, and the customer in the testimonials is the initials of their made-up
+name, George Ipsum, in an avatar. `public/favicon.svg`, a pineapple, is an SVG written by hand for
+this port, in the scenes' style. No photo, illustration, stock image or image-generation model went
+into any of them, and none copies existing artwork, so this port ships and loads only images made
+for it.
 
-The customer shows no real person: George Ipsum is a made-up name, and the face is a few blocks.
-Put your own customers' photos and names in their place.
+`image-provenance.json` records each picture with its SHA-256 hash, so anyone can check that the
+file shipped is the one described here.
+
+Put your own customers' photos and names in the testimonials' place.
 
 ## License
 
