@@ -126,6 +126,31 @@ function LongStayForm() {
 A pick in the calendar reaches the form once both dates are picked, and typing reaches it one date at
 a time.
 
+### Required With No Schema
+
+`required` asks only that the field holds something, and `[null, null]` is something. In a form with
+no schema, check both dates with `validate`.
+
+```tsx live
+function PlainStayForm() {
+  const form = useForm({ defaultValues: { stay: [null, null] } });
+
+  return (
+    <Form form={form} aria-label="Plain booking" onSubmit={() => {}}>
+      <FormDateRangeInput
+        name="stay"
+        label="Stay"
+        openOnFocus={false}
+        rules={{
+          validate: stay => (stay[0] && stay[1] ? true : 'Pick both dates'),
+        }}
+      />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ### An Empty Range
 
 An empty range is `[null, null]`, and a field the form holds as `undefined` or `null` shows as one.

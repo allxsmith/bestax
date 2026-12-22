@@ -83,13 +83,14 @@ be the day before.
 ### Limits on the Date
 
 `min`, `max` and `shouldDisableDate` keep a user from picking a day, and the schema is what refuses
-one. A phone's native picker can't grey out single days, so check them in both places.
+one. A picked day is at midnight, so give `min` a midnight too, or its own day is refused. A phone's native picker can't grey out single days, so check them in both places.
 
 ```tsx live
 import { z } from 'zod';
 
 function DeliveryForm() {
   const weekend = [0, 6];
+  const today = new Date(new Date().setHours(0, 0, 0, 0));
   const schema = z.object({
     day: z
       .date('Pick a delivery day')
@@ -105,7 +106,7 @@ function DeliveryForm() {
       <FormDateInput
         name="day"
         label="Delivery day"
-        min={new Date()}
+        min={today}
         shouldDisableDate={day => weekend.includes(day.getDay())}
         message="Monday to Friday"
       />
@@ -163,9 +164,10 @@ With `control={form.control}`, `name` is held to the form's date fields, as
   ref ([#2949](https://github.com/allxsmith/bestax/issues/2949)). The error still shows and still
   describes the picker, so put it where a user sees it, or bind the picker with a popover.
 - **Opening the popover counts as leaving the field**
-  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), and a phone's native input doesn't
-  report leaving at all ([#2919](https://github.com/allxsmith/bestax/issues/2919)). So a form that
-  validates on blur checks too early in one and not at all in the other. Leave `mode` at its
+  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), and a phone's native input and an
+  `inline` picker don't report leaving at all
+  ([#2919](https://github.com/allxsmith/bestax/issues/2919)). So a form that
+  validates on blur checks too early in one and not at all in the others. Leave `mode` at its
   default, which validates on submit, for a form with a picker.
 - Everything on the [`DateInput` page](../form/datetime/dateinput.md#accessibility) applies.
 

@@ -77,8 +77,9 @@ launcher opens the popover, and the message stays in view.
 
 ### The Date Beside the Time
 
-Only the time of day is the user's answer. The date is the one the value already had, or today's in
-a field that started empty. So compare hours and minutes in the schema rather than whole dates, and
+Only the time of day is the user's answer. The date is the one the value had, or today's in a field
+that started empty, after the popover's Now button, and from a phone's native input. So don't read
+the date back, even if the field started with one. Compare hours and minutes in the schema rather than whole dates, and
 join the time to a date from another field if you have one.
 
 ```tsx live
@@ -127,9 +128,10 @@ With `control={form.control}`, `name` is held to the form's date fields, as
   ref ([#2949](https://github.com/allxsmith/bestax/issues/2949)). The error still shows and still
   describes the picker, so put it where a user sees it, or bind the picker with a popover.
 - **Opening the popover counts as leaving the field**
-  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), and a phone's native input doesn't
-  report leaving at all ([#2919](https://github.com/allxsmith/bestax/issues/2919)). So a form that
-  validates on blur checks too early in one and not at all in the other. Leave `mode` at its
+  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), and a phone's native input and an
+  `inline` picker don't report leaving at all
+  ([#2919](https://github.com/allxsmith/bestax/issues/2919)). So a form that
+  validates on blur checks too early in one and not at all in the others. Leave `mode` at its
   default, which validates on submit, for a form with a picker.
 - Everything on the [`TimeInput` page](../form/datetime/timeinput.md#accessibility) applies.
 
