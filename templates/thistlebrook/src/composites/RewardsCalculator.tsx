@@ -8,6 +8,7 @@ import {
   Flex,
   Paragraph,
   Slider,
+  Span,
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
@@ -49,11 +50,13 @@ export function RewardsCalculator() {
         onChange={setSpend}
         color="primary"
         getAriaValueText={value => `${dollars(value)} a month`}
-        marks={[
-          { value: 200, label: '$200' },
-          { value: 4000, label: '$4,000' },
-        ]}
       />
+      {/* A slider draws a mark's own label at half strength, too pale to read,
+          so the two ends are written here. */}
+      <Flex justifyContent="space-between" aria-hidden="true">
+        <Span textSize="7">$200</Span>
+        <Span textSize="7">$4,000</Span>
+      </Flex>
       <Columns isVCentered mt="4" mb="0">
         <Column isNarrow>
           <Paragraph textSize="7" textColor="grey">

@@ -39,7 +39,7 @@ const QUESTIONS = [
   {
     question: 'When can I use the card?',
     answer:
-      "Right away: a virtual card is ready in the app the moment you're approved, behind a quick check that it's you. The plastic one follows in the post.",
+      "Right away: a virtual card is ready in the app the moment you're approved, behind a quick check that it's you. The plastic one follows in the mail.",
   },
   {
     question: 'How do I redeem cash back?',
@@ -70,6 +70,20 @@ const ROWS: [string, (card: (typeof LINEUP)[number]) => string][] = [
   ['Best for', card => card.best],
   ['Demo APR', card => card.apr],
 ];
+
+function Apply({ card }: { card: (typeof LINEUP)[number] }) {
+  return (
+    <Button
+      as={Link}
+      to="/apply"
+      size="small"
+      color={card.popular ? 'primary' : undefined}
+      aria-label={`Apply for the ${card.name}`}
+    >
+      Apply
+    </Button>
+  );
+}
 
 export function CardPage() {
   const [design, setDesign] = useState<CardDesign>('night');
@@ -202,7 +216,27 @@ export function CardPage() {
           eyebrow="Compare"
           title="Which card fits"
         />
-        <Box p="0" mb="0">
+        {/* A phone has no room for the columns, so each card gets a box. */}
+        {LINEUP.map(card => (
+          <Box key={card.id} displayTablet="none" mb="4">
+            <Title as="h3" textSize="5" mb="3">
+              {card.name}
+            </Title>
+            <DescriptionList hasDividers>
+              {ROWS.map(([label, cell]) => (
+                <DescriptionList.Item
+                  key={label}
+                  label={label}
+                  value={cell(card)}
+                />
+              ))}
+            </DescriptionList>
+            <Block mt="4">
+              <Apply card={card} />
+            </Block>
+          </Box>
+        ))}
+        <Box p="0" mb="0" displayMobile="none">
           <Table
             isResponsive
             aria-label="The cards compared"
@@ -249,15 +283,7 @@ export function CardPage() {
                 <Td />
                 {LINEUP.map(card => (
                   <Td key={card.id} p="4">
-                    <Button
-                      as={Link}
-                      to="/apply"
-                      size="small"
-                      color={card.popular ? 'primary' : undefined}
-                      aria-label={`Apply for the ${card.name}`}
-                    >
-                      Apply
-                    </Button>
+                    <Apply card={card} />
                   </Td>
                 ))}
               </Tr>

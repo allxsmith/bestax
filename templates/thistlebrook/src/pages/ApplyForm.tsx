@@ -76,8 +76,11 @@ const steps: FormStep<Answers>[] = [
         ? undefined
         : 'Enter an email address, like name@example.com',
       street: missing(answers.street, 'Enter a street'),
-      town: missing(answers.town, 'Enter a town'),
-      postcode: missing(answers.postcode, 'Enter a postcode'),
+      city: missing(answers.city, 'Enter a city'),
+      state: missing(answers.state, 'Enter a state'),
+      zip: /^\d{5}$/.test(answers.zip.trim())
+        ? undefined
+        : 'Enter a ZIP code, five digits',
     }),
     render: step => (
       <>
@@ -98,11 +101,19 @@ const steps: FormStep<Answers>[] = [
         />
         <Answer step={step} name="street" label="Street" />
         <Columns>
-          <Column sizeTablet="two-thirds">
-            <Answer step={step} name="town" label="Town" />
+          <Column sizeTablet="half">
+            <Answer step={step} name="city" label="City" />
           </Column>
-          <Column sizeTablet="one-third">
-            <Answer step={step} name="postcode" label="Postcode" />
+          <Column sizeTablet="one-quarter">
+            <Answer step={step} name="state" label="State" />
+          </Column>
+          <Column sizeTablet="one-quarter">
+            <Answer
+              step={step}
+              name="zip"
+              label="ZIP code"
+              inputMode="numeric"
+            />
           </Column>
         </Columns>
       </>
@@ -224,9 +235,11 @@ function Answer({
   ...input
 }: {
   step: StepContext<Answers>;
-  name: 'firstName' | 'lastName' | 'email' | 'street' | 'town' | 'postcode';
+  name:
+    'firstName' | 'lastName' | 'email' | 'street' | 'city' | 'state' | 'zip';
   label: string;
   type?: 'email';
+  inputMode?: 'numeric';
   iconLeftName?: string;
 }) {
   return (
@@ -576,15 +589,10 @@ export function ApplyForm() {
       <header>
         <Section py="4">
           <Container>
-            <Flex
-              justifyContent="space-between"
-              alignItems="center"
-              flexWrap="wrap"
-              gap="3"
-            >
+            <Flex justifyContent="space-between" alignItems="center" gap="3">
               <Flex alignItems="center" gap="3">
                 <Link to="/" aria-label="Thistlebrook home">
-                  <Brand />
+                  <Brand compact />
                 </Link>
                 <Span displayMobile="none">Everyday card application</Span>
               </Flex>
