@@ -257,6 +257,18 @@ export async function run({
         'each result shows the words round the match',
         (await nav.getByText(/fake clock starts in a/).count()) === 1
       );
+      await search.fill('useOrders');
+      const found = await nav
+        .getByRole('link', { name: /useOrders/ })
+        .innerText();
+      record(
+        'search',
+        "a result's words are cut between words, not inside one",
+        found.includes(
+          '…on its first render, before useOrders has the data. Or fetch in a useEffect and keep…'
+        ),
+        found
+      );
       await search.fill('webhook');
       record(
         'search',

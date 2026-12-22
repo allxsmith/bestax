@@ -280,8 +280,20 @@ export function searchConversations(
     const inTitle = conversation.title.toLowerCase().includes(needle);
     if (at < 0 && !inTitle) return [];
     if (at < 0) return [{ conversation }];
-    const from = Math.max(0, at - 32);
-    const to = Math.min(text.length, at + needle.length + 48);
+    const end = at + needle.length;
+    let from = Math.max(0, at - 32);
+    let to = Math.min(text.length, end + 48);
+    // Whole words at both edges. With no space between an edge and the
+    // match, as in a long path or a language written without them, the cut
+    // stays where it fell.
+    if (from > 0) {
+      const space = text.indexOf(' ', from - 1);
+      if (space >= 0 && space < at) from = space + 1;
+    }
+    if (to < text.length) {
+      const space = text.lastIndexOf(' ', to);
+      if (space >= end) to = space;
+    }
     const snippet = `${from > 0 ? '…' : ''}${text.slice(from, to).trim()}${to < text.length ? '…' : ''}`;
     return [{ conversation, snippet }];
   });
