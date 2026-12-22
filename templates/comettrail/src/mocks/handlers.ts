@@ -105,6 +105,7 @@ export const exchangeHandlers = [
 
   // The page calls this when the clock takes the price to an open order's
   // limit. An order canceled or filled in the meantime stays as it is.
+  // A filled order takes the day it fills, so the day's sums count it.
   http.post('/api/exchange/fill', async ({ request }) => {
     const { id } = await body<{ id: string }>(request);
     await store().update(data => {
@@ -114,7 +115,7 @@ export const exchangeHandlers = [
         ...data,
         ...settled(data, order),
         orders: data.orders.map(o =>
-          o === order ? { ...o, status: 'filled' as const } : o
+          o === order ? { ...o, status: 'filled' as const, when: TODAY } : o
         ),
       };
     });

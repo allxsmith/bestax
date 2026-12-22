@@ -291,6 +291,29 @@ const SCENARIOS = {
     );
   },
 
+  // An order placed on an earlier day fills on the demo's own, the last one.
+  async 'a-fill-counts-for-the-day-it-fills'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const { orders } = await account(page);
+    const today = orders[0].when;
+    const old = orders.find(o => o.status === 'open' && o.when !== today);
+    await page.evaluate(
+      id =>
+        fetch('/api/exchange/fill', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id }),
+        }),
+      old.id
+    );
+    const now = (await account(page)).orders.find(({ id }) => id === old.id);
+    expect(
+      'an order filled today is dated today',
+      now.status === 'filled' && now.when === today,
+      `${now.status}, ${now.when}`
+    );
+  },
+
   // What filled and what the card paid back went at prices its day had.
   async 'the-orders-match-the-charts'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
