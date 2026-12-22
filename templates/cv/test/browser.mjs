@@ -6,6 +6,7 @@
  * against a build of the project, and hands in Playwright and the build, so this
  * file imports nothing.
  */
+/* global document */
 
 /** The delay and duration written on each of the last pieces. */
 const timings = page =>
@@ -22,6 +23,19 @@ const SCENARIOS = {
       const page = await browser.newPage({ reducedMotion });
       await page.goto(`${app}/`);
       await page.locator('.cv-social.is-revealed').waitFor();
+      // The first render doesn't know the preference yet, so wait for the timing
+      // to go. If it never does, the check below says so.
+      if (reducedMotion === 'reduce')
+        await page
+          .waitForFunction(
+            () =>
+              [...document.querySelectorAll('.cv-toggle, .cv-social')].every(
+                ({ style }) => style.transitionDelay !== '900ms'
+              ),
+            null,
+            { timeout: 2000 }
+          )
+          .catch(() => {});
       const found = await timings(page);
       const own = found.filter(
         ({ delay, duration }) => delay === '900ms' || duration === '500ms'
