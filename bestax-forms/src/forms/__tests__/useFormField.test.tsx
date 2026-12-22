@@ -1,11 +1,12 @@
 import React, { createRef } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ColorPicker } from '@allxsmith/bestax-bulma';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { Form } from '../Form';
 import { useForm } from '../useForm';
-import { errorMessage } from '../useFormField';
+import { errorMessage, useFormField } from '../useFormField';
 import { FormInput, FormNumberinput } from './fixtures';
 
 const schema = z.object({
@@ -133,6 +134,37 @@ describe('useFormField, through a bound control', () => {
     // The form focuses the field through its own ref after a failed submit.
     await userEvent.click(screen.getByRole('button', { name: 'Book' }));
     expect(input).toHaveFocus();
+  });
+
+  it('focuses inside a control whose ref holds the element around it', async () => {
+    const user = userEvent.setup();
+    const ref = createRef<HTMLDivElement>();
+    function Accent() {
+      const { field } = useFormField(
+        { name: 'accent', rules: { validate: () => 'Pick a darker one' } },
+        { ref }
+      );
+      // ColorPicker has no `color`.
+      const { color: _color, ...picker } = field;
+      return <ColorPicker label="Accent" {...picker} />;
+    }
+    function Probe() {
+      const form = useForm({ defaultValues: { accent: '#ff0000' } });
+      return (
+        <Form form={form} onSubmit={() => {}}>
+          <Accent />
+          <button type="submit">Save</button>
+        </Form>
+      );
+    }
+    render(<Probe />);
+    const group = screen.getByRole('group', { name: 'Accent' });
+    // The caller's ref gets the element, not what the form focuses through.
+    expect(ref.current).toBe(group);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(group).toHaveAccessibleDescription('Pick a darker one');
+    expect(group).not.toHaveFocus();
+    expect(group).toContainElement(document.activeElement as HTMLElement);
   });
 
   it('takes the control prop outside a Form', async () => {
