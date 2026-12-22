@@ -57,9 +57,9 @@ import { StepUpDialog } from '../components/StepUpDialog.tsx';
 import { errorMessage } from '../errors.ts';
 import { syncPasskeys } from '../passkeys.ts';
 import {
-  askToStepUp,
   confirmItsYou,
   needsStepUp,
+  offerStepUp,
   signInAgainIf,
 } from '../stepUp.ts';
 import { rememberDeletedAccount } from './AccountChanges.tsx';
@@ -214,10 +214,10 @@ async function attempt(fields: Fields, request: Request) {
           }
         : undefined;
     if (needsStepUp(error)) {
-      const stepUp = cancelled()
-        ? undefined
-        : await askToStepUp(fields, request);
-      return cancelled() ?? { intent: fields.intent, stepUp };
+      const before = cancelled();
+      if (before) return before;
+      const offer = await offerStepUp(fields, request);
+      return cancelled() ?? { intent: fields.intent, ...offer };
     }
     return { intent: fields.intent, error: errorMessage(error) };
   }
@@ -231,7 +231,7 @@ export async function securityAction({ request }: ActionFunctionArgs) {
   if (form.intent === 'check-first')
     return {
       intent: form.for,
-      stepUp: await askToStepUp({ intent: form.for }, request),
+      ...(await offerStepUp({ intent: form.for }, request)),
     };
   if (form.intent !== 'step-up')
     return leaveIfDeleted(await attempt(form, request));
@@ -250,8 +250,7 @@ export async function securityAction({ request }: ActionFunctionArgs) {
     signInAgainIf(error, request);
     return {
       intent: fields.intent,
-      error: errorMessage(error),
-      stepUp: await askToStepUp(fields, request),
+      ...(await offerStepUp(fields, request, errorMessage(error))),
     };
   }
   // The passkey prompt just used the click that started it, and a browser
@@ -270,7 +269,7 @@ export async function securityAction({ request }: ActionFunctionArgs) {
 
 function leaveIfDeleted<T extends object>(outcome: T) {
   if ('deleted' in outcome) throw redirect(DELETED_PATH);
-  return outcome;
+  return outcome as Exclude<T, { deleted: true }>;
 }
 
 const DELETED_PATH = '/account-deleted';
