@@ -253,6 +253,27 @@ function Greeting() {
 }
 ```
 
+### Resetting
+
+A `<button type="reset">` puts the form back to its default values, the ones `useForm` was given
+or the last ones `form.reset(values)` set. The `Form` runs the browser's reset and then the form's
+own, so what a field shows and what the form holds agree. With the browser's reset alone, a
+checkbox, a radio or a select would go back to what it first showed while the form kept its value.
+
+```tsx
+<Form form={form} onSubmit={save}>
+  {/* The fields. */}
+  <Buttons>
+    <FormSubmit color="primary">Save</FormSubmit>
+    <Button type="reset">Start over</Button>
+  </Buttons>
+</Form>
+```
+
+`onReset` runs first. Call `event.preventDefault()` in it to keep the form as it is, after a
+confirm the user turned down for example. `form.reset()` from code goes the same way, and
+`form.reset(values)` sets new values and new defaults without an event.
+
 ### A Form Inside a Form's Modal
 
 HTML has no nested forms, but React lets one happen by accident: a `Modal` or a `Dialog` written
@@ -336,6 +357,7 @@ or values you want typed from one schema.
 | `onSubmit`   | `SubmitHandler<TTransformedValues>`                                     | —       | **Required.** Called with the form's values once they're valid, and with the submit event. With a `schema` the values are what the schema gives back, so a transform or a coercion has already run. While a promise it returns is pending, `formState.isSubmitting` is true. An error it throws, or a promise it returns that rejects, isn't caught: it surfaces as an unhandled rejection, as it does with React Hook Form's `handleSubmit`, and `formState.isSubmitSuccessful` stays false. Catch what you expect inside it, and show it with `form.setError`. |
 | `onInvalid`  | `SubmitErrorHandler<TFieldValues>`                                      | —       | Called with the form's errors when a submit finds the values invalid, and with the submit event. By then React Hook Form has moved focus to the first field with an error.                                                                                                                                                                                                                                                                                                                                                                                       |
 | `noValidate` | `boolean`                                                               | `true`  | Turns the browser's own validation bubbles off, so the form's validation is the one that speaks. Pass `false` to have both.                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `onReset`    | `React.FormEventHandler<HTMLFormElement>`                               | —       | Called first when the form is reset, by a `<button type="reset">` or by `form.reset()` with no values, which resets the `<form>` too. Unless it calls `preventDefault()`, the `Form` then runs the browser's reset and puts every field back to the form's default values through React Hook Form. The browser's reset alone would put a checkbox, a radio or a select back to what it first showed while the form kept its value, so a box could look empty and still submit `true`.                                                                            |
 | `textColor`  | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'` | —       | Text color helper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `bgColor`    | [Bulma color](../helpers/valid-values.md) \| `'inherit'` \| `'current'` | —       | Background color helper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `className`  | `string`                                                                | —       | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |

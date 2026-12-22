@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useRef } from 'react';
 import {
   classNames,
   mergeBulmaStyles,
@@ -61,6 +61,16 @@ export interface FormProps<
    * @defaultValue true
    */
   noValidate?: boolean;
+  /**
+   * Called first when the form is reset, by a `<button type="reset">` or
+   * by `form.reset()` with no values, which resets the `<form>` too.
+   * Unless it calls `preventDefault()`, the `Form` then runs the browser's
+   * reset and puts every field back to the form's default values through
+   * React Hook Form. The browser's reset alone would put a checkbox, a
+   * radio or a select back to what it first showed while the form kept its
+   * value, so a box could look empty and still submit `true`.
+   */
+  onReset?: React.FormEventHandler<HTMLFormElement>;
   /** Text color helper. */
   textColor?: (typeof validColors)[number] | 'inherit' | 'current';
   /** Background color helper. */
@@ -99,6 +109,7 @@ export const Form = forwardRef(function Form<
     onSubmit,
     onInvalid,
     noValidate = true,
+    onReset,
     className,
     textColor,
     bgColor,
@@ -113,6 +124,24 @@ export const Form = forwardRef(function Form<
     backgroundColor: bgColor,
     ...props,
   });
+  const resettingRef = useRef(false);
+  const handleReset = (event: React.FormEvent<HTMLFormElement>) => {
+    // The `<form>`'s own reset, asked for just below.
+    if (resettingRef.current) return;
+    onReset?.(event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    // First the browser's reset, for an input the form doesn't hold. Then
+    // the form's, which puts every field it holds back to its default.
+    // Given the values, React Hook Form doesn't reset the `<form>` again.
+    resettingRef.current = true;
+    try {
+      event.currentTarget.reset();
+    } finally {
+      resettingRef.current = false;
+    }
+    form.reset({ ...form.formState.defaultValues } as TFieldValues);
+  };
   return (
     <FormProvider {...form}>
       <form
@@ -122,6 +151,7 @@ export const Form = forwardRef(function Form<
         style={mergeBulmaStyles(bulmaHelperStyles, style)}
         {...rest}
         onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+        onReset={handleReset}
       >
         {children}
       </form>
