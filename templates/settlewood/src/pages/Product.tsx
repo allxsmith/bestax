@@ -401,6 +401,7 @@ function Materials() {
       </Title>
       <SegmentedControl
         aria-label="Fabric"
+        color="primary"
         value={id}
         onChange={value => setPicked(value as Weave)}
         mb="5"

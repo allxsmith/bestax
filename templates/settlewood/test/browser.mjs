@@ -86,7 +86,8 @@ const SCENARIOS = {
     const page = await open(browser, url);
     expect('it opens on the oat sofa', (await price(page)) === '$2,390');
     await pick(page, 'Size', 'Loveseat');
-    await page.getByRole('radio', { name: 'Forest' }).check({ force: true });
+    // The swatch is what a visitor clicks: bestax hides its radio.
+    await page.locator('label:has(input[value="forest"])').click();
     await pick(page, 'Legs', 'Walnut');
     expect(
       'the size, the velvet and the walnut add up',
@@ -162,7 +163,8 @@ const SCENARIOS = {
     expect(
       'the receipt is in the inbox, with the day',
       outbox.messages[0]?.subject.includes('SW-2087') &&
-        outbox.messages[0]?.text.includes("We'll bring it on"),
+        outbox.messages[0]?.text.includes("We'll bring it on") &&
+        outbox.messages[1]?.subject.includes('SW-2086'),
       outbox
     );
     await page.context().close();
@@ -181,7 +183,7 @@ const SCENARIOS = {
   async 'six-swatches-at-most'({ browser, url, expect }) {
     const page = await open(browser, url, '/swatches');
     for (const name of ['Snow', 'Sand', 'Sage', 'Slate', 'Forest'])
-      await page.locator('label', { hasText: name }).first().click();
+      await page.getByText(name, { exact: true }).first().click();
     expect(
       'the rest are off once six are picked',
       await page.getByRole('checkbox', { name: /Rust/ }).isDisabled()

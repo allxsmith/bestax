@@ -4,11 +4,11 @@ import { RouterProvider } from 'react-router/dom';
 import '@allxsmith/bestax-bulma/bestax.css';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { router } from './App.tsx';
-import { inbox } from './store.ts';
+import { startDemo } from './store.ts';
 
 // The demo's inbox, which the page viewer lists: a placed order's receipt
 // lands there and nowhere else.
-inbox.start();
+startDemo();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

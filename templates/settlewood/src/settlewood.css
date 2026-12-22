@@ -4,8 +4,10 @@
   overflow: hidden;
 }
 
-/* The brand's mark: a tile around the couch icon. */
+/* The brand's mark, a tile around the couch icon, and its name in the heading
+   color, inside a link too. No color helper gives that one. */
 .brand {
+  color: var(--bulma-text-strong);
   gap: 0.5rem;
 }
 

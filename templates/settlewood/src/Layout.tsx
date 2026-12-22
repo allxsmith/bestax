@@ -14,6 +14,7 @@ import {
   Flex,
   Icon,
   IconButton,
+  Section,
   Span,
   Theme,
 } from '@allxsmith/bestax-bulma';
@@ -117,16 +118,18 @@ export function Layout() {
     <Theme isRoot colorMode={mode}>
       <ShopContext value={shop}>
         {paying ? (
-          <Container px="4" py="4">
-            <Flex justifyContent="space-between" alignItems="center">
-              <Link to="/" aria-label={`${STORE.name}, home`}>
-                <Brand />
-              </Link>
-              <Span textSize="7" textColor="grey">
-                <Icon name="flask" size="small" /> Demo checkout
-              </Span>
-            </Flex>
-          </Container>
+          <Section py="4">
+            <Container>
+              <Flex justifyContent="space-between" alignItems="center">
+                <Link to="/" aria-label={`${STORE.name}, home`}>
+                  <Brand />
+                </Link>
+                <Span textSize="7" textColor="grey">
+                  <Icon name="flask" size="small" /> Demo checkout
+                </Span>
+              </Flex>
+            </Container>
+          </Section>
         ) : (
           <>
             <Promises />
@@ -153,14 +156,16 @@ export function Layout() {
           <Outlet />
         </main>
         {paying ? (
-          <Container px="4" py="5">
-            <Flex justifyContent="space-between" alignItems="center" gap="3">
-              <Span textSize="7" textColor="grey">
-                © 2026 {STORE.name}, an invented maker.
-              </Span>
-              <SchemeSwitch />
-            </Flex>
-          </Container>
+          <Section py="5">
+            <Container>
+              <Flex justifyContent="space-between" alignItems="center" gap="3">
+                <Span textSize="7" textColor="grey">
+                  © 2026 {STORE.name}, an invented maker.
+                </Span>
+                <SchemeSwitch />
+              </Flex>
+            </Container>
+          </Section>
         ) : (
           <SiteFooter
             brand={<Brand />}

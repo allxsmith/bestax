@@ -52,10 +52,20 @@ const PLACED: Order = {
 
 export const cart = createCartStore('settlewood-cart');
 
+const receipt = (order: Order) =>
+  orderReceipt(order, {
+    store: STORE.name,
+    link: `/order/${order.id}`,
+    note: order.data?.delivery
+      ? `We'll bring it on ${order.data.delivery}.`
+      : undefined,
+  });
+
 export const inbox = createDemoInbox('settlewood-inbox', {
   onReset: () => {
     orders.clear();
     cart.clear();
+    inbox.send(receipt(PLACED));
   },
 });
 
@@ -64,15 +74,21 @@ export const orders = createMockOrders({
   prefix: 'SW',
   first: 2087,
   seed: [PLACED],
-  receipt: order =>
-    orderReceipt(order, {
-      store: STORE.name,
-      note: order.data?.delivery
-        ? `We'll bring it on ${order.data.delivery}.`
-        : undefined,
-    }),
+  receipt,
   send: inbox.send,
 });
+
+/** Answers the page viewer, with the sample order's receipt there on a first visit. */
+export function startDemo() {
+  inbox.start();
+  try {
+    if (localStorage.getItem('settlewood-visited')) return;
+    localStorage.setItem('settlewood-visited', 'yes');
+  } catch {
+    // Storage is blocked, so each visit is a first one.
+  }
+  inbox.send(receipt(PLACED));
+}
 
 export function addSofa(config: Config, quantity = 1) {
   cart.add({
