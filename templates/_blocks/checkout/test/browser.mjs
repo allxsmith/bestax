@@ -286,6 +286,32 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'an-account-that-loads-after-a-try'({ browser, url, expect }) {
+    const page = await open(browser, url, { query: '?known' });
+    await box(page, 'First name').fill('Rowan');
+    await place(page).click();
+    await problems(page).waitFor();
+    const early = await box(page, 'Email').inputValue();
+    expect('the try comes before the account', early === '', early);
+    await page.waitForFunction(
+      () =>
+        document.querySelector('input[type="email"]').value ===
+        'wren.adair@example.com'
+    );
+    const left = await problems(page).getByRole('link').allTextContents();
+    expect(
+      'what the account fills is no longer asked for, and the rest is',
+      left.length > 0 &&
+        !left.some(text => /email|name|street|ZIP/i.test(text)),
+      left
+    );
+    expect(
+      'and its fields are no longer marked',
+      (await box(page, 'Last name').getAttribute('aria-invalid')) !== 'true'
+    );
+    await page.context().close();
+  },
+
   async 'an-account-with-gaps'({ browser, url, expect }) {
     const page = await open(browser, url, { query: '?known=part' });
     await page.waitForFunction(

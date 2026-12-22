@@ -194,6 +194,10 @@ export function useCheckout({
   // fills the rest.
   const [typed, setTyped] = useState<Typed>({ address: {}, billing: {} });
   const [found, setProblems] = useState<CheckoutProblem[]>([]);
+  // The email and the address those problems were found in.
+  const [checked, setChecked] = useState<Pick<Typed, 'email' | 'address'>>({
+    address: {},
+  });
   // Counts the tries that found something, so the summary takes focus on each.
   const [tries, setTries] = useState(0);
   const [sending, setSending] = useState(false);
@@ -242,8 +246,14 @@ export function useCheckout({
   const lines = order?.lines ?? held.lines;
   const totals = order?.totals ?? worked;
   const due = amountDue(totals);
-  // A field that has left the page takes its problem with it.
+  // A field that has left the page takes its problem with it, and so does one
+  // filled since, as an account that loads late does.
   const problems = found.filter(({ field = '' }) => {
+    if (field === 'email') return values.email === checked.email;
+    if (field in EMPTY_ADDRESS) {
+      const key = field as AddressKey;
+      return values.address[key] === checked.address[key];
+    }
     if (field.startsWith('billing-')) return due > 0 && !values.sameBilling;
     return due > 0 || !(field in CARD_IDS);
   });
@@ -283,6 +293,7 @@ export function useCheckout({
 
   const show = (next: CheckoutProblem[]) => {
     setProblems(next);
+    setChecked({ email: values.email, address: values.address });
     if (next.length) setTries(count => count + 1);
   };
 
