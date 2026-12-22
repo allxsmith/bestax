@@ -67,6 +67,10 @@ const TAKES_NO_BACKGROUND = new Map([
   ['FileCard', 'it takes bgColor instead, and the type omits backgroundColor'],
   ['Markdown', 'it takes bgColor instead, and the type omits backgroundColor'],
   ['ChatEntry', 'it takes bgColor instead, and the type omits backgroundColor'],
+  [
+    'ThinkingMark',
+    'it takes bgColor instead, and the type omits backgroundColor',
+  ],
 ]);
 
 /** A chart's label and data, which every chart needs before it renders. */
