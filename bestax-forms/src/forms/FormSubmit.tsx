@@ -1,6 +1,11 @@
 import React, { forwardRef } from 'react';
 import { Button, type ButtonOwnProps } from '@allxsmith/bestax-bulma';
-import { useFormState, type Control, type FieldValues } from 'react-hook-form';
+import {
+  useFormContext,
+  useFormState,
+  type Control,
+  type FieldValues,
+} from 'react-hook-form';
 
 /**
  * Props for the FormSubmit component: every prop of a `Button` that renders
@@ -60,6 +65,13 @@ export const FormSubmit = forwardRef(function FormSubmit<
   }: FormSubmitProps<TFieldValues, TTransformedValues>,
   ref: React.ForwardedRef<HTMLButtonElement>
 ) {
+  const context = useFormContext();
+  if (!control && !context) {
+    throw new Error(
+      'bestax-forms: FormSubmit has no form. Render it inside a <Form>, ' +
+        "or pass it the form's `control`."
+    );
+  }
   const { isSubmitting } = useFormState({ control });
   return (
     <Button
