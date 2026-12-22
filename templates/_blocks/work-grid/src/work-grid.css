@@ -1,0 +1,97 @@
+/*
+ * What the helper props can't set: sizes that go by a cover's own width, and
+ * what sits above a whole-card link. The classes are unprefixed, as in the
+ * stylesheet every template loads.
+ */
+
+/*
+ * Whatever can be pressed in a card sits above the link that covers it. At no
+ * specificity, so a control's own position and layer win.
+ */
+:where(.work-card)
+  :where(a, button, input, select, textarea, label, summary):where(
+    :not(.is-overlay)
+  ) {
+  position: relative;
+  z-index: 1;
+}
+
+/* A cover's big icon and its wordmark go by the cover's width, not the window's. */
+.work-cover {
+  container: work-cover / inline-size;
+}
+
+.work-cover-mark,
+.work-cover-wordmark {
+  --work-cover-mark-size: clamp(3rem, 22cqi, 4.5rem);
+}
+
+/* A corner mark on a narrow cover, a centerpiece on a wide one. */
+.work-cover-mark {
+  top: 1.5rem;
+  inset-inline-end: 1.5rem;
+  font-size: var(--work-cover-mark-size);
+  line-height: 1;
+}
+
+/* An Icon's box is a fixed square; the mark's takes its glyph's size. */
+.work-cover-mark .icon {
+  width: auto;
+  height: auto;
+  font-size: inherit;
+}
+
+/* The words leave the mark its corner: Font Awesome's widest icons are 1.25em. */
+.work-cover-wordmark {
+  max-width: calc(100% - 1.25 * var(--work-cover-mark-size));
+}
+
+.work-cover-line {
+  max-width: 80%;
+}
+
+@container work-cover (min-width: 30rem) {
+  .work-cover-mark,
+  .work-cover-wordmark {
+    --work-cover-mark-size: min(22cqi, 8rem);
+  }
+
+  .work-cover-mark {
+    top: 16%;
+    inset-inline-end: 8%;
+  }
+
+  .is-hero > .work-cover-mark,
+  .is-hero > .work-cover-wordmark {
+    --work-cover-mark-size: min(19cqi, 14rem);
+  }
+
+  .is-hero > .work-cover-mark {
+    top: 14%;
+  }
+}
+
+/* A page's opening cover pads itself: a helper's padding is one for every window. */
+.work-cover.is-hero {
+  padding: 1.5rem;
+}
+
+@media screen and (min-width: 769px) {
+  /* A row of covers of one height, whatever their columns' widths. */
+  .work-cover.is-row {
+    aspect-ratio: auto;
+    height: 25rem;
+  }
+
+  /* A page's opening cover, wide and short. */
+  .work-cover.is-hero {
+    aspect-ratio: 21 / 9;
+    padding: 3rem;
+  }
+}
+
+/* A slot cover's band: the height it is given, with the card's top corners. */
+.work-slot-cover {
+  height: var(--work-slot-cover-height, 12.5rem);
+  border-radius: var(--bulma-card-radius) var(--bulma-card-radius) 0 0;
+}
