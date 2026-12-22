@@ -560,8 +560,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 22,
-      "exampleCount": 6
+      "propCount": 25,
+      "exampleCount": 8
     },
     {
       "name": "ChoroplethChart",
@@ -1616,8 +1616,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 21,
-      "exampleCount": 6
+      "propCount": 24,
+      "exampleCount": 8
     },
     {
       "name": "Rate",
