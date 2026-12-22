@@ -786,7 +786,8 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
       portaledId: popoverId,
       // The text field, which inline has none of.
-      field: inputRef,
+      target: inputRef,
+      currentTarget: inputRef,
     });
 
     // Native mobile path renders <input type="date"> (type="month" for a

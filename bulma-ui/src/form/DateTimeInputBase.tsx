@@ -756,7 +756,8 @@ export const DateTimeInputBase = forwardRef<
   const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
     portaledId: popoverId,
     // The text field, which inline has none of.
-    field: inputRef,
+    target: inputRef,
+    currentTarget: inputRef,
   });
 
   if (useNative) {

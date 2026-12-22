@@ -231,6 +231,7 @@ export function DialogSelect({
   // The trigger and its panel are one control, wherever the panel renders.
   const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur, {
     portaledId: panelId,
+    target: inputRef,
   });
   const rootRef = useRef<HTMLDivElement>(null);
 

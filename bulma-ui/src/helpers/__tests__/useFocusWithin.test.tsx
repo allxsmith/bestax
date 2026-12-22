@@ -134,29 +134,34 @@ const Picker = ({
   onFocus,
   onBlur,
   open = true,
+  onOuterBlur,
 }: {
   onFocus?: React.FocusEventHandler<HTMLElement>;
   onBlur?: React.FocusEventHandler<HTMLElement>;
   open?: boolean;
+  onOuterBlur?: React.FocusEventHandler<HTMLElement>;
 }) => {
   const field = useRef<HTMLInputElement>(null);
   const handlers = useFocusWithin<HTMLElement>(onFocus, onBlur, {
     portaledId: 'panel',
-    field,
+    target: field,
+    currentTarget: field,
   });
   return (
     <>
       <button>Before</button>
-      <div data-testid="picker" {...handlers}>
-        <input ref={field} aria-label="Field" defaultValue="typed" />
-        <button>Toggle</button>
-        {open &&
-          createPortal(
-            <div id="panel">
-              <button>Day</button>
-            </div>,
-            document.body
-          )}
+      <div data-testid="picker" onBlur={onOuterBlur}>
+        <div {...handlers}>
+          <input ref={field} aria-label="Field" defaultValue="typed" />
+          <button>Toggle</button>
+          {open &&
+            createPortal(
+              <div id="panel">
+                <button>Day</button>
+              </div>,
+              document.body
+            )}
+        </div>
       </div>
       <button>After</button>
     </>
@@ -203,19 +208,46 @@ describe('useFocusWithin with a portaled part and a field', () => {
     ]);
   });
 
-  test('lets a handler cancel the event it was handed', () => {
-    let prevented: boolean | undefined;
-    render(
+  test('lets a handler cancel and stop the event it was handed', () => {
+    const seen: boolean[] = [];
+    const onOuterBlur = vi.fn();
+    const { rerender } = render(
       <Picker
+        onOuterBlur={onOuterBlur}
         onBlur={event => {
+          seen.push(event.isDefaultPrevented(), event.isPropagationStopped());
           event.preventDefault();
-          prevented = event.isDefaultPrevented();
+          event.stopPropagation();
+          seen.push(event.isDefaultPrevented(), event.isPropagationStopped());
         }}
       />
     );
     focus('Toggle');
     focus('After');
-    expect(prevented).toBe(true);
+    expect(seen).toEqual([false, false, true, true]);
+    // Stopped, so the element around the control never hears it.
+    expect(onOuterBlur).not.toHaveBeenCalled();
+
+    rerender(<Picker onOuterBlur={onOuterBlur} onBlur={() => {}} />);
+    focus('Toggle');
+    focus('After');
+    expect(onOuterBlur).toHaveBeenCalledTimes(1);
+  });
+
+  test('calls onFocus when focus comes back after a part lost it with no blur and is still there', () => {
+    const onFocus = vi.fn();
+    render(<Picker onFocus={onFocus} open={false} />);
+    act(() => fieldInput().focus());
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    // A field disabled while it has focus loses it and sends no blur. jsdom
+    // sends one, so it's kept from React here.
+    const swallow = (event: Event) => event.stopImmediatePropagation();
+    document.addEventListener('focusout', swallow, true);
+    act(() => fieldInput().blur());
+    document.removeEventListener('focusout', swallow, true);
+    expect(document.body).toHaveFocus();
+    act(() => fieldInput().focus());
+    expect(onFocus).toHaveBeenCalledTimes(2);
   });
 
   test("doesn't call onFocus again when a part is removed under focus and the field takes it back", () => {

@@ -328,7 +328,6 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
     const { control: controlState, rest: wrapperProps } =
       splitControlState(props);
     const { bulmaHelperClasses, rest } = useBulmaClasses(wrapperProps);
-    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur);
     const { classPrefix } = useConfig();
     const defaultIconLibrary = useIconLibrary();
     const formatNumber = useScopedNumberFormat();
@@ -347,6 +346,9 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
     ) => prefixedClassNames(classPrefix, ...args);
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur, {
+      target: inputRef,
+    });
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const [internalTags, setInternalTags] =

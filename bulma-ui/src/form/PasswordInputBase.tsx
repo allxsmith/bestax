@@ -221,7 +221,8 @@ export const PasswordInputBase = forwardRef<
   // The field and its toggle are one control: focus moving between the two
   // isn't leaving it, and leaving from the toggle is.
   const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
-    field: inputRef,
+    target: inputRef,
+    currentTarget: inputRef,
   });
 
   // A toggle with focus that leaves while the input stays, as it does when a

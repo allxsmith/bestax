@@ -637,7 +637,10 @@ const ComboboxParts = forwardRef<HTMLDivElement, ComboboxPartsRootProps>(
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
     // The field, the list and what's under them are one control, so the
     // caller's handlers go on the element around all of it.
-    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur);
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur, {
+      target: engine.inputRef,
+      currentTarget: engine.rootRef,
+    });
     const rootFocus =
       below === undefined
         ? focusWithin

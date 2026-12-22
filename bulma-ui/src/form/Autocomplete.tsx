@@ -301,11 +301,13 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     const { control: controlState, rest: wrapperProps } =
       splitControlState(props);
     const { bulmaHelperClasses, rest } = useBulmaClasses(wrapperProps);
-    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur);
     const matchText = useLocaleMatcher();
     const { classPrefix } = useConfig();
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur, {
+      target: inputRef,
+    });
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const [internalValue, setInternalValue] = useState('');

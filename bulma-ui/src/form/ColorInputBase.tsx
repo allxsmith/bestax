@@ -357,7 +357,8 @@ export const ColorInputBase = forwardRef<HTMLInputElement, ColorInputBaseProps>(
     // swatch and the popover, and is called as focus leaves all three.
     const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
       portaledId: popoverId,
-      field: inputRef,
+      target: inputRef,
+      currentTarget: inputRef,
     });
 
     const popupAttrs = {

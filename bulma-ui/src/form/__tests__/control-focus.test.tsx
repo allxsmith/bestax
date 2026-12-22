@@ -263,6 +263,60 @@ describe('the event a field with parts beside it hands over', () => {
     expect(seen).toEqual(['hunter2', 'hunter2']);
   });
 
+  it("names a multiple Combobox's field and root when focus leaves from a tag", async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    render(
+      <>
+        <Combobox
+          label="Fruit"
+          name="fruit"
+          data-field="fruit"
+          data={['Apple', 'Pear']}
+          multiple
+          defaultValue={['Apple']}
+          onBlur={event =>
+            seen.push(
+              (event.target as HTMLInputElement).getAttribute('role'),
+              event.currentTarget.dataset.field
+            )
+          }
+        />
+        <button type="button">After</button>
+      </>
+    );
+    act(() => screen.getByRole('combobox').focus());
+    await user.tab();
+    expect(screen.getByRole('button', { name: /Apple/ })).toHaveFocus();
+    expect(seen).toEqual([]);
+    await user.tab();
+    expect(seen).toEqual(['combobox', 'fruit']);
+  });
+
+  it("names an Autocomplete's field when focus leaves from its clear button", async () => {
+    const user = userEvent.setup();
+    const seen: unknown[] = [];
+    render(
+      <>
+        <Autocomplete
+          label="Fruit"
+          name="fruit"
+          data={['Apple', 'Pear']}
+          value="Apple"
+          onChange={() => {}}
+          clearable
+          onBlur={event => seen.push((event.target as HTMLInputElement).name)}
+        />
+        <button type="button">After</button>
+      </>
+    );
+    act(() => screen.getByRole('combobox').focus());
+    await user.tab();
+    expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus();
+    await user.tab();
+    expect(seen).toEqual(['fruit']);
+  });
+
   it("reads as a range Slider's low thumb when focus leaves from the high one", async () => {
     const user = userEvent.setup();
     const seen: unknown[] = [];

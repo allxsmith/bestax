@@ -585,7 +585,8 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     // A range's two thumbs are one control: the caller's handlers hear focus
     // enter and leave the pair, from either thumb, as the low thumb's event.
     const rangeFocus = useFocusWithin<HTMLElement>(rest.onFocus, rest.onBlur, {
-      field: inputRef,
+      target: inputRef,
+      currentTarget: inputRef,
     });
     const inputHighRef = useRef<HTMLInputElement>(null);
     const outputRef = useRef<HTMLOutputElement>(null);

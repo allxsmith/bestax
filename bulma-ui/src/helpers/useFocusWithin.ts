@@ -14,23 +14,34 @@ export interface FocusWithinHandlers<T extends Element> {
 export interface FocusWithinOptions {
   /** The id of a part of the control that may render outside the element, such as a portaled popover. It counts as inside. */
   portaledId?: string;
-  /** The control's field, when the caller's handlers were on it before. Their event reads as the field's own. */
-  field?: React.RefObject<Element | null>;
+  /** The control's field. The caller's event names it as its `target`, whichever part focus crossed the edge at. */
+  target?: React.RefObject<Element | null>;
+  /** The element the caller's handlers were on before, when that isn't the one these are on. Their event names it as its `currentTarget`. */
+  currentTarget?: React.RefObject<Element | null>;
 }
 
 /**
- * The event as the control's field would have sent it: the same event, with
- * the field as its `target` and `currentTarget`.
+ * The event for the caller: the same event, naming the control's field as its
+ * `target` and the element the handlers used to be on as its `currentTarget`,
+ * where the control gave them. Stopping or cancelling it reaches the event
+ * React dispatched.
  */
-const asField = <T extends Element>(
+const forCaller = <T extends Element>(
   event: React.FocusEvent<T>,
-  field: React.RefObject<Element | null> | undefined
+  { target, currentTarget }: FocusWithinOptions
 ): React.FocusEvent<T> => {
-  const element = field?.current;
-  if (!element) return event;
+  const names: PropertyDescriptorMap = {};
+  if (target?.current) names.target = { value: target.current };
+  if (currentTarget?.current) {
+    names.currentTarget = { value: currentTarget.current };
+  }
+  if (Object.keys(names).length === 0) return event;
   return Object.create(event, {
-    target: { value: element },
-    currentTarget: { value: element },
+    ...names,
+    preventDefault: { value: () => event.preventDefault() },
+    isDefaultPrevented: { value: () => event.isDefaultPrevented() },
+    stopPropagation: { value: () => event.stopPropagation() },
+    isPropagationStopped: { value: () => event.isPropagationStopped() },
   }) as React.FocusEvent<T>;
 };
 
@@ -82,12 +93,14 @@ const isWithinId = (node: Node | null, id: string | undefined): boolean => {
  * A part removed while it has focus sends no blur, so when a popover closes
  * under focus and the control takes focus back, that focus names no other
  * end. It's read as focus that never left, and `onFocus` isn't called again.
+ * A part that's still in the page, such as one that was disabled under
+ * focus, isn't read that way.
  *
- * A control whose handlers were its field's before, such as an input with a
- * button beside it, passes that field as `field`. The caller's event then
- * reads as the field's, with the field as its `target` and `currentTarget`
- * whichever part focus crossed the edge at, so a handler that reads
- * `event.target.value` gets the field's value when focus leaves by the button. The browser names no other end
+ * A control with a field passes it as `target`, and the caller's event names
+ * the field as its `target` whichever part focus crossed the edge at, so a
+ * handler that reads `event.target.value` or `event.target.name` gets the
+ * field's when focus leaves by a button. One whose handlers were on another
+ * element before, its field or its root, passes that as `currentTarget`. The browser names no other end
  * when focus leaves or returns to the window, so both are called then, as
  * they are for a single input.
  *
@@ -102,35 +115,37 @@ const isWithinId = (node: Node | null, id: string | undefined): boolean => {
  * @function useFocusWithin
  * @param onFocus - The caller's `onFocus`, or `undefined`.
  * @param onBlur - The caller's `onBlur`, or `undefined`.
- * @param options - `portaledId` and `field`, both optional.
+ * @param options - `portaledId`, `target` and `currentTarget`, all optional.
  * @returns The handlers to put on the element around the parts.
  */
 export function useFocusWithin<T extends Element>(
   onFocus: React.FocusEventHandler<T> | undefined,
   onBlur: React.FocusEventHandler<T> | undefined,
-  { portaledId, field }: FocusWithinOptions = {}
+  { portaledId, target, currentTarget }: FocusWithinOptions = {}
 ): FocusWithinHandlers<T> {
-  // Whether focus came in and hasn't been seen leaving. A part that's removed
-  // while it has focus, as a popover's content is when it closes, sends no
-  // blur, and the focus the control then takes back names no other end. That
-  // one isn't focus arriving.
-  const withinRef = useRef(false);
+  // The part that last took focus, until focus is seen leaving. One that's
+  // removed while it has focus, as a popover's content is when it closes,
+  // sends no blur, and the focus the control then takes back names no other
+  // end. That one isn't focus arriving.
+  const lastRef = useRef<Element | null>(null);
   const handleFocus = useCallback(
     (event: React.FocusEvent<T>) => {
+      const last = lastRef.current;
+      lastRef.current = event.target;
       if (!crossesEdge(event, portaledId)) return;
-      const returning = withinRef.current && event.relatedTarget === null;
-      withinRef.current = true;
-      if (!returning) onFocus?.(asField(event, field));
+      const returning =
+        event.relatedTarget === null && last !== null && !last.isConnected;
+      if (!returning) onFocus?.(forCaller(event, { target, currentTarget }));
     },
-    [onFocus, portaledId, field]
+    [onFocus, portaledId, target, currentTarget]
   );
   const handleBlur = useCallback(
     (event: React.FocusEvent<T>) => {
       if (!crossesEdge(event, portaledId)) return;
-      withinRef.current = false;
-      onBlur?.(asField(event, field));
+      lastRef.current = null;
+      onBlur?.(forCaller(event, { target, currentTarget }));
     },
-    [onBlur, portaledId, field]
+    [onBlur, portaledId, target, currentTarget]
   );
   return { onFocus: handleFocus, onBlur: handleBlur };
 }
