@@ -14,7 +14,7 @@ export const TOPICS: { topic: Topic; icon: string; text: string }[] = [
   {
     topic: 'Sizing',
     icon: 'ruler',
-    text: 'Every piece has its own chart, in cm and inches.',
+    text: 'Every piece has its own chart, in inches and cm.',
   },
   {
     topic: 'Repairs',
@@ -40,7 +40,7 @@ export const ANSWERS: HelpAnswer[] = [
     topic: 'Repairs',
     question: 'What will you mend, and what will you not?',
     answer:
-      'Seams, buttons, tears, worn cuffs and trainer soles, all free. We can’t undo a stain or a shrink, though we will always tell you before we give up on something.',
+      'Seams, buttons, tears, worn cuffs and sneaker soles, all free. We can’t undo a stain or a shrink, though we will always tell you before we give up on something.',
   },
   {
     topic: 'Returns',

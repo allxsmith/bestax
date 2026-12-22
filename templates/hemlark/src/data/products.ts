@@ -118,7 +118,7 @@ export const PIECES: Piece[] = [
       'wide-leg-twill-trouser',
       'fisherman-beanie',
       'market-canvas-tote',
-      'cobble-low-trainer',
+      'cobble-low-sneaker',
     ],
   },
   {
@@ -149,7 +149,7 @@ export const PIECES: Piece[] = [
       'brackenrib-crew-knit',
       'wide-leg-twill-trouser',
       'fisherman-beanie',
-      'cobble-low-trainer',
+      'cobble-low-sneaker',
     ],
   },
   {
@@ -208,7 +208,7 @@ export const PIECES: Piece[] = [
       'fieldwork-overshirt',
       'wide-leg-twill-trouser',
       'quarry-chore-jacket',
-      'cobble-low-trainer',
+      'cobble-low-sneaker',
     ],
   },
   {
@@ -227,7 +227,7 @@ export const PIECES: Piece[] = [
     details: [
       '300 gsm brushed cotton twill',
       'Deep front pockets, one button pocket behind',
-      'Two extra centimeters in the hem, to let down',
+      'An extra inch in the hem, to let down',
     ],
     care: COTTON_CARE,
     rating: 4.5,
@@ -236,7 +236,7 @@ export const PIECES: Piece[] = [
     with: [
       'brackenrib-crew-knit',
       'everyday-heavy-tee',
-      'cobble-low-trainer',
+      'cobble-low-sneaker',
       'longmere-wool-coat',
     ],
   },
@@ -295,7 +295,7 @@ export const PIECES: Piece[] = [
     fits: [7, 77, 13],
     with: [
       'market-canvas-tote',
-      'cobble-low-trainer',
+      'cobble-low-sneaker',
       'longmere-wool-coat',
       'brackenrib-crew-knit',
     ],
@@ -311,7 +311,7 @@ export const PIECES: Piece[] = [
     colors: [OAT, INK, FERN],
     sizes: [ONE_SIZE],
     isBestseller: true,
-    fit: '42 cm wide, 38 cm tall',
+    fit: '17 inches wide, 15 inches tall',
     text: 'A tote that stands up on its own and carries a week of vegetables. The handles go over a coat sleeve.',
     details: [
       '18 oz cotton canvas, one layer',
@@ -330,8 +330,8 @@ export const PIECES: Piece[] = [
     ],
   },
   {
-    id: 'cobble-low-trainer',
-    name: 'Cobble Low Trainer',
+    id: 'cobble-low-sneaker',
+    name: 'Cobble Low Sneaker',
     kind: 'sneakers',
     category: 'Accessories',
     who: ['Women', 'Men'],
@@ -341,7 +341,7 @@ export const PIECES: Piece[] = [
     sizes: SHOE_SIZES,
     made: { 'Cream/6': 0, 'Cream/11': 2 },
     fit: 'US unisex sizes, true to size',
-    text: 'A plain low trainer in waxed canvas on a stitched rubber sole. The sole comes off, so we can put a new one on.',
+    text: 'A plain low sneaker in waxed canvas on a stitched rubber sole. The sole comes off, so we can put a new one on.',
     details: [
       'Waxed cotton canvas upper',
       'Stitched rubber sole, which we replace',
@@ -414,7 +414,7 @@ export const PIECES: Piece[] = [
       'everyday-heavy-tee',
       'wide-leg-twill-trouser',
       'fisherman-beanie',
-      'cobble-low-trainer',
+      'cobble-low-sneaker',
     ],
   },
   {
@@ -444,7 +444,7 @@ export const PIECES: Piece[] = [
       'wide-leg-twill-trouser',
       'market-canvas-tote',
       'pleated-midi-skirt',
-      'cobble-low-trainer',
+      'cobble-low-sneaker',
     ],
   },
 ];

@@ -30,6 +30,7 @@ import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { focusOn } from '../composites/focus';
 import { PieceGrid } from '../composites/PieceGrid';
+import { soft } from '../composites/soft';
 import {
   CATEGORIES,
   CLOTHING_SIZES,
@@ -256,8 +257,7 @@ function Listing({
             <Button
               key={name}
               isRounded
-              color={on ? 'primary' : undefined}
-              isLight={on}
+              {...(on ? soft('primary') : undefined)}
               aria-pressed={on}
               onClick={() =>
                 change({ ...values, category: name === 'All' ? [] : [name] })

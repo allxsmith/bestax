@@ -23,7 +23,7 @@ import type { SizeChart } from '../data/sizes';
 const inches = (cm: number) => (Math.round((cm / 2.54) * 10) / 10).toString();
 const centimeters = (cm: number) => (Math.round(cm * 10) / 10).toString();
 
-/** A piece's size chart, in centimeters or inches, and how to measure for it. */
+/** A piece's size chart, in inches or centimeters, and how to measure for it. */
 export function SizeGuide({
   piece,
   chart,
@@ -36,7 +36,7 @@ export function SizeGuide({
   size?: string;
   onClose: () => void;
 }) {
-  const [unit, setUnit] = useState('cm');
+  const [unit, setUnit] = useState('in');
   const write = unit === 'cm' ? centimeters : inches;
   return (
     <Modal
@@ -65,11 +65,11 @@ export function SizeGuide({
                 value={unit}
                 onChange={setUnit}
               >
-                <SegmentedControl.Segment value="cm">
-                  cm
-                </SegmentedControl.Segment>
                 <SegmentedControl.Segment value="in">
                   in
+                </SegmentedControl.Segment>
+                <SegmentedControl.Segment value="cm">
+                  cm
                 </SegmentedControl.Segment>
               </SegmentedControl>
             </Flex>

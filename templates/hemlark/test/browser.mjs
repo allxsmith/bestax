@@ -326,7 +326,7 @@ const SCENARIOS = {
         (await page.locator('#write-order').inputValue()) === 'HL-23960',
       { text: await text.inputValue() }
     );
-    await open(page, app, '/products/cobble-low-trainer');
+    await open(page, app, '/products/cobble-low-sneaker');
     await page.getByRole('button', { name: 'Size guide' }).click();
     const guide = page.getByRole('dialog');
     await guide.getByText('in', { exact: true }).click();
@@ -435,7 +435,7 @@ const SCENARIOS = {
       new URL(page.url()).pathname === '/shop',
       { url: page.url() }
     );
-    await open(page, app, '/saved?list=linen-day-dress,cobble-low-trainer');
+    await open(page, app, '/saved?list=linen-day-dress,cobble-low-sneaker');
     await press('Save them all');
     await lands('saved: saving a list, to the title', 'h1');
     await open(page, app, '/saved');

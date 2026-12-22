@@ -8,7 +8,6 @@ import {
   EmptyState,
   Flex,
   Icon,
-  Notification,
   Paragraph,
   Section,
   Select,
@@ -154,7 +153,7 @@ export function Saved() {
               )}
         </Flex>
         {shared === null && !user && list.length > 0 && (
-          <Notification color="info" isLight>
+          <Box shadow="shadowless" bgColor="info" backgroundColorShade="soft">
             <Flex alignItems="center" flexWrap="wrap" gap="3">
               <Paragraph flexGrow="1">
                 <Icon name="circle-info" /> Saved pieces stay in this browser.
@@ -164,7 +163,7 @@ export function Saved() {
                 Sign in
               </Button>
             </Flex>
-          </Notification>
+          </Box>
         )}
         {list.length === 0 ? (
           <Box>
