@@ -236,6 +236,32 @@ text some other way.
 
 ---
 
+### With bestax-forms
+
+[`FormColorPicker`](../forms/formcolorpicker.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the color, validates it with a schema, and shows the field's error as the picker's `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function ThemeForm() {
+  const schema = z.object({
+    accent: z.string().refine(color => color !== '#ffffff', {
+      error: 'White text needs a darker color than white',
+    }),
+  });
+  const form = useForm({ schema, defaultValues: { accent: '#ffffff' } });
+
+  return (
+    <Form form={form} aria-label="Theme" onSubmit={() => {}}>
+      <FormColorPicker name="accent" label="Accent color" format="hex" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Accessibility
 
 - **The square is one 2D slider made of two native range inputs**, saturation and brightness,

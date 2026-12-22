@@ -446,6 +446,30 @@ Inside a `Control` with no `Field` around it, `Taginput` renders no `Field` of i
 
 ---
 
+### With bestax-forms
+
+[`FormTaginput`](../forms/formtaginput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the tags, validates them with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function PostForm() {
+  const schema = z.object({
+    topics: z.array(z.string()).min(1, 'Add at least one topic'),
+  });
+  const form = useForm({ schema, defaultValues: { topics: [] } });
+
+  return (
+    <Form form={form} aria-label="Post" onSubmit={() => {}}>
+      <FormTaginput name="topics" label="Topics" />
+      <FormSubmit>Publish</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 | Key         | Action                                                                   |

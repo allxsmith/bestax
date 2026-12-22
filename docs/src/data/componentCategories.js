@@ -174,6 +174,11 @@ const categories = [
       { name: 'FormPasswordInput', link: '/docs/api/forms/formpasswordinput' },
       { name: 'FormPinInput', link: '/docs/api/forms/formpininput' },
       { name: 'FormAutocomplete', link: '/docs/api/forms/formautocomplete' },
+      { name: 'FormColorInput', link: '/docs/api/forms/formcolorinput' },
+      { name: 'FormColorPicker', link: '/docs/api/forms/formcolorpicker' },
+      { name: 'FormTaginput', link: '/docs/api/forms/formtaginput' },
+      { name: 'FormFile', link: '/docs/api/forms/formfile' },
+      { name: 'FormDropzone', link: '/docs/api/forms/formdropzone' },
     ],
   },
 ];

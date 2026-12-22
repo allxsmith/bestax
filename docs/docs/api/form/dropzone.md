@@ -346,6 +346,30 @@ written in its locale, and the list follows its direction.
 
 ---
 
+### With bestax-forms
+
+[`FormDropzone`](../forms/formdropzone.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the chosen files, validates them with a schema, and shows the field's error as the zone's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function ListingForm() {
+  const schema = z.object({
+    photos: z.array(z.file()).min(1, 'Add a photo'),
+  });
+  const form = useForm({ schema, defaultValues: { photos: [] } });
+
+  return (
+    <Form form={form} aria-label="Listing" onSubmit={() => {}}>
+      <FormDropzone name="photos" label="Photos" accept="image/*" multiple />
+      <FormSubmit mt="4">Publish</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Accessibility
 
 - **One control:** the native file input, the zone's one tab stop, named by the zone's text and
