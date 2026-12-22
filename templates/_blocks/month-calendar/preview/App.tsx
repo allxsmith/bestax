@@ -87,7 +87,7 @@ const EVENTS: CalendarEvent[] = [
     title: 'Throwing big bowls',
     kind: 'class',
     time: '6:00 PM',
-    status: 'cancelled',
+    status: 'canceled',
   },
   { id: 'early', date: '2026-12-18', title: 'Closing at 2 PM', kind: 'early' },
   {

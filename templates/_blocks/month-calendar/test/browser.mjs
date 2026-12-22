@@ -82,11 +82,11 @@ export async function run({
         /December 16/.test(await day(page, '2026-12-16').innerText())
       );
       record(
-        'a moved and a cancelled event say so in words',
+        'a moved and a canceled event say so in words',
         /Moved: Hand building, was 6:00 PM/.test(
           await day(page, '2026-12-16').textContent()
         ) &&
-          /Cancelled: Throwing big bowls/.test(
+          /Canceled: Throwing big bowls/.test(
             await day(page, '2026-12-17').textContent()
           )
       );

@@ -203,8 +203,8 @@ export function Board<T>({
     target?.focus();
   }, [columns, baseId]);
 
-  // Which card holds focus, for when it goes. A blur that isn't the card's own
-  // going, such as a press on the page, forgets it.
+  // Which card holds focus, for when it goes. Focus that leaves the board while
+  // the card is still there forgets it.
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const card = event.target.closest<HTMLElement>('[data-card]');
     const { card: key, column } = card?.dataset ?? {};
@@ -224,10 +224,9 @@ export function Board<T>({
     const left = event.target;
     const was = focusedRef.current;
     requestAnimationFrame(() => {
-      const { activeElement, body } = left.ownerDocument;
       if (
         left.isConnected &&
-        activeElement === body &&
+        !rootRef.current?.contains(left.ownerDocument.activeElement) &&
         focusedRef.current === was
       )
         focusedRef.current = null;

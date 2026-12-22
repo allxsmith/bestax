@@ -7,13 +7,15 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, requestAnimationFrame */
 
 export const SCENARIOS = [
   'columns',
   'menu',
   'drag',
   'folded',
+  'away',
+  'rtl',
   'tablet',
   'phone',
 ];
@@ -240,6 +242,62 @@ export async function run({
           async () =>
             (await page.locator('.is-target, .is-dragged').count()) === 0
         )
+      );
+    },
+    async away(page, record) {
+      await menuOf(page, 'True both wheels').focus();
+      const more = page.getByRole('button', { name: 'Show 1 more' });
+      // Focus goes to a control outside the board. That control goes too, and
+      // then the cards change.
+      await page.evaluate(() => {
+        const button = document.createElement('button');
+        button.id = 'elsewhere';
+        document.body.append(button);
+        button.focus();
+      });
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+      await page.evaluate(() => document.getElementById('elsewhere').remove());
+      await more.evaluate(button => button.click());
+      await until(async () => (await cards(page, 'Checked in').count()) === 3);
+      record(
+        'focus that left the board isn’t pulled back when its cards change',
+        await page.evaluate(() => document.activeElement === document.body),
+        await focusName(page)
+      );
+    },
+    async rtl(page, record) {
+      await page.evaluate(() => {
+        document.documentElement.dir = 'rtl';
+      });
+      const name = 'Tune-up and new brake pads';
+      const at = await menuOf(page, name).evaluate(button => {
+        const card = button.closest('.board-card').getBoundingClientRect();
+        const box = button.getBoundingClientRect();
+        return { near: box.left - card.left, far: card.right - box.right };
+      });
+      record(
+        'right to left, the menu’s button sits in the card’s other corner',
+        at.near >= 0 && at.near < 12 && at.far > 100,
+        JSON.stringify(at)
+      );
+      await menuOf(page, name).click();
+      record('and its menu isn’t cut off', await until(() => menuShows(page)));
+      record(
+        'and opens in from that corner',
+        await menuOf(page, name).evaluate(button => {
+          const menu = button
+            .closest('.dropdown')
+            .querySelector('.dropdown-menu');
+          return (
+            menu.getBoundingClientRect().left >=
+            button.getBoundingClientRect().left - 1
+          );
+        })
       );
     },
     async folded(page, record) {
