@@ -34,7 +34,12 @@ import { PiecePicture } from '../composites/Pictures';
 import { SizeGuide } from '../composites/SizeGuide';
 import { findPiece, pieces, ratings, type Piece } from '../data/products';
 import { sizeChart } from '../data/sizes';
-import { FREE_SHIPPING_OVER, standardArrival } from '../data/store';
+import {
+  FREE_SHIPPING_OVER,
+  RETURN_DAYS,
+  STANDARD_SHIPPING,
+  standardArrival,
+} from '../data/store';
 import { useShopping } from '../shopping';
 import { bag, savedPieces } from '../stores';
 import { NotFound } from './NotFound';
@@ -245,9 +250,12 @@ function ProductView({ piece }: { piece: Piece }) {
                   >
                     {free
                       ? 'Free on this order, with what is in your bag.'
-                      : `Free over ${formatMoney(FREE_SHIPPING_OVER)}, or $8.`}
+                      : `Free over ${formatMoney(FREE_SHIPPING_OVER)}, or ${formatMoney(STANDARD_SHIPPING)}.`}
                   </Fact>
-                  <Fact icon="rotate-left" title="Free returns for 30 days">
+                  <Fact
+                    icon="rotate-left"
+                    title={`Free returns for ${String(RETURN_DAYS)} days`}
+                  >
                     A prepaid label comes in the box.
                   </Fact>
                   <Fact icon="scissors" title="Free repairs, for life">
@@ -279,9 +287,10 @@ function ProductView({ piece }: { piece: Piece }) {
               </Fold>
               <Fold title="Shipping and returns" icon="box-open">
                 <Paragraph>
-                  Standard shipping takes 3 to 5 business days and is free over
-                  $150. Send anything back within 30 days, sale pieces too, with
-                  the label in the box.
+                  Standard shipping takes 3 to 5 business days and is free over{' '}
+                  {formatMoney(FREE_SHIPPING_OVER)}. Send anything back within{' '}
+                  {RETURN_DAYS} days, sale pieces too, with the label in the
+                  box.
                 </Paragraph>
               </Fold>
             </Column>

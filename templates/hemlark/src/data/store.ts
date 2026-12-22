@@ -8,6 +8,7 @@ export const SHOP = {
     'Clothes made to be worn in, and mended, not replaced. Hemlark is a demo store: nothing here is for sale.',
 };
 
+export const STANDARD_SHIPPING = 800;
 export const FREE_SHIPPING_OVER = 15000;
 export const RETURN_DAYS = 30;
 /** What the demo charges for tax, on the pieces after any discount. */
@@ -80,7 +81,7 @@ export function shippingOptions(from = new Date()): ShippingOption[] {
     {
       id: 'standard',
       label: 'Standard',
-      price: 800,
+      price: STANDARD_SHIPPING,
       freeOver: FREE_SHIPPING_OVER,
       arrives: standardArrival(from),
     },

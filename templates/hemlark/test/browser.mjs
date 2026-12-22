@@ -13,8 +13,9 @@
  *   keeps     a review and a saved piece are there after a reload
  *   finds     what a search, a filter and a quick add bring is what was asked for
  *   dates     no order is promised on a weekend or a holiday
- *   writes    a message outlives the page's own links, and a review says only what
- *             was answered
+ *   writes    a message outlives the page's own links, its opener isn't taken for
+ *             an answer, and a review says only what was answered
+ *   refuses   a form that is refused says why, each time
  *   tabs      stock another tab sold stays sold
  *   focus     a button that goes once it's pressed hands the keyboard on
  *
@@ -316,6 +317,18 @@ const SCENARIOS = {
     const page = await laptop(browser);
     await open(page, app, '/help?order=HL-23960&topic=Repairs#write');
     const text = page.locator('#write-text');
+    const opener = await text.inputValue();
+    for (const words of [opener, `${opener.trim()} cuff`]) {
+      await text.fill(words);
+      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      const asked = await page
+        .getByText('Tell us a little more')
+        .first()
+        .waitFor({ timeout: 3000 })
+        .then(() => true)
+        .catch(() => false);
+      expect('the opener is no answer on its own', opener && asked, { words });
+    }
     await text.fill('The left cuff has come undone.');
     await page.getByRole('button', { name: 'Answers on shipping' }).click();
     await page.waitForURL(/topic=Shipping/);
@@ -349,6 +362,50 @@ const SCENARIOS = {
       'a review starts with nothing said on size or fit',
       answers.every(answer => answer === 'Rather not say'),
       { answers }
+    );
+    await page.close();
+  },
+
+  // Sent with Enter, the field has the focus already, so a screen reader hears
+  // why only if the page says it, and says it again the second time.
+  async refuses({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await open(page, app, '/');
+    const field = page.locator('#letters-email');
+    await field.fill('wren');
+    const said = page
+      .getByRole('status')
+      .getByText('Enter an email like name@example.com.');
+    for (const time of ['first', 'second']) {
+      await field.press('Enter');
+      const heard = await said
+        .waitFor({ state: 'attached', timeout: 3000 })
+        .then(() => true)
+        .catch(() => false);
+      expect(`the letter says why the ${time} time`, heard, {});
+      // What was said clears itself, so the second time is a new line.
+      if (heard) await said.waitFor({ state: 'detached' });
+    }
+    await field.fill('wren@example.com');
+    await field.press('Enter');
+    await page.getByText('You’re on the list.').waitFor();
+    expect(
+      'the thanks take the keyboard from the form',
+      await page.evaluate(() =>
+        document.activeElement?.textContent.includes('You’re on the list.')
+      ),
+      { focus: await page.evaluate(() => document.activeElement?.tagName) }
+    );
+    await open(page, app, '/saved');
+    await page
+      .getByRole('button', { name: 'Add the Brackenrib Crew Knit to your bag' })
+      .click();
+    expect(
+      'adding a saved piece with no size goes to its sizes',
+      await page.evaluate(
+        () => document.activeElement?.id === 'pick-brackenrib-crew-knit'
+      ),
+      { focus: await page.evaluate(() => document.activeElement?.id) }
     );
     await page.close();
   },

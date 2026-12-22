@@ -19,6 +19,7 @@ import {
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { Eyebrow, IconTile } from '../blocks/marketing-kit';
+import { formatMoney } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { Letters } from '../composites/Letters';
 import { PieceCard } from '../composites/PieceCard';
@@ -26,10 +27,14 @@ import { PieceGrid } from '../composites/PieceGrid';
 import { PiecePicture } from '../composites/Pictures';
 import { SectionTitle } from '../composites/SectionTitle';
 import { findPiece, pieces, type Category } from '../data/products';
+import { FREE_SHIPPING_OVER, RETURN_DAYS } from '../data/store';
 
 const PROMISES = [
-  { icon: 'truck-fast', text: 'Free shipping over $150' },
-  { icon: 'rotate-left', text: '30-day returns' },
+  {
+    icon: 'truck-fast',
+    text: `Free shipping over ${formatMoney(FREE_SHIPPING_OVER)}`,
+  },
+  { icon: 'rotate-left', text: `${String(RETURN_DAYS)}-day returns` },
   { icon: 'scissors', text: 'Repairs for life' },
 ];
 
@@ -169,7 +174,7 @@ const MENDED = [
   {
     icon: 'box-open',
     title: 'A label in every box',
-    text: 'Returns within 30 days, and repairs any time, prepaid.',
+    text: `Returns within ${String(RETURN_DAYS)} days, and repairs any time, prepaid.`,
   },
 ];
 

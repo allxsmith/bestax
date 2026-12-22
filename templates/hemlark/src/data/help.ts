@@ -1,15 +1,18 @@
+import { formatMoney } from '../blocks/store-kit';
+import { FREE_SHIPPING_OVER, RETURN_DAYS } from './store';
+
 export type Topic = 'Shipping' | 'Returns' | 'Sizing' | 'Repairs';
 
 export const TOPICS: { topic: Topic; icon: string; text: string }[] = [
   {
     topic: 'Shipping',
     icon: 'truck-fast',
-    text: 'Free over $150. Standard takes 3 to 5 business days.',
+    text: `Free over ${formatMoney(FREE_SHIPPING_OVER)}. Standard takes 3 to 5 business days.`,
   },
   {
     topic: 'Returns',
     icon: 'rotate-left',
-    text: '30 days, with the prepaid label from your box.',
+    text: `${String(RETURN_DAYS)} days, with the prepaid label from your box.`,
   },
   {
     topic: 'Sizing',
@@ -45,8 +48,7 @@ export const ANSWERS: HelpAnswer[] = [
   {
     topic: 'Returns',
     question: 'Can I return a sale piece?',
-    answer:
-      'Yes. A sale piece has the same 30 days and the same free label as anything else.',
+    answer: `Yes. A sale piece has the same ${String(RETURN_DAYS)} days and the same free label as anything else.`,
   },
   {
     topic: 'Returns',

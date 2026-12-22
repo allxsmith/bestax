@@ -15,3 +15,6 @@ export function useFocusAfterRemoval(count: number, id: string) {
     if (shorter && document.activeElement === document.body) focusOn(id);
   }, [count, id]);
 }
+
+/** Hands the keyboard to what took a form's place. Give it as the `ref` of something with `tabIndex={-1}`. */
+export const focusOnArrival = (node: HTMLElement | null) => node?.focus();
