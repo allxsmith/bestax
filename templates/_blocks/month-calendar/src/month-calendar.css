@@ -88,7 +88,7 @@
 .month-calendar-event,
 .month-calendar-date,
 .month-calendar-chip[aria-pressed='true'] {
-  background-color: var(--bulma-scheme-main-ter);
+  background-color: var(--bulma-border-weak);
   color: var(--bulma-text-strong);
 }
 
