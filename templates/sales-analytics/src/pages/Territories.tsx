@@ -215,8 +215,9 @@ export function Territories() {
                 <Table.Td isVcentered displayMobile="none">
                   {/* Each avatar is the link, so the group stacks them: a
                       link round an avatar hides it from the group's
-                      overlap. Its name starts with the initials it shows. */}
-                  <Avatars>
+                      overlap. Its name starts with the initials it shows,
+                      and a 2px overlap leaves them clear of the next face. */}
+                  <Avatars spacing={2}>
                     {t.reps.map(rep => {
                       const initials = personInitials(rep.name);
                       return (

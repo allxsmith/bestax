@@ -336,21 +336,30 @@ const SCENARIOS = {
     }
   },
 
-  // A territory's reps stack, each face over the last, and each is its rep's
-  // link, named with the initials it shows.
+  // A territory's reps stack, each face over the last with the initials under
+  // it left clear, and each is its rep's link, named with the initials it
+  // shows. The ring round a face is a box-shadow's spread, its fourth length.
   async 'a-territorys-reps-stack'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
     await open(page, app, '/app/territories');
     const stacks = await page.evaluate(() =>
       [...document.querySelectorAll('.avatars')]
         .map(group =>
-          [...group.children].map(face => ({
-            left: face.getBoundingClientRect().left,
-            right: face.getBoundingClientRect().right,
-            link: face.tagName === 'A' && face.classList.contains('avatar'),
-            name: face.getAttribute('aria-label') ?? '',
-            shows: face.textContent.trim(),
-          }))
+          [...group.children].map(face => {
+            const text = document.createRange();
+            text.selectNodeContents(face);
+            const lengths =
+              getComputedStyle(face).boxShadow.match(/-?\d+(?:\.\d+)?px/g);
+            return {
+              left: face.getBoundingClientRect().left,
+              right: face.getBoundingClientRect().right,
+              textRight: text.getBoundingClientRect().right,
+              ring: lengths?.length >= 4 ? parseFloat(lengths[3]) : NaN,
+              link: face.tagName === 'A' && face.classList.contains('avatar'),
+              name: face.getAttribute('aria-label') ?? '',
+              shows: face.textContent.trim(),
+            };
+          })
         )
         .filter(group => group.length > 1)
     );
@@ -359,7 +368,15 @@ const SCENARIOS = {
       stacks.length > 0,
       stacks
     );
-    for (const group of stacks)
+    for (const group of stacks) {
+      expect(
+        'the next face leaves the initials clear',
+        group.every(
+          (face, k) =>
+            k === 0 || group[k - 1].textRight <= face.left - face.ring
+        ),
+        group
+      );
       expect(
         'each face sits over the last, and is a link named from its initials',
         group.every(
@@ -370,6 +387,7 @@ const SCENARIOS = {
         ),
         group
       );
+    }
     await page.close();
   },
 };
