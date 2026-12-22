@@ -88,7 +88,7 @@ const WRITTEN: Record<string, Written[]> = {
       'Jonah E.',
       5,
       'No side seams, no itch',
-      'I did not know the seams were what bothered me about jumpers. The spare yarn is a kind touch.',
+      'I did not know the seams were what bothered me about sweaters. The spare yarn is a kind touch.',
       'Bought L, usually L',
       '2026-11-30',
       14,

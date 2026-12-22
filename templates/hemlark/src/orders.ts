@@ -46,7 +46,7 @@ export function orderState(order: Order, now = new Date()): OrderState {
       steps: [
         { label: 'Received', when: dayWords(daysFrom(now, -4)) },
         { label: 'Mending', when: 'Now' },
-        { label: 'Posting back', when: 'In about a week' },
+        { label: 'Mailing back', when: 'In about a week' },
       ],
       note: order.data.repair,
       delivered: true,

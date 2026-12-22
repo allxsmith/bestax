@@ -4,7 +4,7 @@ export const TOPICS: { topic: Topic; icon: string; text: string }[] = [
   {
     topic: 'Shipping',
     icon: 'truck-fast',
-    text: 'Free over $150. Standard takes 3 to 5 working days.',
+    text: 'Free over $150. Standard takes 3 to 5 business days.',
   },
   {
     topic: 'Returns',
@@ -19,7 +19,7 @@ export const TOPICS: { topic: Topic; icon: string; text: string }[] = [
   {
     topic: 'Repairs',
     icon: 'scissors',
-    text: 'Free for life. Ask for one and post it back.',
+    text: 'Free for life. Ask for one and mail it back.',
   },
 ];
 
@@ -52,19 +52,19 @@ export const ANSWERS: HelpAnswer[] = [
     topic: 'Returns',
     question: 'When do I get my money back?',
     answer:
-      'Within two working days of your parcel reaching us, to the card you paid with.',
+      'Within two business days of your parcel reaching us, to the card you paid with.',
   },
   {
     topic: 'Shipping',
     question: 'Do you ship outside the United States?',
     answer:
-      'Not yet. Repairs travel by post, and we want to be able to promise the way back too.',
+      'Not yet. Repairs travel by mail, and we want to be able to promise the way back too.',
   },
   {
     topic: 'Shipping',
     question: 'Can I change the address after I order?',
     answer:
-      'Until it is packed, which is usually the next working day. Write to us with the order number and the new address.',
+      'Until it is packed, which is usually the next business day. Write to us with the order number and the new address.',
   },
   {
     topic: 'Sizing',

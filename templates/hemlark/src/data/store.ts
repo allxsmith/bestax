@@ -19,13 +19,38 @@ const DAY = 24 * 60 * 60 * 1000;
 export const daysFrom = (from: Date, days: number) =>
   new Date(from.getTime() + days * DAY);
 
-/** A day this many working days on: Saturdays and Sundays don't count. */
+// The days off that keep their date, as month and day.
+const FIXED = ['1/1', '7/4', '12/25'];
+const isFixed = (day: Date) =>
+  FIXED.includes(`${String(day.getMonth() + 1)}/${String(day.getDate())}`);
+
+/** Whether it is one of the main US holidays, or the weekday one is taken on. */
+function isHoliday(day: Date) {
+  const month = day.getMonth();
+  const date = day.getDate();
+  const weekday = day.getDay();
+  return (
+    isFixed(day) ||
+    // One on a Saturday is taken on the Friday, and one on a Sunday on the Monday.
+    (weekday === 5 && isFixed(daysFrom(day, 1))) ||
+    (weekday === 1 && isFixed(daysFrom(day, -1))) ||
+    // Memorial Day, Labor Day and Thanksgiving.
+    (month === 4 && weekday === 1 && date > 24) ||
+    (month === 8 && weekday === 1 && date < 8) ||
+    (month === 10 && weekday === 4 && date > 21 && date < 29)
+  );
+}
+
+const isWorkingDay = (day: Date) =>
+  day.getDay() !== 0 && day.getDay() !== 6 && !isHoliday(day);
+
+/** A day this many working days on: weekends and holidays don't count. */
 export function workingDaysFrom(from: Date, days: number) {
   let day = from;
   let left = days;
   while (left > 0) {
     day = daysFrom(day, 1);
-    if (day.getDay() !== 0 && day.getDay() !== 6) left -= 1;
+    if (isWorkingDay(day)) left -= 1;
   }
   return day;
 }
