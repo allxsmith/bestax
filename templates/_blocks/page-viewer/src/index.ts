@@ -1,4 +1,4 @@
-// The page viewer: a button in the corner that opens a panel listing every
+// The page viewer: a button on the right edge that opens a panel listing every
 // page of the template, its demo accounts and the messages it would have
 // sent. The project's CLAUDE.md, under "Page viewer", says how a template
 // starts it and turns it off.
