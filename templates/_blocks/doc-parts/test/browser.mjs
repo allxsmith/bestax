@@ -4,7 +4,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, window */
 
 const PHONES = [320, 360, 390, 414];
 
@@ -62,9 +62,34 @@ const SCENARIOS = {
     expect('the contents mark it', (await current.textContent()) === 'Options');
   },
 
+  async 'contents-taller-than-the-window-scroll'({ page, expect }) {
+    await page.setViewportSize({ width: 1280, height: 140 });
+    await page.evaluate(() => window.scrollTo(0, 600));
+    const nav = page.locator('.on-this-page > nav');
+    const sizes = await nav.evaluate(el => [
+      el.scrollHeight,
+      el.clientHeight,
+      el.parentElement.getBoundingClientRect().bottom,
+    ]);
+    expect('the list scrolls', sizes[0] > sizes[1], sizes);
+    expect('and its foot is in the window', sizes[2] <= 140, sizes);
+  },
+
   async 'no-sideways-scroll-on-a-phone'({ page, expect }) {
     for (const width of PHONES) {
       await page.setViewportSize({ width, height: 800 });
+      const cut = await page.locator('.doc-field-type').evaluateAll(types =>
+        types
+          .filter(type => {
+            const panel = type.closest('.doc-panel').getBoundingClientRect();
+            return (
+              type.getBoundingClientRect().right > panel.right ||
+              type.scrollHeight > type.clientHeight + 1
+            );
+          })
+          .map(type => type.textContent)
+      );
+      expect(`every type is whole at ${width}`, cut.length === 0, cut);
       const at = await page.evaluate(() => ({
         scroll: document.documentElement.scrollWidth,
         client: document.documentElement.clientWidth,

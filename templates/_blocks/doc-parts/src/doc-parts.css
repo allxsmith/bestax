@@ -30,6 +30,16 @@ a:hover > .doc-panel {
   border-top: 1px solid var(--bulma-border-weak);
 }
 
+/* A type is as long as it is, so it wraps where a tag wouldn't. */
+.doc-field-type {
+  height: auto;
+  max-width: 100%;
+  min-height: 2em;
+  overflow-wrap: anywhere;
+  padding-block: 0.25em;
+  white-space: normal;
+}
+
 /* A table's head in a panel, on the scheme's second shade. */
 .doc-panel thead {
   background-color: var(--bulma-scheme-main-bis);
@@ -71,8 +81,21 @@ a:hover > .doc-panel {
 }
 
 /* What's on the page stays beside it as it scrolls, under the header of an
-   AppFrame where there is one. */
+   AppFrame where there is one. Contents taller than the window scroll on
+   their own, with room around them for a link's focus ring. */
 .on-this-page {
+  --on-this-page-top: calc(var(--bulma-app-frame-header-height, 0px) + 1.5rem);
+
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--on-this-page-top));
   position: sticky;
-  top: calc(var(--bulma-app-frame-header-height, 0px) + 1.5rem);
+  top: var(--on-this-page-top);
+}
+
+.on-this-page > .table-of-contents {
+  margin: -0.25rem;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.25rem;
 }

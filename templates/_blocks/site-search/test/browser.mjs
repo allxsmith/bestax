@@ -64,6 +64,14 @@ const SCENARIOS = {
       deep.includes('summer time included'),
       deep
     );
+    await field(page).fill('station summer');
+    const both = (await titles(page))[0] ?? '';
+    expect('it is the word only they have', both.includes('summer'), both);
+    await field(page).fill("station's");
+    expect(
+      'a typed apostrophe finds a curly one, and marks it',
+      (await dialog(page).locator('mark').first().textContent()) === 'station’s'
+    );
     await field(page).fill('(');
     expect('a bracket is only a character', (await titles(page)).length === 2);
   },
@@ -104,6 +112,15 @@ const SCENARIOS = {
       (await field(page).inputValue()) === 'surge'
     );
     expect('and finds its page', (await titles(page)).length === 1);
+    expect(
+      'with the focus back in the field',
+      await field(page).evaluate(el => el === document.activeElement)
+    );
+    await field(page).fill('kafka');
+    await dialog(page).getByRole('link', { name: 'Ask in the forum' }).click();
+    await dialog(page).waitFor({ state: 'hidden' });
+    await page.getByText('You are at /forum').waitFor();
+    expect('the link to help closes it', true);
   },
 
   async 'no-sideways-scroll-on-a-phone'({ page, expect }) {
