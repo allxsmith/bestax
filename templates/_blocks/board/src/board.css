@@ -79,7 +79,8 @@
    words need no room kept for it, and pulls out toward the corner. */
 .board-menu {
   float: inline-end;
-  margin: -0.5rem -0.5rem 0 0.25rem;
+  margin-block: -0.5rem 0;
+  margin-inline: 0.25rem -0.5rem;
 }
 
 .board-menu .dropdown-trigger .button:not(:focus-visible) {
@@ -90,6 +91,11 @@
 
 .board-menu .dropdown-menu {
   min-width: 11rem;
+}
+
+/* Bulma puts this menu's edge on the right whichever way the page reads. */
+.board-menu .dropdown.is-right .dropdown-menu {
+  inset-inline: auto 0;
 }
 
 .board-menu .dropdown-item {
