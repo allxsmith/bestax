@@ -70,7 +70,9 @@ function Gallery() {
       <Hero.Body p="0">
         <Container overflow="clipped">
           <Content>
-            <Title size="4">Hotel Gallery</Title>
+            <Title size="4" className="hotel-gallery-title">
+              Hotel Gallery
+            </Title>
           </Content>
           <Section p="0">
             <Carousel
