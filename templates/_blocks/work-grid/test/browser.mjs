@@ -151,7 +151,7 @@ const SCENARIOS = {
   async 'a-cover-fits-its-big-icon'({ browser, url, expect }) {
     for (const width of [320, PHONE, 820, TABLET, DESKTOP]) {
       const page = await open(browser, url, width);
-      const covers = await page.evaluate(() =>
+      const measure = () =>
         [...document.querySelectorAll('.work-cover')].map(cover => {
           const mark = cover
             .querySelector('.work-cover-mark')
@@ -168,10 +168,12 @@ const SCENARIOS = {
                 r.top < mark.bottom
             ),
           };
-        })
-      );
-      for (const { words, meets } of covers)
-        expect(`"${words}" clears its big icon, ${width}`, !meets);
+        });
+      for (const dir of ['ltr', 'rtl']) {
+        await page.evaluate(to => (document.documentElement.dir = to), dir);
+        for (const { words, meets } of await page.evaluate(measure))
+          expect(`"${words}" clears its big icon, ${width} ${dir}`, !meets);
+      }
       const padding = await page.evaluate(
         () =>
           getComputedStyle(document.querySelector('#hero .work-cover'))
