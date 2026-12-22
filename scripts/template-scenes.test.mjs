@@ -65,6 +65,7 @@ import {
 import { scenePictures } from './lib/templates.mjs';
 import { mix, shade } from '../templates/_scenes/scene-kit/src/color.ts';
 import { kindOf } from '../templates/_scenes/scene-kit/src/frame.tsx';
+import { SceneButton } from '../templates/_scenes/scene-kit/src/SceneButton.tsx';
 import { cos, n, sin } from '../templates/_scenes/scene-kit/src/numbers.ts';
 import {
   blob,
@@ -773,6 +774,22 @@ describe('a scene with kinds', () => {
 });
 
 describe('the scene kit', () => {
+  // A mascot's own `<style>` stops its motion, but a still one has none, and
+  // no moving scene's rules reach it.
+  it('stops the glow of a button under reduced motion, a still mascot too', () => {
+    const markup = renderToStaticMarkup(
+      createElement(SceneButton, { label: 'Ring', says: 'It rings' }, null)
+    );
+    const at = markup.search(
+      /\.bxs-button :is\(\.bxs,\.bxs-still\)\{transition:filter/
+    );
+    const stops = markup.indexOf(
+      '@media (prefers-reduced-motion:reduce){.bxs-button :is(.bxs,.bxs-still){transition:none}}'
+    );
+    assert.ok(at >= 0, 'the glow fades');
+    assert.ok(stops > at, 'and stops fading, in a rule after that one');
+  });
+
   it('draws the kind asked for, and its first for none or one it lacks', () => {
     assert.equal(kindOf(SHAPE_KINDS, 'tile'), 'tile');
     assert.equal(kindOf(SHAPE_KINDS, 'ring'), 'ring');
