@@ -29,9 +29,9 @@ import {
 // clock's pace in milliseconds, for the tests.
 const COINS: Instrument[] = [
   { symbol: 'BMTH', name: 'Brightmoth', seed: 11, price: 4.562, decimals: 3 },
-  { symbol: 'FNNL', name: 'Fennel', seed: 23, price: 182.4, decimals: 2 },
+  { symbol: 'FNNL', name: 'Fennel', seed: 24, price: 182.4, decimals: 2 },
   { symbol: 'SRRL', name: 'Sorrel', seed: 37, price: 0.6812, decimals: 4 },
-  { symbol: 'MPTL', name: 'Mapletide', seed: 41, price: 61.07, decimals: 2 },
+  { symbol: 'MPTL', name: 'Mapletide', seed: 10, price: 61.07, decimals: 2 },
   { symbol: 'PDLS', name: 'Puddlestone', seed: 53, price: 12.35, decimals: 2 },
   {
     symbol: 'SLLT',
@@ -91,6 +91,8 @@ function Detail({ coin }: { coin: Instrument }) {
   const day = useCandles(coin);
   const hours = useCandles(coin, { count: 24, minutes: 60 });
   const days = candles(coin, { count: 30, minutes: 1440 });
+  // A step finer than the price's last decimal.
+  const fine = useBook(coin, { step: 0.0004 });
   const last = day[day.length - 1];
   const small = useQuote(SMALL);
   const dust = useBook(DUST);
@@ -116,6 +118,11 @@ function Detail({ coin }: { coin: Instrument }) {
       <output id="dust-low">
         {formatPrice(DUST, dust.bids[dust.bids.length - 1]?.price ?? 0)}
       </output>
+      . Asked for a finer step, {coin.name}'s book still starts at{' '}
+      <output id="fine-bid">{formatPrice(coin, fine.bids[0].price)}</output> and{' '}
+      <output id="fine-ask">
+        {formatPrice(coin, fine.asks[fine.asks.length - 1].price)}
+      </output>
       . A move too small to show reads{' '}
       <output id="flat">
         <Change value={-0.004} />
@@ -134,14 +141,14 @@ export default function App() {
       <Section>
         <Container>
           <Flex justifyContent="space-between" alignItems="center" mb="4">
-            <Title as="h1" size="4" mb="0">
+            <Title as="h1" textSize="4" mb="0">
               Invented coins
             </Title>
             <LiveToggle />
           </Flex>
           <Columns>
             <Column>
-              <Table isFullwidth>
+              <Table isFullwidth isResponsive aria-label="Invented coins">
                 <Thead>
                   <Tr>
                     <Th>Coin</Th>

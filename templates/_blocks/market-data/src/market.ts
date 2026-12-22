@@ -226,9 +226,10 @@ export function quoteAt(instrument: Instrument, tick: number): Quote {
 
 /**
  * An order book round the instrument's price at a tick: `levels` asks above
- * it and as many bids below as stay above zero, a price step apart, with sizes from the seed
- * and the tick. The step is one unit of the price's last decimal unless
- * `step` says otherwise.
+ * it and as many bids below as stay above zero, a price step apart, with
+ * sizes from the seed and the tick. The step is one unit of the price's last
+ * decimal unless `step` says otherwise. It's rounded to whole units, one at
+ * least, since a finer one would put a level on the price.
  */
 export function bookAt(
   instrument: Instrument,
@@ -236,7 +237,8 @@ export function bookAt(
   { levels = 7, step }: { levels?: number; step?: number } = {}
 ): Book {
   const { seed, decimals } = instrument;
-  const gap = step ?? 10 ** -decimals;
+  const unit = 10 ** -decimals;
+  const gap = unit * Math.max(1, Math.round((step ?? unit) / unit));
   const price = priceAt(instrument, tick);
   const next = seeded(seed * 577 + tick);
   // Whole steps, so a price on the grid is neither an ask nor a bid.
