@@ -129,8 +129,7 @@ function AvatarForm() {
 }
 ```
 
-Reset with `form.reset()`, not with a `<button type="reset">`. The browser empties the input for
-that one, but the form isn't told and still holds the file.
+A `<button type="reset">` does the same, through the [`Form`](./form.md#resetting).
 
 A browser doesn't let a page fill in a file input, so the control shows what the user picked and
 nothing else. Files you give the form yourself, from `defaultValues` or `setValue`, are in the

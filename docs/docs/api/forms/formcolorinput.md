@@ -103,7 +103,8 @@ function BrandForm() {
 ```
 
 Typed text reaches the form when it's committed, on Enter or on leaving the field, and only once
-`ColorInput` can read it as a color. Leaving the field blurs it before it commits, so in a form with
+`ColorInput` can read it as a color. Leaving the field blurs it before it commits
+([#2967](https://github.com/allxsmith/bestax/issues/2967)), so in a form with
 `mode: 'onBlur'` that blur checks the color from before the typing. `mode: 'onTouched'` checks the
 new one too.
 
