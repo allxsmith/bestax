@@ -195,7 +195,9 @@ export function YesNo({
         const cost = price(costs(chance, side));
         const shared = {
           color: SIDE_COLOR[side],
-          isLight: picked !== side,
+          // Bulma's soft tint, which turns dark with the page. Button has no
+          // prop for it, and its `isLight` stays pale.
+          className: picked === side ? undefined : 'is-soft',
           size,
           flexGrow: '1',
           px: '2',

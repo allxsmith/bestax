@@ -318,7 +318,11 @@ export function SiteNav() {
                   textWeight={at(to) ? 'semibold' : undefined}
                   onClick={() => setOpen(false)}
                 >
-                  <Icon name={icon} size="small" />
+                  <Icon
+                    name={icon}
+                    size="small"
+                    displayDesktopOnly={session ? undefined : 'none'}
+                  />
                   {label}
                 </Navbar.Item>
               ))}
@@ -335,7 +339,11 @@ export function SiteNav() {
                 </Navbar.Item>
               )}
               <Navbar.Item as="div">
-                <Flex alignItems="center" gap="1" flexWrap="wrap">
+                <Flex
+                  alignItems="center"
+                  gap={session ? '0.5' : '1'}
+                  flexWrap="wrap"
+                >
                   <Search />
                   {session && <Bell />}
                   <SchemeToggle />

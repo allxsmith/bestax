@@ -253,7 +253,7 @@ export function HowItWorks() {
                   >
                     {at + 1}
                   </Tag>
-                  <Title as="h3" size="5">
+                  <Title as="h3" textSize="5">
                     {title}
                   </Title>
                   <Icon
@@ -282,7 +282,7 @@ export function HowItWorks() {
               <Column key={title}>
                 <Box style={{ height: '100%' }}>
                   <IconTile name={icon} />
-                  <Title as="h3" size="5" mt="4" mb="2">
+                  <Title as="h3" textSize="5" mt="4" mb="2">
                     {title}
                   </Title>
                   <Paragraph>{text}</Paragraph>

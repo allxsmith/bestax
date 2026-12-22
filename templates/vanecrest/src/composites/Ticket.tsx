@@ -36,7 +36,7 @@ import {
   type OrderRequest,
   type Quote,
 } from '../data/orders.ts';
-import { count, percent, play, price, sideName } from './format.ts';
+import { titleOf, count, percent, play, price, sideName } from './format.ts';
 import { InSide, OutcomeTile, TopicTile, YesNo } from './marks.tsx';
 
 const TYPES = ['Market', 'Limit'] as const;
@@ -380,7 +380,7 @@ function Confirm({
       <Flex gap="1.5" mb="4">
         <TopicTile market={market} />
         <Block mb="0">
-          <Strong>{market.title}</Strong>
+          <Strong>{titleOf(market)}</Strong>
           <Paragraph textSize="7" textColor="grey">
             {fill
               ? 'Fills now, at the best prices in the book. The price is held while you decide.'

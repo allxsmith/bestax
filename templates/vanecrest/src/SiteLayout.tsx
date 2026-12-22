@@ -79,7 +79,10 @@ export function SiteLayout() {
             Every market, price and trader here is invented, and your balance is
             play money.
           </Span>{' '}
-          {account && <ResetLink />} <LiveToggle />
+          {account && <ResetLink />}{' '}
+          <Span ml="2">
+            <LiveToggle />
+          </Span>
         </DemoBand>
       </Block>
       <SiteNav />

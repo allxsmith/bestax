@@ -88,7 +88,8 @@ const answer = (
     seed,
     price: chance,
     decimals: 6,
-    volatility: 0.02,
+    // Calmer than one question, so four lines on a chart can be told apart.
+    volatility: 0.007,
   },
 });
 
@@ -100,10 +101,10 @@ export const MARKETS: Market[] = [
     place: 'Fenwhistle Cup',
     icon: 'trophy',
     outcomes: [
-      answer('gulls', 'Brindlemoor Gulls', 'BG', 1094, 41),
-      answer('mariners', 'Saltreach Mariners', 'SM', 1285, 33),
-      answer('comets', 'Kestrel Quay Comets', 'KC', 1080, 18),
-      answer('otters', 'Quillby Otters', 'QO', 1164, 8),
+      answer('gulls', 'Brindlemoor Gulls', 'BG', 1173, 41),
+      answer('mariners', 'Saltreach Mariners', 'SM', 1037, 33),
+      answer('comets', 'Kestrel Quay Comets', 'KC', 1696, 18),
+      answer('otters', 'Quillby Otters', 'QO', 1543, 8),
     ],
     opened: 46,
     closes: 4,
@@ -140,12 +141,12 @@ export const MARKETS: Market[] = [
     closes: 16,
     volumes: [48_200],
     traders: 1204,
-    rules: `Resolves Yes if the Port Wrenna Harbor weather station logs at least 1 cm of fresh snow on any day up to and including ${longDate(16)}. Anything less, or no log, resolves No.`,
+    rules: `Resolves Yes if the Port Wrenna Harbor weather station logs at least half an inch of fresh snow on any day up to and including ${longDate(16)}. Anything less, or no log, resolves No.`,
     source: 'Port Wrenna Harbor weather station, daily log',
     comments: [
       {
         who: 4,
-        text: 'The harbor log rounds down. Half a centimeter on the quay has settled No before.',
+        text: 'The harbor log rounds down. A quarter of an inch on the quay has settled No before.',
         minutes: 9,
       },
       {
@@ -193,10 +194,10 @@ export const MARKETS: Market[] = [
     place: 'Lanternfall Festival',
     icon: 'film',
     outcomes: [
-      answer('salt-orchard', 'The Salt Orchard', 'SO', 1185, 38),
-      answer('quiet-bells', 'Nine Quiet Bells', 'NB', 1013, 27),
-      answer('kiln-moon', 'Under the Kiln Moon', 'KM', 1038, 21),
-      answer('paper-comets', 'Paper Comets', 'PC', 1219, 14),
+      answer('salt-orchard', 'The Salt Orchard', 'SO', 1031, 38),
+      answer('quiet-bells', 'Nine Quiet Bells', 'NB', 1146, 27),
+      answer('kiln-moon', 'Under the Kiln Moon', 'KM', 1538, 21),
+      answer('paper-comets', 'Paper Comets', 'PC', 1259, 14),
     ],
     opened: 24,
     closes: 33,
@@ -219,7 +220,7 @@ export const MARKETS: Market[] = [
   },
   {
     id: 'hollin-3-balloon',
-    title: 'Will the Hollin-3 weather balloon climb past 30 km?',
+    title: 'Will the Hollin-3 weather balloon climb past 20 miles?',
     topic: 'science',
     place: 'Hollin-3',
     icon: 'satellite',
@@ -228,12 +229,12 @@ export const MARKETS: Market[] = [
     closes: 12,
     volumes: [9_400],
     traders: 301,
-    rules: `Resolves Yes if the Hollin-3 balloon's own altimeter reads more than 30 km at any point in its flight, launched on or before ${longDate(12)}. A scrubbed launch resolves No.`,
+    rules: `Resolves Yes if the Hollin-3 balloon's own altimeter reads more than 20 miles at any point in its flight, launched on or before ${longDate(12)}. A scrubbed launch resolves No.`,
     source: 'Hollin field station, flight record',
     comments: [
       {
         who: 2,
-        text: 'Hollin-2 passed 25 with gas to spare, and this one is a size up.',
+        text: 'Hollin-2 passed 15 with gas to spare, and this one is a size up.',
         minutes: 88,
       },
     ],
@@ -415,7 +416,7 @@ export const MARKETS: Market[] = [
   },
   {
     id: 'hollin-2-balloon',
-    title: 'Did the Hollin-2 balloon pass 25 km?',
+    title: 'Did the Hollin-2 balloon pass 15 miles?',
     topic: 'science',
     place: 'Hollin-2',
     icon: 'satellite-dish',
@@ -425,9 +426,9 @@ export const MARKETS: Market[] = [
     result: { yes: 'yes', day: 2 },
     volumes: [8_300],
     traders: 276,
-    rules: `Resolved Yes if the Hollin-2 balloon's own altimeter read more than 25 km at any point in its flight on ${longDate(-2)}. A scrubbed launch resolved No.`,
+    rules: `Resolved Yes if the Hollin-2 balloon's own altimeter read more than 15 miles at any point in its flight on ${longDate(-2)}. A scrubbed launch resolved No.`,
     source: 'Hollin field station, flight record',
-    found: 'The flight record shows the balloon at 26.4 km when it burst.',
+    found: 'The flight record shows the balloon at 16.4 miles when it burst.',
     comments: [],
   },
   {

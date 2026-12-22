@@ -23,7 +23,7 @@ import {
   volumeOf,
   type Market,
 } from '../data/markets.ts';
-import { volume } from './format.ts';
+import { titleOf, volume } from './format.ts';
 import {
   ChanceRing,
   Points,
@@ -36,7 +36,7 @@ import {
 
 export const MarketLink = ({ market }: { market: Market }) => (
   <Link as={RouterLink} to={marketPath(market)} textColor="inherit">
-    {market.title}
+    {titleOf(market)}
   </Link>
 );
 
@@ -142,7 +142,7 @@ export function MarketCard({ market }: { market: Market }) {
     >
       <Flex gap="1.5" alignItems="flex-start" px="4" pt="4" pb="3">
         <TopicTile market={market} />
-        <Title as="h3" size="6" mb="0" flexGrow="1">
+        <Title as="h3" textSize="6" mb="0" flexGrow="1">
           <MarketLink market={market} />
         </Title>
         {!group && !market.result && <ChanceRing value={chances[0]} />}
@@ -190,7 +190,7 @@ export function MarketRow({ market }: { market: Market }) {
       <Flex alignItems="center" gap="1.5" flexWrap="wrap" px="4" py="3">
         <TopicTile market={market} />
         <Block mb="0" flexGrow="1" style={{ flexBasis: '14rem' }}>
-          <Title as="h3" size="6" mb="1">
+          <Title as="h3" textSize="6" mb="1">
             <MarketLink market={market} />
           </Title>
           <Meta market={market} />

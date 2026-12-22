@@ -48,7 +48,7 @@ import {
   type Draft,
   type SetDraft,
 } from '../composites/Ticket.tsx';
-import { count, price, volume } from '../composites/format.ts';
+import { titleOf, count, price, volume } from '../composites/format.ts';
 import {
   Fact,
   OutcomeTile,
@@ -139,8 +139,8 @@ function Header({ market }: { market: Market }) {
             </StatusTag>
           )}
         </Flex>
-        <Title as="h1" size="3" mb="2">
-          {market.title}
+        <Title as="h1" textSize="3" mb="2">
+          {titleOf(market)}
         </Title>
         <Flex gap="2" flexWrap="wrap" textColor="grey" textSize="7">
           <Span>
@@ -191,7 +191,7 @@ function Chance({ market }: { market: Market }) {
         pb="3"
       >
         {group ? (
-          <Title as="h2" size="5" mb="0">
+          <Title as="h2" textSize="5" mb="0">
             The chance of each
           </Title>
         ) : (
@@ -488,7 +488,7 @@ function Trading({ market }: { market: Market }) {
           modalCardTitle="Trade"
         >
           <Paragraph textWeight="semibold" mb="3">
-            {market.title}
+            {titleOf(market)}
           </Paragraph>
           {ticket}
         </Modal>

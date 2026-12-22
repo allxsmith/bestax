@@ -30,3 +30,7 @@ export const percent = (share: number) => {
 };
 
 export const sideName = (side: 'yes' | 'no') => (side === 'yes' ? 'Yes' : 'No');
+
+/** A question, with the figure it ends on kept to one line: "by Jan 7?" */
+export const titleOf = ({ title }: { title: string }) =>
+  title.replace(/ (?=(\d+|miles)\?$)/, '\u00a0');

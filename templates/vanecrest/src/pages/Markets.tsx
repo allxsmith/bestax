@@ -32,7 +32,7 @@ import {
   MarketLine,
   MarketRow,
 } from '../composites/MarketCard.tsx';
-import { price, sideName, volume } from '../composites/format.ts';
+import { titleOf, price, sideName, volume } from '../composites/format.ts';
 import {
   Fact,
   OUTCOME_COLORS,
@@ -114,8 +114,8 @@ function Featured() {
       </Flex>
       <Columns px="5" pt="4" pb="4" mb="0" mt="0" mx="0">
         <Column pl="0">
-          <Title as="h2" size="3" mb="1">
-            {market.title}
+          <Title as="h2" textSize="3" mb="1">
+            {titleOf(market)}
           </Title>
           <Span textColor="grey" textSize="7">
             {volume(volumeOf(market))} vol ·{' '}
@@ -385,7 +385,7 @@ export function Markets() {
         )}
         <Flex alignItems="center" flexWrap="wrap" gap="1.5" mb="4">
           <Flex alignItems="baseline" gap="1" flexGrow="1">
-            <Title as={front ? 'h2' : 'h1'} size={front ? '4' : '3'} mb="0">
+            <Title as={front ? 'h2' : 'h1'} textSize={front ? '4' : '3'} mb="0">
               {heading}
             </Title>
             <Span textColor="grey" textSize="7" role="status">
@@ -517,7 +517,7 @@ function Nothing({
           </Button>
         </EmptyState>
       </Box>
-      <Title as="h2" size="4" mb="4">
+      <Title as="h2" textSize="4" mb="4">
         Popular right now
       </Title>
       <Cards>

@@ -4,6 +4,7 @@ import {
   Columns,
   DescriptionList,
   Paragraph,
+  Span,
   Timeline,
 } from '@allxsmith/bestax-bulma';
 import { SectionBox } from '../blocks/section-box';
@@ -65,13 +66,26 @@ export function Rules({ market }: { market: Market }) {
         </Column>
         <Column sizeWidescreen="5">
           <Timeline active={result ? steps.length : 1} titleAs="p">
-            {steps.map(({ title, when, icon }) => (
-              <Timeline.Item key={title} icon={icon} title={title}>
-                <Paragraph textSize="7" textColor="grey">
-                  {when}
-                </Paragraph>
-              </Timeline.Item>
-            ))}
+            {steps.map(({ title, when, icon }, at) => {
+              const done = Boolean(result) || at === 0;
+              return (
+                <Timeline.Item
+                  key={title}
+                  icon={done ? 'check' : icon}
+                  color={done ? 'success' : undefined}
+                  title={
+                    <>
+                      {title}
+                      {done && <Span visibility="sr-only">, done</Span>}
+                    </>
+                  }
+                >
+                  <Paragraph textSize="7" textColor="grey">
+                    {when}
+                  </Paragraph>
+                </Timeline.Item>
+              );
+            })}
           </Timeline>
         </Column>
       </Columns>

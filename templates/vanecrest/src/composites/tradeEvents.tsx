@@ -6,7 +6,7 @@ import { ago } from '../data/dates.ts';
 import { outcomeName } from '../data/markets.ts';
 import { PEOPLE } from '../data/people.ts';
 import type { Trade } from '../data/trades.ts';
-import { count, play, price, sideName } from './format.ts';
+import { titleOf, count, play, price, sideName } from './format.ts';
 import { InSide, marketPath } from './marks.tsx';
 
 /** What was traded, "300 No" or "300 Gulls No" where there are several answers. */
@@ -37,7 +37,7 @@ export function tradeEvent(trade: Trade, withMarket = false): ActivityEvent {
     announce: `${name} ${verb} ${what(trade)} at ${price(trade.price)}`,
     detail: withMarket ? (
       <Link as={RouterLink} to={marketPath(market)}>
-        {market.title}
+        {titleOf(market)}
       </Link>
     ) : undefined,
     value: play(amount * 100),

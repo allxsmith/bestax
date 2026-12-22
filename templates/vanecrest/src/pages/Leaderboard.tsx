@@ -258,7 +258,7 @@ function Podium({
         </Strong>
         <Title
           as="p"
-          size={place === 1 ? '4' : '5'}
+          textSize={place === 1 ? '4' : '5'}
           my="1"
           textColor={figure.startsWith('+') ? 'success' : undefined}
           colorShade={figure.startsWith('+') ? 'on-scheme' : undefined}

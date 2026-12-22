@@ -100,7 +100,7 @@ export function ResultCard({ market }: { market: Market }) {
           {settled.map(position => (
             <Held key={position.key} position={position} />
           ))}
-          <Title as="p" size="3" mb="1">
+          <Title as="p" textSize="3" mb="1">
             {play(pays)}
           </Title>
           <Paragraph mb="4">

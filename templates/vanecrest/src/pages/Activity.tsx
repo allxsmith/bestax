@@ -22,7 +22,7 @@ import { TICK_MS, allTrades, news, type News } from '../data/trades.ts';
 import { useLive } from '../blocks/live-data';
 import { SectionBox } from '../blocks/section-box';
 import { MarketLine, ResultTag } from '../composites/MarketCard.tsx';
-import { play } from '../composites/format.ts';
+import { titleOf, play } from '../composites/format.ts';
 import { PersonMark, marketPath } from '../composites/marks.tsx';
 import { tradeEvent } from '../composites/tradeEvents.tsx';
 import { ago } from '../data/dates.ts';
@@ -61,7 +61,7 @@ function newsEvent({ id, market, kind, minutes }: News): ActivityEvent {
       ),
     detail: (
       <Link as={RouterLink} to={marketPath(market)}>
-        {market.title}
+        {titleOf(market)}
       </Link>
     ),
     time: ago(minutes),
@@ -174,7 +174,7 @@ export function Activity() {
                         <Strong display="block">{PEOPLE[who].name}</Strong>
                         <Span textSize="7">
                           <Link as={RouterLink} to={marketPath(market)}>
-                            {market.title}
+                            {titleOf(market)}
                           </Link>
                         </Span>
                       </Block>
