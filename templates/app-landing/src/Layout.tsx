@@ -74,6 +74,8 @@ export function Layout() {
       primaryL="var(--bulma-success-l)"
       bulmaVars={{
         '--bulma-primary-invert-l': 'var(--bulma-success-invert-l)',
+        // Bulma works out a text shade at build time for its default primary, so
+        // this points it at the success color's stock one.
         '--bulma-primary-on-scheme-l': 'var(--bulma-success-on-scheme-l)',
       }}
     >
