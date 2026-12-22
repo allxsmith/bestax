@@ -1,0 +1,23 @@
+/*
+ * The rules the components can't set. Each takes its colors from Bulma's own
+ * variables, so it follows the color scheme.
+ */
+
+/*
+ * Headings in Barlow Condensed, in capitals, the way a rink's scoreboard
+ * reads. Bulma sets a title's family on .title itself, so neither Theme nor
+ * a family helper reaches it, and the brand's name is a title too.
+ */
+.title {
+  font-family: 'Barlow Condensed', var(--bulma-family-primary);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/*
+ * The rink's red line under the navbar and under the home page's hero: a
+ * border in the danger color, which no border helper draws at this width.
+ */
+.frostmere-redline {
+  border-bottom: 3px solid var(--bulma-danger);
+}
