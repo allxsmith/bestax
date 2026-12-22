@@ -1,0 +1,15 @@
+{
+  "scene": "moon-record",
+  "images": [
+    {
+      "path": "test/moon-record.svg",
+      "sha256": "9d35972fe1ef4fdbddf0ceb493a847b2f17e7f92679ae795754768c29a773200",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/moon-record/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A record turning under a crescent moon, a tonearm resting on it, with a long-tailed moth circling it over moonflowers.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
