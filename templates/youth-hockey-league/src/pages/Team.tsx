@@ -48,6 +48,7 @@ import {
 import {
   gamesOf,
   linesOf,
+  isPlayed,
   nextGameOf,
   placeOf,
   recordLine,
@@ -389,8 +390,8 @@ export function Team() {
                     (a, b) =>
                       // What is still to play first, soonest first, then
                       // what is played, newest first.
-                      Number(Boolean(a.sheet)) - Number(Boolean(b.sheet)) ||
-                      (a.sheet ? b.number - a.number : a.number - b.number)
+                      Number(isPlayed(a)) - Number(isPlayed(b)) ||
+                      (isPlayed(a) ? b.number - a.number : a.number - b.number)
                   )}
                 />
               </Tabs.Content.Item>

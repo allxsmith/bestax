@@ -32,7 +32,7 @@ import {
 import { Callout, useSession } from '../blocks/auth-kit';
 import { NightPanel } from '../composites/NightPanel.tsx';
 import { PageHead } from '../composites/PageHead.tsx';
-import { CHILDREN, NEXT } from '../data/content.ts';
+import { CHILDREN, NEXT, SIGNED_UP } from '../data/content.ts';
 import { fullMonthDay, monthDay, seasonStart, today } from '../data/dates.ts';
 import { GROUPS, LEARN_TO_PLAY, NEXT_SEASON, TOWNS } from '../data/league.ts';
 import {
@@ -228,12 +228,22 @@ function Step({
 
 /**
  * The form for one player: `/register` is for the family's player who isn't
- * signed up yet, `?player=noah` for another of theirs, and `?player=new` a
- * blank one. Each is a form of its own, so moving between them starts afresh.
+ * signed up yet, or a blank one once they all are, `?player=noah` for another
+ * of theirs, and `?player=new` always a blank one. Each is a form of its own, so moving between them starts afresh.
  */
 export function Register() {
   const [params] = useSearchParams();
-  const player = params.get('player') ?? 'iris';
+  const session = useSession();
+  const saved = useRegistrations(session?.user.id);
+  // Picked as the page opens, so sending the form doesn't swap it for the next child's.
+  const [next] = useState(
+    () =>
+      CHILDREN.find(
+        child =>
+          child.id !== SIGNED_UP && !saved.some(one => one.child === child.id)
+      )?.id ?? 'new'
+  );
+  const player = params.get('player') ?? next;
   return <RegisterForm key={player} player={player} />;
 }
 
@@ -253,7 +263,7 @@ function RegisterForm({
   const id = useId();
   const navigate = useNavigate();
   const session = useSession();
-  const saved = useRegistrations();
+  const saved = useRegistrations(session?.user.id);
   const [form, setForm] = useState<Form>(() =>
     checked
       ? { ...starting(player, []), born: '', guardianPhone: '555 01' }
@@ -281,17 +291,15 @@ function RegisterForm({
     ? `${name}${form.last.trim() ? ` ${form.last.trim()[0].toUpperCase()}.` : ''}`
     : 'Your player';
   const town = TOWNS.find(one => one.id === form.town)!;
-  // A second child is one more than the family's players already signed up.
-  const child =
-    CHILDREN.find(one => one.id === player)?.id ?? `new-${name.toLowerCase()}`;
-  const others =
-    CHILDREN.filter(one => one.id === 'noah' && one.id !== child).length +
-    saved.filter(one => one.child !== child).length;
+  // A new player's id is a count, so fixing a name later keeps the same one.
+  const child = player === 'new' ? `new-${saved.length + 1}` : player;
+  // The family's first player signed up pays the whole fee, and each after it less.
+  const second = child !== SIGNED_UP;
   const lines: [string, number][] = program
     ? [
         [`${program.label} season`, program.fee],
         ['Early rate', -40],
-        ...(others > 0 ? ([['Second child', -50]] as [string, number][]) : []),
+        ...(second ? ([['Second child', -50]] as [string, number][]) : []),
       ]
     : [];
   const total = lines.reduce((sum, [, amount]) => sum + amount, 0);
@@ -309,6 +317,7 @@ function RegisterForm({
       return;
     }
     saveRegistration({
+      account: session?.user.id ?? '',
       child,
       first: form.first.trim(),
       last: form.last.trim(),
@@ -325,7 +334,7 @@ function RegisterForm({
       financialHelp: form.financialHelp,
       total,
     });
-    void navigate('/register/done');
+    void navigate(`/register/done?player=${child}`);
   };
 
   return (

@@ -458,6 +458,9 @@ export const CHILDREN: Child[] = [
   },
 ];
 
+/** The child whose registration came in before the site was opened. */
+export const SIGNED_UP = 'noah';
+
 /** A week's practices, by age group: the day counted from Saturday, and the time. */
 export const PRACTICES: Record<GroupId, [number, string]> = {
   u10: [-2, '6:00 PM'],

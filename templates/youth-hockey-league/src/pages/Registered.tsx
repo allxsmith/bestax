@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   Block,
   Box,
@@ -35,8 +35,12 @@ const SAMPLE = {
 /** The page a sent registration lands on: whose it is, and what happens next. */
 export function Registered() {
   const session = useSession();
-  const saved = useRegistrations();
-  const registration = saved[saved.length - 1] ?? SAMPLE;
+  const [params] = useSearchParams();
+  const saved = useRegistrations(session?.user.id);
+  const registration =
+    saved.find(one => one.child === params.get('player')) ??
+    saved[saved.length - 1] ??
+    SAMPLE;
   const town = TOWNS.find(one => one.id === registration.town) ?? TOWNS[0];
   const steps = [
     [

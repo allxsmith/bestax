@@ -19,8 +19,14 @@ import { useSession } from '../blocks/auth-kit';
 import { SectionBox } from '../blocks/section-box';
 import { Jersey } from '../composites/Jersey.tsx';
 import { PageHead } from '../composites/PageHead.tsx';
-import { CHILDREN, PRACTICES, VOLUNTEER, type Child } from '../data/content.ts';
-import { day, shortWeekday } from '../data/dates.ts';
+import {
+  CHILDREN,
+  PRACTICES,
+  SIGNED_UP,
+  VOLUNTEER,
+  type Child,
+} from '../data/content.ts';
+import { day, daysAway, shortWeekday } from '../data/dates.ts';
 import {
   NEXT_SEASON,
   TOWNS,
@@ -49,11 +55,11 @@ function nextOf(child: Child) {
 
 export function Family() {
   const session = useSession();
-  const saved = useRegistrations();
+  const saved = useRegistrations(session?.user.id);
   // Noah's registration came in before the site was opened. Anyone else is
   // registered once this browser has sent their form.
   const registered = (id: string) =>
-    id === 'noah' || saved.some(one => one.child === id);
+    id === SIGNED_UP || saved.some(one => one.child === id);
   const added = saved.filter(
     one => !CHILDREN.some(child => child.id === one.child)
   );
@@ -68,7 +74,7 @@ export function Family() {
         what: `${child.first} · ${groupOf(child.group).label} practice`,
         where: homeOf(townOf(child.town)),
       },
-      ...(next
+      ...(next && daysAway(next.game.date) < 7
         ? [
             {
               key: `${child.id}-game`,
@@ -216,6 +222,15 @@ export function Family() {
                     <Icon name="check" size="small" />
                     <span>Registered for {NEXT_SEASON}</span>
                   </Tag>
+                  <Button
+                    as={Link}
+                    to={`/register?player=${one.child}`}
+                    size="small"
+                    aria-label={`Edit ${one.first}'s details`}
+                  >
+                    <Icon name="pen" />
+                    <span>Edit details</span>
+                  </Button>
                 </Flex>
               </Box>
             ))}

@@ -1,10 +1,12 @@
 // The template's mock store: what a visitor picks and sends, kept in the
 // browser so it survives a reload. A real site keeps the registrations on
 // its server; swap `saveRegistration` and `useRegistrations` for calls to it.
-import { useSyncExternalStore } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { isGroup, type GroupId } from './data/league.ts';
 
 export interface Registration {
+  /** The account that sent it. Another one signed in on this browser never sees it. */
+  account: string;
   /** The family's player it is for, or a made-up id for a new player. */
   child: string;
   first: string;
@@ -78,20 +80,23 @@ export function setGroup(group: GroupId) {
   if (group !== state.group) write({ ...state, group });
 }
 
-/** The registrations this browser has sent, newest last. */
-export const useRegistrations = () =>
-  useSyncExternalStore(subscribe, () => state.registrations);
+/** The registrations an account has sent from this browser, in the order they were first sent. */
+export function useRegistrations(account: string | undefined) {
+  const all = useSyncExternalStore(subscribe, () => state.registrations);
+  return useMemo(
+    () => all.filter(one => one.account === account),
+    [all, account]
+  );
+}
 
 /** Saves a registration, in place of an earlier one for the same player. */
 export function saveRegistration(registration: Registration) {
+  const same = (one: Registration) =>
+    one.account === registration.account && one.child === registration.child;
   write({
     ...state,
-    registrations: [
-      ...state.registrations.filter(one => one.child !== registration.child),
-      registration,
-    ],
+    registrations: state.registrations.some(same)
+      ? state.registrations.map(one => (same(one) ? registration : one))
+      : [...state.registrations, registration],
   });
 }
-
-export const lastRegistration = () =>
-  state.registrations[state.registrations.length - 1];

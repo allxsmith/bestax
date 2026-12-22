@@ -3,9 +3,9 @@ import { Link } from 'react-router';
 import { Fixtures, type Fixture } from '../blocks/fixtures';
 import { longDay } from '../data/dates.ts';
 import { groupOf, rinkOf, teamOf } from '../data/league.ts';
-import { statusOf, type Game } from '../data/season.ts';
+import { isPlayed, statusOf, type Game } from '../data/season.ts';
 
-/** A game as the fixtures block takes one. A game with a sheet shows its score. */
+/** A game as the fixtures block takes one. A game with a sheet shows its score, and a played one without says only that. */
 export function toFixture(game: Game, label?: ReactNode): Fixture {
   const { sheet } = game;
   return {
@@ -16,7 +16,7 @@ export function toFixture(game: Game, label?: ReactNode): Fixture {
     away: teamOf(game.group, game.away),
     homeScore: sheet?.home.score,
     awayScore: sheet?.away.score,
-    status: sheet ? statusOf(sheet) : undefined,
+    status: sheet ? statusOf(sheet) : isPlayed(game) ? 'Played' : undefined,
     venue: rinkOf(game.rink).name,
     venueDetail: game.rinkDetail,
     warning: game.warning,

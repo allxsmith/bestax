@@ -10,6 +10,8 @@
  *                          of its pages, and says why
  *   players-are-children   a roster gives a first name, an initial and a
  *                          number, and no page shows a photo
+ *   the-group-follows      a U10 schedule leads with games to play, and the
+ *                          navbar keeps to the page's age group
  *   the-numbers-agree      a game's score on the results page is its sheet's,
  *                          and a team's points are the table's
  *   registration           the form waits for a sign-in, says what to fix,
@@ -201,6 +203,44 @@ const SCENARIOS = {
     await page.close();
   },
 
+  async 'the-group-follows'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 800 },
+    });
+    await open(page, app, '/teams/u10/kettle-bend');
+    await page.getByRole('tab', { name: 'Schedule' }).click();
+    const list = await page.getByRole('tabpanel').innerText();
+    expect(
+      'a U10 schedule starts with what is still to play',
+      !/^[^]{0,160}Played/.test(list) && list.includes('Played'),
+      { start: list.slice(0, 160) }
+    );
+    await page
+      .getByRole('navigation', { name: 'Main' })
+      .getByRole('link', { name: 'Schedule' })
+      .click();
+    await page.waitForURL(/\/schedule\//);
+    expect(
+      "the navbar keeps to the page's age group",
+      page.url().endsWith('/schedule/u10'),
+      { url: page.url() }
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    const nameless = await page
+      .locator('a')
+      .evaluateAll(
+        links =>
+          links.filter(
+            link =>
+              link.getClientRects().length > 0 &&
+              !link.innerText.trim() &&
+              !link.getAttribute('aria-label')
+          ).length
+      );
+    expect('no link on a phone is empty', nameless === 0, { nameless });
+    await page.close();
+  },
+
   async 'the-numbers-agree'({ browser, app, expect }) {
     const page = await browser.newPage({
       viewport: { width: 1280, height: 900 },
@@ -288,6 +328,39 @@ const SCENARIOS = {
       .getByRole('heading', { level: 1, name: 'Wren is registered' })
       .waitFor();
     expect('the registration is saved in the browser', true);
+    // A name fixed later stays one registration, and the first child keeps the full fee.
+    await open(page, app, '/family');
+    await page.getByRole('link', { name: "Edit Wren's details" }).click();
+    await page.getByLabel('First name').fill('Wrenna');
+    await page
+      .getByRole('checkbox', { name: /code of conduct/ })
+      .press('Space');
+    await page.getByRole('button', { name: 'Register Wrenna' }).click();
+    await page
+      .getByRole('heading', { level: 1, name: 'Wrenna is registered' })
+      .waitFor();
+    await open(page, app, '/family');
+    expect(
+      'a changed name replaces the registration rather than adding one',
+      (await page.getByRole('heading', { name: /^Wren/ }).count()) === 1
+    );
+    await open(page, app, '/register?player=noah');
+    expect(
+      'the first child gets no second-child discount',
+      (await page.getByText('Second child').count()) === 0
+    );
+    await open(page, app, '/register');
+    expect(
+      'a plain Register link is for the child not signed up yet',
+      (await page.getByLabel('First name').inputValue()) === 'Iris'
+    );
+    // The account menu opens inside the burger's.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole('button', { name: /menu/i }).first().click();
+    await page.getByRole('button', { name: /your account/ }).click();
+    const out = page.getByRole('menuitem', { name: 'Sign out' });
+    expect('a phone reaches the account menu', await out.isVisible());
+    await measure(page, '/register with its menu open', 390, expect);
     await page.close();
   },
 };

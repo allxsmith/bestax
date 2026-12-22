@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import {
   Link as RouterLink,
   Outlet,
@@ -15,7 +15,7 @@ import { Brand } from './composites/Brand.tsx';
 import { SeasonBar } from './composites/SeasonBar.tsx';
 import { SiteNav } from './composites/SiteNav.tsx';
 import { LEAGUE, isGroup } from './data/league.ts';
-import { useGroup } from './store.ts';
+import { setGroup, useGroup } from './store.ts';
 
 /** A team's name as a link to its page: a team's id is the end of its address. */
 const renderTeam = (team: LeagueTeam, name: ReactNode) => (
@@ -51,6 +51,10 @@ export function SiteLayout() {
   const home = useMatch('/');
   const { group } = useParams();
   const stored = useGroup();
+  // The site's links follow the group of the page the visitor is on, however they came to it.
+  useEffect(() => {
+    if (isGroup(group)) setGroup(group);
+  }, [group]);
   return (
     <>
       {!home && <SiteNav />}

@@ -32,39 +32,51 @@ function Actions({ inverted }: { inverted?: boolean }) {
   }
   const { name } = session.user;
   return (
-    <Dropdown
-      right
-      label={
-        <Span display="flex" alignItems="center">
-          <Avatar name={name} size="24x24" color="primary" aria-hidden />
-          <Span textWeight="semibold" ml="2">
-            {name.split(' ')[0]}
-          </Span>
-          <Span visibility="sr-only">, your account</Span>
-        </Span>
-      }
+    // The burger's menu closes on any click inside it, so the click that opens
+    // this one stays here. A click on one of its items goes on, and closes both.
+    <Span
+      onClick={event => {
+        if (!(event.target as Element).closest('[role="menuitem"]'))
+          event.stopPropagation();
+      }}
     >
-      <Dropdown.Item as="button" onClick={() => navigate('/family')}>
-        <Icon name="house-user" mr="2" />
-        Your family
-      </Dropdown.Item>
-      <Dropdown.Item as="button" onClick={() => navigate('/register')}>
-        <Icon name="pen-to-square" mr="2" />
-        Register a player
-      </Dropdown.Item>
-      <Dropdown.Item as="button" onClick={() => navigate('/account/security')}>
-        <Icon name="shield-halved" mr="2" />
-        Security
-      </Dropdown.Item>
-      <Dropdown.Divider />
-      <Dropdown.Item
-        as="button"
-        onClick={() => submit(null, { method: 'post', action: '/sign-out' })}
+      <Dropdown
+        right
+        label={
+          <Span display="flex" alignItems="center">
+            <Avatar name={name} size="24x24" color="primary" aria-hidden />
+            <Span textWeight="semibold" ml="2">
+              {name.split(' ')[0]}
+            </Span>
+            <Span visibility="sr-only">, your account</Span>
+          </Span>
+        }
       >
-        <Icon name="right-from-bracket" mr="2" />
-        Sign out
-      </Dropdown.Item>
-    </Dropdown>
+        <Dropdown.Item as="button" onClick={() => navigate('/family')}>
+          <Icon name="house-user" mr="2" />
+          Your family
+        </Dropdown.Item>
+        <Dropdown.Item as="button" onClick={() => navigate('/register')}>
+          <Icon name="pen-to-square" mr="2" />
+          Register a player
+        </Dropdown.Item>
+        <Dropdown.Item
+          as="button"
+          onClick={() => navigate('/account/security')}
+        >
+          <Icon name="shield-halved" mr="2" />
+          Security
+        </Dropdown.Item>
+        <Dropdown.Divider />
+        <Dropdown.Item
+          as="button"
+          onClick={() => submit(null, { method: 'post', action: '/sign-out' })}
+        >
+          <Icon name="right-from-bracket" mr="2" />
+          Sign out
+        </Dropdown.Item>
+      </Dropdown>
+    </Span>
   );
 }
 

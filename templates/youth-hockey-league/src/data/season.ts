@@ -6,7 +6,7 @@
 //
 // The youngest group has a schedule and nothing else: no game of a group
 // that isn't `scored` ever gets a sheet, so there is no score to show.
-import { day } from './dates.ts';
+import { day, today } from './dates.ts';
 import {
   CLOSURE,
   GROUPS,
@@ -423,9 +423,13 @@ export const resultsOf = (group: GroupId) =>
     .filter(game => game.sheet)
     .reverse();
 
+/** Whether a game's day has passed. This weekend's Saturday games have by its Sunday, with no sheet yet. */
+export const isPlayed = (game: Game) =>
+  game.round < LEAGUE.round || game.date < today();
+
 /** A group's games still to play, soonest first. */
 export const upcomingOf = (group: GroupId) =>
-  gamesOf(group).filter(game => game.round >= LEAGUE.round);
+  gamesOf(group).filter(game => !isPlayed(game));
 
 /** A group's games this weekend. */
 export const weekendOf = (group: GroupId) =>

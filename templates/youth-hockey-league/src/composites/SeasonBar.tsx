@@ -1,10 +1,11 @@
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
 import {
   Block,
   Container,
   Flex,
   Icon,
   IconText,
+  Link,
   SegmentedControl,
   Span,
   Strong,
@@ -69,8 +70,12 @@ export function SeasonBar({ group }: { group: GroupId }) {
               ))}
             </SegmentedControl>
           </Flex>
-          <Link to={`/tournaments/${HOLIDAY_CUP.id}`}>
-            <IconText textSize="7" textWeight="medium" displayTouch="none">
+          <Link
+            as={RouterLink}
+            to={`/tournaments/${HOLIDAY_CUP.id}`}
+            displayTouch="none"
+          >
+            <IconText textSize="7" textWeight="medium">
               <Icon name="trophy" />
               <span>
                 Holiday Cup, {daySpan(HOLIDAY_CUP.first, HOLIDAY_CUP.last)}
