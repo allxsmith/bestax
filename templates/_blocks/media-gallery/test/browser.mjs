@@ -4,7 +4,8 @@
  * (`browser-test block:media-gallery`): a thumbnail turns the Carousel to its
  * picture, the viewer opens on the picture on show and draws a picture with
  * no address as a file that loads, in the color picked, a phone trades the
- * side column for the Carousel's dots, and the page never scrolls sideways.
+ * side column for the Carousel's dots, one picture has the whole width, the
+ * viewer gives the focus back, no button submits a form, and the page never scrolls sideways.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -13,9 +14,9 @@
 const WIDTHS = [320, 390, 768, 1280];
 
 /** The preview at this width, laid out. */
-async function open(browser, url, width) {
+async function open(browser, url, width, query = '') {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
-  await page.goto(url);
+  await page.goto(new URL(query, url).href);
   await page.getByRole('heading', { name: 'The Harrow jug' }).waitFor();
   return page;
 }
@@ -174,6 +175,60 @@ const SCENARIOS = {
       await page.close();
     }
   },
+
+  async 'one-picture-has-the-whole-width'({ browser, url, expect }) {
+    const page = await open(browser, url, 1280, '?one');
+    const seen = await page.evaluate(() => {
+      const [, alone] = document.querySelectorAll('.media-gallery');
+      return {
+        gallery: alone.getBoundingClientRect().width,
+        stage: alone
+          .querySelector('.media-gallery-stage')
+          .getBoundingClientRect().width,
+        thumbs: alone.querySelectorAll('.media-gallery-thumb').length,
+      };
+    });
+    expect(
+      'a gallery with its thumbnails beside it keeps no column for none',
+      seen.stage === seen.gallery && seen.thumbs === 0,
+      seen
+    );
+    await page.close();
+  },
+
+  async 'a-thumbnail-submits-no-form'({ browser, url, expect }) {
+    const page = await open(browser, url, 1280);
+    const types = await page
+      .locator('.media-gallery button')
+      .evaluateAll(all => all.map(each => each.type));
+    expect(
+      'every button in a gallery is a plain one',
+      types.length > 0 && types.every(type => type === 'button'),
+      types
+    );
+    await page.close();
+  },
+
+  // Safari's engine, which gives a clicked button no focus.
+  async 'the-viewer-gives-the-focus-back'({ playwright, url, expect }) {
+    const webkit = await playwright.webkit.launch();
+    try {
+      const page = await open(webkit, url, 1280);
+      const zoom = below(page).getByRole('button', {
+        name: 'Open full screen',
+      });
+      await zoom.click();
+      await viewerImage(page);
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'detached' });
+      expect(
+        'the button that opened it has the focus',
+        await zoom.evaluate(node => node === document.activeElement)
+      );
+    } finally {
+      await webkit.close();
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -196,7 +251,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, url, expect });
+        await SCENARIOS[name]({ playwright, browser, url, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({
