@@ -53,28 +53,20 @@ function TopStrip() {
     >
       <Container>
         <Flex justifyContent="space-between" flexWrap="wrap" gap="2">
-          <IconText textColor="white">
-            <Icon name="building-columns" />
-            <span>A school of {SCHOOL.district}</span>
+          <IconText textColor="white" iconProps={{ name: 'building-columns' }}>
+            A school of {SCHOOL.district}
           </IconText>
           <Flex gap="2">
             <TextLink href={SCHOOL.phoneHref} textColor="white">
-              <IconText>
-                <Icon name="phone" />
-                <span>{SCHOOL.phone}</span>
-              </IconText>
+              <IconText iconProps={{ name: 'phone' }}>{SCHOOL.phone}</IconText>
             </TextLink>
             <TextLink href={SCHOOL.attendanceHref} textColor="white">
-              <IconText>
-                <Icon name="user-clock" />
-                <span>Report an absence</span>
+              <IconText iconProps={{ name: 'user-clock' }}>
+                Report an absence
               </IconText>
             </TextLink>
             <TextLink as={Link} to="/contact" textColor="white">
-              <IconText>
-                <Icon name="envelope" />
-                <span>Contact</span>
-              </IconText>
+              <IconText iconProps={{ name: 'envelope' }}>Contact</IconText>
             </TextLink>
           </Flex>
         </Flex>

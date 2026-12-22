@@ -39,6 +39,8 @@ export function storyLoader({ params }: LoaderFunctionArgs): Story {
 function Actions() {
   const [copied, setCopied] = useState('');
   const copy = async () => {
+    // Emptied first, so a second copy is said again.
+    setCopied('');
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopied('Link copied');

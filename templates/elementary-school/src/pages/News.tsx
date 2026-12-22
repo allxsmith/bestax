@@ -1,6 +1,13 @@
 import { useRef, useState } from 'react';
 import { useNavigationType, useSearchParams } from 'react-router';
-import { Column, Columns, Icon, Input, Tabs } from '@allxsmith/bestax-bulma';
+import {
+  Column,
+  Columns,
+  Icon,
+  Input,
+  StatusRegion,
+  Tabs,
+} from '@allxsmith/bestax-bulma';
 import { Band } from '../blocks/marketing-kit';
 import { PostList } from '../blocks/post-list';
 import { ResultsEmpty } from '../blocks/results-bar';
@@ -12,6 +19,10 @@ const TABS: [string, { icon?: string }][] = [
   ['All', {}],
   ...(Object.entries(CATEGORIES) as [Category, { icon: string }][]),
 ];
+
+/** How many stories are on show, for a screen reader. */
+const sayCount = ({ id }: { id: string }) =>
+  id === '0' ? 'No stories match' : id === '1' ? '1 story' : `${id} stories`;
 
 /**
  * The news by category, with a search. Both sit in the address, so a link
@@ -99,6 +110,10 @@ export function News() {
             />
           </Column>
         </Columns>
+        <StatusRegion
+          items={isAll ? [] : [{ id: String(stories.length) }]}
+          describe={sayCount}
+        />
         {stories.length > 0 ? (
           <PostList
             posts={stories.map(asPost)}

@@ -292,9 +292,8 @@ function EnrollForm({ onSent }: { onSent: (reference: string) => void }) {
           flexWrap="wrap"
           gap="2"
         >
-          <IconText textSize="7" textColor="grey">
-            <Icon name="lock" />
-            <span>Only the front office sees this.</span>
+          <IconText iconProps={{ name: 'lock' }} textSize="7" textColor="grey">
+            Only the front office sees this.
           </IconText>
           <Button type="submit" color="primary" size="medium" isLoading={busy}>
             <span>Send to the office</span>

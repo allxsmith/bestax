@@ -289,17 +289,23 @@ export function Home() {
         }
         footnote={
           <Flex flexWrap="wrap" columnGap="5" rowGap="2">
-            <IconText>
-              <Icon name="bell" textColor="primary" colorShade="on-scheme" />
-              <span>School day 8:20 AM to 2:50 PM</span>
+            <IconText
+              iconProps={{
+                name: 'bell',
+                textColor: 'primary',
+                colorShade: 'on-scheme',
+              }}
+            >
+              School day 8:20 AM to 2:50 PM
             </IconText>
-            <IconText>
-              <Icon
-                name="clock-rotate-left"
-                textColor="primary"
-                colorShade="on-scheme"
-              />
-              <span>Wednesdays out at 1:20 PM</span>
+            <IconText
+              iconProps={{
+                name: 'clock-rotate-left',
+                textColor: 'primary',
+                colorShade: 'on-scheme',
+              }}
+            >
+              Wednesdays out at 1:20 PM
             </IconText>
           </Flex>
         }

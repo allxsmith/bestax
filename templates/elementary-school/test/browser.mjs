@@ -107,6 +107,18 @@ const SCENARIOS = {
       all,
       some,
     });
+    await page.getByRole('searchbox').fill('dragon');
+    expect(
+      'a search that finds nothing is said to a screen reader',
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'No stories match' })
+        .waitFor({ state: 'attached', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        )
+    );
     await page.goto(`${app}/news?q=dragon`);
     await page.getByRole('button', { name: 'Show all news' }).click();
     await page.waitForFunction(

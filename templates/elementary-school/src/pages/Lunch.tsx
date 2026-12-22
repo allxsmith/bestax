@@ -55,13 +55,13 @@ function Day({ day, breakfast }: { day: LunchDay; breakfast: boolean }) {
         <>
           {day.veg && (
             <IconText
+              iconProps={{ name: 'leaf' }}
               textSize="7"
               textColor="success"
               colorShade="on-scheme"
               mb="2"
             >
-              <Icon name="leaf" />
-              <span>Or {day.veg.toLowerCase()}</span>
+              Or {day.veg.toLowerCase()}
             </IconText>
           )}
           <Flex flexDirection="column" gap="1" textSize="7" mb="3">
