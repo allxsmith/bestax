@@ -538,6 +538,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await personalAccounts(scenario, { browser, app, record });
     await mainLandmarks(scenario, { browser, app, record });
     await membersOnAPhone(scenario, { browser, app, record });
+    await methodKeepsScroll(scenario, { browser, app, record });
   }
 }
 
@@ -859,6 +860,45 @@ async function membersOnAPhone(scenario, { browser, app, record }) {
     "the team's table shows its roles on a phone",
     room > 0 && needed <= room,
     `${needed}px in ${room}px`
+  );
+  await context.close();
+}
+
+/**
+ * Choosing another way to confirm a sign-in changes the address in place, so
+ * the page stays where it was scrolled. The window is short, as a phone's is
+ * with its keyboard up, so the page has somewhere to scroll.
+ */
+async function methodKeepsScroll(scenario, { browser, app, record }) {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 560 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', TWO_FACTOR);
+  await page.goto(`${app}/sign-in/two-factor`);
+  const tab = page.getByRole('tab', { name: 'Recovery code' });
+  await tab.waitFor();
+  await page.evaluate(() => scrollTo(0, 100));
+  const top = () => page.evaluate(() => Math.round(scrollY));
+  const before = await top();
+  await tab.click();
+  await waitForPath(page, u => u.searchParams.get('method') === 'recovery');
+  await page.getByRole('textbox', { name: 'Recovery code' }).waitFor();
+  // The router restores the scroll as it draws the page: two frames on, it has.
+  await page.evaluate(
+    () =>
+      new Promise(done =>
+        requestAnimationFrame(() => requestAnimationFrame(done))
+      )
+  );
+  const after = await top();
+  record(
+    scenario,
+    'choosing another second step keeps the scroll',
+    before === 100 && after === before,
+    `${before} to ${after}`
   );
   await context.close();
 }
