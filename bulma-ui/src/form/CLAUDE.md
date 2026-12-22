@@ -53,5 +53,12 @@ Conventions:
   focus ring and a boxed CTA's corners, and every extended input (Autocomplete, DateInput,
   Numberinput, Rate, Slider, Switch, Taginput, …) does too. Check `../scss/form/_index.scss` for
   the authoritative list before changing visuals.
+- `__tests__/form-control-contract.test.tsx` holds every control here, wrapper and base, to
+  what a form library needs from it (#2912): a ref that takes focus, `onBlur` on leaving the
+  control, `onChange` in a known shape, `value` and `defaultValue`, `name` and reset, `disabled`
+  and `readOnly`, and an error that's announced. A new control gets a row for each of its modes,
+  and the test fails until it has one. A line a control doesn't meet yet is listed in its row's
+  `known` with the issue that fixes it, and the test expects that line to fail, so the fix
+  removes the entry in the same PR.
 
 Follow the anatomy rule in `bulma-ui/CLAUDE.md` (test + story + docs page + export + catalog).
