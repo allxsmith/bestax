@@ -245,6 +245,13 @@ a strong:hover {
   transform: none;
 }
 
+/* On the narrowest phones the label is a size smaller, so the button fits. */
+@media screen and (max-width: 359px) {
+  .event-confirm {
+    font-size: 1rem;
+  }
+}
+
 /* The keyboard gets a gold outline outside the glow, in place of Bulma's blue
    ring. */
 .event-confirm:focus-visible {
