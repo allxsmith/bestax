@@ -132,7 +132,7 @@ export default function App() {
       note: bench.id === 'ready' ? 'Call when it’s done' : undefined,
       empty: 'Nothing to pick up yet',
       footer: folded ? (
-        <Button isFullWidth size="small" onClick={() => setAll(true)}>
+        <Button isFullwidth size="small" onClick={() => setAll(true)}>
           Show {items.length - 2} more
         </Button>
       ) : undefined,
