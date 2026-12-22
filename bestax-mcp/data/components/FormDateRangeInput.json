@@ -1,0 +1,882 @@
+{
+  "name": "FormDateRangeInput",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formdaterangeinput",
+  "docsUrl": "https://bestax.io/docs/api/forms/formdaterangeinput",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction StayForm() {\n  const schema = z.object({\n    stay: z.tuple(\n      [z.date('Pick the first night'), z.date('Pick the last night')],\n      'Pick your nights'\n    ),\n  });\n  const form = useForm({ schema });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Booking\"\n      onSubmit={values =>\n        setSaved(values.stay.map(day => day.toLocaleDateString()).join(' to '))\n      }\n    >\n      <FormDateRangeInput name=\"stay\" label=\"Stay\" />\n      <FormSubmit>Book</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Booked ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Checking the Range",
+      "code": "import { z } from 'zod';\n\nfunction LongStayForm() {\n  const day = 24 * 60 * 60 * 1000;\n  const schema = z.object({\n    stay: z\n      .tuple(\n        [z.date('Pick the first night'), z.date('Pick the last night')],\n        'Pick your nights'\n      )\n      .refine(\n        ([start, end]) => Math.round((end - start) / day) >= 3,\n        'Stay at least three nights'\n      ),\n  });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Long stay\" onSubmit={() => {}}>\n      <FormDateRangeInput\n        name=\"stay\"\n        label=\"Stay\"\n        message=\"Three nights or more\"\n      />\n      <FormSubmit>Book</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the group's description.** `DateRangeInput` ties its `message` to the group around\n  its two inputs, so a screen reader reads the error as focus enters the group.\n- **`aria-invalid` is set on both inputs while the field, or either date, has an error.**\n- **A failed submit moves focus to the start input** when it's the first field with an error, even\n  if it's the end that's missing. With `openOnFocus`, which is on by default, that opens the\n  popover.\n- **An `inline` range can't take focus from a failed submit,** since it has no input for the form's\n  ref ([#2949](https://github.com/allxsmith/bestax/issues/2949)). The error still shows and still\n  describes the range.\n- **Opening the popover, and moving from one input to the other, count as leaving the field**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur checks\n  a range that's half filled in. Leave `mode` at its default, which validates on submit.\n- Everything on the [`DateRangeInput` page](https://bestax.io/docs/api/form/datetime/daterangeinput#accessibility) applies.",
+  "related": [
+    "DateRangeInput",
+    "Form",
+    "FormDateInput",
+    "FormField",
+    "useForm"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formdaterangeinput--default",
+  "summary": "The `FormDateRangeInput` component is a `DateRangeInput` bound to a field of a form: the form holds the two dates as a pair, start first, and the field's error, or the error of one of its dates, shows as its own `color` and `message`. Either date is `null` until it's set, so an empty range is `[null, null]`, and a field the form holds as `undefined` or `null` shows as one. A pick in the calendar reaches the form once both dates are picked, and typing reaches it one date at a time. For a required range check both dates, as `z.tuple([z.date('Pick a start'), z.date('Pick an end')])` does. An `inline` range has no inputs, so a failed submit can't move focus to it.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormDateRangeInput } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormDateRangeInput.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormDateRangeInput",
+      "summary": "The `FormDateRangeInput` component is a `DateRangeInput` bound to a field of a form: the form holds the two dates as a pair, start first, and the field's error, or the error of one of its dates, shows as its own `color` and `message`. Either date is `null` until it's set, so an empty range is `[null, null]`, and a field the form holds as `undefined` or `null` shows as one. A pick in the calendar reaches the form once both dates are picked, and typing reaches it one date at a time. For a required range check both dates, as `z.tuple([z.date('Pick a start'), z.date('Pick an end')])` does. An `inline` range has no inputs, so a failed submit can't move focus to it.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field isn't validated and its value is `undefined` in the submitted values. A disabled `Fieldset` around the control does the same, unless this is `false`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label naming the whole range. Associated through `aria-labelledby` on the `role=\"group\"` root, since it names two inputs rather than one; uses your `labelProps.id` when provided, otherwise a generated one. Each input keeps its own name, \"Start date\" or \"End date\" (`labels.rangeStart` / `labels.rangeEnd`). Dropped inside an outer `Field`, whose own label names the group instead through `aria-labelledby` when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`). An `aria-label` or `aria-labelledby` you set on the group wins over either label, which still renders but no longer names it. An `aria-labelledby` key counts even when undefined, since it is spread over the group's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An `htmlFor` here is dropped, since the label names the group rather than one input.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the field with horizontal layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconLeft",
+          "type": "IconProps | React.ReactNode",
+          "default": null,
+          "description": "Icon props for the left icon. Bulma gives control icons `pointer-events: none`, so a clickable node here never receives a click. Put a button beside the field in its own addon `Control` instead.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconRight",
+          "type": "IconProps | React.ReactNode",
+          "default": null,
+          "description": "Icon props for the right icon. Bulma gives control icons `pointer-events: none`, so a clickable node here never receives a click. Put a button beside the field in its own addon `Control` instead.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconRightName",
+          "type": "string",
+          "default": null,
+          "description": "Shortcut for the right icon name.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconLeftSize",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Shortcut for left icon size.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconRightSize",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Shortcut for right icon size.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasIconsLeft",
+          "type": "boolean",
+          "default": "false",
+          "description": "Force the left icon container.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasIconsRight",
+          "type": "boolean",
+          "default": "false",
+          "description": "Force the right icon container.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isLoading",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a loading spinner on the `Control` it renders, and hides the launcher (`triggerIcon`) while it does. Inside your own `Control` it renders none, so this draws nothing and warns in development; set `isLoading` on that `Control`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "triggerIcon",
+          "type": "boolean",
+          "default": "true",
+          "description": "Show a clickable launcher button on the right that toggles the popover. Hidden by default while a spinner shows at the same right edge: this component's `isLoading` when it renders its own `Control`, or the enclosing `Control`'s `isLoading` inside one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isExpanded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Expand the control to fill its container.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "controlSize",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size of the wrapping Control.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Color modifier for the help message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "controlClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Control wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(range: DateRangeValue) => void",
+          "default": null,
+          "description": "Fired when the range changes, with the start first. Typing commits one end at a time, so a range half typed arrives as `[start, null]`. The calendar commits only a finished range: its first pick marks the start inside the calendar and its second commits both ends in one call. The range stays ordered, so the end is never before the start.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onOpen",
+          "type": "() => void",
+          "default": null,
+          "description": "Fired when the popover opens.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "default": null,
+          "description": "Fired when the popover closes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "min",
+          "type": "Date",
+          "default": null,
+          "description": "Earliest selectable date, for either end. A `min` before year 1 is raised to 1 January of year 1, where the range starts without one too.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "max",
+          "type": "Date",
+          "default": null,
+          "description": "Latest selectable date, for either end.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Make both inputs read-only and keep the popover closed. An `inline` calendar still moves through the dates by key and by its header, but a click, Enter or Space picks nothing.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": null,
+          "description": "Placeholder text, shown in both inputs while they are empty.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "format",
+          "type": "Intl.DateTimeFormatOptions | string",
+          "default": "'YYYY-MM-DD'",
+          "description": "Token format string or `Intl.DateTimeFormat` options, used by both inputs.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "parse",
+          "type": "(s: string) => Date | null",
+          "default": null,
+          "description": "Custom parser (use when `format` is `Intl.DateTimeFormatOptions`). Enter and leaving an input call it only if the user changed its text.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "default": null,
+          "description": "BCP-47 locale tag for day/month names, the digits the calendar numbers its days and years in, and Intl formatting. Unset, it is the `locale` of a `LocaleProvider` around the picker, and with neither, `Intl` uses the runtime's own locale and the calendar numbers its days and years in plain digits. On a server render that locale is the server's, so an `inline` calendar rendered there names its days in the server's language and the browser's own render names them in the browser's: give it a locale, here or through a `LocaleProvider`, where the two can differ. A `LocaleProvider` drops a tag `Intl` refuses, such as `\"en_US\"`, with a development warning, but this `locale` isn't checked, and formatting with such a tag can throw `Intl`'s `RangeError`. Write tags with a hyphen, `\"en-US\"`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "inline",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the calendar inline, with no inputs and no popover. The hidden form inputs still carry the range. On a server-rendered page it marks today once the page hydrates, by the browser's clock rather than the server's. With no `value` or `defaultValue` it opens on the month the clock reads, and around the end of a month the server's clock and the browser's can read different months, so give it a date both render the same.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "mobileNative",
+          "type": "boolean | 'auto'",
+          "default": "'auto'",
+          "description": "Use two native `<input type=\"date\">`s on coarse-pointer, small-viewport devices (`'auto'`), always (`true`) or never (`false`). The end input's `min` follows the start, and a change goes through the same rules as typing.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "editable",
+          "type": "boolean",
+          "default": "true",
+          "description": "Allow segmented keyboard typing in both inputs. `false` makes the field picker-only.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "popover",
+          "type": "boolean",
+          "default": "true",
+          "description": "Whether the calendar popover exists. `false` makes the field input-only.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "openOnFocus",
+          "type": "boolean",
+          "default": "true",
+          "description": "Open the popover when focus arrives in the field. Moving focus between the two inputs, or back from the launcher, leaves it closed, and so does the focus a closing popover hands back. A click on either input opens it. With it off, the launcher or Alt+ArrowDown opens it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "closeOnSelect",
+          "type": "boolean",
+          "default": "true",
+          "description": "Close the popover once the range is picked. The first pick, which only marks the start, never closes it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "position",
+          "type": "'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'auto'",
+          "default": "'bottom-left'",
+          "description": "Where the popover opens against the field. Left out, it opens below and lines up with the field's start edge, which is its right edge when the picker reads right to left. A corner you pass stays physical, so `bottom-left` lines up the left edges either way. A panel that would run past the viewport's left or right edge keeps its corner and moves sideways, just far enough to fit or, wider than the viewport, to the edge its text starts from.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "appendToBody",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the popover through a portal, into the `portalContainer` a `ConfigProvider` sets, else the overlay it's in that takes its popups, such as a `Modal`, else `document.body`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color modifier for the field, also carried by the calendar, where it colors the range's ends and the band between them. Forced colors (Windows' contrast themes) replaces both, so there every day of a picked range is drawn in the system's highlight colors instead, whatever the color, which needs bestax's CSS.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isRounded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the field with rounded corners.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldDisableDate",
+          "type": "(d: Date) => boolean",
+          "default": null,
+          "description": "Predicate to disable specific dates (e.g. weekends). A disabled day can be neither end, typing rejects it, and a range can't include one unless `allowDisabledInRange` is set.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unselectableDates",
+          "type": "Date[]",
+          "default": null,
+          "description": "Convenience array of disabled dates; merged with `shouldDisableDate`. Matched by calendar day.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "allowDisabledInRange",
+          "type": "boolean",
+          "default": "false",
+          "description": "Let a range include days that `shouldDisableDate` or `unselectableDates` disable, such as a stay over a night with no check-ins. Its ends still can't be such days. Off, a pick in the calendar past a disabled day starts a new range there, typing refuses an end past one, and a start typed with one before the end clears the end. Finding one walks the days between, so off, a span too long to walk is refused as well.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "firstDayOfWeek",
+          "type": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+          "default": "0",
+          "description": "Day the week starts on (0 = Sunday). Unset inside a `LocaleProvider`, it is the first day of the week in the picker's locale, its own `locale` or else the provider's, such as Monday for `\"de\"`. Elsewhere, with no locale from either, or with seven `dayNames` of your own, it is Sunday: set it with `dayNames` to start the week on another day.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "dayNames",
+          "type": "string[]",
+          "default": null,
+          "description": "Override the 7 day-name labels (in calendar order, post-rotation). They are shown exactly as given, from the first column, so they have to start on the day the week does. With them, an unset `firstDayOfWeek` stays Sunday even inside a `LocaleProvider`, so names written Sunday first keep matching their columns; to start on the locale's day, set `firstDayOfWeek` too and list the names from that day. They also name the columns for assistive technology. Without them each column is named by its full weekday in the picker's locale, which a server-rendered calendar adds once the page hydrates.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "monthNames",
+          "type": "string[]",
+          "default": null,
+          "description": "Override the 12 month-name labels. With them the day grid's heading reads the name, a space and the year, whatever order the locale writes a month and its year in.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "nearbyMonthDays",
+          "type": "boolean",
+          "default": "true",
+          "description": "Show dimmed dates from adjacent months in the grid.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "monthsToShow",
+          "type": "number",
+          "default": "1",
+          "description": "How many months the calendar shows side by side, in the popover and `inline`, so a range that crosses a month's end shows both its ends. They wrap to a column where the width runs out, one previous and next pair moves them all by this many, and the arrow keys cross from one month into the next. They start with the range's start as the first month, or an end with no start as the last, and a start typed into the field that isn't on show brings in months with it as the first, an end with it as the last. `min` and `max` win: the months stay inside them where they leave room for all of them. The popover takes the months' width rather than the field's, up to the window's width less 2rem, so from a field far from the window's left edge it can reach past the right one: set `position=\"auto\"`, which lines the popover up with the field's right edge when it doesn't fit to the right.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconLeftName",
+          "type": "string",
+          "default": null,
+          "description": "Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "triggerIconName",
+          "type": "string",
+          "default": "'chevron-down'",
+          "description": "Glyph for the right launcher button.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "PickerLabels",
+          "default": null,
+          "description": "Optional translatable string overrides. `rangeStart` and `rangeEnd` name the two inputs and the range's ends in the calendar, `rangePreviewEnd` describes the day a pending range would end on, `rangeSeparator` sits between the inputs, and `chooseDateRange` names the launcher and the popover.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "startName",
+          "type": "string",
+          "default": null,
+          "description": "Name of the hidden input carrying the start, in place of `name[start]`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "endName",
+          "type": "string",
+          "default": null,
+          "description": "Name of the hidden input carrying the end, in place of `name[end]`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "default": null,
+          "description": "Form id the hidden inputs belong to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "description": "Mark both visible inputs required, so a form won't submit with either end empty. An `inline` calendar has no visible input, so it is not checked there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "id",
+          "type": "React.HTMLAttributes<HTMLElement>['id']",
+          "default": null,
+          "description": "Id of the start input. The end input takes `${id}-end`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the root, the `role=\"group\"` that holds the two inputs.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLInputElement>",
+          "default": null,
+          "description": "Forwarded to the start `<input>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the root `.daterangeinput` `<div>`, with `className` and the other attributes, except that the background helpers go on the `.input` `<div>` that draws the field around the two `<input>`s, since Bulma's `.input` sets its own background. The text helpers go on the root and on both `<input>`s too, which take no alignment or case from around them. Inline they all go on the root.",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "DateRangeValue",
+          "kind": "alias",
+          "definition": "[Date | null, Date | null]",
+          "summary": "A range of days, start first. Either end may be `null` while the range is half filled, and `[null, null]` is empty."
+        },
+        {
+          "name": "PickerLabels",
+          "kind": "interface",
+          "summary": "Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
+          "fields": [
+            {
+              "name": "prevMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "nextMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "prevYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps back a year.",
+              "required": false
+            },
+            {
+              "name": "nextYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps forward a year.",
+              "required": false
+            },
+            {
+              "name": "chooseDate",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseMonth",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a month.",
+              "required": false
+            },
+            {
+              "name": "chooseYear",
+              "type": "string",
+              "default": null,
+              "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "rangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the start of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the end of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangePreviewEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.",
+              "required": false
+            },
+            {
+              "name": "rangeSeparator",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: shown between the start and end inputs.",
+              "required": false
+            },
+            {
+              "name": "chooseDateRange",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "hours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "minutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "seconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ampm",
+              "type": "string",
+              "default": "'AM/PM'",
+              "description": "Time wheels: names the AM/PM column a 12-hour picker shows.",
+              "required": false
+            },
+            {
+              "name": "increaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "toggleAmPm",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "chooseTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseDateTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "now",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "today",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "clear",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "cancel",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ok",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "reset",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: text link that reverts to the value at open (like iOS).",
+              "required": false
+            },
+            {
+              "name": "done",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: aria-label for the circular checkmark commit button.",
+              "required": false
+            },
+            {
+              "name": "time",
+              "type": "string",
+              "default": null,
+              "description": "DateTimeInput footer: label preceding the selected-time display.",
+              "required": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}
