@@ -18,6 +18,7 @@ import { PricingPlans } from '../blocks/pricing';
 import { focusOnArrival } from '../composites/focusOnArrival';
 import { PLANS } from '../content';
 import type { Frame } from '../Layout';
+import { useSay } from '../composites/useSay';
 
 type Plan = (typeof PLANS)[number];
 
@@ -31,10 +32,13 @@ function Join({ plan, onClose }: { plan: Plan; onClose: () => void }) {
   const [email, setEmail] = useState('');
   const [problem, setProblem] = useState('');
   const [sent, setSent] = useState(false);
+  const [say, said] = useSay();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!EMAIL.test(email.trim())) {
-      setProblem('Enter an email address, like you@example.com.');
+      const wrong = 'Enter an email address, like you@example.com.';
+      setProblem(wrong);
+      say(wrong);
       return;
     }
     setSent(true);
@@ -65,6 +69,7 @@ function Join({ plan, onClose }: { plan: Plan; onClose: () => void }) {
       modalCardTitle={`${plan.ask}, $${plan.price} a month`}
     >
       <form noValidate onSubmit={submit}>
+        {said}
         <Input
           label="Your email"
           type="email"
