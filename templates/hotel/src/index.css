@@ -234,8 +234,13 @@ svg #wheel {
   width: 50px;
 }
 
+/*
+ * A hovered button's fill is deeper than the page's cyan, so its white label reads at 4.5:1 or
+ * better. scripts/template-contrast.test.mjs measures it.
+ */
 .reception-item .button:hover {
-  background-color: #03b2e3;
+  background-color: #027fa2;
+  border-color: #027fa2;
   color: #fff;
 }
 
@@ -315,12 +320,16 @@ footer {
   color: #fff;
 }
 
+/*
+ * The button's orange is deeper than the original's, so its white icon reads at 4.5:1 or better.
+ * scripts/template-contrast.test.mjs measures it.
+ */
 .newsletter-form button {
   width: 50px;
   height: 40px;
   font-size: 16px;
   color: #fff;
-  background-color: #d77b5d;
+  background-color: #c0532f;
   outline: none;
   border: 0;
 }

@@ -49,6 +49,8 @@ and starts it.
   so it shows a broken image, and the port ships no copy of the logo, which is Bulma's trademark.
 - The newsletter field and button show a focus ring for keyboard users. The original takes the
   outline off both and puts nothing in its place.
+- The newsletter button's orange and the reception buttons' cyan under the pointer are deeper than
+  the original's, so the white on them reads at 4.5:1 or better.
 - "Home" in the navbar links to the top of the page, and the Facebook and social buttons link to
   `#`, placeholders for the hotel's own pages; in the original they link nowhere.
 - Typos in the text are fixed: "he Premier Diamond Double rooms" and "destinaiton".
