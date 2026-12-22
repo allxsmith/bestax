@@ -27,6 +27,7 @@ import {
   money,
   typedAmount,
   useChange,
+  useSavedChoice,
 } from '../blocks/fintech-kit';
 import { useLive } from '../blocks/live-data';
 import {
@@ -84,8 +85,13 @@ export function StockPage() {
 }
 
 function Header({ stock, account }: { stock: Stock; account: BrokerState }) {
-  const { busy, error, run } = useChange();
-  const watched = account.watched.includes(stock.symbol);
+  const {
+    value: watched,
+    choose: watch,
+    error,
+  } = useSavedChoice(account.watched.includes(stock.symbol), on =>
+    brokerApi.watch(stock.symbol, on)
+  );
   return (
     <>
       <Breadcrumb separator="arrow" size="small" mb="3">
@@ -111,12 +117,7 @@ function Header({ stock, account }: { stock: Stock; account: BrokerState }) {
             {stock.symbol} · {stock.about}
           </Paragraph>
         </Block>
-        <Button
-          aria-pressed={watched}
-          onClick={() => {
-            if (!busy) void run(() => brokerApi.watch(stock.symbol, !watched));
-          }}
-        >
+        <Button aria-pressed={watched} onClick={() => void watch(!watched)}>
           <Icon
             name={watched ? 'fas fa-star' : 'far fa-star'}
             textColor={watched ? 'warning' : undefined}

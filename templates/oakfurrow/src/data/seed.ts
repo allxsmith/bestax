@@ -1,7 +1,8 @@
 // What Oakfurrow's demo starts from: one invented customer's shares, trades
 // and card, on the demo's own "today", the last day of
 // the market-data block's invented year, where its charts end. Shares are
-// bought and sold on the days data/days.ts has the market open.
+// bought and sold on the days data/days.ts has the market open, at prices each
+// day's chart shows: a new seed or price in stocks.ts means new ones here.
 export const TODAY = 'Dec 31';
 
 export type Side = 'buy' | 'sell';
@@ -48,9 +49,9 @@ export const seedState = (): BrokerState => ({
   cash: 8412.5,
   holdings: {
     BMDX: { shares: 6.4, cost: 2480.1 },
-    HRWG: { shares: 12.5, cost: 2068.75 },
-    SNML: { shares: 40, cost: 1912 },
-    LRWY: { shares: 18, cost: 1224.9 },
+    HRWG: { shares: 12.5, cost: 2222 },
+    SNML: { shares: 40, cost: 1840 },
+    LRWY: { shares: 18, cost: 1354.5 },
   },
   trades: [
     {
@@ -58,7 +59,7 @@ export const seedState = (): BrokerState => ({
       symbol: 'HRWG',
       side: 'buy',
       shares: 2.5,
-      price: 178.3,
+      price: 174.4,
       when: 'Dec 28',
     },
     {
@@ -66,7 +67,7 @@ export const seedState = (): BrokerState => ({
       symbol: 'SNML',
       side: 'buy',
       shares: 40,
-      price: 47.8,
+      price: 46,
       when: 'Dec 18',
     },
     {
@@ -74,7 +75,7 @@ export const seedState = (): BrokerState => ({
       symbol: 'PLQF',
       side: 'sell',
       shares: 30,
-      price: 27.65,
+      price: 25.4,
       when: 'Dec 9',
     },
     {
@@ -82,7 +83,7 @@ export const seedState = (): BrokerState => ({
       symbol: 'LRWY',
       side: 'buy',
       shares: 18,
-      price: 68.05,
+      price: 75.25,
       when: 'Nov 25',
     },
     {
@@ -90,7 +91,7 @@ export const seedState = (): BrokerState => ({
       symbol: 'HRWG',
       side: 'buy',
       shares: 10,
-      price: 162.3,
+      price: 178.6,
       when: 'Nov 13',
     },
   ],
@@ -123,7 +124,7 @@ export const REWARDS: Reward[] = [
     title: 'Northwick Power & Light',
     when: 'Dec 23',
     spent: 92.6,
-    shares: 0.0034,
+    shares: 0.0035,
     symbol: 'BMDX',
   },
   {

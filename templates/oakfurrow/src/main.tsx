@@ -20,12 +20,13 @@ configureAuth({
   tagline: 'Shares in invented companies. A demo, with no real money.',
   // The signed-out pages' panel is dark in both color modes. The scene stops
   // above the panel's words, which would sit on its coins, and fades into the
-  // sky there. The phone's band has no words, so the scene fills it.
+  // sky there. The phone's band has no words, so up to 768px, where the band
+  // gives way to the panel, the scene fills it.
   art: (
     <SaplingOnAChart
       palette="night"
       style={{
-        height: 'max(100% - 21rem, min(100%, 24rem))',
+        height: 'max(100% - 21rem, min(100%, (769px - 100vw) * 999))',
         maskImage: 'linear-gradient(black calc(100% - 4rem), transparent)',
       }}
     />
