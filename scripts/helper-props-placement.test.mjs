@@ -146,7 +146,16 @@ const UNRENDERED = new Map([
   ],
   // The forms package's bound controls, each of which hands its props to
   // the bestax-bulma control it binds, measured above under its own name.
-  ...['FormNumberinput', 'FormRate', 'FormSlider'].map(bound => [
+  ...[
+    'FormAutocomplete',
+    'FormInput',
+    'FormNumberinput',
+    'FormPasswordInput',
+    'FormPinInput',
+    'FormRate',
+    'FormSlider',
+    'FormTextArea',
+  ].map(bound => [
     bound,
     "it renders only inside a Form, or with a form's control, both from a hook",
   ]),

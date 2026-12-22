@@ -411,6 +411,8 @@ function example() {
 [`FormAutocomplete`](../forms/formautocomplete.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the text in the field, validates it with a schema, and shows the field's error as the input's `color` and `message`.
 
 ```tsx live
+import { z } from 'zod';
+
 function Delivery() {
   const cities = ['Bergen', 'Oslo', 'Stavanger', 'Trondheim'];
   const schema = z.object({
