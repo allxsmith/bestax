@@ -7,7 +7,13 @@ import { createCartStore } from './blocks/store-kit';
 
 // An invented tea shop. Every name, price and code is made up.
 export const cart = createCartStore('checkout-preview-cart');
-export const inbox = createDemoInbox('checkout-preview-inbox');
+export const inbox = createDemoInbox('checkout-preview-inbox', {
+  onReset: () => {
+    orders.clear();
+    cart.clear();
+    fillCart();
+  },
+});
 
 export const orders = createMockOrders({
   key: 'checkout-preview-orders',

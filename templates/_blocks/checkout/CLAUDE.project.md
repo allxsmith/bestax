@@ -32,7 +32,8 @@ test-card-field block's numbers and no others, so nothing here can charge anyone
 - **The mock**: `createMockOrders` gives a `placeOrder` that declines the card that declines, keeps
   the orders in the browser beside the `seed` ones, and sends `orderReceipt(order, { store, link })`
   with the `send` it's given. In a store with no accounts, `send` is a `createDemoInbox(key)`'s,
-  whose `start()` goes in `src/main.tsx` before the page viewer. With the auth kit, leave that out
+  whose `start()` goes in `src/main.tsx` before the page viewer. Give it an `onReset` that clears
+  the orders and the cart, for the viewer's reset. With the auth kit, leave that out
   and send to the kit's own outbox from a mock handler. For a real store, replace `placeOrder` with a
   request.
 - The addresses are American: a state from `US_REGIONS`, or `regions` of your own, and a ZIP code,

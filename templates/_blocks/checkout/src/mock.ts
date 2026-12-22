@@ -186,6 +186,8 @@ export function createMockOrders({
     orders,
     /** One order, by its number. */
     order: (id: string) => orders().find(each => each.id === id),
+    /** Forget the orders placed here. The `seed` ones stay. */
+    clear: () => list.write([]),
   };
 }
 
@@ -208,7 +210,15 @@ const isMessage = (value: unknown): value is InboxMessage =>
  * template that holds the auth kit has a mock that answers them already, so
  * it sends to that one instead and never starts this.
  */
-export function createDemoInbox(key: string) {
+export function createDemoInbox(
+  key: string,
+  {
+    onReset,
+  }: {
+    /** Called when the visitor resets the demo from the viewer: clear the orders and the cart here. */
+    onReset?: () => void;
+  } = {}
+) {
   const list = createList(key, isMessage);
   let started = false;
 
@@ -216,6 +226,7 @@ export function createDemoInbox(key: string) {
     if (method === 'POST') {
       if (path !== '/api/demo/reset') return undefined;
       list.write([]);
+      onReset?.();
       return { ok: true };
     }
     if (method !== 'GET') return undefined;
