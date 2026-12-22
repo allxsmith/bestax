@@ -9,7 +9,14 @@
  */
 /* global document, getComputedStyle */
 
-export const SCENARIOS = ['columns', 'menu', 'drag', 'tablet', 'phone'];
+export const SCENARIOS = [
+  'columns',
+  'menu',
+  'drag',
+  'folded',
+  'tablet',
+  'phone',
+];
 
 const SIZES = {
   tablet: { width: 800, height: 900 },
@@ -232,6 +239,28 @@ export async function run({
         await until(
           async () =>
             (await page.locator('.is-target, .is-dragged').count()) === 0
+        )
+      );
+    },
+    async folded(page, record) {
+      const name = 'Replace the drivetrain';
+      await menuOf(page, name).press('Enter');
+      await page
+        .getByRole('menuitem', { name: 'Move to Checked in' })
+        .press('Enter');
+      record(
+        'a card that lands out of sight in a folded column is said too',
+        (await until(async () =>
+          (await says(page)).includes(`Moved ${name} to Checked in`)
+        )) && (await cards(page, 'Checked in').count()) === 2,
+        await says(page)
+      );
+      record(
+        'and focus goes to the column it left',
+        await until(
+          async () =>
+            (await page.evaluate(() => document.activeElement.textContent)) ===
+            'On the stand'
         )
       );
     },
