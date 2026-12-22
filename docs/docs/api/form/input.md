@@ -751,6 +751,26 @@ Inside a `Control` with no `Field` around it, `Input` renders no `Field` of its 
 
 ---
 
+### With bestax-forms
+
+[`FormInput`](../forms/forminput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the value, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+function Signup() {
+  const schema = z.object({ email: z.email('Enter an email address') });
+  const form = useForm({ schema, defaultValues: { email: '' } });
+
+  return (
+    <Form form={form} aria-label="Sign up" onSubmit={() => {}}>
+      <FormInput name="email" label="Email" type="email" />
+      <FormSubmit>Sign up</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Accessibility
 
 - Always provide a label. The `label` prop is automatically associated with the input (`htmlFor` plus a generated `id`, or your own `id` if you pass one), so clicking the label focuses the input and assistive technology announces it.

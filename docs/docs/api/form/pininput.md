@@ -220,6 +220,28 @@ function example() {
 
 ---
 
+### With bestax-forms
+
+[`FormPinInput`](../forms/formpininput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the code, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+function Verify() {
+  const schema = z.object({
+    code: z.string().length(6, 'Enter all six digits'),
+  });
+  const form = useForm({ schema, defaultValues: { code: '' } });
+
+  return (
+    <Form form={form} aria-label="Verify" onSubmit={() => {}}>
+      <FormPinInput name="code" label="Verification code" />
+      <FormSubmit>Verify</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Typing, Paste and Autofill
 
 - **Typing** goes into the input at its caret, and stops at `length`. Backspace and Delete remove characters as they do in any field.
