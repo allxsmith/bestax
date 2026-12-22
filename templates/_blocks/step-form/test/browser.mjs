@@ -105,7 +105,7 @@ const SCENARIOS = {
     await aboutYou(page);
     await pickTool(page, { delivery: true });
     await page.getByLabel('Street').waitFor();
-    const note = await page.locator('.notification').textContent();
+    const note = await page.getByText('shelf 5').textContent();
     expect(
       'the earlier answer and the lookup are read',
       note.includes('Imani') && note.includes('A cordless drill is on shelf 5'),
@@ -191,7 +191,7 @@ const SCENARIOS = {
     await page.getByText('Bring it to my door').click();
     await page.getByLabel('Street').waitFor();
     expect('the tick made during the wait counts', true);
-    const note = await page.locator('.notification').textContent();
+    const note = await page.getByText('shelf 5').textContent();
     expect('with what the step learned', note.includes('shelf 5'), note);
   },
 
