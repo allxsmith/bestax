@@ -19,7 +19,7 @@
 - `StatusTag` says how something stands in a tag that follows the color mode. Use it rather than
   Tag's `isLight`, which stays pale in dark mode.
 - `useChange` runs a change to that data, loads the page's figures again and keeps what went
-  wrong. `FreezeSwitch` and `ResetButton` are built on it, and `ChoiceGrid` sets the radio cards
+  wrong. `useSavedChoice` does the same for a choice that saves as it's picked. `FreezeSwitch` and `ResetButton` are built on it, and `ChoiceGrid` sets the radio cards
   of a `Radios` in even columns.
 - A form that takes a card uses the test-card-field block, which takes only the demo's own test
   numbers.

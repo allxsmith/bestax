@@ -1,7 +1,7 @@
 // Changing a demo's made-up data from a page: a change with its wait and its
 // error, the switch that freezes a card, the button that puts the seed back,
 // and a grid for radio cards.
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { useRevalidator } from 'react-router';
 import {
   Block,
@@ -36,6 +36,32 @@ export function useChange() {
     }
   };
   return { busy, error, run };
+}
+
+/**
+ * A choice that saves as it's picked. `value` shows the newest pick from the
+ * moment it's made until the page's own figures have it, so a slower save of
+ * an older pick never takes it back, and a pick that doesn't save goes back
+ * to what is.
+ */
+export function useSavedChoice<T>(
+  saved: T,
+  save: (value: T) => Promise<unknown>
+) {
+  const { error, run } = useChange();
+  const [picked, setPicked] = useState<{ value: T }>();
+  const [saving, setSaving] = useState(0);
+  const newestRef = useRef(0);
+  if (picked && !saving && picked.value === saved) setPicked(undefined);
+  const choose = async (value: T) => {
+    const pick = ++newestRef.current;
+    setPicked({ value });
+    setSaving(count => count + 1);
+    const done = await run(() => save(value));
+    setSaving(count => count - 1);
+    if (!done && pick === newestRef.current) setPicked(undefined);
+  };
+  return { value: picked ? picked.value : saved, choose, error };
 }
 
 /**
