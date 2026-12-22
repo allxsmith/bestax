@@ -38,7 +38,9 @@ export function StepUpDialog({
   onClose: () => void;
 }) {
   const id = useId();
-  const sent = useNavigation().formData;
+  const navigation = useNavigation();
+  // Only while the action runs, not while the page reads itself again after.
+  const sent = navigation.state === 'submitting' ? navigation.formData : null;
   const way =
     checking ??
     (sent?.get('intent') === STEP_UP_INTENT

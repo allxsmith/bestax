@@ -164,14 +164,17 @@ action, which runs the check and then the change, with the fields the first try 
 export const cardAction = ({ request }: ActionFunctionArgs) =>
   withStepUp(request, fields => cardApi.reveal(fields.id));
 
-// In the page, with `result` from useActionData:
-{
-  result && 'stepUp' in result && (
+export function CardCheck() {
+  const result = useActionData<typeof cardAction>();
+  // Shown until it's put away; the next answer opens it anew.
+  const [closed, setClosed] = useState<typeof result>(undefined);
+  if (!result || result === closed || !('stepUp' in result)) return null;
+  return (
     <StepUpDialog
       {...result.stepUp}
       what="Showing the card number"
       error={result.error}
-      onClose={putAway}
+      onClose={() => setClosed(result)}
     />
   );
 }
