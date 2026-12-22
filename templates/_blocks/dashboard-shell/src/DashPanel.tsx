@@ -29,6 +29,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import { saveFile } from '../file-save';
 import { useLine, useRow } from './DashRow.tsx';
 import { useDashboard } from './state.tsx';
+import { useWide } from './useWide.ts';
 
 /** The figures behind a panel, as a table: what Inspect shows and CSV saves. */
 export interface PanelData {
@@ -153,6 +154,14 @@ export function DashPanel({
   const titleId = `${id}-title`;
   const side = compact ? '3' : '4';
   const shown = compact && editing ? undefined : status;
+  // Under the title and the tools on the narrowest phones, so it comes after
+  // them there, and the focus moves the way the heading reads.
+  const roomy = useWide('phone');
+  const added = extra && (
+    <Flex alignItems="center" className="dashboard-panel-extra">
+      {extra}
+    </Flex>
+  );
   return (
     <Box
       id={id}
@@ -248,11 +257,7 @@ export function DashPanel({
           </Tag>
         )}
         <Flex flexGrow="1" />
-        {extra && (
-          <Flex alignItems="center" className="dashboard-panel-extra">
-            {extra}
-          </Flex>
-        )}
+        {roomy && added}
         {!compact && !editing && (
           <IconButton
             icon="up-right-and-down-left-from-center"
@@ -311,6 +316,7 @@ export function DashPanel({
             )}
           </Dropdown>
         )}
+        {!roomy && added}
       </Flex>
       <Flex
         flexDirection="column"
