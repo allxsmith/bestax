@@ -324,7 +324,7 @@ export function AdminScores() {
             );
           })}
         </Tabs.List>
-        <Tabs.Content className="clovermead-panels" pt="5">
+        <Tabs.Content className="clovermead-panels">
           {[0, 1, 2].map(k => (
             <Tabs.Content.Item key={k} index={k}>
               {k === shown && k !== current && run.games[k] && (

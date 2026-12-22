@@ -30,7 +30,7 @@
  * the Tabs give them, which a phone's tables need the room of.
  */
 .clovermead-panels {
-  --bulma-tabs-content-padding: 0;
+  --bulma-tabs-content-padding: 1.5rem 0 0;
 }
 
 /*
