@@ -17,19 +17,19 @@ interface Talk extends TimetableItem {
 
 const ROOMS = [
   { id: 'hall', label: 'Main Hall', note: '900 seats · ground floor' },
-  { id: 'loft', label: 'The Loft', note: '300 seats · level 2, lift' },
+  { id: 'loft', label: 'The Loft', note: '300 seats · level 2, elevator' },
   { id: 'boat', label: 'Boathouse', note: '80 seats · ground floor' },
 ];
 
-const TIMES = ['08:30', '09:30', '10:30', '11:10', '11:40'].map(time => ({
+const TIMES = ['8:30', '9:30', '10:30', '11:10', '11:40'].map(time => ({
   id: time,
-  label: time,
+  label: `${time} AM`,
 }));
 
 const TALKS: Talk[] = [
   {
     id: 'keynote',
-    row: '09:30',
+    row: '9:30',
     column: 'hall',
     title: 'The web we keep',
     who: 'Amara Okafor',
@@ -80,7 +80,7 @@ const TALKS: Talk[] = [
 
 const BREAKS = [
   {
-    row: '08:30',
+    row: '8:30',
     label: 'Doors open, with coffee on the deck',
     icon: 'mug-hot',
   },
@@ -106,7 +106,7 @@ const PERIODS = ['9:00', '10:00', '11:00', '12:00', '1:00'].map(time => ({
 }));
 
 const LESSONS: Lesson[] = [
-  { id: 'm1', row: '9:00', column: 'mon', title: 'Maths', color: 'info' },
+  { id: 'm1', row: '9:00', column: 'mon', title: 'Math', color: 'info' },
   { id: 'm2', row: '10:00', column: 'mon', title: 'Reading' },
   { id: 't1', row: '9:00', column: 'tue', title: 'Science', color: 'success' },
   {
@@ -117,7 +117,7 @@ const LESSONS: Lesson[] = [
     color: 'warning',
     rowSpan: 2,
   },
-  { id: 'w1', row: '9:00', column: 'wed', title: 'Maths', color: 'info' },
+  { id: 'w1', row: '9:00', column: 'wed', title: 'Math', color: 'info' },
   { id: 'w2', row: '10:00', column: 'wed', title: 'Music' },
   {
     id: 'w3',
