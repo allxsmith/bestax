@@ -123,8 +123,8 @@ export interface TimeRangeInputBaseProps
   /**
    * Disable both inputs and the launcher. An `inline` picker's wheels leave
    * the tab order and carry `aria-disabled`, and nothing turns them. The
-   * hidden inputs still submit the range, in every mode, where a disabled
-   * input submits nothing.
+   * hidden inputs are disabled too, so a disabled picker submits nothing,
+   * in every mode.
    */
   disabled?: boolean | undefined;
   /**
@@ -751,10 +751,17 @@ export const TimeRangeInputBase = forwardRef<
           name={startField}
           form={form}
           value={isoTime(start)}
+          disabled={disabled}
         />
       )}
       {endField && (
-        <input type="hidden" name={endField} form={form} value={isoTime(end)} />
+        <input
+          type="hidden"
+          name={endField}
+          form={form}
+          value={isoTime(end)}
+          disabled={disabled}
+        />
       )}
     </>
   );
