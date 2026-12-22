@@ -97,7 +97,10 @@ const SCENARIOS = {
     await page.getByLabel('Order type').selectOption('Market');
     await amount(page).fill('10');
     await submit(page, 'Buy').click();
-    await page.getByText(/^Filled at/).waitFor();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
     const after = await account(page);
     expect('the coins arrive', after.coins.BMTH === before.coins.BMTH + 10);
     expect('and the demo dollars go', after.cash < before.cash);
@@ -179,7 +182,10 @@ const SCENARIOS = {
     await page.getByLabel('Order type').selectOption('Market');
     await page.getByRole('button', { name: 'Max', exact: true }).click();
     await place.click();
-    await page.getByText(/^Filled at/).waitFor();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
     const { coins } = await account(page);
     expect('only what the order holds is left', coins.FNNL === 1.05, coins);
   },
@@ -195,7 +201,10 @@ const SCENARIOS = {
       await settles(async () => (await amount(page).inputValue()) !== first)
     );
     await submit(page, 'Buy').click();
-    await page.getByText(/^Filled at/).waitFor();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
   },
 
   async 'the-keyboard-keeps-its-place'({ browser, app, expect }) {
@@ -226,7 +235,10 @@ const SCENARIOS = {
     const { orders } = await account(page);
     await amount(page).fill('999999');
     await submit(page, 'Buy').click();
-    await page.getByText(/^The most you can buy is/).waitFor();
+    await page
+      .getByText(/^The most you can buy is/)
+      .first()
+      .waitFor();
     expect(
       'no order is placed',
       (await account(page)).orders.length === orders.length
@@ -247,6 +259,44 @@ const SCENARIOS = {
       return answer.status;
     });
     expect('and the mock refuses one as well', status === 400);
+  },
+
+  // A screen reader hears a refusal each time Enter is pressed, and an order
+  // placed, through a status line that is there before it says anything.
+  async 'the-ticket-says-what-happened'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    // The lines written into a status region that was already in the page.
+    await page.evaluate(() => {
+      const heard = (window.heard = []);
+      const there = new Set(document.querySelectorAll('[role="status"]'));
+      new window.MutationObserver(changes => {
+        for (const { target, addedNodes } of changes)
+          if (there.has(target))
+            for (const node of addedNodes) heard.push(node.textContent);
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const times = async words =>
+      (await page.evaluate(() => window.heard)).filter(line =>
+        line.startsWith(words)
+      ).length;
+    await page.getByLabel('Order type').selectOption('Market');
+    await amount(page).press('Enter');
+    expect(
+      'a refused order is read out',
+      await settles(async () => (await times('Enter an amount')) === 1)
+    );
+    await amount(page).press('Enter');
+    expect(
+      'and again when Enter is pressed again',
+      await settles(async () => (await times('Enter an amount')) === 2)
+    );
+    await amount(page).fill('10');
+    await amount(page).press('Enter');
+    expect(
+      'and so is an order that fills',
+      await settles(async () => (await times('Filled at')) === 1)
+    );
   },
 
   // A second press made while the first saves counts.
