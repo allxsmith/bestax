@@ -577,7 +577,7 @@ export function undeclaredProblems(at, pkg, sources) {
  */
 export const STYLES_GROUP =
   'rolldownOptions: { output: { codeSplitting: { ' +
-  "groups: [{ name: 'styles', test: /\\.css$/ }";
+  "groups: [{ name: 'styles', test: /\\.(css|less|sass|scss|styl|stylus|pcss|postcss|sss)$/ }";
 
 /** Code without its comments, its whitespace or its trailing commas. */
 const bareCode = source =>
