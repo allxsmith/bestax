@@ -109,12 +109,41 @@ export async function run({
           'Hybrid | On site | Senior | Clear all',
         labels.join(' | ')
       );
-      await tags.getByRole('button', { name: 'Remove Senior' }).click();
+      await tags.getByRole('button', { name: 'Remove Senior' }).focus();
+      await page.keyboard.press('Enter');
       record(
         'a tag takes its filter off',
         (await jobsCount(page)) === '8 of 12 jobs' &&
           (await panel.getByRole('radio', { name: /^Any level/ }).isChecked())
       );
+      const focused = () =>
+        page.evaluate(() => {
+          const el = document.activeElement;
+          return el?.getAttribute('aria-label') ?? el?.textContent ?? '';
+        });
+      record(
+        'focus moves to the button after it',
+        (await focused()).trim() === 'Clear all',
+        await focused()
+      );
+      await tags.getByRole('button', { name: 'Remove Hybrid' }).focus();
+      await page.keyboard.press('Enter');
+      record(
+        'or to the tag that takes its place',
+        (await focused()).trim() === 'Remove On site',
+        await focused()
+      );
+      await page.keyboard.press('Enter');
+      record(
+        'the last tag leaves focus on a line that says none are set',
+        (await focused()).trim() === 'No filters set' &&
+          (await jobsCount(page)) === '12 of 12 jobs',
+        await focused()
+      );
+      await panel
+        .getByText(/^Remote/)
+        .first()
+        .click();
       const more = panel.getByRole('button', { name: 'Show 4 more' });
       record(
         'a long facet folds its last choices',
@@ -300,16 +329,21 @@ export async function run({
       });
       // The preview reads its homes' values from `?homes=`, as a page that
       // keeps its filters in its address would.
-      const bad = { price: [200], beds: 'nine', kind: ['castle'], garden: 1 };
-      await page.goto(
-        `${url}?homes=${encodeURIComponent(JSON.stringify(bad))}`
-      );
-      await page.getByRole('heading', { level: 1 }).waitFor();
-      record(
-        'values no facet takes filter nothing',
-        (await homesCount(page)) === 'Showing 8 of 8 homes',
-        await homesCount(page)
-      );
+      const others = { beds: 'nine', kind: ['castle'], garden: 1 };
+      for (const [name, bad] of [
+        ['values no facet takes', { price: [200], ...others }],
+        ['a range past its bounds', { price: [900, 950] }],
+      ]) {
+        await page.goto(
+          `${url}?homes=${encodeURIComponent(JSON.stringify(bad))}`
+        );
+        await page.getByRole('heading', { level: 1 }).waitFor();
+        record(
+          `${name} filter nothing`,
+          (await homesCount(page)) === 'Showing 8 of 8 homes',
+          await homesCount(page)
+        );
+      }
       const bar = page.getByRole('group', { name: 'Filter the homes' });
       record(
         'and set no button',

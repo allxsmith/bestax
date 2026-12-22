@@ -24,10 +24,11 @@ React beyond the hook, and `index.tsx` draws them.
     button that says what is set (`asButton` does that to a facet of segments too). The rest wait
     behind More filters. `search` adds a search box and `end` a sort at the far end.
 - **`ActiveFilters`** is the row of tags for what is set, each with a button that takes it off,
-  and Clear all. It renders nothing while no filter is set.
+  and Clear all. Taking one off moves focus to the button that takes its place, or to a hidden
+  line that says no filters are set. It renders nothing visible while no filter is set.
 - **`FacetGroup` and `FacetControl`** draw one facet, with and without its title, for a page that
   lays its filters out its own way.
-- A value that isn't the shape its facet takes counts as not set, so values read from an address
-  need no checking first.
+- A value its facet can't take, such as a number past a range's bounds, counts as not set, so
+  values read from an address need no checking first.
 - `filter-panel.css` holds what no prop sets: the legend's row, the wider sheet, and the search
   box's width.
