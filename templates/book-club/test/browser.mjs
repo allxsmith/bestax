@@ -68,6 +68,8 @@ const fit = page =>
         .slice(0, 4)
         .map(n => n.className?.baseVal ?? n.className ?? n.tagName),
       cut: [...document.querySelectorAll('main table')]
+        // A chart's own table is there for screen readers, out of sight.
+        .filter(t => !t.closest('.is-sr-only'))
         .map(t => t.scrollWidth - t.parentElement.clientWidth)
         .filter(by => by > 1),
     };
@@ -88,7 +90,7 @@ const SCENARIOS = {
       }
       await open(page, app, '/schedule');
       await page.getByRole('tab', { name: 'Past meetings' }).click();
-      await page.locator('main table').waitFor();
+      await page.getByRole('table', { name: 'Past meetings' }).waitFor();
       const { over, cut } = await fit(page);
       expect(`the past meetings fit, ${width}`, over <= 0, over);
       if (width <= 390) expect(`and cut no column, ${width}`, !cut.length, cut);

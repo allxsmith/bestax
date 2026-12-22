@@ -254,24 +254,28 @@ function PastMeetings() {
       <Table isFullwidth isHoverable isResponsive aria-label="Past meetings">
         <Thead>
           <Tr>
-            <Th>Meeting</Th>
+            <Th displayMobile="none">Meeting</Th>
             <Th>Book</Th>
             <Th>Came</Th>
-            <Th>Rated</Th>
+            <Th displayMobile="none">Rated</Th>
           </Tr>
         </Thead>
         <Tbody>
           {PAST.map((book, k) => (
             <Tr key={book.slug}>
-              <Td>{book.read}</Td>
+              <Td displayMobile="none">{book.read}</Td>
               <Td>
                 <Link to={`/books/${book.slug}`}>{book.title}</Link>
                 <Span display="block" textSize="7" textColor="grey">
                   {book.author}
                 </Span>
+                {/* A phone has no room for the other two columns. */}
+                <Span display="block" textSize="7" displayTablet="none">
+                  {book.read}, rated {book.rating?.toFixed(1)}
+                </Span>
               </Td>
               <Td>{ATTENDANCE[k]}</Td>
-              <Td>
+              <Td displayMobile="none">
                 <Flex alignItems="center" gap="2">
                   <Stars value={book.rating ?? 0} size="small" />
                   <Span textSize="7" aria-hidden>
@@ -370,7 +374,9 @@ function Aside() {
             <Strong>Can’t make it?</Strong>
             <Paragraph textSize="7" mt="1">
               Leave a{' '}
-              <Link to={`/books/${CURRENT.slug}?tab=notes`}>member note</Link>{' '}
+              <Link to={`/books/${CURRENT.slug}?tab=notes`}>
+                <Span textTransform="underlined">member note</Span>
+              </Link>{' '}
               on the book and the host reads one out at the meeting.
             </Paragraph>
           </div>
