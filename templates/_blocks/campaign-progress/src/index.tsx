@@ -81,26 +81,31 @@ export function CampaignProgress({
         : undefined
     );
   // Rounded down, so only a goal that's met reads as 100%.
-  const percent = goal > 0 ? Math.floor((amount / goal) * 100) : 0;
+  const percent = goal > 0 ? Math.floor((amount * 100) / goal) : 0;
   const wide = layout === 'wide';
 
   const heading = asTag ? (
-    <Flex justifyContent="space-between" alignItems="center" gap="2">
-      <Tag
-        id={id}
-        isRounded
-        backgroundColor={color}
-        backgroundColorShade="soft"
-      >
-        <Span textColor={color} colorShade="on-scheme" textWeight="semibold">
-          {icon && <Icon name={icon} size="small" mr="1" />}
-          {title}
-        </Span>
-      </Tag>
-      <Strong textColor={color} colorShade="on-scheme">
-        {percent}%
-      </Strong>
-    </Flex>
+    <>
+      <Flex justifyContent="space-between" alignItems="center" gap="2">
+        {/* A tag is one line of a set height, and a drive's name can need two. */}
+        <Tag
+          id={id}
+          isRounded
+          backgroundColor={color}
+          backgroundColorShade="soft"
+          style={{ height: 'auto', minHeight: '2em', whiteSpace: 'normal' }}
+        >
+          <Span textColor={color} colorShade="on-scheme" textWeight="semibold">
+            {icon && <Icon name={icon} size="small" mr="1" />}
+            {title}
+          </Span>
+        </Tag>
+        <Strong textColor={color} colorShade="on-scheme">
+          {percent}%
+        </Strong>
+      </Flex>
+      {text && <Paragraph mt="2">{text}</Paragraph>}
+    </>
   ) : (
     <Flex alignItems="center" gap="3">
       {icon && (
@@ -172,14 +177,11 @@ export function CampaignProgress({
     <Columns isVCentered gap="5">
       <Column>{heading}</Column>
       <Column sizeTablet="half">{bar}</Column>
-      {action && <Column size="narrow">{action}</Column>}
+      {action && <Column isNarrow>{action}</Column>}
     </Columns>
   ) : (
     <>
-      <Block mb="4">
-        {heading}
-        {asTag && text && <Paragraph mt="2">{text}</Paragraph>}
-      </Block>
+      <Block mb="4">{heading}</Block>
       {bar}
       {action && (
         <Block mt="4" mb="0">

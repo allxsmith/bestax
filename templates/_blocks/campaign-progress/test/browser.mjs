@@ -40,10 +40,14 @@ export async function run({
       for (const [name, words, position] of [
         [
           'A roof for the reading room',
-          '$18,450 pledged of $24,000, 76%',
-          18450 / 24000,
+          '$6,960 pledged of $24,000, 29%',
+          6960 / 24000,
         ],
-        ['Book van', '$31,980 raised of $32,000, 99%', 31980 / 32000],
+        [
+          'A book van for the four villages up the valley',
+          '$31,980 raised of $32,000, 99%',
+          31980 / 32000,
+        ],
         ['Apple trees', '46 planted of 40, 115%', 1],
       ]) {
         const bar = page.getByRole('progressbar', { name, exact: true });
@@ -82,7 +86,7 @@ export async function run({
     for (const name of scenarios) {
       const record = recorder(name);
       const page = await browser.newPage({
-        viewport: { width: name === 'phone' ? 390 : 1280, height: 900 },
+        viewport: { width: name === 'phone' ? 320 : 1280, height: 900 },
         locale: 'en-US',
         reducedMotion: 'reduce',
       });

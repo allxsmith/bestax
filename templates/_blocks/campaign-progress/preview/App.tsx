@@ -29,7 +29,7 @@ export default function App() {
             text="Pledges close March 1"
             icon="house-chimney"
             verb="pledged"
-            amount={18450}
+            amount={6960}
             goal={24000}
             facts={[{ value: '212', label: 'neighbors' }]}
             action={give}
@@ -39,7 +39,7 @@ export default function App() {
           <Column>
             <CampaignProgress
               asTag
-              title="Book van"
+              title="A book van for the four villages up the valley"
               icon="van-shuttle"
               color="success"
               amount={31980}
