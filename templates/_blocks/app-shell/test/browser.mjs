@@ -136,8 +136,18 @@ export async function run({
           (await all.getAttribute('aria-current')) === 'page'
         );
 
-        const burger = page.locator('.navbar-burger').first();
+        const burger = page.getByRole('button', {
+          name: 'Navigation',
+          exact: true,
+        });
+        const opened = await burger.getAttribute('aria-expanded');
         await burger.click();
+        record(
+          'desktop',
+          'the burger keeps its name folded, and says the column is shut',
+          opened === 'true' &&
+            (await burger.getAttribute('aria-expanded')) === 'false'
+        );
         const labelHidden = await page
           .getByText('Orders', { exact: true })
           .first()
@@ -188,8 +198,20 @@ export async function run({
         await page.goto(`${app}/`);
         const link = page.getByRole('link', { name: /^General/ });
         const before = await link.isVisible();
-        await page.locator('.navbar-burger').first().click();
+        const burger = page.getByRole('button', {
+          name: 'Navigation',
+          exact: true,
+          includeHidden: true,
+        });
+        const shut = await burger.getAttribute('aria-expanded');
+        await burger.click();
         await link.waitFor({ state: 'visible' });
+        record(
+          'phone',
+          'the burger keeps its name while the drawer is open',
+          shut === 'false' &&
+            (await burger.getAttribute('aria-expanded')) === 'true'
+        );
         record('phone', 'the burger opens the nav as a drawer', !before);
         await page.keyboard.press('Escape');
         await link.waitFor({ state: 'hidden' });
