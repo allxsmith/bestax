@@ -158,13 +158,20 @@ export function Scoreboard({
   label = 'Line score',
   title,
   level = 'h2',
+  className,
   ...box
 }: ScoreboardProps) {
   const played = homeScore !== undefined && awayScore !== undefined;
   const over = played && !isLive;
   const total = lineHeads.length - 1;
   return (
-    <Box className="league-scoreboard" p="0" mb="0" overflow="clip" {...box}>
+    <Box
+      className={['league-scoreboard', className].filter(Boolean).join(' ')}
+      p="0"
+      mb="0"
+      overflow="clip"
+      {...box}
+    >
       {title && (
         <Title as={level} visibility="sr-only">
           {title}
@@ -278,7 +285,7 @@ export function Scoreboard({
                 </Th>
                 {lineHeads.map((head, c) => (
                   <Th
-                    key={head}
+                    key={c}
                     isAligned="centered"
                     textSizeMobile="7"
                     className={
