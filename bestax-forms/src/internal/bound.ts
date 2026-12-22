@@ -1,5 +1,4 @@
 import type React from 'react';
-import { useFieldsetDisabled } from '@allxsmith/bestax-bulma';
 import type {
   Control,
   FieldPath,
@@ -115,9 +114,6 @@ export type BoundField<TProps> = Omit<
  * takes those: `null` throws in some, and `undefined` leaves the old text
  * in a native input. `empty` is the control's own empty value, which the
  * returned `value` is whenever the form's is `undefined` or `null`.
- *
- * A disabled `Fieldset` around the control disables the field in the form
- * as well, as the control's own `disabled` does.
  */
 export function useBoundControl<
   TProps extends FormBindingProps & FormFieldCallerProps,
@@ -136,9 +132,6 @@ export function useBoundControl<
     disabled,
     ...rest
   } = props;
-  // The control disables itself inside a disabled `Fieldset`, so the form
-  // has to hear of it too, or it validates a field nobody can edit.
-  const inFieldset = useFieldsetDisabled(undefined);
   const { field } = useFormField(
     {
       name,
@@ -146,7 +139,7 @@ export function useBoundControl<
       rules,
       defaultValue,
       shouldUnregister,
-      disabled: disabled ?? (inFieldset || undefined),
+      disabled,
     },
     { ...rest, ref }
   );

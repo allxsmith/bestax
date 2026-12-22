@@ -57,7 +57,11 @@ export interface FormFieldComponentProps<
   shouldUnregister?: boolean;
   /**
    * Disables the control, through `field.disabled`. As in React Hook Form,
-   * a disabled field's value is `undefined` in the submitted values.
+   * a disabled field's value is `undefined` in the submitted values and its
+   * `rules` aren't checked. A field in a disabled `Fieldset` counts as
+   * disabled unless this is `false`. A `schema` still checks the whole
+   * form, with the value a disabled field holds, so let the schema accept
+   * a field the form can disable.
    */
   disabled?: boolean;
   /**
