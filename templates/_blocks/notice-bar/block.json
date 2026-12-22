@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Notice bar",
+  "description": "A thin band across the page with an icon, a bold lead-in, a line with a shorter one for a phone, a link, and a close button if asked.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}
