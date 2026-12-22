@@ -12,14 +12,14 @@ while the user types, and it has to listen when the answer comes back with the s
 
 ## A Check While You Type
 
-A username field that asks the server whether the name is free. Three things make it behave.
+A username field that asks the server whether the name is free. This is what makes it behave.
 
 - **It waits for a pause.** The request goes out once the typing stops for a moment, not on every
   key.
 - **A late answer is dropped.** Replies don't arrive in the order the requests left. Each request
   remembers whether a newer one has started, and an answer to an old question is thrown away. The
-  server here answers short names slowest, so a reply for `ad` lands after the one for `ada`, and
-  the field still shows the right one.
+  server here takes longest over the shortest names. Type `ada`, wait for "Checking…", then add
+  `-l`: the answer for `ada-l` comes back first, and the late one for `ada` never shows.
 - **The submit asks again.** The check while typing is a courtesy. The name can be taken between
   the check and the submit, so the request that creates the account is the one that counts.
 
@@ -39,19 +39,21 @@ function UsernameForm() {
   const form = useForm({ schema, defaultValues: { username: '' } });
   const username = useWatch({ control: form.control, name: 'username' });
   const [check, setCheck] = useState('');
+  const [heard, setHeard] = useState('');
   const [claimed, setClaimed] = useState('');
 
-  // Stands in for your API. Shorter names take longer, so replies cross.
+  // Stands in for your API. The shortest names take longest, so replies cross.
   const isTaken = (name: string) =>
     new Promise<boolean>(resolve =>
       setTimeout(
         () => resolve(['ada', 'grace', 'admin'].includes(name)),
-        Math.max(200, 1500 - name.length * 250)
+        name.length > 3 ? 300 : 2000
       )
     );
 
   useEffect(() => {
     setCheck('');
+    setHeard('');
     if (!schema.shape.username.safeParse(username).success) return;
     // Set by the cleanup below once a newer value has replaced this one.
     let stale = false;
@@ -60,11 +62,11 @@ function UsernameForm() {
       const taken = await isTaken(username);
       if (stale) return;
       if (taken) {
+        const message = `${username} is taken. Try another.`;
         setCheck('');
-        form.setError('username', {
-          type: 'taken',
-          message: `${username} is taken. Try another.`,
-        });
+        form.setError('username', { type: 'taken', message });
+        // The field shows it. This says it, since focus is already there.
+        setHeard(message);
       } else {
         setCheck(`${username} is free.`);
       }
@@ -81,6 +83,7 @@ function UsernameForm() {
       aria-label="Pick a username"
       onSubmit={async values => {
         setCheck('');
+        setClaimed('');
         // The check that counts.
         if (await isTaken(values.username)) {
           form.setError(
@@ -113,6 +116,9 @@ function UsernameForm() {
       <Paragraph role="status" textColor="success">
         {check}
       </Paragraph>
+      <Span role="status" visibility="sr-only">
+        {heard}
+      </Span>
       <FormSubmit color="primary">Claim it</FormSubmit>
       <Paragraph mt="3" role="status">
         {claimed}
@@ -124,11 +130,15 @@ function UsernameForm() {
 
 - The answer is in a `role="status"` element, so a screen reader hears "ada-l is free" without
   focus moving. A taken name goes on the field itself with `setError`, which draws it in the
-  danger color and makes the message the input's description.
+  danger color and makes the message the input's description. A description that changes while
+  focus is in the field often isn't read, so the same words go in a status element that only a
+  screen reader gets.
 - An error set with `setError` belongs to the value it was about. Typing clears it here, since the
   form doesn't check a field on change until the first submit.
-- The effect's cleanup is the whole guard against stale answers. It runs when the name changes,
-  before the next effect, so `stale` is true for every request but the newest.
+- The effect's cleanup is the guard against stale answers while typing. It runs when the name
+  changes, before the next effect, so `stale` is true for every request but the newest.
+- The schema is inside the component here because a live example is one function. In an app it
+  sits outside, and the effect's dependencies stay the name alone.
 
 ## Errors from the Server
 
@@ -138,9 +148,10 @@ it.
 
 The server here returns `fieldErrors`, keyed by field name, the shape most APIs use. The loop
 puts each one on its field and moves focus to the first. An error for a field the form doesn't
-have, and a request that fails outright, go in `root.server` and show in an alert.
+have, and a request that fails outright, go in `root.server` and show in an alert. The promo code
+here trips one: the server answers about the `plan` it would change, a field this form doesn't have.
 
-Submit it as it is, then fix the two fields. Turn the switch on to lose the connection.
+Submit it as it is, then fix the fields it marks and clear the promo code. Turn the switch on to lose the connection.
 
 ```tsx live
 import { z } from 'zod';
@@ -171,11 +182,11 @@ function AccountForm() {
       setTimeout(() => {
         const fieldErrors: Record<string, string> = {};
         if (values.email === 'taken@example.com')
-          fieldErrors.email = 'That email already has an account';
+          fieldErrors.email = 'That email is already in use';
         if (values.handle === 'admin')
           fieldErrors.handle = "That handle isn't available";
         if (values.promo === 'SPRING')
-          fieldErrors.promo = 'That code ran out in May';
+          fieldErrors.plan = "The SPRING code doesn't apply to your plan";
         resolve(Object.keys(fieldErrors).length ? { fieldErrors } : {});
       }, 900)
     );

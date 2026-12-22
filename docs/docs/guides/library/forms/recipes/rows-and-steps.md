@@ -7,7 +7,7 @@ description: A form with rows you add and remove, using React Hook Form's useFie
 
 # Rows and Steps
 
-Two forms that change shape while they're filled in. What they share is focus: when a row or a
+Forms that change shape while they're filled in. What they share is focus: when a row or a
 step appears or goes, the form has to say where the user is now.
 
 ## Rows You Add and Remove
@@ -20,8 +20,7 @@ Where focus goes:
 
 - **Add** puts focus in the new row's first field.
 - **Remove** puts focus in the first field of the row that took its place, or of the last row when
-  the bottom one went. The button that had focus is gone, and without this the browser would drop
-  focus to the top of the page.
+  the bottom one went. The button that had focus is gone, and without this focus would be lost.
 - Each change is also said in a status line, for someone who can't see the row arrive or leave.
 
 ```tsx live
@@ -83,7 +82,7 @@ function InvoiceForm() {
         )
       }
     >
-      <FormInput name="client" label="Bill to" autoComplete="organization" />
+      <FormInput name="client" label="Bill to" autoComplete="off" />
       {fields.map((field, index) => (
         <Fieldset key={field.id} legend={`Item ${index + 1}`} mb="4">
           <FormInput
@@ -229,7 +228,7 @@ function OnboardingForm() {
         mb="5"
       />
       <div tabIndex={-1} ref={heading}>
-        <Title as="h3" size="5">
+        <Title as="h3" textSize="5">
           Step {step + 1} of {steps.length}: {steps[step].label}
         </Title>
       </div>

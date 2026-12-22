@@ -18,7 +18,8 @@ delivery asks for an address, whose regions depend on the country.
 - **A choice that no longer fits is cleared.** Changing the country empties the region, since
   "Bavaria" isn't a region of Norway.
 - **The branch fields are named in `rules.deps`** on the method, so switching method after a
-  failed submit checks them again and the errors of the hidden branch go.
+  failed submit checks them again. The errors of the hidden branch go, and the fields that appear
+  are already marked with what they need.
 
 ```tsx live
 import { useWatch } from 'react-hook-form';
@@ -140,7 +141,7 @@ function DeliveryForm() {
 
 - The form keeps the values of the branch that isn't showing, so switching back finds the address
   still there. `onSubmit` reads only the fields the method uses.
-- To drop a hidden field's value instead, give its control `shouldUnregister`.
+- `values` still holds the other branch, so build what you send from the fields the method uses.
 
 ## File Uploads
 

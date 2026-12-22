@@ -72,22 +72,25 @@ export async function updateProfile(
   if (!parsed.success) {
     const fieldErrors: Partial<Record<keyof ProfileValues, string>> = {};
     for (const issue of parsed.error.issues) {
-      const name = issue.path[0] as keyof ProfileValues;
+      const name = issue.path[0];
+      // No field to put it on: what arrived wasn't the form's shape at all.
+      if (name !== 'name' && name !== 'handle' && name !== 'bio') {
+        return { status: 'error', message: "That didn't save. Try again." };
+      }
       fieldErrors[name] ??= issue.message;
     }
     return { status: 'error', fieldErrors };
   }
 
-  // What only the server knows.
-  const owner = await db.profile.findByHandle(parsed.data.handle);
-  if (owner && owner.userId !== user.id) {
+  // What only the server knows. The database's unique constraint on the handle
+  // is the check: it holds when two requests ask for one handle at once.
+  const saved = await db.profile.update(user.id, parsed.data);
+  if (saved === 'handle-taken') {
     return {
       status: 'error',
       fieldErrors: { handle: 'That handle is taken' },
     };
   }
-
-  await db.profile.update(user.id, parsed.data);
   return { status: 'success' };
 }
 ```
@@ -108,9 +111,15 @@ the action inside a transition. The server's field errors go to the form through
 ```tsx title="app/profile/profile-form.tsx"
 'use client';
 
-import { startTransition, useActionState, useEffect, useMemo } from 'react';
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import type { FieldErrors } from 'react-hook-form';
-import { Notification } from '@allxsmith/bestax-bulma';
+import { Notification, Paragraph } from '@allxsmith/bestax-bulma';
 import {
   Form,
   FormInput,
@@ -142,25 +151,25 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
     errors: serverErrors,
   });
 
-  // What was saved is the form's new starting point.
+  // Said in a status line that's always on the page, so a screen reader hears
+  // it each time. Each answer is a new object, so each save says it again.
+  const [saved, setSaved] = useState('');
   useEffect(() => {
-    if (state.status === 'success') form.reset(form.getValues());
-  }, [state, form]);
+    setSaved(state.status === 'success' ? 'Profile saved.' : '');
+  }, [state]);
 
   return (
     <Form
       form={form}
       aria-label="Your profile"
-      onSubmit={values => startTransition(() => save(values))}
+      onSubmit={values => {
+        setSaved('');
+        startTransition(() => save(values));
+      }}
     >
       {state.status === 'error' && state.message && (
         <Notification color="danger" role="alert">
           {state.message}
-        </Notification>
-      )}
-      {state.status === 'success' && (
-        <Notification color="success" role="status">
-          Profile saved.
         </Notification>
       )}
       <FormInput name="name" label="Name" autoComplete="name" />
@@ -175,6 +184,9 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
       <FormSubmit color="primary" isLoading={isSaving}>
         Save profile
       </FormSubmit>
+      <Paragraph mt="3" role="status">
+        {saved}
+      </Paragraph>
     </Form>
   );
 }
@@ -182,7 +194,8 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
 
 - `isLoading={isSaving}` is what shows the wait. `onSubmit` returns as soon as the transition
   starts, so the form's own `isSubmitting` is over before the server answers.
-- A server error on a field goes when the user edits that field.
+- A server error on a field goes when the user edits that field, and the form moves focus to the
+  first field the server turned down.
 - The action gets a plain object, the values `onSubmit` was given, not a `FormData`.
 - This form needs JavaScript in the browser. For one that also works before the page hydrates,
   use a native `<form action>` with `FormData`, as Next.js's

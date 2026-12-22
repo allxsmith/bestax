@@ -322,8 +322,9 @@ like the charts'. Its live examples are whole forms:
   which input makes it fail.
 - A check that asks the server while the user types drops an answer to a value that has since
   changed, and the submit asks again.
-- A form that adds or removes a row, or changes step, puts focus in the new place and says the
-  change in a `role="status"` element. The page says where focus goes.
+- A form that adds or removes a row puts focus in the new place and says the change in a
+  `role="status"` element. A form in steps puts focus on the new step's heading. The page says
+  where focus goes.
 - A field whose error depends on another field names it in `rules.deps`, with `control` beside it.
 - The Next.js recipe is code only, since a Server Action can't run in a preview. Check it against
   the Next.js and React Hook Form pages it links before changing it.

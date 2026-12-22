@@ -7,7 +7,7 @@ description: Login and signup forms with bestax-forms, with a password confirmat
 
 # Login and Signup
 
-The two forms nearly every app has. What goes wrong in them is usually small: a missing
+The forms nearly every app has. What goes wrong in them is usually small: a missing
 `autoComplete`, so the password manager guesses, or an error that tells a stranger which emails
 have accounts.
 
@@ -48,7 +48,9 @@ function LoginForm() {
 
   return (
     <Box>
-      <Title size="4">Sign in</Title>
+      <Title as="h3" textSize="4">
+        Sign in
+      </Title>
       <Form
         form={form}
         aria-label="Sign in"
@@ -109,6 +111,11 @@ also moves focus there.
 
 `taken@example.com` is taken.
 
+Saying so tells whoever is asking that the address has an account, which the login above takes
+care not to. That's a trade most signups make for the sake of the person who forgot they signed
+up. Where it matters, answer the same either way, "Check your email to finish", and let the email
+say which it was.
+
 ```tsx live
 import { z } from 'zod';
 
@@ -145,7 +152,9 @@ function SignupForm() {
 
   return (
     <Box>
-      <Title size="4">Create your account</Title>
+      <Title as="h3" textSize="4">
+        Create your account
+      </Title>
       <Form
         form={form}
         aria-label="Create your account"
