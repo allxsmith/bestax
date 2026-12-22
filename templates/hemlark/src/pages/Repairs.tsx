@@ -98,7 +98,7 @@ export function Repairs() {
                 </DisplayTitle>
                 <Paragraph>
                   Shrunk wool, bleach, and soles worn right through. We say so
-                  before you post it, and offer 20% off the piece that replaces
+                  before you mail it, and offer 20% off the piece that replaces
                   it.
                 </Paragraph>
               </>

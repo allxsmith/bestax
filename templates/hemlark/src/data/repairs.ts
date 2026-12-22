@@ -30,7 +30,7 @@ export const MENDS = [
   },
 ];
 
-/** What can be wrong, each with the days until it is home again, the post included. */
+/** What can be wrong, each with the days until it is home again, the mail included. */
 export const FAULTS = [
   { name: 'Tear', days: 14 },
   { name: 'Seam', days: 14 },

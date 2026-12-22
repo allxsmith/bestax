@@ -502,7 +502,7 @@ const SCENARIOS = {
     await open(page, app, '/repairs/book');
     const book = page.getByRole('button', { name: 'Book it' });
     await book.click();
-    await page.getByRole('group', { name: /need a look/ }).waitFor();
+    await page.getByText('Four things need a look').waitFor();
     await page.getByLabel(/^Batch number/).fill('B-0419');
     await page.getByLabel('Where, and how big?').fill('Left cuff, 3 cm');
     await page.getByLabel('Address').fill('12 Fuller Lane, Juniper Flats');
@@ -583,20 +583,34 @@ const SCENARIOS = {
     );
     await add(page, app, PIECE, 'M');
     await open(page, app, '/checkout');
-    const street = page.getByLabel('Street address').first();
-    const start = await street.inputValue();
-    await page.locator('input[name="saved-address"]:checked').focus();
+    const picked = page.locator('input[name="saved-address"]:checked');
+    expect(
+      'the checkout starts on the default address',
+      await page.getByRole('radio', { name: /Cabin/ }).isChecked(),
+      {}
+    );
+    await picked.focus();
     await page.keyboard.press('ArrowDown');
     await page.waitForTimeout(100);
-    const next = await street.inputValue();
     expect(
       'an arrow key picks the next address and stays on it',
-      start === '3 Larch Road' &&
-        next === '7 Kiln Yard' &&
-        (await page.evaluate(
-          () => document.activeElement?.getAttribute('name') === 'saved-address'
-        )),
-      { start, next }
+      await page
+        .getByRole('radio', { name: /Studio/ })
+        .evaluate(
+          radio => radio.checked && radio === radio.ownerDocument.activeElement
+        ),
+      {}
+    );
+    await fillCard(page, '0000 0000 0000 0000');
+    await page.getByRole('button', { name: /^Place order/ }).click();
+    await page.waitForURL(/\/order\/HL-\d+/);
+    const [order] = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('hemlark-orders'))
+    );
+    expect(
+      'the order goes to the address picked',
+      order.address.street === '7 Kiln Yard',
+      { street: order.address.street }
     );
     await page.close();
   },
@@ -611,9 +625,9 @@ const SCENARIOS = {
     await page.getByText('Enter an email like name@example.com.').waitFor();
     await email.fill('wren@example.com');
     await tell.click();
-    await page.getByText(/^You’re on the list for/).waitFor();
+    await page.getByText('You’re on the list for').waitFor();
     await tell.click();
-    await page.getByText(/^You’re already on the list/).waitFor();
+    await page.getByText('You’re already on the list').waitFor();
     const outbox = await page.evaluate(async () =>
       (await fetch('/api/demo/outbox')).text()
     );

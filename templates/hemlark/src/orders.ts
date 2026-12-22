@@ -102,7 +102,7 @@ export function orderState(order: Order, now = new Date()): OrderState {
         { label: 'Placed', when: dayWords(placed) },
         { label: 'Sent by email', when: 'On the day you chose' },
       ],
-      note: 'Gift cards go by email. There is nothing to post.',
+      note: 'Gift cards go by email. There is nothing to mail.',
       delivered: true,
       returnable: false,
     };

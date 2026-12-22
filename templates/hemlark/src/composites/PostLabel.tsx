@@ -19,7 +19,7 @@ export function PostLabel({
   /** The return's or the repair's number. */
   id: string;
   asCode?: boolean;
-  /** Who is posting it. */
+  /** Who is mailing it. */
   from: string;
 }) {
   const save = () =>
@@ -31,7 +31,7 @@ export function PostLabel({
         `From: ${from}`,
         'To: Hemlark Studio, 3 Loom Yard, Juniper Flats, OR 97488',
         '',
-        'A demo label. It posts nothing.',
+        'A demo label. It mails nothing.',
       ].join('\n'),
       'text/plain'
     );

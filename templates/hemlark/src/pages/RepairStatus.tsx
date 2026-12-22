@@ -41,7 +41,7 @@ export function RepairStatus() {
           current={1}
           steps={[
             { label: 'Booked', when: dayWords(booked) },
-            { label: 'Post it to us', when: 'When you’re ready' },
+            { label: 'Mail it to us', when: 'When you’re ready' },
             {
               label: made.look === 'show' ? 'Mended, on show' : 'Mended',
               when: 'We email you',

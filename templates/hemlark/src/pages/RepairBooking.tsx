@@ -117,7 +117,7 @@ export function RepairBooking() {
       .question({
         to: made.email,
         subject: `Your repair ${made.id} is booked`,
-        text: `Post us the piece with the prepaid label: ${made.piece}. It should be back with you about ${back}. This is a demo, so nothing is mended.`,
+        text: `Mail us the piece with the prepaid label: ${made.piece}. It should be back with you about ${back}. This is a demo, so nothing is mended.`,
         link: `/repairs/${made.id}`,
       })
       .catch(() => undefined);

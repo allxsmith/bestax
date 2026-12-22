@@ -198,7 +198,7 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
       .question({
         to: order.email,
         subject: `Your return ${made.id}`,
-        text: `Post it by ${until}. ${goods + tax > 0 ? `${money(goods + tax)} comes back once we have checked it. ` : ''}This is a demo, so nothing is refunded.`,
+        text: `Mail it by ${until}. ${goods + tax > 0 ? `${money(goods + tax)} comes back once we have checked it. ` : ''}This is a demo, so nothing is refunded.`,
         link: `/order/${order.id}/return`,
       })
       .catch(() => undefined);
@@ -334,7 +334,7 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
                 Start the return
               </Button>
               <Paragraph textSize="7" textColor="grey" mt="3">
-                Changed your mind? Cancel any time before you post it. A demo:
+                Changed your mind? Cancel any time before you mail it. A demo:
                 nothing is refunded.
               </Paragraph>
             </OrderSummary>
@@ -370,7 +370,7 @@ function ReturnStarted({
           {made.send === 'code' ? 'Your code is ready' : 'Your label is ready'}
         </DisplayTitle>
         <Paragraph>
-          Return {made.id}, from order {order.id}. Post it by {until}.
+          Return {made.id}, from order {order.id}. Mail it by {until}.
         </Paragraph>
       </Block>
       <PostLabel
@@ -381,7 +381,7 @@ function ReturnStarted({
       <OrderProgress
         current={0}
         steps={[
-          { label: 'Post it', when: `By ${until}` },
+          { label: 'Mail it', when: `By ${until}` },
           { label: 'We check it', when: '1 to 2 days' },
           ...(swapped.length
             ? [{ label: 'Your swap is sent', when: 'Same day' }]
