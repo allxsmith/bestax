@@ -226,14 +226,14 @@ export function ResultsPager({
       onPageChange={onPageChange}
       previousLabel={
         <>
-          <Icon name="chevron-left" size="small" />
+          <Icon name="chevron-left" size="small" mr="1" />
           <Span>Previous</Span>
         </>
       }
       nextLabel={
         <>
           <Span>Next</Span>
-          <Icon name="chevron-right" size="small" />
+          <Icon name="chevron-right" size="small" ml="1" />
         </>
       }
     />
