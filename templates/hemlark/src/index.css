@@ -90,6 +90,11 @@
   display: block;
 }
 
+/* The repairs card on the front page, on the scheme's second shade. */
+.mended-card {
+  background: var(--bulma-scheme-main-bis);
+}
+
 /* The name of a category, on a card over the foot of its picture. */
 .category-name {
   bottom: 0.75rem;

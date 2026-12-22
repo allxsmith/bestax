@@ -177,7 +177,7 @@ function Mended() {
   return (
     <Section>
       <Container>
-        <Block className="framed" bgColor="scheme-main-bis" mb="0">
+        <Block className="framed mended-card" mb="0">
           <Columns isVCentered gap="0">
             <Column>
               <Picture id="fieldwork-overshirt" color="Clay" view="detail" />
