@@ -1,0 +1,8 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Reviews",
+  "description": "A product's reviews: the rating line, the average over its spread, a review with the team's reply, filters by stars with a sort, and the form to write one.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

@@ -77,6 +77,8 @@ export const lastFour = (digits: string) => digits.slice(-4);
 /**
  * What was typed as a month and a year, spaced: `0830`, `08/30` and `8/30`
  * give `08 / 30`. A year may run to four digits, so `08/2030` can be typed.
+ * A date already spaced is left as it's being edited: `1 / 30`, with the
+ * month half retyped, stays as it is until its second digit lands.
  */
 export function formatExpiry(typed: string): string {
   const slash = typed.indexOf('/');
@@ -85,8 +87,10 @@ export function formatExpiry(typed: string): string {
   let year: string;
   if (slash >= 0) {
     month = digits(typed.slice(0, slash)).slice(0, 2);
-    // A month typed as one digit before the slash is that month.
-    if (month.length === 1) month = `0${month}`;
+    // A month typed as one digit straight before the slash is that month.
+    // With a space before the slash the date was spaced already, so this is
+    // an edit inside it, and padding now would put the next digit wrong.
+    if (month.length === 1 && typed[slash - 1] !== ' ') month = `0${month}`;
     year = digits(typed.slice(slash + 1));
   } else {
     const all = digits(typed);
@@ -94,7 +98,78 @@ export function formatExpiry(typed: string): string {
     year = all.slice(2);
   }
   year = year.slice(0, 4);
+  // A slash with nothing either side of it is nothing, so it can be deleted.
+  if (!month && !year) return '';
   return year || slash >= 0 ? `${month} / ${year}` : month;
+}
+
+/**
+ * The expiry after an edit, from what the field held and what it holds now.
+ * Deleting back over the ` / ` takes the month's last digit with it, since
+ * the spacing alone can't be deleted.
+ */
+export function editExpiry(typed: string, before: string): string {
+  const overSlash = /^(\d{1,2}) \/?$/.exec(typed);
+  return typed.length < before.length && overSlash
+    ? overSlash[1].slice(0, -1)
+    : formatExpiry(typed);
+}
+
+/** Whether `part`'s characters are all in `whole`, in order. */
+function within(part: string, whole: string): boolean {
+  let at = 0;
+  for (const char of part) {
+    at = whole.indexOf(char, at) + 1;
+    if (!at) return false;
+  }
+  return true;
+}
+
+/**
+ * The card number after an edit, from what the field holds now and the
+ * digits it held. A deletion only takes digits away: it's taken, less any
+ * digit it moved out of the 0000 range, and never refused, since nothing was
+ * typed. Typing or pasting over a selection adds digits, so it's checked as
+ * `takeDigits` checks any edit. A digit typed into a number already whole is
+ * dropped, so it doesn't push the last one out.
+ *
+ * `inputType` is the input event's own, which says what the edit was
+ * (`deleteContentBackward`, `insertText`). A deletion and a digit typed over
+ * a selection can leave the same text, so without it an edit counts as a
+ * deletion only when what's left is what was there, in order.
+ */
+export function editNumber(
+  typed: string,
+  before: string,
+  inputType?: string
+): { digits: string; refused: boolean } {
+  const taken = takeDigits(typed);
+  const now = typed.replace(/\D/g, '');
+  const deleted = inputType
+    ? inputType.startsWith('delete')
+    : now.length < before.length && within(now, before);
+  if (deleted) return { digits: taken.digits, refused: false };
+  if (!taken.refused && before.length === 16 && now.length > 16)
+    return { digits: before, refused: false };
+  return taken;
+}
+
+/**
+ * Where the caret goes in a number spaced in fours, to sit after its first
+ * `count` digits.
+ */
+export const caretAfter = (count: number) =>
+  count > 0 ? count + Math.floor((count - 1) / 4) : 0;
+
+/**
+ * The whole test number in a piece of pasted text, if that's all its digits
+ * are: sixteen of them, starting 0000. A paste like that replaces what the
+ * field held, where the browser would put it in at the caret and lose it
+ * past the sixteenth digit.
+ */
+export function pastedNumber(text: string): string | undefined {
+  const all = text.replace(/\D/g, '');
+  return all.length === 16 && all.startsWith(TEST_PREFIX) ? all : undefined;
 }
 
 /**

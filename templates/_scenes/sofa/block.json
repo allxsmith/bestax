@@ -1,0 +1,23 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Sofa",
+  "description": "A three-seat sofa on tapered wooden legs, seen from the front.",
+  "scenes": ["scene-kit"],
+  "kinds": {
+    "sofa-front": "A three-seat sofa on tapered wooden legs, seen from the front.",
+    "sofa-room": "A three-seat sofa in a living room, with a floor lamp, a side table with a plant, a window and a framed picture.",
+    "sofa-dimensions": "A three-seat sofa from the front, with measuring lines along its width, its height and its seat height.",
+    "loveseat-front": "A two-seat sofa on tapered wooden legs, seen from the front.",
+    "loveseat-room": "A two-seat sofa in a living room, with a floor lamp, a side table with a plant, a window and a framed picture.",
+    "loveseat-dimensions": "A two-seat sofa from the front, with measuring lines along its width, its height and its seat height.",
+    "corner-front": "A corner sofa with a chaise at one end, on tapered wooden legs, seen from the front.",
+    "corner-room": "A corner sofa with a chaise in a living room, with a floor lamp, a side table with a plant, a window and a framed picture.",
+    "corner-dimensions": "A corner sofa with a chaise from the front, with measuring lines along its width, its height and its seat height.",
+    "armchair-front": "An armchair on tapered wooden legs, seen from the front.",
+    "armchair-room": "An armchair in a living room, with a floor lamp, a side table with a plant, a window and a framed picture.",
+    "armchair-dimensions": "An armchair from the front, with measuring lines along its width, its height and its seat height.",
+    "side": "A sofa on tapered wooden legs, seen from the side.",
+    "detail": "The arm, the seat cushions and a front leg of a sofa, close up.",
+    "fabric": "A swatch of upholstery fabric with a turned-up corner, beside a sample of the wood of the legs."
+  }
+}
