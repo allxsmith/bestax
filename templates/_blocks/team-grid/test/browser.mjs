@@ -9,7 +9,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, Node */
 
 const PHONE = 390;
 // Bulma's fixed grid counts its columns by its own width, so a tablet's
@@ -239,6 +239,56 @@ const SCENARIOS = {
         `each rule is as wide as its tile, ${width}`,
         rules.every(({ rule, inner }) => level(rule, inner)),
         rules
+      );
+      await page.close();
+    }
+  },
+
+  // What sits at a stacked head's far end is read under its person's name,
+  // and leaves the Avatar where it was.
+  async 'a-stacked-end-follows-its-name'({ browser, url, expect }) {
+    for (const width of [PHONE, TABLET, DESKTOP]) {
+      const page = await open(browser, url, width);
+      const ends = await page.evaluate(() =>
+        [
+          ['#stacked', '.tag'],
+          ['#centered', 'button'],
+        ].map(([group, what]) => {
+          const end = document.querySelector(`${group} .cell ${what}`);
+          const cell = end.closest('.cell');
+          const name = cell.querySelector('h3');
+          const box = el => {
+            const { left, right, top, bottom } = el.getBoundingClientRect();
+            return { left, right, top, bottom };
+          };
+          return {
+            group,
+            after: Boolean(
+              name.compareDocumentPosition(end) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+            ),
+            end: box(end),
+            name: box(name),
+            avatar: box(cell.querySelector('.avatar')),
+            cell: box(cell),
+          };
+        })
+      );
+      for (const { group, after, end, name, avatar } of ends) {
+        expect(`${group}: the end follows the name, ${width}`, after);
+        expect(
+          `${group}: it is drawn over the name, clear of the Avatar, ${width}`,
+          end.bottom <= name.top + 1 && end.left >= avatar.right - 1,
+          { end, name, avatar }
+        );
+      }
+      const { avatar, cell } = ends[1];
+      expect(
+        `the centered Avatar keeps the middle, ${width}`,
+        // The button takes a little of a phone's narrow tile.
+        Math.abs(avatar.left + avatar.right - cell.left - cell.right) / 2 <=
+          (width === PHONE ? 8 : 1),
+        { avatar, cell }
       );
       await page.close();
     }

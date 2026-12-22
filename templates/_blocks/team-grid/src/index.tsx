@@ -249,6 +249,60 @@ function Role({ person }: { person: Person }) {
   );
 }
 
+/**
+ * A stacked tile's head: the Avatar, the words under it, and `end` at the
+ * Avatar's far side. `end` comes last in the page, so what it holds is read
+ * under this person's name, and the grid draws it in the first row. No
+ * helper prop places a child in a grid's row and column. Centered, the
+ * columns either side of the Avatar are equal, so it stays over its name.
+ */
+function StackedHead({
+  person,
+  size,
+  as,
+  centered,
+}: {
+  person: Person;
+  size: AvatarPixels;
+  as: NameTag;
+  centered: boolean;
+}) {
+  return (
+    <Block
+      alignSelf="stretch"
+      mb="0"
+      style={{
+        display: 'grid',
+        gridTemplateColumns: centered ? '1fr auto 1fr' : 'auto 1fr',
+        // No column gap when centered: a phone's tile has no room to spare.
+        gap: centered ? '1rem 0' : '1rem 0.5rem',
+      }}
+    >
+      <Flex style={{ gridRow: 1, gridColumn: centered ? 2 : 1 }}>
+        <Initials person={person} size={size} />
+      </Flex>
+      <div style={{ ...FIT, gridRow: 2, gridColumn: '1 / -1' }}>
+        <Name person={person} as={as} size="5" />
+        <Role person={person} />
+        {person.meta && (
+          <Paragraph textSize="7" textColor="grey">
+            {person.meta}
+          </Paragraph>
+        )}
+      </div>
+      {person.end && (
+        <Flex
+          alignItems="flex-start"
+          justifyContent="flex-end"
+          style={{ gridRow: 1, gridColumn: centered ? 3 : 2 }}
+        >
+          {person.end}
+        </Flex>
+      )}
+    </Block>
+  );
+}
+
 /** What full and stacked share under the head: tags, bio, groups, detail and the footer. */
 function Rest({ person, centered }: { person: Person; centered: boolean }) {
   // Tags is a flex row already; the display prop is what lets the helper
@@ -444,30 +498,12 @@ export function TeamGrid({
                   {person.end}
                 </Flex>
               ) : (
-                <>
-                  <Flex
-                    justifyContent={
-                      person.end
-                        ? 'space-between'
-                        : centered
-                          ? 'center'
-                          : undefined
-                    }
-                    alignItems="flex-start"
-                    alignSelf="stretch"
-                    mb="4"
-                  >
-                    <Initials person={person} size={size} />
-                    {person.end}
-                  </Flex>
-                  <Name person={person} as={nameTag} size="5" />
-                  <Role person={person} />
-                  {person.meta && (
-                    <Paragraph textSize="7" textColor="grey">
-                      {person.meta}
-                    </Paragraph>
-                  )}
-                </>
+                <StackedHead
+                  person={person}
+                  size={size}
+                  as={nameTag}
+                  centered={centered}
+                />
               )}
               <Rest person={person} centered={centered} />
             </Tile>
