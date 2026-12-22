@@ -107,6 +107,14 @@ export async function run({
         'an email with no domain is told apart from none',
         (await shop.getByText(/needs a name, an @ and a domain/).count()) === 1
       );
+      await email.fill('ona@bell@example.com');
+      await press(shop).click();
+      record(
+        'an email with two @ signs is refused',
+        (await email.getAttribute('aria-invalid')) === 'true' &&
+          (await shop.getByText(/needs a name, an @ and a domain/).count()) ===
+            1
+      );
     },
     async topic(page, [tuner], record) {
       await fill(tuner, 'A small upright.');

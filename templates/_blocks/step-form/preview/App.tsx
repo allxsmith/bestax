@@ -58,7 +58,7 @@ const steps: FormStep<Answers>[] = [
     intro: 'So we know who is borrowing.',
     validate: ({ firstName, email }) => ({
       ...(firstName.trim() ? {} : { firstName: 'Enter your first name' }),
-      ...(/^\S+@\S+\.\S+$/.test(email)
+      ...(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
         ? {}
         : { email: 'Enter an email address, like name@example.com' }),
     }),

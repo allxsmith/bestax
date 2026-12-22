@@ -123,7 +123,7 @@ export function findProblems(
   if (topicFirst) topic();
   if (!values.name.trim()) say('name', WORDING.name);
   if (!values.email.trim()) say('email', WORDING.email);
-  else if (!/^\S+@\S+\.\S+$/.test(values.email.trim()))
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
     found.email = words.emailShape ?? WORDING.emailShape;
   if (!topicFirst) topic();
   for (const field of fields) {
