@@ -86,6 +86,27 @@ describe.each([
     ).toBe('1.5rem');
   });
 
+  // jsdom inherits no custom property, so this reads the rules: a panel in
+  // place must match none that declares the variables, or its own defaults
+  // would hide a value set on the root.
+  it('declares its variables on no panel in place, which inherits the root\u2019s', () => {
+    inject(css);
+    const { container } = renderPicker({});
+    fireEvent.click(screen.getByRole('button', { name: 'Choose time range' }));
+    const panel = container.querySelector(`.${prefix}timerangeinput-panel`)!;
+    const root = container.querySelector(`.${prefix}timerangeinput`)!;
+    const declaring = Array.from(
+      (sheets[0].sheet as CSSStyleSheet).cssRules
+    ).filter(
+      (rule): rule is CSSStyleRule =>
+        rule instanceof CSSStyleRule &&
+        rule.style.getPropertyValue('--bulma-timerangeinput-ends-gap') !== ''
+    );
+    expect(declaring).toHaveLength(1);
+    expect(root.matches(declaring[0].selectorText)).toBe(true);
+    expect(panel.matches(declaring[0].selectorText)).toBe(false);
+  });
+
   it("keeps each set of wheels to its own width on a small viewport, over TimeInput's stretch", () => {
     inject(css);
     const media = Array.from(

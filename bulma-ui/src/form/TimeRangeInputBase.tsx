@@ -30,6 +30,7 @@ import {
 import { fromIsoTime, toIsoTime } from './_pickerInternals/isoTime';
 import {
   floorMin,
+  isSameDay,
   isWithin,
   setTimeOfDay,
   timeOfDayCount,
@@ -450,9 +451,12 @@ export const TimeRangeInputBase = forwardRef<
   const inputClass = usePrefixedClassNames('daterangeinput-input');
   const separatorClass = usePrefixedClassNames('daterangeinput-separator');
   const triggerClass = usePrefixedClassNames('timeinput-trigger');
+  // A panel portaled out of the root says so, since that is where the
+  // stylesheet declares the picker's variables a second time.
   const panelClass = usePrefixedClassNames(
     'timeinput-panel',
-    'timerangeinput-panel'
+    'timerangeinput-panel',
+    { 'is-portal': appendToBody && !inline }
   );
   const endsClass = usePrefixedClassNames('timerangeinput-ends');
   const endClass = usePrefixedClassNames('timerangeinput-end');
@@ -574,15 +578,22 @@ export const TimeRangeInputBase = forwardRef<
         commitRange([null, end]);
         return;
       }
+      // A held end comes back only while it is still a time the picker
+      // takes: the bounds or `unselectableTimes` may have changed under it.
       const held = heldEndRef.current;
       const candidate =
         end ??
-        (held && held.start.getTime() === start?.getTime() ? held.end : null);
+        (held &&
+        held.start.getTime() === start?.getTime() &&
+        isWithin(held.end, lowerBound, max) &&
+        !isBlockedTime(held.end)
+          ? held.end
+          : null);
       const keepsEnd = !candidate || closesRange(next, candidate);
       heldEndRef.current = keepsEnd ? null : { end: candidate, start: next };
       commitRange([next, keepsEnd ? candidate : null]);
     },
-    [start, end, closesRange, commitRange]
+    [start, end, closesRange, commitRange, lowerBound, max, isBlockedTime]
   );
   // Every digit typed into the start commits, so a start passes through
   // values on its way to the one being typed: the first digit of 18 is hour
@@ -609,9 +620,9 @@ export const TimeRangeInputBase = forwardRef<
       commit: (d: Date) => void,
       parts: TimeWheelsValue
     ) => {
-      // The wheels start nothing while read-only. This catches a drag or a
-      // fling already under way when `readOnly` turns on.
-      if (readOnly) return;
+      // The wheels start nothing while read-only or disabled. This catches a
+      // drag or a fling already under way when either turns on.
+      if (readOnly || disabled) return;
       const from = current ?? base;
       const next = from
         ? setTimeOfDay(from, parts)
@@ -620,10 +631,12 @@ export const TimeRangeInputBase = forwardRef<
             seconds: parts.seconds ?? 0,
             milliseconds: 0,
           });
-      if (!isWithin(next, lowerBound, max)) return;
+      // The wheels ask `unselectableTimes` about a time on today's date, and
+      // the time lands on the end's own, where the answer may differ.
+      if (!isWithin(next, lowerBound, max) || isBlockedTime(next)) return;
       commit(next);
     },
-    [readOnly, lowerBound, max]
+    [readOnly, disabled, lowerBound, max, isBlockedTime]
   );
   const handleStartWheels = useCallback(
     (parts: TimeWheelsValue) => turnWheels(start, null, commitStart, parts),
@@ -796,13 +809,20 @@ export const TimeRangeInputBase = forwardRef<
         }
       };
     const nativeStep = enableSeconds ? incrementSeconds : incrementMinutes * 60;
-    const minIso = min ? isoTime(min) : undefined;
-    const maxIso = max ? isoTime(max) : undefined;
+    // A time input compares times of day, and `min` and `max` are whole
+    // dates. So each input takes a bound only while the bound is on the day
+    // its own time is on, where the two comparisons agree. On another day
+    // the bound would refuse times the picker takes, and fail the form's
+    // validity check with them. The handler above holds every change to the
+    // whole dates either way.
+    const startDay = start ?? new Date();
+    const endDay = end ?? start ?? new Date();
+    const boundOn = (bound: Date | undefined, day: Date) =>
+      bound && isSameDay(bound, day) ? isoTime(bound) : undefined;
     const nativeProps = {
       type: 'time',
       step: nativeStep,
       className: classNames(inputClass, textClasses),
-      max: maxIso,
       disabled,
       readOnly,
       required,
@@ -833,7 +853,8 @@ export const TimeRangeInputBase = forwardRef<
             value={isoTime(start)}
             onChange={nativeChange(start, null, commitStart, isBlockedTime)}
             onBlur={forgetHeldEnd}
-            min={minIso}
+            min={boundOn(min, startDay)}
+            max={boundOn(max, startDay)}
           />
           {separator}
           <input
@@ -843,7 +864,12 @@ export const TimeRangeInputBase = forwardRef<
             aria-label={t.timeRangeEnd}
             value={isoTime(end)}
             onChange={nativeChange(end, start, commitEnd, isBlockedEnd)}
-            min={start && !allowOvernight ? isoTime(start) : minIso}
+            min={
+              start && !allowOvernight
+                ? boundOn(start, endDay)
+                : boundOn(min, endDay)
+            }
+            max={boundOn(max, endDay)}
           />
         </div>
         {hiddenInputs}

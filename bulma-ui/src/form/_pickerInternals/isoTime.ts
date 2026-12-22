@@ -19,13 +19,9 @@ export const fromIsoTime = (s: string, day: Date = new Date()): Date | null => {
   // and some engines normalize to `:ss.sss`); accept and drop.
   const m = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/.exec(s);
   if (!m) return null;
-  return new Date(
-    day.getFullYear(),
-    day.getMonth(),
-    day.getDate(),
-    Number(m[1]),
-    Number(m[2]),
-    m[3] ? Number(m[3]) : 0,
-    0
-  );
+  // A copy of `day` with the time set, not a date built from its parts: the
+  // `Date` constructor reads a year from 0 to 99 as 1900 to 1999.
+  const at = new Date(day);
+  at.setHours(Number(m[1]), Number(m[2]), m[3] ? Number(m[3]) : 0, 0);
+  return at;
 };

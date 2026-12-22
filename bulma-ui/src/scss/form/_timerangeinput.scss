@@ -11,8 +11,11 @@ $timerangeinput-heading-size: cv.getVar('size-7') !default;
 $timerangeinput-heading-weight: cv.getVar('weight-semibold') !default;
 $timerangeinput-heading-gap: 0.25rem !default;
 
+// On the root, which a panel in place inherits from, so a value set on the
+// root or through `className` reaches it. A panel portaled out of the root
+// inherits nothing from it, and declares them itself.
 .#{iv.$class-prefix}timerangeinput,
-.#{iv.$class-prefix}timerangeinput-panel {
+.#{iv.$class-prefix}timerangeinput-panel.#{iv.$class-prefix}is-portal {
   @include cv.register-vars(
     (
       'timerangeinput-ends-gap': #{$timerangeinput-ends-gap},
