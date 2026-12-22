@@ -261,7 +261,7 @@ export function SteppingStones(props: SceneProps) {
       <path d={BANK} fill={shade(land, -0.15)} {...rim(p.glow, 1.5, 0.3)} />
 
       {/* The stones, far to near, each with its light on the water. */}
-      {STONES.map((stone, index) => index)
+      {STONES.map((_, index) => index)
         .reverse()
         .map(i => {
           const stone = STONES[i];
