@@ -34,7 +34,7 @@ const REPAIR = [
   },
   {
     icon: 'box',
-    title: 'Post it',
+    title: 'Mail it',
     text: 'Pop it in any bag with the prepaid label we email.',
   },
   {

@@ -12,6 +12,7 @@
  *   account   the demo account sees its orders, and a repair starts from one
  *   keeps     a review and a saved piece are there after a reload
  *   finds     what a search, a filter and a quick add bring is what was asked for
+ *   dates     no order is promised on a weekend or a holiday
  *   writes    a message outlives the page's own links, and a review says only what
  *             was answered
  *   tabs      stock another tab sold stays sold
@@ -295,6 +296,39 @@ const SCENARIOS = {
       { held: await held.inputValue() }
     );
     await page.close();
+  },
+
+  async dates({ browser, app, expect }) {
+    // Christmas, Thanksgiving, and a Fourth of July taken on the Friday.
+    for (const [today, standard, express] of [
+      ['2026-12-22', 'Mon, Dec 28 to Wed, Dec 30', 'Thu, Dec 24'],
+      ['2026-12-23', 'Tue, Dec 29 to Thu, Dec 31', 'Mon, Dec 28'],
+      ['2026-11-24', 'Mon, Nov 30 to Wed, Dec 2', 'Fri, Nov 27'],
+      ['2026-07-01', 'Tue, Jul 7 to Thu, Jul 9', 'Mon, Jul 6'],
+    ]) {
+      const page = await laptop(browser);
+      await page.clock.setFixedTime(new Date(`${today}T12:00:00`));
+      await open(page, app, PIECE);
+      const promise = await page
+        .getByText(/^Order today, arrives/)
+        .first()
+        .textContent();
+      expect(
+        `a piece ordered on ${today} is promised on days we deliver`,
+        promise.trim() === `Order today, arrives ${standard}`,
+        { promise }
+      );
+      await add(page, app, PIECE, 'M');
+      await open(page, app, '/checkout');
+      const shipping = await page.locator('main').innerText();
+      expect(
+        `the checkout says the same on ${today}`,
+        shipping.includes(`Arrives ${standard}`) &&
+          shipping.includes(`Arrives ${express}`),
+        { shipping: shipping.match(/Arrives.*/g) }
+      );
+      await page.close();
+    }
   },
 
   async writes({ browser, app, expect }) {

@@ -66,7 +66,7 @@ export function WriteToUs({ topic, order }: { topic?: Topic; order: string }) {
       await api.question({
         to: email.trim(),
         subject: `We have your question${number.trim() ? ` about ${number.trim().toUpperCase()}` : ''}`,
-        text: `You wrote about ${about.toLowerCase()}: “${text.trim()}” A real shop would answer within a working day. This is a demo, so nobody will.`,
+        text: `You wrote about ${about.toLowerCase()}: “${text.trim()}” A real shop would answer within a business day. This is a demo, so nobody will.`,
         link: '/help',
       });
       setSent(true);
@@ -100,7 +100,7 @@ export function WriteToUs({ topic, order }: { topic?: Topic; order: string }) {
         }
       >
         A copy is in the page viewer’s inbox, sent to {email}. In a real shop, a
-        person would answer within a working day.
+        person would answer within a business day.
       </SentCard>
     );
   return (

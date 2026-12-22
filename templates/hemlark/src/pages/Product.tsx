@@ -306,7 +306,7 @@ function ProductView({ piece }: { piece: Piece }) {
               </Fold>
               <Fold title="Shipping and returns" icon="box-open">
                 <Paragraph>
-                  Standard shipping takes 3 to 5 working days and is free over
+                  Standard shipping takes 3 to 5 business days and is free over
                   $150. Send anything back within 30 days, sale pieces too, with
                   the label in the box.
                 </Paragraph>
