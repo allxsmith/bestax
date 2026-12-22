@@ -435,8 +435,15 @@ export function ActiveFilters({
     >
       {active.map(filter => (
         <li key={filter.key}>
-          <Tag color="primary" isLight isRounded size="medium">
-            {filter.label}
+          <Tag
+            isRounded
+            size="medium"
+            backgroundColor="primary"
+            backgroundColorShade="soft"
+          >
+            <Span textColor="primary" colorShade="on-scheme">
+              {filter.label}
+            </Span>
             <Delete
               size="small"
               aria-label={`Remove ${filter.label}`}
@@ -474,7 +481,11 @@ function BarFacet({
       ariaLabel={facet.title}
       position="bottom-left"
       trigger={
-        <Button type="button" color={set ? 'primary' : undefined} isLight={set}>
+        <Button
+          type="button"
+          color={set ? 'primary' : undefined}
+          isOutlined={set}
+        >
           <Span>
             {set
               ? labels.length > 1
