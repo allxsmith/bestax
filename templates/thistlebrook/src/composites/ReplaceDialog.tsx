@@ -6,10 +6,8 @@ import {
   AccountDialog,
   DialogActions,
 } from '../blocks/auth-kit/components/AccountDialog.tsx';
-import { Callout, ending } from '../blocks/fintech-kit';
+import { Callout, ending, useChange, ChoiceGrid } from '../blocks/fintech-kit';
 import { bankApi, type Replacement } from '../api';
-import { ChoiceGrid } from './ChoiceGrid';
-import { useChange } from './useChange';
 
 export function ReplaceDialog({
   last4,

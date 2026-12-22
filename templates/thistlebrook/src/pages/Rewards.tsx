@@ -20,11 +20,11 @@ import {
   PageHeader,
   dollars,
   money,
+  useChange,
+  ChoiceGrid,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi } from '../api';
-import { ChoiceGrid } from '../composites/ChoiceGrid';
-import { useChange } from '../composites/useChange';
 
 export async function rewardsLoader() {
   return bankApi.rewards();

@@ -26,12 +26,12 @@ import {
   ending,
   money,
   shortDay,
+  FreezeSwitch,
 } from '../blocks/fintech-kit';
 import { KpiTile } from '../blocks/kpi-tile';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi, type Overview } from '../api';
 import { CardFace } from '../composites/CardFace';
-import { FreezeSwitch } from '../composites/FreezeSwitch';
 import { useNarrow } from '../composites/useNarrow';
 
 export async function dashboardLoader() {
@@ -92,7 +92,9 @@ export function Dashboard() {
               frozen={card.frozen}
             />
             <Block mt="4">
-              <FreezeSwitch frozen={card.frozen}>Freeze the card</FreezeSwitch>
+              <FreezeSwitch frozen={card.frozen} onFreeze={bankApi.freeze}>
+                Freeze the card
+              </FreezeSwitch>
             </Block>
             <Flex justifyContent="space-between" gap="2" mb="1">
               <Span textColor="grey" textSize="7">

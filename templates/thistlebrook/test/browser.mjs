@@ -153,7 +153,7 @@ const SCENARIOS = {
     expect('the app shows the design it picked', (await card.count()) > 0);
     expect(
       'the approved limit is the limit in the app',
-      (await page.getByText('$4,213.60').count()) > 0
+      await settles(async () => (await page.getByText('$4,213.60').count()) > 0)
     );
     await page.close();
   },
