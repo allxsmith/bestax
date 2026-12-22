@@ -52,6 +52,9 @@ const CLAMP: Point = [1128, DESK.y];
 const ELBOW: Point = [1066, 246];
 const END: Point = [MIC.x, 292];
 
+/** The spring along the lower arm, held off it by a stub at each end. */
+const SPRING = 'M1110.6 416L1100 418.8L1067.8 296L1078.4 293.2';
+
 /** The sky beyond the glass, whatever the palette. */
 const OUTSIDE = ['#070b22', '#16215a', '#2b2f6e'] as const;
 
@@ -169,7 +172,7 @@ export function NightStudio(props: SceneProps) {
             [1, p.glow, 0],
           ]}
         />
-        <Glow id={ids.id('glow')} blur={4} />
+        <Glow id={ids.id('glow')} blur={3} />
         <Glow id={ids.id('soft')} blur={2} strength={1.2} />
         <clipPath id={ids.id('glass')}>
           <path
@@ -242,11 +245,16 @@ export function NightStudio(props: SceneProps) {
           )}
         </g>
       </g>
-      <path
-        d={`M${GLASS.x + GLASS.width / 2} ${GLASS.y}V${GLASS.y + GLASS.height}M${GLASS.x} ${GLASS.y + 96}H${GLASS.x + GLASS.width}`}
-        stroke={wood}
-        strokeWidth={7}
-      />
+      {/* Its bars, edged with light: the wood alone matches the night behind them. */}
+      <g fill={wood} {...rim(p.glow, 1.5, 0.35)}>
+        <rect x={GLASS.x} y={GLASS.y + 92} width={GLASS.width} height={8} />
+        <rect
+          x={GLASS.x + GLASS.width / 2 - 4}
+          y={GLASS.y}
+          width={8}
+          height={GLASS.height}
+        />
+      </g>
       <path
         d={roundRect(
           WINDOW.x - 12,
@@ -366,11 +374,7 @@ export function NightStudio(props: SceneProps) {
       >
         <path d={`M${pt(CLAMP)}L${pt(ELBOW)}`} strokeWidth={9} />
         <path d={`M${pt(ELBOW)}L${pt(END)}`} strokeWidth={8} />
-        <path
-          d={`M${n(CLAMP[0] - 16)} ${n(CLAMP[1] - 66)}L${n(ELBOW[0] - 16)} ${n(ELBOW[1] + 48)}`}
-          stroke={dark}
-          strokeWidth={3}
-        />
+        <path d={SPRING} stroke={dark} strokeWidth={3} />
       </g>
       <circle
         cx={ELBOW[0]}
@@ -386,7 +390,7 @@ export function NightStudio(props: SceneProps) {
       />
 
       {/* The headphones, hung over the arm. */}
-      <g>
+      <g transform="translate(0 -15)">
         <path
           d="M958 356Q952 262 998 262Q1044 262 1038 356"
           fill="none"
@@ -459,14 +463,15 @@ export function NightStudio(props: SceneProps) {
           height={7}
           fill={shade(metal, -0.45)}
         />
-        <circle
-          className="night-studio-breathe"
-          cx={MIC.x}
-          cy={MIC.y + 86}
-          r={5}
-          fill={lamp}
-          filter={ids.url('glow')}
-        />
+        <g className="night-studio-breathe">
+          <circle
+            cx={MIC.x}
+            cy={MIC.y + 86}
+            r={20}
+            fill={ids.url('lamplight')}
+          />
+          <circle cx={MIC.x} cy={MIC.y + 86} r={5} fill={lamp} />
+        </g>
         <path
           d={`M${MIC.x - 16} ${MIC.y + 72}V${MIC.y + 104}`}
           stroke={p.pale}
