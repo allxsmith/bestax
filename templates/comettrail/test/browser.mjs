@@ -67,6 +67,12 @@ const SCENARIOS = {
           document.documentElement.clientWidth,
         ]);
         expect(`${path} fits ${width}px`, scroll <= client);
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll('.table-container')]
+            .filter(box => box.scrollWidth > box.clientWidth)
+            .map(box => box.querySelector('table').getAttribute('aria-label'))
+        );
+        expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
       }
       await page.close();
     }

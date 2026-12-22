@@ -2,6 +2,7 @@
 import { useRef, useState } from 'react';
 import {
   Block,
+  Flex,
   IconButton,
   Paragraph,
   Table,
@@ -13,7 +14,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Callout, StatusTag, useChange } from '../blocks/fintech-kit';
 import { formatPrice } from '../blocks/market-data';
-import { exchangeApi, type Order } from '../api';
+import { exchangeApi, type Order, type Side } from '../api';
 import { coinOf, writeCoins } from '../data/coins';
 
 const STATUS = {
@@ -21,6 +22,14 @@ const STATUS = {
   filled: { label: 'Filled', color: 'success' },
   cancelled: { label: 'Cancelled', color: undefined },
 } as const;
+
+function SideTag({ side }: { side: Side }) {
+  return (
+    <StatusTag color={side === 'buy' ? 'success' : 'danger'}>
+      {side === 'buy' ? 'Buy' : 'Sell'}
+    </StatusTag>
+  );
+}
 
 export function OrdersTable({
   orders,
@@ -68,46 +77,87 @@ export function OrdersTable({
         <Table isResponsive isFullwidth aria-label={label} mb="0">
           <Thead>
             <Tr>
-              {history && <Th scope="col">Day</Th>}
+              {history && (
+                <Th scope="col" displayMobile="none">
+                  Day
+                </Th>
+              )}
               <Th scope="col">Pair</Th>
-              <Th scope="col">Side</Th>
-              {history && <Th scope="col">Type</Th>}
-              <Th scope="col" textAlign="right">
+              <Th scope="col" displayMobile="none">
+                Side
+              </Th>
+              {history && (
+                <Th scope="col" displayMobile="none">
+                  Type
+                </Th>
+              )}
+              <Th scope="col" textAlign="right" displayMobile="none">
                 Price
               </Th>
               <Th scope="col" textAlign="right">
                 Amount
               </Th>
-              {history && <Th scope="col">Status</Th>}
+              {history && (
+                <Th scope="col" displayMobile="none">
+                  Status
+                </Th>
+              )}
               <Th scope="col">Cancel</Th>
             </Tr>
           </Thead>
           <Tbody>
             {orders.map(order => {
               const coin = coinOf(order.symbol);
+              const price = coin ? formatPrice(coin, order.price) : order.price;
               const { label: status, color } = STATUS[order.status];
               return (
                 <Tr key={order.id}>
                   {history && (
-                    <Td style={{ whiteSpace: 'nowrap' }}>{order.when}</Td>
+                    <Td displayMobile="none" style={{ whiteSpace: 'nowrap' }}>
+                      {order.when}
+                    </Td>
                   )}
                   <Th scope="row" style={{ whiteSpace: 'nowrap' }}>
                     {order.symbol} / DDLR
+                    {/* What the columns a phone has no room for say. */}
+                    <Block mb="0" displayTablet="none">
+                      {history && (
+                        <Paragraph
+                          textSize="7"
+                          textColor="grey"
+                          textWeight="normal"
+                        >
+                          {order.when}, {order.type}
+                        </Paragraph>
+                      )}
+                      <Flex gap="1" mt="1">
+                        <SideTag side={order.side} />
+                        {history && (
+                          <StatusTag color={color}>{status}</StatusTag>
+                        )}
+                      </Flex>
+                    </Block>
                   </Th>
-                  <Td>
-                    <StatusTag
-                      color={order.side === 'buy' ? 'success' : 'danger'}
-                    >
-                      {order.side === 'buy' ? 'Buy' : 'Sell'}
-                    </StatusTag>
+                  <Td displayMobile="none">
+                    <SideTag side={order.side} />
                   </Td>
-                  {history && <Td>{order.type}</Td>}
+                  {history && <Td displayMobile="none">{order.type}</Td>}
+                  <Td textAlign="right" displayMobile="none">
+                    {price}
+                  </Td>
                   <Td textAlign="right">
-                    {coin ? formatPrice(coin, order.price) : order.price}
+                    {writeCoins(order.amount)}
+                    <Paragraph
+                      displayTablet="none"
+                      textSize="7"
+                      textColor="grey"
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
+                      at {price}
+                    </Paragraph>
                   </Td>
-                  <Td textAlign="right">{writeCoins(order.amount)}</Td>
                   {history && (
-                    <Td>
+                    <Td displayMobile="none">
                       <StatusTag color={color}>{status}</StatusTag>
                     </Td>
                   )}

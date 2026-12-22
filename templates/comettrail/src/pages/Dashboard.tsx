@@ -1,5 +1,6 @@
 import { Link, useLoaderData } from 'react-router';
 import {
+  Block,
   Button,
   Column,
   Columns,
@@ -143,10 +144,10 @@ export function Dashboard() {
                 <Thead>
                   <Tr>
                     <Th scope="col">Coin</Th>
-                    <Th scope="col" textAlign="right">
+                    <Th scope="col" textAlign="right" displayMobile="none">
                       Amount
                     </Th>
-                    <Th scope="col" textAlign="right">
+                    <Th scope="col" textAlign="right" displayMobile="none">
                       Price
                     </Th>
                     <Th scope="col" textAlign="right">
@@ -162,15 +163,21 @@ export function Dashboard() {
                           <CoinName coin={coin} />
                         </Link>
                       </Th>
-                      <Td textAlign="right" isVcentered>
+                      <Td textAlign="right" isVcentered displayMobile="none">
                         {writeCoins(amount)}
                       </Td>
-                      <Td textAlign="right" isVcentered>
+                      <Td textAlign="right" isVcentered displayMobile="none">
                         <Paragraph>{formatPrice(coin, quote.price)}</Paragraph>
                         <Change value={quote.change} />
                       </Td>
                       <Td textAlign="right" isVcentered textWeight="semibold">
                         {money(worth)}
+                        <Block mb="0" displayTablet="none" textWeight="normal">
+                          <Change value={quote.change} />
+                          <Paragraph textSize="7" textColor="grey">
+                            {writeCoins(amount)} {coin.symbol}
+                          </Paragraph>
+                        </Block>
                       </Td>
                     </Tr>
                   ))}

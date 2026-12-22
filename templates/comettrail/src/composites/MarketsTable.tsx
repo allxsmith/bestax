@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import {
+  Block,
   Box,
   Button,
   Flex,
@@ -69,29 +70,37 @@ export function MarketsTable({
           <Table isResponsive isFullwidth aria-label="Invented coins" mb="0">
             <Thead>
               <Tr>
-                <Th scope="col">#</Th>
+                <Th scope="col" displayMobile="none">
+                  #
+                </Th>
                 <Th scope="col">Coin</Th>
                 <Th scope="col" textAlign="right">
                   Price
                 </Th>
-                <Th scope="col" textAlign="right">
+                <Th scope="col" textAlign="right" displayMobile="none">
                   24h
                 </Th>
-                <Th scope="col">Last 7 days</Th>
-                <Th scope="col" textAlign="right">
+                <Th scope="col" displayMobile="none">
+                  Last 7 days
+                </Th>
+                <Th scope="col" textAlign="right" displayMobile="none">
                   Market cap
                 </Th>
-                <Th scope="col">Trade</Th>
+                <Th scope="col" displayMobile="none">
+                  Trade
+                </Th>
               </Tr>
             </Thead>
             <Tbody>
               {rows.map(({ coin, rank, quote }) => (
                 <Tr key={coin.symbol}>
-                  <Td isVcentered>
+                  <Td isVcentered displayMobile="none">
                     <Span textColor="grey">{rank}</Span>
                   </Td>
                   <Th scope="row">
-                    <CoinName coin={coin} />
+                    <Link to={`/app/trade/${coin.symbol}`}>
+                      <CoinName coin={coin} />
+                    </Link>
                   </Th>
                   <Td
                     isVcentered
@@ -100,17 +109,24 @@ export function MarketsTable({
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     ${formatPrice(coin, quote.price)}
+                    <Block mb="0" displayTablet="none">
+                      <Change value={quote.change} />
+                    </Block>
                   </Td>
-                  <Td isVcentered textAlign="right">
+                  <Td isVcentered textAlign="right" displayMobile="none">
                     <Change value={quote.change} />
                   </Td>
-                  <Td isVcentered style={{ minWidth: '8rem' }}>
+                  <Td
+                    isVcentered
+                    displayMobile="none"
+                    style={{ minWidth: '8rem' }}
+                  >
                     <Week coin={coin} tick={tick} />
                   </Td>
-                  <Td isVcentered textAlign="right">
+                  <Td isVcentered textAlign="right" displayMobile="none">
                     <Span textColor="grey">{coin.cap}</Span>
                   </Td>
-                  <Td isVcentered>
+                  <Td isVcentered displayMobile="none">
                     <Button
                       as={Link}
                       to={`/app/trade/${coin.symbol}`}
