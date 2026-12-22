@@ -62,6 +62,7 @@ const NAMED_INDIVIDUALLY = [
   'Dialog',
   'Dropdown',
   'EmptyState',
+  'EventCalendar',
   'Flex',
   'FloatButton',
   'FloatButton.BackToTop',

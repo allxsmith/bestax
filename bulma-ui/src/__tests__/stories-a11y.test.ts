@@ -65,6 +65,10 @@ const A11Y_EXEMPT: Record<string, Record<string, Why>> = {
         "An option's name is its label, and its description and shortcut hint describe it (aria-describedby), so axe counts text the option shows that its name leaves out on purpose.",
     }
   ),
+  'components/EventCalendar.stories.tsx#AddFromASlot': {
+    'target-size':
+      'The story ends with focus on the slot it just filled, so the new event lies over that slot and axe measures only the strip left beside it. An event lying over its slot is what a time grid draws, the strip is there so a pointer can still reach the slot, and Enter or Space presses the whole slot from the keyboard.',
+  },
   // A calendar's month cells show a short name (#2209).
   'form/Calendar.stories.tsx#MonthAndYear': {
     'label-content-name-mismatch': 2209,
