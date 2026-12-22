@@ -28,10 +28,10 @@ import {
 } from './_pickerInternals/formatters';
 import {
   DEFAULT_FORMATS,
-  formatterFor,
   SKIPPED_SEGMENTS,
   toFormValue,
   useNativeInputType,
+  usePeriodFormat,
   usePeriodStart,
 } from './_pickerInternals/granularity';
 import {
@@ -160,8 +160,8 @@ export interface DateRangeInputBaseProps
    * Token format string or `Intl.DateTimeFormat` options, used by both
    * inputs. Defaults to `'YYYY-MM-DD'`, or to `'YYYY-MM'` / `'YYYY-Q'` /
    * `'YYYY'` when `granularity` is `'month'` / `'quarter'` / `'year'`. At
-   * `'quarter'` the `Q` token writes the quarter with its letter, `Q3`, and
-   * at any other granularity `Q` is the letter.
+   * `'quarter'` the `Q` token writes the quarter with its letter, `Q3`, the
+   * `quarter` label, and at any other granularity `Q` is the letter.
    * @defaultValue 'YYYY-MM-DD'
    */
   format?: DateFormatOption;
@@ -454,7 +454,10 @@ export const DateRangeInputBase = forwardRef<
   const t = mergeLabels(labels);
   const isDayGranularity = granularity === 'day';
   const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
-  const formatValue = formatterFor(granularity);
+  const { formatValue, quarterLetter } = usePeriodFormat(
+    granularity,
+    t.quarter
+  );
   // The first day of the period `d` falls in, at midnight.
   const unitOf = useCallback(
     (d: Date) => startOfPeriod(d, granularity, firstDayOfWeek),
@@ -802,10 +805,10 @@ export const DateRangeInputBase = forwardRef<
             trimmed,
             fmt ?? DEFAULT_FORMATS[granularity],
             locale,
-            granularity === 'quarter'
+            quarterLetter
           );
     },
-    [parse, format, locale, granularity]
+    [parse, format, locale, granularity, quarterLetter]
   );
 
   // Typing into an empty end starts from the start, so only what differs
@@ -832,7 +835,7 @@ export const DateRangeInputBase = forwardRef<
   const shared = {
     format: resolvedFormat,
     skipKinds: SKIPPED_SEGMENTS[granularity],
-    quarter: granularity === 'quarter',
+    quarter: quarterLetter,
     formatFn: formatValue,
     tryParse,
     locale,

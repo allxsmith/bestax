@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useIsHydrated } from '../../helpers/useIsHydrated';
 import { startOfPeriod } from './dateUtils';
 import {
@@ -42,13 +42,23 @@ export const SKIPPED_SEGMENTS: Record<
   year: ['month', 'quarter', 'day'],
 };
 
-/** A quarter picker's formatter, where `Q` is the quarter token. */
-const formatQuarterDate: typeof formatDate = (d, fmt, locale) =>
-  formatDate(d, fmt, locale, true);
-
-/** The formatter of a field that picks `granularity`. */
-export const formatterFor = (granularity: DateGranularity) =>
-  granularity === 'quarter' ? formatQuarterDate : formatDate;
+/**
+ * How a field that picks `granularity` writes its value. A quarter picker
+ * reads `Q` in its format as the quarter, written with `quarterLabel`, the
+ * letter its grid shows, and that letter is what the parser and the segmented
+ * entry take as `quarter`. Any other picker has none, and `Q` is the letter.
+ */
+export function usePeriodFormat(
+  granularity: DateGranularity,
+  quarterLabel: string
+) {
+  const quarterLetter = granularity === 'quarter' ? quarterLabel : undefined;
+  const formatValue = useCallback<typeof formatDate>(
+    (d, fmt, locale) => formatDate(d, fmt, locale, quarterLetter),
+    [quarterLetter]
+  );
+  return { formatValue, quarterLetter };
+}
 
 /**
  * A value as a hidden form input carries it. A week goes as its first day:

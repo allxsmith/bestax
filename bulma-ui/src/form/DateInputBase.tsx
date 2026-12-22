@@ -42,10 +42,10 @@ import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker'
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
   DEFAULT_FORMATS,
-  formatterFor,
   SKIPPED_SEGMENTS,
   toFormValue,
   useNativeInputType,
+  usePeriodFormat,
 } from './_pickerInternals/granularity';
 import {
   hasOwnDayNames,
@@ -422,7 +422,10 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const t = mergeLabels(labels);
     const isDayGranularity = granularity === 'day';
     const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
-    const formatValue = formatterFor(granularity);
+    const { formatValue, quarterLetter } = usePeriodFormat(
+      granularity,
+      t.quarter
+    );
 
     const [ownValue, setOwnValue] = useControlled<Date | null>(
       controlledValue,
@@ -614,10 +617,10 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
               trimmed,
               fmt ?? DEFAULT_FORMATS[granularity],
               locale,
-              granularity === 'quarter'
+              quarterLetter
             );
       },
-      [parse, format, locale, granularity]
+      [parse, format, locale, granularity, quarterLetter]
     );
 
     // The Date the user edits when starting without a current value (today at
@@ -689,7 +692,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const { inputHandlers } = useSegmentedEntry({
       format: resolvedFormat,
       skipKinds: SKIPPED_SEGMENTS[granularity],
-      quarter: granularity === 'quarter',
+      quarter: quarterLetter,
       value,
       commitValue: commitTyped,
       formatFn: formatValue,

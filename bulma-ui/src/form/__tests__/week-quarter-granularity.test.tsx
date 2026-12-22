@@ -199,31 +199,31 @@ describe('week and quarter values', () => {
   });
 
   it('formats and parses the Q token', () => {
-    expect(formatDate(new Date(2024, 0, 1), 'YYYY-Q', undefined, true)).toBe(
+    expect(formatDate(new Date(2024, 0, 1), 'YYYY-Q', undefined, 'Q')).toBe(
       '2024-Q1'
     );
-    expect(formatDate(new Date(2024, 5, 15), 'YYYY-Q', undefined, true)).toBe(
+    expect(formatDate(new Date(2024, 5, 15), 'YYYY-Q', undefined, 'Q')).toBe(
       '2024-Q2'
     );
-    expect(formatDate(new Date(2024, 11, 31), 'Q YYYY', undefined, true)).toBe(
+    expect(formatDate(new Date(2024, 11, 31), 'Q YYYY', undefined, 'Q')).toBe(
       'Q4 2024'
     );
-    expect(ymd(parseDate('2024-Q3', 'YYYY-Q', undefined, true)!)).toEqual([
+    expect(ymd(parseDate('2024-Q3', 'YYYY-Q', undefined, 'Q')!)).toEqual([
       2024, 7, 1,
     ]);
-    expect(ymd(parseDate('Q4 2024', 'Q YYYY', undefined, true)!)).toEqual([
+    expect(ymd(parseDate('Q4 2024', 'Q YYYY', undefined, 'Q')!)).toEqual([
       2024, 10, 1,
     ]);
-    expect(parseDate('2024-Q5', 'YYYY-Q', undefined, true)).toBeNull();
-    expect(parseDate('2024-3', 'YYYY-Q', undefined, true)).toBeNull();
+    expect(parseDate('2024-Q5', 'YYYY-Q', undefined, 'Q')).toBeNull();
+    expect(parseDate('2024-3', 'YYYY-Q', undefined, 'Q')).toBeNull();
     // A month beside the quarter wins, as the finer part.
-    expect(ymd(parseDate('2024-Q1-05', 'YYYY-Q-MM', undefined, true)!)).toEqual(
-      [2024, 5, 1]
-    );
+    expect(ymd(parseDate('2024-Q1-05', 'YYYY-Q-MM', undefined, 'Q')!)).toEqual([
+      2024, 5, 1,
+    ]);
   });
 
   it('maps Q as a quarter segment two characters wide', () => {
-    const map = buildSegmentMap('YYYY-Q', true)!;
+    const map = buildSegmentMap('YYYY-Q', 'Q')!;
     expect(map.segments[2]).toEqual({
       kind: 'quarter',
       token: 'Q',
@@ -234,7 +234,7 @@ describe('week and quarter values', () => {
   });
 
   it('steps a quarter in place, wrapping inside the year', () => {
-    const seg = buildSegmentMap('YYYY-Q', true)!.segments[2];
+    const seg = buildSegmentMap('YYYY-Q', 'Q')!.segments[2];
     const step = (d: Date, delta: number) =>
       ymd(incrementSegmentValue(seg, d, delta, false));
     expect(step(new Date(2024, 3, 1), 1)).toEqual([2024, 7, 1]);
@@ -245,7 +245,7 @@ describe('week and quarter values', () => {
   });
 
   it('sets a quarter from one digit, clamped to 1 through 4', () => {
-    const seg = buildSegmentMap('YYYY-Q', true)!.segments[2];
+    const seg = buildSegmentMap('YYYY-Q', 'Q')!.segments[2];
     const set = (d: Date, digits: string) => {
       const { date, advance } = setSegmentValue(seg, d, digits, false);
       return [...ymd(date), advance];
@@ -392,8 +392,8 @@ describe('Calendar week granularity', () => {
     // The week before and after stay as they were.
     expect(dayCell(container, 8)).toHaveAttribute('aria-selected', 'false');
     expect(dayCell(container, 16)).toHaveAttribute('aria-selected', 'false');
-    // It's one selection, not a range of two picks.
-    expect(grid(container)).not.toHaveAttribute('aria-multiselectable');
+    // Seven selected cells need a grid that allows more than one.
+    expect(grid(container)).toHaveAttribute('aria-multiselectable', 'true');
     expect(grid(container)).not.toHaveAttribute('aria-describedby');
   });
 
@@ -1654,5 +1654,39 @@ describe('a week picker whose bound falls inside a week', () => {
     expect(
       ymd(clampFocus(new Date(2026, 5, 30), undefined, undefined, 'week'))
     ).toEqual([2026, 6, 30]);
+  });
+});
+
+describe('a translated quarter letter', () => {
+  it('writes, reads and types the field with the letter the grid shows', () => {
+    const onChange = vi.fn();
+    const r = render(
+      <DateInput
+        granularity="quarter"
+        labels={{ quarter: 'T' }}
+        defaultValue={new Date(2026, 6, 1)}
+        onChange={onChange}
+      />
+    );
+    const field = r.getByRole('combobox') as HTMLInputElement;
+    expect(field.value).toBe('2026-T3');
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: '2026-T4' } });
+    expect(ymd(onChange.mock.calls[0][0])).toEqual([2026, 10, 1]);
+    expect(field.value).toBe('2026-T4');
+  });
+
+  it('sizes the quarter segment to the letter', () => {
+    expect(buildSegmentMap('YYYY-Q', 'Qtr')!.segments[2]).toMatchObject({
+      kind: 'quarter',
+      start: 5,
+      end: 9,
+    });
+    expect(formatDate(new Date(2026, 0, 1), 'Q/YYYY', undefined, '')).toBe(
+      '1/2026'
+    );
+    expect(ymd(parseDate('T.2 2026', 'Q YYYY', undefined, 'T.')!)).toEqual([
+      2026, 4, 1,
+    ]);
   });
 });

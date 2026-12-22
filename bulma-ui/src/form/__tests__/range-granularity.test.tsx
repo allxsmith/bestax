@@ -563,6 +563,21 @@ describe('the range field by period', () => {
     expect(endInput()).toHaveValue(end);
   });
 
+  it('writes and types a quarter with the letter the label gives', () => {
+    const { onChange } = field({
+      granularity: 'quarter',
+      labels: { quarter: 'T' },
+      defaultValue: [date(2026, 5), date(2026, 8)],
+    });
+    expect(startInput()).toHaveValue('2026-T2');
+    act(() => endInput().focus());
+    fireEvent.paste(endInput(), {
+      clipboardData: { getData: () => '2026-T4' },
+    });
+    expect(endInput()).toHaveValue('2026-T4');
+    expect(onChange).toHaveBeenLastCalledWith([date(2026, 4), date(2026, 10)]);
+  });
+
   it('writes a custom format from the first day of each period', () => {
     field({
       granularity: 'quarter',

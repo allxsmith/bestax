@@ -73,8 +73,9 @@ export interface PickerLabels {
    */
   week?: string;
   /**
-   * Quarter grid: what a quarter's cell writes before its number, "Q3",
-   * which is the cell's accessible name too.
+   * What a quarter is written with before its number, "Q3": in the quarter
+   * grid's cells, where it is the cell's accessible name too, and in a
+   * quarter picker's field, for the `Q` format token.
    * @defaultValue 'Q'
    */
   quarter?: string;
