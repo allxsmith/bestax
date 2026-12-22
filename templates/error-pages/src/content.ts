@@ -5,7 +5,7 @@
 export const SITE = {
   name: 'Driftwire',
   home: 'driftwire.example',
-  status: 'status.driftwire.example',
+  status: 'https://status.driftwire.example',
   support: 'support@driftwire.example',
 };
 

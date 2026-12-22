@@ -84,10 +84,10 @@ function Follow() {
       </form>
       <Flex alignItems="center" justifyContent="space-between" gap="1" mt="4">
         <Paragraph fontFamily="code" textSize="7" overflow="hidden">
-          {LINK}
+          {LINK.replace('https://', '')}
         </Paragraph>
         <CopyButton
-          value={`https://${LINK}`}
+          value={LINK}
           size="small"
           labels={{ copy: 'Copy link', copied: 'Copied' }}
         />

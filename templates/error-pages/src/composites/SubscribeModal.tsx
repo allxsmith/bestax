@@ -29,7 +29,7 @@ const WAYS = [
   { id: 'rss', label: 'RSS', icon: 'rss' },
 ];
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const FEED = `https://${SITE.status}/feed.rss`;
+const FEED = `${SITE.status}/feed.rss`;
 
 /**
  * The subscribe dialog, open while the address says `?subscribe=`, so any
