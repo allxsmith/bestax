@@ -201,7 +201,15 @@ export function Settings() {
                   />
                 </Column>
               </Columns>
-              <Flex justifyContent="flex-end" gap="2" px="5" py="4">
+              {/* On a phone the two don't fit a row, so they wrap, each at
+                  the end, rather than push Cancel past the fields' edge. */}
+              <Flex
+                justifyContent="flex-end"
+                flexWrap="wrap"
+                gap="2"
+                px="5"
+                py="4"
+              >
                 <Button type="reset" color="text">
                   Cancel
                 </Button>
@@ -218,7 +226,12 @@ export function Settings() {
             >
               {ALERTS.map(alert => (
                 <Flex key={alert.key} alignItems="flex-start" gap="3" py="3">
-                  <Icon name={alert.icon} textColor="grey" />
+                  {/* On a phone the title has the room the icon took. */}
+                  <Icon
+                    name={alert.icon}
+                    textColor="grey"
+                    displayMobile="none"
+                  />
                   <Box
                     p="0"
                     mb="0"

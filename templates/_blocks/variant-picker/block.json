@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Variant picker",
+  "description": "A product's options as radios: round color swatches, size buttons with sold-out and low-stock marks, a size guide and an error, and option cards.",
+  "blocks": ["store-kit"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

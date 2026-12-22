@@ -28,6 +28,8 @@ order.
 - [`FileCard`](./filecard.md) shows a file in a chat, as an attachment in the composer or in a sent
   message.
 - [`Markdown`](./markdown.md) renders markdown, such as a model's reply, as it streams in.
+- [`ThinkingMark`](./thinkingmark.md) animates your logo while the assistant thinks, with effects
+  that combine and a series of frames that change shape from one to the next.
 - [`useChat`](./usechat.md) holds a chat and streams each reply from your own server route, through
   an adapter for Anthropic's Messages API, OpenAI-compatible chat completions, the Vercel AI SDK's
   stream, or plain text.
