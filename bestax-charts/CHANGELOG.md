@@ -1,3 +1,10 @@
+## [1.10.2](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.10.1...@allxsmith/bestax-charts@1.10.2) (2026-12-22)
+
+
+### Bug Fixes
+
+* **bestax-charts:** keep value labels when a parent renders with equal values ([37a67f6](https://github.com/allxsmith/bestax/commit/37a67f651538b3cb62c23849a336baa80bd7850a))
+
 ## [1.10.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-charts@1.10.0...@allxsmith/bestax-charts@1.10.1) (2026-12-13)
 
 
