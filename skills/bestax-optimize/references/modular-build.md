@@ -266,9 +266,12 @@ Notes:
   `picker-popover` too.
 - `TimeRangeInput` needs `timerangeinput` for its panel, `daterangeinput` for its field and
   `timeinput` for its wheels, and `picker-popover` too.
-  `timegrid`, `datetimeinput`, `daterangeinput`, `timerangeinput`, `datetimerangeinput`, `file`,
-  `fieldset`, `field`, `dropzone`, `colorpicker`, `colorinput`, `passwordinput`, `treeselect`,
-  `cascader`, `select`, `input-textarea`
+- `DateTimeRangeInput` needs `datetimerangeinput`, which stacks its two inputs on a small
+  viewport, `daterangeinput` for its field, `datetimeinput` for its panel, `dateinput` for its
+  calendar and `timeinput` for its wheels, and `picker-popover` too.
+- `TimeGrid`'s slots are Bulma buttons in a `.buttons` row, so an app using it needs
+  `bulma/sass/elements/button` and the `button` partial next to `scss/form/timegrid`, and
+  `bulma/sass/form/tools` for the label and help text around it.
 - `CheckboxCard` and `RadioCard` are Bulma cards, so an app using them needs
   `bulma/sass/components/card` next to `scss/form/checkboxcard` or `scss/form/radiocard`, and
   `bulma/sass/form/checkbox-radio` for the `Checkboxes` and `Radios` groups around them.
