@@ -366,7 +366,7 @@ const SCENARIOS = {
     await page.getByLabel(/card number/i).fill('0000 0000 0000 0000');
     await page.getByLabel(/expir/i).fill('12/30');
     await page.locator('#checkout-card-code').fill('123');
-    await page.getByLabel('Postcode').fill('DM1 2AB');
+    await page.getByLabel('Postal code').fill('00417');
     await page.getByRole('checkbox').press('Space');
     await press(page, /^Pay /).click();
     await page.getByRole('heading', { name: 'You’re on Pro' }).waitFor();
