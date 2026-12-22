@@ -134,6 +134,7 @@ a strong:hover {
   --bulma-panel-radius: 16px;
   --bulma-panel-shadow:
     0 8px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+  backdrop-filter: blur(20px);
   background: var(--event-glass);
   border: 1px solid var(--event-line);
   overflow: hidden;
