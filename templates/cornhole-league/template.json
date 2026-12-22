@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Clovermead Cornhole",
-  "description": "A county cornhole league's site, with standings, a schedule, every match frame by frame, team and player stats, a playoff bracket, team sign-up, and score entry for the league's admin behind a sign-in.",
+  "description": "A cornhole league's site, with standings, a schedule, matches frame by frame, player stats, a playoff bracket, team sign-up, and score entry for its admin.",
   "kind": "sports/league",
   "industries": ["sports/recreation"],
   "style": ["playful"],
