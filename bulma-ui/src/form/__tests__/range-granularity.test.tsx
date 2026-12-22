@@ -781,6 +781,28 @@ describe('native inputs by period', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps an end when a text box in place of a month input holds no month', () => {
+    vi.spyOn(nativeInputSupport, 'supportsInputType').mockReturnValue(true);
+    const onChange = vi.fn();
+    const { container } = render(
+      <DateRangeInput
+        mobileNative
+        granularity="month"
+        defaultValue={[date(2026, 6), date(2026, 8)]}
+        onChange={onChange}
+      />
+    );
+    const end = natives(container)[1];
+    // jsdom empties a month input of what isn't a month. Desktop Safari
+    // draws a text box, which keeps it.
+    end.type = 'text';
+    fireEvent.change(end, { target: { value: '2026-0' } });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(end).toHaveValue('2026-08');
+    fireEvent.change(end, { target: { value: '' } });
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([date(2026, 6), null]);
+  });
+
   it('uses two week inputs only for a week that starts on Monday', () => {
     vi.spyOn(nativeInputSupport, 'supportsInputType').mockReturnValue(true);
     const onChange = vi.fn();

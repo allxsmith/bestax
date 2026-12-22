@@ -202,7 +202,9 @@ export interface DateRangeInputBaseProps
    * typing. At `granularity="month"` they're `<input type="month">`s, and at
    * `"week"`, when the week starts on Monday, `<input type="week">`s, where
    * the browser implements them. Elsewhere, and at `"quarter"` and `"year"`,
-   * which HTML has no input for, the picker renders its own calendar.
+   * which HTML has no input for, the picker renders its own calendar. Desktop
+   * Safari accepts the month type but draws no month control, so forcing
+   * `true` there shows two plain text boxes.
    */
   mobileNative?: boolean | 'auto';
   /** Allow segmented keyboard typing in both inputs. `false` makes the field picker-only. */
@@ -917,17 +919,21 @@ export const DateRangeInputBase = forwardRef<
   );
 
   // Native mobile path: two <input type="date">s, or the month's or week's
-  // own input, held to the same rules as
-  // typing. A change the rules refuse leaves the input showing the range.
+  // own input, held to the same rules as typing. A change the rules refuse
+  // leaves the input showing the range.
   if (useNative) {
     const nativeChange =
       (commit: (d: Date | null) => void, isBlocked: (d: Date) => boolean) =>
       (e: React.ChangeEvent<HTMLInputElement>) => {
-        // An empty value is the end cleared. A date input gives nothing else
-        // that doesn't read as a date.
+        // Only an empty value is the end cleared. Desktop Safari draws a
+        // month input as a text box, whose text can be anything.
         const parsed = fromIsoValue(e.target.value, granularity);
-        if (!parsed) commit(null);
-        else if (isWithin(parsed, periodMin, periodMax) && !isBlocked(parsed)) {
+        if (!e.target.value) commit(null);
+        else if (
+          parsed &&
+          isWithin(parsed, periodMin, periodMax) &&
+          !isBlocked(parsed)
+        ) {
           commit(parsed);
         }
       };
