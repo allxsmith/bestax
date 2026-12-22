@@ -8,7 +8,9 @@
  * refused. A reply's parts stream in order, each data part's earlier states
  * held a moment, and a stored conversation (`conversationMessages`, the
  * preview's #history) opens with its files, its data drawn by the app and
- * its action still waiting.
+ * its action still waiting. From a phone's width up, a reply's actions
+ * share one row, and the starter chips start at their label's edge on
+ * every row they wrap onto.
  *
  * The runner hands in Playwright and the build. The one module this file
  * imports is the block's own script, which Node runs with its types
@@ -16,6 +18,9 @@
  */
 
 const DESKTOP = { width: 1280, height: 900 };
+
+/** The widths the layout checks run at, a phone's to a desktop's. */
+const WIDTHS = [320, 360, 375, 390, 768, 1280];
 
 /** Waits until no reply is on its way: the composer's button says Send again. */
 const settled = page =>
@@ -194,6 +199,84 @@ const SCENARIOS = {
         .isVisible()
     );
     await page.close();
+  },
+
+  // A finished reply's actions, copy, the two ratings and write it again,
+  // share one row at every width.
+  async 'reply-actions-share-a-row'({ browser, url, expect }) {
+    for (const width of WIDTHS) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(url);
+      await page.getByRole('button', { name: 'Write it again' }).waitFor();
+      const tops = await page
+        .getByRole('button', { name: 'Write it again' })
+        .evaluate(again =>
+          [...again.parentElement.children].map(button =>
+            Math.round(button.getBoundingClientRect().top)
+          )
+        );
+      expect(
+        `the reply has its four actions, ${width}`,
+        tops.length === 4,
+        tops
+      );
+      expect(
+        `they share one row, ${width}`,
+        tops.every(top => top === tops[0]),
+        tops
+      );
+      await page.close();
+    }
+  },
+
+  // The "Try asking" label on a line of its own, and each row of chips
+  // starting at its edge, however many rows they take.
+  async 'chips-start-at-one-edge'({ browser, url, expect }) {
+    for (const width of WIDTHS) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(url);
+      const group = page.getByRole('group', { name: 'Try asking' });
+      await group.getByRole('button').first().waitFor();
+      const layout = await group.evaluate(row => {
+        const label = [...row.querySelectorAll('[aria-hidden="true"]')].find(
+          el => el.textContent.trim() === row.getAttribute('aria-label')
+        );
+        if (!label) return null;
+        const box = label.getBoundingClientRect();
+        return {
+          label: { left: box.left, bottom: box.bottom },
+          chips: [...row.querySelectorAll('button')].map(chip => {
+            const r = chip.getBoundingClientRect();
+            return { left: r.left, top: r.top };
+          }),
+        };
+      });
+      expect(
+        `the label and the chips are drawn, ${width}`,
+        layout?.chips.length > 0,
+        layout
+      );
+      if (!layout) {
+        await page.close();
+        continue;
+      }
+      expect(
+        `the label sits above every chip, ${width}`,
+        layout.chips.every(chip => chip.top >= layout.label.bottom),
+        layout
+      );
+      // The first chip on each row, the one with no chip before it on that row.
+      const firsts = layout.chips.filter(
+        (chip, i, all) =>
+          i === 0 || Math.round(chip.top) !== Math.round(all[i - 1].top)
+      );
+      expect(
+        `each row of chips starts at the label's edge, ${width}`,
+        firsts.every(chip => Math.abs(chip.left - layout.label.left) <= 1),
+        layout
+      );
+      await page.close();
+    }
   },
 
   // With reduced motion asked for, a reply arrives whole, with no typing out.
