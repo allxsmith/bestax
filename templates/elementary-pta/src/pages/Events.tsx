@@ -18,7 +18,7 @@ const ALL = 'All';
 export function Events() {
   const [params, setParams] = useSearchParams();
   const asked = params.get('kind') ?? ALL;
-  const kind = asked in KINDS ? asked : ALL;
+  const kind = Object.keys(KINDS).includes(asked) ? asked : ALL;
   const shown = EVENTS.filter(({ tag }) => kind === ALL || tag?.label === kind);
   const actions = (event: EventItem) => (
     <>
