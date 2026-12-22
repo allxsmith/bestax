@@ -12,6 +12,8 @@ configureAuth({
   appId: 'skimstone',
   appName: 'Skimstone',
   signedInPath: '/app',
+  // Where the team's only owner makes someone else one.
+  teamPath: '/app/settings/team',
   tagline: 'Ask anything. See how it thinks.',
   // The lake beside the sign-in, and Skimstone's pebble as the brand's mark.
   art: <Lake />,
