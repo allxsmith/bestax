@@ -1,3 +1,22 @@
+## [1.20.9](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.8...bestax-mcp@1.20.9) (2026-12-21)
+
+
+### Bug Fixes
+
+* **bulma-ui:** admit material-symbols 0.51 in the peer range ([1c62698](https://github.com/allxsmith/bestax/commit/1c626984355c4fa59110e1ef0aab7d8953d06e96)), closes [#997](https://github.com/allxsmith/bestax/issues/997)
+
+## [1.20.8](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.7...bestax-mcp@1.20.8) (2026-12-21)
+
+
+### Bug Fixes
+
+* **bulma-ui:** keep what's placed in a responsive table inside its scroll box ([cf2ec9b](https://github.com/allxsmith/bestax/commit/cf2ec9b955830e4964f3accc8c83b1d9c3d981bd)), closes [#2834](https://github.com/allxsmith/bestax/issues/2834) [#2852](https://github.com/allxsmith/bestax/issues/2852)
+
+
+### Features
+
+* **bulma-ui:** pass props of your own to DataTable's Pagination ([7d5a83a](https://github.com/allxsmith/bestax/commit/7d5a83a97402ba5b8acd3d800dd86d2f76a98739)), closes [#2829](https://github.com/allxsmith/bestax/issues/2829) [#2829](https://github.com/allxsmith/bestax/issues/2829)
+
 ## [1.20.7](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.6...bestax-mcp@1.20.7) (2026-12-20)
 
 

@@ -10,7 +10,7 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
 export const SCENARIOS = [
   'groups',
@@ -59,6 +59,51 @@ export async function run({
         labels.join('|') === 'Projects|Today|Yesterday|Earlier this week|Older',
         labels.join('|')
       );
+      // A project with no link of its own starts where the chats under it do.
+      const projectAt = await nav
+        .locator('.menu-list li', { hasText: 'orders-service' })
+        .first()
+        .evaluate(el =>
+          Math.round(
+            el.querySelector('.menu-item-icon').getBoundingClientRect().left
+          )
+        );
+      const chatAt = await nav
+        .getByRole('link', { name: /^Refactor groupOrdersByDay/ })
+        .evaluate(el =>
+          Math.round(
+            el.getBoundingClientRect().left +
+              parseFloat(getComputedStyle(el).paddingLeft)
+          )
+        );
+      record(
+        'groups',
+        "a project's name lines up with a chat's",
+        Math.abs(projectAt - chatAt) <= 1,
+        `project ${projectAt}, chat ${chatAt}`
+      );
+      // A chat opened below the list's fold is scrolled into the list's view.
+      const deep = await desktop();
+      await deep.goto(`${app}/c/sku`);
+      const inView = await deep
+        .getByRole('navigation', { name: 'Chats' })
+        .locator('[data-chat-item][aria-current="page"]')
+        .evaluate(link => {
+          const list = link.closest('.scroll-area-viewport');
+          const box = list.getBoundingClientRect();
+          const item = link.getBoundingClientRect();
+          return {
+            shown: item.top >= box.top && item.bottom <= box.bottom,
+            page: document.scrollingElement.scrollTop,
+          };
+        });
+      record(
+        'groups',
+        'a chat opened below the fold is scrolled into the list, and the page stays put',
+        inView.shown && inView.page === 0,
+        JSON.stringify(inView)
+      );
+      await deep.close();
       const current = nav.locator('[aria-current="page"]');
       record(
         'groups',

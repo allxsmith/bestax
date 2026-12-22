@@ -2,7 +2,7 @@
 title: AI kit
 sidebar_label: AI kit
 sidebar_position: 9
-description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with ChatEntry for each message, ChatThread for the conversation it sits in, Composer for writing a message, FileCard for a file in a chat, Markdown for a model's reply as it streams in, and useChat and useConvos for the chat behind it.
+description: The AI kit, @allxsmith/bestax-ai, is a package for building the interface of an AI app with bestax-bulma, with ChatEntry for each message, ChatThread for the conversation it sits in, Composer for writing a message, FileCard for a file in a chat, Markdown for a model's reply as it streams in, ThinkingMark for your logo moving while it thinks, and useChat and useConvos for the chat behind it.
 ---
 
 # AI kit
@@ -15,6 +15,7 @@ draws each message, a user's in a bubble and a reply as prose,
 [`ChatThread`](../../api/ai/chatthread.md) lays out the conversation and follows each reply as it
 streams in, [`Composer`](../../api/ai/composer.md) is the box a message is written in, and
 [`FileCard`](../../api/ai/filecard.md) shows a file the user attached or a reply carries.
+[`ThinkingMark`](../../api/ai/thinkingmark.md) animates your logo while the assistant thinks.
 [`useChat`](../../api/ai/usechat.md) and [`useConvos`](../../api/ai/useconvos.md) hold the chat
 behind it and the list of conversations.
 [The AI kit overview](../../api/ai/overview.md) lists what's there so far and links the plan for
@@ -465,6 +466,7 @@ CodeBlock works on its own as well, such as for a change a model suggests:
   attachments.
 - [`FileCard`](../../api/ai/filecard.md): a file in a chat, in the composer or in a message.
 - [`Markdown`](../../api/ai/markdown.md): renders a reply as it streams in.
+- [`ThinkingMark`](../../api/ai/thinkingmark.md): animates your logo while the assistant thinks.
 - [`useChat`](../../api/ai/usechat.md): holds a chat with a model through your own server route.
 - [`useConvos`](../../api/ai/useconvos.md): holds the list of conversations for a sidebar.
 - [`TextArea`](../../api/form/textarea.md): the field a composer builds on.
