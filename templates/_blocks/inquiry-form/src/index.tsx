@@ -45,7 +45,7 @@ const COUNTS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
  */
 export function ErrorSummary({
   problems,
-  hint = 'Fix them below, then send again.',
+  hint = `Fix ${problems.length === 1 ? 'it' : 'them'} below, then send again.`,
 }: ErrorSummaryProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const shown = problems.length > 0;
