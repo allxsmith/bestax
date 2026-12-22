@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLoaderData, useRevalidator } from 'react-router';
 import { BarChart } from '@allxsmith/bestax-charts';
 import {
   Avatar,
@@ -27,14 +28,39 @@ import {
   Toast,
 } from '@allxsmith/bestax-bulma';
 import { ChartNote, ChartPanel } from '../../blocks/chart-panel';
-import { PEOPLE, TEAM, type Person, type Role } from '../../app/data.ts';
+import { knownAs } from '../../account/plans.ts';
+import { ACTIVITY, TEAM } from '../../app/data.ts';
+import {
+  errorMessage,
+  teamApi,
+  useSession,
+  type Role,
+  type User,
+} from '../../blocks/auth-kit';
+import { PLANS } from '../../site/content.ts';
+import { useVisitState } from '../../visit.tsx';
 import { MenuPopover } from '../../composites/MenuPopover.tsx';
 import { Panel, Row } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 import { useSettings } from '../../settings.tsx';
 
-/** The roles a person can be given; an owner's stays theirs. */
-const ROLES: Role[] = ['Admin', 'Member'];
+const ROLES: Role[] = ['owner', 'admin', 'member'];
+const ROLE_NAMES: Record<Role, string> = {
+  owner: 'Owner',
+  admin: 'Admin',
+  member: 'Member',
+};
+const A_ROLE: Record<Role, string> = {
+  owner: 'an owner',
+  admin: 'an admin',
+  member: 'a member',
+};
+
+/** What a seat costs a month, as the pricing page says it. */
+const SEAT = PLANS.find(plan => plan.name === 'Team')?.price ?? 0;
+
+/** Who is on the team and their roles, from the auth kit's team API. */
+export const teamLoader = () => teamApi.members();
 
 const initialsOf = (name: string) =>
   name
@@ -49,18 +75,42 @@ const initialsOf = (name: string) =>
  */
 export function SettingsTeam() {
   const { settings, set } = useSettings();
-  const [people, setPeople] = useState(PEOPLE);
-  const [invites, setInvites] = useState([
-    { email: 'petra@halyard.example', role: 'Member' as Role, sent: 'Dec 18' },
+  const { members, canChangeRoles } = useLoaderData<typeof teamLoader>();
+  const { revalidate } = useRevalidator();
+  const you = useSession()?.user.id;
+  // The API has no way to remove an account, so who was removed is kept for
+  // the visit.
+  const [removed, setRemoved] = useVisitState<string[]>('team-removed', []);
+  const people = members
+    .filter(member => !removed.includes(member.id))
+    .map(member => {
+      const did = ACTIVITY[knownAs(member) ?? ''];
+      return {
+        ...member,
+        active: member.id === you ? 'Now' : (did?.active ?? 'Today'),
+        messages: did?.messages ?? 0,
+      };
+    });
+  const [invites, setInvites] = useVisitState<
+    { email: string; role: Role; sent: string }[]
+  >('team-invites', [
+    { email: 'petra@halyard.example', role: 'member', sent: 'Dec 18' },
   ]);
-  const [seats, setSeats] = useState(TEAM.seats);
+  const [paidSeats, setSeats] = useVisitState('team-seats', TEAM.seats);
   const [email, setEmail] = useState('');
-  const [role, setRole] = useState<Role>('Member');
-  const [leaving, setLeaving] = useState<Person>();
+  const [role, setRole] = useState<Role>('member');
+  const [leaving, setLeaving] = useState<User>();
   const [note, setNote] = useState<string>();
-  const [projectsShared, setProjectsShared] = useState(true);
+  // The workspace's rule, apart from each person's own choice in General.
+  const [improve, setImprove] = useVisitState('team-improve', false);
+  const [projectsShared, setProjectsShared] = useVisitState(
+    'team-projects-shared',
+    true
+  );
 
   const used = people.length + invites.length;
+  // A new account joins the team, and takes a seat of its own.
+  const seats = Math.max(paidSeats, used);
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
   const invite = () => {
     if (!valid || used >= seats) return;
@@ -78,15 +128,15 @@ export function SettingsTeam() {
     setNote(`Invitation sent to ${to} (demo: no email goes out)`);
     setEmail('');
   };
-  const change = (person: Person, next: Role) => {
-    setPeople(list =>
-      list.map(other =>
-        other.id === person.id ? { ...other, role: next } : other
-      )
-    );
-    setNote(
-      `${person.name} is now ${next === 'Admin' ? 'an admin' : 'a member'}`
-    );
+  const change = async (person: User, next: Role) => {
+    if (person.role === next) return;
+    try {
+      await teamApi.setRole(person.id, next);
+      setNote(`${person.name} is now ${A_ROLE[next]}`);
+    } catch (error) {
+      setNote(errorMessage(error));
+    }
+    await revalidate();
   };
 
   return (
@@ -121,7 +171,7 @@ export function SettingsTeam() {
         </Flex>
         <Row
           label="Seats"
-          help="Each seat is $18 a month. You can't go below what is in use."
+          help={`Each seat is $${SEAT} a month. You can't go below what is in use.`}
         >
           <Numberinput
             aria-label="Seats"
@@ -152,8 +202,8 @@ export function SettingsTeam() {
             <Popover.Header>What each role can do</Popover.Header>
             <Popover.Body>
               <Paragraph textSize="7">
-                <Span textWeight="semibold">Owner</Span> pays, and can close the
-                workspace.
+                <Span textWeight="semibold">Owner</Span> pays, and sets everyone
+                else's role.
               </Paragraph>
               <Paragraph textSize="7">
                 <Span textWeight="semibold">Admin</Span> invites and removes
@@ -197,6 +247,7 @@ export function SettingsTeam() {
                   <Block mb="0">
                     <Paragraph textWeight="medium" mb="0">
                       {row.name}
+                      {row.id === you && ' (you)'}
                     </Paragraph>
                     <Paragraph textSize="7" textColor="grey" mb="0">
                       {row.email}
@@ -210,9 +261,15 @@ export function SettingsTeam() {
               header: 'Role',
               sortable: true,
               cell: row =>
-                row.role === 'Owner' ? (
-                  <Tag color="primary" isLight isRounded>
-                    Owner
+                // An owner sets everyone's role but their own. An admin sees
+                // them, and can remove anyone but an owner.
+                row.id === you || (!canChangeRoles && row.role === 'owner') ? (
+                  <Tag
+                    color={row.role === 'owner' ? 'primary' : undefined}
+                    isLight
+                    isRounded
+                  >
+                    {ROLE_NAMES[row.role]}
                   </Tag>
                 ) : (
                   <MenuPopover
@@ -220,21 +277,21 @@ export function SettingsTeam() {
                     trigger={
                       <Button
                         size="small"
-                        aria-label={`${row.name}: ${row.role}`}
+                        aria-label={`${row.name}: ${ROLE_NAMES[row.role]}`}
                       >
-                        <span>{row.role}</span>
+                        <span>{ROLE_NAMES[row.role]}</span>
                         <Icon name="chevron-down" size="small" />
                       </Button>
                     }
                     choices={[
-                      ...ROLES.map(each => ({
-                        label: each,
+                      ...(canChangeRoles ? ROLES : []).map(each => ({
+                        label: ROLE_NAMES[each],
                         picked: row.role === each,
-                        onPick: () => change(row, each),
+                        onPick: () => void change(row, each),
                       })),
                       {
                         label: 'Remove from the team',
-                        isApart: true,
+                        isApart: canChangeRoles,
                         onPick: () => setLeaving(row),
                       },
                     ]}
@@ -291,8 +348,7 @@ export function SettingsTeam() {
                 {each.email}
               </Paragraph>
               <Paragraph textSize="7" textColor="grey" mb="0">
-                Invited as {each.role === 'Admin' ? 'an admin' : 'a member'},{' '}
-                {each.sent}
+                Invited as {A_ROLE[each.role]}, {each.sent}
               </Paragraph>
             </Block>
             <Buttons mb="0">
@@ -337,8 +393,8 @@ export function SettingsTeam() {
               value={role}
               onChange={event => setRole(event.target.value as Role)}
             >
-              <option value="Member">Member</option>
-              <option value="Admin">Admin</option>
+              <option value="member">Member</option>
+              <option value="admin">Admin</option>
             </Select>
           </Control>
           <Control>
@@ -388,8 +444,9 @@ export function SettingsTeam() {
           <Switch
             color="primary"
             aria-label="Use chats to improve Skimstone"
-            checked={settings.improve}
-            onChange={event => set({ improve: event.target.checked })}
+            disabled={!canChangeRoles}
+            checked={improve}
+            onChange={event => setImprove(event.target.checked)}
           />
         </Row>
       </Panel>
@@ -402,7 +459,7 @@ export function SettingsTeam() {
         confirmText="Remove"
         onCancel={() => setLeaving(undefined)}
         onConfirm={() => {
-          setPeople(list => list.filter(other => other !== leaving));
+          if (leaving) setRemoved(list => [...list, leaving.id]);
           setNote(`${leaving?.name} was removed`);
           setLeaving(undefined);
         }}
