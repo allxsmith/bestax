@@ -346,6 +346,7 @@ export function MoonRecord(props: SceneProps) {
 
       {/* The record. */}
       <circle cx={DISC.x} cy={DISC.y} r={378} fill={ids.url('aura')} />
+      <rect y={620} width={S} height={180} fill={ids.url('floor')} />
       <circle cx={DISC.x} cy={DISC.y} r={DISC.r} fill={ids.url('vinyl')} />
       <g clipPath={ids.url('disc')}>
         <g filter={ids.url('sheen')}>
@@ -558,7 +559,6 @@ export function MoonRecord(props: SceneProps) {
       </g>
 
       {/* Moonflowers in the corners. */}
-      <rect y={620} width={S} height={180} fill={ids.url('floor')} />
       <g>
         {LEAVES.map((l, i) => (
           <g
