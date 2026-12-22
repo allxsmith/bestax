@@ -342,17 +342,16 @@ export function AdminScores() {
             const score = game ? totals(game) : null;
             return (
               <Tabs.Tab key={k} index={k} disabled={!game}>
-                <Icon
-                  name={
-                    !game
-                      ? 'circle'
-                      : isOver(game) && k !== current
-                        ? 'circle-check'
-                        : 'pen'
-                  }
-                  variant={game ? undefined : 'regular'}
-                  size="small"
-                />
+                {game ? (
+                  <Icon
+                    name={
+                      isOver(game) && k !== current ? 'circle-check' : 'pen'
+                    }
+                    size="small"
+                  />
+                ) : (
+                  <Icon name="circle" variant="regular" size="small" />
+                )}
                 <span>Game {k + 1}</span>
                 {score && (
                   <Tag ml="2" isRounded>
