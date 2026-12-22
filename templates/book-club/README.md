@@ -33,9 +33,9 @@ Inside the bestax repository, the folder doesn't run on its own: run
 `pnpm --filter @allxsmith/bestax-docs template dev book-club`, which writes the project out with
 its blocks and scenes, installs it and starts it.
 
-Sign in as the demo member, `avery.okonjo@example.com` with the password `lantern-harbor-42`, or
-ask to join and make an account of your own. Whoever signs in takes the club's twenty-fourth
-seat, so the counts stay the same.
+Sign in as the demo member, `demo@example.com` with the password `demo1234`, or ask to join and
+make an account of your own. Whoever signs in takes the club's twenty-fourth seat, so the counts
+stay the same.
 
 ## A real backend
 
