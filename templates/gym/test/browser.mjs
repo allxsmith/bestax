@@ -453,6 +453,19 @@ export async function run({
     }
 
     if (scenarios.includes('phone-days')) {
+      const kept = await open('timetable?day=2026-12-19&type=yoga', 390);
+      const sunday = kept.locator(
+        'button[aria-label="Sunday, December 20"][aria-pressed="true"]'
+      );
+      await kept.getByRole('button', { name: 'Sunday, December 20' }).click();
+      await shows(sunday);
+      await kept.reload();
+      recorder('phone-days')(
+        'a day picked after a link to another is kept, with the filters',
+        (await shows(sunday)) && kept.url().includes('type=yoga'),
+        kept.url()
+      );
+      await kept.close();
       const record = recorder('phone-days');
       const page = await open('timetable', 390);
       record(

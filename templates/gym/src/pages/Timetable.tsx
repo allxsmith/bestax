@@ -75,6 +75,11 @@ export function Timetable() {
     }
     setParams(all, { replace: true, preventScrollReset: true });
   };
+  // In the address too, so the page loaded again or shared keeps the day.
+  const pickDay = (key: string) => {
+    setDay(key);
+    change({ day: key });
+  };
   const clear = () => {
     setHideFull(false);
     change({ type: null, coach: null });
@@ -135,7 +140,7 @@ export function Timetable() {
           week={week}
           weekName={weekLabel(days)}
           onWeek={next =>
-            setDay(next === 0 ? today : dayKey(weekDays(next, now)[0]))
+            pickDay(next === 0 ? today : dayKey(weekDays(next, now)[0]))
           }
           filters={{ type, coach: coach?.id ?? null, hideFull }}
           onFilters={onFilters}
@@ -152,7 +157,7 @@ export function Timetable() {
                   className="yard-day"
                   pressed={key === day}
                   aria-label={formatDay(one)}
-                  onPressedChange={() => setDay(key)}
+                  onPressedChange={() => pickDay(key)}
                 >
                   <span>
                     <Span display="block" textSize="7">
@@ -226,7 +231,7 @@ export function Timetable() {
         onClose={() => change({ class: null })}
         onPick={session => {
           setDay(session.day);
-          open(session);
+          change({ class: session.id, day: session.day });
         }}
       />
     </>
