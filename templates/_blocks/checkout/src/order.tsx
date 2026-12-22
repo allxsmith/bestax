@@ -241,7 +241,7 @@ export function OrderThanks({
         className="checkout-demo"
       >
         <Icon name="compass" variant="regular" size="small" />
-        <span>A demo: the receipt is in the page viewer's inbox</span>
+        <span>Demo: see the viewer's inbox</span>
       </Tag>
     </Block>
   );
