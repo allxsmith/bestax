@@ -878,6 +878,13 @@
               "required": false
             },
             {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
+              "required": false
+            },
+            {
               "name": "hours",
               "type": "string",
               "default": null,
@@ -1531,6 +1538,13 @@
               "type": "string",
               "default": "', '",
               "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
               "required": false
             },
             {

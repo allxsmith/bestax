@@ -397,6 +397,7 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
   - `chooseDates`: `string` — Picking several dates: names the launcher and the popover.
   - `selectedDates`: `string` — Picking several dates: goes before how many are picked, which a screen reader hears after each pick, "Selected dates: 3".
   - `dateSeparator`: `string` — Picking several dates: written between the dates in the field. Default `', '`.
+  - `presets`: `string` — Names the list of `presets` beside the calendar. Default `'Presets'`.
   - `hours`: `string`
   - `minutes`: `string`
   - `seconds`: `string`

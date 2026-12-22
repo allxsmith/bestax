@@ -30,6 +30,10 @@
       "code": "function Weekdays() {\n  return (\n    <MultiDateInput\n      label=\"Weekdays from today\"\n      min={new Date()}\n      shouldDisableDate={day => day.getDay() % 6 === 0}\n    />\n  );\n}"
     },
     {
+      "title": "Presets",
+      "code": "function Shifts() {\n  const thisMonth = (weekday: number) => () => {\n    const now = new Date();\n    const days: Date[] = [];\n    const day = new Date(now.getFullYear(), now.getMonth(), 1);\n    while (day.getMonth() === now.getMonth()) {\n      if (day.getDay() === weekday) days.push(new Date(day));\n      day.setDate(day.getDate() + 1);\n    }\n    return days;\n  };\n  return (\n    <MultiDateInput\n      label=\"Shifts\"\n      presets={[\n        { label: 'Mondays this month', value: thisMonth(1) },\n        { label: 'Fridays this month', value: thisMonth(5) },\n        { label: 'None', value: [] },\n      ]}\n    />\n  );\n}"
+    },
+    {
       "title": "Format and Locale",
       "code": "<MultiDateInput\n  label=\"Jours de congé\"\n  locale=\"fr-FR\"\n  firstDayOfWeek={1}\n  format=\"DD/MM/YYYY\"\n  labels={{\n    chooseDates: 'Choisir les dates',\n    selectedDates: 'Dates choisies',\n    dateSeparator: ' ; ',\n  }}\n/>"
     },
@@ -42,7 +46,7 @@
       "code": "<Field label=\"Days off\">\n  <Control>\n    <MultiDateInput />\n  </Control>\n</Field>"
     }
   ],
-  "accessibility": "- The field is a `role=\"combobox\"` named by `label`, with `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`. Its value is the list of dates as shown, so a screen reader reads every one, including those past the ellipsis.\n- The field takes no typing, so it's a read-only `<input>`. With `required` it's a plain one that drops what's typed and has `aria-readonly=\"true\"` instead, since browsers don't check a read-only input, and `inputmode=\"none\"` keeps an on-screen keyboard away.\n- The popover is a `role=\"dialog\"` named \"Choose dates\" (`labels.chooseDates`), and so is the launcher. Opening it puts focus on the calendar's focused day, and closing it returns focus to the field.\n- The grid is `aria-multiselectable`, and each picked day is `aria-selected`. The month grid, the quarter grid and the year list are too, at their granularities.\n- A polite live region in the calendar says how many dates are picked (\"Selected dates: 2\", or \"Selected dates: 2 / 3\" with `maxSelected`) after each pick, and describes the grid, so moving into it reads the count.\n- With `maxSelected` picked, the other days are `aria-disabled` rather than `disabled`, so the arrow keys still reach them and a screen reader hears why nothing happens on `Enter`.\n- An `inline` calendar with a `label`, in a labeled `Field`, or with an `aria-label` or `aria-labelledby` of its own, is a `role=\"group\"` with that name.\n- `aria-invalid` and `aria-errormessage` go on the input, and the other attributes you pass on the container. Inline, where there is no input, they all go on the container.\n- In forced colors (Windows' contrast themes), bestax's styles draw the picked days in the system's highlight colors, and the disabled ones in the system's color for a disabled control.\n- The `message` describes the field through `aria-describedby`, or the group when `inline`.\n- Everything else is the calendar [`DateInput`](https://bestax.io/docs/api/form/datetime/dateinput#accessibility) uses.",
+  "accessibility": "- The field is a `role=\"combobox\"` named by `label`, with `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`. Its value is the list of dates as shown, so a screen reader reads every one, including those past the ellipsis.\n- The field takes no typing, so it's a read-only `<input>`. With `required` it's a plain one that drops what's typed and has `aria-readonly=\"true\"` instead, since browsers don't check a read-only input, and `inputmode=\"none\"` keeps an on-screen keyboard away.\n- The popover is a `role=\"dialog\"` named \"Choose dates\" (`labels.chooseDates`), and so is the launcher. Opening it puts focus on the calendar's focused day, and closing it returns focus to the field.\n- The grid is `aria-multiselectable`, and each picked day is `aria-selected`. The month grid, the quarter grid and the year list are too, at their granularities.\n- A polite live region in the calendar says how many dates are picked (\"Selected dates: 2\", or \"Selected dates: 2 / 3\" with `maxSelected`) after each pick, and describes the grid, so moving into it reads the count.\n- With `maxSelected` picked, the other days are `aria-disabled` rather than `disabled`, so the arrow keys still reach them and a screen reader hears why nothing happens on `Enter`.\n- An `inline` calendar with a `label`, in a labeled `Field`, or with an `aria-label` or `aria-labelledby` of its own, is a `role=\"group\"` with that name.\n- `aria-invalid` and `aria-errormessage` go on the input, and the other attributes you pass on the container. Inline, where there is no input, they all go on the container.\n- In forced colors (Windows' contrast themes), bestax's styles draw the picked days in the system's highlight colors, and the disabled ones in the system's color for a disabled control.\n- The `message` describes the field through `aria-describedby`, or the group when `inline`.\n- Everything else is the calendar [`DateInput`](https://bestax.io/docs/api/form/datetime/dateinput#accessibility) uses.\n- `presets` are a list named \"Presets\" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order, though opening the popover still puts focus on the calendar. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.",
   "related": ["Calendar", "DateInput", "DateRangeInput", "Field"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-multidateinput",
   "summary": "The `MultiDateInput` component is a form input for a list of separate dates, picked one click at a time from a popover calendar.",
@@ -169,6 +173,15 @@
           "type": "boolean",
           "default": "false",
           "description": "Close the popover after each pick. Off by default, unlike on `DateInput`, so several dates can be picked in one go.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "presets",
+          "type": "PickerPreset<Date[]>[]",
+          "default": null,
+          "description": "Ready-made lists of dates to pick from a list of buttons, such as \"Every Monday this month\". A click takes the place of what is picked rather than adding to it: it goes through `onChange` and follows `closeOnSelect`. `[]` clears the field. One with a date the calendar can't pick, or more dates than `maxSelected`, is disabled. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen. Give `value` a function for dates that move, so they're worked out on the click.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -715,6 +728,13 @@
               "required": false
             },
             {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
+              "required": false
+            },
+            {
               "name": "hours",
               "type": "string",
               "default": null,
@@ -997,6 +1017,15 @@
           "type": "boolean",
           "default": "false",
           "description": "Close the popover after each pick. Off by default, unlike on `DateInput`, so several dates can be picked in one go.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "presets",
+          "type": "PickerPreset<Date[]>[]",
+          "default": null,
+          "description": "Ready-made lists of dates to pick from a list of buttons, such as \"Every Monday this month\". A click takes the place of what is picked rather than adding to it: it goes through `onChange` and follows `closeOnSelect`. `[]` clears the field. One with a date the calendar can't pick, or more dates than `maxSelected`, is disabled. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen. Give `value` a function for dates that move, so they're worked out on the click.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1371,6 +1400,13 @@
               "required": false
             },
             {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
+              "required": false
+            },
+            {
               "name": "hours",
               "type": "string",
               "default": null,
@@ -1656,6 +1692,48 @@
       "css": "--bulma-dateinput-cell-content-loading-opacity",
       "sass": "$dateinput-cell-content-loading-opacity",
       "default": "0.4",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-presets-gap",
+      "sass": "$dateinput-presets-gap",
+      "default": "0.75rem",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-color",
+      "sass": "$dateinput-preset-color",
+      "default": "var(--bulma-text)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-hover-bg",
+      "sass": "$dateinput-preset-hover-bg",
+      "default": "$dateinput-cell-hover-bg",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-padding",
+      "sass": "$dateinput-preset-padding",
+      "default": "0.375em 0.75em",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-radius",
+      "sass": "$dateinput-preset-radius",
+      "default": "var(--bulma-radius-small)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-disabled-color",
+      "sass": "$dateinput-preset-disabled-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-focus-ring-color",
+      "sass": "$dateinput-preset-focus-ring-color",
+      "default": "var(--bulma-primary-on-scheme)",
       "scope": "element"
     },
     {

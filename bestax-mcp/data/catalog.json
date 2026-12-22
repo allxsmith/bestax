@@ -430,8 +430,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Calendar } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 32,
-      "exampleCount": 14
+      "propCount": 33,
+      "exampleCount": 15
     },
     {
       "name": "CandlestickChart",
@@ -838,8 +838,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 54,
-      "exampleCount": 47
+      "propCount": 55,
+      "exampleCount": 48
     },
     {
       "name": "DateRangeInput",
@@ -850,8 +850,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 61,
-      "exampleCount": 12
+      "propCount": 62,
+      "exampleCount": 13
     },
     {
       "name": "DateTimeInput",
@@ -862,8 +862,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 63,
-      "exampleCount": 42
+      "propCount": 64,
+      "exampleCount": 43
     },
     {
       "name": "Delete",
@@ -1390,8 +1390,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { MultiDateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 54,
-      "exampleCount": 9
+      "propCount": 55,
+      "exampleCount": 10
     },
     {
       "name": "Navbar",
@@ -2927,6 +2927,48 @@
       "MultiDateInput"
     ],
     "--bulma-dateinput-nav-button-size": [
+      "DateInput",
+      "DateRangeInput",
+      "DateTimeInput",
+      "MultiDateInput"
+    ],
+    "--bulma-dateinput-preset-color": [
+      "DateInput",
+      "DateRangeInput",
+      "DateTimeInput",
+      "MultiDateInput"
+    ],
+    "--bulma-dateinput-preset-disabled-color": [
+      "DateInput",
+      "DateRangeInput",
+      "DateTimeInput",
+      "MultiDateInput"
+    ],
+    "--bulma-dateinput-preset-focus-ring-color": [
+      "DateInput",
+      "DateRangeInput",
+      "DateTimeInput",
+      "MultiDateInput"
+    ],
+    "--bulma-dateinput-preset-hover-bg": [
+      "DateInput",
+      "DateRangeInput",
+      "DateTimeInput",
+      "MultiDateInput"
+    ],
+    "--bulma-dateinput-preset-padding": [
+      "DateInput",
+      "DateRangeInput",
+      "DateTimeInput",
+      "MultiDateInput"
+    ],
+    "--bulma-dateinput-preset-radius": [
+      "DateInput",
+      "DateRangeInput",
+      "DateTimeInput",
+      "MultiDateInput"
+    ],
+    "--bulma-dateinput-presets-gap": [
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
