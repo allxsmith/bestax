@@ -314,6 +314,7 @@ const MUI = {
   DateTimePicker: 'x/react-date-pickers/date-time-picker',
   TimePicker: 'x/react-date-pickers/time-picker',
   DateRangePicker: 'x/react-date-pickers/date-range-picker',
+  TimeRangePicker: 'x/react-date-pickers/time-range-picker',
   DateCalendar: 'x/react-date-pickers/date-calendar',
   MonthCalendar:
     'https://mui.com/x/react-date-pickers/date-calendar/#month-and-year-calendar',
@@ -505,6 +506,7 @@ const ANTD = {
   'Checkbox.Group': 'checkbox/#checkbox-demo-group',
   'Radio.Group': 'radio/#radio-demo-radiogroup',
   'DatePicker.RangePicker': 'date-picker/#date-picker-demo-range-picker',
+  'TimePicker.RangePicker': 'time-picker/#time-picker-demo-range-picker',
   'FloatButton.Group': 'float-button/#float-button-demo-group-menu',
   'Avatar.Group': 'avatar/#avatar-demo-group',
   'Tag.CheckableTag': 'tag/#tag-demo-checkable',
