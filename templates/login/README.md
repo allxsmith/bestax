@@ -44,8 +44,8 @@ and starts it.
   gradient's light end.
 - The "Remember me" box is bestax's `Checkbox`, which draws its own, larger box in place of the
   browser's.
-- The keyboard's focus ring is Bulma's own, in the amber the original's fields focus with, in
-  place of the original's dark ring, which is hard to see on this picture.
+- The focus ring on links, buttons and fields is Bulma's own, in the amber the original's fields
+  focus with, in place of the original's dark ring, which is hard to see on this picture.
 - `index.html` pins Bulma's light scheme, which the original is designed for. The original held
   its inputs light in a dark system scheme with rules of its own, which the port leaves out.
 - Submitting the form stays on the page. The original posts to `#`, which a static host answers

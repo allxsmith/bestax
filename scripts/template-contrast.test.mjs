@@ -1,7 +1,7 @@
 /**
  * The ports' white labels read on their fills (#2727).
  *
- * Four of the ported templates put white text on a brand fill of the
+ * Some of the ported templates put white text on a brand fill of the
  * original's that read under the 4.5:1 WCAG asks of text. Each fill was
  * deepened, close to the original's hue, until the label passes. This holds
  * each one there: it reads the rule from the template's stylesheet and
@@ -37,6 +37,16 @@ const SPOTS = [
     template: 'cv',
     name: 'the skip link',
     rules: [{ selector: '.skip-link' }],
+  },
+  {
+    template: 'hotel',
+    name: "the reception buttons' hover",
+    rules: [{ selector: '.reception-item .button:hover' }],
+  },
+  {
+    template: 'hotel',
+    name: 'the newsletter button',
+    rules: [{ selector: '.newsletter-form button' }],
   },
   {
     template: 'login',
@@ -194,6 +204,8 @@ describe('contrast', () => {
     assert.ok(contrast('#fff', '#667eea') < AA);
     assert.ok(contrast('#fff', '#ff470f') < AA);
     assert.ok(contrast('#fff', '#fc5d35') < AA);
+    assert.ok(contrast('#fff', '#03b2e3') < AA);
+    assert.ok(contrast('#fff', '#d77b5d') < AA);
   });
 });
 

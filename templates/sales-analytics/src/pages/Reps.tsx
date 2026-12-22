@@ -145,7 +145,13 @@ export function Reps() {
             )}
           />
         ) : (
-          <Table isFullwidth isHoverable aria-label="Every rep, ranked" mb="0">
+          <Table
+            isFullwidth
+            isHoverable
+            isResponsive
+            aria-label="Every rep, ranked"
+            mb="0"
+          >
             <Table.Thead>
               <Table.Tr>
                 <Table.Th pl="5">Place</Table.Th>

@@ -232,6 +232,35 @@ the map is in the server's HTML too. Its height follows its shape at the chart's
 
 ---
 
+## Animation and Live Data
+
+Most charts animate when they first draw and again when their values change, unless the reader
+prefers reduced motion. Recharts hides a series' value labels while the series animates, so with
+`showLabels` they come back once it settles.
+
+A page with live data often renders its charts when nothing in them has changed. `AreaChart`,
+`BarChart`, `CandlestickChart`, `ComposedChart`, `FunnelChart`, `LineChart`, `PieChart`,
+`RadarChart` and `RadialBarChart` compare the values they get rather than the array that holds
+them, so once a chart has settled, a render with equal values leaves it and its labels alone.
+
+Keep the rows to plain objects, holding values such as numbers, strings and dates. A row that is a
+class instance, or holds one or a function, only matches itself, so a new one animates the chart
+again.
+
+A render during an animation can start it again, and the labels wait for it to end. A chart that
+redraws faster than its animation runs should turn the animation off, or its labels may never
+show. Pass Recharts' `isAnimationActive` to its series:
+
+```tsx
+<FunnelChart
+  label="Sign-ups"
+  data={stages}
+  funnelProps={{ isAnimationActive: false }}
+/>
+```
+
+---
+
 ## Going Further with Recharts
 
 Each chart passes props through to the Recharts parts it draws, after its own: `chartProps` to the

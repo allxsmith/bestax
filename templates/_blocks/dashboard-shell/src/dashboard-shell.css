@@ -1,0 +1,105 @@
+/* A line's panels sit side by side from the desktop breakpoint up, each with
+   the share of the width the line gives it, which changes as a visitor
+   resizes them, so no Columns size can hold it. Below it they stack,
+   or, as small tiles, sit a few across. 769px and 1024px are Bulma's tablet
+   and desktop breakpoints. */
+
+.dashboard-line {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-bottom: 0.75rem;
+}
+
+.dashboard-line.is-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media screen and (min-width: 769px) {
+  .dashboard-line.is-tiles {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .dashboard-line,
+  .dashboard-line.is-tiles {
+    grid-template-columns: var(--dashboard-line-columns);
+  }
+}
+
+/* A firing panel's edge, in the danger color. */
+.dashboard-panel.is-firing {
+  box-shadow:
+    var(--bulma-box-shadow),
+    inset 0 0 0 1px var(--bulma-danger);
+}
+
+/* A panel's tint: a wash of its tone over the box's own color, lighter than
+   the tone's soft shade, which a background helper gives, so the figure and
+   its tags still stand out on it. */
+.dashboard-panel.is-tinted {
+  background-color: color-mix(
+    in srgb,
+    var(--dashboard-panel-tint) 40%,
+    var(--bulma-box-background-color)
+  );
+}
+
+/* A panel's content can be wider than its share, as a table is, and scrolls
+   inside it. */
+.dashboard-panel-body {
+  min-width: 0;
+}
+
+/* The panel's menu is an icon alone: the Dropdown's own arrow goes, and its
+   button is as quiet as the icon buttons beside it. */
+.dashboard-panel-menu .dropdown-trigger > .button {
+  --bulma-button-border-width: 0px;
+  --bulma-button-padding-horizontal: 0.5em;
+  background-color: transparent;
+  box-shadow: none;
+  font-size: var(--bulma-size-small);
+}
+
+.dashboard-panel-menu
+  .dropdown-trigger
+  > .button
+  > .icon:last-child:not(:first-child) {
+  display: none;
+}
+
+/* A variable's menu joins its name, at the name's size. */
+.dashboard-variable .dropdown-trigger > .button {
+  font-size: var(--bulma-size-small);
+}
+
+/* A panel full screen takes most of the window. */
+.dashboard-fullscreen {
+  --bulma-modal-content-width: min(72rem, calc(100vw - 2.5rem));
+}
+
+/* The range's button gives way to a narrow window, so the steps beside it
+   stay on the page, and cuts a label longer than the room left. */
+.dashboard-range-picker {
+  max-width: 100%;
+}
+
+.dashboard-range-picker > .control:nth-child(2) {
+  min-width: 0;
+}
+
+.dashboard-range-picker > .control:nth-child(2) > .button {
+  max-width: 100%;
+}
+
+.dashboard-range-picker > .control:nth-child(2) > .button > span:not(.icon) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The range picker's two columns need more room than a Popover gives
+   itself. */
+.dashboard-range {
+  --bulma-popover-max-width: min(36rem, calc(100vw - 2rem));
+}
