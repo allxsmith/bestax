@@ -342,21 +342,23 @@ function PanelBody({
           </Button>
         }
       >
-        <Menu>
-          <Menu.List>
-            {files.map(f => (
-              <Menu.Item
-                key={f.path}
-                as="button"
-                icon={<Icon name="file-code" />}
-                active={f.path === file.path}
-                onClick={() => setPath(f.path)}
-              >
-                {f.path}
-              </Menu.Item>
-            ))}
-          </Menu.List>
-        </Menu>
+        <Popover.Body>
+          <Menu>
+            <Menu.List>
+              {files.map(f => (
+                <Menu.Item
+                  key={f.path}
+                  as="button"
+                  icon={<Icon name="file-code" />}
+                  active={f.path === file.path}
+                  onClick={() => setPath(f.path)}
+                >
+                  {f.path}
+                </Menu.Item>
+              ))}
+            </Menu.List>
+          </Menu>
+        </Popover.Body>
       </Popover>
     ) : (
       <Span display="inline-flex" alignItems="center" gap={2} textSize="7">
@@ -625,6 +627,7 @@ function PanelBody({
               </ScrollArea>
               <Flex
                 alignItems="center"
+                flexWrap="wrap"
                 gap="2"
                 px="3"
                 py="2"

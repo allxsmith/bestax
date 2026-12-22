@@ -3,9 +3,10 @@
  * studio's chats about its code, counted back from a fixed Wednesday), by
  * docs/scripts/part-browser-test.mjs (`browser-test block:chat-sidebar`):
  * the chats group by day with the open one current and what each waits on,
- * the search marks its matches and narrows to a project, the arrow keys move
- * through the results, Ctrl+K reaches the search from the folded rail, and on
- * a phone the column is a drawer.
+ * a project with no page holds the list to its chats, the search marks its
+ * matches and narrows to a project, the arrow keys move through the results,
+ * Ctrl+K reaches the search from the folded rail and its hint fits the box,
+ * the panels are padded, and on a phone the column is a drawer.
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
@@ -15,11 +16,13 @@
 export const SCENARIOS = [
   'groups',
   'clock-change',
+  'projects',
   'search',
   'keys',
   'prefix',
   'rail',
   'phone',
+  'spacing',
 ];
 
 export async function run({
@@ -166,6 +169,57 @@ export async function run({
       await context.close();
     });
 
+    await guarded('projects', async () => {
+      const page = await desktop();
+      await page.goto(`${app}/c/crash`);
+      const nav = page.getByRole('navigation', { name: 'Chats' });
+      const chats = nav.locator('[data-chat-item]');
+      const all = await chats.count();
+      const row = nav.getByRole('button', { name: /orders-service/ });
+      const status = nav.getByRole('status');
+      record(
+        'projects',
+        'a project with no page is a button, not pressed',
+        (await row.getAttribute('aria-pressed')) === 'false' &&
+          (await status.textContent()) === ''
+      );
+      await row.click();
+      const held = await chats.allTextContents();
+      record(
+        'projects',
+        'pressed, the list holds only its chats and says so',
+        (await row.getAttribute('aria-pressed')) === 'true' &&
+          (await status.textContent()) === 'Only chats in orders-service' &&
+          held.length > 0 &&
+          held.length < all &&
+          held.every(text => text.includes('orders-service')),
+        `${held.length} of ${all}`
+      );
+      // Its color fades in, so this waits for it to land.
+      const filled = await row.evaluate(async el => {
+        const other = el.closest('ul').querySelector('[aria-pressed="false"]');
+        const shade = of => getComputedStyle(of).backgroundColor;
+        for (let tries = 0; tries < 20; tries++) {
+          if (shade(el) !== shade(other)) return true;
+          await new Promise(done => setTimeout(done, 100));
+        }
+        return shade(el);
+      });
+      record(
+        'projects',
+        'the pressed project is drawn as pressed',
+        filled === true,
+        String(filled)
+      );
+      await row.click();
+      record(
+        'projects',
+        'pressed again, every chat is back',
+        (await chats.count()) === all && (await status.textContent()) === ''
+      );
+      await page.close();
+    });
+
     await guarded('search', async () => {
       const page = await desktop();
       await page.goto(`${app}/c/refactor`);
@@ -207,9 +261,16 @@ export async function run({
       await search.press('Escape');
       record(
         'search',
-        'Escape clears the search and the list comes back',
+        'Escape clears the search, and the list says it is still held to the project',
         (await search.inputValue()) === '' &&
-          (await nav.locator('.menu-label', { hasText: 'Today' }).count()) === 1
+          (await status.textContent()) === 'Only chats in ui-kit' &&
+          (await nav.locator('[data-chat-item]').count()) === 1
+      );
+      await nav.getByRole('button', { name: /ui-kit/ }).click();
+      record(
+        'search',
+        "the project's row, pressed again, brings every chat back",
+        (await nav.locator('.menu-label', { hasText: 'Today' }).count()) === 1
       );
       await page.close();
     });
@@ -313,6 +374,40 @@ export async function run({
           (await nav.getByRole('link', { name: 'New chat' }).count()) === 1 &&
           (await nav.locator('.menu-label').count()) === 0
       );
+      const squares = await nav.evaluate(rail =>
+        [...rail.querySelectorAll('a, button')]
+          .map(el => el.getBoundingClientRect())
+          .filter(box => box.width > 0)
+          .map(box => ({
+            width: Math.round(box.width),
+            height: Math.round(box.height),
+            center: Math.round(box.left + box.width / 2),
+            top: box.top,
+            bottom: box.bottom,
+          }))
+      );
+      record(
+        'rail',
+        'every button in the rail is the same square, on one center line',
+        squares.length === 6 &&
+          squares.every(
+            box =>
+              box.width === squares[0].width &&
+              box.height === box.width &&
+              box.center === squares[0].center
+          ),
+        squares.map(box => `${box.width}x${box.height}@${box.center}`).join(' ')
+      );
+      // From New chat down: the workspace has the rule under it.
+      const gaps = squares
+        .slice(2)
+        .map((box, i) => Math.round(box.top - squares[i + 1].bottom));
+      record(
+        'rail',
+        'the gaps between them are even',
+        gaps.every(gap => gap === gaps[0] && gap > 0),
+        gaps.join(', ')
+      );
       await page.locator('main').click();
       await page.keyboard.press('Control+k');
       const search = nav.getByRole('searchbox', { name: 'Search chats' });
@@ -353,6 +448,97 @@ export async function run({
       await link.waitFor({ state: 'hidden' });
       record('phone', 'following a chat closes the drawer', true);
       await page.close();
+    });
+
+    await guarded('spacing', async () => {
+      const around = panel => {
+        const box = panel.getBoundingClientRect();
+        const inner = panel.firstElementChild;
+        const style = getComputedStyle(inner);
+        return [
+          inner.getBoundingClientRect().top -
+            box.top +
+            parseFloat(style.paddingTop),
+          parseFloat(style.paddingRight),
+          box.bottom -
+            inner.getBoundingClientRect().bottom +
+            parseFloat(style.paddingBottom),
+          parseFloat(style.paddingLeft),
+        ].map(Math.round);
+      };
+      for (const width of [1280, 390]) {
+        const page = await browser.newPage({
+          viewport: { width, height: 844 },
+          // Not a Mac, whose hint is the narrower one.
+          userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome',
+        });
+        await page.goto(`${app}/c/refactor`);
+        if (width < 1024) await page.locator('.navbar-burger').first().click();
+        const search = page.getByRole('searchbox', { name: 'Search chats' });
+        await search.waitFor();
+        const hint = await search.evaluate(input => {
+          const box = input.getBoundingClientRect();
+          const keys = input
+            .closest('.control')
+            .querySelector('.kbd')
+            .getBoundingClientRect();
+          const label = document
+            .querySelector('.menu-label')
+            .getBoundingClientRect();
+          return {
+            inside: keys.left > box.left && keys.right < box.right,
+            under: Math.round(label.top - box.bottom),
+          };
+        });
+        record(
+          'spacing',
+          `the Ctrl K hint sits inside the search box, ${width}`,
+          hint.inside
+        );
+        record(
+          'spacing',
+          `the Projects label is clear of the search, ${width}`,
+          hint.under >= 12,
+          String(hint.under)
+        );
+        await page.getByRole('button', { name: /Quillwren Studio/ }).click();
+        const workspace = await page
+          .getByRole('dialog', { name: 'Quillwren Studio' })
+          .evaluate(around);
+        record(
+          'spacing',
+          `the workspace panel is padded on every side, ${width}`,
+          workspace.every(side => side >= 12),
+          workspace.join(', ')
+        );
+        await page.keyboard.press('Escape');
+        await search.fill('useEffect');
+        await page.getByRole('button', { name: /All projects/ }).click();
+        const filter = await page
+          .getByRole('dialog', { name: 'All projects' })
+          .evaluate(around);
+        record(
+          'spacing',
+          `the project filter is padded on every side, ${width}`,
+          filter.every(side => side >= 12),
+          filter.join(', ')
+        );
+        await page.close();
+      }
+      const touch = await browser.newContext({
+        viewport: { width: 1180, height: 820 },
+        hasTouch: true,
+        isMobile: true,
+      });
+      const tablet = await touch.newPage();
+      await tablet.goto(`${app}/c/refactor`);
+      await tablet.getByRole('searchbox', { name: 'Search chats' }).waitFor();
+      record(
+        'spacing',
+        'a touch screen shows no key hint',
+        !(await tablet.locator('.chat-sidebar-hint').isVisible())
+      );
+      await touch.close();
     });
   } finally {
     await browser.close();

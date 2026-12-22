@@ -130,6 +130,62 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // A decided action's line sits as clear of the reply under it as of the
+  // text over it, and the docs list has room on all four sides.
+  async spacing({ browser, url, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(url);
+      await page.getByRole('button', { name: /^All \d+ docs$/ }).click();
+      const room = await page
+        .getByRole('dialog', { name: 'The docs this demo answers from' })
+        .evaluate(panel => {
+          const box = panel.getBoundingClientRect();
+          const cards = [...panel.querySelectorAll('.file-card')].map(card =>
+            card.getBoundingClientRect()
+          );
+          const title = panel.querySelector('strong').getBoundingClientRect();
+          return [
+            title.top - box.top,
+            box.right - Math.max(...cards.map(card => card.right)),
+            box.bottom - Math.max(...cards.map(card => card.bottom)),
+            Math.min(...cards.map(card => card.left)) - box.left,
+          ].map(Math.round);
+        });
+      expect(
+        `the docs list is padded on every side, ${width}`,
+        room.every(side => side >= 12),
+        room
+      );
+      await page.keyboard.press('Escape');
+      await page
+        .getByRole('button', { name: 'Book a delivery for Saturday' })
+        .click();
+      const approve = page.getByRole('button', { name: 'Book it' });
+      await approve.waitFor({ timeout: 15000 });
+      await approve.click();
+      await settled(page);
+      const gap = await page
+        .getByRole('log')
+        .locator('.box[role="status"]')
+        .evaluate(line => {
+          const next = line.nextElementSibling;
+          return next
+            ? Math.round(
+                next.getBoundingClientRect().top -
+                  line.getBoundingClientRect().bottom
+              )
+            : null;
+        });
+      expect(
+        `the reply goes on clear of the action's line, ${width}`,
+        gap !== null && gap >= 12,
+        gap
+      );
+      await page.close();
+    }
+  },
+
   // Sending something else while an action waits gives it up, and its card
   // says so rather than waiting on nothing.
   async 'sending-again-settles-the-action'({ browser, url, expect }) {
@@ -167,6 +223,16 @@ const SCENARIOS = {
     expect(
       'the reply says it stopped',
       await page.getByRole('log').getByText('Stopped').isVisible()
+    );
+    const announced = page.getByRole('status').filter({ hasText: /^Reply / });
+    await page.getByText('Reply stopped').waitFor({
+      state: 'attached',
+      timeout: 5000,
+    });
+    expect(
+      'a screen reader hears that it stopped, not that it finished',
+      !(await announced.allTextContents()).join(' ').includes('finished'),
+      await announced.allTextContents()
     );
     await page.close();
   },

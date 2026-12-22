@@ -21,6 +21,7 @@ export const SCENARIOS = [
   'files',
   'preview',
   'phone',
+  'spacing',
 ];
 
 export async function run({
@@ -445,6 +446,64 @@ export async function run({
       await sheet.getByRole('button', { name: 'Back to the chat' }).click();
       await sheet.waitFor({ state: 'hidden' });
       record('phone', 'the back button closes it', true);
+      await page.close();
+    });
+
+    await guarded('spacing', async () => {
+      const page = await desktop();
+      for (const [name, width] of [
+        ['beside the page', 1280],
+        ['on a phone', 390],
+      ]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto(app);
+        const band = await page.locator('.chat-panel').evaluate(panel => {
+          const tabs = panel.querySelector('.tabs').getBoundingClientRect();
+          const bar = panel
+            .querySelector('.chat-panel-toolbar')
+            .getBoundingClientRect();
+          const box = panel.getBoundingClientRect();
+          return [bar.top - tabs.bottom, bar.left - box.left].map(Math.round);
+        });
+        record(
+          'spacing',
+          `${name}, the view starts right under the tabs and fills the panel`,
+          band.every(gap => Math.abs(gap) <= 1),
+          band.join(', ')
+        );
+        const foot = await page.locator('.chat-panel').evaluate(panel => {
+          const right = panel.getBoundingClientRect().right;
+          return [
+            ...panel.querySelectorAll('.is-active .chat-panel-foot button'),
+          ].every(button => button.getBoundingClientRect().right <= right);
+        });
+        record('spacing', `${name}, the foot's buttons all fit`, foot);
+        await page
+          .locator('.chat-panel-toolbar .popover')
+          .getByRole('button')
+          .click();
+        const room = await page
+          .getByRole('dialog', { name: 'Files' })
+          .last()
+          .evaluate(panel => {
+            const box = panel.getBoundingClientRect();
+            const list = panel
+              .querySelector('.menu-list')
+              .getBoundingClientRect();
+            return [
+              list.top - box.top,
+              box.right - list.right,
+              box.bottom - list.bottom,
+              list.left - box.left,
+            ].map(Math.round);
+          });
+        record(
+          'spacing',
+          `${name}, the file picker is padded on every side`,
+          room.every(side => side >= 12),
+          room.join(', ')
+        );
+      }
       await page.close();
     });
   } finally {
