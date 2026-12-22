@@ -88,7 +88,9 @@ export function Forbidden() {
       title="You don't have access to this page"
       intro={
         email
-          ? `You're signed in as ${email}, whose role doesn't open this page. Ask an owner of the workspace for access.`
+          ? authConfig.personalAccounts
+            ? `You're signed in as ${email}, and this page isn't open to that account.`
+            : `You're signed in as ${email}, whose role doesn't open this page. Ask an owner of the workspace for access.`
           : 'Your account does not open this page.'
       }
     >

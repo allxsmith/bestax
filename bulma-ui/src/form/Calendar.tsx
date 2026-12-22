@@ -209,6 +209,19 @@ interface CalendarBaseProps
     'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | undefined;
   /** Size of the cells and their text. */
   size?: 'small' | 'medium' | 'large' | undefined;
+  /**
+   * `'week'` keeps the day grid, where a pick takes the whole week and every
+   * day of the picked week is selected, `'month'` shows a year's months,
+   * `'quarter'` its four quarters and `'year'` the year list. A pick is the
+   * first day of that period, as on `DateInput`: for a week, the day it
+   * starts on by `firstDayOfWeek`. A week can be picked while any day in it
+   * can, so a day that is disabled on its own still picks its week. With
+   * `selectionMode="range"` a range runs from one period to another, and both
+   * its ends are first days: June to August is 1 June and 1 August, so the
+   * end is the first day of the last period, not the range's last day.
+   * @defaultValue 'day'
+   */
+  granularity?: DateGranularity;
   /** The visible and accessible strings, in your app's language, as on the date pickers. */
   labels?: PickerLabels;
   /** Text color helper. */
@@ -223,7 +236,8 @@ interface CalendarBaseProps
 export interface CalendarSingleProps extends CalendarBaseProps {
   /**
    * How a click, Enter or Space picks: `'single'` picks one day, and
-   * `'range'` a range's start and then its end. The value's type follows it.
+   * `'range'` a range's start and then its end, or with `granularity` one
+   * period or a range of them. The value's type follows it.
    * @defaultValue 'single'
    */
   selectionMode?: 'single';
@@ -244,37 +258,29 @@ export interface CalendarSingleProps extends CalendarBaseProps {
    * start first, once the second is picked.
    */
   onChange?: ((value: Date | null) => void) | undefined;
-  /**
-   * `'week'` keeps the day grid, where a pick takes the whole week and every
-   * day of the picked week is selected, `'month'` shows a year's months,
-   * `'quarter'` its four quarters and `'year'` the year list. A pick is the
-   * first day of that period, as on `DateInput`: for a week, the day it
-   * starts on by `firstDayOfWeek`. A week can be picked while any day in it
-   * can, so a day that is disabled on its own still picks its week. Only a
-   * Calendar that picks one day takes it.
-   * @defaultValue 'day'
-   */
-  granularity?: DateGranularity;
 }
 
-/** Props for a Calendar that picks a range. */
+/** Props for a Calendar that picks a range of days, or of weeks, months, quarters or years with `granularity`. */
 export interface CalendarRangeProps extends CalendarBaseProps {
   /**
    * A first pick marks the start, a second the end, and Escape drops a start
    * that has no end yet.
    */
   selectionMode: 'range';
-  /** The picked range when you hold the state, start first. `[null, null]` is empty. */
+  /**
+   * The picked range when you hold the state, start first. `[null, null]` is
+   * empty. With `granularity`, an end anywhere in a period reads as that
+   * period.
+   */
   value?: DateRangeValue | undefined;
   /** The range picked to begin with, when the Calendar holds its own state. */
   defaultValue?: DateRangeValue | undefined;
   /**
    * Called once both ends are picked, in one call, start first, as
-   * `DateRangeInput`'s calendar commits.
+   * `DateRangeInput`'s calendar commits. With `granularity`, each end is the
+   * first day of its period.
    */
   onChange?: ((value: DateRangeValue) => void) | undefined;
-  /** Only the day grid picks a range. */
-  granularity?: never;
 }
 
 /** Props for the Calendar component. */
@@ -419,7 +425,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     // starts the grid over, so focus starts over too.
     const startingFocus = () =>
       clampDate(
-        !isRange && granularity === 'year' ? month : (valueStart ?? month),
+        granularity === 'year' ? month : (valueStart ?? month),
         lowerBound,
         max
       );
@@ -486,6 +492,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
 
     const shared = {
       id: gridId,
+      granularity,
       focusedDate,
       onFocusedDateChange: setFocusedDate,
       month,
@@ -523,16 +530,16 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       >
         {isRange ? (
           <CalendarGrid
+            // A new granularity starts the grid over on its own view.
+            key={`range-${granularity}`}
             {...shared}
             range={range}
             onRangeSelect={handleRangeSelect}
           />
         ) : (
           <CalendarGrid
-            // A new granularity starts the grid over on its own view.
             key={granularity}
             {...shared}
-            granularity={granularity}
             value={single}
             onSelect={handleSelect}
           />
