@@ -160,13 +160,18 @@ function Panels({ host }: { host: string }) {
   );
 }
 
+// `?refresh=0` opens the preview with its clock off.
+const REFRESH = Number(
+  new URLSearchParams(window.location.search).get('refresh') ?? 5
+);
+
 export default function App() {
   const [environment, setEnvironment] = useState('production');
   const [host, setHost] = useState('web-03');
   return (
     <Section>
       <Container>
-        <Dashboard id="preview" defaultRefresh={5}>
+        <Dashboard id="preview" defaultRefresh={REFRESH}>
           <DashBar
             title={`Server metrics: ${host}`}
             description="A small dashboard of invented figures, to show the shell."
