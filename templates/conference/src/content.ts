@@ -902,6 +902,14 @@ export const WORKSHOPS: Workshop[] = [
   },
 ];
 
+/** A picked workshop that runs when this one does, so one person can't do both. */
+export const clashOf = (id: string, picked: string[]) => {
+  const start = WORKSHOPS.find(w => w.id === id)?.utc[0];
+  return WORKSHOPS.find(
+    w => w.id !== id && w.utc[0] === start && picked.includes(w.id)
+  );
+};
+
 /** The code that takes a tenth off, for people who came last year. */
 export const DISCOUNT = {
   code: 'GLASS10',

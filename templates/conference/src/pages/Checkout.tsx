@@ -39,7 +39,7 @@ import {
 import { Numbered } from '../composites/Numbered';
 import { OrderSummary } from '../composites/OrderSummary';
 import { PageHead } from '../composites/PageHead';
-import { DISCOUNT, TIERS, WORKSHOPS, money } from '../content';
+import { DISCOUNT, TIERS, WORKSHOPS, clashOf, money } from '../content';
 import { saveOrder, totals } from '../order';
 
 export const CHECKOUT_STEPS = ['Tickets', 'Attendees', 'Payment', 'Done'].map(
@@ -109,7 +109,10 @@ export function Checkout() {
   const order = { tickets, workshops, code: applied };
   const { seats, workshopPrice, total } = totals(order);
   const found = listed(problems);
-  const step = seats === 0 ? 0 : name && EMAIL.test(email) ? 2 : 1;
+  const empty = seats === 0 && workshops.length === 0;
+  const step = empty ? 0 : name.trim() && EMAIL.test(email.trim()) ? 2 : 1;
+  // Two people can take a workshop each at one time, and one person can't.
+  const alone = seats <= 1;
 
   const applyCode = () => {
     const typed = code.trim().toUpperCase();
@@ -144,9 +147,10 @@ export function Checkout() {
     setOutcome(null);
     const checked = checkTestCard(card);
     const next: Problems = {
-      tickets:
-        seats === 0 && workshops.length === 0
-          ? 'Add at least one ticket or workshop'
+      tickets: empty
+        ? 'Add at least one ticket or workshop'
+        : alone && workshops.some(id => clashOf(id, workshops))
+          ? 'Two of your workshops run at the same time, so keep one, or add a ticket for someone else'
           : undefined,
       name: name.trim()
         ? undefined
@@ -282,21 +286,30 @@ export function Checkout() {
                   onChange={setWorkshops}
                 >
                   <Columns isMultiline flexGrow="1">
-                    {WORKSHOPS.map(workshop => (
-                      <Column key={workshop.id} sizeTablet="half">
-                        <CheckboxCard
-                          value={workshop.id}
-                          color="primary"
-                          disabled={workshop.left === 0}
-                          title={workshop.title}
-                          description={
-                            workshop.left
-                              ? `${workshop.starts} · ${workshop.left} seats left · ${money(workshopPrice)}`
-                              : `${workshop.starts} · sold out`
-                          }
-                        />
-                      </Column>
-                    ))}
+                    {WORKSHOPS.map(workshop => {
+                      // One already picked stays free to be taken off.
+                      const clash =
+                        alone && !workshops.includes(workshop.id)
+                          ? clashOf(workshop.id, workshops)
+                          : undefined;
+                      return (
+                        <Column key={workshop.id} sizeTablet="half">
+                          <CheckboxCard
+                            value={workshop.id}
+                            color="primary"
+                            disabled={workshop.left === 0 || Boolean(clash)}
+                            title={workshop.title}
+                            description={
+                              workshop.left === 0
+                                ? `${workshop.starts} · sold out`
+                                : clash
+                                  ? `${workshop.starts} · same time as ${clash.title}`
+                                  : `${workshop.starts} · ${workshop.left} seats left · ${money(workshopPrice)}`
+                            }
+                          />
+                        </Column>
+                      );
+                    })}
                   </Columns>
                 </Checkboxes>
               </Numbered>

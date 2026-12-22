@@ -58,8 +58,8 @@ export function Layout() {
       linkL="36%"
       schemeH="215"
       schemeS="18%"
-      // Links share the primary's blue, so their text takes its lightness too,
-      // which the trio doesn't move.
+      // Links share the primary's blue. Bulma works out a text shade at build
+      // time for its own link color, so this points it at the primary's stock one.
       bulmaVars={{
         '--bulma-link-on-scheme-l': 'var(--bulma-primary-on-scheme-l)',
       }}

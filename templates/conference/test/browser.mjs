@@ -140,6 +140,29 @@ export async function run({
       const page = await open(
         'tickets/checkout?workshop=profiling-on-a-slow-phone'
       );
+      const current = page.locator('[aria-current="step"]');
+      record(
+        'a workshop alone gets the order past its tickets',
+        (await current.innerText()).includes('Attendees'),
+        await current.innerText()
+      );
+      const card = name => page.getByRole('checkbox', { name });
+      await tick(page, /Accessible components/);
+      record(
+        'one person can’t add another at the same time',
+        await card(/Design tokens/).isDisabled()
+      );
+      await page.getByLabel('Early bird').fill('2');
+      record('and two people can', await card(/Design tokens/).isEnabled());
+      await tick(page, /Design tokens/);
+      await page.getByLabel('Early bird').fill('0');
+      await page.getByRole('button', { name: /^Pay/ }).click();
+      record(
+        'fewer tickets with both picked is a thing to fix',
+        await shows(page.getByText('run at the same time').first())
+      );
+      await tick(page, /Design tokens/);
+      await tick(page, /Accessible components/);
       await page.getByLabel('Full name').fill('Maya Lindgren');
       await page
         .getByLabel('Email', { exact: true })
