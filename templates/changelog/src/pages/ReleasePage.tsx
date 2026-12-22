@@ -36,7 +36,9 @@ const linkTo = (release: Release | undefined) =>
 /** Everything one release changed, by kind. */
 export function ReleasePage() {
   const release = releaseAt(`/releases/${useParams().version}`);
-  useTitle(release && `${release.title}, v${release.version}`);
+  useTitle(
+    release ? `${release.title}, v${release.version}` : 'Page not found'
+  );
   if (!release) return <NotFound />;
   const at = RELEASES.indexOf(release);
   const parts = release.changes.map(change => ({

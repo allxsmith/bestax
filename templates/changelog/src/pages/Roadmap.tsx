@@ -30,9 +30,17 @@ import {
   type Kind,
 } from '../content';
 
+/** The reader's votes, which last until a reload. Send them to your own service. */
+const votedFor = new Set<string>();
+
 /** One idea, with a vote while there is still something to vote for. */
 function IdeaCard({ idea }: { idea: Idea }) {
-  const [voted, setVoted] = useState(false);
+  const [voted, setVoted] = useState(votedFor.has(idea.title));
+  const vote = (pressed: boolean) => {
+    if (pressed) votedFor.add(idea.title);
+    else votedFor.delete(idea.title);
+    setVoted(pressed);
+  };
   const votes = idea.votes + (voted ? 1 : 0);
   return (
     <Box p="4" mb="3">
@@ -47,7 +55,7 @@ function IdeaCard({ idea }: { idea: Idea }) {
             color="primary"
             size="small"
             pressed={voted}
-            onPressedChange={setVoted}
+            onPressedChange={vote}
             aria-label={`Vote for ${idea.title}, ${votes} votes`}
           >
             <Icon name="caret-up" />
