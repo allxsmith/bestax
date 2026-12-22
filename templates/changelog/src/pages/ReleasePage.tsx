@@ -17,18 +17,25 @@ import { ChangeView } from '../composites/ChangeView';
 import { KindTags } from '../composites/KindTags';
 import { PlanPreview } from '../composites/PlanPreview';
 import { useTitle } from '../composites/useTitle';
-import { KINDS, RELEASES, longDay, releaseOf, type Release } from '../content';
+import {
+  KINDS,
+  RELEASES,
+  longDay,
+  pathOf,
+  releaseAt,
+  type Release,
+} from '../content';
 import { NotFound } from './NotFound';
 
 const linkTo = (release: Release | undefined) =>
   release && {
-    to: `/releases/${release.version}`,
+    to: pathOf(release.version),
     label: `v${release.version}: ${release.title}`,
   };
 
 /** Everything one release changed, by kind. */
 export function ReleasePage() {
-  const release = releaseOf(useParams().version);
+  const release = releaseAt(`/releases/${useParams().version}`);
   useTitle(release && `${release.title}, v${release.version}`);
   if (!release) return <NotFound />;
   const at = RELEASES.indexOf(release);

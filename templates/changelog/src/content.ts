@@ -233,8 +233,15 @@ export const RELEASES: Release[] = [
   },
 ];
 
-export const releaseOf = (version: string | undefined): Release | undefined =>
-  RELEASES.find(release => release.version === version);
+/**
+ * A release's page, `/releases/4-12`: a host may take an address with a dot
+ * in it for a file.
+ */
+export const pathOf = (version: string): string =>
+  `/releases/${version.replaceAll('.', '-')}`;
+
+export const releaseAt = (path: string): Release | undefined =>
+  RELEASES.find(release => pathOf(release.version) === path);
 
 export const kindsOf = (release: Release): Kind[] =>
   release.changes.map(change => change.kind);

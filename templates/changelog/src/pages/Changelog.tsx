@@ -37,6 +37,7 @@ import {
   kindsOf,
   longDay,
   monthOf,
+  pathOf,
   type Kind,
   type Release,
 } from '../content';
@@ -95,7 +96,7 @@ function Entry({ release }: { release: Release }) {
       <ChangeView change={{ ...first, text: undefined }} />
       <Link
         as={RouterLink}
-        to={`/releases/${release.version}`}
+        to={pathOf(release.version)}
         textWeight="medium"
         aria-label={`Read the release notes for ${release.version}`}
       >

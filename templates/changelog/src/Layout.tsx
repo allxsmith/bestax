@@ -12,7 +12,7 @@ import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
 import { SubscribeProvider, useSubscribe } from './composites/Subscribe';
-import { RELEASES, SITE } from './content';
+import { RELEASES, SITE, pathOf } from './content';
 
 function UpdatesButton() {
   const subscribe = useSubscribe();
@@ -79,7 +79,7 @@ export function Layout() {
                 title: 'Lately',
                 items: RELEASES.slice(0, 4).map(({ version, title }) => ({
                   label: title,
-                  to: `/releases/${version}`,
+                  to: pathOf(version),
                 })),
               },
             ]}

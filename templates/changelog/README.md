@@ -18,7 +18,7 @@ its blocks and scenes, installs it and starts it.
 
 - `/`: every release under its month, newest first, filtered by the kind of change and the part of
   the product.
-- `/releases/4.12` and the rest: what a release changed, by kind, with code where there is some, and
+- `/releases/4-12` and the rest: what a release changed, by kind, with code where there is some, and
   the releases before and after it.
 - `/roadmap`: what is planned, under way and shipped, with a vote on each idea, and a chart of what
   shipped each month.

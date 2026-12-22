@@ -21,7 +21,14 @@ import { BarChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import { Eyebrow } from '../blocks/marketing-kit';
 import { useTitle } from '../composites/useTitle';
-import { KINDS, ROADMAP, SHIPPED, type Idea, type Kind } from '../content';
+import {
+  KINDS,
+  ROADMAP,
+  SHIPPED,
+  pathOf,
+  type Idea,
+  type Kind,
+} from '../content';
 
 /** One idea, with a vote while there is still something to vote for. */
 function IdeaCard({ idea }: { idea: Idea }) {
@@ -57,7 +64,7 @@ function IdeaCard({ idea }: { idea: Idea }) {
               <Icon name="comment" size="small" /> {idea.comments} comments
             </Span>
             {idea.version && (
-              <Link as={RouterLink} to={`/releases/${idea.version}`}>
+              <Link as={RouterLink} to={pathOf(idea.version)}>
                 v{idea.version} <Icon name="arrow-right" size="small" />
               </Link>
             )}
