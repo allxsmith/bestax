@@ -12,8 +12,10 @@ import { useColorMode } from './blocks/color-scheme';
 import { page } from './blocks/page-viewer';
 import { CheckoutLayout, Layout } from './Layout.tsx';
 import { About } from './pages/About.tsx';
+import { Addresses } from './pages/Addresses.tsx';
 import { Bag } from './pages/Bag.tsx';
 import { CheckoutPage } from './pages/Checkout.tsx';
+import { GiftCards } from './pages/GiftCards.tsx';
 import { Help } from './pages/Help.tsx';
 import { Home } from './pages/Home.tsx';
 import { NotFound } from './pages/NotFound.tsx';
@@ -71,6 +73,11 @@ export function createAppRouter() {
             },
             { path: 'saved', Component: Saved, ...page('Saved', 'Public') },
             {
+              path: 'gift-cards',
+              Component: GiftCards,
+              ...page('Gift cards', 'Public'),
+            },
+            {
               path: 'track',
               Component: Track,
               ...page('Track an order', 'Public'),
@@ -86,6 +93,11 @@ export function createAppRouter() {
                   path: 'account/orders',
                   Component: Orders,
                   ...page('Orders', 'App'),
+                },
+                {
+                  path: 'account/addresses',
+                  Component: Addresses,
+                  ...page('Addresses', 'App'),
                 },
                 ...accountRoutes,
               ],

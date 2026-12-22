@@ -53,6 +53,21 @@ export function orderState(order: Order, now = new Date()): OrderState {
       returnable: false,
     };
   }
+  if (order.shipping?.id === 'email') {
+    return {
+      label: 'Sent by email',
+      color: 'success',
+      icon: 'gift',
+      current: 1,
+      steps: [
+        { label: 'Placed', when: dayWords(placed) },
+        { label: 'Sent by email', when: 'On the day you chose' },
+      ],
+      note: 'Gift cards go by email. There is nothing to post.',
+      delivered: true,
+      returnable: false,
+    };
+  }
   if (isDelivered) {
     const returnable = now <= until;
     return {

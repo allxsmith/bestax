@@ -111,3 +111,45 @@
 .tabs-root {
   --bulma-tabs-content-padding: 1rem 0;
 }
+
+/* Gift cards: on a phone the heading, the card, the amounts, then the
+   balance. On a wider screen the card and the balance share the left side,
+   an order Columns can't give both. */
+.gift-page {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 769px) {
+  .gift-page {
+    column-gap: 3.5rem;
+    grid-template:
+      'card head' auto
+      'card form' auto
+      'balance form' 1fr / 1fr 1fr;
+  }
+
+  .gift-head {
+    grid-area: head;
+  }
+
+  .gift-card {
+    grid-area: card;
+  }
+
+  .gift-form {
+    grid-area: form;
+  }
+
+  .gift-balance {
+    grid-area: balance;
+  }
+}
+
+/* Whose card it is, across the foot of its picture. */
+.gift-label {
+  bottom: 0;
+  left: 0;
+  position: absolute;
+  right: 0;
+}

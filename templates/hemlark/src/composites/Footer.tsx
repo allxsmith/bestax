@@ -16,6 +16,7 @@ export function Footer() {
             { label: 'Men', to: '/shop/men' },
             { label: 'Accessories', to: '/shop/accessories' },
             { label: 'Sale', to: '/shop/sale' },
+            { label: 'Gift cards', to: '/gift-cards' },
           ],
         },
         {

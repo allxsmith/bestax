@@ -26,7 +26,8 @@ import { DisplayTitle } from '../composites/DisplayTitle';
 import { PieceGrid } from '../composites/PieceGrid';
 import { linePicture } from '../composites/Pictures';
 import { pieces } from '../data/products';
-import { FREE_SHIPPING_OVER } from '../data/store';
+import { FREE_SHIPPING_OVER, PROMOS } from '../data/store';
+import { isGiftCard } from '../gifts';
 import { bag, savedPieces } from '../stores';
 
 const IDEAS = [
@@ -44,8 +45,9 @@ export function Bag() {
   const cart = useCart(bag);
   const saved = useSaved(savedPieces);
   const totals = cartTotals(cart, {
-    shipping: 800,
+    shipping: cart.lines.every(isGiftCard) ? 0 : 800,
     freeShippingOver: FREE_SHIPPING_OVER,
+    promos: PROMOS,
   });
   const ideas = pieces(
     IDEAS.filter(id => !cart.lines.some(line => line.productId === id))
