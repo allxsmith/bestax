@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 import type React from 'react';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { Checkbox } from '../Checkbox';
 import { CheckboxCard } from '../CheckboxCard';
 import { Checkboxes } from '../Checkboxes';
@@ -140,6 +140,84 @@ describe.each(groups)(
         expect(onFocus).toHaveBeenCalledTimes(1);
         expect(onBlur).toHaveBeenCalledTimes(1);
         expect(blurredOn).toEqual([screen.getByRole(role)]);
+      });
+    });
+
+    // A press on a label drops focus to the page before the click puts it
+    // on the label's input, which the group would read as leaving and
+    // coming back. `fireEvent` returns false for a cancelled event.
+    describe('a mouse press on a label', () => {
+      const label = (name: string) => screen.getByText(name);
+
+      test('is cancelled while the group reports focus, so focus stays', () => {
+        render(
+          <Group aria-label="Pick" onBlur={() => {}}>
+            {choices}
+          </Group>
+        );
+        expect(fireEvent.mouseDown(label('Beta'))).toBe(false);
+      });
+
+      test('is cancelled with only onFocus set', () => {
+        render(
+          <Group aria-label="Pick" onFocus={() => {}}>
+            {choices}
+          </Group>
+        );
+        expect(fireEvent.mouseDown(label('Beta'))).toBe(false);
+      });
+
+      test('is cancelled on the <fieldset> a group with a Field of its own renders', () => {
+        render(
+          <Group as="fieldset" label="Pick" onBlur={() => {}}>
+            {choices}
+          </Group>
+        );
+        expect(fireEvent.mouseDown(label('Beta'))).toBe(false);
+        // The legend is no choice's label.
+        expect(fireEvent.mouseDown(label('Pick'))).toBe(true);
+      });
+
+      test('is left alone in a group that reports no focus', () => {
+        render(<Group aria-label="Pick">{choices}</Group>);
+        expect(fireEvent.mouseDown(label('Beta'))).toBe(true);
+      });
+
+      test('is left alone on the input and on a link in the label', () => {
+        render(
+          <Group aria-label="Pick" onBlur={() => {}}>
+            <Choice value="a">
+              Alpha, with <a href="#terms">terms</a>
+            </Choice>
+          </Group>
+        );
+        expect(fireEvent.mouseDown(screen.getByRole(choiceRole))).toBe(true);
+        expect(fireEvent.mouseDown(screen.getByRole('link'))).toBe(true);
+      });
+
+      test('is left alone outside a label', () => {
+        render(
+          <Group aria-label="Pick" onBlur={() => {}}>
+            {choices}
+            <span>Between</span>
+          </Group>
+        );
+        expect(fireEvent.mouseDown(label('Between'))).toBe(true);
+      });
+
+      test("runs the caller's onMouseDown first", () => {
+        // Read in the handler: the group cancels the same event after it.
+        const onMouseDown = vi.fn(
+          (event: React.MouseEvent) => event.defaultPrevented
+        );
+        render(
+          <Group aria-label="Pick" onBlur={() => {}} {...{ onMouseDown }}>
+            {choices}
+          </Group>
+        );
+        expect(fireEvent.mouseDown(label('Beta'))).toBe(false);
+        expect(onMouseDown).toHaveBeenCalledTimes(1);
+        expect(onMouseDown).toHaveReturnedWith(false);
       });
     });
 
