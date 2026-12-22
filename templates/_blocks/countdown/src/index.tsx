@@ -173,17 +173,22 @@ export function Countdown({
   // turns over, so a tab that slept catches up on its first tick.
   // Each tick sets the next, whether or not the clock moved: a timer that
   // fires a moment early reads the time it already had, and a countdown
-  // waiting on a change of time alone would stop there.
+  // waiting on a change of time alone would stop there. It waits a second
+  // before it reads again, so a clock that stands still, whose next change is
+  // always the same few milliseconds off, isn't read over and over.
   const [tick, setTick] = useState(0);
+  const repeatedRef = useRef(false);
   useEffect(() => {
     if (done) return undefined;
-    const wait = left % step || step;
+    const wait = repeatedRef.current ? MS.seconds : left % step || step;
     const timer = setTimeout(() => {
-      setTime(nowRef.current());
+      const read = nowRef.current();
+      repeatedRef.current = read === time;
+      setTime(read);
       setTick(count => count + 1);
     }, wait);
     return () => clearTimeout(timer);
-  }, [done, left, step, tick]);
+  }, [done, left, step, tick, time]);
 
   const calledForRef = useRef<number | null>(null);
   useEffect(() => {
