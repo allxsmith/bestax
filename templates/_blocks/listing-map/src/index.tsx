@@ -16,6 +16,7 @@ import {
   Span,
 } from '@allxsmith/bestax-bulma';
 import { TownMap } from '../../scenes/town-map';
+import { useColorMode } from '../color-scheme';
 import { gatherPins, type MapPin } from './gather';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './listing-map.css';
@@ -38,7 +39,7 @@ export interface ListingMapProps {
   selected?: string;
   /** Called with a pin's id, or with nothing when the picked one is let go. */
   onSelect: (id: string | undefined) => void;
-  /** The picked listing, in a card over the foot of the map. */
+  /** The picked listing, in a card over the foot of the map, across from its pin. */
   children?: ReactNode;
   /** The town's seed, which places its trees and tints its blocks. */
   seed?: number;
@@ -57,6 +58,7 @@ const place = (at: { x: number; y: number }): CSSProperties => ({
  * so a finger, a wheel and the arrow keys all move it, and the zoom keeps
  * the middle where it was. It is a picture, not a real place: a site with
  * real addresses puts its map service's component here and keeps the pins.
+ * On the dark scheme the town is painted at dusk.
  */
 export function ListingMap({
   pins,
@@ -73,6 +75,7 @@ export function ListingMap({
   // The point the view centers on, as a share of the map.
   const centerRef = useRef({ x: 0.5, y: 0.5 });
   const zoom = ZOOMS[step];
+  const { scheme } = useColorMode();
   const groups = useMemo(
     () => gatherPins(pins, zoom, selected),
     [pins, zoom, selected]
@@ -135,7 +138,13 @@ export function ListingMap({
           className="listing-map-canvas"
           style={{ '--listing-map-zoom': zoom } as CSSProperties}
         >
-          <TownMap seed={seed} fit="cover" still label="" />
+          <TownMap
+            seed={seed}
+            palette={scheme === 'dark' ? 'dusk' : 'day'}
+            fit="cover"
+            still
+            label=""
+          />
           {labels.map(each => (
             <Span
               key={each.name}
@@ -199,7 +208,11 @@ export function ListingMap({
         />
       </Buttons>
       {picked && children && (
-        <Box className="listing-map-card" p="3" mb="0">
+        <Box
+          className={`listing-map-card${picked.x < 50 ? ' is-right' : ''}`}
+          p="3"
+          mb="0"
+        >
           {children}
         </Box>
       )}
