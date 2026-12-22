@@ -86,13 +86,13 @@ export function DealPage() {
           justifyContent="space-between"
           alignItems="flex-start"
           flexWrap="wrap"
-          gap="4"
+          gap="3"
           mb="5"
         >
-          <Flex alignItems="center" gap="4" className="shrinks">
+          <Flex alignItems="center" gap="3" className="shrinks">
             <Avatar name={company} size={52} shape="rounded" aria-hidden />
             <Block mb="0" className="shrinks">
-              <Flex alignItems="center" flexWrap="wrap" gap="2" mb="1">
+              <Flex alignItems="center" flexWrap="wrap" gap="1" mb="1">
                 <Title as="h1" textSize="4" mb="0">
                   {deal.name}
                 </Title>
@@ -107,7 +107,7 @@ export function DealPage() {
             </Block>
           </Flex>
           {!signed && (
-            <Flex flexWrap="wrap" gap="2">
+            <Flex flexWrap="wrap" gap="1">
               {deal.lost ? (
                 <Button
                   onClick={() =>
@@ -141,24 +141,22 @@ export function DealPage() {
         </Flex>
         <Steps
           aria-label="The deal’s stages"
-          value={STAGES.indexOf(deal.stage)}
+          value={signed ? STAGES.length : STAGES.indexOf(deal.stage)}
           size="small"
           mobileMode="compact"
-          items={STAGES.map((label, k) => ({
-            label,
-            isCompleted: k < STAGES.indexOf(deal.stage) || signed,
-          }))}
+          color="primary"
+          items={STAGES.map(label => ({ label }))}
           mb="5"
         />
-        <DescriptionList aria-label="Figures">
-          <Columns isMultiline isMobile mb="0">
-            {figures.map(([label, value]) => (
-              <Column key={label} sizeMobile="half" sizeTablet="one-fifth">
+        <Columns isMultiline isMobile mb="0">
+          {figures.map(([label, value]) => (
+            <Column key={label} sizeMobile="half" sizeTablet="one-fifth">
+              <DescriptionList orientation="vertical">
                 <DescriptionList.Item label={label} value={value} />
-              </Column>
-            ))}
-          </Columns>
-        </DescriptionList>
+              </DescriptionList>
+            </Column>
+          ))}
+        </Columns>
       </Box>
       <Columns isDesktop>
         <Column sizeDesktop="two-thirds">
@@ -221,7 +219,7 @@ export function DealPage() {
             <ul role="list" aria-label={`People at ${company}`}>
               {people.map(p => (
                 <li key={p.id} className="ruled-row">
-                  <Flex alignItems="center" gap="3" px="5" py="3">
+                  <Flex alignItems="center" gap="2" px="5" py="3">
                     <Avatar
                       name={p.name}
                       size={32}

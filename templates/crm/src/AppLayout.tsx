@@ -1,5 +1,11 @@
 import { useState } from 'react';
-import { Link, Outlet, useNavigate, useSubmit } from 'react-router';
+import {
+  Link,
+  Outlet,
+  useNavigate,
+  useSubmit,
+  useLocation,
+} from 'react-router';
 import {
   Block,
   Box,
@@ -29,7 +35,7 @@ import { KIND } from './composites/Tags';
 
 function Brand() {
   return (
-    <Flex alignItems="center" gap="2">
+    <Flex alignItems="center" gap="1">
       <Icon
         name="signs-post"
         size="medium"
@@ -89,6 +95,10 @@ export function AppLayout() {
   const crm = useCrm();
   const navigate = useNavigate();
   const submit = useSubmit();
+  // The board's five columns need the room, so the nav starts folded there.
+  // Whoever folds it or opens it by hand has it their way from then on.
+  const onBoard = useLocation().pathname === '/app/pipeline';
+  const [folded, setFolded] = useState<boolean>();
   const mine = crm.tasks.filter(
     t => t.owner === 'me' && !t.done && t.due <= TODAY
   );
@@ -147,6 +157,8 @@ export function AppLayout() {
       brand={<Brand />}
       home="/app"
       nav={nav}
+      collapsed={folded ?? onBoard}
+      onCollapsedChange={setFolded}
       navFooter={<DemoNote />}
       search={
         <SearchButton

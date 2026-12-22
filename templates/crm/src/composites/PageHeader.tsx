@@ -17,7 +17,7 @@ export function PageHeader({
       justifyContent="space-between"
       alignItems="flex-end"
       flexWrap="wrap"
-      gap="4"
+      gap="3"
       mb="5"
     >
       <Block mb="0">
@@ -27,7 +27,7 @@ export function PageHeader({
         {description && <Paragraph>{description}</Paragraph>}
       </Block>
       {actions && (
-        <Flex alignItems="center" flexWrap="wrap" gap="2">
+        <Flex alignItems="center" flexWrap="wrap" gap="1">
           {actions}
         </Flex>
       )}

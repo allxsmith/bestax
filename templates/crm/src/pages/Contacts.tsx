@@ -17,7 +17,7 @@ import { DataTablePanel } from '../blocks/data-table-panel';
 import { saveFile } from '../blocks/file-save';
 import { crmApi } from '../api';
 import { TEAM, type Contact, type PersonId } from '../data/seed';
-import { ago, dueDay } from '../dates';
+import { ago, dueInLine } from '../dates';
 import { AddContact } from '../composites/AddForms';
 import { PageHeader } from '../composites/PageHeader';
 import { KIND, Owner, RelationshipTag } from '../composites/Tags';
@@ -37,6 +37,17 @@ const VIEWS: { key: string; label: string; has: (c: Contact) => boolean }[] = [
   },
   { key: 'quiet', label: 'Going quiet', has: c => quietFor(c) > 0 },
 ];
+
+/** An address that breaks after its @ rather than wherever the line ends. */
+function Email({ address }: { address: string }) {
+  const [name, host] = address.split('@');
+  return (
+    <>
+      {name}@<wbr />
+      {host}
+    </>
+  );
+}
 
 function LastSpoke({ contact: c }: { contact: Contact }) {
   const quiet = quietFor(c) > 0;
@@ -66,7 +77,7 @@ function useColumns(): DataTableColumn<Contact>[] {
         sortable: true,
         isRowHeader: true,
         cell: c => (
-          <Flex alignItems="center" gap="3">
+          <Flex alignItems="center" gap="2">
             <Avatar
               name={c.name}
               size={32}
@@ -76,7 +87,11 @@ function useColumns(): DataTableColumn<Contact>[] {
             <Block mb="0" className="shrinks">
               <Link to={`/app/contacts/${c.id}`}>{c.name}</Link>
               <Paragraph textSize="7" textWeight="normal">
-                {narrow ? `${c.role}, ${companyName(c.company)}` : c.email}
+                {narrow ? (
+                  `${c.role}, ${companyName(c.company)}`
+                ) : (
+                  <Email address={c.email} />
+                )}
               </Paragraph>
               {narrow && (
                 <Paragraph textSize="7" textWeight="normal">
@@ -127,7 +142,7 @@ function useColumns(): DataTableColumn<Contact>[] {
         accessor: c => {
           const next = tasks.find(t => t.contact === c.id && !t.done);
           return next
-            ? `${KIND[next.kind].label}, ${dueDay(next.due)}`
+            ? `${KIND[next.kind].label}, ${dueInLine(next.due)}`
             : 'None set';
         },
       },

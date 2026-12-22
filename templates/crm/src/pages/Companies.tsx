@@ -38,7 +38,7 @@ function CompanyCard({ company: c }: { company: Company }) {
   const open = total(deals.filter(d => d.company === c.id && isOpen(d)));
   return (
     <Box p="5" mb="0" flexGrow="1">
-      <Flex alignItems="center" gap="3" mb="4">
+      <Flex alignItems="center" gap="2" mb="4">
         <Avatar name={c.name} size={44} shape="rounded" aria-hidden />
         <Block mb="0" className="shrinks">
           <Title as="h2" textSize="6" mb="1">
@@ -63,7 +63,7 @@ function CompanyCard({ company: c }: { company: Company }) {
           value={last ? ago(last) : 'Never'}
         />
       </DescriptionList>
-      <Flex alignItems="center" justifyContent="space-between" gap="2">
+      <Flex alignItems="center" justifyContent="space-between" gap="1">
         {people.length ? (
           <Avatars max={3} size={26} aria-label={`People at ${c.name}`}>
             {people.map(one => (
@@ -73,7 +73,7 @@ function CompanyCard({ company: c }: { company: Company }) {
         ) : (
           <Span textSize="7">No contacts yet</Span>
         )}
-        <Flex alignItems="center" gap="2">
+        <Flex alignItems="center" gap="1">
           <HealthTag health={c.health} />
           <Owner id={c.owner} />
         </Flex>
@@ -103,7 +103,7 @@ export function Companies() {
         title="Companies"
         description="Every client and prospect, how it’s going, and what’s open with each."
       />
-      <Flex id="company-filters" flexWrap="wrap" gap="2" mb="5">
+      <Flex id="company-filters" flexWrap="wrap" gap="1" mb="5">
         <Input
           type="search"
           aria-label="Search companies"

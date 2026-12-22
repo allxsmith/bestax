@@ -35,6 +35,14 @@ export function dueDay(day: string) {
   return shortDay(day);
 }
 
+/** The same in the middle of a line: "today", "tomorrow", "Fri". */
+export const dueInLine = (day: string) =>
+  dueDay(day).replace(/^T(oday|omorrow)$/, 't$1');
+
+/** "Feb 26", with no year, for a card with no room for one. */
+export const monthDay = (day: string) =>
+  say(day, { month: 'short', day: 'numeric' });
+
 /** How long ago: "Today", "Yesterday", "16 days ago". */
 export function ago(day: string) {
   const days = daysBetween(day, TODAY);

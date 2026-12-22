@@ -38,7 +38,7 @@ function Row({
       : dueDay(task.due);
   return (
     <li className="ruled-row">
-      <Flex alignItems="center" gap="3" px="5" py="3">
+      <Flex alignItems="center" gap="2" px="5" py="3">
         <Checkbox
           checked={Boolean(task.done)}
           aria-label={task.title}
@@ -123,13 +123,7 @@ export function TaskGroupHeading({
   late?: boolean;
 }) {
   return (
-    <Flex
-      alignItems="center"
-      gap="2"
-      px="5"
-      py="2"
-      mb="0"
-    >
+    <Flex alignItems="center" gap="1" px="5" py="2" mb="0">
       <Title
         as="h3"
         textSize="7"

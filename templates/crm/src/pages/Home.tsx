@@ -8,6 +8,7 @@ import {
   Button,
   Column,
   Columns,
+  DescriptionList,
   Flex,
   Icon,
   IconButton,
@@ -194,7 +195,7 @@ function MeetingRow({ meeting: m }: { meeting: Meeting }) {
         <Flex
           justifyContent="space-between"
           alignItems="baseline"
-          gap="2"
+          gap="1"
           mb="1"
         >
           <Strong>
@@ -223,6 +224,14 @@ function PipelineByStage() {
     stage,
     value: total(open.filter(d => d.stage === stage)),
   }));
+  const month = TODAY.slice(0, 7);
+  const figures: [string, string][] = [
+    ['Average deal', shortMoney(open.length ? total(open) / open.length : 0)],
+    [
+      'Closing this month',
+      shortMoney(total(open.filter(d => d.close.slice(0, 7) === month))),
+    ],
+  ];
   return (
     <ChartPanel
       icon="chart-simple"
@@ -238,17 +247,34 @@ function PipelineByStage() {
         orientation="vertical"
         series={[{ name: 'value', label: 'Open value', color: 'link' }]}
         valueFormatter={value => shortMoney(value)}
+        showLabels
+        hasTooltip={false}
+        xAxisProps={{ hide: true, domain: [0, (most: number) => most * 1.25] }}
+        yAxisProps={{ width: 84 }}
         height={220}
       />
+      <Columns isMobile mt="4" mb="0">
+        {figures.map(([label, value]) => (
+          <Column key={label}>
+            <DescriptionList orientation="vertical">
+              <DescriptionList.Item label={label} value={value} />
+            </DescriptionList>
+          </Column>
+        ))}
+      </Columns>
     </ChartPanel>
   );
 }
+
+/** How many of them the home page names. The contacts page has the rest. */
+const QUIET_SHOWN = 4;
 
 function GoingQuiet() {
   const { contacts, companyName } = useCrm();
   const quiet = contacts
     .filter(c => quietFor(c))
     .sort((a, b) => quietFor(b) - quietFor(a));
+  const shown = quiet.slice(0, QUIET_SHOWN);
   return (
     <SectionBox
       icon="hourglass-half"
@@ -258,9 +284,9 @@ function GoingQuiet() {
       flexGrow="1"
     >
       <ul role="list" aria-label="Going quiet">
-        {quiet.map(c => (
+        {shown.map(c => (
           <li key={c.id} className="ruled-row">
-            <Flex alignItems="center" gap="3" px="5" py="3">
+            <Flex alignItems="center" gap="2" px="5" py="3">
               <Avatar name={c.name} size={32} color="warning" aria-hidden />
               <Block mb="0" flexGrow="1" className="shrinks">
                 <Link to={`/app/contacts/${c.id}`}>{c.name}</Link>
@@ -282,6 +308,11 @@ function GoingQuiet() {
           </li>
         ))}
       </ul>
+      {quiet.length > shown.length && (
+        <Paragraph px="5" py="4">
+          <Link to="/app/contacts?view=quiet">See all {quiet.length}</Link>
+        </Paragraph>
+      )}
       {!quiet.length && (
         <Paragraph px="5" pb="5">
           You’ve spoken to everyone lately.
@@ -351,11 +382,11 @@ export function Home() {
             note={`${meetings.length} meetings`}
             flexGrow="1"
           >
-            <ol role="list" aria-label="Meetings today">
+            <ul role="list" aria-label="Meetings today">
               {meetings.map(m => (
                 <MeetingRow key={m.id} meeting={m} />
               ))}
-            </ol>
+            </ul>
           </SectionBox>
         </Column>
         <Column

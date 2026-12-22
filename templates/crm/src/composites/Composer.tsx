@@ -143,7 +143,7 @@ export function Composer({ contact }: { contact: Contact }) {
           alignItems="center"
           justifyContent="space-between"
           flexWrap="wrap"
-          gap="3"
+          gap="2"
         >
           <Checkbox name="follow" defaultChecked>
             Add a follow-up for Friday

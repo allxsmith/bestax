@@ -50,9 +50,9 @@ export function ContactPage() {
           alignItems="center"
           justifyContent="space-between"
           flexWrap="wrap"
-          gap="4"
+          gap="3"
         >
-          <Flex alignItems="center" gap="4" className="shrinks">
+          <Flex alignItems="center" gap="3" className="shrinks">
             <Avatar
               name={contact.name}
               size={60}
@@ -60,7 +60,7 @@ export function ContactPage() {
               aria-hidden
             />
             <Block mb="0" className="shrinks">
-              <Flex alignItems="center" flexWrap="wrap" gap="2" mb="1">
+              <Flex alignItems="center" flexWrap="wrap" gap="1" mb="1">
                 <Title as="h1" textSize="4" mb="0">
                   {contact.name}
                 </Title>
@@ -76,7 +76,7 @@ export function ContactPage() {
               </Paragraph>
             </Block>
           </Flex>
-          <Flex gap="2">
+          <Flex gap="1">
             <IconButton
               as="a"
               href={`mailto:${contact.email}`}
@@ -135,14 +135,14 @@ export function ContactPage() {
               {deals.map(d => (
                 <li key={d.id} className="ruled-row">
                   <Block px="5" py="3" mb="0">
-                    <Flex justifyContent="space-between" gap="2" mb="1">
+                    <Flex justifyContent="space-between" gap="1" mb="1">
                       <Link to={`/app/pipeline/${d.id}`}>{d.name}</Link>
                       <Strong>{shortMoney(d.value)}</Strong>
                     </Flex>
                     <Flex
                       justifyContent="space-between"
                       alignItems="center"
-                      gap="2"
+                      gap="1"
                     >
                       <StageTag stage={d.stage} />
                       <Span textSize="7">

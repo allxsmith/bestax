@@ -27,7 +27,7 @@ import {
   type PersonId,
   type Stage,
 } from '../data/seed';
-import { dueDay, shortDay } from '../dates';
+import { dueDay, shortDay, dueInLine, monthDay } from '../dates';
 import { AddDeal } from '../composites/AddDeal';
 import { PageHeader } from '../composites/PageHeader';
 import { Owner, ServiceTag, StageTag } from '../composites/Tags';
@@ -46,7 +46,7 @@ function DealCard({ deal }: { deal: Deal }) {
   const quiet = signed ? 0 : quietDeal(deal);
   return (
     <>
-      <Flex alignItems="center" gap="2" mb="2">
+      <Flex alignItems="center" gap="1" mb="2">
         <Avatar
           name={companyName(deal.company)}
           size={22}
@@ -60,13 +60,14 @@ function DealCard({ deal }: { deal: Deal }) {
           {deal.name}
         </Link>
       </Paragraph>
-      <Flex justifyContent="space-between" alignItems="baseline" gap="2">
+      <Flex justifyContent="space-between" alignItems="baseline" gap="1">
         <Strong>{shortMoney(deal.value)}</Strong>
         <Span textSize="7">
-          {signed ? 'Signed ' : 'Closes '}
+          <Icon name={signed ? 'circle-check' : 'calendar'} size="small" />{' '}
+          <Span visibility="sr-only">{signed ? 'Signed' : 'Closes'} </Span>
           {signed && dueDay(deal.close) === 'Today'
-            ? 'today'
-            : shortDay(deal.close)}
+            ? 'Today'
+            : monthDay(deal.close)}
         </Span>
       </Flex>
       {quiet > 0 && (
@@ -77,16 +78,13 @@ function DealCard({ deal }: { deal: Deal }) {
       {next && (
         <Paragraph textSize="7" mt="2">
           <Icon name={KIND[next.kind].icon} size="small" />{' '}
-          {KIND[next.kind].label},{' '}
-          {dueDay(next.due).toLowerCase() === 'today'
-            ? 'today'
-            : dueDay(next.due)}
+          {KIND[next.kind].label}, {dueInLine(next.due)}
         </Paragraph>
       )}
       <Flex
         justifyContent="space-between"
         alignItems="center"
-        gap="2"
+        gap="1"
         mt="3"
         mb="0"
       >
@@ -264,7 +262,7 @@ export function Pipeline() {
           </Button>
         }
       />
-      <Flex alignItems="center" flexWrap="wrap" gap="2" mb="5">
+      <Flex alignItems="center" flexWrap="wrap" gap="1" mb="5">
         <SegmentedControl
           aria-label="Show the deals as"
           value={list ? 'list' : 'board'}
