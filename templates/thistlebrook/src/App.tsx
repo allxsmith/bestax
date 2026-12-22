@@ -22,13 +22,24 @@ import { Home } from './pages/Home.tsx';
 import { Rewards, rewardsLoader } from './pages/Rewards.tsx';
 import { Statements, statementsLoader } from './pages/Statements.tsx';
 
+// The lightness of links as text, per scheme: Bulma's build works it out for
+// its own link color, and a new hue doesn't change it.
+const INK = { light: '31%', dark: '51%' };
+
 // Every page sits in the color mode the header's switch sets, held by the
 // color-scheme block.
 function Root() {
   const { mode } = useColorMode();
   // Links and what's selected take the brand's blue, as the buttons do.
   return (
-    <Theme isRoot colorMode={mode} linkH="202" linkS="67%" linkL="36%">
+    <Theme
+      isRoot
+      colorMode={mode}
+      linkH="202"
+      linkS="67%"
+      linkL="36%"
+      bulmaVars={{ '--bulma-link-on-scheme-l': INK }}
+    >
       <PageTitle />
       <Outlet />
       <ScrollRestoration />

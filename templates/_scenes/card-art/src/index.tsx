@@ -141,8 +141,10 @@ export interface CardArtProps extends SceneProps {
   frozen?: boolean;
   /**
    * What a screen reader says, since it reads none of the words on the card.
-   * Left out, a card given any words or state of its own says which card it
-   * is, its number or its last four digits, and whether it's frozen.
+   * Left out, a card given a design, words or a state of its own says which
+   * card it is, its design by name, its number or its last four digits, and
+   * whether it's frozen. The holder's name isn't said: give a `label` where
+   * it tells two cards apart.
    */
   label?: string;
 }
@@ -168,6 +170,13 @@ function wave(seed: number, base: number, amp: number): string {
   return `${smooth(points)}L360 240L-20 240Z`;
 }
 
+/**
+ * How far a line of print can run from x = 26: every letter at a wide one's
+ * width, since a scene can't measure its words, and to the edge at most.
+ */
+const run = (word: string, size: number, spacing = 0): number =>
+  Math.min(W, 26 + word.length * (size * 0.78 + spacing));
+
 export function CardArt(props: CardArtProps) {
   const {
     seed = 1,
@@ -183,9 +192,11 @@ export function CardArt(props: CardArtProps) {
     ...frame
   } = props;
   const ids = useSceneIds('card-art', props.idPrefix);
+  const named = typeof chosen === 'string' ? CARD_DESIGN_NAMES[chosen] : '';
   const plain =
     !virtual &&
     !frozen &&
+    !named &&
     [props.issuer, props.product, props.lastFour, number].every(
       word => word === undefined
     );
@@ -193,7 +204,9 @@ export function CardArt(props: CardArtProps) {
     props.label ??
     (plain
       ? DESCRIPTION
-      : `${issuer} ${virtual ? 'virtual card' : product}, ${
+      : `${issuer} ${virtual ? 'virtual card' : product}${
+          named ? `, ${named} design` : ''
+        }, ${
           number ? `number ${number}` : `ending ${lastFour}`
         }${frozen ? ', frozen' : ''}`);
   const design: Palette =
@@ -211,6 +224,16 @@ export function CardArt(props: CardArtProps) {
   const digitsY = virtual ? 126 : 146;
   // The Frozen mark sits above the digits, wherever they are.
   const markY = virtual ? 68 : 90;
+  const digits = number ?? `•••• •••• •••• ${lastFour}`;
+  const under = virtual ? 'Virtual card' : product;
+  // Where the print and the chip are, as [right, top, bottom] from the left
+  // edge. A star there would read as a dot or a mark among the words.
+  const printed: [number, number, number][] = [
+    [Math.max(run(issuer, 17), run(under, 10.5)), 18, 66],
+    [run(digits, number ? 19 : 15, 2), digitsY - 22, digitsY + 10],
+    [W, 168, H],
+  ];
+  if (!virtual) printed.push([114, 70, 118]);
 
   return (
     <SceneFrame
@@ -295,7 +318,14 @@ export function CardArt(props: CardArtProps) {
           box={{ x: 8, y: 8, width: 324, height: 150 }}
           palette={design}
           twinkle={false}
-          options={{ r: [0.4, 1.1], spacing: 14 }}
+          options={{
+            r: [0.4, 1.1],
+            spacing: 14,
+            avoid: (x, y) =>
+              printed.some(
+                ([right, top, bottom]) => x < right && y > top && y < bottom
+              ),
+          }}
         />
         <g className="card-art-sheen">
           <path d="M150 -10H205L120 230H65Z" fill={ids.url('sheen')} />
@@ -335,7 +365,7 @@ export function CardArt(props: CardArtProps) {
             {issuer}
           </text>
           <text x={26} y={57} fontSize={10.5} fontWeight={500} fill={small}>
-            {virtual ? 'Virtual card' : product}
+            {under}
           </text>
           {number ? (
             <text
@@ -345,7 +375,7 @@ export function CardArt(props: CardArtProps) {
               fontWeight={600}
               letterSpacing={1.5}
             >
-              {number}
+              {digits}
             </text>
           ) : (
             <text
@@ -355,7 +385,7 @@ export function CardArt(props: CardArtProps) {
               fontWeight={600}
               letterSpacing={2}
             >
-              {`•••• •••• •••• ${lastFour}`}
+              {digits}
             </text>
           )}
           {holder && (

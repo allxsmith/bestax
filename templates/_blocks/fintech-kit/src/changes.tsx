@@ -103,7 +103,7 @@ export function ChoiceGrid({
 }) {
   // The group lays its choices out in a flex row, which the grid fills.
   return (
-    <Block flexGrow="1" mb="0">
+    <Block flexGrow="1" mb="2">
       <Grid isFixed fixedColsMobile={1} fixedCols={columns} gap={3}>
         {children}
       </Grid>

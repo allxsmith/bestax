@@ -27,6 +27,7 @@ import {
   Link,
   Media,
   Paragraph,
+  Span,
   Steps,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -150,7 +151,7 @@ export function useStepForm<A extends object, R = void>({
     const answers: A = { ...initial, ...saved?.answers };
     const list = steps.filter(step => !step.when || step.when(answers));
     const ids = [...list.map(step => step.id), ...(review ? [REVIEW] : [])];
-    if (!saved) return { answers, step: ids[0], reached: 0 };
+    if (!saved) return { answers, step: ids[0], seen: ids.slice(0, 1) };
     let reached = Math.max(0, Math.min(saved.reached, ids.length - 1));
     const again = list.findIndex((step, at) => {
       if (at >= reached) return false;
@@ -167,14 +168,16 @@ export function useStepForm<A extends object, R = void>({
     return {
       answers,
       step: at < 0 || at > reached ? ids[reached] : saved.step,
-      reached,
+      seen: ids.slice(0, reached + 1),
     };
   });
   const [answers, setAnswers] = useState<A>(start.answers);
   // The answers as of the last change, for code that runs after a wait.
   const latestRef = useRef(start.answers);
   const [own, setOwn] = useState(start.step);
-  const [reachedRaw, setReached] = useState(start.reached);
+  // The steps the visitor has reached, by id: a position would name another
+  // step once an answer adds or removes one before it.
+  const [seen, setSeen] = useState(start.seen);
   const [problems, setProblems] = useState<Problems<A>>(none);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -208,7 +211,10 @@ export function useStepForm<A extends object, R = void>({
     [steps, review]
   );
   const walked = useMemo(() => walk(answers), [walk, answers]);
-  const reached = Math.min(reachedRaw, walked.length - 1);
+  const reached = Math.max(
+    0,
+    walked.findLastIndex(step => seen.includes(step.id))
+  );
   const wanted = walked.findIndex(step => step.id === own);
   // A step that has gone, or one not reached yet, shows the furthest reached.
   const index = wanted < 0 || wanted > reached ? reached : wanted;
@@ -228,7 +234,9 @@ export function useStepForm<A extends object, R = void>({
     const next = list[to];
     if (!next) return;
     setOwn(next.id);
-    setReached(was => Math.max(Math.min(was, list.length - 1), to));
+    setSeen(was => [
+      ...new Set([...was, ...list.slice(0, to + 1).map(step => step.id)]),
+    ]);
     setProblems(none);
     setError(undefined);
     if (next.id !== REVIEW) setAcknowledged(false);
@@ -260,6 +268,17 @@ export function useStepForm<A extends object, R = void>({
     setAnswers(latestRef.current);
   };
 
+  /**
+   * After a change, a step from `from` on that asks a server has to ask it
+   * again, so nothing past the first of them counts as reached.
+   */
+  const askAgain = (from: number, list: Walked<A>[]) => {
+    const asks = list.findIndex((step, at) => at >= from && step.own?.onNext);
+    if (asks < 0) return;
+    const kept = list.slice(0, asks + 1).map(step => step.id);
+    setSeen(was => was.filter(step => kept.includes(step)));
+  };
+
   const next = async () => {
     if (busy || !current || result) return;
     const found = check(current, answers);
@@ -274,6 +293,7 @@ export function useStepForm<A extends object, R = void>({
       const now = latestRef.current;
       const list = walk(now);
       const here = list.findIndex(step => step.id === current.id);
+      if (more) askAgain(here + 1, list);
       if (here + 1 < list.length) return moveTo(here + 1, list);
       const value = await onSubmit(now);
       clearDraft(draft);
@@ -339,12 +359,12 @@ export function useStepForm<A extends object, R = void>({
       for (const name of names) delete left[name];
       return left as Problems<A>;
     });
-    // A later step that asked a server has to be asked again, so the visitor
-    // passes back through the first step from here that does.
-    const asks = walked.findIndex(
-      (step, at) => at >= index && step.own?.onNext
+    // The steps are the ones the new answers give: one may have come or gone.
+    const list = walk(latestRef.current);
+    askAgain(
+      list.findIndex(step => step.id === shown),
+      list
     );
-    if (asks >= 0 && asks < reached) setReached(asks);
   };
 
   const context: StepContext<A> = {
@@ -413,6 +433,12 @@ export function StepFormSteps<A extends object, R = void>({
       onStepClick={at => context.goTo(walked[at].id)}
       items={walked.map((step, at) => ({
         label: step.label,
+        // The number in the color's shade that reads on the page, light or dark.
+        icon: !result && at === index && (
+          <Span textColor={color} colorShade="on-scheme">
+            {at + 1}
+          </Span>
+        ),
         completedIcon: <Icon name="check" size="small" />,
         clickable: !result && at <= reached && at !== index,
       }))}

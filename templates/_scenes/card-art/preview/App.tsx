@@ -32,7 +32,6 @@ export default function App() {
                 seed={at + 2}
                 issuer="Thistlebrook"
                 holder="IMANI CASTELLANOS"
-                label={`Thistlebrook Everyday card, ${CARD_DESIGN_NAMES[design]} design, ending 0001`}
               />
               <Paragraph mt="2" textWeight="semibold">
                 {CARD_DESIGN_NAMES[design]}

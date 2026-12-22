@@ -7,7 +7,6 @@ import {
   Container,
   Icon,
   Input,
-  Notification,
   Paragraph,
   Section,
   Select,
@@ -18,7 +17,8 @@ import { StepForm, type FormStep } from './blocks/step-form';
 // The block on its own: joining an invented tool library. The address picks
 // what the browser test needs: `?draft=session` or `?draft=local` keeps the
 // answers, all but the email unless `&omit=none`, `?review=off` ends on the
-// last step, and `?route=hash` keeps the step in the address.
+// last step, `?route=hash` keeps the step in the address, and `?guests=on`
+// asks a guest, whose email ends in guest.example, who brought them.
 const query = new URLSearchParams(window.location.search);
 const storage = query.get('draft');
 
@@ -144,9 +144,11 @@ const steps: FormStep<Answers>[] = [
     summary: ({ street }) => [['Street', street]],
     render: ({ answers, set, field }) => (
       <>
-        <Notification color="info" isLight>
-          {answers.shelf}, {answers.firstName}.
-        </Notification>
+        <Box hasShadow={false} bgColor="info" backgroundColorShade="soft">
+          <Paragraph textColor="info" colorShade="bold">
+            {answers.shelf}, {answers.firstName}.
+          </Paragraph>
+        </Box>
         <Input
           label="Street"
           {...field('street')}
@@ -159,6 +161,19 @@ const steps: FormStep<Answers>[] = [
     ),
   },
 ];
+
+// A step that comes and goes before the one that asks the library.
+const guest: FormStep<Answers> = {
+  id: 'guest',
+  label: 'Your host',
+  title: 'Who brought you?',
+  when: ({ email }) => email.endsWith('@guest.example'),
+  render: () => (
+    <Paragraph>Your host answers for the tool while you have it.</Paragraph>
+  ),
+};
+const asked =
+  query.get('guests') === 'on' ? [steps[0], guest, ...steps.slice(1)] : steps;
 
 const routed = query.get('route') === 'hash';
 const stepInAddress = () => window.location.hash.slice(1) || 'you';
@@ -176,7 +191,7 @@ export default function App() {
       <Container breakpoint="desktop" isMax>
         <Title as="h1">Join the tool library</Title>
         <StepForm
-          steps={steps}
+          steps={asked}
           initial={initial}
           review={
             query.get('review') === 'off'
@@ -214,12 +229,18 @@ export default function App() {
             return { reference: `TL-${answers.tool.toUpperCase()}-0042` };
           }}
           sent={({ reference }, answers) => (
-            <Notification color="success" isLight>
-              <Title as="h2" textSize="4">
+            <Box
+              hasShadow={false}
+              bgColor="success"
+              backgroundColorShade="soft"
+            >
+              <Title as="h2" textSize="4" textColor="success" colorShade="bold">
                 You are in, {answers.firstName}
               </Title>
-              <Paragraph>Your reference is {reference}.</Paragraph>
-            </Notification>
+              <Paragraph textColor="success" colorShade="bold">
+                Your reference is {reference}.
+              </Paragraph>
+            </Box>
           )}
           aside={(_, id) =>
             id === 'review' ? null : (
