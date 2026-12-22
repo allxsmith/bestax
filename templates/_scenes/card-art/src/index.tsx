@@ -139,7 +139,16 @@ export interface CardArtProps extends SceneProps {
   virtual?: boolean;
   /** A frozen card: its color drained under a frost, and marked Frozen. */
   frozen?: boolean;
+  /**
+   * What a screen reader says, since it reads none of the words on the card.
+   * Left out, a card given any words or state of its own says which card it
+   * is, its number or its last four digits, and whether it's frozen.
+   */
+  label?: string;
 }
+
+const DESCRIPTION =
+  "The face of an invented payment card: a chip, a contactless mark, its issuer's name, a sparkle mark of its own and the words that say it is a demo.";
 
 /** The slow band of light across the face. */
 const MOTION = [
@@ -170,11 +179,23 @@ export function CardArt(props: CardArtProps) {
     virtual = false,
     frozen = false,
     design: chosen,
-    label = "The face of an invented payment card: a chip, a contactless mark, its issuer's name, a sparkle mark of its own and the words that say it is a demo.",
     // The frame takes the rest: the card's own props never reach the <svg>.
     ...frame
   } = props;
   const ids = useSceneIds('card-art', props.idPrefix);
+  const plain =
+    !virtual &&
+    !frozen &&
+    [props.issuer, props.product, props.lastFour, number].every(
+      word => word === undefined
+    );
+  const label =
+    props.label ??
+    (plain
+      ? DESCRIPTION
+      : `${issuer} ${virtual ? 'virtual card' : product}, ${
+          number ? `number ${number}` : `ending ${lastFour}`
+        }${frozen ? ', frozen' : ''}`);
   const design: Palette =
     typeof chosen === 'string'
       ? CARD_DESIGNS[chosen]
@@ -183,7 +204,13 @@ export function CardArt(props: CardArtProps) {
   const print = design.dark ? design.pale : design.ink;
   const small = mix(print, design.field[1], 0.3);
   const edge = shade(design.warm, -0.45);
+  // A light face has a light glow, so its outline and its sparkle take ink.
+  const line = design.dark
+    ? design.glow
+    : mix(design.ink, design.field[2], 0.5);
   const digitsY = virtual ? 126 : 146;
+  // The Frozen mark sits above the digits, wherever they are.
+  const markY = virtual ? 68 : 90;
 
   return (
     <SceneFrame
@@ -273,7 +300,7 @@ export function CardArt(props: CardArtProps) {
         <g className="card-art-sheen">
           <path d="M150 -10H205L120 230H65Z" fill={ids.url('sheen')} />
         </g>
-        <Sparkle x={303} y={47} size={12} color={design.glow} />
+        <Sparkle x={303} y={47} size={12} color={line} />
 
         {!virtual && (
           <>
@@ -303,7 +330,7 @@ export function CardArt(props: CardArtProps) {
           </>
         )}
 
-        <g fontFamily="inherit" fill={print}>
+        <g fontFamily="inherit" fill={print} direction="ltr">
           <text x={26} y={40} fontSize={17} fontWeight={700}>
             {issuer}
           </text>
@@ -370,15 +397,23 @@ export function CardArt(props: CardArtProps) {
       <path
         d={roundRect(0.5, 0.5, W - 1, H - 1, 15.5)}
         fill="none"
-        {...rim(design.glow, 1, 0.55)}
+        {...rim(line, 1, 0.55)}
       />
 
       {frozen && (
         <g>
           <path d={CARD} fill="#ffffff" opacity={n(design.dark ? 0.3 : 0.45)} />
-          <rect x={118} y={90} width={104} height={34} rx={17} fill="#ffffff" />
+          <rect
+            x={118}
+            y={markY}
+            width={104}
+            height={34}
+            rx={17}
+            fill="#ffffff"
+          />
           <path
-            d="M140 98V116M132.2 102.5L147.8 111.5M132.2 111.5L147.8 102.5"
+            transform={`translate(140 ${markY + 17})`}
+            d="M0 -9V9M-7.8 -4.5L7.8 4.5M-7.8 4.5L7.8 -4.5"
             fill="none"
             stroke="#2f6fb8"
             strokeWidth={2}
@@ -386,7 +421,8 @@ export function CardArt(props: CardArtProps) {
           />
           <text
             x={155}
-            y={112}
+            y={markY + 22}
+            direction="ltr"
             fontFamily="inherit"
             fontSize={14}
             fontWeight={600}
