@@ -169,6 +169,9 @@ const categories = [
       { name: 'FormSubmit', link: '/docs/api/forms/formsubmit' },
       { name: 'useForm', link: '/docs/api/forms/useform' },
       { name: 'useFormField', link: '/docs/api/forms/useformfield' },
+      { name: 'FormNumberinput', link: '/docs/api/forms/formnumberinput' },
+      { name: 'FormSlider', link: '/docs/api/forms/formslider' },
+      { name: 'FormRate', link: '/docs/api/forms/formrate' },
     ],
   },
 ];
