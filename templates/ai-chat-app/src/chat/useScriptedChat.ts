@@ -21,6 +21,7 @@ import {
   type DemoScript,
 } from '../blocks/chat-demo';
 import { useSettings } from '../settings.tsx';
+import { scriptAsRun } from './edited.ts';
 import { FALLBACK, FILES_REPLY, READ_ONLY_TOOLS, STARTERS } from './seed.ts';
 import { modelById, useChats, type Chat } from './store.tsx';
 
@@ -89,7 +90,7 @@ export function useScriptedChat(chat: Chat) {
       scriptedAdapter({
         reply: context =>
           withModel(
-            replyTo(script, asKnown(script, context)),
+            replyTo(scriptAsRun(script, context), asKnown(script, context)),
             typeof context.body?.model === 'string' ? context.body.model : ''
           ),
         delay: reduced ? 0 : 22,

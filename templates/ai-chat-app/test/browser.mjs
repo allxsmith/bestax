@@ -298,6 +298,38 @@ const SCENARIOS = {
     }
   },
 
+  // A command the user edits is the one the card says ran, and the reply
+  // claims no result for it. Run as it stands, it keeps its own.
+  async 'an-edited-command-is-the-one-that-ran'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    const main = page.locator('main');
+    for (const command of ['pnpm test src/orders', null]) {
+      await open(page, app, '/app/chats/webhook-retries');
+      if (command) {
+        await main.getByRole('button', { name: 'Edit', exact: true }).click();
+        await main.getByLabel('Run a command: the text').fill(command);
+      }
+      await main.getByRole('button', { name: 'Run it' }).click();
+      const ran = command ?? 'pnpm test src/webhooks';
+      await main
+        .getByText(command ? /no result to report/ : /9 webhook tests pass/)
+        .waitFor({ timeout: 15000 });
+      const note = await main
+        .getByText(/^Ran pnpm test/)
+        .first()
+        .innerText();
+      expect(`the card says it ran ${ran}`, note.includes(`Ran ${ran} `), {
+        note,
+      });
+      if (command)
+        expect(
+          'the reply claims no webhook results',
+          (await main.getByText(/9 webhook tests pass/).count()) === 0
+        );
+    }
+    await page.close();
+  },
+
   // Stopping a reply says so to a screen reader, not that it finished.
   async 'stop-says-stopped'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);

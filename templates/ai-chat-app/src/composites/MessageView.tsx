@@ -8,6 +8,7 @@ import {
   textOf,
   type DemoAction,
 } from '../blocks/chat-demo';
+import { asRun } from '../chat/edited.ts';
 import type { FileChangeData, StepsData } from '../chat/parts.ts';
 import { FileChangeCard } from './FileChangeCard.tsx';
 import { ReplyError } from './ReplyError.tsx';
@@ -155,7 +156,7 @@ export function MessageView({
           return action ? (
             <ApprovalCard
               key={part.id}
-              action={action}
+              action={asRun(action, part)}
               call={part}
               onRespond={decision => onRespond(part, decision)}
             />
