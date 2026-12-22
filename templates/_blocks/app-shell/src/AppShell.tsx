@@ -1,4 +1,4 @@
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import {
   AppFrame,
@@ -10,6 +10,7 @@ import {
   Section,
   Tag,
   useAppFrame,
+  useControlled,
 } from '@allxsmith/bestax-bulma';
 
 /** A link in the nav column. */
@@ -47,17 +48,52 @@ export interface AppShellProps {
   brand: ReactNode;
   /** Where the brand links. */
   home?: string;
-  /** The nav column's links, in groups. */
-  nav: NavGroup[];
+  /** The nav column's links, in groups. Leave it out when `navContent` fills the column. */
+  nav?: NavGroup[];
+  /**
+   * What the nav column holds in place of `nav`'s links, such as a chat app's
+   * list of conversations. It draws its own rail: while the column is folded
+   * on a wide screen (`useAppFrame()` gives `navCollapsed` without
+   * `isDrawer`), render a `Menu` whose items each have an `icon`, which the
+   * frame shows as the rail, and hide the rest.
+   */
+  navContent?: ReactNode;
+  /**
+   * The nav column's name for a screen reader, such as "Chats".
+   * @defaultValue the frame's own, "Sections"
+   */
+  navLabel?: string;
   /** What sits at the foot of the nav column, such as a note or a help link. */
   navFooter?: ReactNode;
-  /** The middle of the header, such as a search field. */
+  /** The middle of the header, such as a search field or the page's title. */
   search?: ReactNode;
   /** The end of the header: the bell, a light and dark switch, the account. */
   actions?: ReactNode;
   /** The page. */
   children: ReactNode;
-  /** Whether the column starts collapsed to its rail. */
+  /**
+   * The page fills the frame under the header, edge to edge, with no Section
+   * or Container round it: for a page that lays itself out and scrolls its
+   * own parts, such as a chat's thread over its composer. The page is as tall
+   * as the window less the header, so give it a column layout.
+   */
+  fill?: boolean;
+  /**
+   * What sits beside the page from the breakpoint up: an `AppFrame.Aside`, or
+   * a component that renders one, such as a side panel. Below the breakpoint
+   * the frame puts an aside under the page, so render something else there,
+   * or nothing.
+   */
+  aside?: ReactNode;
+  /**
+   * Whether the column is folded to its rail, when you hold the state, such
+   * as an app that folds it to make room for a side panel. Update it from
+   * `onCollapsedChange`.
+   */
+  collapsed?: boolean;
+  /** Called with the state the burger, or the rail, asks for. */
+  onCollapsedChange?: (collapsed: boolean) => void;
+  /** Whether the column starts collapsed to its rail, when the shell holds the state. */
   defaultCollapsed?: boolean;
 }
 
@@ -130,20 +166,36 @@ function NavColumn({
  * The frame every signed-in page of an admin sits in: AppFrame's header
  * across the top with the brand, the burger, a search and the account, the
  * nav column of links in groups down the side, which collapses to a rail of
- * icons on a wide screen and is a drawer on a phone, and the page.
+ * icons on a wide screen and is a drawer on a phone, and the page. An app
+ * whose column holds something else, such as a chat's conversations, gives
+ * it as `navContent`, and one whose page lays itself out takes `fill` and an
+ * `aside` beside it.
  */
 export function AppShell({
   brand,
   home = '/',
-  nav,
+  nav = [],
+  navContent,
+  navLabel,
   navFooter,
   search,
   actions,
   children,
+  fill = false,
+  aside,
+  collapsed: collapsedProp,
+  onCollapsedChange,
   defaultCollapsed = false,
 }: AppShellProps) {
   const { pathname, search: query } = useLocation();
-  const [collapsed, setCollapsed] = useState(defaultCollapsed);
+  const [collapsed, setOwnCollapsed] = useControlled(
+    collapsedProp,
+    defaultCollapsed
+  );
+  const setCollapsed = (next: boolean) => {
+    setOwnCollapsed(next);
+    onCollapsedChange?.(next);
+  };
   // One item is current, whatever the nav's order: of the items that match,
   // the most specific, its path the longest (`/orders/new` over `/orders`),
   // and of two on the same path, the view (a list with ?status=) over the
@@ -178,17 +230,36 @@ export function AppShell({
           </Navbar.Brand>
         </Navbar>
       </AppFrame.Header>
-      <AppFrame.Nav rail>
-        <NavColumn nav={nav} current={current} footer={navFooter} />
+      <AppFrame.Nav rail aria-label={navLabel}>
+        {navContent ?? (
+          <NavColumn nav={nav} current={current} footer={navFooter} />
+        )}
       </AppFrame.Nav>
-      {/* The page sits on the scheme's second shade, a step off the boxes on
-          it, and fills the frame's height, so a short page has no band
-          under it. */}
-      <AppFrame.Main display="flex" flexDirection="column">
-        <Section bgColor="scheme-main-bis" flexGrow="1" p="5">
-          <Container>{children}</Container>
-        </Section>
-      </AppFrame.Main>
+      {fill ? (
+        // The page is the window less the header, so its own parts scroll
+        // and the frame's document doesn't. No helper sets a height from
+        // the frame's header variable, so it's a style.
+        <AppFrame.Main
+          display="flex"
+          flexDirection="column"
+          style={{
+            height: 'calc(100dvh - var(--bulma-app-frame-header-height))',
+            minHeight: 0,
+          }}
+        >
+          {children}
+        </AppFrame.Main>
+      ) : (
+        // The page sits on the scheme's second shade, a step off the boxes
+        // on it, and fills the frame's height, so a short page has no band
+        // under it.
+        <AppFrame.Main display="flex" flexDirection="column">
+          <Section bgColor="scheme-main-bis" flexGrow="1" p="5">
+            <Container>{children}</Container>
+          </Section>
+        </AppFrame.Main>
+      )}
+      {aside}
     </AppFrame>
   );
 }

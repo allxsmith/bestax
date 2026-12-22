@@ -6,6 +6,7 @@
  */
 import type {
   ChatMessage,
+  ChatPart,
   ChatRequestContext,
   ChatToolCallPart,
   ScriptedChunk,
@@ -50,11 +51,47 @@ export interface DemoAction {
   refused: string;
 }
 
-/** A reply: markdown, the docs it drew on, and an action it offers. */
+/**
+ * A piece of an app's own data in a reply, such as the steps the reply took
+ * or a file it changed, which arrives as a data part (`ChatDataPart`) named
+ * `name`. The app draws it by that name.
+ */
+export interface DemoData {
+  /** What it is, which picks how the app draws it, `steps`. */
+  name: string;
+  /** The data as it stands once the reply is done. */
+  data: unknown;
+  /**
+   * Earlier states it streams through on its way to `data`, each shown for a
+   * moment, so a list of steps can tick off one at a time. Each replaces the
+   * one before it. A stored reply shows only `data`.
+   */
+  frames?: unknown[];
+}
+
+/** A part of a reply, in the order it arrives: markdown, or a piece of data. */
+export type DemoPart = { text: string } | DemoData;
+
+/**
+ * A reply: markdown, the docs it drew on, and an action it offers. Give its
+ * words as `text`, or the whole reply as `parts` in order.
+ */
 export interface DemoReply {
-  text: string;
+  /** The reply's markdown. */
+  text?: string;
+  /**
+   * The reply as parts in order, markdown and data, in place of `text`, for
+   * an app that shows more than words: the steps a reply took before its
+   * answer, say, and a file it changed after it.
+   */
+  parts?: DemoPart[];
   sources?: DemoSource[];
   action?: DemoAction;
+  /**
+   * The reply's `metadata`, such as the model that wrote it, which the
+   * stream carries as the AI SDK's message metadata.
+   */
+  metadata?: unknown;
 }
 
 /** A starter prompt, its icon, a hint such as the doc it reads, and its reply. */
@@ -103,15 +140,22 @@ const nextId = (kind: string) => `demo-${kind}-${++next}`;
 /** A source's media type, from its extension. */
 export function mediaTypeOf(title: string): string {
   const ext = title.split('.').pop()?.toLowerCase();
-  return (
-    {
-      pdf: 'application/pdf',
-      csv: 'text/csv',
-      md: 'text/markdown',
-      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    }[ext ?? ''] ?? 'application/octet-stream'
-  );
+  // Own keys only, so a file named after one of an object's built-ins
+  // falls back as an unknown kind.
+  const known: Record<string, string> = {
+    pdf: 'application/pdf',
+    csv: 'text/csv',
+    md: 'text/markdown',
+    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    png: 'image/png',
+    jpg: 'image/jpeg',
+    txt: 'text/plain',
+    log: 'text/plain',
+    json: 'application/json',
+  };
+  const key = ext ?? '';
+  return Object.hasOwn(known, key) ? known[key] : 'application/octet-stream';
 }
 
 /** A reply's words as stream chunks, one per word, so it types itself out. */
@@ -153,12 +197,43 @@ export function sourceFromKey(key: string, title?: string): DemoSource {
     : { title: title ?? key };
 }
 
+/**
+ * How many times a data part's earlier state is sent before the next, so
+ * each shows for a moment at the stream's pace.
+ */
+export const FRAME_HOLD = 10;
+
+/** Whether a part of a reply is data, rather than markdown. */
+export const isDemoData = (part: DemoPart): part is DemoData => 'name' in part;
+
+/** A reply's parts in order: its `parts`, or its `text` alone. */
+export const partsOf = (reply: DemoReply): DemoPart[] =>
+  reply.parts ?? [{ text: reply.text ?? '' }];
+
+/**
+ * A data part as the stream's chunks: each earlier state held for a moment,
+ * then the data itself, all under one id, so each replaces the last.
+ */
+function dataChunks(part: DemoData): ScriptedChunk[] {
+  const id = nextId('data');
+  const type = `data-${part.name}`;
+  const frames = (part.frames ?? []).flatMap(data =>
+    Array.from({ length: FRAME_HOLD }, () => ({ type, id, data }))
+  );
+  return [...frames, { type, id, data: part.data }];
+}
+
 /** A whole reply as the stream's chunks. */
 export function replyChunks(reply: DemoReply): ScriptedChunk[] {
   const chunks: ScriptedChunk[] = [
-    { type: 'start' },
-    ...textChunks(reply.text),
+    reply.metadata === undefined
+      ? { type: 'start' }
+      : { type: 'start', messageMetadata: reply.metadata },
   ];
+  for (const part of partsOf(reply))
+    chunks.push(
+      ...(isDemoData(part) ? dataChunks(part) : textChunks(part.text))
+    );
   for (const source of reply.sources ?? []) chunks.push(sourceChunk(source));
   if (reply.action) {
     const { tool, fields, body } = reply.action;
@@ -244,13 +319,38 @@ function storedReply(
   reply: DemoReply,
   createdAt: number
 ): ChatMessage {
+  const parts: ChatPart[] = reply.parts
+    ? reply.parts.map((part, i) =>
+        isDemoData(part)
+          ? {
+              id: `${id}-data-${i}`,
+              type: 'data',
+              name: part.name,
+              data: part.data,
+            }
+          : {
+              id: `${id}-text-${i}`,
+              type: 'text',
+              text: part.text,
+              state: 'done',
+            }
+      )
+    : [
+        {
+          id: `${id}-text`,
+          type: 'text',
+          text: reply.text ?? '',
+          state: 'done',
+        },
+      ];
   return {
     id,
     role: 'assistant',
     status: 'done',
     createdAt,
+    ...(reply.metadata === undefined ? {} : { metadata: reply.metadata }),
     parts: [
-      { id: `${id}-text`, type: 'text', text: reply.text, state: 'done' },
+      ...parts,
       ...(reply.sources ?? []).map((source, i) => ({
         id: `${id}-source-${i}`,
         type: 'source' as const,
@@ -260,6 +360,104 @@ function storedReply(
       })),
     ],
   };
+}
+
+/** A file a user attached, as a stored message names it. */
+export interface DemoFile {
+  /** Its name, with its extension, `ci-run.png`. */
+  name: string;
+  /** Its size in bytes. */
+  size: number;
+}
+
+/**
+ * One turn of a stored conversation: what the user wrote, with any files, or
+ * a reply. `at` is when, in milliseconds since the epoch.
+ */
+export type DemoTurn =
+  | { role: 'user'; text: string; files?: DemoFile[]; at: number }
+  | {
+      role: 'assistant';
+      reply: DemoReply;
+      at: number;
+      /**
+       * The reply stopped partway with this error, keeping what arrived, as a
+       * dropped connection leaves one. The chat offers to write it again.
+       */
+      error?: { message: string; code?: string };
+    };
+
+/**
+ * A stored conversation's messages, as the hook would have kept them, for an
+ * app of several conversations, each opening on its own history: the user's
+ * turns with their files, and the replies with their parts, sources and
+ * metadata. A reply that offers an action is still waiting for the user's
+ * decision, so give one only as the last turn, and offer the same action in
+ * the script that conversation runs, so a decision finds its words. A reply
+ * with `error` failed partway.
+ *
+ * @param id - The conversation's id, which starts each message's id.
+ * @param turns - Its turns, oldest first.
+ */
+export function conversationMessages(
+  id: string,
+  turns: DemoTurn[]
+): ChatMessage[] {
+  return turns.map((turn, index): ChatMessage => {
+    const messageId = `${id}-${index}`;
+    if (turn.role === 'user') {
+      return {
+        id: messageId,
+        role: 'user',
+        status: 'done',
+        createdAt: turn.at,
+        parts: [
+          ...(turn.files ?? []).map((file, i) => ({
+            id: `${messageId}-file-${i}`,
+            type: 'file' as const,
+            url: '',
+            mediaType: mediaTypeOf(file.name),
+            name: file.name,
+            size: file.size,
+          })),
+          {
+            id: `${messageId}-text`,
+            type: 'text',
+            text: turn.text,
+            state: 'done',
+          },
+        ],
+      };
+    }
+    const message = storedReply(messageId, turn.reply, turn.at);
+    if (turn.error)
+      return {
+        ...message,
+        status: 'error',
+        error: { ...turn.error, retryable: true },
+      };
+    const action = turn.reply.action;
+    if (!action) return message;
+    const input = { fields: action.fields, body: action.body };
+    return {
+      ...message,
+      status: 'awaiting-action',
+      finishReason: 'tool-calls',
+      parts: [
+        ...message.parts,
+        {
+          id: `${messageId}-call`,
+          type: 'tool-call',
+          toolCallId: `${messageId}-call`,
+          toolName: action.tool,
+          state: 'awaiting-approval',
+          inputText: JSON.stringify(input),
+          input,
+          approval: { id: `${messageId}-approval` },
+        },
+      ],
+    };
+  });
 }
 
 /**
