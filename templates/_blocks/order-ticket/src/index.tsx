@@ -146,41 +146,43 @@ export function OrderTicket({
 
   return (
     <Box p="0" mb="0">
-      <Flex
-        alignItems="center"
-        justifyContent="space-between"
-        flexWrap="wrap"
-        gap="3"
-        px="5"
-        pt="4"
-      >
-        {/* The sides are one choice of a few, so a segmented control, which
-            reads as a radio group, rather than tabs with no panels. */}
-        <SegmentedControl
-          aria-label="Side"
-          value={sides.some(({ id: sideId }) => sideId === side) ? side : null}
-          onChange={onSide}
-        >
-          {sides.map(({ id: sideId, label: name }) => (
-            <SegmentedControl.Segment key={sideId} value={sideId}>
-              {name}
-            </SegmentedControl.Segment>
-          ))}
-        </SegmentedControl>
-        {types && types.length > 0 && (
-          <Select
-            aria-label="Order type"
-            size="small"
-            value={type ?? types[0]}
-            onChange={event => onType?.(event.target.value)}
-          >
-            {types.map(name => (
-              <option key={name}>{name}</option>
-            ))}
-          </Select>
-        )}
-      </Flex>
       <form aria-label={label} noValidate onSubmit={place}>
+        <Flex
+          alignItems="center"
+          justifyContent="space-between"
+          flexWrap="wrap"
+          gap="3"
+          px="5"
+          pt="4"
+        >
+          {/* The sides are one choice of a few, so a segmented control, which
+            reads as a radio group, rather than tabs with no panels. */}
+          <SegmentedControl
+            aria-label="Side"
+            value={
+              sides.some(({ id: sideId }) => sideId === side) ? side : null
+            }
+            onChange={onSide}
+          >
+            {sides.map(({ id: sideId, label: name }) => (
+              <SegmentedControl.Segment key={sideId} value={sideId}>
+                {name}
+              </SegmentedControl.Segment>
+            ))}
+          </SegmentedControl>
+          {types && types.length > 0 && (
+            <Select
+              aria-label="Order type"
+              size="small"
+              value={type ?? types[0]}
+              onChange={event => onType?.(event.target.value)}
+            >
+              {types.map(name => (
+                <option key={name}>{name}</option>
+              ))}
+            </Select>
+          )}
+        </Flex>
         <Box p="5" mb="0" hasShadow={false} bgColor="inherit">
           {children}
           <Field
@@ -262,24 +264,26 @@ export function OrderTicket({
             </Buttons>
           )}
           {share !== undefined && (
-            <Slider
-              ariaLabel="Share of the balance"
-              min={0}
-              max={100}
-              step={1}
-              size="small"
-              color="primary"
-              value={Math.min(100, Math.max(0, Math.round(share)))}
-              onChange={onShare}
-              getAriaValueText={value => `${value}%`}
-              marks={[
-                { value: 0, label: '0%' },
-                { value: 25, label: '25%' },
-                { value: 50, label: '50%' },
-                { value: 75, label: '75%' },
-                { value: 100, label: 'All' },
-              ]}
-            />
+            <Block mb="3">
+              <Slider
+                ariaLabel="Share of the balance"
+                min={0}
+                max={100}
+                step={1}
+                size="small"
+                color="primary"
+                value={Math.min(100, Math.max(0, Math.round(share)))}
+                onChange={onShare}
+                getAriaValueText={value => `${value}%`}
+                marks={[{ value: 25 }, { value: 50 }, { value: 75 }]}
+              />
+              {/* A slider draws a mark's own label at half strength, too pale
+                  to read, so the two ends are written here. */}
+              <Flex justifyContent="space-between" aria-hidden="true">
+                <Span textSize="7">0%</Span>
+                <Span textSize="7">All</Span>
+              </Flex>
+            </Block>
           )}
           {summary && summary.length > 0 && (
             <Box
@@ -289,7 +293,7 @@ export function OrderTicket({
               mt="4"
               mb="0"
             >
-              <DescriptionList>
+              <DescriptionList orientation="horizontal">
                 {summary.map(({ label: name, value, strong }, index) => (
                   <DescriptionList.Item
                     key={index}

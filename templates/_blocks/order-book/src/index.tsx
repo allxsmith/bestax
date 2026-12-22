@@ -159,9 +159,12 @@ export function OrderBook({
             </Th>
           </Tr>
         </Thead>
+        {/* A body each, so a side's heading covers its own rows and no more. */}
         <Tbody>
           {side(names.asks, 'danger')}
           {rows(asks, 'ask')}
+        </Tbody>
+        <Tbody>
           <Tr>
             <Td colSpan={3} p="0">
               <Box
@@ -183,6 +186,8 @@ export function OrderBook({
               </Box>
             </Td>
           </Tr>
+        </Tbody>
+        <Tbody>
           {side(names.bids, 'success')}
           {rows(bids, 'bid')}
         </Tbody>

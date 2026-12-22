@@ -5,7 +5,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
 const amount = page => page.getByLabel(/^Amount/);
 const total = page =>
@@ -147,8 +147,69 @@ const SCENARIOS = {
     );
   },
 
+  // The form's name is what a screen reader jumps to, so the side is in it.
+  async 'the-form-holds-the-whole-ticket'({ page, expect }) {
+    const form = page.getByRole('form');
+    expect('the side', (await form.getByRole('radio').count()) === 2);
+    expect(
+      'and the order type',
+      (await form.getByLabel('Order type').count()) === 1
+    );
+    await form.getByRole('radio', { name: 'Sell' }).click();
+    expect(
+      'choosing a side sends nothing',
+      (await page.getByRole('status').count()) === 0
+    );
+  },
+
+  // The words under the slider stand out from the page as small text has to.
+  async 'the-slider-ends-can-be-read'({ page, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      const ratio = await page
+        .getByText('All', { exact: true })
+        .evaluate(mark => {
+          const light = color => {
+            const [r, g, b] = color
+              .match(/[\d.]+/g)
+              .slice(0, 3)
+              .map(part => part / 255)
+              .map(c => (c <= 0.04 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          // The first box out that paints a background. One drawn at part
+          // strength on the way would pale the words, whatever their color.
+          let under = mark;
+          const style = () => getComputedStyle(under);
+          const ground = () => style().backgroundColor;
+          while (under.parentElement && ground().startsWith('rgba')) {
+            if (style().opacity !== '1') return 0;
+            under = under.parentElement;
+          }
+          const [a, b] = [
+            light(getComputedStyle(mark).color),
+            light(ground()),
+          ].sort((x, y) => y - x);
+          return (a + 0.05) / (b + 0.05);
+        });
+      expect(`the ends read in ${colorScheme}`, ratio >= 4.5, ratio);
+    }
+  },
+
   async 'fits-a-phone'({ page, expect }) {
     await page.setViewportSize({ width: 320, height: 700 });
+    const rows = await page.evaluate(() =>
+      [...document.querySelectorAll('dl dt')].map(label => {
+        const name = label.getBoundingClientRect();
+        const value = label.nextElementSibling.getBoundingClientRect();
+        return value.top < name.bottom && value.left >= name.right;
+      })
+    );
+    expect(
+      "each value is on its label's row",
+      rows.length > 0 && rows.every(Boolean),
+      rows
+    );
     const [scroll, client] = await page.evaluate(() => [
       document.documentElement.scrollWidth,
       document.documentElement.clientWidth,

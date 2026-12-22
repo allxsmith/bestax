@@ -36,6 +36,17 @@ const SCENARIOS = {
       rows[bids + 1].startsWith('4.561'),
       rows[bids + 1]
     );
+    // A heading for a row group names every row to the group's end.
+    const groups = await table.evaluate(book =>
+      [...book.querySelectorAll('[scope="rowgroup"]')].map(
+        heading => heading.closest('tbody').rows.length
+      )
+    );
+    expect(
+      "each side's heading covers its own rows",
+      groups.join() === '8,8',
+      groups
+    );
   },
 
   // A deeper level draws a longer bar, in its side's color.
