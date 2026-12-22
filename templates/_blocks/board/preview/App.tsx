@@ -94,7 +94,7 @@ function JobCard({ job }: { job: Job }) {
       <Paragraph textSize="7" mb="1">
         {job.owner}
       </Paragraph>
-      <Paragraph textWeight="semibold" textColor="strong" mb="2">
+      <Paragraph textWeight="semibold" mb="2">
         {job.work}
       </Paragraph>
       <Flex
@@ -103,9 +103,7 @@ function JobCard({ job }: { job: Job }) {
         flexWrap="wrap"
         gap="2"
       >
-        <Span textWeight="semibold" textColor="strong">
-          ${job.price}
-        </Span>
+        <Span textWeight="semibold">${job.price}</Span>
         {job.late ? (
           <Tag color="danger" isLight>
             {job.due}
