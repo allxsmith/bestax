@@ -566,7 +566,7 @@ export function AdminScores() {
               ))}
               <Button
                 color="primary"
-                isFullWidth
+                isFullwidth
                 mt="3"
                 disabled={!over || !run.checked.every(Boolean) || run.done}
                 onClick={finish}

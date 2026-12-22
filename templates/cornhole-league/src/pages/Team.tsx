@@ -234,13 +234,14 @@ export function Team() {
                       justifyContent="space-between"
                       gap="3"
                     >
-                      <Flex alignItems="center" gap="3">
+                      <Flex alignItems="center" gap="3" style={{ minWidth: 0 }}>
                         <Tag isRounded>
                           {match.week ? `Wk ${match.week}` : 'QF'}
                         </Tag>
                         <TeamName
                           team={home ? match.away : match.home}
                           size="small"
+                          isClipped
                         />
                       </Flex>
                       <Flex alignItems="center" gap="3">
