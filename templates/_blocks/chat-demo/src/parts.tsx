@@ -258,9 +258,10 @@ export function ApprovalCard({
         ? action.refusedNote
         : 'Stopped before you decided, so nothing changed.';
     return (
+      // No bottom margin of its own: Bulma spaces a Box from what follows it,
+      // and gives the last one none.
       <Box
         mt="3"
-        mb="0"
         py="2"
         px="3"
         shadow="shadowless"
@@ -287,7 +288,7 @@ export function ApprovalCard({
   }
 
   return (
-    <Box mt="3" mb="0" p="4">
+    <Box mt="3" p="4">
       <Span
         display="flex"
         flexWrap="wrap"
