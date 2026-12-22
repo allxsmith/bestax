@@ -163,7 +163,8 @@ const SCENARIOS = {
       .evaluateAll(icons => icons.map(icon => icon.getAttribute('aria-label')));
     expect(
       'each change has a named arrow',
-      arrows.length === 6 && arrows.every(name => /^(Up|Down)$/.test(name)),
+      arrows.length === 6 &&
+        arrows.every(name => /^(Up|Down|No change)$/.test(name)),
       arrows
     );
     const texts = await cells(page, 'change');
@@ -172,6 +173,11 @@ const SCENARIOS = {
       texts.every(text => /^\s*\d+\.\d\d% today$/.test(text)),
       texts
     );
+    const flat = await page
+      .locator('#flat')
+      .getByRole('img')
+      .getAttribute('aria-label');
+    expect('a fall too small to show has no way', flat === 'No change', flat);
   },
 };
 
