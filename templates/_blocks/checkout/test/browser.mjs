@@ -358,6 +358,22 @@ const SCENARIOS = {
       found
     );
     await page.context().close();
+
+    const early = await open(browser, url, { query: '?known=part' });
+    await place(early).click();
+    await problems(early).waitFor();
+    await early.waitForFunction(
+      () =>
+        document.querySelector('input[type="email"]').value ===
+        'wren.adair@example.com'
+    );
+    const kept = await problems(early).getByRole('link').allTextContents();
+    expect(
+      'a try before the account loads still asks for that state after',
+      kept.includes('Pick a state.') && !kept.some(text => /city/.test(text)),
+      kept
+    );
+    await early.context().close();
   },
 
   async 'what-comes-after-an-order'({ browser, url, expect }) {

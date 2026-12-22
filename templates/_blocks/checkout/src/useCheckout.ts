@@ -214,16 +214,22 @@ export function useCheckout({
   const [order, setOrder] = useState<Order>();
   const sendingRef = useRef(false);
 
+  // A state the form doesn't offer, as an account may hold, is one still to
+  // pick, which is how the select shows it.
+  const offered = (address: Address): Address =>
+    regions.some(({ value }) => value === address.region)
+      ? address
+      : { ...address, region: '' };
   const values: CheckoutValues = {
     email: typed.email ?? initial?.email ?? '',
     letter: typed.letter ?? false,
-    address: {
+    address: offered({
       ...EMPTY_ADDRESS,
       ...given(initial?.address),
       ...typed.address,
-    },
+    }),
     sameBilling: typed.sameBilling ?? true,
-    billing: { ...EMPTY_ADDRESS, ...typed.billing },
+    billing: offered({ ...EMPTY_ADDRESS, ...typed.billing }),
     card: typed.card ?? EMPTY_CARD,
   };
   // What the page holds now, for an answer that comes back to it later.
