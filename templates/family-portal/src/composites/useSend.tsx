@@ -22,15 +22,13 @@ export function useSend(): [
       return false;
     }
   };
-  return [
-    send,
-    problem && (
-      <Toast
-        message={problem}
-        type="danger"
-        duration={6000}
-        onClose={() => setProblem(undefined)}
-      />
-    ),
-  ];
+  const toast = problem && (
+    <Toast
+      message={problem}
+      type="danger"
+      duration={6000}
+      onClose={() => setProblem(undefined)}
+    />
+  );
+  return [send, toast];
 }
