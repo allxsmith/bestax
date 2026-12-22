@@ -658,8 +658,8 @@ export const DateTimeRangeInputBase = forwardRef<
           });
       // An empty end begins on the focused day, which may be one the caller
       // disabled. The wheels pick a time and never a day nothing else could.
-      // They ask `unselectableTimes` about a time on today's date, and the
-      // time lands on the end's own, where the answer may differ.
+      // The wheels skip a time `unselectableTimes` blocks themselves. This
+      // holds for a turn they let through all the same.
       if (!isWithin(next, lowerBound, max) || isBlockedMoment(next)) return;
       commit(next);
     },
@@ -688,9 +688,20 @@ export const DateTimeRangeInputBase = forwardRef<
             momentCount(start, enableSeconds)
         : undefined;
     if (!unselectableTimes) return ordered;
-    if (!ordered) return unselectableTimes;
-    return (probe: Date) => unselectableTimes(probe) || ordered(probe);
-  }, [start, endRest, enableSeconds, unselectableTimes]);
+    // `unselectableTimes` is asked on the day a turn lands on too, which is
+    // the answer the commit above goes by.
+    const endDay = endRest ?? focusedDate;
+    const blocked = (probe: Date) =>
+      unselectableTimes(setTimeOfDay(endDay, timeOf(probe)));
+    if (!ordered) return blocked;
+    return (probe: Date) => blocked(probe) || ordered(probe);
+  }, [start, endRest, focusedDate, enableSeconds, unselectableTimes]);
+  const startWheelBlocked = useMemo(() => {
+    if (!unselectableTimes) return undefined;
+    const startDay = start ?? focusedDate;
+    return (probe: Date) =>
+      unselectableTimes(setTimeOfDay(startDay, timeOf(probe)));
+  }, [start, focusedDate, unselectableTimes]);
 
   const tryParse = useCallback(
     (s: string): Date | null => {
@@ -1012,7 +1023,7 @@ export const DateTimeRangeInputBase = forwardRef<
                 incrementMinutes={incrementMinutes}
                 incrementSeconds={incrementSeconds}
                 unselectableTimes={
-                  timeOpen === 'start' ? unselectableTimes : endWheelBlocked
+                  timeOpen === 'start' ? startWheelBlocked : endWheelBlocked
                 }
                 color={color}
                 size={size}

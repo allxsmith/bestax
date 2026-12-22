@@ -964,20 +964,79 @@ describe('DateTimeRangeInput', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it("ask unselectableTimes about a turned time on the end's own date", () => {
-      const onChange = vi.fn();
-      // Blocked on the start's date only, which is not today's, the date
-      // the wheels ask about.
-      render(
-        <DateTimeRangeInput
-          inline
-          defaultValue={stay()}
-          unselectableTimes={d => d.getDate() === 10 && d.getHours() === 16}
-          onChange={onChange}
-        />
-      );
-      turn(openWheels('Start time')[0], 'ArrowUp');
-      expect(onChange).not.toHaveBeenCalled();
+    // The wheels ask about a time on today's date, and a turn lands on the
+    // end's own: a rule that reads the date has to be asked about that one.
+    describe("with times blocked on an end's own date", () => {
+      const blockedOn = (day: number, hour: number) => (d: Date) =>
+        d.getDate() === day && d.getHours() === hour;
+      const item = (wheel: HTMLElement, text: string) =>
+        Array.from(
+          wheel.querySelectorAll<HTMLButtonElement>('.timeinput-wheel-item')
+        ).find(el => el.textContent === text)!;
+
+      it('step the start past one, and dim it', () => {
+        const onChange = vi.fn();
+        render(
+          <DateTimeRangeInput
+            inline
+            defaultValue={stay()}
+            unselectableTimes={blockedOn(10, 16)}
+            onChange={onChange}
+          />
+        );
+        const [hours] = openWheels('Start time');
+        expect(item(hours, '16')).toBeDisabled();
+        turn(hours, 'ArrowUp');
+        expect(lastRange(onChange)).toEqual([on(10, 17), on(13, 11)]);
+      });
+
+      it('step the end past one, and dim it', () => {
+        const onChange = vi.fn();
+        render(
+          <DateTimeRangeInput
+            inline
+            defaultValue={stay()}
+            unselectableTimes={blockedOn(13, 12)}
+            onChange={onChange}
+          />
+        );
+        const [hours] = openWheels('End time');
+        expect(item(hours, '12')).toBeDisabled();
+        turn(hours, 'ArrowUp');
+        expect(lastRange(onChange)).toEqual([on(10, 15), on(13, 13)]);
+      });
+
+      it("ask for an empty end on the start's date, which it takes", () => {
+        const onChange = vi.fn();
+        render(
+          <DateTimeRangeInput
+            inline
+            defaultValue={[on(10, 15), null]}
+            unselectableTimes={blockedOn(10, 16)}
+            onChange={onChange}
+          />
+        );
+        const [hours] = openWheels('End time');
+        expect(item(hours, '16')).toBeDisabled();
+        turn(hours, 'ArrowUp');
+        expect(lastRange(onChange)).toEqual([on(10, 15), on(10, 17)]);
+      });
+
+      it('dim nothing for a rule about every other date, today included', () => {
+        const onChange = vi.fn();
+        render(
+          <DateTimeRangeInput
+            inline
+            defaultValue={stay()}
+            unselectableTimes={d => d.getDate() !== 10 && d.getHours() === 16}
+            onChange={onChange}
+          />
+        );
+        const [hours] = openWheels('Start time');
+        expect(item(hours, '16')).not.toBeDisabled();
+        turn(hours, 'ArrowUp');
+        expect(lastRange(onChange)).toEqual([on(10, 16), on(13, 11)]);
+      });
     });
 
     it('give back no held end unselectableTimes has since blocked', () => {
