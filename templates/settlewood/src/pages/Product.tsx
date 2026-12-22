@@ -36,6 +36,7 @@ import {
   pictureWords,
   type View,
 } from '../composites/Pictures';
+import { useColorMode } from '../blocks/color-scheme';
 import { useShop } from '../composites/shop';
 import {
   BUYING_QUESTIONS,
@@ -603,6 +604,7 @@ function Pairs() {
 /** The sofa, in the size, fabric and legs a visitor picks. */
 export function Product() {
   const { config } = useShop();
+  const { scheme } = useColorMode();
   return (
     <>
       <Band>
@@ -614,7 +616,9 @@ export function Product() {
                 ariaLabel="Pictures of the sofa"
                 items={VIEWS.map(view => ({
                   alt: pictureWords(config, view),
-                  picture: <SofaPicture config={config} view={view} />,
+                  picture: (
+                    <SofaPicture config={config} view={view} scheme={scheme} />
+                  ),
                 }))}
               />
               <Paragraph textSize="7" textColor="grey" mt="3">

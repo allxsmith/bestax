@@ -1,8 +1,8 @@
 /**
  * Settlewood in a real browser, against a build of its project, by
  * docs/scripts/part-browser-test.mjs (`browser-test settlewood`): the
- * options change the price and every picture, what they come to reaches the
- * cart, an order needs an address, a delivery day and a test card, its
+ * options change the price and every picture, the viewer draws in the page's
+ * scheme, what they come to reaches the cart, an order needs an address, a delivery day and a test card, its
  * receipt lands in the page viewer's inbox, swatches stop at six, and no
  * page scrolls sideways.
  *
@@ -108,6 +108,30 @@ const SCENARIOS = {
     );
     await page.context().close();
   },
+  async 'the-viewer-keeps-the-scheme'({ browser, url, expect }) {
+    const drawn = {};
+    for (const scheme of ['light', 'dark']) {
+      const page = await open(browser, url);
+      await page
+        .getByText(scheme === 'dark' ? 'Dark' : 'Light', { exact: true })
+        .last()
+        .click();
+      await page
+        .getByRole('button', { name: /full screen/i })
+        .first()
+        .click();
+      const image = page.getByRole('dialog').locator('img').first();
+      await image.waitFor();
+      drawn[scheme] = await image.evaluate(async node =>
+        (await window.fetch(node.src)).text()
+      );
+      await page.context().close();
+    }
+    expect(
+      'a dark page opens a dark picture',
+      drawn.light.includes('<svg') && drawn.light !== drawn.dark
+    );
+  },
   async 'a-zip-code-says-when'({ browser, url, expect }) {
     const page = await open(browser, url);
     const ask = async zip => {
@@ -118,6 +142,10 @@ const SCENARIOS = {
         .allTextContents();
     };
     expect('a near one', (await ask('97488')).join().includes('3 to 4 weeks'));
+    expect(
+      'a territory is quoted, not called a typo',
+      (await ask('96910')).join().includes('We quote')
+    );
     expect('one we quote', (await ask('99501')).join().includes('We quote'));
     expect('no ZIP at all', (await ask('9')).join().includes('five-digit'));
     await page.context().close();
@@ -174,11 +202,66 @@ const SCENARIOS = {
     await addSofa(page);
     await page.getByRole('link', { name: 'Checkout' }).click();
     await page.getByRole('heading', { level: 1, name: 'Checkout' }).waitFor();
-    await fill(page, '99501');
+    // A space before it, as a paste can leave.
+    await fill(page, ' 99501');
     await place(page).click();
     await page.getByRole('link', { name: /We quote delivery/ }).waitFor();
     expect('Alaska is sent to the email', true);
     await page.context().close();
+  },
+  async 'the-old-sofa-leaves-with-a-new-one'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await addSofa(page);
+    await page.getByRole('link', { name: /^View cart/ }).click();
+    await page.getByRole('heading', { level: 1, name: 'Your cart' }).waitFor();
+    await page.getByText('Take my old sofa, $99').click();
+    await page.getByText('$2,489.00').first().waitFor();
+    await page
+      .getByRole('button', { name: /^Remove/ })
+      .first()
+      .click();
+    await page.getByText('Nothing in your cart yet').waitFor();
+    expect('no sofa, so nothing to take one away', true);
+    await page.context().close();
+  },
+  async 'swatches-can-be-sent-again'({ browser, url, expect }) {
+    const page = await open(browser, url, '/swatches');
+    await box(page, 'Name').fill('Mira Solberg');
+    await box(page, 'Street address').fill('48 Tanner Street');
+    await box(page, 'City and state').fill('Juniper Flats, OR');
+    await box(page, 'ZIP code').fill('97488');
+    await page.getByRole('button', { name: 'Send my swatches' }).click();
+    await page.getByRole('heading', { name: '1 swatch on the way' }).waitFor();
+    expect(
+      'the focus goes to the thank-you',
+      await page.evaluate(
+        () =>
+          document.activeElement?.getAttribute('aria-label') ===
+          '1 swatch on the way'
+      )
+    );
+    await page.getByRole('link', { name: 'Free swatches' }).first().click();
+    await page
+      .getByRole('heading', { name: 'Feel the fabric first' })
+      .waitFor();
+    expect('the link brings the form back', true);
+    await page.context().close();
+  },
+  async 'the-calendar-follows-the-zip-code'({ browser, url, expect }) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+    });
+    const page = await context.newPage();
+    await page.clock.setFixedTime(new Date('2027-01-04T10:00:00'));
+    await page.goto(url);
+    await addSofa(page);
+    await page.getByRole('link', { name: 'Checkout' }).click();
+    const month = page.locator('#delivery-day');
+    await month.getByText('January 2027').waitFor();
+    await box(page, 'ZIP code').fill('10001');
+    await month.getByText('February 2027').waitFor();
+    expect('it opens on the first month with a day', true);
+    await context.close();
   },
   async 'six-swatches-at-most'({ browser, url, expect }) {
     const page = await open(browser, url, '/swatches');

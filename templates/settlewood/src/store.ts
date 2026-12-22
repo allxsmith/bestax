@@ -8,7 +8,7 @@ import {
   orderReceipt,
   type Order,
 } from './blocks/checkout';
-import { createCartStore } from './blocks/store-kit';
+import { createCartStore, type CartLine } from './blocks/store-kit';
 import { STORE, TAKE_AWAY, type Extra } from './data';
 import { DEFAULT, fabricName, partsOf, priceOf, type Config } from './sofa';
 
@@ -78,9 +78,21 @@ export const orders = createMockOrders({
   send: inbox.send,
 });
 
+/** Whether there is a sofa in the cart, for the old one to leave as it comes. */
+export const hasSofa = (lines: CartLine[]) =>
+  lines.some(line => line.productId === 'sofa');
+
 /** Answers the page viewer, with the sample order's receipt there on a first visit. */
 export function startDemo() {
   inbox.start();
+  // Taking the old sofa away is part of bringing a new one.
+  const tidy = () => {
+    const { lines } = cart.getState();
+    if (lines.some(line => line.id === TAKE_AWAY.id) && !hasSofa(lines))
+      setTakeAway(false);
+  };
+  cart.subscribe(tidy);
+  tidy();
   try {
     if (localStorage.getItem('settlewood-visited')) return;
     localStorage.setItem('settlewood-visited', 'yes');

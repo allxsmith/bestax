@@ -150,7 +150,10 @@ export function Checkout() {
                     {problem}
                   </Paragraph>
                 )}
+                {/* The calendar picks its month as it mounts, so a first day
+                    that moves with the ZIP code gets a new one. */}
                 <DayAndTime
+                  key={first.toDateString()}
                   state={{
                     ...slots,
                     pickTime: time => {

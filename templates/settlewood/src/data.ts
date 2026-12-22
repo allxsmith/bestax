@@ -409,10 +409,29 @@ export const REGIONS: Region[] = [
     label: 'Alaska and Hawaii',
     zips: ['967', '968', '995', '996', '997', '998', '999'],
   },
+  {
+    id: 'territories',
+    label: 'US territories and military addresses',
+    zips: [
+      '006',
+      '007',
+      '008',
+      '009',
+      '09',
+      '340',
+      '962',
+      '963',
+      '964',
+      '965',
+      '966',
+      '969',
+    ],
+  },
 ];
 
 /** The region a ZIP code is in: the one naming the longest start of it. */
-export function regionOf(zip: string): Region | undefined {
+export function regionOf(typed: string): Region | undefined {
+  const zip = typed.trim();
   if (!/^\d{5}/.test(zip)) return undefined;
   let found: Region | undefined;
   let longest = 0;

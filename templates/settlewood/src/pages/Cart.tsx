@@ -17,7 +17,7 @@ import { Band, SoftTag } from '../blocks/marketing-kit';
 import { cartTotals, formatMoney, useCart } from '../blocks/store-kit';
 import { LinePicture } from '../composites/Pictures';
 import { TAKE_AWAY } from '../data';
-import { cart, setTakeAway } from '../store';
+import { cart, hasSofa, setTakeAway } from '../store';
 
 export function Cart() {
   const state = useCart(cart);
@@ -72,13 +72,15 @@ export function Cart() {
             <Strong>White glove, free.</Strong> Two people carry it to the room,
             unwrap it, fit the legs and take the packaging.
           </Notification>
-          <CheckboxCard
-            color="primary"
-            title={`${TAKE_AWAY.name}, ${formatMoney(TAKE_AWAY.price)}`}
-            description="We take it away on the same visit, and pass on what can be used again."
-            checked={state.lines.some(line => line.id === TAKE_AWAY.id)}
-            onChange={event => setTakeAway(event.target.checked)}
-          />
+          {hasSofa(state.lines) && (
+            <CheckboxCard
+              color="primary"
+              title={`${TAKE_AWAY.name}, ${formatMoney(TAKE_AWAY.price)}`}
+              description="We take it away on the same visit, and pass on what can be used again."
+              checked={state.lines.some(line => line.id === TAKE_AWAY.id)}
+              onChange={event => setTakeAway(event.target.checked)}
+            />
+          )}
         </Column>
         <Column sizeDesktop="4">
           <OrderSummary

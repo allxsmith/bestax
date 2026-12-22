@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useLocation } from 'react-router';
 import {
   Box,
   Button,
@@ -56,11 +56,21 @@ const holds = (key: Key, value: string) =>
 
 /** Up to six free swatches, posted to an address. A mock: it only writes a message. */
 export function Swatches() {
+  // A link to this page while it says thank you starts it again.
+  return <SwatchOrder key={useLocation().key} />;
+}
+
+function SwatchOrder() {
   const { config } = useShop();
   const [picked, setPicked] = useState<string[]>([config.fabric]);
   const [to, setTo] = useState(EMPTY);
   const [problems, setProblems] = useState<Partial<Record<Key, string>>>({});
   const [sent, setSent] = useState(false);
+  // The form goes once it's sent, and the focus with it.
+  const sentRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (sent) sentRef.current?.focus();
+  }, [sent]);
   const names = picked.map(id => fabricOf(id).name);
   const count = `${picked.length} ${picked.length === 1 ? 'swatch' : 'swatches'}`;
 
@@ -93,24 +103,31 @@ export function Swatches() {
   if (sent)
     return (
       <Band tone="muted">
-        <Box>
-          <EmptyState
-            color="success"
-            icon="check"
-            titleAs="h1"
-            title={`${count} on the way`}
-            description={`${names.join(', ')}, to ${to.name}, ${to.street}, ${to.city}. They usually take 3 to 5 days. In this demo nothing is posted.`}
-          >
-            <EmptyState.Actions>
-              <Button as={Link} to="/" color="primary">
-                Back to the sofa
-              </Button>
-              <Button as={Link} to="/#dimensions">
-                Check the dimensions
-              </Button>
-            </EmptyState.Actions>
-          </EmptyState>
-        </Box>
+        <div
+          ref={sentRef}
+          tabIndex={-1}
+          role="group"
+          aria-label={`${count} on the way`}
+        >
+          <Box>
+            <EmptyState
+              color="success"
+              icon="check"
+              titleAs="h1"
+              title={`${count} on the way`}
+              description={`${names.join(', ')}, to ${to.name}, ${to.street}, ${to.city}. They usually take 3 to 5 days. In this demo nothing is posted.`}
+            >
+              <EmptyState.Actions>
+                <Button as={Link} to="/" color="primary">
+                  Back to the sofa
+                </Button>
+                <Button as={Link} to="/#dimensions">
+                  Check the dimensions
+                </Button>
+              </EmptyState.Actions>
+            </EmptyState>
+          </Box>
+        </div>
       </Band>
     );
 

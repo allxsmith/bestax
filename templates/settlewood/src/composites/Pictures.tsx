@@ -35,12 +35,18 @@ export function SofaPicture({
   config,
   view = 'front',
   label = pictureWords(config, view),
+  scheme,
 }: {
   config: Config;
   view?: View;
   label?: string;
+  /**
+   * The page's scheme, for a picture drawn outside the page, as the gallery's
+   * full-screen viewer draws one. Left out, the picture finds it.
+   */
+  scheme?: 'light' | 'dark';
 }) {
-  const { scheme } = useColorMode();
+  const { scheme: found } = useColorMode();
   const shared = view === 'side' || view === 'detail' || view === 'fabric';
   const kind: SofaKind = shared ? view : `${config.size}-${view}`;
   return (
@@ -50,7 +56,7 @@ export function SofaPicture({
       palette={paletteIn(
         fabricOf(config.fabric).color,
         legsOf(config).color,
-        scheme === 'dark'
+        (scheme ?? found) === 'dark'
       )}
     />
   );
