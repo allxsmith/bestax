@@ -71,4 +71,34 @@ describe('FormDateRangeInput', () => {
       expect(input).toHaveAttribute('aria-invalid', 'true');
     }
   });
+
+  it('is required with no schema through validate, as documented', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    function Probe() {
+      const form = useForm<{ stay: [Date | null, Date | null] }>({
+        defaultValues: { stay: [null, null] },
+      });
+      return (
+        <Form form={form} onSubmit={onSubmit}>
+          <FormDateRangeInput
+            name="stay"
+            label="Stay"
+            control={form.control}
+            rules={{
+              validate: ([start, end]) =>
+                start && end ? true : 'Pick both dates',
+            }}
+          />
+          <button type="submit">Book</button>
+        </Form>
+      );
+    }
+    render(<Probe />);
+    await user.click(screen.getByRole('button', { name: 'Book' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('group', { name: 'Stay' })
+    ).toHaveAccessibleDescription('Pick both dates');
+  });
 });

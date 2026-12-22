@@ -26,9 +26,10 @@ export interface FormTimeInputProps<
 /**
  * The `FormTimeInput` component is a `TimeInput` bound to a field of a form: the form holds a `Date` whose time of day is the one picked, or `null` while nothing is, and the field's error shows as its own `color` and `message`.
  *
- * The date part is the one the value already had, or today's in a field that
- * started empty, so a schema should read the time of day alone, or combine
- * it with a date from another field. A field the form holds as `undefined`
+ * The date part isn't the user's answer. It's the one the value had, or
+ * today's in a field that started empty, after the popover's Now button, and
+ * from a phone's native input. So a schema should read the time of day alone,
+ * or combine it with a date from another field. A field the form holds as `undefined`
  * or `null` shows as empty, and a required time is `z.date('Pick a time')`.
  * The text field has no way for the user to empty it again:
  * `form.setValue(name, null)` does it from code. An `inline` picker has no

@@ -34,8 +34,9 @@ export interface FormDateRangeInputProps<
  * and a field the form holds as `undefined` or `null` shows as one. A pick
  * in the calendar reaches the form once both dates are picked, and typing
  * reaches it one date at a time. For a required range check both dates, as
- * `z.tuple([z.date('Pick a start'), z.date('Pick an end')])` does. An
- * `inline` range has no inputs, so a failed submit can't move focus to it.
+ * `z.tuple([z.date('Pick a start'), z.date('Pick an end')])` does. In a
+ * form with no schema, `rules={{ required: true }}` lets `[null, null]`
+ * through, so use a `validate` that checks both. An `inline` range has no inputs, so a failed submit can't move focus to it.
  *
  * A failed submit focuses the first invalid field, and with `openOnFocus`,
  * on by default, that opens the popover over the error's text. Pass
