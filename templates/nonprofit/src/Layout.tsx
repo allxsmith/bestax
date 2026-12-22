@@ -6,6 +6,7 @@ import {
   useLocation,
   useMatches,
   useNavigationType,
+  type Location,
 } from 'react-router';
 import { Button, Icon, Theme } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
@@ -27,6 +28,15 @@ function usePageTitle() {
         ? `${title} - ${ORG.name}`
         : `${ORG.name} - neighbors planting a greener valley`;
   }, [title]);
+}
+
+/**
+ * What a page's scroll place is kept under. The router gives the page a tab
+ * opened at, and each one a plain `#main` link reached, the same key, so
+ * those go by their address.
+ */
+function placeOf({ key, pathname, search, hash }: Location) {
+  return key === 'default' ? pathname + search + hash : key;
 }
 
 /**
@@ -117,7 +127,7 @@ export function Layout() {
         ]}
         copyright={`© 2026 ${ORG.name}, EIN ${ORG.ein}. An invented nonprofit, made for a bestax template.`}
       />
-      <ScrollRestoration />
+      <ScrollRestoration getKey={placeOf} />
     </Theme>
   );
 }
