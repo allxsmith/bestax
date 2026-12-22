@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Fruit bowl",
+  "description": "A wooden bowl heaped with tropical fruit, a pineapple standing tall among bananas, oranges, a mango and a halved papaya, with leaves and sparkles round it.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Shake the pineapple",
+    "says": "The pineapple hops and waves its leaves, and sparkles burst round it"
+  }
+}
