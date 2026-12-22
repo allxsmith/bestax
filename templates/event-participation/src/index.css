@@ -244,10 +244,13 @@ a strong:hover {
   transform: none;
 }
 
-/* The glow takes the place of Bulma's focus ring, so the keyboard gets an
-   outline. */
+/* The keyboard gets a gold outline outside the glow, in place of Bulma's blue
+   ring. */
 .event-confirm:focus-visible {
   border-color: transparent;
+  box-shadow:
+    0 0 20px var(--event-glow),
+    0 4px 16px var(--event-shade);
   outline: 2px solid var(--event-accent);
   outline-offset: 2px;
 }
