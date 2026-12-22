@@ -1,0 +1,204 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "AI Assistant on the Web",
+  "description": "An AI assistant's whole site: the public pages and plans, sign-in and checkout, and the chat app, where every reply shows its thinking.",
+  "kind": "app-screens/ai-chat",
+  "industries": ["technology/ai"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["top-navbar", "sidebar"],
+  "level": "complete",
+  "featured": true,
+  "flagship": true,
+  "card": "/app/chats/sourdough",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/features",
+      "title": "Features"
+    },
+    {
+      "path": "/pricing",
+      "title": "Pricing"
+    },
+    {
+      "path": "/apps",
+      "title": "Apps"
+    },
+    {
+      "path": "/developers",
+      "title": "API"
+    },
+    {
+      "path": "/help",
+      "title": "Help"
+    },
+    {
+      "path": "/changelog",
+      "title": "Changelog"
+    },
+    {
+      "path": "/security",
+      "title": "Security"
+    },
+    {
+      "path": "/legal",
+      "title": "Legal"
+    },
+    {
+      "path": "/s/sourdough",
+      "title": "A shared chat"
+    },
+    {
+      "path": "/sign-in",
+      "title": "Sign in"
+    },
+    {
+      "path": "/sign-up",
+      "title": "Sign up"
+    },
+    {
+      "path": "/plan",
+      "title": "Choose a plan"
+    },
+    {
+      "path": "/checkout",
+      "title": "Checkout"
+    },
+    {
+      "path": "/checkout/done",
+      "title": "Checkout, done"
+    },
+    {
+      "path": "/app",
+      "title": "New chat"
+    },
+    {
+      "path": "/app/chats",
+      "title": "All chats"
+    },
+    {
+      "path": "/app/chats/sourdough",
+      "title": "A chat, with its thinking"
+    },
+    {
+      "path": "/app/chats/spending",
+      "title": "A chat with files and a chart"
+    },
+    {
+      "path": "/app/chats/landlord",
+      "title": "A reply that stopped"
+    },
+    {
+      "path": "/app/chats/slides",
+      "title": "The message cap"
+    },
+    {
+      "path": "/app/chats/quiz",
+      "title": "The rate limit"
+    },
+    {
+      "path": "/app/chats/trip",
+      "title": "A chat: packing for two nights"
+    },
+    {
+      "path": "/app/chats/tomatoes",
+      "title": "A chat: tomatoes for a shady bed"
+    },
+    {
+      "path": "/app/chats/cover",
+      "title": "A chat in a project: a cover letter"
+    },
+    {
+      "path": "/app/chats/verbs",
+      "title": "A chat in a project: past tense drills"
+    },
+    {
+      "path": "/app/projects/garden",
+      "title": "A project"
+    },
+    {
+      "path": "/app/projects/report",
+      "title": "A project: Q4 report"
+    },
+    {
+      "path": "/app/projects/spanish",
+      "title": "A project: Spanish practice"
+    },
+    {
+      "path": "/app/settings",
+      "title": "Settings"
+    },
+    {
+      "path": "/app/settings/memory",
+      "title": "Settings: memory"
+    },
+    {
+      "path": "/app/settings/usage",
+      "title": "Settings: usage"
+    },
+    {
+      "path": "/app/settings/billing",
+      "title": "Settings: billing"
+    },
+    {
+      "path": "/app/settings/team",
+      "title": "Settings: team"
+    },
+    {
+      "path": "/app/loading",
+      "title": "Loading your chats"
+    }
+  ],
+  "blocks": [
+    "app-shell",
+    "auth-kit",
+    "call-to-action",
+    "chart-panel",
+    "chat-demo",
+    "chat-panel",
+    "chat-sidebar",
+    "code-highlight",
+    "color-scheme",
+    "faq",
+    "feature-grid",
+    "marketing-kit",
+    "pricing",
+    "section-box",
+    "site-footer",
+    "site-navbar",
+    "test-card-field"
+  ],
+  "scenes": ["skim-lake"],
+  "dependencies": {
+    "@allxsmith/bestax-ai": "^1.6.0",
+    "@allxsmith/bestax-charts": "^1.8.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "assistant",
+    "chat",
+    "thinking",
+    "streaming",
+    "model-picker",
+    "pricing",
+    "checkout",
+    "sharing",
+    "settings",
+    "usage",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}

@@ -13,6 +13,7 @@
       "title": "Sign in"
     }
   ],
+  "scenes": ["lighthouse"],
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0",
     "bulma-social": "^3.2.0"
@@ -30,6 +31,5 @@
     "copyright": "Copyright (c) 2026 - github.com/aldi"
   },
   "license": "MIT",
-  "featured": true,
   "added": "2026-10-18"
 }
