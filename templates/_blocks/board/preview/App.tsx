@@ -106,8 +106,10 @@ function JobCard({ job }: { job: Job }) {
       >
         <Span textWeight="semibold">${job.price}</Span>
         {job.late ? (
-          <Tag color="danger" isLight>
-            {job.due}
+          <Tag backgroundColor="danger" backgroundColorShade="soft">
+            <Span textColor="danger" colorShade="on-scheme">
+              {job.due}
+            </Span>
           </Tag>
         ) : (
           <Span textSize="7">{job.due}</Span>
