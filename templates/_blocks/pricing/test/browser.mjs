@@ -4,11 +4,44 @@
  * docs/scripts/part-browser-test.mjs (`browser-test block:pricing`): the
  * billing switch changes every billed price and leaves a free plan's own
  * words alone, plans that don't bill show their prices as given, and the
- * comparison is a table from a tablet up and tabs on a phone.
+ * comparison is a table from a tablet up and tabs on a phone. On a phone a
+ * plan's feature that wraps goes on under its own words, with the check
+ * beside them, inside its card, an address included, and the comparison's
+ * tabs all show, with nothing to scroll.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, NodeFilter */
+
+const PHONES = [320, 360, 375, 390, 414, 768];
+
+/** Within a pixel, for edges that sub-pixel layout can round apart. */
+const SLACK = 1;
+
+/** Each plan feature: its check's glyph and the line boxes of its words. */
+const measureFeatures = page =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('li')]
+      .filter(li => li.querySelector('.icon-text .fa-check'))
+      .map(li => {
+        const mark = li.querySelector('.icon-text');
+        const walker = document.createTreeWalker(mark, NodeFilter.SHOW_TEXT);
+        let text = walker.nextNode();
+        while (text && !text.textContent.trim()) text = walker.nextNode();
+        if (!text) return null;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const rects = [...range.getClientRects()];
+        return {
+          text: text.textContent.trim(),
+          check: mark.querySelector('.icon').getBoundingClientRect().right,
+          lines: rects.map(r => r.left),
+          right: Math.max(...rects.map(r => r.right)),
+          edge: li.closest('ul').getBoundingClientRect().right,
+        };
+      })
+      .filter(Boolean)
+  );
 
 /** The text of the plan card whose heading is `name`. */
 const card = (page, name) =>
@@ -32,6 +65,85 @@ const prices = page =>
   );
 
 const SCENARIOS = {
+  // A feature that wraps starts each line under its own words, with the
+  // check to their left, where its second line started under the check.
+  async 'a-feature-wraps-under-its-words'({ browser, url, expect }) {
+    for (const width of PHONES) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(url);
+      await page.locator('li .icon-text').first().waitFor();
+      const features = await measureFeatures(page);
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(`the page keeps its width, ${width}`, scrollWidth <= clientWidth, {
+        scrollWidth,
+        clientWidth,
+      });
+      if (width === 320)
+        expect(
+          'a feature wraps at 320',
+          features.some(f => f.lines.length > 1),
+          features.map(f => f.text)
+        );
+      for (const f of features) {
+        expect(
+          `${f.text} starts after its check, ${width}`,
+          f.lines[0] >= f.check,
+          { check: f.check, lines: f.lines }
+        );
+        expect(
+          `${f.text} wraps under its words, ${width}`,
+          f.lines.every(left => Math.abs(left - f.lines[0]) <= SLACK),
+          f.lines
+        );
+        expect(
+          `${f.text} stays inside its card, ${width}`,
+          f.right <= f.edge + SLACK,
+          { right: f.right, edge: f.edge }
+        );
+      }
+      await page.close();
+    }
+  },
+
+  // On a phone every plan's tab shows whole, with no strip to scroll.
+  async 'every-tab-shows'({ browser, url, expect }) {
+    for (const width of PHONES) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(url);
+      await page.getByRole('tab').first().waitFor();
+      const strip = await page.evaluate(() => {
+        const tabs = document
+          .querySelector('[role="tablist"]')
+          .closest('.tabs');
+        const box = tabs.getBoundingClientRect();
+        return {
+          scrollWidth: tabs.scrollWidth,
+          clientWidth: tabs.clientWidth,
+          right: box.right,
+          tabs: [...tabs.querySelectorAll('li')].map(li => ({
+            name: li.textContent.trim(),
+            right: li.getBoundingClientRect().right,
+          })),
+        };
+      });
+      expect(
+        `the tabs fit their strip, ${width}`,
+        strip.scrollWidth <= strip.clientWidth,
+        strip
+      );
+      for (const tab of strip.tabs)
+        expect(
+          `${tab.name} shows whole, ${width}`,
+          tab.right <= strip.right + SLACK,
+          { tab, strip: strip.right }
+        );
+      await page.close();
+    }
+  },
+
   // Yearly is ten months' price over twelve, rounded, on every billed plan.
   async 'yearly-lowers-every-price'({ browser, url, expect }) {
     const page = await browser.newPage({
@@ -178,13 +290,18 @@ export async function run({ playwright, url, scenarios = [], log }) {
     for (const name of Object.keys(SCENARIOS)) {
       if (scenarios.length && !scenarios.includes(name)) continue;
       log?.(`pricing: ${name}`);
-      const expect = (step, ok, detail) =>
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
         results.push({
           scenario: name,
           step,
           ok: Boolean(ok),
           detail: ok ? undefined : JSON.stringify(detail),
         });
+      };
       try {
         await SCENARIOS[name]({ browser, url, expect });
       } catch (error) {
