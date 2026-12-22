@@ -82,6 +82,10 @@ type Line = keyof typeof LINES;
  * an entry can't hide a different defect or a drive that stopped working.
  */
 const ISSUES = {
+  1531: {
+    title: 'a disabled DateRangeInput still posts, as documented (next major)',
+    shows: /^disabled, it posts/,
+  },
   2918: {
     title: 'onBlur fires while focus is still inside the control',
     // Not "0 times": a control that never calls it is #2919's problem.
@@ -96,8 +100,7 @@ const ISSUES = {
     shows: /reset/,
   },
   2922: {
-    title:
-      'a disabled inline picker or DateRangeInput still posts, as documented (next major)',
+    title: 'a disabled inline picker still posts, as documented (next major)',
     shows: /^disabled, it posts/,
   },
   2923: {
@@ -583,7 +586,7 @@ const ranges = (
   const shared = {
     blur: gap(2918),
     reset: gap(2920),
-    disabled: gap(2922),
+    disabled: gap(1531),
   };
   return [
     {
