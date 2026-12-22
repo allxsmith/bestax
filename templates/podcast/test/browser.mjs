@@ -269,11 +269,17 @@ const SCENARIOS = {
     await page.waitForTimeout(100);
     expect('the keyboard is on the list', await hasFocus(summary));
     await page.getByRole('textbox', { name: /Your name/ }).fill('Rosa Quill');
-    await page
-      .getByRole('textbox', { name: /^Email/ })
-      .fill('rosa@example.com');
+    const email = page.getByRole('textbox', { name: /^Email/ });
+    await email.fill('rosa@home@example.com');
     await page.getByRole('textbox', { name: /The song/ }).fill('Low Tide');
     await page.getByRole('textbox', { name: /Who made it/ }).fill('Rosa Quill');
+    await send.click();
+    await page.waitForTimeout(100);
+    expect(
+      'an address with two @ signs is refused',
+      (await links.count()) === 1
+    );
+    await email.fill('rosa@example.com');
     await send.click();
     await page.getByRole('heading', { name: /we’ve got your pitch/ }).waitFor();
     expect(
@@ -346,28 +352,38 @@ const SCENARIOS = {
   // Sent with Enter, the field has the focus already, so a screen reader hears
   // why only if the page says it, and says it again the second time.
   async 'a-refused-form-says-why'({ browser, url, expect }) {
-    const page = await open(browser, url, '/support', 390);
-    await page.getByRole('button', { name: 'Become a supporter' }).click();
-    const dialog = page.getByRole('dialog');
-    const field = dialog.getByRole('textbox', { name: /Your email/ });
-    await field.fill('nobody');
-    const said = dialog
-      .getByRole('status')
-      .getByText('Enter an email address, like you@example.com.')
-      .first();
-    for (const time of ['first', 'second']) {
-      await field.press('Enter');
-      const heard = await said
-        .waitFor({ state: 'attached', timeout: 3000 })
-        .then(
-          () => true,
-          () => false
-        );
-      expect(`it says why the ${time} time`, heard);
-      // What was said clears itself, so the second time is a new line.
-      if (heard) await said.waitFor({ state: 'detached' });
+    for (const [path, button] of [
+      ['/', 'Follow the show'],
+      ['/support', 'Become a supporter'],
+    ]) {
+      const page = await open(browser, url, path, 390);
+      await page
+        .locator('main')
+        .getByRole('button', { name: button })
+        .first()
+        .click();
+      const dialog = page.getByRole('dialog');
+      const field = dialog.getByRole('textbox', { name: /Your email/ });
+      await field.fill('rosa@home@example.com');
+      const said = dialog
+        .getByRole('status')
+        .getByText('Enter an email address, like you@example.com.')
+        .first();
+      for (const time of ['first', 'second']) {
+        await field.press('Enter');
+        const heard = await said
+          .waitFor({ state: 'attached', timeout: 3000 })
+          .then(
+            () => true,
+            () => false
+          );
+        expect(`${path}: it says why the ${time} time`, heard);
+        // What was said clears itself, so the second time is a new line.
+        if (heard) await said.waitFor({ state: 'detached' });
+        else break;
+      }
+      await page.close();
     }
-    await page.close();
   },
 };
 

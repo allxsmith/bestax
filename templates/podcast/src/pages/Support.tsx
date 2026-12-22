@@ -22,7 +22,7 @@ import { useSay } from '../composites/useSay';
 
 type Plan = (typeof PLANS)[number];
 
-const EMAIL = /^\S+@\S+\.\S+$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * The step after a paid plan's button: an email, then a word of thanks. No

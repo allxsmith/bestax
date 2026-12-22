@@ -13,8 +13,9 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { SHOW } from '../content';
 import { focusOnArrival } from './focusOnArrival';
+import { useSay } from './useSay';
 
-const EMAIL = /^\S+@\S+\.\S+$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Two ways to follow the show: copy its feed into a podcast app, or leave
@@ -24,11 +25,14 @@ export function FollowDialog({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState('');
   const [problem, setProblem] = useState('');
   const [sent, setSent] = useState(false);
+  const [say, said] = useSay();
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!EMAIL.test(email.trim())) {
-      setProblem('Enter an email address, like you@example.com.');
+      const wrong = 'Enter an email address, like you@example.com.';
+      setProblem(wrong);
+      say(wrong);
       return;
     }
     setProblem('');
@@ -73,6 +77,7 @@ export function FollowDialog({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <form noValidate onSubmit={submit}>
+          {said}
           <Field hasAddons mb="1">
             <Control isExpanded hasIconsLeft iconLeftName="envelope">
               <Input
@@ -94,7 +99,6 @@ export function FollowDialog({ onClose }: { onClose: () => void }) {
           {problem && (
             <Paragraph
               id="follow-problem"
-              role="alert"
               textSize="7"
               textColor="danger"
               colorShade="on-scheme"

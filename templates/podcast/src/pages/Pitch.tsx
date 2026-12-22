@@ -24,7 +24,7 @@ import { focusOnArrival } from '../composites/focusOnArrival';
 import { trackOf } from '../composites/track';
 import { latest } from '../content';
 
-const EMAIL = /^\S+@\S+\.\S+$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const FIELDS = ['name', 'email', 'song', 'artist', 'link', 'why'] as const;
 type Field = (typeof FIELDS)[number];
