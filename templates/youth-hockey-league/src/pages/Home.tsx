@@ -260,18 +260,12 @@ export function Home() {
               <Standings
                 label="U12 standings"
                 columns={[
-                  {
-                    key: 'gp',
-                    label: 'GP',
-                    title: 'Games played',
-                    onPhone: true,
-                  },
                   { key: 'pts', label: 'PTS', title: 'Points', onPhone: true },
                 ]}
                 sortedBy="pts"
                 rows={table.map(row => ({
                   team: { ...teamOf('u12', row.town), detail: recordLine(row) },
-                  values: { gp: row.played, pts: row.points },
+                  values: { pts: row.points },
                 }))}
               />
             </SectionBox>
