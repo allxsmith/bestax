@@ -69,7 +69,7 @@ export function Track() {
               {/* The region is there before it speaks, so it is read out. */}
               <div role="alert">
                 {missed && (
-                  <Message color="danger">
+                  <Message color="danger" mb="4">
                     We can’t find that pair. Check the number on your receipt,
                     and that this is the email it came to.
                   </Message>

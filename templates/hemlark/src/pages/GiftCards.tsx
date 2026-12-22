@@ -173,7 +173,7 @@ export function GiftCards() {
             </Paragraph>
           </div>
           <div className="gift-card">
-            <Block mb="0" className="framed">
+            <Block mb="0" className="framed is-wide">
               {coat && <PiecePicture piece={coat} color="Rust" fit="cover" />}
               <Flex
                 className="gift-label"
@@ -207,6 +207,7 @@ export function GiftCards() {
                     <RadioCard
                       value={each}
                       color="primary"
+                      hasIndicator={false}
                       textAlign="centered"
                       title={each === OTHER ? 'Other' : `$${each}`}
                     />

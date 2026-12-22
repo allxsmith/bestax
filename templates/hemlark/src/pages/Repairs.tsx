@@ -55,8 +55,10 @@ export function Repairs() {
               </Buttons>
             </Column>
             <Column>
-              <Block mb="0" className="framed">
-                {shirt && <PiecePicture piece={shirt} view="detail" />}
+              <Block mb="0" className="framed is-wide">
+                {shirt && (
+                  <PiecePicture piece={shirt} view="detail" fit="cover" />
+                )}
               </Block>
             </Column>
           </Columns>

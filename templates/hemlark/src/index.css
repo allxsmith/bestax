@@ -90,6 +90,13 @@
   display: block;
 }
 
+/* A picture wider than it is tall, cut to fit. */
+.framed.is-wide svg {
+  aspect-ratio: 4 / 3;
+  height: auto;
+  width: 100%;
+}
+
 /* The repairs card on the front page, on the scheme's second shade. */
 .mended-card {
   background: var(--bulma-scheme-main-bis);
@@ -241,4 +248,9 @@
 /* The head of a collection's page, a shade off the page. */
 .collection-head {
   background-color: var(--bulma-scheme-main-ter);
+}
+
+/* A field the dialog scrolls to keeps its message clear of the buttons. */
+.modal-card-body {
+  scroll-padding-bottom: 4rem;
 }

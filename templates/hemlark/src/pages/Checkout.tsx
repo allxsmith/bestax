@@ -244,9 +244,10 @@ export function CheckoutPage() {
                   role="group"
                   aria-label="Ways to pay"
                   tabIndex={-1}
+                  mb="0"
                 >
                   {credit > 0 && (
-                    <Message color="success">
+                    <Message color="success" mb="4">
                       <Icon name="gift" />{' '}
                       <Strong>Gift card ending {code.slice(-4)}</Strong> covers{' '}
                       {formatMoney(checkout.totals.credit ?? 0, {
