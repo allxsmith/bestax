@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Site search",
+  "description": "A search over a site's own pages: a button with its shortcut, a dialog of grouped results with the match marked, and the search for a results page.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.52.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}
