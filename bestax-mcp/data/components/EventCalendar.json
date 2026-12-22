@@ -1,0 +1,810 @@
+{
+  "name": "EventCalendar",
+  "kind": "component",
+  "category": "components",
+  "slug": "components/eventcalendar",
+  "docsUrl": "https://bestax.io/docs/api/components/eventcalendar",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "function Schedule() {\n  const [picked, setPicked] = React.useState('Nothing picked yet');\n  return (\n    <Block>\n      <EventCalendar\n        aria-label=\"Team schedule\"\n        defaultDate={new Date(2026, 9, 14)}\n        events={[\n          {\n            id: 1,\n            title: 'Design sprint',\n            start: new Date(2026, 9, 5),\n            end: new Date(2026, 9, 7),\n            allDay: true,\n          },\n          {\n            id: 2,\n            title: 'Standup',\n            start: new Date(2026, 9, 14, 10),\n            end: new Date(2026, 9, 14, 10, 30),\n            color: 'success',\n          },\n          {\n            id: 3,\n            title: 'Lunch talk',\n            start: new Date(2026, 9, 14, 13),\n            end: new Date(2026, 9, 14, 14),\n            color: 'danger',\n          },\n          {\n            id: 4,\n            title: 'Conference',\n            start: new Date(2026, 9, 12),\n            end: new Date(2026, 9, 16),\n            allDay: true,\n            color: 'info',\n          },\n        ]}\n        onEventClick={event => setPicked(`Picked: ${event.title}`)}\n      />\n      <Paragraph mt=\"3\">{picked}</Paragraph>\n    </Block>\n  );\n}"
+    },
+    {
+      "title": "Week and Day Views",
+      "code": "<EventCalendar\n  aria-label=\"This week\"\n  defaultView=\"week\"\n  defaultDate={new Date(2026, 9, 14)}\n  minTime=\"08:00\"\n  maxTime=\"18:00\"\n  events={[\n    {\n      id: 1,\n      title: 'Conference',\n      start: new Date(2026, 9, 12),\n      end: new Date(2026, 9, 16),\n      allDay: true,\n      color: 'info',\n    },\n    {\n      id: 2,\n      title: '1:1',\n      start: new Date(2026, 9, 14, 9, 30),\n      end: new Date(2026, 9, 14, 10, 15),\n    },\n    {\n      id: 3,\n      title: 'Standup',\n      start: new Date(2026, 9, 14, 10),\n      end: new Date(2026, 9, 14, 10, 30),\n      color: 'success',\n    },\n    {\n      id: 4,\n      title: 'Workshop',\n      start: new Date(2026, 9, 13, 11),\n      end: new Date(2026, 9, 13, 13),\n      color: 'warning',\n    },\n  ]}\n  onEventClick={() => {}}\n/>"
+    },
+    {
+      "title": "The Hours on Show",
+      "code": "<EventCalendar\n  aria-label=\"Working hours\"\n  defaultView=\"day\"\n  defaultDate={new Date(2026, 9, 14)}\n  minTime=\"09:00\"\n  maxTime=\"17:00\"\n  slotMinutes={60}\n  hourFormat=\"12\"\n  events={[\n    {\n      id: 1,\n      title: 'Planning',\n      start: new Date(2026, 9, 14, 9),\n      end: new Date(2026, 9, 14, 11),\n    },\n    {\n      id: 2,\n      title: 'Review',\n      start: new Date(2026, 9, 14, 14),\n      end: new Date(2026, 9, 14, 15, 30),\n      color: 'danger',\n    },\n  ]}\n/>"
+    },
+    {
+      "title": "Holding the View and the Date",
+      "code": "import type { EventCalendarView } from '@allxsmith/bestax-bulma';\n\nfunction Driven() {\n  const [view, setView] = React.useState<EventCalendarView>('month');\n  const [date, setDate] = React.useState(new Date(2026, 9, 14));\n  return (\n    <Block>\n      <Buttons>\n        <Button onClick={() => setDate(new Date(2026, 11, 25))}>\n          Go to 25 December\n        </Button>\n        <Button onClick={() => setView('week')}>Show its week</Button>\n      </Buttons>\n      <EventCalendar\n        aria-label=\"Holidays\"\n        view={view}\n        onViewChange={setView}\n        date={date}\n        onDateChange={setDate}\n        events={[\n          {\n            id: 1,\n            title: 'Christmas Day',\n            start: new Date(2026, 11, 25),\n            end: new Date(2026, 11, 25),\n            allDay: true,\n            color: 'danger',\n          },\n        ]}\n      />\n    </Block>\n  );\n}"
+    },
+    {
+      "title": "Loading a Period's Events",
+      "code": "import type { EventCalendarEvent } from '@allxsmith/bestax-bulma';\n\nfunction Loaded() {\n  const [events, setEvents] = React.useState<EventCalendarEvent[]>([]);\n  const [loading, setLoading] = React.useState(false);\n  const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(\n    undefined\n  );\n  React.useEffect(() => () => clearTimeout(timer.current), []);\n  // Stands in for a request: an event on the middle day of the range.\n  const load = (start: Date, end: Date) => {\n    setLoading(true);\n    clearTimeout(timer.current);\n    timer.current = setTimeout(() => {\n      const middle = new Date((start.getTime() + end.getTime()) / 2);\n      middle.setHours(0, 0, 0, 0);\n      setEvents([\n        { id: 1, title: 'Loaded', start: middle, end: middle, allDay: true },\n      ]);\n      setLoading(false);\n    }, 600);\n  };\n  return (\n    <EventCalendar\n      aria-label=\"Loaded on demand\"\n      defaultDate={new Date(2026, 9, 14)}\n      events={events}\n      loading={loading}\n      onRangeChange={load}\n    />\n  );\n}"
+    },
+    {
+      "title": "Adding From an Empty Slot",
+      "code": "import type { EventCalendarEvent } from '@allxsmith/bestax-bulma';\n\nfunction Booking() {\n  const [events, setEvents] = React.useState<EventCalendarEvent[]>([]);\n  return (\n    <EventCalendar\n      aria-label=\"Book a room\"\n      defaultView=\"week\"\n      defaultDate={new Date(2026, 9, 14)}\n      minTime=\"09:00\"\n      maxTime=\"17:00\"\n      slotMinutes={60}\n      events={events}\n      onSlotClick={(start, end) =>\n        setEvents(current => [\n          ...current,\n          { id: current.length, title: 'Booked', start, end, color: 'link' },\n        ])\n      }\n    />\n  );\n}"
+    },
+    {
+      "title": "Colors",
+      "code": "<EventCalendar\n  aria-label=\"Colors\"\n  color=\"link\"\n  defaultDate={new Date(2026, 9, 14)}\n  events={['primary', 'link', 'info', 'success', 'warning', 'danger'].map(\n    (color, i) => ({\n      id: color,\n      title: color,\n      start: new Date(2026, 9, 11 + i),\n      end: new Date(2026, 9, 11 + i),\n      allDay: true,\n      color: color as 'primary',\n    })\n  )}\n/>"
+    },
+    {
+      "title": "Your Own Event Content",
+      "code": "<EventCalendar\n  aria-label=\"Rooms\"\n  defaultView=\"week\"\n  defaultDate={new Date(2026, 9, 14)}\n  minTime=\"08:00\"\n  maxTime=\"16:00\"\n  events={[\n    {\n      id: 1,\n      title: 'Planning',\n      room: 'Atlas',\n      start: new Date(2026, 9, 14, 9),\n      end: new Date(2026, 9, 14, 11),\n    },\n    {\n      id: 2,\n      title: 'Customer call',\n      room: 'Cirrus',\n      start: new Date(2026, 9, 15, 10),\n      end: new Date(2026, 9, 15, 11, 30),\n      color: 'warning',\n    },\n  ]}\n  onEventClick={() => {}}\n  eventTemplate={(event, state) => (\n    <>\n      <strong>{event.title}</strong> <span>in {event.room}</span>\n      {state.layout === 'block' ? <span> {state.time}</span> : null}\n    </>\n  )}\n  getEventLabel={(event, label) =>\n    label.replace(event.title, `${event.title} in ${event.room}`)\n  }\n/>"
+    },
+    {
+      "title": "Your Own Header",
+      "code": "<EventCalendar\n  aria-label=\"Custom header\"\n  defaultDate={new Date(2026, 9, 14)}\n  headerTemplate={({ title, previous, next, viewSwitch }) => (\n    <>\n      {title}\n      <Tag color=\"info\" isLight>\n        Team\n      </Tag>\n      {viewSwitch}\n      <Buttons hasAddons>\n        {previous}\n        {next}\n      </Buttons>\n    </>\n  )}\n/>"
+    },
+    {
+      "title": "In Your App's Language",
+      "code": "<LocaleProvider locale=\"fr-FR\">\n  <EventCalendar\n    aria-label=\"Planning\"\n    defaultDate={new Date(2026, 9, 14)}\n    labels={{\n      today: \"Aujourd'hui\",\n      view: 'Vue',\n      month: 'Mois',\n      week: 'Semaine',\n      day: 'Jour',\n      allDay: 'Journée',\n      prevMonth: 'Mois précédent',\n      nextMonth: 'Mois suivant',\n      more: count => `+${count} autres`,\n      eventCount: count => `${count} événements`,\n    }}\n    events={[\n      {\n        id: 1,\n        title: 'Réunion',\n        start: new Date(2026, 9, 14, 10),\n        end: new Date(2026, 9, 14, 11),\n      },\n    ]}\n  />\n</LocaleProvider>"
+    }
+  ],
+  "accessibility": "- The root is a `<div>`. An `aria-label` or `aria-labelledby` on it names the calendar and makes it a `role=\"group\"`.\n- The title is in a polite live region, so moving to another period or view is announced. The previous and next buttons are named for the view, such as \"Next week\", and the view switch is a radio group, a [`SegmentedControl`](https://bestax.io/docs/api/components/segmentedcontrol).\n- The month view is a `role=\"grid\"` named by its title, with the weekday names as column headers and each day a `gridcell`. A day is named by what's in it: its full date and how many events are on it, such as \"Tuesday, October 20, 2026, 2 events\", and then each event. Today has `aria-current=\"date\"`.\n- One day is in the tab order. The arrow keys move by a day or a week, Home and End go to the ends of the week, PageUp and PageDown move a month, and with Shift a year. A move past the month on show turns to the next one. With `onSlotClick`, Enter or Space gives the focused day.\n- With `onEventClick`, each event is a `<button>`, in the tab order in the order the days read, named by its title, its day and its times: \"Standup, Tuesday, October 20, 2026, 09:00 – 09:30\". `getEventLabel` changes the name. Without `onEventClick` an event is text with the same words, and takes no focus.\n- An event's name replaces its content for a screen reader, so what `eventTemplate` draws isn't read: say it in `getEventLabel`, starting with what the event shows, as someone using speech input says what they see.\n- A \"more\" button is named by its count and its day, and opens that day in the day view. Focus moves with it: to the day's slot when the slots take focus, and to the view itself otherwise.\n- An event on several weeks, or on two days of the time grid, is drawn in pieces, and each piece is a button with the event's whole name.\n- With `onSlotClick`, the time grid's slots are a second `role=\"grid\"`, named \"Time slots\", with one slot in the tab order. The arrow keys move by a slot or a day, Home and End go to the ends of the week, PageUp and PageDown move a week or a day, and Enter or Space presses the slot. Each slot is named by its day and time. Without `onSlotClick` the slots only draw the grid's lines and are hidden from assistive technology. The events come after the slots in the tab order.\n- A time slot is 24 CSS pixels tall at the default size, and so is a \"more\" button. An event lies over its slots and leaves a strip beside it, so a pointer can still press a slot that has an event on it. The strip is narrower than 24 pixels, and the keyboard presses the whole slot.\n- The hour labels are hidden from assistive technology, since every event and slot carries its own time. So is the current-time line.\n- In a right-to-left calendar the days run right to left, and the left and right arrow keys follow them.\n- `loading` puts `aria-busy=\"true\"` on the view and keeps focus where it was.\n- An event's color is never the only thing that tells it apart: its title is always there. In forced colors (Windows' contrast themes), where backgrounds are dropped, each event, today's number, a timed event's dot and the current-time line are drawn with borders, which stay.\n- On a server-rendered page the full-date names arrive once the page hydrates. Until then a day is named by its number and an event by its content.\n- On a phone an event shows its title alone. Its time stays in its name.",
+  "related": ["Calendar", "DateInput", "LocaleProvider", "Popover", "Timeline"],
+  "storybook": "https://bestax.io/storybook/?path=/story/components-eventcalendar",
+  "summary": "The `EventCalendar` component draws events on a month, a week or a day, with a header that moves between periods and switches the view. Events come from a data array. The month view is a grid of days with multi-day events as bars across them, and the week and day views place timed events on a time grid, side by side where they overlap, under an all-day row. There's no dragging and no recurring events: expand a repeating event into its occurrences before passing them.",
+  "package": "@allxsmith/bestax-bulma",
+  "import": "import { EventCalendar } from '@allxsmith/bestax-bulma';",
+  "sourceFile": "bulma-ui/src/components/EventCalendar.tsx",
+  "rootClass": "event-calendar",
+  "parts": [
+    {
+      "path": "EventCalendar",
+      "summary": "The `EventCalendar` component draws events on a month, a week or a day, with a header that moves between periods and switches the view. Events come from a data array. The month view is a grid of days with multi-day events as bars across them, and the week and day views place timed events on a time grid, side by side where they overlap, under an all-day row. There's no dragging and no recurring events: expand a repeating event into its occurrences before passing them.",
+      "component": null,
+      "props": [
+        {
+          "name": "events",
+          "type": "TEvent[]",
+          "default": null,
+          "description": "The events to draw. Each has an `id`, a `title`, a `start` and an `end`, and any fields of your own, which `eventTemplate`, `getEventLabel` and `onEventClick` get back. The calendar shows the ones that fall in the period on show, so pass a whole year's or load each period's from `onRangeChange`. One whose `start` or `end` isn't a valid `Date` is left out, with a development warning.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "view",
+          "type": "'month' | 'week' | 'day'",
+          "default": null,
+          "description": "The view on show when you hold the state. The view switch then only calls `onViewChange`, and nothing changes until you pass the new view.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "defaultView",
+          "type": "'month' | 'week' | 'day'",
+          "default": "'month'",
+          "description": "The view to begin with, when the calendar holds its own state.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onViewChange",
+          "type": "(view: EventCalendarView) => void",
+          "default": null,
+          "description": "Called with the new view: from the view switch, or `'day'` from a month view day's \"more\" button.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "date",
+          "type": "Date",
+          "default": null,
+          "description": "The period on show when you hold the state: any day in it, read as its month, its week or itself, whichever the view shows. Moving then only calls `onDateChange`, and nothing changes until you pass the new date.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "defaultDate",
+          "type": "Date",
+          "default": null,
+          "description": "The day to begin on, when the calendar holds its own state. Unset, it's today. On a server render today is the server's, so give this or `date` there.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onDateChange",
+          "type": "(date: Date) => void",
+          "default": null,
+          "description": "Called with a day in the new period, whenever a move leaves the period on show: the previous, next and today buttons, a key that crosses the period's edge, or a month view day's \"more\" button, which gives that day.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onRangeChange",
+          "type": "(start: Date, end: Date) => void",
+          "default": null,
+          "description": "Called with the first day on show and the day after the last, both at midnight, once when the calendar mounts and again whenever they change. Load the events between the two from here. The month view shows six weeks, so its range starts before the month and ends after it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onEventClick",
+          "type": "( event: TEvent, e: React.MouseEvent<HTMLButtonElement> ) => void",
+          "default": null,
+          "description": "Called with the event that was clicked, or pressed with Enter or Space, and the click itself, whose `currentTarget` is the event's button, to anchor a popover on. With it set an event is a `<button>`. Without it, events are text and take no focus.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onSlotClick",
+          "type": "(start: Date, end: Date) => void",
+          "default": null,
+          "description": "Called with the start and end of an empty slot that was clicked, or pressed with Enter or Space: a month view day, from its midnight to the next, or a slot of the time grid, `slotMinutes` long. With it set the time grid's slots become a grid the arrow keys move through. The all-day row isn't a slot. On the day the clocks go forward, the slots of the hour that's skipped give the hour after it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "eventTemplate",
+          "type": "( event: TEvent, state: EventCalendarEventState ) => React.ReactNode",
+          "default": null,
+          "description": "Draws an event's content, in place of its time and title. It's inside the event's button, so return phrasing content with nothing in it to click or focus. An event on several weeks or days is drawn in pieces, and this is called for each. Say what it draws in `getEventLabel` too, since the event's accessible name replaces its content.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "getEventLabel",
+          "type": "(event: TEvent, label: string) => string",
+          "default": null,
+          "description": "Returns an event's accessible name. `label` is the default: the title, the day in the calendar's locale and the times, such as \"Standup, Tuesday, October 20, 2026, 09:00 – 09:30\". Start the name with what the event shows, as someone using speech input says what they see. On a server-rendered page the names arrive once the page hydrates, and until then an event is named by its content.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "headerTemplate",
+          "type": "(parts: EventCalendarHeaderParts) => React.ReactNode",
+          "default": null,
+          "description": "Builds the header from its parts, in place of the default: the previous and next buttons, the today button, the title and the view switch. Use the parts given, or the `goPrevious`, `goNext`, `goToday` and `setView` functions with controls of your own. Return `null` for no header.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "maxEventsPerDay",
+          "type": "number",
+          "default": "3",
+          "description": "How many events a month view day draws before the rest go behind a \"more\" button, which opens that day in the day view. An event that covers several days is behind the button only on the days that are full, and is drawn on its other days. `Infinity` draws them all. The week and day views draw every event.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "minTime",
+          "type": "string",
+          "default": "'00:00'",
+          "description": "The first time the week and day views show, as `\"HH:mm\"`. An event that starts before it is cut off at the top.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "maxTime",
+          "type": "string",
+          "default": "'24:00'",
+          "description": "The time the week and day views stop at, as `\"HH:mm\"`, where `\"24:00\"` is the end of the day. The grid holds a whole number of slots, so it runs past this to the end of the slot it falls in, or stops a slot short where that would pass midnight. One at or before `minTime` shows the whole day, with a development warning.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "slotMinutes",
+          "type": "number",
+          "default": "30",
+          "description": "The length of a time slot, in minutes: the lines the time grid draws, and the span `onSlotClick` gives. Less than 5 is read as 5.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "default": "false",
+          "description": "The event data is on its way. The view is `aria-busy` and the events dim, while everything keeps working.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "default": null,
+          "description": "BCP-47 locale for the title, the day names, the digits and the events' accessible names. Unset, it's a `LocaleProvider`'s, and with neither, the runtime's, while the day numbers and times keep plain digits. On a server render that is the server's, so give a locale, here or through a `LocaleProvider`, where the server and the browser can differ. This `locale` isn't checked, and formatting with a tag `Intl` refuses, such as `\"en_US\"`, can throw `Intl`'s `RangeError`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "firstDayOfWeek",
+          "type": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+          "default": "0",
+          "description": "Day the week starts on (0 = Sunday). Unset inside a `LocaleProvider`, it's the first day of the week in the calendar's locale, and elsewhere Sunday.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hourFormat",
+          "type": "'12' | '24'",
+          "default": "'24'",
+          "description": "Whether times are written on a 12-hour clock, with the locale's AM and PM, or a 24-hour one, as on `TimeInput`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the events that set none, today's mark and the focus ring. Unset, the `--bulma-event-calendar-*` variables decide, and they follow `primary`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "EventCalendarLabels",
+          "default": null,
+          "description": "The visible and accessible strings, in your app's language.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "textColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Text color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "bgColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Background color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement>",
+          "default": null,
+          "description": "Forwarded to the root `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "aria-label",
+          "type": "string",
+          "default": null,
+          "description": "Names the calendar, such as \"Team schedule\", which makes its root a `role=\"group\"`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "string",
+          "default": null,
+          "description": "The id of a heading that names the calendar, which makes its root a `role=\"group\"`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "EventCalendarEventState",
+          "kind": "interface",
+          "summary": "What `eventTemplate` is told about the piece of an event it draws.",
+          "fields": [
+            {
+              "name": "view",
+              "type": "'month' | 'week' | 'day'",
+              "default": null,
+              "description": "The view on show.",
+              "required": true
+            },
+            {
+              "name": "layout",
+              "type": "'bar' | 'chip' | 'block'",
+              "default": null,
+              "description": "How the piece is drawn: `'bar'` across days in the month view or the all-day row, `'chip'` for a timed event on a month view day, or `'block'` on the time grid.",
+              "required": true
+            },
+            {
+              "name": "startsBefore",
+              "type": "boolean",
+              "default": null,
+              "description": "The event began before this piece: in an earlier week, day or hour than is on show.",
+              "required": true
+            },
+            {
+              "name": "endsAfter",
+              "type": "boolean",
+              "default": null,
+              "description": "The event goes on after this piece.",
+              "required": true
+            },
+            {
+              "name": "time",
+              "type": "string",
+              "default": null,
+              "description": "The time the default content shows, in the calendar's `hourFormat`: a chip's start, a block's start and end, and nothing for an all-day event.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "EventCalendarHeaderParts",
+          "kind": "interface",
+          "summary": "What `headerTemplate` is given to build a header from.",
+          "fields": [
+            {
+              "name": "previous",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The previous button, as the default header draws it.",
+              "required": true
+            },
+            {
+              "name": "next",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The next button.",
+              "required": true
+            },
+            {
+              "name": "today",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The today button.",
+              "required": true
+            },
+            {
+              "name": "title",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The period's title, in a live region so a change is announced.",
+              "required": true
+            },
+            {
+              "name": "viewSwitch",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "The view switch.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "The title's text: the month, the week's first and last day, or the day.",
+              "required": true
+            },
+            {
+              "name": "view",
+              "type": "'month' | 'week' | 'day'",
+              "default": null,
+              "description": "The view on show.",
+              "required": true
+            },
+            {
+              "name": "date",
+              "type": "Date",
+              "default": null,
+              "description": "The day the period on show is read from.",
+              "required": true
+            },
+            {
+              "name": "goPrevious",
+              "type": "() => void",
+              "default": null,
+              "description": "Goes back a month, a week or a day, as the previous button does.",
+              "required": true
+            },
+            {
+              "name": "goNext",
+              "type": "() => void",
+              "default": null,
+              "description": "Goes on a month, a week or a day.",
+              "required": true
+            },
+            {
+              "name": "goToday",
+              "type": "() => void",
+              "default": null,
+              "description": "Goes to the period holding today.",
+              "required": true
+            },
+            {
+              "name": "setView",
+              "type": "(view: EventCalendarView) => void",
+              "default": null,
+              "description": "Changes the view, as the view switch does.",
+              "required": true
+            }
+          ]
+        },
+        {
+          "name": "EventCalendarLabels",
+          "kind": "interface",
+          "summary": "The visible and accessible strings of an EventCalendar, in your app's language.",
+          "fields": [
+            {
+              "name": "prevMonth",
+              "type": "string",
+              "default": "'Previous month'",
+              "description": "The previous button's name in the month view.",
+              "required": false
+            },
+            {
+              "name": "nextMonth",
+              "type": "string",
+              "default": "'Next month'",
+              "description": "The next button's name in the month view.",
+              "required": false
+            },
+            {
+              "name": "prevWeek",
+              "type": "string",
+              "default": "'Previous week'",
+              "description": "The previous button's name in the week view.",
+              "required": false
+            },
+            {
+              "name": "nextWeek",
+              "type": "string",
+              "default": "'Next week'",
+              "description": "The next button's name in the week view.",
+              "required": false
+            },
+            {
+              "name": "prevDay",
+              "type": "string",
+              "default": "'Previous day'",
+              "description": "The previous button's name in the day view.",
+              "required": false
+            },
+            {
+              "name": "nextDay",
+              "type": "string",
+              "default": "'Next day'",
+              "description": "The next button's name in the day view.",
+              "required": false
+            },
+            {
+              "name": "today",
+              "type": "string",
+              "default": "'Today'",
+              "description": "The button that goes to today.",
+              "required": false
+            },
+            {
+              "name": "view",
+              "type": "string",
+              "default": "'View'",
+              "description": "Names the view switch.",
+              "required": false
+            },
+            {
+              "name": "month",
+              "type": "string",
+              "default": "'Month'",
+              "description": "The view switch's month segment.",
+              "required": false
+            },
+            {
+              "name": "week",
+              "type": "string",
+              "default": "'Week'",
+              "description": "The view switch's week segment.",
+              "required": false
+            },
+            {
+              "name": "day",
+              "type": "string",
+              "default": "'Day'",
+              "description": "The view switch's day segment.",
+              "required": false
+            },
+            {
+              "name": "allDay",
+              "type": "string",
+              "default": "'All day'",
+              "description": "Beside the all-day row, and in an all-day event's accessible name.",
+              "required": false
+            },
+            {
+              "name": "timeSlots",
+              "type": "string",
+              "default": "'Time slots'",
+              "description": "Names the grid of time slots in the week and day views.",
+              "required": false
+            },
+            {
+              "name": "more",
+              "type": "(count: number) => string",
+              "default": "count => `+${count} more`",
+              "description": "The button under a month view day with more events than it shows.",
+              "required": false
+            },
+            {
+              "name": "eventCount",
+              "type": "(count: number) => string",
+              "default": "count => (count === 1 ? '1 event' : `${count} events`)",
+              "description": "How a month view day's accessible name says what's on it.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "EventCalendarView",
+          "kind": "alias",
+          "definition": "'month' | 'week' | 'day'",
+          "summary": "The view an EventCalendar draws its events on."
+        }
+      ]
+    }
+  ],
+  "cssVars": [
+    {
+      "css": "--bulma-event-calendar-background-color",
+      "sass": "$event-calendar-background-color",
+      "default": "var(--bulma-scheme-main)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-border-color",
+      "sass": "$event-calendar-border-color",
+      "default": "var(--bulma-border)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-border-width",
+      "sass": "$event-calendar-border-width",
+      "default": "1px",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-radius",
+      "sass": "$event-calendar-radius",
+      "default": "var(--bulma-radius)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-h",
+      "sass": "$event-calendar-h",
+      "default": "var(--bulma-primary-h)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-s",
+      "sass": "$event-calendar-s",
+      "default": "var(--bulma-primary-s)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-l",
+      "sass": "$event-calendar-l",
+      "default": "var(--bulma-primary-l)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-invert-l",
+      "sass": "$event-calendar-invert-l",
+      "default": "var(--bulma-primary-invert-l)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-on-scheme-l",
+      "sass": "$event-calendar-on-scheme-l",
+      "default": "var(--bulma-primary-on-scheme-l)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-header-gap",
+      "sass": "$event-calendar-header-gap",
+      "default": "0.75em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-header-padding",
+      "sass": "$event-calendar-header-padding",
+      "default": "0.75em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-title-size",
+      "sass": "$event-calendar-title-size",
+      "default": "1.25em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-title-weight",
+      "sass": "$event-calendar-title-weight",
+      "default": "var(--bulma-weight-semibold)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-title-color",
+      "sass": "$event-calendar-title-color",
+      "default": "var(--bulma-text-strong)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-weekday-size",
+      "sass": "$event-calendar-weekday-size",
+      "default": "0.75em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-weekday-color",
+      "sass": "$event-calendar-weekday-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-day-min-height",
+      "sass": "$event-calendar-day-min-height",
+      "default": "6.5em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-day-number-size",
+      "sass": "$event-calendar-day-number-size",
+      "default": "0.75em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-outside-color",
+      "sass": "$event-calendar-outside-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-lane-height",
+      "sass": "$event-calendar-lane-height",
+      "default": "1.5em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-lane-gap",
+      "sass": "$event-calendar-lane-gap",
+      "default": "0.125em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-event-inset",
+      "sass": "$event-calendar-event-inset",
+      "default": "0.1875em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-event-size",
+      "sass": "$event-calendar-event-size",
+      "default": "0.75em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-event-radius",
+      "sass": "$event-calendar-event-radius",
+      "default": "var(--bulma-radius-small)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-event-stripe-width",
+      "sass": "$event-calendar-event-stripe-width",
+      "default": "0.25em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-event-time-color",
+      "sass": "$event-calendar-event-time-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-more-color",
+      "sass": "$event-calendar-more-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-gutter-width",
+      "sass": "$event-calendar-gutter-width",
+      "default": "3.75em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-gutter-size",
+      "sass": "$event-calendar-gutter-size",
+      "default": "0.6875em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-gutter-color",
+      "sass": "$event-calendar-gutter-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-slot-height",
+      "sass": "$event-calendar-slot-height",
+      "default": "1.5em",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-slot-line-color",
+      "sass": "$event-calendar-slot-line-color",
+      "default": "var(--bulma-border-weak)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-hour-line-color",
+      "sass": "$event-calendar-hour-line-color",
+      "default": "var(--bulma-border)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-slot-hover-background",
+      "sass": "$event-calendar-slot-hover-background",
+      "default": "var(--bulma-background)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-now-color",
+      "sass": "$event-calendar-now-color",
+      "default": "hsl(var(--bulma-danger-h), var(--bulma-danger-s), var(--bulma-danger-l))",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-now-width",
+      "sass": "$event-calendar-now-width",
+      "default": "2px",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-event-calendar-loading-opacity",
+      "sass": "$event-calendar-loading-opacity",
+      "default": "0.5",
+      "scope": "root"
+    }
+  ]
+}
