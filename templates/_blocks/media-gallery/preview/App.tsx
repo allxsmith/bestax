@@ -6,11 +6,16 @@ import {
   Column,
   Columns,
   Container,
+  Lightbox,
   Section,
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { MediaGallery, type MediaItem } from './blocks/media-gallery';
+import {
+  MediaGallery,
+  useDrawnViewer,
+  type MediaItem,
+} from './blocks/media-gallery';
 import { Jug, labelOf, type View } from './Pictures';
 
 const GLAZES = [
@@ -30,6 +35,31 @@ const pictures = (glaze: string): MediaItem[] =>
 
 // `?one` in the address leaves the second gallery a single picture.
 const one = new URLSearchParams(window.location.search).has('one');
+
+// A layout of the page's own, over the viewer alone.
+function Wall({ items }: { items: MediaItem[] }) {
+  const { openAt, viewer } = useDrawnViewer(items);
+  return (
+    <>
+      <Buttons>
+        {items.map((item, at) => (
+          <Button
+            key={item.alt}
+            size="small"
+            aria-haspopup="dialog"
+            onClick={event => {
+              event.currentTarget.focus({ preventScroll: true });
+              void openAt(at);
+            }}
+          >
+            {item.alt}
+          </Button>
+        ))}
+      </Buttons>
+      <Lightbox {...viewer} ariaLabel="The wall" />
+    </>
+  );
+}
 
 // The block on its own, with an invented potter's jug: its thumbnails under
 // the picture and beside it, and a glaze to pick, which redraws every
@@ -80,6 +110,10 @@ export default function App() {
             />
           </Column>
         </Columns>
+        <Title as="h2" textSize="5" mt="6">
+          On a wall of your own
+        </Title>
+        <Wall items={pictures(glaze.color)} />
       </Container>
     </Section>
   );

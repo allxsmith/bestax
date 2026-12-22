@@ -176,6 +176,40 @@ const SCENARIOS = {
     }
   },
 
+  // `useDrawnViewer` with buttons of the page's own.
+  async 'a-wall-opens-the-picture-pressed'({ browser, url, expect }) {
+    const page = await open(browser, url, 1280);
+    const wall = name => page.getByRole('button', { name }).last();
+    const names = ["The jug's handle, close up", 'The two cups beside the jug'];
+    const files = [];
+    for (const name of names) {
+      await wall(name).click();
+      const image = await viewerImage(page);
+      files.push(
+        await page
+          .getByRole('dialog')
+          .locator('img')
+          .first()
+          .getAttribute('src')
+      );
+      expect(`it opens on ${name}`, image.alt === name, image.alt);
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'detached' });
+    }
+    expect(
+      'the first opening’s files are let go by the second',
+      await page.evaluate(
+        file =>
+          fetch(file).then(
+            () => false,
+            () => true
+          ),
+        files[0]
+      )
+    );
+    await page.close();
+  },
+
   async 'one-picture-has-the-whole-width'({ browser, url, expect }) {
     const page = await open(browser, url, 1280, '?one');
     const seen = await page.evaluate(() => {
