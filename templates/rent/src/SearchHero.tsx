@@ -1,4 +1,5 @@
 import {
+  Block,
   Button,
   Column,
   Columns,
@@ -11,6 +12,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import SiteNavbar from './SiteNavbar.tsx';
+import { HomeStreet } from './scenes/home-street';
 
 /** The first screen: the navbar, the search box and the house. */
 function SearchHero() {
@@ -62,13 +64,18 @@ function SearchHero() {
               </form>
             </Column>
           </Columns>
-          <div className="has-text-centered">
-            <img
-              className="m-t-50"
-              src="/media/hero-house.svg"
-              alt="Find rentals"
-            />
-          </div>
+          {/* A street of homes, drawn by the scene library at the size of
+              the original's picture. Its sky fills the box, so the box rounds
+              its corners, as the other pictures' boxes do. */}
+          <Block
+            className="m-t-50"
+            mx="auto"
+            radius="large"
+            overflow="hidden"
+            style={{ maxWidth: 561 }}
+          >
+            <HomeStreet label="Find rentals" />
+          </Block>
         </Container>
       </Hero.Body>
     </Hero>

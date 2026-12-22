@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Ferry crossing",
+  "description": "A small ferry crossing a harbor between two piers, a lantern at its bow and glowing parcels stacked on deck, their light trailing on the water.",
+  "scenes": ["scene-kit"]
+}

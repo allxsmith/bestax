@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
 import { Button, Icon, Span } from '@allxsmith/bestax-bulma';
+import { useSession } from './blocks/auth-kit';
 import { SchemeToggle } from './blocks/color-scheme';
 import { SiteNavbar } from './blocks/site-navbar';
 import { SiteFooter } from './blocks/site-footer';
@@ -22,6 +23,7 @@ function useScrollToSection() {
 /** Every public page: the navbar, the page, then the footer. */
 export function SiteLayout() {
   useScrollToSection();
+  const session = useSession();
   return (
     <>
       <SiteNavbar
@@ -35,13 +37,21 @@ export function SiteLayout() {
             <Span visibilityTouch="hidden">
               <SchemeToggle />
             </Span>
-            <Button as={Link} to={SIGN_IN}>
-              <Icon name="right-to-bracket" />
-              <span>Sign in</span>
-            </Button>
-            <Button as={Link} to={SIGN_UP} color="primary">
-              Try Skimstone
-            </Button>
+            {session ? (
+              <Button as={Link} to="/app" color="primary">
+                Open Skimstone
+              </Button>
+            ) : (
+              <>
+                <Button as={Link} to={SIGN_IN}>
+                  <Icon name="right-to-bracket" />
+                  <span>Sign in</span>
+                </Button>
+                <Button as={Link} to={SIGN_UP} color="primary">
+                  Try Skimstone
+                </Button>
+              </>
+            )}
           </>
         }
       />

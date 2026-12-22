@@ -13,7 +13,8 @@ const links = [
  * The navbar in the welcome hero's head. Below the desktop breakpoint the
  * brand shows call, mail and Facebook icons, and the burger opens the menu,
  * which the original's js/scripts.js toggled. The brand is the hotel's name
- * in text, where the original shows Bulma's logo.
+ * in text, where the original shows Bulma's logo. Over the welcome's dusk
+ * scene its text is light: `.main_hero` in index.css says where.
  */
 function SiteNavbar() {
   const [open, setOpen] = useState(false);
@@ -31,14 +32,14 @@ function SiteNavbar() {
           href="tel:+302109999999"
           aria-label="Call us"
         >
-          <Icon name="phone" features="fa-lg" style={{ color: '#333' }} />
+          <Icon name="phone" features="fa-lg" />
         </Navbar.Item>
         <Navbar.Item
           visibilityDesktop="hidden"
           href="mailto:reservations@bulmahotels.com"
           aria-label="Email us"
         >
-          <Icon name="envelope" features="fa-lg" style={{ color: '#333' }} />
+          <Icon name="envelope" features="fa-lg" />
         </Navbar.Item>
         <Navbar.Item
           visibilityDesktop="hidden"
