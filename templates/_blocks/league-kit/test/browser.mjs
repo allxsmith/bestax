@@ -132,6 +132,12 @@ export async function run({
           .getByRole('img', { name: 'Last three: lost, tied, won' })
           .count()) === 1
       );
+      record(
+        'no results draw nothing',
+        (await page
+          .getByRole('img', { name: 'Before the first game' })
+          .count()) === 0
+      );
       const chips = await page.locator('.league-chip').evaluateAll(all =>
         all.map(chip => {
           const box = chip.getBoundingClientRect();

@@ -1,4 +1,4 @@
-import { Button, Icon, Tag } from '@allxsmith/bestax-bulma';
+import { Button, Flex, Icon, Span, Tag, Title } from '@allxsmith/bestax-bulma';
 import { FeatureGrid } from './blocks/feature-grid';
 import { Band, SectionHead } from './blocks/marketing-kit';
 
@@ -14,10 +14,18 @@ const footer = (price: string) => (
   </>
 );
 
-// `?with=aside` gives the first card a tag beside its icon, for the
-// browser tests.
-const withAside =
-  new URLSearchParams(window.location.search).get('with') === 'aside';
+// `?with=aside` gives the first card a tag beside its icon, and
+// `?with=footers` gives two cards footers too wide for a phone's row, a price
+// beside two tags and a label beside a price, for the browser tests.
+const show = new URLSearchParams(window.location.search).get('with');
+const withAside = show === 'aside';
+const withFooters = show === 'footers';
+
+const price = (text: string) => (
+  <Title as="p" textSize="4" textWeight="semibold" mb="0">
+    {text}
+  </Title>
+);
 
 // The block on its own, as an invented bookshop's services.
 export default function App() {
@@ -47,7 +55,23 @@ export default function App() {
             icon: 'mug-hot',
             title: 'Café',
             text: 'Coffee, tea and cake from the bakery next door.',
-            footer: footer('From $3'),
+            footer: withFooters ? (
+              <>
+                {price('$12')}
+                <Flex gap="1" flexWrap="wrap">
+                  <Tag isRounded color="success" isLight>
+                    <Icon name="leaf" size="small" />
+                    <span>Vegetarian</span>
+                  </Tag>
+                  <Tag isRounded>
+                    <Icon name="wheat-awn-circle-exclamation" size="small" />
+                    <span>Gluten-free</span>
+                  </Tag>
+                </Flex>
+              </>
+            ) : (
+              footer('From $3')
+            ),
           },
           {
             icon: 'gift',
@@ -65,7 +89,14 @@ export default function App() {
             icon: 'users',
             title: 'Book clubs',
             text: 'Four clubs that meet once a month.',
-            footer: footer('Free'),
+            footer: withFooters ? (
+              <>
+                <Span textColor="grey">Yearly membership</Span>
+                {price('From $1,200')}
+              </>
+            ) : (
+              footer('Free')
+            ),
           },
           {
             icon: 'magnifying-glass',

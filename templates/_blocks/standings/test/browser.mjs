@@ -6,7 +6,8 @@
  *            team heads its row, the sorted column says so, and the cut line
  *            sits under the place it's given
  *   phone    a phone keeps only the columns marked for it, cuts a long name
- *            short, and the page doesn't pan sideways
+ *            short, and the page doesn't pan sideways; a narrower one
+ *            scrolls the table before a name is lost
  *   states   a league's names link, and an empty table shows what it's given
  *
  * The runner hands in Playwright and the build, so this file imports
@@ -84,6 +85,12 @@ export async function run({
         places.join(',') === '5,6',
         places.join(',')
       );
+      record(
+        'a table with no results yet has no column for them',
+        (await rest.getByRole('columnheader').allInnerTexts()).every(
+          text => !text.includes('Last 5')
+        )
+      );
       const cut = await desktop
         .getByRole('table', { name: 'Under 12 standings' })
         .getByRole('row')
@@ -148,6 +155,27 @@ export async function run({
           element.parentElement.scrollWidth - element.parentElement.clientWidth
       );
       record('the table fits its box', scrolls <= 0, `${scrolls}px over`);
+      await phone.setViewportSize({ width: 320, height: 640 });
+      const narrow = phone.getByRole('table', { name: 'Under 12 standings' });
+      const room = await narrow
+        .locator('.league-name-words')
+        .first()
+        .evaluate(words => Math.round(words.getBoundingClientRect().width));
+      record(
+        'the narrowest phone keeps room for a name',
+        room >= 40,
+        `${room}px`
+      );
+      const wide = await phone.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth
+      );
+      record(
+        'there the table scrolls in its box, not the page',
+        wide <= 0,
+        `${wide}px over`
+      );
       await phone.close();
     }
   } catch (error) {

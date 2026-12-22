@@ -1,0 +1,15 @@
+{
+  "scene": "medal",
+  "images": [
+    {
+      "path": "test/medal.svg",
+      "sha256": "6e069952fbfd064e5df65696c8434d5765eaac656c268fb9aafcdb518337112c",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/medal/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A medal hanging from a short ribbon, a laurel wreath round its face and a star at its center, among sparkles on a soft glow.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

@@ -15,6 +15,6 @@ on its own.
   together, with an optional line under the name. `isClipped` keeps both to one line each, cut
   short with an ellipsis, for a table's cell.
 - `FormChips` draws the last results, oldest first, from letters (`"WLWWW"`) or a list. A screen
-  reader hears one line, "Last 5: won, lost, won, won, won".
+  reader hears one line, "Last 5: won, lost, won, won, won". With no results it draws nothing.
 - The stitched edge, the ring, the square chips and the clipped lines are the rules in `league-kit.css`: an Avatar's
   and a Tag's props draw the rest.

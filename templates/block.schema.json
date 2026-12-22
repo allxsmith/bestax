@@ -96,6 +96,22 @@
         }
       }
     },
+    "kinds": {
+      "description": "A scene that draws a family of pictures, such as homes or fruit: each kind its `kind` prop takes, by name, with one sentence of what that picture shows, in the words `description` is held to. The first is the default, the picture drawn when no kind is asked for, and its sentence is `description`. Leave it out for a scene that draws one thing, and for a block.",
+      "type": "object",
+      "propertyNames": {
+        "description": "A kind's name, as the `kind` prop takes it: lowercase words joined by hyphens, starting with a letter.",
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$"
+      },
+      "additionalProperties": {
+        "description": "One sentence on what the picture of this kind shows, which is its default label and its reference picture's `depicts`.",
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160,
+        "pattern": "^\\S[^\\n]*\\.$"
+      }
+    },
     "preview": {
       "description": "What the block's own project adds, the one its preview/ runs in, and no template gets.",
       "type": "object",
