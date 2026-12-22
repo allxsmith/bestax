@@ -1,0 +1,13 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Furnishings",
+  "description": "An upholstered ottoman on tapered wooden legs.",
+  "scenes": ["scene-kit"],
+  "kinds": {
+    "ottoman": "An upholstered ottoman on tapered wooden legs.",
+    "cushion": "A plump upholstered cushion with a piped edge.",
+    "throw": "A folded throw blanket with a fringe along one edge.",
+    "side-table": "A round wooden side table on a pedestal, with a small plant in a pot.",
+    "lamp": "A floor lamp with a shade on three slender legs, lit among small lights."
+  }
+}
