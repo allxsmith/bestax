@@ -22,7 +22,9 @@ export const orders = createMockOrders({
   receipt: order =>
     orderReceipt(order, {
       store: 'Tinker & Kettle',
-      note: order.data?.spot ? `We'll leave it: ${order.data.spot}.` : undefined,
+      note: order.data?.spot
+        ? `We'll leave it: ${order.data.spot}.`
+        : undefined,
     }),
   send: inbox.send,
 });
