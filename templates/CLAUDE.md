@@ -338,7 +338,8 @@ mascot or hero object per template, seeded scatters of small lights, still under
   picture is held to. The seed varies a kind's details, as it does a scene's. A scene without
   kinds ignores the prop.
 - **`scene-kit`** is what every scene draws with, and draws nothing itself; a folder whose name
-  ends in `-kit` is a kit. It gives:
+  ends in `-kit` is a kit. A kit's manifest says `internal`, and the reader refuses one that
+  doesn't, so a picture never takes such a name. It gives:
   - `SceneFrame`, the root every scene renders: the `<svg>` with `role="img"` and its label, sized
     to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
     template sets. It carries the motion rules, scoped to `.bxs`, since a `<style>` inside an

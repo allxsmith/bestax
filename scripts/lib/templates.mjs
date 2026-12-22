@@ -1308,8 +1308,9 @@ function rootFileProblem(at, path) {
 /**
  * Problems with the fields of a manifest, `value`, at `file`, that only a
  * scene takes, for the part `name` of `kind`: a mascot's words, and the
- * kinds of a scene that draws a family of pictures. A scene's kinds are two
- * or more, since one picture is what `description` already says, and the
+ * kinds of a scene that draws a family of pictures. A kit says it's internal,
+ * so a picture named like one is caught here rather than skipped unseen. A
+ * scene's kinds are two or more, since one picture is what `description` already says, and the
  * first is its default, so its sentence is `description`.
  */
 function sceneFieldProblems(file, kind, name, value) {
@@ -1321,6 +1322,13 @@ function sceneFieldProblems(file, kind, name, value) {
           'drop it, or make the picture a scene'
       );
     }
+  }
+  if (kind === 'scene' && isKit(name) && !value.internal) {
+    problems.push(
+      `${file}: a scene whose name ends in -kit is a kit, which has no ` +
+        'picture to check or show; rename it if it draws one, or mark it ' +
+        '`internal`'
+    );
   }
   if (kind !== 'scene' || !value.kinds) return problems;
   const kinds = Object.entries(value.kinds);

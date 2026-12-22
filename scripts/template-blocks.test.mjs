@@ -385,6 +385,21 @@ describe('a part', () => {
     assert.match(problems[2], /hero\/block\.json: .*unknown field `extra`/);
   });
 
+  it('refuses a scene named as a kit that does not say it is one', () => {
+    const root = tree({
+      before: r => {
+        writePart(r, SCENE_KIT);
+        writePart(r, 'scene:first-aid-kit', { fields: { internal: false } });
+      },
+    });
+    const { problems } = readParts(root);
+    assert.equal(problems.length, 1);
+    assert.match(
+      problems[0],
+      /first-aid-kit\/block\.json: a scene whose name ends in -kit is a kit/
+    );
+  });
+
   it("takes a mascot's words on a scene, and never on a block", () => {
     const mascot = { label: 'Turn the key', says: 'The shield turns its key' };
     const root = tree({
