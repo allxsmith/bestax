@@ -244,7 +244,20 @@ const SCENARIOS = {
     await lands('shop: taking one filter off, to the results', '#results');
     await open(page, app, '/shop');
     await press('Show more');
-    await lands('shop: showing more, to a piece', '.product-card-link');
+    await lands('shop: showing more, to a card', '#pieces [role="listitem"]');
+    // Down again with no up between is what a held key sends.
+    await open(page, app, '/shop');
+    await main.getByRole('button', { name: 'Show more' }).focus();
+    for (let held = 0; held < 4; held += 1) {
+      await page.keyboard.down('Enter');
+      await page.waitForTimeout(150);
+    }
+    await page.keyboard.up('Enter');
+    expect(
+      'shop: a held Enter shows more and opens nothing',
+      new URL(page.url()).pathname === '/shop',
+      { url: page.url() }
+    );
     await open(page, app, '/saved?list=linen-day-dress,cobble-low-trainer');
     await press('Save them all');
     await lands('saved: saving a list, to the title', 'h1');

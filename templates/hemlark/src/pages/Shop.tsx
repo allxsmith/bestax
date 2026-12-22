@@ -204,12 +204,13 @@ function Listing({
     change(values);
     focusOn('results');
   };
-  // Show more goes with the last pieces, so the first one it brought takes it.
+  // Show more goes with the last pieces, so the first card it brought takes
+  // the focus. The card and not its link, which a held Enter would follow.
   const firstNew = useRef<number>(null);
   useEffect(() => {
     if (firstNew.current === null) return;
     document
-      .querySelectorAll<HTMLAnchorElement>('main .product-card-link')
+      .querySelectorAll<HTMLElement>('#pieces [role="listitem"]')
       [firstNew.current]?.focus();
     firstNew.current = null;
   }, [shown]);
@@ -323,14 +324,16 @@ function Listing({
             </ResultsEmpty>
           ) : (
             <>
-              <PieceGrid
-                pieces={visible}
-                across={3}
-                headingAs="h2"
-                colorOf={piece =>
-                  piece.colors.find(each => colors.includes(each.name))?.name
-                }
-              />
+              <Block id="pieces" mb="0">
+                <PieceGrid
+                  pieces={visible}
+                  across={3}
+                  headingAs="h2"
+                  colorOf={piece =>
+                    piece.colors.find(each => colors.includes(each.name))?.name
+                  }
+                />
+              </Block>
               {results.length > PAGE && (
                 <Block textAlign="centered" mt="6">
                   <Paragraph textSize="7" textColor="grey" mb="2" role="status">

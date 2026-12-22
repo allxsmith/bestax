@@ -24,6 +24,7 @@ export function PieceGrid({
         <Column
           key={piece.id}
           role="listitem"
+          tabIndex={-1}
           sizeMobile="half"
           sizeTablet="one-third"
           sizeDesktop={across === 4 ? 'one-quarter' : 'one-third'}
