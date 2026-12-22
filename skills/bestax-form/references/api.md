@@ -330,6 +330,46 @@ const [day, setDay] = useState<Date | null>(null);
 />;
 ```
 
+### TimeGrid — `form/TimeGrid.tsx`
+
+A grid of time slots as buttons where one is picked: the free times of a booking flow, where
+`TimeInput` is for any time at all. `value`/`defaultValue`/`onChange` take and report the `Date`
+`TimeInput` does. A pick is the slot's time on the date `value` holds, or on today's with nothing
+picked, so one `Date` in state serves a `Calendar` and the grid beside it.
+
+The slots come from `min`, `max` and `step` (minutes, default 30), or from `data`, a list of
+24-hour `'HH:mm'` strings or `Date`s shown in the order given. `getTimeSlots({ min, max, step })`
+builds such a list, to filter before passing it as `data`. `min` and `max` take an `'HH:mm'`
+string or a `Date` and read only the time of day. `unselectableTimes={d => boolean}` rules slots
+out, and with `data` so do `min` and `max`: those slots stay in the grid, disabled. `disabled`
+disables them all. `allowDeselect` lets a second click on the checked slot clear it, which
+reports `null`.
+
+`hourFormat="12"`, `enableSeconds`, `format` and `locale` write the slots as on `TimeInput`.
+`color` fills the checked slot (default `primary`), `size` sizes them all, and `columns` sets how
+many sit in a row, with `columnsMobile`, `columnsTablet`, `columnsDesktop`, `columnsWidescreen`
+and `columnsFullhd` per viewport; left out, the grid fits as many as there's room for. `name`
+sends the time with a form as `HH:mm`, as `TimeInput` does.
+
+It takes `label`, `message` and the other Field props, and is a radio group to a screen reader:
+one tab stop, and the arrow keys move to the next slot and pick it. The `label`, or a labeled
+`Field` around it, names the group, and so does an `aria-label`.
+
+```tsx
+const [when, setWhen] = useState<Date | null>(null);
+
+<TimeGrid
+  label="Pick a time"
+  min="09:00"
+  max="17:00"
+  step={30}
+  unselectableTimes={d => booked.includes(d.getHours())}
+  value={when}
+  onChange={setWhen}
+  name="time"
+/>;
+```
+
 ## Color — `form/ColorPicker.tsx`, `form/ColorInput.tsx`
 
 `ColorPicker` is a panel: a saturation and brightness square, a hue slider, and the value as text
