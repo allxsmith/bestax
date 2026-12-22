@@ -1,0 +1,95 @@
+/* Hemlark's own touches, in Bulma's variables, so no Bulma color changes. */
+
+/* The display face, for page titles, section titles and the brand. No helper
+   sets a font family that isn't Bulma's. */
+.is-display {
+  font-family: 'Instrument Serif', Georgia, serif;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+.brand {
+  font-size: 1.875rem;
+}
+
+/* The page fills the window, so a short one keeps its footer at the bottom. */
+.shop-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.shop-frame > main {
+  flex: 1;
+}
+
+/* The sale's link in the navbar takes the danger color, which the navbar
+   block has no prop for. */
+.shop-navbar .navbar-start a[href='/shop/sale'] {
+  color: hsl(
+    var(--bulma-danger-h),
+    var(--bulma-danger-s),
+    var(--bulma-danger-on-scheme-l)
+  );
+}
+
+/* A picture cut to rounded corners, which a scene has no prop for. */
+.framed {
+  border-radius: var(--bulma-radius-large);
+  overflow: hidden;
+  position: relative;
+}
+
+.framed svg {
+  display: block;
+}
+
+/* The name of a category, on a card over the foot of its picture. */
+.category-name {
+  bottom: 0.75rem;
+  left: 0.75rem;
+  position: absolute;
+  right: 0.75rem;
+}
+
+.search-picture {
+  border-radius: var(--bulma-radius);
+  overflow: hidden;
+  width: 2.5rem;
+}
+
+/* Small pictures in a row, as an order lists its pieces. */
+.order-pictures > * {
+  border-radius: var(--bulma-radius);
+  flex: none;
+  overflow: hidden;
+  width: 3.5rem;
+}
+
+/* A sticky side: the product's pictures beside a longer column, and the
+   checkout's summary beside its form. */
+@media (min-width: 1024px) {
+  .stays-in-view {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* The product's name and its add button, held to the foot of a phone. */
+.buy-bar {
+  background: var(--bulma-scheme-main);
+  border-top: 1px solid var(--bulma-border-weak);
+  bottom: 0;
+  position: sticky;
+  z-index: 20;
+}
+
+/* A row of pills that scrolls sideways on a phone rather than wrapping. */
+.pill-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pill-row > * {
+  flex: none;
+}

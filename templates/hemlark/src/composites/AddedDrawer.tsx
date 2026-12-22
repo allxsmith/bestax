@@ -1,0 +1,80 @@
+import { useNavigate } from 'react-router';
+import { Block, Paragraph } from '@allxsmith/bestax-bulma';
+import {
+  CartDrawer,
+  CartItems,
+  CartSuggestion,
+  FreeShippingBar,
+} from '../blocks/cart';
+import { useCart } from '../blocks/store-kit';
+import { FREE_SHIPPING_OVER } from '../data/store';
+import { findPiece, pieces } from '../data/products';
+import { useShopping } from '../shopping';
+import { bag, useInStock } from '../stores';
+import { PiecePicture, linePicture } from './Pictures';
+
+/** The bag in a drawer, which opens on each add, with something to wear with it. */
+export function AddedDrawer({
+  open,
+  onClose,
+}: {
+  open: boolean;
+  onClose: () => void;
+}) {
+  const cart = useCart(bag);
+  const navigate = useNavigate();
+  const inStock = useInStock();
+  const { quickAdd } = useShopping();
+  const newest = findPiece(cart.lines.at(-1)?.productId);
+  const pairing = pieces(newest?.with ?? []).find(
+    piece =>
+      inStock(piece) && !cart.lines.some(line => line.productId === piece.id)
+  );
+  const go = (to: string) => () => {
+    onClose();
+    void navigate(to);
+  };
+  return (
+    <CartDrawer
+      open={open}
+      onClose={onClose}
+      title={cart.count > 0 ? 'Added to your bag' : 'Your bag is empty'}
+      subtotal={cart.subtotal}
+      note="Shipping and tax are worked out at checkout."
+      viewCart={{
+        label: `View bag (${String(cart.count)})`,
+        onClick: go('/bag'),
+      }}
+      checkout={
+        cart.count > 0
+          ? { label: 'Checkout', onClick: go('/checkout') }
+          : undefined
+      }
+    >
+      <Block mb="4">
+        <FreeShippingBar subtotal={cart.subtotal} over={FREE_SHIPPING_OVER} />
+      </Block>
+      <CartItems
+        store={bag}
+        picture={linePicture}
+        compact
+        ariaLabel="In your bag"
+      />
+      {pairing && (
+        <Block mt="5">
+          <Paragraph textSize="7" textWeight="semibold" mb="3">
+            Often worn together
+          </Paragraph>
+          <CartSuggestion
+            picture={<PiecePicture piece={pairing} />}
+            name={pairing.name}
+            price={pairing.price}
+            onAdd={() => {
+              quickAdd(pairing);
+            }}
+          />
+        </Block>
+      )}
+    </CartDrawer>
+  );
+}

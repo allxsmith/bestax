@@ -1,0 +1,286 @@
+/**
+ * Hemlark, in Chromium against a build of the project, by
+ * docs/scripts/part-browser-test.mjs (`browser-test hemlark`):
+ *
+ *   fits      every page is no wider than the window, on phones and a laptop
+ *   shop      a filter narrows the pieces and is there on the way back from one,
+ *             and three that match nothing offer a way out
+ *   product   adding with no size asks for one and focuses the sizes
+ *   checkout  the last of a size goes in the bag, survives a reload, is
+ *             declined on one card, goes through on another, and is sold out
+ *             afterwards, with its receipt in the outbox
+ *   account   the demo account sees its orders, and a repair starts from one
+ *   keeps     a review and a saved piece are there after a reload
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, localStorage */
+
+const PIECE = '/products/fieldwork-overshirt';
+const PUBLIC = [
+  '/',
+  '/shop',
+  '/shop/sale',
+  PIECE,
+  '/bag',
+  '/checkout',
+  '/order/HL-23960',
+  '/saved',
+  '/help',
+  '/no-such-page',
+];
+const SIGNED_IN = ['/account/orders', '/account/security'];
+
+async function signIn(page, app) {
+  await page.goto(`${app}/`);
+  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  const problem = await page.evaluate(async () => {
+    const signed = await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: 'demo@example.com' }),
+    });
+    return signed.ok ? null : `signing in answered ${signed.status}`;
+  });
+  if (problem) throw new Error(problem);
+}
+
+const open = async (page, app, path) => {
+  await page.goto(`${app}${path}`);
+  await page.locator('h1').first().waitFor();
+};
+
+/** Puts one of a piece in the bag, from its own page. */
+async function add(page, app, path, size) {
+  await open(page, app, path);
+  await page.locator('#size label', { hasText: size }).first().click();
+  await page.getByRole('button', { name: /^Add to bag/ }).click();
+  await page.getByRole('dialog').waitFor();
+}
+
+const laptop = browser =>
+  browser.newPage({ viewport: { width: 1280, height: 900 } });
+
+const SCENARIOS = {
+  async fits({ browser, app, expect }) {
+    for (const width of [320, 390, 768, 1024]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await signIn(page, app);
+      await add(page, app, PIECE, 'M');
+      for (const path of [...PUBLIC, ...SIGNED_IN]) {
+        await open(page, app, path);
+        const [scroll, client] = await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ]);
+        expect(
+          `${path} is no wider than the window, ${width}`,
+          scroll <= client,
+          { scroll, client }
+        );
+      }
+      await page.close();
+    }
+  },
+
+  async shop({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await open(page, app, '/shop');
+    const count = page.locator('main [role="status"]').first();
+    const all = await count.textContent();
+    await page.getByRole('button', { name: 'Knitwear', exact: true }).click();
+    await page.waitForURL(/category=Knitwear/);
+    const fewer = await count.textContent();
+    expect('a pill narrows the pieces', fewer !== all, { all, fewer });
+    await page.locator('.product-card a').first().click();
+    await page.waitForURL(/\/products\//);
+    await page.goBack();
+    await page.waitForURL(/category=Knitwear/);
+    await count.waitFor();
+    expect(
+      'the way back brings the filter',
+      (await count.textContent()) === fewer,
+      { fewer, now: await count.textContent() }
+    );
+    await open(page, app, '/shop?size=XXL&color=Plum&material=Linen');
+    const clear = page.getByRole('button', { name: 'Clear filters' });
+    expect('no match offers a way out', await clear.isVisible(), {});
+    await clear.click();
+    await page.waitForFunction(
+      words =>
+        document.querySelector('main [role="status"]')?.textContent === words,
+      all
+    );
+    await page.close();
+  },
+
+  async product({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await open(page, app, PIECE);
+    await page.getByRole('button', { name: /^Add to bag/ }).click();
+    const asks = page.getByText('Pick a size to add this to your bag.');
+    await asks.waitFor();
+    expect(
+      'the sizes take the focus',
+      await page.evaluate(() =>
+        document.querySelector('#size')?.contains(document.activeElement)
+      ),
+      {}
+    );
+    await page.close();
+  },
+
+  async checkout({ browser, app, expect }) {
+    const page = await laptop(browser);
+    // The Pleated Midi Skirt has one left in Sky, M.
+    const skirt = '/products/pleated-midi-skirt?color=Sky';
+    await add(page, app, skirt, 'M');
+    await page.reload();
+    await open(page, app, '/checkout');
+    const place = page.getByRole('button', { name: /^Place order/ });
+    await place.click();
+    const problems = page.getByRole('alert').first();
+    await problems.waitFor();
+    for (const [label, value] of [
+      ['Email', 'wren.adair@example.com'],
+      ['First name', 'Wren'],
+      ['Last name', 'Adair'],
+      ['Street address', '12 Fuller Lane'],
+      ['City', 'Juniper Flats'],
+      ['ZIP code', '97488'],
+      [/^Phone/, '(555) 014-2290'],
+    ])
+      await page.getByLabel(label).first().fill(value);
+    await page.getByLabel('State').first().selectOption('OR');
+    const cards = page.getByRole('button', { name: /declined/i });
+    await cards.first().click();
+    await place.click();
+    await page.getByText('That test card was declined.').first().waitFor();
+    await page
+      .getByRole('button', { name: /goes through/i })
+      .first()
+      .click();
+    await place.click();
+    await page.waitForURL(/\/order\/HL-\d+/);
+    expect(
+      'the confirmation thanks the buyer',
+      await page.getByText('Thank you, Wren').isVisible(),
+      {}
+    );
+    const outbox = await page.evaluate(async () =>
+      (await fetch('/api/demo/outbox')).text()
+    );
+    expect('the receipt is in the outbox', outbox.includes('Hemlark order'), {
+      outbox: outbox.slice(0, 200),
+    });
+    const bag = await page.evaluate(() => localStorage.getItem('hemlark-bag'));
+    expect('the bag is empty', !bag?.includes('pleated'), { bag });
+    await open(page, app, skirt);
+    expect(
+      'what sold is gone from the shelf',
+      await page.locator('#size input[value="M"]').isDisabled(),
+      {}
+    );
+    await page.close();
+  },
+
+  async account({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await signIn(page, app);
+    await open(page, app, '/account/orders');
+    const orders = page.getByRole('article');
+    expect('the demo account has orders', (await orders.count()) >= 3, {
+      count: await orders.count(),
+    });
+    await page.getByRole('button', { name: 'Track' }).first().click();
+    await page.getByText('Packing').first().waitFor();
+    await page.getByRole('link', { name: 'Request a repair' }).first().click();
+    await page.waitForURL(/\/help\?order=HL-/);
+    const number = await page.locator('#write-order').inputValue();
+    expect('a repair opens with its order', /^HL-\d+$/.test(number), {
+      number,
+    });
+    await page.close();
+  },
+
+  async keeps({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await open(page, app, PIECE);
+    const save = page
+      .getByRole('button', { name: 'Save Fieldwork Overshirt' })
+      .first();
+    await save.click();
+    await page.reload();
+    await save.waitFor();
+    expect(
+      'a saved piece stays saved',
+      (await save.getAttribute('aria-pressed')) === 'true',
+      {}
+    );
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'hemlark-reviews',
+        JSON.stringify([
+          {
+            id: 'own-1',
+            piece: 'fieldwork-overshirt',
+            name: 'You',
+            stars: 5,
+            title: 'Mended twice already',
+            text: 'Still the one I reach for.',
+            date: '2026-12-20',
+          },
+        ])
+      )
+    );
+    await page.reload();
+    await page.locator('#reviews').scrollIntoViewIfNeeded();
+    await page.getByLabel('Search reviews').fill('mended twice');
+    expect(
+      'a review written here is there after a reload',
+      await page.getByText('Mended twice already').first().isVisible(),
+      {}
+    );
+    await page.close();
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`hemlark: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ browser, app, expect });
+      } catch (error) {
+        log?.(
+          `  failed: runs (${String(error).split('\n').slice(0, 3).join(' ')})`
+        );
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}
