@@ -46,7 +46,6 @@ import {
   componentName,
   drawReference,
   drawScene,
-  isKit,
   loadScene,
   method,
   paletteWords,
@@ -62,7 +61,7 @@ import {
   sourceProblems,
   stalePictures,
 } from './lib/template-scenes.mjs';
-import { scenePictures } from './lib/templates.mjs';
+import { isKit, scenePictures } from './lib/templates.mjs';
 import { mix, shade } from '../templates/_scenes/scene-kit/src/color.ts';
 import { kindOf } from '../templates/_scenes/scene-kit/src/frame.tsx';
 import { cos, n, sin } from '../templates/_scenes/scene-kit/src/numbers.ts';

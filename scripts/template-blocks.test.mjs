@@ -385,6 +385,21 @@ describe('a part', () => {
     assert.match(problems[2], /hero\/block\.json: .*unknown field `extra`/);
   });
 
+  it('refuses a scene named as a kit that does not say it is one', () => {
+    const root = tree({
+      before: r => {
+        writePart(r, SCENE_KIT);
+        writePart(r, 'scene:first-aid-kit', { fields: { internal: false } });
+      },
+    });
+    const { problems } = readParts(root);
+    assert.equal(problems.length, 1);
+    assert.match(
+      problems[0],
+      /first-aid-kit\/block\.json: a scene whose name ends in -kit is a kit/
+    );
+  });
+
   it("takes a mascot's words on a scene, and never on a block", () => {
     const mascot = { label: 'Turn the key', says: 'The shield turns its key' };
     const root = tree({
@@ -1295,12 +1310,22 @@ describe("a part's own project, listed for its captures", () => {
     assert.match(problems[1], /scene-setter\/ starts with "scene-"/);
   });
 
-  it('is every part with a preview, and every scene but the kit', () => {
+  it('gives none of the kits in the library a project', () => {
+    const slugs = partPreviews(readShared(REPO)).map(({ slug }) => slug);
+    assert.ok(slugs.includes('scene-key-shield'));
+    assert.deepEqual(
+      slugs.filter(slug => /^scene-.*-kit$/.test(slug)),
+      []
+    );
+  });
+
+  it('is every part with a preview, and every scene but a kit', () => {
     const root = tree({
       before: r => {
         writePart(r, 'block:hero', { files: HERO });
         writePart(r, 'block:bare');
         writePart(r, SCENE_KIT);
+        writePart(r, 'scene:hill-kit', { fields: { scenes: ['scene-kit'] } });
         writePart(r, 'scene:sky', { fields: { scenes: ['scene-kit'] } });
       },
     });
