@@ -1,0 +1,360 @@
+{
+  "name": "FormColorPicker",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formcolorpicker",
+  "docsUrl": "https://bestax.io/docs/api/forms/formcolorpicker",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction ThemeForm() {\n  const schema = z.object({\n    accent: z.string().refine(color => color !== '#ffffff', {\n      error: 'White text needs a darker color than white',\n    }),\n  });\n  const form = useForm({ schema, defaultValues: { accent: '#ffffff' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Theme\"\n      onSubmit={values => setSaved(values.accent)}\n    >\n      <FormColorPicker name=\"accent\" label=\"Accent color\" format=\"hex\" />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Saved ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Give It a Default Value",
+      "code": "// Shows black, and fails until a color is picked.\nconst form = useForm({\n  schema: z.object({ accent: z.string().min(1) }),\n  defaultValues: { accent: '' },\n});\n\n// Shows black, and submits black.\nconst form = useForm({\n  schema: z.object({ accent: z.string().min(1) }),\n  defaultValues: { accent: '#000000' },\n});"
+    },
+    {
+      "title": "Swatches",
+      "code": "function LabelForm() {\n  const form = useForm({ defaultValues: { color: '#3273dc' } });\n\n  return (\n    <Form form={form} aria-label=\"Label\" onSubmit={() => {}}>\n      <FormColorPicker\n        name=\"color\"\n        label=\"Label color\"\n        format=\"hex\"\n        swatches={['#3273dc', '#48c774', '#ffdd57', '#f14668']}\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the group's description.** `ColorPicker` ties its `message` to its `group` with\n  `aria-describedby`, so a screen reader reads the error as focus enters the picker.\n- **`aria-invalid` is set on the group and on its value field while the field has an error.**\n  `ColorPicker` has no `color`, so the message is what turns red.\n- **Moving between the picker's own parts counts as a blur**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur\n  checks the field before the user is done with it.\n- Everything on the [`ColorPicker` page](https://bestax.io/docs/api/form/colorpicker#accessibility) applies.",
+  "related": ["ColorPicker", "Form", "FormColorInput", "FormField", "useForm"],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formcolorpicker--default",
+  "summary": "The `FormColorPicker` component is a `ColorPicker` bound to a field of a form: the form holds the picked color as a string, and the field's error shows as its own `message`. A picker always shows a color, so it has no empty value. A field the form holds as `undefined`, `null` or `\"\"` shows black, but the form holds no color until one is picked, so a required color then fails while the picker looks answered. Give the field a default value, or bind a `ColorInput`, which can be empty. The string is written in the control's `format`, `hsl()` unless you pass another. `ColorPicker` has no `color`, so an error draws only its message in red.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormColorPicker } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormColorPicker.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormColorPicker",
+      "summary": "The `FormColorPicker` component is a `ColorPicker` bound to a field of a form: the form holds the picked color as a string, and the field's error shows as its own `message`. A picker always shows a color, so it has no empty value. A field the form holds as `undefined`, `null` or `\"\"` shows black, but the form holds no color until one is picked, so a required color then fails while the picker looks answered. Give the field a default value, or bind a `ColorInput`, which can be empty. The string is written in the control's `format`, `hsl()` unless you pass another. `ColorPicker` has no `color`, so an error draws only its message in red.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label naming the picker's group, through `aria-labelledby`. Dropped inside an outer `Field`, whose own label names it instead. An `aria-label` or `aria-labelledby` you set wins over either.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `id` here is used as the `aria-labelledby` target instead of a generated one; any `htmlFor` is ignored (a group label names the group, never a single control).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "default": null,
+          "description": "Called with the color, in `format`, as it changes: on every step of a drag, and on a key, a swatch, a typed value or the eye dropper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChangeEnd",
+          "type": "(value: string) => void",
+          "default": null,
+          "description": "Called with the color, in `format`, once a change is done: when a drag ends, and with `onChange` for a key, a swatch, a typed value or the eye dropper. The place to save it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "format",
+          "type": "'hsl' | 'hex' | 'rgb'",
+          "default": "'hsl'",
+          "description": "How the value is written: `'hsl'` (`hsl(171, 100%, 41%)`), Bulma's own color space and what `Theme`'s `primaryH`, `primaryS` and `primaryL` take, `'hex'` (`#00d1b2`) or `'rgb'` (`rgb(0, 209, 178)`). With `alpha`, `hsla()`, `#rrggbbaa` and `rgba()`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "default": "false",
+          "description": "Adds an alpha slider and writes the alpha into the value. Without it, the value is always solid.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "swatches",
+          "type": "ColorPickerSwatch[] | 'bulma'",
+          "default": null,
+          "description": "Preset colors shown as a radio group under the picker: a list of CSS colors, each a string or `{ color, label }`, or `\"bulma\"` for the page's primary, link, info, success, warning and danger, from Bulma's CSS variables, so a themed app shows its own. A color the picker can't read as written, such as a `var()`, is read off the page each time the picker renders, so after a theme change the swatches show the new colors at once and the chosen one is marked again on the picker's next render, which a `Theme` around it causes. The `\"bulma\"` names are English; for others, pass the list yourself, such as `{ color: 'var(--bulma-primary)', label: 'Primär' }`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "eyeDropper",
+          "type": "boolean",
+          "default": "false",
+          "description": "Adds a button that picks a color from anywhere on the screen, where the browser has the EyeDropper API (desktop Chromium today). Elsewhere, and until the page hydrates, it isn't shown.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "default": null,
+          "description": "The id of the form the hidden input belongs to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "ColorPickerLabels",
+          "default": null,
+          "description": "The strings it says, each with an English default.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Parts for a layout of your own: `ColorPicker.Area`, `ColorPicker.HueSlider`, `ColorPicker.AlphaSlider`, `ColorPicker.Swatches` and `ColorPicker.Input`, with anything else between them. Without children, the picker shows the square, the hue slider, the alpha slider with `alpha`, the value, and the swatches when there are some.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement>",
+          "default": null,
+          "description": "Ref forwarded to the picker's `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "aria-label",
+          "type": "string",
+          "default": null,
+          "description": "Names the picker's group when there's no `label`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ColorPickerLabels",
+          "kind": "interface",
+          "summary": "The strings a color picker says, each with an English default. A key left out, or set to an empty string, keeps its default.",
+          "fields": [
+            {
+              "name": "area",
+              "type": "string",
+              "default": "'Saturation and brightness'",
+              "description": "Names the saturation and brightness square.",
+              "required": false
+            },
+            {
+              "name": "areaRoleDescription",
+              "type": "string",
+              "default": "'2D slider'",
+              "description": "What a screen reader calls the square in place of \"slider\".",
+              "required": false
+            },
+            {
+              "name": "saturation",
+              "type": "string",
+              "default": "'Saturation'",
+              "description": "The square's horizontal channel, in its value text.",
+              "required": false
+            },
+            {
+              "name": "brightness",
+              "type": "string",
+              "default": "'Brightness'",
+              "description": "The square's vertical channel, in its value text.",
+              "required": false
+            },
+            {
+              "name": "hue",
+              "type": "string",
+              "default": "'Hue'",
+              "description": "Names the hue slider.",
+              "required": false
+            },
+            {
+              "name": "alpha",
+              "type": "string",
+              "default": "'Alpha'",
+              "description": "Names the alpha slider.",
+              "required": false
+            },
+            {
+              "name": "degrees",
+              "type": "string",
+              "default": "'degrees'",
+              "description": "The unit after the hue's number in its value text, \"171 degrees\". Inside a `LocaleProvider` with a `locale`, that locale writes the number and its unit, and this isn't used.",
+              "required": false
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "default": "'Color value'",
+              "description": "Names the field that shows the value as text.",
+              "required": false
+            },
+            {
+              "name": "swatches",
+              "type": "string",
+              "default": "'Swatches'",
+              "description": "Names the group of swatches.",
+              "required": false
+            },
+            {
+              "name": "eyeDropper",
+              "type": "string",
+              "default": "'Pick a color from the screen'",
+              "description": "Names the eye dropper button.",
+              "required": false
+            },
+            {
+              "name": "chooseColor",
+              "type": "string",
+              "default": "'Choose color'",
+              "description": "Names `ColorInput`'s launcher and the panel it opens.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ColorPickerSwatch",
+          "kind": "alias",
+          "definition": "string | { color: string; label?: string }",
+          "summary": "A preset color for a picker's swatches: a CSS color, or a CSS color with a name. The name labels the swatch for a screen reader and shows as its tooltip; without one, the color as written does."
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}

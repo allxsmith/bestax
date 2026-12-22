@@ -1,0 +1,492 @@
+{
+  "name": "FormColorInput",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formcolorinput",
+  "docsUrl": "https://bestax.io/docs/api/forms/formcolorinput",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction ThemeForm() {\n  const schema = z.object({\n    accent: z.string().min(1, 'Pick an accent color'),\n  });\n  const form = useForm({ schema, defaultValues: { accent: '' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Theme\"\n      onSubmit={values => setSaved(values.accent)}\n    >\n      <FormColorInput name=\"accent\" label=\"Accent color\" />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Saved ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "The Format Goes With the Schema",
+      "code": "import { z } from 'zod';\n\nfunction BrandForm() {\n  const schema = z.object({\n    brand: z.string().regex(/^#[0-9a-f]{6}$/, 'Pick a brand color'),\n  });\n  const form = useForm({ schema, defaultValues: { brand: '#00d1b2' } });\n\n  return (\n    <Form form={form} aria-label=\"Brand\" onSubmit={() => {}}>\n      <FormColorInput\n        name=\"brand\"\n        label=\"Brand color\"\n        format=\"hex\"\n        message=\"Type a name, such as tomato, and it's turned into hex\"\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the input's description.** `ColorInput` ties its `message` to its text input with\n  `aria-describedby`, so a screen reader reads the error after the label when the input takes\n  focus.\n- **`aria-invalid` is set on that input while the field has an error.**\n- **A failed submit moves focus to the input** when it's the first field with an error. With\n  `openOnFocus` that opens the panel too.\n- **Moving to the launcher counts as leaving the field**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur\n  checks it before a color is picked in the panel.\n- Everything on the [`ColorInput` page](https://bestax.io/docs/api/form/colorinput#accessibility) applies.",
+  "related": ["ColorInput", "Form", "FormColorPicker", "FormField", "useForm"],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formcolorinput--default",
+  "summary": "The `FormColorInput` component is a `ColorInput` bound to a field of a form: the form holds the color as a string, typed or picked, and the field's error shows as its own `color` and `message`. The string is written in the control's `format`, `hsl()` unless you pass another, so a schema that checks for a hex color goes with `format=\"hex\"`. Empty is `\"\"`, and a field the form holds as `undefined` or `null` shows as empty.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormColorInput } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormColorInput.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormColorInput",
+      "summary": "The `FormColorInput` component is a `ColorInput` bound to a field of a form: the form holds the color as a string, typed or picked, and the field's error shows as its own `color` and `message`. The string is written in the control's `format`, `hsl()` unless you pass another, so a schema that checks for a hex color goes with `format=\"hex\"`. Empty is `\"\"`, and a field the form holds as `undefined` or `null` shows as empty.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label (component auto-wraps in a `Field` if not already inside). Automatically associated with the text field via `htmlFor`, using your `id` when provided, otherwise a generated one. Dropped inside an outer `Field`, whose own label associates instead when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`) and you set no `id` here.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `htmlFor` here overrides the automatic association (no id is generated then).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the field with horizontal layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isLoading",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a loading spinner on the `Control` it renders, and hides the launcher (`triggerIcon`) while it does. Inside your own `Control` it renders none, so this draws nothing and warns in development; set `isLoading` on that `Control`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "triggerIcon",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows the launcher on the field's end that toggles the panel. Hidden by default while a spinner shows at the same edge: this component's `isLoading` when it renders its own `Control`, or the enclosing `Control`'s `isLoading` inside one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isExpanded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Expand the control to fill its container.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "controlSize",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size of the wrapping Control.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the field. It describes the text input through `aria-describedby`, after any ids you pass there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Color modifier for the help message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "controlClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Control wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "default": null,
+          "description": "Called with the color, in `format`, as it changes: on every step of a drag in the panel, on a key or a swatch, and when typed text is committed. Clearing the field calls it with `''`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChangeEnd",
+          "type": "(value: string) => void",
+          "default": null,
+          "description": "Called with the color, in `format`, once a change is done: when a drag ends, and with `onChange` for everything else. The place to save it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "format",
+          "type": "'hsl' | 'hex' | 'rgb'",
+          "default": "'hsl'",
+          "description": "How the value is written: `'hsl'` (`hsl(171, 100%, 41%)`), `'hex'` or `'rgb'`, with alpha as `hsla()`, `#rrggbbaa` and `rgba()`. Typed text in any of them is written back in this one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "default": "false",
+          "description": "Adds an alpha slider to the panel and writes the alpha into the value.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "swatches",
+          "type": "ColorPickerSwatch[] | 'bulma'",
+          "default": null,
+          "description": "Preset colors in the panel: a list of CSS colors, each a string or `{ color, label }`, or `\"bulma\"` for the page's theme colors.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "eyeDropper",
+          "type": "boolean",
+          "default": "false",
+          "description": "Adds a button to the panel that picks a color from anywhere on the screen, where the browser has the EyeDropper API.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onOpen",
+          "type": "() => void",
+          "default": null,
+          "description": "Fired when the panel opens.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "default": null,
+          "description": "Fired when the panel closes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "openOnFocus",
+          "type": "boolean",
+          "default": "false",
+          "description": "Opens the panel when the field takes focus, and moves focus into it. Off by default, since typing a value is the quick way in and the launcher, a click on the swatch or Alt+ArrowDown open it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "closeOnSwatchClick",
+          "type": "boolean",
+          "default": "false",
+          "description": "Closes the panel once a swatch is chosen.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "position",
+          "type": "'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'auto'",
+          "default": "'bottom-left'",
+          "description": "Where the panel opens against the field. Left out, it opens below and lines up with the field's start edge, which is its right edge when the picker reads right to left. A corner you pass stays physical, so `bottom-left` lines up the left edges either way. A panel that would run past the viewport's left or right edge keeps its corner and moves sideways, just far enough to fit or, wider than the viewport, to the edge its text starts from.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "appendToBody",
+          "type": "boolean",
+          "default": "false",
+          "description": "Renders the panel through a portal, into the `portalContainer` a `ConfigProvider` sets, else the overlay it's in that takes its popups, such as a `Modal`, else `document.body`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color modifier for the field.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "The field's size.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isRounded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Renders the field with rounded ends.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Makes the field read-only, with no panel.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": null,
+          "description": "Text shown while the field is empty.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "triggerIconName",
+          "type": "string",
+          "default": "'chevron-down'",
+          "description": "The launcher's glyph.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "ColorPickerLabels",
+          "default": null,
+          "description": "The strings it says, each with an English default.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "description": "Marks the field required, so an empty one fails the form's constraint validation.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLInputElement>",
+          "default": null,
+          "description": "Forwarded to the text `<input>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <input> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the `.colorinput` `<div>`, with `className`, except that the background helpers go on the text `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. The other attributes go on the `<input>`.",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "ColorPickerLabels",
+          "kind": "interface",
+          "summary": "The strings a color picker says, each with an English default. A key left out, or set to an empty string, keeps its default.",
+          "fields": [
+            {
+              "name": "area",
+              "type": "string",
+              "default": "'Saturation and brightness'",
+              "description": "Names the saturation and brightness square.",
+              "required": false
+            },
+            {
+              "name": "areaRoleDescription",
+              "type": "string",
+              "default": "'2D slider'",
+              "description": "What a screen reader calls the square in place of \"slider\".",
+              "required": false
+            },
+            {
+              "name": "saturation",
+              "type": "string",
+              "default": "'Saturation'",
+              "description": "The square's horizontal channel, in its value text.",
+              "required": false
+            },
+            {
+              "name": "brightness",
+              "type": "string",
+              "default": "'Brightness'",
+              "description": "The square's vertical channel, in its value text.",
+              "required": false
+            },
+            {
+              "name": "hue",
+              "type": "string",
+              "default": "'Hue'",
+              "description": "Names the hue slider.",
+              "required": false
+            },
+            {
+              "name": "alpha",
+              "type": "string",
+              "default": "'Alpha'",
+              "description": "Names the alpha slider.",
+              "required": false
+            },
+            {
+              "name": "degrees",
+              "type": "string",
+              "default": "'degrees'",
+              "description": "The unit after the hue's number in its value text, \"171 degrees\". Inside a `LocaleProvider` with a `locale`, that locale writes the number and its unit, and this isn't used.",
+              "required": false
+            },
+            {
+              "name": "value",
+              "type": "string",
+              "default": "'Color value'",
+              "description": "Names the field that shows the value as text.",
+              "required": false
+            },
+            {
+              "name": "swatches",
+              "type": "string",
+              "default": "'Swatches'",
+              "description": "Names the group of swatches.",
+              "required": false
+            },
+            {
+              "name": "eyeDropper",
+              "type": "string",
+              "default": "'Pick a color from the screen'",
+              "description": "Names the eye dropper button.",
+              "required": false
+            },
+            {
+              "name": "chooseColor",
+              "type": "string",
+              "default": "'Choose color'",
+              "description": "Names `ColorInput`'s launcher and the panel it opens.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "ColorPickerSwatch",
+          "kind": "alias",
+          "definition": "string | { color: string; label?: string }",
+          "summary": "A preset color for a picker's swatches: a CSS color, or a CSS color with a name. The name labels the swatch for a screen reader and shows as its tooltip; without one, the color as written does."
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}
