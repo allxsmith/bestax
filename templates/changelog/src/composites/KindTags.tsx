@@ -1,4 +1,4 @@
-import { Icon, Span, Tag, Tags } from '@allxsmith/bestax-bulma';
+import { Icon, Tag, Tags } from '@allxsmith/bestax-bulma';
 import { KINDS, kindsOf, type Release } from '../content';
 
 /** What a release holds, as a tag for each kind of change. */
@@ -15,9 +15,7 @@ export function KindTags({ release }: { release: Release }) {
               textColor={color}
               colorShade="on-scheme"
             />
-            <Span textColor={color} colorShade="on-scheme">
-              {label}
-            </Span>
+            <span>{label}</span>
           </Tag>
         );
       })}
