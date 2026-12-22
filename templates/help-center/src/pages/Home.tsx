@@ -84,7 +84,8 @@ export function Home() {
               overflow="hidden"
               visibilityTablet="hidden"
             >
-              <JetDawn />
+              {/* Closer in, with the plane and the sun both whole. */}
+              <JetDawn style={{ width: '160%', marginLeft: '-60%' }} />
             </Block>
           </Container>
         </Hero.Body>
