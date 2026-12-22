@@ -109,7 +109,7 @@ export function Bag() {
                   line.max <= 3 ? (
                     <Paragraph mt="1">
                       <SoftTag color="warning">
-                        Only {line.max} left in this size
+                        {`Only ${String(line.max)} left in this size`}
                       </SoftTag>
                     </Paragraph>
                   ) : null

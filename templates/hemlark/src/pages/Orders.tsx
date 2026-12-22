@@ -53,7 +53,8 @@ function OrderCard({ order }: { order: Order }) {
           {formatMoney(order.totals.total, { cents: 'always' })}
         </Fact>
         <SoftTag color={state.color} isRounded ml="auto">
-          <Icon name={state.icon} size="small" /> {state.label}
+          <Icon name={state.icon} size="small" />
+          {state.label}
         </SoftTag>
       </Flex>
       <Flex alignItems="center" flexWrap="wrap" gap="4">
