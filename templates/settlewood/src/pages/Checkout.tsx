@@ -89,6 +89,14 @@ export function Checkout() {
   if (checkout.lines.length === 0 && !checkout.order)
     return (
       <Band>
+        {/* A demo reset in another tab empties the cart and refuses the order
+            being placed. The fields aren't here, so nor are their problems. */}
+        <CheckoutProblems
+          checkout={{
+            ...checkout,
+            problems: checkout.problems.filter(({ field }) => !field),
+          }}
+        />
         <Box>
           <EmptyState
             icon="couch"

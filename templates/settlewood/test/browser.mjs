@@ -75,6 +75,22 @@ async function fill(page, zip = '97488') {
   await page.getByLabel('State', { exact: true }).selectOption('OR');
 }
 
+async function pickDay(page) {
+  const days = page.locator('#delivery-day');
+  await days
+    .locator(
+      '.booking-calendar button:not([disabled]):not([aria-disabled="true"])'
+    )
+    .filter({ hasText: /^\d+$/ })
+    .last()
+    .click();
+  await days
+    .getByRole('group', { name: 'Delivery times' })
+    .locator('button:not([disabled])')
+    .first()
+    .click();
+}
+
 const place = page => page.getByRole('button', { name: /^Place order/ });
 
 const SCENARIOS = {
@@ -182,19 +198,7 @@ const SCENARIOS = {
       'the missing day is said, and its link goes there',
       await page.evaluate(() => document.activeElement?.id === 'delivery-day')
     );
-    const days = page.locator('#delivery-day');
-    await days
-      .locator(
-        '.booking-calendar button:not([disabled]):not([aria-disabled="true"])'
-      )
-      .filter({ hasText: /^\d+$/ })
-      .last()
-      .click();
-    await days
-      .getByRole('group', { name: 'Delivery times' })
-      .locator('button:not([disabled])')
-      .first()
-      .click();
+    await pickDay(page);
     await place(page).click();
     await page.getByRole('heading', { name: 'Thank you, Mira' }).waitFor();
     expect(
@@ -210,6 +214,42 @@ const SCENARIOS = {
         outbox.messages[0]?.text.includes("We'll bring it on") &&
         outbox.messages[1]?.subject.includes('SW-2086'),
       outbox
+    );
+    await page.context().close();
+  },
+  async 'a-reset-while-the-order-is-sent-is-told'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await addSofa(page);
+    // Long enough for the other tab to act before the store answers.
+    await page.addInitScript(() => {
+      const real = window.setTimeout;
+      window.setTimeout = (act, wait, ...rest) =>
+        real(act, wait === 700 ? 3000 : wait, ...rest);
+    });
+    await page.goto(new URL('/checkout', url).href);
+    await page.getByRole('heading', { level: 1, name: 'Checkout' }).waitFor();
+    await fill(page);
+    await pickDay(page);
+    const other = await page.context().newPage();
+    await other.goto(url);
+    await other.getByRole('heading', { level: 1 }).waitFor();
+    await place(page).click();
+    await other.evaluate(() =>
+      window.fetch('/api/demo/reset', { method: 'POST' })
+    );
+    await page.getByText('Nothing to check out yet').waitFor();
+    const told = await page
+      .getByText(/The demo was reset/)
+      .waitFor({ timeout: 8000 })
+      .then(() => true)
+      .catch(() => false);
+    expect('the emptied checkout says why nothing was placed', told);
+    expect(
+      'and the focus is on it, so it is read out',
+      told &&
+        (await page.evaluate(() =>
+          document.activeElement?.textContent.includes('The demo was reset')
+        ))
     );
     await page.context().close();
   },
