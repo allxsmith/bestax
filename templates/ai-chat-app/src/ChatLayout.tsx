@@ -23,6 +23,7 @@ import { useSession } from './blocks/auth-kit';
 import { ChatPanel, type PanelFile, type PanelTab } from './blocks/chat-panel';
 import { ChatSidebar } from './blocks/chat-sidebar';
 import { SchemeToggle } from './blocks/color-scheme';
+import { FOCUS_ON } from './chat/focus.ts';
 import type { FileChangeData } from './chat/parts.ts';
 import { PROJECTS, WORKSPACE } from './chat/seed.ts';
 import {
@@ -206,13 +207,15 @@ function Frame() {
         <ChatTitle
           key={chat?.id ?? title}
           title={title}
+          // The auth kit's account pages have their own.
+          isHeading={!pathname.startsWith('/app/account')}
           project={project}
           onRename={chat ? next => store.rename(chat.id, next) : undefined}
           onDelete={
             chat
               ? () => {
                   store.remove(chat.id);
-                  navigate('/app');
+                  navigate('/app', { state: FOCUS_ON });
                 }
               : undefined
           }
