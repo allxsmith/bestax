@@ -1,8 +1,8 @@
 // One day's games in a box: a tinted head with the day's title, a tag and a
 // note, then each fixture with its time, the two teams round the score or a
 // status, and where it is played. Once a game is played its winner is
-// semibold and its loser grey. A phone stacks each fixture, and so does a
-// stacked list at any width.
+// semibold and its loser grey. Below a desktop each fixture stacks, and so
+// does a stacked list at any width.
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import {
   Block,
@@ -122,12 +122,15 @@ export function Fixtures({
   renderVenue = (_fixture, name) => name,
   stacked = false,
   empty,
+  className,
   ...box
 }: FixturesProps) {
   const headingId = useId();
   return (
     <Box
-      className={stacked ? 'league-fixtures is-stacked' : 'league-fixtures'}
+      className={['league-fixtures', stacked && 'is-stacked', className]
+        .filter(Boolean)
+        .join(' ')}
       p="0"
       mb="0"
       overflow="clip"

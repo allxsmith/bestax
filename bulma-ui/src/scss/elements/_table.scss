@@ -1,6 +1,7 @@
 // Bestax Extras - Table Styles
-// Two adjustments to stock Bulma's table: the focus ring of a responsive
-// table's container, and a selected row or cell marked in forced colors.
+// Adjustments to stock Bulma's table: a responsive table's container
+// positioned, so what's placed in the table stays in its scroll box, the
+// container's focus ring, and a selected row or cell marked in forced colors.
 //
 // Bulma's `.table-container` scrolls a wide table sideways. While the table
 // overflows it, `Table isResponsive` makes the container a region you can tab
@@ -15,6 +16,18 @@
 
 @use 'bulma/sass/utilities/initial-variables' as iv;
 @use 'bulma/sass/utilities/css-variables' as cv;
+
+// A scroll box scrolls and clips only what's placed against it or a box
+// inside it. An absolutely placed element in the table with no positioned
+// box between it and the container, such as a column's visually hidden header
+// (`<Span visibility="sr-only">`), is placed against a box outside, so it
+// neither scrolls nor clips with the table, and its place far along a wide
+// table widens the page (#2852). Positioned, the container holds it, and
+// nothing else in it moves. Bulma positions nothing on the container, so one
+// class wins whichever stylesheet loads first.
+.#{iv.$class-prefix}table-container {
+  position: relative;
+}
 
 .#{iv.$class-prefix}table-container:focus-visible {
   outline-color: hsl(

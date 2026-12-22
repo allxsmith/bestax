@@ -121,6 +121,7 @@ export default function App() {
               <Flex flexDirection="column" gap="3" alignItems="flex-start">
                 <FormChips form="WLWWW" />
                 <FormChips form={['L', 'T', 'W']} label="Last three" />
+                <FormChips form="" label="Before the first game" />
               </Flex>
             </Panel>
           </Column>
