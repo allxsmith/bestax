@@ -92,7 +92,7 @@ function Bubble({ thread, message: m }: { thread: Thread; message: Message }) {
           p="4"
           mb="0"
           className="shrinks"
-          bgColor={mine ? 'link' : 'background'}
+          bgColor={mine ? 'link' : 'scheme-main-bis'}
           backgroundColorShade={mine ? 'soft' : undefined}
         >
           <Paragraph textSize="7" mb="1">
@@ -120,7 +120,7 @@ function Conversation({ thread: t }: { thread: Thread }) {
   const [send, problem] = useSend();
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
-  const [replies, setReplies] = useState<{ id: number }[]>([]);
+  const [replies, setReplies] = useState<{ id: string }[]>([]);
   const box = useRef<HTMLTextAreaElement>(null);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -137,7 +137,7 @@ function Conversation({ thread: t }: { thread: Thread }) {
     setBusy(false);
     if (done && box.current) {
       box.current.value = '';
-      setReplies(now => [...now, { id: now.length }]);
+      setReplies(now => [...now, { id: `reply-${now.length}` }]);
     }
   };
   return (

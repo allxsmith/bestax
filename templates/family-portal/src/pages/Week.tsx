@@ -39,7 +39,7 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
       hasShadow={false}
       p="2"
       mb="0"
-      bgColor={subject?.tone ?? 'background'}
+      bgColor={subject?.tone ?? 'scheme-main-bis'}
       backgroundColorShade={subject && 'soft'}
     >
       <Strong textSize="7" {...words}>
@@ -94,7 +94,6 @@ export function Week() {
         <Block>
           <SegmentedControl
             aria-label="Day"
-            isFullwidth
             value={day}
             onChange={value => setDay(value as DayId)}
           >

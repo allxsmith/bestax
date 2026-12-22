@@ -53,42 +53,42 @@ export function createAppRouter() {
           // Who may open the pages under it, for the page viewer's locks.
           handle: { access: 'signed-in' },
           children: [
-            { index: true, Component: Today, ...page('Today', 'Children') },
+            { index: true, Component: Today, ...page('Today', 'App') },
             {
               path: 'timetable',
               Component: Week,
-              ...page('Timetable', 'Children'),
+              ...page('Timetable', 'App'),
             },
             {
               path: 'homework',
               Component: Homework,
-              ...page('Homework', 'Children'),
+              ...page('Homework', 'App'),
             },
             {
               path: 'homework/:id',
               Component: Assignment,
-              ...page('Assignment', 'Children'),
+              ...page('Assignment', 'App'),
             },
             {
               path: 'progress',
               Component: Progress,
-              ...page('Progress', 'Children'),
+              ...page('Progress', 'App'),
             },
             {
               path: 'messages/:id?',
               Component: Messages,
-              ...page('Messages', 'School'),
+              ...page('Messages', 'App'),
             },
             {
               path: 'calendar',
               Component: Calendar,
-              ...page('Calendar', 'School'),
+              ...page('Calendar', 'App'),
             },
-            { path: 'forms', Component: Forms, ...page('Forms', 'School') },
+            { path: 'forms', Component: Forms, ...page('Forms', 'App') },
             {
               path: 'forms/science-center',
               Component: TripSlip,
-              ...page('Permission slip', 'School'),
+              ...page('Permission slip', 'App'),
             },
             // The signed-in account's security center and two-factor setup,
             // at /app/account/....

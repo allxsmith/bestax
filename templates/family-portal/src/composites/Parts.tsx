@@ -3,7 +3,6 @@
 import {
   Avatar,
   Block,
-  Flex,
   Icon,
   SegmentedControl,
   Span,
@@ -123,10 +122,8 @@ export function ChildSwitch({
       >
         {KID_IDS.map(id => (
           <SegmentedControl.Segment key={id} value={id}>
-            <Flex as="span" alignItems="center" gap="2">
-              <KidAvatar kid={id} size={22} />
-              {KIDS[id].name}
-            </Flex>
+            <KidAvatar kid={id} size={22} />
+            <Span ml="2">{KIDS[id].name}</Span>
           </SegmentedControl.Segment>
         ))}
       </SegmentedControl>
