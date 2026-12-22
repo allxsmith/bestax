@@ -112,14 +112,17 @@ function Days() {
 
 An option's value is a string, so the field is one too. `z.coerce.number<string>()` in the
 schema hands `onSubmit` a number, and the `<string>` keeps the field a string to TypeScript, so
-`name` still takes it.
+`name` still takes it. Coercing turns `""` into `0`, which is a number like any other, so check
+the string first when the select can be left on an empty option.
 
 ```tsx live
 import { z } from 'zod';
 
 function Seats() {
-  const schema = z.object({ seats: z.coerce.number<string>() });
-  const form = useForm({ schema, defaultValues: { seats: '2' } });
+  const schema = z.object({
+    seats: z.string().min(1, 'Pick a size').pipe(z.coerce.number<string>()),
+  });
+  const form = useForm({ schema, defaultValues: { seats: '' } });
   const [cost, setCost] = useState(0);
 
   return (
@@ -129,6 +132,7 @@ function Seats() {
       onSubmit={values => setCost(values.seats * 15)}
     >
       <FormSelect name="seats" label="Seats">
+        <option value="">Pick a size</option>
         <option value="1">1</option>
         <option value="2">2</option>
         <option value="5">5</option>
