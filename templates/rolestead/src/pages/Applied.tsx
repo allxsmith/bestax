@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useNavigationType } from 'react-router';
 import {
   Button,
   Column,
@@ -25,12 +25,16 @@ export function Applied() {
   const more = JOBS.filter(
     other => other.id !== id && other.category === job?.category
   ).slice(0, 2);
+  // The card takes focus when sending the form brought the visitor here, not
+  // when they open or reload the page.
+  const arrived = useNavigationType() !== 'POP';
   return (
     <Section>
       <Container breakpoint="desktop" isMax>
         <Columns gap="6">
           <Column>
             <SentCard
+              takesFocus={arrived}
               title={`Application sent to ${name}`}
               next={[
                 {
@@ -72,7 +76,7 @@ export function Applied() {
               <Title as="h2" textSize="6">
                 You might also like
               </Title>
-              <Stack gap="3">
+              <Stack gap="1.5">
                 {more.map(other => (
                   <JobCard key={other.id} job={other} compact />
                 ))}

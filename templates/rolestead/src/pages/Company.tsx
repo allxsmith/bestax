@@ -25,6 +25,7 @@ import { CitySkyline } from '../scenes/city-skyline';
 import { CompanyLogo, Tile } from '../composites/CompanyLogo';
 import { Facts } from '../composites/Facts';
 import { JobCard } from '../composites/JobCard';
+import { PlaceCard } from '../composites/PlaceCard';
 import { companyById, jobsAt } from '../data/jobs';
 
 const TABS = ['About', 'Jobs', 'Benefits'] as const;
@@ -55,18 +56,18 @@ export function CompanyPage() {
   const jobs = jobsAt(company.id);
   const now = company.headcount[company.headcount.length - 1];
   const jobList = (
-    <Stack gap="3">
+    <Stack gap="1.5">
       {jobs.map(job => (
         <JobCard key={job.id} job={job} compact />
       ))}
     </Stack>
   );
   const benefits = (
-    <Grid isFixed fixedCols={1} fixedColsTablet={2}>
+    <Grid minCol={10}>
       {company.benefits.map(([icon, title, text]) => (
         <Cell key={title}>
-          <Box mb="0" fullHeight>
-            <Flex gap="3">
+          <Box mb="0" fullHeight className="is-outlined">
+            <Flex gap="1.5">
               <Tile name={icon} />
               <Paragraph>
                 <Strong display="block">{title}</Strong>
@@ -99,7 +100,7 @@ export function CompanyPage() {
       </Box>
       <Section pt="5">
         <Container>
-          <Flex alignItems="flex-end" flexWrap="wrap" gap="4" mb="5">
+          <Flex alignItems="flex-end" flexWrap="wrap" gap="2" mb="5">
             <CompanyLogo company={company} />
             <Flex flexDirection="column" flexGrow="1">
               <Title as="h1" textSize="2" mb="1">
@@ -107,7 +108,7 @@ export function CompanyPage() {
               </Title>
               <Paragraph textSize="5">{company.line}</Paragraph>
             </Flex>
-            <Flex gap="2">
+            <Flex gap="1">
               <Button
                 aria-pressed={following}
                 onClick={() => setFollowing(on => !on)}
@@ -135,7 +136,7 @@ export function CompanyPage() {
           <Columns gap="6">
             <Column>
               {tab === 0 && (
-                <Stack gap="6">
+                <Stack gap="3">
                   <section aria-labelledby="about-company">
                     <Title as="h2" id="about-company" textSize="5">
                       About {company.name}
@@ -149,7 +150,12 @@ export function CompanyPage() {
                       [company.promoted, 'promoted from within'],
                     ].map(([value, label]) => (
                       <Cell key={label}>
-                        <Box mb="0" textAlign="centered" fullHeight>
+                        <Box
+                          mb="0"
+                          textAlign="centered"
+                          fullHeight
+                          className="is-outlined"
+                        >
                           <Strong display="block" textSize="3">
                             {value}
                           </Strong>
@@ -194,7 +200,7 @@ export function CompanyPage() {
               {tab === 2 && <section aria-label="Benefits">{benefits}</section>}
             </Column>
             <Column size="one-third">
-              <Stack gap="5">
+              <Stack gap="2.5">
                 <Box mb="0">
                   <Facts
                     items={[
@@ -205,10 +211,7 @@ export function CompanyPage() {
                     ]}
                   />
                 </Box>
-                <Box mb="0">
-                  <Strong display="block">{company.office}</Strong>
-                  {company.street}
-                </Box>
+                <PlaceCard company={company} />
               </Stack>
             </Column>
           </Columns>

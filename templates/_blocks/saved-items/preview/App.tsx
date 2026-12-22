@@ -52,6 +52,7 @@ export default function App() {
             label="Saved jobs"
             href="#saved"
             icon="bookmark"
+            onNavigate={() => document.getElementById('saved')?.focus()}
           />
         </Flex>
         {JOBS.map(job => (
@@ -67,7 +68,7 @@ export default function App() {
             </Flex>
           </Box>
         ))}
-        <Paragraph role="status" mb="5">
+        <Paragraph id="saved" tabIndex={-1} role="status" mb="5">
           {saved.count} saved.{' '}
           <Button size="small" onClick={saved.clear}>
             Clear them

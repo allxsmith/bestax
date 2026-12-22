@@ -1,6 +1,6 @@
-import { Link } from 'react-router';
 import { Icon, Paragraph, Section, Strong } from '@allxsmith/bestax-bulma';
 import { SITE } from '../data/jobs';
+import { PlainLink } from './PlainLink';
 
 /**
  * The band over every page that says the board is invented. It stands in
@@ -16,14 +16,15 @@ export function DemoBar() {
     >
       <Paragraph
         textAlign="centered"
-        textSize="7"
+        textSize="6"
         textColor="warning"
         colorShade="on-scheme"
       >
-        <Icon name="flask" size="small" />{' '}
-        <Strong textColor="inherit">Demo site.</Strong> {SITE.name} is invented.
-        Nothing you send here goes anywhere.{' '}
-        <Link to="/legal/terms">About this demo</Link>
+        <Icon name="flask" /> <Strong textColor="inherit">Demo site.</Strong>{' '}
+        {SITE.name} is invented. Nothing you send here goes anywhere.{' '}
+        <PlainLink to="/legal/terms">
+          <Strong textColor="inherit">About this demo</Strong>
+        </PlainLink>
       </Paragraph>
     </Section>
   );

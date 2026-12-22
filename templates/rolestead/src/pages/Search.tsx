@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router';
 import {
   Box,
   Button,
@@ -154,21 +154,54 @@ const FREQUENCIES: [Frequency, string][] = [
   ['Never', 'Never: just keep the search'],
 ];
 
-/** The search page: the band of fields, the filters, and the jobs that match. */
+/** The filters an address carries, or none. The panel checks each value. */
+function filtersIn(params: URLSearchParams): FilterValues {
+  const category = params.get('category');
+  if (category) return { category: [category] };
+  try {
+    const held: unknown = JSON.parse(params.get('filters') ?? '{}');
+    return held && typeof held === 'object' && !Array.isArray(held)
+      ? (held as FilterValues)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+/** How a search run from the page itself marks its address. */
+const FROM_PAGE = { fromPage: true };
+
+/**
+ * The search page. A link to a search, or the way back to one, starts the
+ * page over from its address, while a search run on the page keeps the
+ * filters that are set.
+ */
 export function Search() {
+  const { key, state } = useLocation();
+  const type = useNavigationType();
+  const [seen, setSeen] = useState(key);
+  const [board, setBoard] = useState(0);
+  if (key !== seen) {
+    setSeen(key);
+    const fromPage = (state as { fromPage?: boolean } | null)?.fromPage;
+    if (!fromPage || type === 'POP') setBoard(board + 1);
+  }
+  return <Board key={board} />;
+}
+
+/** The band of fields, the filters, and the jobs that match. */
+function Board() {
   const [params, setParams] = useSearchParams();
   const user = useSession()?.user;
   const saved = useList(alerts);
   const [what, setWhat] = useState(params.get('what') ?? '');
   const [where, setWhere] = useState(params.get('where') ?? '');
   const town = params.get('where') ?? '';
-  const category = params.get('category');
-  const initialValues: FilterValues = category ? { category: [category] } : {};
   const items = useMemo(() => JOBS.filter(job => inTown(job, town)), [town]);
   const filters = useFilters({
     items,
     facets: FACETS,
-    initialValues,
+    initialValues: filtersIn(params),
     search: searchable,
     initialQuery: params.get('what') ?? '',
     sorts: SORTS,
@@ -184,7 +217,7 @@ export function Search() {
     const next = new URLSearchParams();
     if (values.what) next.set('what', values.what);
     if (values.where) next.set('where', values.where);
-    setParams(next);
+    setParams(next, { state: FROM_PAGE });
     filters.setQuery(values.what);
   };
   const query = filters.query.trim();
@@ -204,13 +237,19 @@ export function Search() {
   const saveAlert = async () => {
     const name = alertName.trim() || 'New jobs';
     const address = user?.email ?? 'you@example.com';
+    const search = new URLSearchParams();
+    if (query) search.set('what', query);
+    if (town) search.set('where', town);
+    if (filters.active.length > 0) {
+      search.set('filters', JSON.stringify(filters.values));
+    }
     alerts.set([
       ...saved,
       {
         id: `alert-${String(Date.now())}`,
         name,
         query: [summary, detail].filter(Boolean).join(' · '),
-        href: `/jobs?${params.toString()}`,
+        href: `/jobs?${search.toString()}`,
         frequency,
         on: frequency !== 'Never',
         news: 0,
@@ -233,7 +272,7 @@ export function Search() {
       shadow="shadowless"
       mb="0"
     >
-      <Flex alignItems="center" flexWrap="wrap" gap="4">
+      <Flex alignItems="center" flexWrap="wrap" gap="2">
         <Tile name="bell" solid />
         <Paragraph flexGrow="1">
           <Strong display="block">
@@ -303,7 +342,7 @@ export function Search() {
               />
             </Column>
             <Column>
-              <Stack gap="4">
+              <Stack gap="2">
                 <ResultsBar
                   count={filters.results.length}
                   noun={['job', 'jobs']}
@@ -397,7 +436,7 @@ export function Search() {
         onClose={() => setAlertOpen(false)}
         modalCardTitle="Save this search"
         modalCardFoot={
-          <Flex justifyContent="flex-end" gap="2" flexGrow="1">
+          <Flex justifyContent="flex-end" gap="1" flexGrow="1">
             <Button onClick={() => setAlertOpen(false)}>Cancel</Button>
             <Button color="primary" onClick={() => void saveAlert()}>
               <Icon name="bell" />
@@ -406,7 +445,7 @@ export function Search() {
           </Flex>
         }
       >
-        <Stack gap="5">
+        <Stack gap="2.5">
           <Box bgColor="scheme-main-bis" shadow="shadowless" mb="0">
             <Strong display="block">{summary}</Strong>
             <Paragraph textSize="7" textColor="grey">
@@ -425,7 +464,7 @@ export function Search() {
             value={frequency}
             onChange={value => setFrequency(value as Frequency)}
           >
-            <Stack gap="2">
+            <Stack gap="1">
               {FREQUENCIES.map(([value, label]) => (
                 <Radio key={value} value={value}>
                   {label}

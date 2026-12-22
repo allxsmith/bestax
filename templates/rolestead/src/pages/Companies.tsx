@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import {
   Box,
   Cell,
@@ -13,6 +12,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { CompanyLogo } from '../composites/CompanyLogo';
 import { PageHead } from '../composites/PageHead';
+import { PlainLink } from '../composites/PlainLink';
 import { COMPANIES, jobsAt } from '../data/jobs';
 
 /** Every company hiring on the board, with how many jobs each has open. */
@@ -30,14 +30,14 @@ export function Companies() {
               const open = jobsAt(company.id).length;
               return (
                 <Cell key={company.id}>
-                  <Box mb="0" fullHeight>
-                    <Flex gap="3" mb="3">
+                  <Box mb="0" fullHeight className="is-outlined">
+                    <Flex gap="1.5" mb="3">
                       <CompanyLogo company={company} />
                       <div>
                         <Title as="h2" textSize="5" mb="1">
-                          <Link to={`/companies/${company.id}`}>
+                          <PlainLink to={`/companies/${company.id}`}>
                             {company.name}
-                          </Link>
+                          </PlainLink>
                         </Title>
                         <Span textSize="7" textColor="grey">
                           {company.industry} · {company.town}

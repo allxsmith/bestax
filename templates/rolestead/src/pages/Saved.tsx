@@ -13,6 +13,7 @@ import {
   Paragraph,
   Section,
   Select,
+  Span,
   Stack,
   Strong,
   Switch,
@@ -23,6 +24,7 @@ import { useSession } from '../blocks/auth-kit';
 import { useSaved } from '../blocks/saved-items';
 import { JobCard } from '../composites/JobCard';
 import { PageHead } from '../composites/PageHead';
+import { PlainLink } from '../composites/PlainLink';
 import { JOBS } from '../data/jobs';
 import {
   alerts,
@@ -79,7 +81,7 @@ export function Saved() {
                   </EmptyState>
                 </Box>
               ) : (
-                <Stack gap="3">
+                <Stack gap="1.5">
                   {jobs.map(job => (
                     <JobCard
                       key={job.id}
@@ -102,15 +104,17 @@ export function Saved() {
                   />
                 </Box>
               ) : (
-                <Stack gap="3">
+                <Stack gap="1.5">
                   {searches.map(alert => (
-                    <Box key={alert.id} mb="0">
-                      <Flex alignItems="flex-start" gap="3" mb="3">
+                    <Box key={alert.id} mb="0" className="is-outlined">
+                      <Flex alignItems="flex-start" gap="1.5" mb="3">
                         <Paragraph flexGrow="1">
                           <Strong display="block">
-                            <Link to={alert.href}>{alert.name}</Link>
+                            <PlainLink to={alert.href}>{alert.name}</PlainLink>
                           </Strong>
-                          {alert.query}
+                          <Span textSize="7" textColor="grey">
+                            {alert.query}
+                          </Span>
                         </Paragraph>
                         <Switch
                           isRounded
@@ -122,7 +126,7 @@ export function Saved() {
                           }
                         />
                       </Flex>
-                      <Flex alignItems="center" gap="2">
+                      <Flex alignItems="center" gap="1">
                         <Tag
                           isRounded
                           color={alert.news > 0 ? 'success' : undefined}
@@ -132,7 +136,7 @@ export function Saved() {
                             ? `${String(alert.news)} new`
                             : 'Nothing new'}
                         </Tag>
-                        <Flex ml="auto" alignItems="center" gap="1">
+                        <Flex ml="auto" alignItems="center" gap="0.5">
                           <Select
                             size="small"
                             aria-label={`How often to email ${alert.name}`}
@@ -163,7 +167,7 @@ export function Saved() {
                     </Box>
                   ))}
                   <IconText
-                    iconProps={{ name: 'envelope', size: 'small' }}
+                    iconProps={{ name: 'envelope' }}
                     textSize="7"
                     textColor="grey"
                   >

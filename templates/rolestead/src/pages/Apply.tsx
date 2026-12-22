@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   Box,
@@ -66,6 +66,14 @@ export function Apply() {
     notice: '2 weeks',
   });
   const [files, setFiles] = useState<File[]>([]);
+  // Each step takes focus to its heading, so a screen reader hears where it
+  // is. The first one leaves focus where the page put it.
+  const shownStepRef = useRef(0);
+  useEffect(() => {
+    if (shownStepRef.current === step) return;
+    shownStepRef.current = step;
+    document.getElementById('apply-step')?.focus();
+  }, [step]);
   if (!job || !company) {
     return (
       <Section>
@@ -187,7 +195,7 @@ export function Apply() {
           <Column>
             <Box mb="0">
               <form noValidate onSubmit={event => void submit(event)}>
-                <Title as="h2" textSize="5">
+                <Title as="h2" id="apply-step" tabIndex={-1} textSize="5">
                   Step {step + 1} of 4: {STEPS[step]}
                 </Title>
                 <ErrorSummary problems={problems} />
@@ -352,7 +360,7 @@ export function Apply() {
                   </>
                 )}
                 <Divider />
-                <Flex justifyContent="space-between" gap="2">
+                <Flex justifyContent="space-between" gap="1">
                   {step > 0 ? (
                     <Button type="button" onClick={back}>
                       <Icon name="arrow-left" />
@@ -379,7 +387,7 @@ export function Apply() {
             </Box>
           </Column>
           <Column size="one-third">
-            <Stack gap="4">
+            <Stack gap="2">
               <Box mb="0">
                 <Paragraph
                   textSize="7"
@@ -390,7 +398,7 @@ export function Apply() {
                 >
                   Applying to
                 </Paragraph>
-                <Flex gap="3">
+                <Flex gap="1.5">
                   <CompanyLogo company={company} size="medium" />
                   <Paragraph>
                     <Strong display="block">{job.title}</Strong>
@@ -409,7 +417,7 @@ export function Apply() {
                 backgroundColorShade="soft"
                 shadow="shadowless"
               >
-                <Flex gap="3">
+                <Flex gap="1.5">
                   <Icon
                     name="lightbulb"
                     textColor="info"

@@ -27,6 +27,7 @@ import { BarChart } from '@allxsmith/bestax-charts';
 import { ChartNote, ChartPanel } from '../blocks/chart-panel';
 import { CompanyLogo, Tile } from '../composites/CompanyLogo';
 import { PageHead } from '../composites/PageHead';
+import { PlainLink } from '../composites/PlainLink';
 import { companyById, jobById, type Tone } from '../data/jobs';
 import { STAGES, applications, useList, type Application } from '../stores';
 
@@ -53,11 +54,11 @@ function Row({ application }: { application: Application }) {
   const [status, tone] = STATUS[application.stage];
   return (
     <Box mb="0">
-      <Flex alignItems="flex-start" flexWrap="wrap" gap="4" mb="4">
+      <Flex alignItems="flex-start" flexWrap="wrap" gap="2" mb="4">
         <CompanyLogo company={company} />
         <Flex flexDirection="column" flexGrow="1">
           <Title as="h3" textSize="5" mb="1">
-            <Link to={`/jobs/${job.id}`}>{job.title}</Link>
+            <PlainLink to={`/jobs/${job.id}`}>{job.title}</PlainLink>
           </Title>
           <Span textColor="grey">
             {company.name} · {job.where} · Applied {application.when}
@@ -90,7 +91,7 @@ function Row({ application }: { application: Application }) {
           backgroundColorShade="soft"
           shadow="shadowless"
         >
-          <Flex alignItems="center" gap="3">
+          <Flex alignItems="center" gap="1.5">
             <Icon
               name="calendar-check"
               textColor="success"
@@ -155,27 +156,27 @@ export function Applications() {
       />
       <Section>
         <Container>
+          <Grid isFixed fixedCols={2} fixedColsTablet={4} mb="5">
+            {figures.map(([icon, value, label, tone]) => (
+              <Cell key={label}>
+                <Box mb="0" fullHeight>
+                  <Flex alignItems="center" gap="1.5">
+                    <Tile name={icon} tone={tone} />
+                    <Paragraph>
+                      <Strong display="block" textSize="4">
+                        {value}
+                      </Strong>
+                      <Span textSize="7" textColor="grey">
+                        {label}
+                      </Span>
+                    </Paragraph>
+                  </Flex>
+                </Box>
+              </Cell>
+            ))}
+          </Grid>
           <Columns gap="6">
             <Column>
-              <Grid isFixed fixedCols={2} fixedColsTablet={4} mb="5">
-                {figures.map(([icon, value, label, tone]) => (
-                  <Cell key={label}>
-                    <Box mb="0" fullHeight>
-                      <Flex alignItems="center" gap="3">
-                        <Tile name={icon} tone={tone} />
-                        <Paragraph>
-                          <Strong display="block" textSize="4">
-                            {value}
-                          </Strong>
-                          <Span textSize="7" textColor="grey">
-                            {label}
-                          </Span>
-                        </Paragraph>
-                      </Flex>
-                    </Box>
-                  </Cell>
-                ))}
-              </Grid>
               <Tabs value={tab} onChange={setTab}>
                 <Tabs.List aria-label="Applications">
                   <Tabs.Tab index={0}>Active {active.length}</Tabs.Tab>
@@ -205,7 +206,7 @@ export function Applications() {
                   </EmptyState>
                 </Box>
               ) : (
-                <Stack gap="4">
+                <Stack gap="2">
                   {shown.map(application => (
                     <Row key={application.job} application={application} />
                   ))}
@@ -225,6 +226,7 @@ export function Applications() {
                   data={byWeek}
                   dataKey="week"
                   series={[{ name: 'sent', label: 'Sent', color: 'primary' }]}
+                  yAxisProps={{ allowDecimals: false }}
                   height={220}
                 />
                 <ChartNote>

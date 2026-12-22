@@ -1,4 +1,3 @@
-import { Link } from 'react-router';
 import {
   Box,
   Flex,
@@ -21,6 +20,7 @@ import {
 } from '../data/jobs';
 import { savedJobs } from '../stores';
 import { CompanyLogo } from './CompanyLogo';
+import { PlainLink } from './PlainLink';
 
 /**
  * One job in a list: the company's mark, the title and where it is, its
@@ -44,11 +44,11 @@ export function JobCard({
   const company = companyById(job.company);
   if (!company) return null;
   return (
-    <Box mb="0">
-      <Flex gap="4">
+    <Box mb="0" fullHeight className="is-outlined">
+      <Flex gap="1.5">
         <CompanyLogo company={company} size={compact ? 'medium' : 'large'} />
-        <Flex flexDirection="column" flexGrow="1" gap="3" overflow="hidden">
-          <Flex alignItems="flex-start" gap="2">
+        <Flex flexDirection="column" flexGrow="1" gap="1" overflow="hidden">
+          <Flex alignItems="flex-start" gap="1">
             <Flex flexDirection="column" flexGrow="1">
               <Title
                 as={headingLevel}
@@ -56,7 +56,7 @@ export function JobCard({
                 textWeight="semibold"
                 mb="1"
               >
-                <Link to={`/jobs/${job.id}`}>{job.title}</Link>
+                <PlainLink to={`/jobs/${job.id}`}>{job.title}</PlainLink>
               </Title>
               <Paragraph textSize="6" textColor="grey">
                 <Strong textWeight="medium">{company.name}</Strong> ·{' '}
@@ -106,10 +106,10 @@ export function JobCard({
             justifyContent="space-between"
             alignItems="center"
             flexWrap="wrap"
-            gap="2"
+            gap="1"
           >
             <IconText
-              iconProps={{ name: 'money-bill-wave', size: 'small' }}
+              iconProps={{ name: 'money-bill-wave' }}
               textColor="success"
               colorShade="on-scheme"
               textWeight="semibold"

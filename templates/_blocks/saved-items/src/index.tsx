@@ -22,7 +22,12 @@ export * from './store';
 
 export interface SaveToggleProps extends Omit<
   ButtonProps,
-  'children' | 'aria-label' | 'aria-pressed' | 'onClick' | 'type'
+  | 'children'
+  | 'aria-label'
+  | 'aria-labelledby'
+  | 'aria-pressed'
+  | 'onClick'
+  | 'type'
 > {
   saved: boolean;
   onToggle: () => void;
@@ -37,8 +42,9 @@ export interface SaveToggleProps extends Omit<
 /**
  * The save button of one listing. It keeps one name, "Save <name>", and
  * says whether it is on with `aria-pressed`, so a screen reader hears a
- * state change and not a new button. It is a Button, since a ToggleButton
- * fills when pressed, and this one shows it by filling its icon alone.
+ * state change and not a new button. With an icon alone it is a circle. It
+ * is a Button, since a ToggleButton fills when pressed, and this one shows
+ * it by filling its icon alone.
  */
 export function SaveToggle({
   saved,
@@ -48,21 +54,27 @@ export function SaveToggle({
   children,
   ...button
 }: SaveToggleProps) {
+  const shared = {
+    isRounded: true,
+    ...button,
+    type: 'button',
+    'aria-pressed': saved,
+    'aria-label': `Save ${name}`,
+    onClick: onToggle,
+  } as const;
+  const glyph = (
+    <Icon
+      name={icon}
+      variant={saved ? 'solid' : 'regular'}
+      textColor={saved ? 'danger' : undefined}
+      colorShade={saved ? 'on-scheme' : undefined}
+    />
+  );
+  if (!children) return <IconButton {...shared} icon={glyph} />;
   return (
-    <Button
-      isRounded
-      {...button}
-      type="button"
-      aria-pressed={saved}
-      aria-label={`Save ${name}`}
-      onClick={onToggle}
-    >
-      <Icon
-        name={icon}
-        variant={saved ? 'solid' : 'regular'}
-        textColor={saved ? 'danger' : undefined}
-      />
-      {children && <Span>{children}</Span>}
+    <Button {...shared}>
+      {glyph}
+      <Span>{children}</Span>
     </Button>
   );
 }
@@ -74,8 +86,13 @@ export interface SavedCountProps {
   /** Where the saved things are listed. */
   href: string;
   icon?: 'heart' | 'bookmark' | 'star';
-  /** Follows the link in the page's router. */
+  /**
+   * Follows a plain click in the page's router. A click that asks for a new
+   * tab or a download stays the browser's.
+   */
   onNavigate?: (href: string) => void;
+  /** For a navbar on a dark band: white. */
+  isInverted?: boolean;
 }
 
 /** The link to what is saved, for a navbar, with how many there are. */
@@ -85,6 +102,7 @@ export function SavedCount({
   href,
   icon = 'heart',
   onNavigate,
+  isInverted,
 }: SavedCountProps) {
   return (
     <IconButton
@@ -93,13 +111,16 @@ export function SavedCount({
       color="text"
       aria-label={`${label}, ${count}`}
       onClick={(event: MouseEvent) => {
-        if (!onNavigate) return;
+        const plain =
+          event.button === 0 &&
+          !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+        if (!onNavigate || !plain) return;
         event.preventDefault();
         onNavigate(href);
       }}
       icon={
         <Badge content={count} color="danger" invisible={count === 0}>
-          <Icon name={icon} />
+          <Icon name={icon} textColor={isInverted ? 'white' : undefined} />
         </Badge>
       }
     />
@@ -135,11 +156,11 @@ export function SavedSearches({
   alertsLabel = 'Email alerts',
 }: SavedSearchesProps) {
   return (
-    <Stack as="ul" gap="3">
+    <Stack as="ul" gap="1.5">
       {searches.map(search => (
         <li key={search.id}>
           <Box mb="0">
-            <Flex alignItems="center" flexWrap="wrap" gap="3">
+            <Flex alignItems="center" flexWrap="wrap" gap="1.5">
               <Icon name="magnifying-glass" textColor="primary" />
               <Paragraph flexGrow="1">
                 {hrefFor ? (

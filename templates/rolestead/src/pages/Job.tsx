@@ -26,10 +26,10 @@ import { BarChart } from '@allxsmith/bestax-charts';
 import { ChartNote, ChartPanel } from '../blocks/chart-panel';
 import { ResultsEmpty } from '../blocks/results-bar';
 import { SaveToggle, useSaved } from '../blocks/saved-items';
-import { CitySkyline } from '../scenes/city-skyline';
 import { CompanyLogo, Tile } from '../composites/CompanyLogo';
 import { Facts } from '../composites/Facts';
 import { JobCard } from '../composites/JobCard';
+import { PlaceCard } from '../composites/PlaceCard';
 import {
   JOBS,
   PLACE_ICON,
@@ -42,6 +42,7 @@ import {
   type Company,
   type Job,
 } from '../data/jobs';
+import { useSession } from '../blocks/auth-kit';
 import { applications, savedJobs, useList } from '../stores';
 
 const HIRING: [icon: string, title: string, text: string, when: string][] = [
@@ -106,10 +107,11 @@ function describe(job: Job, company: Company) {
 
 function Ticks({ items }: { items: string[] }) {
   return (
-    <Stack as="ul" gap="2">
+    <Stack as="ul" gap="1">
       {items.map(item => (
         <li key={item}>
           <IconText
+            display="inline-flex"
             iconProps={{ name: 'check', textColor: 'primary' }}
             alignItems="flex-start"
           >
@@ -127,6 +129,7 @@ export function JobPage() {
   const job = jobById(id);
   const company = job && companyById(job.company);
   const saved = useSaved(savedJobs);
+  const user = useSession()?.user;
   const sent = useList(applications);
   if (!job || !company) {
     return (
@@ -146,7 +149,8 @@ export function JobPage() {
     );
   }
   const words = describe(job, company);
-  const applied = sent.some(application => application.job === job.id);
+  const applied =
+    Boolean(user) && sent.some(application => application.job === job.id);
   const others = jobsAt(company.id).filter(other => other.id !== job.id);
   const similar = JOBS.filter(
     other => other.category === job.category && other.id !== job.id
@@ -165,7 +169,7 @@ export function JobPage() {
   const levels = payByLevel();
   return (
     <>
-      <Section pb="0">
+      <Section pt="5" pb="0">
         <Container>
           <Breadcrumb aria-label="Breadcrumb" size="small">
             <li>
@@ -211,16 +215,16 @@ export function JobPage() {
                   <Tag size="medium">{job.type}</Tag>
                   {job.level && <Tag size="medium">{job.level}</Tag>}
                 </Tags>
-                <Flex flexWrap="wrap" columnGap="4" rowGap="1">
+                <Flex flexWrap="wrap" columnGap="2" rowGap="0.5">
                   <IconText
-                    iconProps={{ name: 'clock', size: 'small' }}
+                    iconProps={{ name: 'clock' }}
                     textSize="7"
                     textColor="grey"
                   >
                     Posted {postedText(job.posted).toLowerCase()}
                   </IconText>
                   <IconText
-                    iconProps={{ name: 'users', size: 'small' }}
+                    iconProps={{ name: 'users' }}
                     textSize="7"
                     textColor="grey"
                   >
@@ -228,7 +232,7 @@ export function JobPage() {
                   </IconText>
                   {job.closes !== undefined && (
                     <IconText
-                      iconProps={{ name: 'hourglass-half', size: 'small' }}
+                      iconProps={{ name: 'hourglass-half' }}
                       textSize="7"
                       textColor="grey"
                     >
@@ -238,7 +242,7 @@ export function JobPage() {
                 </Flex>
               </Column>
               <Column isNarrow>
-                <Stack gap="2">
+                <Stack gap="1">
                   {apply}
                   <SaveToggle
                     icon="bookmark"
@@ -256,11 +260,11 @@ export function JobPage() {
           </Box>
         </Container>
       </Section>
-      <Section>
+      <Section pt="5">
         <Container>
           <Columns gap="6">
             <Column>
-              <Stack gap="6">
+              <Stack gap="3">
                 <section aria-labelledby="about-role">
                   <Title as="h2" id="about-role" textSize="5">
                     About the role
@@ -305,6 +309,7 @@ export function JobPage() {
                           label: 'This job',
                         },
                       ]}
+                      yAxisProps={{ domain: [0, 'dataMax + 40'] }}
                       height={240}
                     />
                     <ChartNote>
@@ -318,11 +323,11 @@ export function JobPage() {
                   <Title as="h2" id="benefits" textSize="5">
                     Benefits
                   </Title>
-                  <Grid isFixed fixedCols={1} fixedColsTablet={2}>
+                  <Grid minCol={10}>
                     {company.benefits.map(([icon, title, text]) => (
                       <Cell key={title}>
-                        <Box mb="0" fullHeight>
-                          <Flex gap="3">
+                        <Box mb="0" fullHeight className="is-outlined">
+                          <Flex gap="1.5">
                             <Tile name={icon} />
                             <Paragraph>
                               <Strong display="block">{title}</Strong>
@@ -356,7 +361,7 @@ export function JobPage() {
               </Stack>
             </Column>
             <Column size="one-third">
-              <Stack gap="5">
+              <Stack gap="2.5">
                 <Box mb="0">
                   <Title as="h2" textSize="6">
                     At a glance
@@ -373,7 +378,7 @@ export function JobPage() {
                   <Buttons mt="4">{apply}</Buttons>
                 </Box>
                 <Box mb="0">
-                  <Flex alignItems="center" gap="3" mb="3">
+                  <Flex alignItems="center" gap="1.5" mb="3">
                     <CompanyLogo company={company} size="medium" />
                     <Paragraph>
                       <Strong display="block">{company.name}</Strong>
@@ -399,13 +404,7 @@ export function JobPage() {
                   </Button>
                 </Box>
                 {job.place !== 'Remote' && (
-                  <Box mb="0" p="0" overflow="clipped">
-                    <CitySkyline seed={company.founded} still label="" />
-                    <Paragraph p="4">
-                      <Strong display="block">Where you would work</Strong>
-                      {company.office}, {company.street}
-                    </Paragraph>
-                  </Box>
+                  <PlaceCard company={company} title="Where you would work" />
                 )}
               </Stack>
             </Column>

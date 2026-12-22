@@ -12,11 +12,7 @@ export function Facts({
       {items.map(([term, value, icon]) => (
         <DescriptionList.Item
           key={term}
-          label={
-            <IconText iconProps={{ name: icon, size: 'small' }}>
-              {term}
-            </IconText>
-          }
+          label={<IconText iconProps={{ name: icon }}>{term}</IconText>}
           value={value}
         />
       ))}

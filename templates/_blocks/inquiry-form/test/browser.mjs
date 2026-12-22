@@ -113,6 +113,14 @@ export async function run({
       record('it lists what happens next', steps === 3, `${steps}`);
       record('the form is gone', (await send(page).count()) === 0);
       await page.close();
+      const own = await browser.newPage();
+      await own.goto(`${url}#sent`);
+      await own.getByRole('group', { name: 'Request sent' }).waitFor();
+      record(
+        'opened as a page of its own, it leaves focus alone',
+        await own.evaluate(() => document.activeElement === document.body)
+      );
+      await own.close();
     }
     if (scenarios.includes('fits')) {
       const record = recorder('fits');

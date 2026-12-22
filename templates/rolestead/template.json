@@ -46,7 +46,7 @@
     "stats-band",
     "call-to-action"
   ],
-  "scenes": ["city-skyline", "scene-kit"],
+  "scenes": ["city-skyline", "town-map", "scene-kit"],
   "tags": [
     "jobs",
     "job-board",

@@ -88,7 +88,7 @@ export function ResultsBar({
 }: ResultsBarProps) {
   const word = nounFor(noun, total ?? count);
   return (
-    <Flex alignItems="center" flexWrap="wrap" gap="3">
+    <Flex alignItems="center" flexWrap="wrap" gap="1.5">
       <Block mb="0" mr="auto" role="status">
         {total === undefined ? (
           <Paragraph>
@@ -106,7 +106,7 @@ export function ResultsBar({
       </Block>
       {filters}
       {sort && (
-        <Flex alignItems="center" gap="2">
+        <Flex alignItems="center" gap="1">
           <Span textColor="grey" displayMobile="none" aria-hidden="true">
             {sort.label ?? 'Sort'}
           </Span>
@@ -141,7 +141,7 @@ export function ResultsBar({
         </Block>
       )}
       {actions && (
-        <Flex alignItems="center" gap="2" displayMobile="none">
+        <Flex alignItems="center" gap="1" displayMobile="none">
           {actions}
         </Flex>
       )}
@@ -184,7 +184,7 @@ export function ResultsEmpty({
       description={description}
     >
       {(onClear || children) && (
-        <Flex justifyContent="center" flexWrap="wrap" gap="2">
+        <Flex justifyContent="center" flexWrap="wrap" gap="1">
           {onClear && (
             <Button type="button" color="primary" isLight onClick={onClear}>
               <Icon name="xmark" />
@@ -226,14 +226,14 @@ export function ResultsPager({
       onPageChange={onPageChange}
       previousLabel={
         <>
-          <Icon name="chevron-left" size="small" />
+          <Icon name="chevron-left" size="small" mr="1" />
           <Span>Previous</Span>
         </>
       }
       nextLabel={
         <>
           <Span>Next</Span>
-          <Icon name="chevron-right" size="small" />
+          <Icon name="chevron-right" size="small" ml="1" />
         </>
       }
     />

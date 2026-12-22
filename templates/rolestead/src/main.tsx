@@ -1,4 +1,5 @@
 import '@allxsmith/bestax-bulma/bestax.css';
+import './index.css';
 import { Icon } from '@allxsmith/bestax-bulma';
 import { configureAuth, startApp } from './blocks/auth-kit';
 import { CitySkyline } from './scenes/city-skyline';

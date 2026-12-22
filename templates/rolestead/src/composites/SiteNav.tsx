@@ -1,4 +1,4 @@
-import { Form, Link } from 'react-router';
+import { Form, Link, useNavigate } from 'react-router';
 import { Avatar, Button, Flex, Icon, Span } from '@allxsmith/bestax-bulma';
 import { useSession } from '../blocks/auth-kit';
 import { SchemeToggle } from '../blocks/color-scheme';
@@ -21,6 +21,7 @@ const LINKS = [
 export function SiteNav({ overHero }: { overHero?: boolean }) {
   const user = useSession()?.user;
   const saved = useSaved(savedJobs);
+  const navigate = useNavigate();
   const links = user
     ? [
         ...LINKS.slice(0, 2),
@@ -34,6 +35,8 @@ export function SiteNav({ overHero }: { overHero?: boolean }) {
       label="Saved jobs"
       href="/saved"
       icon="bookmark"
+      isInverted={overHero}
+      onNavigate={href => void navigate(href)}
     />
   );
   return (
@@ -43,14 +46,14 @@ export function SiteNav({ overHero }: { overHero?: boolean }) {
       brand={<Brand inverted={overHero} />}
       links={links}
       touchActions={
-        <Flex alignItems="center" gap="1">
+        <Flex alignItems="center" gap="0.5">
           {count}
           <SchemeToggle isInverted={overHero} />
         </Flex>
       }
       actions={
         <>
-          <Flex visibilityTouch="hidden" alignItems="center" gap="1">
+          <Flex visibilityTouch="hidden" alignItems="center" gap="0.5">
             {count}
             <SchemeToggle isInverted={overHero} />
           </Flex>
@@ -63,7 +66,9 @@ export function SiteNav({ overHero }: { overHero?: boolean }) {
                   color="primary"
                   aria-hidden
                 />
-                <Span ml="2">{user.name.split(' ')[0]}</Span>
+                <Span ml="2" textColor={overHero ? 'white' : 'text'}>
+                  {user.name.split(' ')[0]}
+                </Span>
               </Button>
               <Form method="post" action="/sign-out">
                 <Button type="submit">

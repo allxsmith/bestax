@@ -18,18 +18,35 @@ export interface ListStore<T> {
   subscribe: (listener: () => void) => () => void;
 }
 
-/** A list kept in `localStorage` under `key`, starting from `initial`. */
-function createListStore<T>(key: string, initial: readonly T[]): ListStore<T> {
+/**
+ * A list kept in `localStorage` under `key`, starting from `initial`. What
+ * it reads back is checked with `fits`, and an entry that isn't one is
+ * dropped. It follows a change another tab makes.
+ */
+function createListStore<T>(
+  key: string,
+  initial: readonly T[],
+  fits: (entry: Partial<T>) => boolean
+): ListStore<T> {
   let items: readonly T[] | undefined;
   const listeners = new Set<() => void>();
   const read = (): readonly T[] => {
     try {
       const held = window.localStorage.getItem(key);
       const parsed: unknown = held === null ? undefined : JSON.parse(held);
-      return Array.isArray(parsed) ? (parsed as T[]) : initial;
+      return Array.isArray(parsed)
+        ? (parsed as (T | null)[]).filter(
+            (entry): entry is T => entry !== null && fits(entry)
+          )
+        : initial;
     } catch {
       return initial;
     }
+  };
+  const follow = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== key) return;
+    items = undefined;
+    listeners.forEach(listener => listener());
   };
   return {
     get: () => (items ??= read()),
@@ -43,8 +60,12 @@ function createListStore<T>(key: string, initial: readonly T[]): ListStore<T> {
       listeners.forEach(listener => listener());
     },
     subscribe: listener => {
+      if (listeners.size === 0) window.addEventListener('storage', follow);
       listeners.add(listener);
-      return () => listeners.delete(listener);
+      return () => {
+        listeners.delete(listener);
+        if (listeners.size === 0) window.removeEventListener('storage', follow);
+      };
     },
   };
 }
@@ -67,26 +88,33 @@ export interface Alert {
   news: number;
 }
 
-export const alerts = createListStore<Alert>('rolestead-alerts', [
-  {
-    id: 'design-near-home',
-    name: 'Design jobs near home',
-    query: 'designer · Sablewater · 25 miles',
-    href: '/jobs?what=designer&where=Sablewater',
-    frequency: 'Daily',
-    on: true,
-    news: 3,
-  },
-  {
-    id: 'remote-research',
-    name: 'Remote research',
-    query: 'UX researcher · Remote',
-    href: '/jobs?what=researcher',
-    frequency: 'Weekly',
-    on: false,
-    news: 0,
-  },
-]);
+export const alerts = createListStore<Alert>(
+  'rolestead-alerts',
+  [
+    {
+      id: 'design-near-home',
+      name: 'Design jobs near home',
+      query: 'designer · Sablewater · 25 miles',
+      href: '/jobs?what=designer&where=Sablewater',
+      frequency: 'Daily',
+      on: true,
+      news: 3,
+    },
+    {
+      id: 'remote-research',
+      name: 'Remote research',
+      query: 'UX researcher · Remote',
+      href: '/jobs?what=researcher',
+      frequency: 'Weekly',
+      on: false,
+      news: 0,
+    },
+  ],
+  alert =>
+    typeof alert.id === 'string' &&
+    typeof alert.name === 'string' &&
+    typeof alert.href === 'string'
+);
 
 export const STAGES = ['Applied', 'Read', 'Interview', 'Decision'] as const;
 
@@ -106,7 +134,7 @@ export const applications = createListStore<Application>(
   'rolestead-applications',
   [
     {
-      job: 'senior-product-designer',
+      job: 'design-systems-lead',
       when: '9 December',
       stage: 2,
       weeksAgo: 1,
@@ -132,7 +160,10 @@ export const applications = createListStore<Application>(
       weeksAgo: 3,
       closed: 'Withdrawn',
     },
-  ]
+  ],
+  application =>
+    typeof application.job === 'string' &&
+    STAGES[application.stage ?? -1] !== undefined
 );
 
 export interface Posted {
@@ -143,4 +174,11 @@ export interface Posted {
 }
 
 /** The job the visitor posted last, for the page that confirms it. */
-export const posted = createListStore<Posted>('rolestead-posted', []);
+export const posted = createListStore<Posted>(
+  'rolestead-posted',
+  [],
+  job =>
+    typeof job.title === 'string' &&
+    typeof job.email === 'string' &&
+    typeof job.closing === 'string'
+);

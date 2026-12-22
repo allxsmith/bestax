@@ -65,7 +65,7 @@ const TIPS = [
 
 function Numbered({ n, children }: { n: number; children: string }) {
   return (
-    <Title as="h2" textSize="5" display="flex" alignItems="center" gap="3">
+    <Title as="h2" textSize="5" display="flex" alignItems="center" gap="1.5">
       <Tag isRounded color="primary" aria-hidden="true">
         {n}
       </Tag>
@@ -159,6 +159,9 @@ export function Post() {
         message: 'Enter the email address applications go to',
       });
     }
+    if (!form.closing) {
+      found.push({ field: 'closing', message: 'Pick a closing date' });
+    }
     setProblems(found);
     if (found.length > 0) return;
     setSending(true);
@@ -195,7 +198,7 @@ export function Post() {
               <Box mb="0">
                 <form noValidate onSubmit={event => void submit(event)}>
                   <ErrorSummary problems={problems} />
-                  <Stack gap="6">
+                  <Stack gap="3">
                     <section>
                       <Numbered n={1}>The job</Numbered>
                       <Input
@@ -363,9 +366,7 @@ export function Post() {
                     <section>
                       <Numbered n={5}>Plan</Numbered>
                       <Grid
-                        isFixed
-                        fixedCols={1}
-                        fixedColsTablet={3}
+                        minCol={8}
                         role="radiogroup"
                         aria-label="Plan"
                         mb="4"
@@ -401,12 +402,14 @@ export function Post() {
                         </Column>
                         <Column>
                           <Input
+                            id="closing"
                             type="date"
                             label="Closing date"
                             value={form.closing}
                             onChange={event =>
                               set('closing')(event.target.value)
                             }
+                            {...invalid('closing')}
                           />
                         </Column>
                       </Columns>
@@ -417,7 +420,7 @@ export function Post() {
                     justifyContent="space-between"
                     alignItems="center"
                     flexWrap="wrap"
-                    gap="3"
+                    gap="1.5"
                   >
                     <Paragraph textSize="7" textColor="grey">
                       {plan.cost > 0
@@ -433,9 +436,9 @@ export function Post() {
               </Box>
             </Column>
             <Column size="one-third">
-              <Stack gap="4">
+              <Stack gap="2">
                 <IconText
-                  iconProps={{ name: 'eye', size: 'small' }}
+                  iconProps={{ name: 'eye' }}
                   textSize="7"
                   textWeight="semibold"
                   textColor="grey"
@@ -452,7 +455,7 @@ export function Post() {
                   <Strong display="block" mb="2">
                     Tips for a good post
                   </Strong>
-                  <Stack as="ul" gap="1">
+                  <Stack as="ul" gap="0.5">
                     {TIPS.map(tip => (
                       <li key={tip}>
                         <IconText

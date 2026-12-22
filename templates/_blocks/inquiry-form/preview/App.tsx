@@ -15,11 +15,14 @@ import {
 
 // The block on its own: a short form that shows the summary when it is sent
 // with a field empty, and the sent card once it goes.
+// Opened at `#sent` it is the sent card as a page of its own.
+const OPENED_SENT = window.location.hash === '#sent';
+
 export default function App() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [problems, setProblems] = useState<FormProblem[]>([]);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState(OPENED_SENT);
   const send = (event: FormEvent) => {
     event.preventDefault();
     const found: FormProblem[] = [];
@@ -38,6 +41,7 @@ export default function App() {
         {sent ? (
           <SentCard
             title="Request sent"
+            takesFocus={!OPENED_SENT}
             next={[
               {
                 icon: 'envelope-open-text',
@@ -61,7 +65,8 @@ export default function App() {
               </Button>
             }
           >
-            Maren Okafor has your request, and a copy is on its way to {email}.
+            Maren Okafor has your request, and a copy is on its way to{' '}
+            {email || 'you'}.
           </SentCard>
         ) : (
           <form noValidate onSubmit={send}>

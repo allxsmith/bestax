@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from 'react';
 import {
-  Avatar,
   Box,
   Flex,
   Icon,
@@ -40,8 +39,9 @@ const COUNTS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 
 /**
  * What to fix before the form can go, over its fields. It takes focus each
- * time it is handed a new list of problems, so a screen reader hears it, and each line moves focus to its
- * field. It renders nothing while there are no problems.
+ * time it is handed a new list of problems, so a screen reader hears it, and
+ * each line moves focus to its field. It renders nothing while there are no
+ * problems.
  */
 export function ErrorSummary({
   problems,
@@ -59,20 +59,20 @@ export function ErrorSummary({
     // Box takes no ref, so a plain element round it takes the focus.
     <div ref={boxRef} tabIndex={-1} role="alert">
       <Box bgColor="danger" backgroundColorShade="soft" shadow="shadowless">
-        <Flex gap="3">
+        <Flex gap="1.5">
           <Icon
             name="circle-exclamation"
             textColor="danger"
             colorShade="on-scheme"
           />
-          <Stack gap="1">
+          <Stack gap="0.5">
             <Strong>
               {problems.length === 1
                 ? 'One thing needs a look'
                 : `${count} things need a look`}
             </Strong>
             <Paragraph textSize="7">{hint}</Paragraph>
-            <Stack as="ul" gap="1">
+            <Stack as="ul" gap="0.5">
               {problems.map(problem => (
                 <li key={problem.field}>
                   <Link
@@ -117,6 +117,11 @@ export interface SentCardProps {
   actions?: ReactNode;
   /** The heading's level. The page's own, `h1`, unless the page keeps one. */
   titleAs?: 'h1' | 'h2';
+  /**
+   * Whether the card takes focus as it appears. Off for a page of its own
+   * that a visitor opens or reloads, rather than reaches by sending the form.
+   */
+  takesFocus?: boolean;
 }
 
 /**
@@ -130,24 +135,30 @@ export function SentCard({
   nextTitle = 'What happens next',
   actions,
   titleAs = 'h1',
+  takesFocus = true,
 }: SentCardProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useEffect(() => boxRef.current?.focus(), []);
+  useEffect(() => {
+    if (takesFocus) boxRef.current?.focus();
+  }, [takesFocus]);
   return (
     <div ref={boxRef} tabIndex={-1} role="group" aria-labelledby={titleId}>
       <Box>
-        <Avatar
-          size={56}
-          color="success"
-          shape="circle"
-          icon={<Icon name="check" />}
-          aria-hidden="true"
+        <Icon
+          name="check"
+          size="large"
+          radius="rounded"
+          textSize="4"
+          bgColor="success"
+          backgroundColorShade="soft"
+          textColor="success"
+          colorShade="on-scheme"
         />
         <Title id={titleId} as={titleAs} textSize="3" mt="4" mb="2">
           {title}
         </Title>
-        {children && <Paragraph textSize="5">{children}</Paragraph>}
+        {children && <Paragraph>{children}</Paragraph>}
         {next.length > 0 && (
           <>
             <Title
@@ -158,15 +169,19 @@ export function SentCard({
             >
               {nextTitle}
             </Title>
-            <Stack as="ul" gap="4">
+            <Stack as="ul" gap="2">
               {next.map(step => (
                 <li key={step.title}>
-                  <Flex gap="3">
-                    <Avatar
-                      size={40}
-                      color="primary"
-                      icon={<Icon name={step.icon} />}
-                      aria-hidden="true"
+                  <Flex gap="1.5">
+                    <Icon
+                      name={step.icon}
+                      size="medium"
+                      radius="normal"
+                      bgColor="primary"
+                      backgroundColorShade="soft"
+                      textColor="primary"
+                      colorShade="on-scheme"
+                      flexShrink="0"
                     />
                     <Paragraph>
                       <Strong>{step.title}</Strong>
@@ -181,7 +196,7 @@ export function SentCard({
           </>
         )}
         {actions && (
-          <Flex flexWrap="wrap" gap="2" mt="5">
+          <Flex flexWrap="wrap" gap="1" mt="5">
             {actions}
           </Flex>
         )}

@@ -2,8 +2,10 @@
  * Saved items, in Chromium against a build of its preview, by
  * docs/scripts/part-browser-test.mjs (`browser-test block:saved-items`):
  *
- *   toggle    a save button keeps its name and flips aria-pressed, and the
- *             count in the navbar link follows
+ *   toggle    a save button is a circle, keeps its name and flips
+ *             aria-pressed, and the count in the navbar link follows
+ *   follow    a plain click on the count goes through the page's router, and
+ *             one that asks for a new tab is left to the browser
  *   kept      what is saved is still saved after a reload, and Clear empties it
  *   searches  a saved search's alerts switch is named for it and flips, and
  *             its remove button takes it off the list
@@ -12,9 +14,9 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, location */
 
-export const SCENARIOS = ['toggle', 'kept', 'searches', 'fits'];
+export const SCENARIOS = ['toggle', 'follow', 'kept', 'searches', 'fits'];
 
 export async function run({
   playwright,
@@ -71,6 +73,12 @@ export async function run({
         (await count(page)) ?? ''
       );
       const brand = save(page, 'Brand designer');
+      const box = await brand.boundingBox();
+      record(
+        'the button is a circle',
+        Math.abs(box.width - box.height) < 1,
+        `${box.width} by ${box.height}`
+      );
       await brand.click();
       record(
         'saving flips aria-pressed and keeps the name',
@@ -86,6 +94,31 @@ export async function run({
         'saving again takes it off',
         (await brand.getAttribute('aria-pressed')) === 'false' &&
           (await count(page)) === 'Saved jobs, 1'
+      );
+      await page.close();
+    }
+    if (scenarios.includes('follow')) {
+      const record = recorder('follow');
+      const page = await open(1280);
+      const link = page.getByRole('link', { name: /^Saved jobs, / });
+      await link.click();
+      record(
+        "a plain click is the router's",
+        await page.evaluate(
+          () => document.activeElement?.id === 'saved' && !location.hash
+        )
+      );
+      // Read after the link's own handler, then stopped, so no tab opens.
+      await page.evaluate(() => {
+        document.addEventListener('click', event => {
+          document.body.dataset.left = String(!event.defaultPrevented);
+          event.preventDefault();
+        });
+      });
+      await link.click({ modifiers: ['ControlOrMeta'] });
+      record(
+        "a click for a new tab is the browser's",
+        (await page.evaluate(() => document.body.dataset.left)) === 'true'
       );
       await page.close();
     }
