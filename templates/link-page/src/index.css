@@ -1,0 +1,73 @@
+/*
+ * What no component or helper sets, from Bulma's own variables, so it
+ * follows the look and the color scheme.
+ */
+
+/* Behind the page: a tint of the look's color in the light scheme. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    var(--bulma-primary-95),
+    var(--bulma-scheme-main) 70%
+  );
+}
+
+/* The stars, faded out behind the wider column and a little past it. */
+.backdrop-stars {
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(50% - 28rem),
+    transparent calc(50% - 23rem),
+    transparent calc(50% + 23rem),
+    #000 calc(50% + 28rem)
+  );
+}
+
+/* The one column every page sits in: narrower for the links alone. */
+.column-narrow {
+  max-width: 34rem;
+}
+
+.column-wide {
+  max-width: 44rem;
+}
+
+/* The album's picture at two sizes. */
+.cover.is-medium {
+  width: 10rem;
+}
+
+.cover.is-large {
+  width: 12rem;
+}
+
+.date-tile {
+  width: 3.5rem;
+}
+
+/* An email address breaks rather than pushing its copy button off a phone. */
+.address {
+  overflow-wrap: anywhere;
+}
+
+/* A row lifts a little under the pointer. */
+.link-row {
+  transition: transform 150ms;
+}
+
+.link-row:hover {
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link-row {
+    transition: none;
+  }
+
+  .link-row:hover {
+    transform: none;
+  }
+}

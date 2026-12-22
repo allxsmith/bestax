@@ -31,7 +31,7 @@ const SPOTS = [
   {
     template: 'coming-soon',
     name: 'the Notify me button',
-    rules: [{ selector: '.button.is-info.is-medium' }],
+    rules: [{ selector: '.soon-notify .button' }],
   },
   {
     template: 'cv',
