@@ -786,8 +786,8 @@ as above.
 ### Resetting a Form
 
 `form.reset()` puts every field back to its default and clears the errors, the touched and dirty
-state, and the submit count. Pass values, in the shape the fields hold, to make them the new defaults, which is what you want
-after a save: the form then holds what was saved, and `formState.isDirty` is false again.
+state, and the submit count. Pass values, in the shape the fields hold, to make them the new defaults,
+which is what you want after a save: the form then holds what was saved, and `formState.isDirty` is false again.
 
 ```tsx
 <Form
@@ -797,6 +797,8 @@ after a save: the form then holds what was saved, and `formState.isDirty` is fal
     form.reset(saved);
   }}
 >
+  {fields}
+</Form>
 ```
 
 To fill a form with values that arrive later, such as a profile being loaded, call
