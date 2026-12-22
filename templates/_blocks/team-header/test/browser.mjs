@@ -152,14 +152,17 @@ export async function run({
         mark: getComputedStyle(element.querySelector('.league-mark'))
           .backgroundColor,
         heading: getComputedStyle(element.querySelector('h1')).color,
-        page: getComputedStyle(document.body).color,
       }));
+      // The boxed header's title has the page's own title color.
+      const pageTitle = await heading('Bag Dads').evaluate(
+        element => getComputedStyle(element).color
+      );
       record(
         'a soft band keeps the page text, and its mark stands off it',
         softColors.band !== softColors.mark &&
           softColors.band !== 'rgba(0, 0, 0, 0)' &&
-          softColors.heading !== colors.heading,
-        JSON.stringify(softColors)
+          softColors.heading === pageTitle,
+        `${JSON.stringify(softColors)} ${pageTitle}`
       );
       record(
         "an aside takes the panel's place",

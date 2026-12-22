@@ -153,6 +153,42 @@ export async function run({
         lines.join(',') === 'none,2px 2px,2px 0px,none',
         lines.join(',')
       );
+      // A long note on the first match of the busiest round, which has no
+      // spare room of its own.
+      const long = await quarters.first().evaluate(round => {
+        const tie = round.querySelector('.league-bracket-tie');
+        const match = tie.querySelector('.league-bracket-match');
+        const note = document.createElement('p');
+        note.className = 'league-bracket-note is-size-7';
+        note.textContent =
+          'Saturday, November 28, 2:00 PM · Sheet B, by the far door · after overtime and a shootout';
+        match.querySelector('.league-bracket-note')?.remove();
+        match.prepend(note);
+        const at = element => element.getBoundingClientRect();
+        const cards = [...round.querySelectorAll('.league-bracket-card')].map(
+          card => at(card).top + at(card).height / 2
+        );
+        return {
+          lines: Math.round(
+            at(note).height / parseFloat(getComputedStyle(note).lineHeight)
+          ),
+          room: at(note).top - at(round.firstElementChild).bottom,
+          steps: cards.slice(1).map((card, k) => Math.round(card - cards[k])),
+        };
+      });
+      const joined =
+        ((await middle(cards(quarters).nth(0))) +
+          (await middle(cards(quarters).nth(1)))) /
+        2;
+      const next = await middle(cards(semis).nth(0));
+      record(
+        "a long note stays under its round's date, and the lines still meet",
+        long.lines > 1 &&
+          long.room >= 0 &&
+          new Set(long.steps).size === 1 &&
+          Math.abs(joined - next) <= 1,
+        `${JSON.stringify(long)}, ${joined} against ${next}`
+      );
       record(
         'the champion has its column',
         (await desktop
@@ -208,6 +244,40 @@ export async function run({
                 getComputedStyle(tie, '::before').content
             )) === 'nonenone',
         `${alone} columns`
+      );
+    }
+
+    if (scenarios.includes('bracket')) {
+      const record = recorder('bracket');
+      const turned = await desktop.evaluate(() => {
+        document.documentElement.dir = 'rtl';
+        const [one, two] = document.querySelectorAll('.league-bracket-round');
+        const tie = round => round.querySelector('.league-bracket-tie');
+        const after = getComputedStyle(tie(one), '::after');
+        const before = getComputedStyle(tie(two), '::before');
+        const caret = document.querySelector('.league-bracket-caret');
+        return {
+          order:
+            one.getBoundingClientRect().left > two.getBoundingClientRect().left,
+          after: [after.right, after.borderLeftWidth, after.borderRightWidth],
+          before: before.left,
+          width: [tie(one), tie(two)].map(
+            element => `${element.getBoundingClientRect().width}px`
+          ),
+          caret: getComputedStyle(caret).transform,
+        };
+      });
+      const level = (one, two) =>
+        Math.abs(parseFloat(one) - parseFloat(two)) < 0.1;
+      record(
+        'right to left, the lines and the caret turn over',
+        turned.order &&
+          level(turned.after[0], turned.width[0]) &&
+          turned.after[1] === '2px' &&
+          turned.after[2] === '0px' &&
+          level(turned.before, turned.width[1]) &&
+          turned.caret === 'matrix(-1, 0, 0, 1, 0, 0)',
+        JSON.stringify(turned)
       );
     }
     await desktop.close();

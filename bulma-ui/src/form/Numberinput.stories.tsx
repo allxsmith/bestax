@@ -388,6 +388,20 @@ export const OtherLanguage: Story = {
 };
 
 /**
+ * Read-only: nothing changes the value. The input can't be typed in, the
+ * buttons are disabled and the arrow keys do nothing. It still takes focus,
+ * and its value still posts with a form.
+ */
+export const ReadOnly: Story = {
+  args: {
+    label: 'Seats',
+    message: 'Set by your plan.',
+    defaultValue: 5,
+    readOnly: true,
+  },
+};
+
+/**
  * Non-editable (buttons only, no typing).
  */
 export const NonEditable: Story = {

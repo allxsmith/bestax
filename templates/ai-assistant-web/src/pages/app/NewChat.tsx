@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Block,
@@ -19,7 +19,11 @@ import { useChats } from '../../chat/store.tsx';
 import { Mark } from '../../composites/Brand.tsx';
 import { ChatComposer } from '../../composites/ChatComposer.tsx';
 import { CapNotice } from '../../composites/Notices.tsx';
-import { DRAFT_KEY } from '../../composites/site/PromptBox.tsx';
+import {
+  DRAFT_KEY,
+  DRAFT_MODEL_KEY,
+} from '../../composites/site/PromptBox.tsx';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { COLUMN } from './Chat.tsx';
 
 /** The greeting for the hour: morning to noon, afternoon to six, then evening. */
@@ -47,7 +51,15 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
     sessionStorage.removeItem(DRAFT_KEY);
     return kept;
   });
+  // The model picked there comes along with it.
+  const { setModelId } = store;
+  useEffect(() => {
+    const kept = sessionStorage.getItem(DRAFT_MODEL_KEY);
+    sessionStorage.removeItem(DRAFT_MODEL_KEY);
+    if (kept) setModelId(kept);
+  }, [setModelId]);
   const capped = store.capped(store.modelId);
+  const keepFocus = useKeepFocus();
   const [touring, setTouring] = useState(false);
   const first = (session?.user.name ?? PERSON.name).split(' ')[0];
   const start = (text: string, files: File[] = []) => {
@@ -57,10 +69,16 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
   return (
     <Flex
       flexDirection="column"
-      justifyContent="center"
       flexGrow="1"
       py="5"
-      style={{ ...COLUMN, minHeight: 0, overflowY: 'auto' }}
+      // Centered while it fits; on a short screen it starts at the top, where
+      // plain centering would put the greeting out of reach.
+      style={{
+        ...COLUMN,
+        justifyContent: 'safe center',
+        minHeight: 0,
+        overflowY: 'auto',
+      }}
     >
       <Flex
         flexDirection="column"
@@ -77,7 +95,20 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
         </Paragraph>
       </Flex>
       {capped ? (
-        <CapNotice modelId={store.modelId} onSwitch={store.setModelId} />
+        <>
+          <CapNotice
+            modelId={store.modelId}
+            onSwitch={picked => {
+              store.setModelId(picked);
+              keepFocus('#new-chat-composer textarea');
+            }}
+          />
+          {draft && (
+            <Paragraph textSize="7" textColor="grey" mt="3">
+              Your question is kept until you switch: “{draft}”
+            </Paragraph>
+          )}
+        </>
       ) : (
         <Block mb="0" id="new-chat-composer">
           <ChatComposer
@@ -117,6 +148,7 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
                 textColor="primary"
                 colorShade="on-scheme"
                 radius="normal"
+                ml="0"
                 mr="3"
               />
               <Span>
