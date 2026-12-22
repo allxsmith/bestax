@@ -11,6 +11,7 @@ import {
 import { playerById } from '../data/league';
 import type { Frame } from '../data/season';
 import { BagDots, SIDE_COLOR, SIDE_NAME } from './Bags';
+import { ColumnHead } from '../blocks/standings';
 
 const firstName = (id: string) => playerById(id)?.name.split(' ')[0] ?? '';
 
@@ -56,7 +57,7 @@ export function FrameTable({
             Blue<Span displayMobile="none"> bags</Span>
           </Th>
           <Th>
-            <abbr title="Points the frame scored">Pts</abbr>
+            <ColumnHead label="Pts" title="Points the frame scored" />
           </Th>
           <Th pr="5" textAlign="right">
             Game

@@ -20,6 +20,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { LineChart } from '@allxsmith/bestax-charts';
+import { ColumnHead } from '../blocks/standings';
 import { ChartPanel } from '../blocks/chart-panel';
 import { Scoreboard } from '../blocks/scoreboard';
 import { SectionBox } from '../blocks/section-box';
@@ -240,15 +241,21 @@ export function Match() {
                               <Tr>
                                 <Th pl="5">Player</Th>
                                 <Th textAlign="right">
-                                  <abbr title="Frames thrown">Fr</abbr>
+                                  <ColumnHead
+                                    label="Fr"
+                                    title="Frames thrown"
+                                  />
                                 </Th>
                                 <Th textAlign="right">In</Th>
                                 <Th textAlign="right">On</Th>
                                 <Th textAlign="right">
-                                  <abbr title="Four-baggers">4B</abbr>
+                                  <ColumnHead label="4B" title="Four-baggers" />
                                 </Th>
                                 <Th textAlign="right" pr="5">
-                                  <abbr title="Points per frame">PPF</abbr>
+                                  <ColumnHead
+                                    label="PPF"
+                                    title="Points per frame"
+                                  />
                                 </Th>
                               </Tr>
                             </Thead>
