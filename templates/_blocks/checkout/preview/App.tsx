@@ -165,9 +165,8 @@ function Form({ onPlaced }: { onPlaced: (order: Order) => void }) {
               letter="Send me the monthly letter from the tasting room"
             />
             <CheckoutAddress
-              key={saved}
               checkout={checkout}
-              hideFields={saved !== ELSEWHERE}
+              saved={saved === ELSEWHERE ? undefined : saved}
               before={
                 asked.has('saved') && (
                   <Select

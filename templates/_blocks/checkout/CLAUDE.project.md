@@ -17,8 +17,8 @@ test-card-field block's numbers and no others, so nothing here can charge anyone
 - **`extras`** are what is paid for beside the goods, such as gift wrap: `{ id, label, amount }` in
   cents, worked out from the store's own section. Each is a row of the sums and the order keeps it.
   They are taxed only if your `tax` function uses the `extras` it is given.
-- **Saved addresses** go in `CheckoutAddress`'s `before`, with `hideFields` while one is picked. Set
-  every key with `setAddress` on a pick, and give the part the address's id as its `key`.
+- **Saved addresses** go in `CheckoutAddress`'s `before`, with the picked one's id as
+  `saved`, which leaves the fields out. Set every key with `setAddress` on a pick.
   `addressProblems(address)` checks an address in a form of your own in the same words.
 - **A problem** is `{ field, message, detail }`. `CheckoutProblems` lists them all, each a link that
   moves the focus to its field, and takes the focus itself on each try that finds one. `placeOrder`
