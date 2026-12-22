@@ -48,10 +48,6 @@ html {
 
 /* A swatch's card leads with its picture, edge to edge, over its name and the
    checkbox. CheckboxCard draws the picture last, inside its padding. */
-.checkbox-card.swatch-card {
-  overflow: hidden;
-}
-
 .swatch-card .checkbox-card-content {
   padding: 0;
 }
@@ -64,8 +60,10 @@ html {
 }
 
 .swatch-card .swatch-picture {
+  border-radius: var(--bulma-card-radius) var(--bulma-card-radius) 0 0;
   margin-bottom: 0.75rem;
   order: -1;
+  overflow: hidden;
 }
 
 .swatch-card .checkbox-card-title,

@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import { useRef, type MouseEvent } from 'react';
 import { useHref, useLinkClickHandler } from 'react-router';
 import { Block, Notification, Paragraph } from '@allxsmith/bestax-bulma';
 import { CartDrawer, CartItems, CartSuggestion } from '../blocks/cart';
@@ -17,6 +17,7 @@ export function Added({
   onClose: () => void;
 }) {
   const { config } = useShop();
+  const linesRef = useRef<HTMLDivElement>(null);
   const { lines, subtotal, count } = useCart(cart);
   const cartHref = useHref('/cart');
   const checkoutHref = useHref('/checkout');
@@ -49,11 +50,18 @@ export function Added({
         },
       }}
     >
-      <CartItems
-        store={cart}
-        compact
-        picture={line => <LinePicture line={line} />}
-      />
+      <div
+        ref={linesRef}
+        tabIndex={-1}
+        role="group"
+        aria-label="What is in your cart"
+      >
+        <CartItems
+          store={cart}
+          compact
+          picture={line => <LinePicture line={line} />}
+        />
+      </div>
       <Notification mt="4" textSize="7">
         Made to order. You pick a delivery day at checkout.
       </Notification>
@@ -68,7 +76,11 @@ export function Added({
               name={extra.name}
               price={extra.price}
               picture={<ExtraPicture extra={extra} config={config} />}
-              onAdd={() => addExtra(extra, config)}
+              onAdd={() => {
+                addExtra(extra, config);
+                // Its row goes once it's in the cart, and the button with it.
+                linesRef.current?.focus();
+              }}
             />
           ))}
         </Block>

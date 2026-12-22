@@ -3,7 +3,7 @@
  * reviews and the people in them are invented. Prices are in whole cents.
  */
 import type { Question } from './blocks/faq';
-import type { Review } from './blocks/reviews';
+import { spreadAverage, type Review } from './blocks/reviews';
 import type { FurnishingsKind } from './scenes/furnishings';
 
 export const STORE = {
@@ -268,10 +268,13 @@ export const TAKE_AWAY = {
   price: 9900,
 };
 
+/** How many reviews gave five stars, then four, down to one. */
+const SPREAD = [512, 72, 16, 7, 5];
+
 /** The spread and the scores of every review, which the pages show a few of. */
 export const RATING = {
-  average: 4.8,
-  spread: [498, 81, 21, 8, 4],
+  average: spreadAverage(SPREAD),
+  spread: SPREAD,
   again: 97,
   scores: [
     { label: 'Comfort', value: 4.9 },

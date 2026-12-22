@@ -357,6 +357,62 @@ const SCENARIOS = {
     );
     await page.context().close();
   },
+
+  async 'the-focus-stays-in-the-drawer'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await addSofa(page);
+    const drawer = page.getByRole('dialog');
+    await drawer
+      .getByRole('button', { name: 'Add Settlewood Ottoman' })
+      .click();
+    expect(
+      'adding what goes with the sofa hands the focus to the cart',
+      await page.evaluate(
+        () =>
+          document.activeElement?.getAttribute('aria-label') ===
+            'What is in your cart' &&
+          document.activeElement.textContent.includes('Settlewood Ottoman')
+      )
+    );
+    await page.context().close();
+  },
+  async 'a-swatch-shows-its-focus'({ browser, url, expect }) {
+    const page = await open(browser, url, '/swatches');
+    const card = page.locator('.swatch-card').first();
+    await card.getByRole('checkbox').focus();
+    await page.keyboard.press('Space');
+    const { overflow, outline } = await card.evaluate(node => {
+      const ring = window.getComputedStyle(
+        node.querySelector('.checkbox-card-content'),
+        '::before'
+      );
+      return {
+        overflow: window.getComputedStyle(node).overflow,
+        outline: ring.outlineStyle,
+      };
+    });
+    expect(
+      'its outline is drawn, and the card does not cut it off',
+      outline !== 'none' && overflow === 'visible',
+      { overflow, outline }
+    );
+    await page.context().close();
+  },
+  async 'the-average-adds-up'({ browser, url, expect }) {
+    const page = await open(browser, url, '/reviews');
+    const counts = (
+      await page.locator('.review-spread-count').allTextContents()
+    ).map(Number);
+    const all = counts.reduce((sum, each) => sum + each, 0);
+    const stars = counts.reduce((sum, each, at) => sum + each * (5 - at), 0);
+    const shown = await page.locator('.review-summary-average').textContent();
+    expect(
+      'the average on the page is what its bars come to',
+      Number(shown) === Math.round((stars / all) * 10) / 10,
+      { counts, shown }
+    );
+    await page.context().close();
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {

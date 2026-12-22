@@ -649,7 +649,7 @@
           "id": "furniture",
           "label": "Furniture",
           "description": "Furniture and things for the home.",
-          "intro": "Furniture and things for the home. People can't sit on a page, so a furniture store's site gives the measurements in full, says what the materials feel like, shows every fabric and finish, and is plain about delivery and returns."
+          "intro": "Furniture and things for the home. People can't sit on a page, so a furniture store's site gives the measurements in full, in a DescriptionList, shows every fabric and finish with ColorSwatches, says what the materials feel like, and is plain about delivery and returns. A Carousel holds the pictures, and RadioCards pick the size."
         }
       ]
     },
