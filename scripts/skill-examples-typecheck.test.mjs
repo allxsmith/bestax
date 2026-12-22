@@ -47,6 +47,7 @@ import ts from 'typescript';
 import { appCompilerOptions } from './lib/template-tsconfig.mjs';
 import {
   LIBRARY,
+  hasPreview,
   importSpecifiers,
   importedPackage,
   projectFiles,
@@ -99,7 +100,8 @@ const AMBIENT =
 
 /**
  * Each project the reader writes out, into a folder of `root`: every
- * template, and every block and scene with a preview. `{ checked, onOwn }`:
+ * template, and every block and scene with a project of its own, a scene's
+ * written preview included. `{ checked, onOwn }`:
  * the TypeScript files of the projects this program compiles, declarations
  * included, each with the project it is from, and the projects left to their
  * own build, each with a package its code imports beyond RESOLVED and the
@@ -110,9 +112,7 @@ async function projectSources(root) {
   const shared = readShared(REPO, tracked);
   const targets = [
     ...templatePaths(tracked).slugs,
-    ...[...shared.parts.values()]
-      .filter(part => part.files.some(file => file.startsWith('preview/')))
-      .map(part => part.id),
+    ...[...shared.parts.values()].filter(hasPreview).map(part => part.id),
   ];
   const checked = new Map();
   const onOwn = [];
@@ -344,6 +344,22 @@ describe('skill examples and templates compile in a vite-ts scaffold', () => {
         ),
         `${slug} has code here`
       );
+    }
+  });
+
+  // Most scenes have no preview/ of their own, and the reader writes them one,
+  // so a list of the parts that keep a preview/ would leave those out.
+  it('checks every scene the library has', () => {
+    const { parts } = readShared(REPO, trackedTemplates(REPO));
+    const scenes = [...parts.values()].filter(
+      part => part.kind === 'scene' && hasPreview(part)
+    );
+    assert.ok(scenes.length > 0, 'no scene under templates/_scenes/');
+    const own = new Set(projects.onOwn.map(project => project.target));
+    const files = new Set(projects.checked.values());
+    for (const { id } of scenes.filter(({ id }) => !own.has(id))) {
+      const entry = `src/scenes/${id.slice('scene:'.length)}/index.tsx`;
+      assert.ok(files.has(`${id}: ${entry}`), `${id} is not type-checked`);
     }
   });
 

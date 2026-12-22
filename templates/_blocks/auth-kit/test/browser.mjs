@@ -23,6 +23,7 @@
  * `page-viewer` runs the page viewer over the kit, in Chromium: signing in
  * and out as a demo account from it, the page list following the session,
  * the inbox showing the code the mock sent, and the reset.
+ * `viewer-without-accounts` runs it on a demo with an inbox and no accounts.
  *
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules, and takes the QR decoder from the build's own
@@ -80,6 +81,7 @@ export const SCENARIOS = [
   'firefox',
   'webkit',
   'page-viewer',
+  'viewer-without-accounts',
 ];
 
 /**
@@ -127,12 +129,14 @@ export async function run({
       await browser.close();
     }
   }
-  if (scenarios.includes('page-viewer')) {
+  for (const [name, flow] of [
+    ['page-viewer', pageViewer],
+    ['viewer-without-accounts', viewerWithoutAccounts],
+  ]) {
+    if (!scenarios.includes(name)) continue;
     const browser = await playwright.chromium.launch();
     try {
-      await guarded(record, 'page-viewer', () =>
-        pageViewer('page-viewer', { browser, app, record })
-      );
+      await guarded(record, name, () => flow(name, { browser, app, record }));
     } finally {
       await browser.close();
     }
@@ -522,6 +526,8 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await longAddresses(scenario, { browser, app, record });
     await personalAccounts(scenario, { browser, app, record });
     await leavingPasskeyPrompts(scenario, { browser, app, record });
+    await mainLandmarks(scenario, { browser, app, record });
+    await methodKeepsScroll(scenario, { browser, app, record });
   }
 }
 
@@ -1051,6 +1057,100 @@ async function leavingPasskeyPrompts(scenario, { browser, app, record }) {
     'a passkey made after leaving sign-up is one the browser is told to forget',
     stray && strays === 0,
     `forgotten ${stray}, ${strays} passkeys sent`
+  );
+  await context.close();
+}
+
+/**
+ * Choosing another way to confirm a sign-in changes the address in place, so
+ * the page stays where it was scrolled. The window is short, as a phone's is
+ * with its keyboard up, so the page has somewhere to scroll.
+ */
+async function methodKeepsScroll(scenario, { browser, app, record }) {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 560 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', TWO_FACTOR);
+  await page.goto(`${app}/sign-in/two-factor`);
+  const tab = page.getByRole('tab', { name: 'Recovery code' });
+  await tab.waitFor();
+  await page.evaluate(() => window.scrollTo(0, 100));
+  const top = () => page.evaluate(() => Math.round(window.scrollY));
+  const before = await top();
+  await tab.click();
+  await waitForPath(page, u => u.searchParams.get('method') === 'recovery');
+  await page.getByRole('textbox', { name: 'Recovery code' }).waitFor();
+  // The router restores the scroll as it draws the page: two frames on, it has.
+  await page.evaluate(
+    () =>
+      new Promise(done =>
+        window.requestAnimationFrame(() => window.requestAnimationFrame(done))
+      )
+  );
+  const after = await top();
+  record(
+    scenario,
+    'choosing another second step keeps the scroll',
+    before === 100 && after === before,
+    `${before} to ${after}`
+  );
+  await context.close();
+}
+
+/**
+ * The kit's pages and the preview's have one main landmark each, with the
+ * page's heading in it, for a screen reader to jump to.
+ */
+async function mainLandmarks(scenario, { browser, app, record }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const wrong = [];
+  let looked = 0;
+  const look = async name => {
+    await page.getByRole('heading', { level: 1 }).first().waitFor();
+    looked += 1;
+    const [mains, headed] = await page.evaluate(() => [
+      document.querySelectorAll('main, [role="main"]').length,
+      Boolean(document.querySelector('main h1')),
+    ]);
+    if (mains !== 1 || !headed) wrong.push(`${name}: ${mains}`);
+  };
+  for (const path of [
+    '/sign-in',
+    '/sign-in/link',
+    '/sign-in/sso',
+    '/sign-up',
+    '/forgot-password',
+    '/reset-password?token=none',
+    '/account-recovery',
+    '/legal/terms',
+    '/errors/401',
+    '/errors/403',
+    '/no-such-page',
+  ]) {
+    await page.goto(`${app}${path}`);
+    await look(path);
+  }
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', TWO_FACTOR);
+  await page.goto(`${app}/sign-in/two-factor`);
+  await waitForPath(page, u => u.pathname === '/sign-in/two-factor');
+  await look('/sign-in/two-factor');
+  await api(page, '/api/sign-in/password', OWNER);
+  for (const path of ['/', '/app', '/app/team', '/app/account/security']) {
+    await page.goto(`${app}${path}`);
+    await waitForPath(page, u => u.pathname === path);
+    await look(path);
+  }
+  record(
+    scenario,
+    'every page has one main landmark, with its heading in it',
+    wrong.length === 0,
+    wrong.join(', ') || `${looked} pages`
   );
   await context.close();
 }
@@ -4055,6 +4155,28 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     url.pathname + url.search
   );
 
+  // The API slow to answer it, past the countdown's end: still one sign-out,
+  // and the same landing.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  await waitForPath(frame, u => u.pathname === '/app');
+  await frame.getByRole('link', { name: 'Security', exact: true }).click();
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  await warns();
+  await holdAnswer(frame, '/api/sign-out');
+  await warning.getByRole('button', { name: 'Sign out now' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  await frame.waitForTimeout(6000);
+  const signOuts = await requestsTo(frame, '/api/sign-out');
+  await frame.evaluate(() => window.held.release());
+  url = await waitForPath(frame, u => u.pathname === '/sign-in');
+  await frame.getByLabel('Email').waitFor();
+  record(
+    scenario,
+    'a slow "Sign out now" signs out once',
+    signOuts === 1 && url.pathname + url.search === '/sign-in',
+    `${signOuts} sent, ${url.pathname + url.search}`
+  );
+
   // A session that ended another way, signed out from another device, say,
   // signs this tab out too, without saying it went idle. The limit is the
   // usual one here: with a short one, a slow machine lets the session go
@@ -5102,6 +5224,91 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await coverArt(scenario, { browser, app, record });
   await longAddresses(scenario, { browser, app, record });
   await personalAccounts(scenario, { browser, app, record });
+  await mainLandmarks(scenario, { browser, app, record });
+}
+
+// The viewer on a demo with an inbox and no accounts, as a store that signs
+// no one in has. The kit's mock runs, and the page is told it has none.
+async function viewerWithoutAccounts(scenario, { browser, app, record }) {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+  });
+  await context.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = (input, init) => {
+      const path = new URL(input.url ?? String(input), location.href).pathname;
+      return path === '/api/demo/accounts' && !window.accountsAreBack
+        ? Promise.resolve(Response.json({ accounts: [] }))
+        : real.call(window, input, init);
+    };
+  });
+  const page = await context.newPage();
+  const frame = page.mainFrame();
+  const panel = page.getByRole('dialog', { name: 'Auth kit' });
+  try {
+    await frame.goto(`${app}/sign-up`);
+    await frame.getByLabel('Name').fill('Juniper Vale');
+    await frame.getByLabel('Email').fill('juniper.viewer@example.com');
+    await agreeToTerms(frame);
+    await frame.getByRole('button', { name: 'Continue' }).click();
+    await waitForPath(frame, u => u.pathname === '/sign-up/verify');
+    await page.getByRole('button', { name: /1 new message/ }).click();
+    await panel.getByRole('tab', { name: /Inbox/ }).waitFor();
+    const tabs = await panel.getByRole('tab').allTextContents();
+    record(
+      scenario,
+      'lists the pages and the inbox, and no accounts',
+      tabs.length === 2 && !tabs.some(name => /account/i.test(name)),
+      tabs
+    );
+    record(
+      scenario,
+      'says nothing of being signed out',
+      (await panel.getByText('Signed out', { exact: true }).count()) === 0
+    );
+    await panel.getByRole('tab', { name: /Inbox/ }).click();
+    record(
+      scenario,
+      'the inbox shows what was sent',
+      (await panel.getByTestId('viewer-message').count()) === 1
+    );
+    const about = /account|passkey|signs? (you )?(in|out)/i;
+    const reset = panel.getByTestId('viewer-reset');
+    const words = await reset.textContent({ timeout: 5000 });
+    await reset.getByRole('button', { name: 'Reset the demo' }).click();
+    const dialog = page.getByRole('alertdialog');
+    const asked = await dialog.textContent();
+    record(
+      scenario,
+      'the reset speaks of no account',
+      !about.test(words) && !about.test(asked),
+      { words, asked }
+    );
+    await dialog.getByRole('button', { name: 'Reset the demo' }).click();
+    const empty = panel.getByTestId('inbox-empty');
+    await empty.waitFor();
+    record(
+      scenario,
+      'the reset clears the inbox, whose empty words speak of none either',
+      !about.test(await empty.textContent()),
+      await empty.textContent()
+    );
+    await page.evaluate(() => {
+      window.accountsAreBack = true;
+    });
+    await reset.getByRole('button', { name: 'Reset the demo' }).click();
+    await dialog.getByRole('button', { name: 'Reset the demo' }).click();
+    await panel.getByRole('tab', { name: /Accounts/ }).waitFor();
+    record(
+      scenario,
+      'accounts that come back leave the inbox showing',
+      (await panel
+        .getByRole('tab', { name: /Inbox/ })
+        .getAttribute('aria-selected')) === 'true' && (await empty.isVisible())
+    );
+  } finally {
+    await context.close();
+  }
 }
 
 /** The page viewer over the kit: the demo accounts, the inbox, the reset. */

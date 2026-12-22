@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Night studio",
+  "description": "A home studio with a microphone on a boom arm, headphones hung on it, a lit ON AIR lamp, and a window where a sound wave rises among the stars.",
+  "scenes": ["scene-kit"]
+}
