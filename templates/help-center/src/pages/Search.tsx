@@ -16,24 +16,34 @@ import {
   Span,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { Marked, searchEntries } from '../blocks/site-search';
+import { Marked, searchEntries, type SearchHit } from '../blocks/site-search';
 import { ContactCards } from '../composites/ContactCards';
 import { SearchForm } from '../composites/SearchForm';
 import { Trail } from '../composites/Trail';
 import { useTitle } from '../composites/useTitle';
 import { ENTRIES, TRIES } from '../content';
 
-function Results({ query }: { query: string }) {
-  const [topic, setTopic] = useState<string | null>(null);
-  const hits = searchEntries(ENTRIES, query);
+function Results({
+  query,
+  hits,
+  shown,
+  topic,
+  onTopic,
+}: {
+  query: string;
+  hits: SearchHit[];
+  /** The hits of the picked topic, or all of them. */
+  shown: SearchHit[];
+  topic: string | null;
+  onTopic: (topic: string | null) => void;
+}) {
   const topics = [...new Set(hits.map(hit => hit.entry.group))];
-  const shown = hits.filter(hit => !topic || hit.entry.group === topic);
   if (!hits.length) {
     return (
       <>
         <EmptyState
           icon={<Icon name="magnifying-glass" />}
-          title={`No answers for “${query}”`}
+          title="Nothing matches yet"
           titleAs="h2"
           description="Try fewer words, or ask us. A person reads every message."
         >
@@ -67,7 +77,7 @@ function Results({ query }: { query: string }) {
                 as="button"
                 active={topic === name}
                 aria-pressed={topic === name}
-                onClick={() => setTopic(name)}
+                onClick={() => onTopic(name)}
               >
                 {name ?? 'All topics'} (
                 {name
@@ -80,12 +90,6 @@ function Results({ query }: { query: string }) {
         </Menu>
       </Column>
       <Column>
-        <Paragraph role="status">
-          <strong>
-            {shown.length} {shown.length === 1 ? 'answer' : 'answers'}
-          </strong>{' '}
-          for “{query}”
-        </Paragraph>
         {shown.map(({ entry, text }) => (
           <Block key={entry.to} py="4" mb="0" className="answer-row">
             <Span
@@ -116,6 +120,13 @@ function Results({ query }: { query: string }) {
 export function Search() {
   const [params] = useSearchParams();
   const query = (params.get('q') ?? '').trim();
+  const hits = searchEntries(ENTRIES, query);
+  // A topic is picked for one search, and the next starts with all of them.
+  const [picked, setPicked] = useState<{ query: string; topic: string | null }>(
+    { query, topic: null }
+  );
+  const topic = picked.query === query ? picked.topic : null;
+  const shown = hits.filter(hit => !topic || hit.entry.group === topic);
   useTitle(query ? `Search: ${query}` : 'Search');
   return (
     <>
@@ -125,13 +136,24 @@ export function Search() {
           <Title as="h1" textSize="3">
             Search help
           </Title>
-          <SearchForm key={query} initial={query} />
+          <SearchForm initial={query} />
         </Container>
       </Section>
       <Section>
         <Container>
+          {/* Always here, so a screen reader hears each new count. */}
+          <Paragraph role="status" mb={query ? '4' : undefined}>
+            {query &&
+              `${shown.length} ${shown.length === 1 ? 'answer' : 'answers'} for “${query}”`}
+          </Paragraph>
           {query ? (
-            <Results key={query} query={query} />
+            <Results
+              query={query}
+              hits={hits}
+              shown={shown}
+              topic={topic}
+              onTopic={next => setPicked({ query, topic: next })}
+            />
           ) : (
             <>
               <Paragraph>What do you want to know? Try one of these.</Paragraph>

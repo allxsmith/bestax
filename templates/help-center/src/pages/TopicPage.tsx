@@ -40,7 +40,7 @@ const NAV = [
 /** One topic: its answers in boxes, and the short ones on the page itself. */
 export function TopicPage() {
   const topic = topicOf(useParams().topic);
-  useTitle(topic?.title);
+  useTitle(topic ? topic.title : 'Page not found');
   if (!topic) return <NotFound />;
   const articles = articlesIn(topic.id);
   const shelves = [...new Set(articles.map(article => article.shelf))];

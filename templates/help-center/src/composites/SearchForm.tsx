@@ -3,12 +3,17 @@ import { useNavigate } from 'react-router';
 import { Button, Control, Field, Input } from '@allxsmith/bestax-bulma';
 
 /**
- * The search that leads to a page of results. Give it the search as its
- * `key`, so it follows an address the reader goes back to.
+ * The search that leads to a page of results. `initial` is the search in the
+ * address, and the field follows it when it changes, such as on Back.
  */
 export function SearchForm({ initial = '' }: { initial?: string }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState(initial);
+  const [shown, setShown] = useState(initial);
+  if (initial !== shown) {
+    setShown(initial);
+    setQuery(initial);
+  }
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const words = query.trim();

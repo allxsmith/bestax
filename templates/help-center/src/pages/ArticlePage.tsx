@@ -25,7 +25,7 @@ import { NotFound } from './NotFound';
 /** One answer: the short of it first, then the rest. */
 export function ArticlePage() {
   const article = articleOf(useParams().slug);
-  useTitle(article?.title);
+  useTitle(article ? article.title : 'Page not found');
   if (!article) return <NotFound />;
   const topic = topicOf(article.topic);
   const related = articlesIn(article.topic)

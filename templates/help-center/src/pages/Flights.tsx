@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   Box,
   Container,
@@ -31,8 +31,16 @@ const COLORS = {
 /** Today's flights, narrowed by a number or a city, and how the weeks went. */
 export function Flights() {
   useTitle('Flight status');
+  const { key } = useLocation();
   const [params] = useSearchParams();
-  const [query, setQuery] = useState(params.get('q') ?? '');
+  const asked = params.get('q') ?? '';
+  const [query, setQuery] = useState(asked);
+  // A link here, or Back, starts again from the flight in the address.
+  const [arrived, setArrived] = useState(key);
+  if (key !== arrived) {
+    setArrived(key);
+    setQuery(asked);
+  }
   // "SF214" and "214" find "SF 214" too.
   const words = query.toLowerCase().replace(/\s+/g, '');
   const flights = FLIGHTS.filter(flight =>

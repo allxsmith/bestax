@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, useLocation } from 'react-router';
 import {
   Block,
   Box,
@@ -174,7 +174,13 @@ export function Contact() {
   useTitle('Contact us');
   const [letter, setLetter] = useState(EMPTY);
   const [problems, setProblems] = useState<Problems>({});
-  const [sent, setSent] = useState(false);
+  // Where it was sent from: following a link here again starts a new one.
+  const { key } = useLocation();
+  const [sentAt, setSentAt] = useState<string | null>(null);
+  if (sentAt !== null && sentAt !== key) {
+    setSentAt(null);
+    setLetter(EMPTY);
+  }
   const formRef = useRef<HTMLFormElement>(null);
 
   const set = (key: keyof Letter, value: string) => {
@@ -194,7 +200,7 @@ export function Contact() {
       formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
-    setSent(true);
+    setSentAt(key);
   };
 
   const wrong = FIELDS.flatMap(field => problems[field] ?? []);
@@ -203,7 +209,7 @@ export function Contact() {
     <Section>
       <Container>
         <Trail here="Contact us" />
-        {sent ? (
+        {sentAt !== null ? (
           <Sent letter={letter} />
         ) : (
           <Columns isDesktop gap="6">
