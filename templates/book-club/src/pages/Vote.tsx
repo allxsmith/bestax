@@ -100,7 +100,7 @@ function Ballot({ onDone }: { onDone: () => void }) {
         onChange={setPicked}
       >
         {/* One column of cards: a group's own cards share a row. */}
-        <Flex flexDirection="column" flexGrow="1">
+        <Flex flexDirection="column" flexGrow="1" gap="3">
           {CANDIDATES.map(book => {
             const nominator = memberNamed(book.nominatedBy ?? '');
             return (
