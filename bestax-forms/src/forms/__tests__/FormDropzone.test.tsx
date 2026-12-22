@@ -32,6 +32,7 @@ describeBoundControl({
 });
 
 describe('FormDropzone', () => {
+  let made!: UseFormReturn<{ title: string; files: File[] }>;
   const schema = z.object({
     files: z.array(z.file()).min(1, 'Choose a file'),
   });
@@ -84,33 +85,46 @@ describe('FormDropzone', () => {
     expect(input()).toHaveAccessibleDescription('Choose a file');
   });
 
-  it('keeps its default files on reset(values), not on a native reset', async () => {
-    let made!: UseFormReturn<{ title: string; files: File[] }>;
+  it.each([
+    ['a reset button', () => screen.getByText('Start over').click()],
+    // The registered input makes this one reset the `<form>` too.
+    ['reset() beside a registered input', () => made.reset()],
+    ['reset(values)', () => made.reset({ title: '', files: [cv] })],
+  ])('goes back to its default files on %s', async (_name, reset) => {
+    const user = userEvent.setup();
+    const onFilesChange = vi.fn();
     function Mixed() {
       made = useForm({ defaultValues: { title: '', files: [cv] } });
       return (
         <Form form={made} onSubmit={() => {}}>
           <input {...made.register('title')} />
-          <FormDropzone name="files" label="Files" multiple />
+          <FormDropzone
+            name="files"
+            label="Files"
+            multiple
+            onFilesChange={onFilesChange}
+          />
           <button type="reset">Start over</button>
         </Form>
       );
     }
     render(<Mixed />);
-    // Dropzone empties its list a task after a native reset.
-    const settle = () =>
-      act(() => new Promise<void>(resolve => setTimeout(resolve, 10)));
-    act(() => made.reset({ title: '', files: [cv] }));
-    await settle();
-    expect(made.getValues('files')).toEqual([cv]);
-    // The registered input makes this one reset the `<form>` too.
-    act(() => made.reset());
-    await settle();
-    expect(made.getValues('files')).toEqual([]);
+    await user.upload(input(), letter);
+    expect(made.getValues('files')).toEqual([cv, letter]);
+    onFilesChange.mockClear();
 
-    act(() => made.reset({ title: '', files: [cv] }));
-    act(() => screen.getByRole('button', { name: 'Start over' }).click());
-    await settle();
+    act(reset);
+    // Dropzone reports an empty list a task after its form resets.
+    await act(() => new Promise<void>(resolve => setTimeout(resolve, 10)));
+    expect(made.getValues('files')).toEqual([cv]);
+    expect(made.getFieldState('files').isDirty).toBe(false);
+    expect(onFilesChange).not.toHaveBeenCalled();
+    expect(screen.getByText('cv.pdf')).toBeInTheDocument();
+    expect(screen.queryByText('letter.pdf')).not.toBeInTheDocument();
+    expect(Array.from((input() as HTMLInputElement).files!)).toEqual([cv]);
+
+    // A change after the reset still reaches the form.
+    await user.click(screen.getByRole('button', { name: 'Remove cv.pdf' }));
     expect(made.getValues('files')).toEqual([]);
   });
 });

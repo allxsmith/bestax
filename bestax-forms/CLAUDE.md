@@ -47,8 +47,9 @@ A bound control is a bestax-bulma form control tied to a field: `FormInput` is `
   value arrives on another handler.
 - A single checkbox-like control, which has no `message` of its own, goes through
   `useBoundCheckbox` (`src/internal/boundCheckbox.tsx`). It passes `checked` and renders the
-  message tied to the input. TreeSelect and Cascader go through `useBoundDialogSelect`, which
-  drops the empty value they report after a form reset. For a control with no `color`
+  message tied to the input. TreeSelect, Cascader and Dropzone go through
+  `useBoundResettingControl` (`src/internal/boundResetting.ts`), which drops the empty value they
+  report after a form reset. For a control with no `color`
   (`Checkboxes`, `Radios`, `Combobox`), take `color` off the bound props: it would read one as the
   text color helper.
 - A control's ref can hold the element around what takes focus. `useFormField` focuses inside it

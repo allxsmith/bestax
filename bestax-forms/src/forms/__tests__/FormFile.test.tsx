@@ -1,5 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { ReactNode } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { Form } from '../Form';
@@ -42,7 +43,7 @@ describe('FormFile', () => {
     ...props
   }: Partial<FormFileProps> & {
     onSubmit?: (values: unknown) => void;
-    children?: React.ReactNode;
+    children?: ReactNode;
   }) {
     const made = useForm({ schema, defaultValues: { files: [] } });
     form = made;
@@ -115,6 +116,8 @@ describe('FormFile', () => {
     );
     await user.upload(input(), cv);
     await user.click(screen.getByRole('button', { name: 'Start over' }));
+    // Form resets its values a task after the browser resets the `<form>`.
+    await act(() => new Promise<void>(resolve => setTimeout(resolve)));
     expect(form.getValues('files')).toEqual([]);
     expect(held(input())).toEqual([]);
     expect(screen.queryByText('cv.pdf')).not.toBeInTheDocument();
