@@ -120,7 +120,7 @@ function Conversation({ thread: t }: { thread: Thread }) {
   const [send, problem] = useSend();
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
-  const [sentCount, setSentCount] = useState(0);
+  const [replies, setReplies] = useState<{ id: number }[]>([]);
   const box = useRef<HTMLTextAreaElement>(null);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -137,7 +137,7 @@ function Conversation({ thread: t }: { thread: Thread }) {
     setBusy(false);
     if (done && box.current) {
       box.current.value = '';
-      setSentCount(n => n + 1);
+      setReplies(now => [...now, { id: now.length }]);
     }
   };
   return (
@@ -179,7 +179,7 @@ function Conversation({ thread: t }: { thread: Thread }) {
           </Button>
         </Flex>
       </form>
-      <StatusRegion>{sentCount > 0 ? 'Reply sent.' : ''}</StatusRegion>
+      <StatusRegion items={replies} describe={() => 'Reply sent.'} />
       {problem}
     </Box>
   );

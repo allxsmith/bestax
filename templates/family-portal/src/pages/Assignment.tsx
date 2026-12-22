@@ -168,11 +168,8 @@ export function Assignment() {
             aria-label="Its steps"
             size="small"
             mobileMode="compact"
-            value={step === -1 ? w.steps.length - 1 : step}
-            items={w.steps.map(s => ({
-              label: s.title,
-              isCompleted: Boolean(s.done),
-            }))}
+            value={step === -1 ? w.steps.length : step}
+            items={w.steps.map(s => ({ label: s.title }))}
             mt="5"
           />
         )}
