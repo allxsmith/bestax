@@ -189,6 +189,31 @@ Inside a `Control` with no `Field` around it, `Radios` renders no `Field` of its
 </Radios>
 ```
 
+### With bestax-forms
+
+[`FormRadios`](../forms/formradios.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked value, validates it with a schema, and shows the field's error as the group's `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Shipping() {
+  const schema = z.object({
+    speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),
+  });
+  const form = useForm({ schema, defaultValues: { speed: '' } });
+
+  return (
+    <Form form={form} aria-label="Shipping" onSubmit={() => {}}>
+      <FormRadios name="speed" label="Shipping">
+        <Radio value="standard">Standard</Radio>
+        <Radio value="express">Express</Radio>
+      </FormRadios>
+      <FormSubmit>Continue</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Group State

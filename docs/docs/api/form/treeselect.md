@@ -504,6 +504,40 @@ field's right edge. A `position` you pass stays physical.
 </LocaleProvider>
 ```
 
+### With bestax-forms
+
+[`FormTreeSelect`](../forms/formtreeselect.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked value, or an array of them in the checkbox modes, validates it with a schema, and shows the field's error as its `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Move() {
+  const schema = z.object({ folder: z.string('Pick a folder') });
+  const form = useForm({ schema, defaultValues: { folder: null } });
+
+  return (
+    <Form form={form} aria-label="Move" onSubmit={() => {}}>
+      <FormTreeSelect
+        name="folder"
+        label="Save to"
+        data={[
+          {
+            value: 'docs',
+            label: 'Documents',
+            children: [
+              { value: 'invoices', label: 'Invoices' },
+              { value: 'taxes', label: 'Taxes' },
+            ],
+          },
+          { value: 'photos', label: 'Photos' },
+        ]}
+      />
+      <FormSubmit>Move</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Accessibility

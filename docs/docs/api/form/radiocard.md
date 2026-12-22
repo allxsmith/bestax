@@ -265,6 +265,29 @@ Here the padding is tighter and the cards wrap sooner:
 </Radios>
 ```
 
+### With bestax-forms
+
+One card is one option, not a field, so there's no bound `RadioCard`. Put the cards in a [`FormRadios`](../forms/formradios.md), from `@allxsmith/bestax-forms`, which binds the group to a field of a form: the form holds the picked card's value, validates it with a schema, and shows the field's error as the group's `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Plans() {
+  const schema = z.object({ plan: z.enum(['free', 'team'], 'Pick a plan') });
+  const form = useForm({ schema, defaultValues: { plan: '' } });
+
+  return (
+    <Form form={form} aria-label="Plans" onSubmit={() => {}}>
+      <FormRadios name="plan" label="Plan">
+        <RadioCard value="free" title="Free" description="One project." />
+        <RadioCard value="team" title="Team" description="Shared projects." />
+      </FormRadios>
+      <FormSubmit>Continue</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Accessibility

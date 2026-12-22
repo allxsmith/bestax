@@ -762,6 +762,30 @@ function example() {
 }
 ```
 
+### With bestax-forms
+
+[`FormCombobox`](../forms/formcombobox.md), from `@allxsmith/bestax-forms`, is this component, given `data`, bound to a field of a form: the form holds the picked value, or an array of them with `multiple`, validates it with a schema, and shows the field's error as the `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Address() {
+  const schema = z.object({ country: z.string('Pick a country') });
+  const form = useForm({ schema, defaultValues: { country: null } });
+
+  return (
+    <Form form={form} aria-label="Address" onSubmit={() => {}}>
+      <FormCombobox
+        name="country"
+        label="Country"
+        data={['Canada', 'France', 'Japan']}
+      />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Keyboard

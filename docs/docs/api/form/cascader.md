@@ -376,6 +376,44 @@ edge. A `position` you pass stays physical.
 </LocaleProvider>
 ```
 
+### With bestax-forms
+
+[`FormCascader`](../forms/formcascader.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked value, validates it with a schema, and shows the field's error as its `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Office() {
+  const schema = z.object({ city: z.string('Pick a city') });
+  const form = useForm({ schema, defaultValues: { city: null } });
+
+  return (
+    <Form form={form} aria-label="Office" onSubmit={() => {}}>
+      <FormCascader
+        name="city"
+        label="City"
+        data={[
+          {
+            value: 'germany',
+            label: 'Germany',
+            children: [
+              { value: 'berlin', label: 'Berlin' },
+              { value: 'hamburg', label: 'Hamburg' },
+            ],
+          },
+          {
+            value: 'japan',
+            label: 'Japan',
+            children: [{ value: 'kyoto', label: 'Kyoto' }],
+          },
+        ]}
+      />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Accessibility
