@@ -1276,3 +1276,14 @@ test('a code span fences past the backticks it holds', () => {
   assert.equal(codeSpan('`${number}%`'), '`` `${number}%` ``');
   assert.equal(codeSpan('a `` b'), '```a `` b```');
 });
+
+test('an @extraProp of a base is left out when the type omits that prop', () => {
+  const extras = name =>
+    extractComponent(name).tables[0].extraProps.map(row => row.name);
+  // `PasswordInputProps` documents `value` with an @extraProp, and
+  // `FormPasswordInputProps` extends it less `value`, which the form holds.
+  assert.ok(extras('PasswordInput').includes('value'));
+  assert.ok(!extras('FormPasswordInput').includes('value'));
+  // One the type keeps still comes through.
+  assert.ok(extras('FormPasswordInput').includes('ref'));
+});
