@@ -20,6 +20,7 @@ import {
   Title,
   Tr,
 } from '@allxsmith/bestax-bulma';
+import { ColumnHead } from '../blocks/standings';
 import { Callout } from '../blocks/auth-kit';
 import {
   Bracket,
@@ -145,10 +146,10 @@ function Pools({ id, bracket }: { id: GroupId; bracket: CupGroup }) {
                 <Tr>
                   <Th pl="5">Team</Th>
                   <Th isAligned="right">
-                    <abbr title="Wins, losses, ties">W–L–T</abbr>
+                    <ColumnHead label="W–L–T" title="Wins, losses, ties" />
                   </Th>
                   <Th isAligned="right" pr="5">
-                    <abbr title="Points">PTS</abbr>
+                    <ColumnHead label="PTS" title="Points" />
                   </Th>
                 </Tr>
               </Thead>

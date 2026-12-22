@@ -20,6 +20,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
+import { ColumnHead } from '../blocks/standings';
 import { ChartPanel } from '../blocks/chart-panel';
 import { TeamMark } from '../blocks/league-kit';
 import { Scoreboard } from '../blocks/scoreboard';
@@ -260,7 +261,11 @@ export function GameSheet() {
                         isAligned="centered"
                         pr={h === heads.length - 1 ? '5' : undefined}
                       >
-                        {head === 'T' ? <abbr title="Total">T</abbr> : head}
+                        {head === 'T' ? (
+                          <ColumnHead label="T" title="Total" />
+                        ) : (
+                          head
+                        )}
                       </Th>
                     ))}
                   </Tr>

@@ -23,6 +23,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { LineChart } from '@allxsmith/bestax-charts';
+import { ColumnHead } from '../blocks/standings';
 import { Callout } from '../blocks/auth-kit';
 import { ChartPanel } from '../blocks/chart-panel';
 import { SectionBox } from '../blocks/section-box';
@@ -93,28 +94,28 @@ export function Team() {
         <Thead>
           <Tr>
             <Th pl="5">
-              <abbr title="Jersey number">#</abbr>
+              <ColumnHead label="#" title="Jersey number" />
             </Th>
             <Th>Player</Th>
             <Th>
-              <abbr title="Position">Pos</abbr>
+              <ColumnHead label="Pos" title="Position" />
             </Th>
             {lines && (
               <>
                 <Th isAligned="right" displayMobile="none">
-                  <abbr title="Games played">GP</abbr>
+                  <ColumnHead label="GP" title="Games played" />
                 </Th>
                 <Th isAligned="right">
-                  <abbr title="Goals">G</abbr>
+                  <ColumnHead label="G" title="Goals" />
                 </Th>
                 <Th isAligned="right">
-                  <abbr title="Assists">A</abbr>
+                  <ColumnHead label="A" title="Assists" />
                 </Th>
                 <Th isAligned="right">
-                  <abbr title="Points">PTS</abbr>
+                  <ColumnHead label="PTS" title="Points" />
                 </Th>
                 <Th isAligned="right" displayMobile="none" pr="5">
-                  <abbr title="Penalty minutes">PIM</abbr>
+                  <ColumnHead label="PIM" title="Penalty minutes" />
                 </Th>
               </>
             )}
