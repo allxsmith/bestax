@@ -116,6 +116,8 @@ describe('FormFile', () => {
     );
     await user.upload(input(), cv);
     await user.click(screen.getByRole('button', { name: 'Start over' }));
+    // Form resets its values a task after the browser resets the `<form>`.
+    await act(() => new Promise<void>(resolve => setTimeout(resolve)));
     expect(form.getValues('files')).toEqual([]);
     expect(held(input())).toEqual([]);
     expect(screen.queryByText('cv.pdf')).not.toBeInTheDocument();

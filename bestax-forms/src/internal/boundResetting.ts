@@ -10,11 +10,12 @@ import {
 /**
  * `useBoundControl` for TreeSelect, Cascader and Dropzone, which report an
  * empty value a task after their `<form>` resets, for whoever holds the
- * value to set. The form has put its defaults back by then, whether a reset
- * button started it or React Hook Form's `reset()`, which resets the
- * `<form>` itself when a native field is registered in it. So that call is
- * dropped, and a reset leaves the field to the form, as it does for the
- * other controls.
+ * value to set. The form puts its own defaults back, just before that call
+ * or just after it, whether a reset button started the reset or React Hook
+ * Form's `reset()`, which resets the `<form>` itself when a native field is
+ * registered in it. The empty value would replace them, or read to `Form` as
+ * the form's own reset and stop it. So the call is dropped, and a reset
+ * leaves the field to the form, as it does for the other controls.
  */
 export function useBoundResettingControl<
   TProps extends FormBindingProps & FormFieldCallerProps,
