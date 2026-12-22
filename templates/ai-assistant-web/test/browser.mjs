@@ -232,6 +232,44 @@ const SCENARIOS = {
     }
   },
 
+  // Two pinned chats can have one name: each line still opens its own chat,
+  // and unpinning one leaves the other.
+  async 'pinned-chats-can-share-a-name'({ browser, app, expect }) {
+    const name = 'Outline for the Q4 deck';
+    const page = await signedIn(browser, app, SIZES[0]);
+    await page.goto(`${app}/app/chats/sourdough`);
+    await press(page, 'Chat options').click();
+    await page.locator(PANEL).getByLabel('Title').fill(name);
+    await page.locator(PANEL).getByRole('button', { name: 'Rename' }).click();
+    await page.getByRole('heading', { name, exact: true }).waitFor();
+    await press(page, 'Chat options').click();
+    await page.locator(PANEL).getByRole('button', { name: 'Pin' }).click();
+    const pinned = async () => {
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Pinned' }).click();
+      const lines = page.locator(PANEL).getByRole('link', { name });
+      await lines.first().waitFor();
+      return lines.evaluateAll(links => links.map(link => link.pathname));
+    };
+    const both = await pinned();
+    expect(
+      'each of two pinned chats with one name has its own line',
+      both.length === 2 && new Set(both).size === 2,
+      both
+    );
+    await page.locator(PANEL).locator('a[href$="/sourdough"]').click();
+    await page.waitForURL(`${app}/app/chats/sourdough`);
+    await press(page, 'Chat options').click();
+    await page.locator(PANEL).getByRole('button', { name: 'Unpin' }).click();
+    const left = await pinned();
+    expect(
+      'unpinning one leaves the other',
+      left.length === 1 && !left[0].endsWith('/sourdough'),
+      left
+    );
+    await page.close();
+  },
+
   // The account pages keep off the edges, and Security is no wider than the
   // window.
   async 'the-account-pages-are-padded'({ browser, app, expect }) {
@@ -317,6 +355,29 @@ const SCENARIOS = {
     await press(page, 'Get the phone app').click();
     await page.getByRole('dialog', { name: 'Open it on your phone' }).waitFor();
     expect('the phone app shows a code to scan', true);
+
+    // The help list follows the address: the navbar's own link, a topic's
+    // button, Back and Forward.
+    await page.goto(`${app}/help?topic=api`);
+    const all = page.getByRole('button', { name: 'Show the most read' });
+    const lists = (step, state) =>
+      all.waitFor({ state, timeout: 4000 }).then(
+        () => expect(step, true),
+        () => expect(step, false, page.url())
+      );
+    await lists('a link opens help at its topic', 'visible');
+    await page.getByRole('link', { name: 'Help', exact: true }).click();
+    await lists("the navbar's Help link lists every topic", 'detached');
+    await page
+      .getByRole('button', { name: /: \d+ articles?$/ })
+      .first()
+      .click();
+    await lists("a topic's button lists that topic", 'visible');
+    expect('and puts it in the address', /[?]topic=/.test(page.url()));
+    await page.goBack();
+    await lists('Back lists every topic again', 'detached');
+    await page.goForward();
+    await lists('Forward lists the topic again', 'visible');
     await page.close();
   },
 

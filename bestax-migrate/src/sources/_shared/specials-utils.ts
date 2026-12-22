@@ -620,6 +620,7 @@ export const FIELD_SCOPED: ReadonlySet<string> = new Set([
   'Slider',
   'Taginput',
   'TextArea',
+  'TimeGrid',
   'TimeInput',
 ]);
 

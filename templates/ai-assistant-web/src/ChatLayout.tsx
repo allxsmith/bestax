@@ -337,6 +337,7 @@ export function ChatLayout() {
           </>
         }
         fill
+        resizable
         collapsed={collapsed}
         onCollapsedChange={setCollapsed}
         aside={

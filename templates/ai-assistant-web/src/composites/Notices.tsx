@@ -31,8 +31,9 @@ export function CapNotice({
   const store = useChats();
   const model = modelById(modelId);
   const { plan } = usePaid();
+  const session = useSession();
   // Someone whose team pays has no bigger plan to choose.
-  const canUpgrade = plan !== 'pro' && !hasSeat(useSession());
+  const canUpgrade = plan !== 'pro' && !hasSeat(session);
   const cap = store.capOf(modelId);
   // Current first, then whichever other model still has messages.
   const other = [modelById('current'), ...MODELS].find(

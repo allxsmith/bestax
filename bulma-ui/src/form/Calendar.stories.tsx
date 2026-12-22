@@ -52,8 +52,9 @@ const meta: Meta<CalendarSingleProps> = {
     },
     granularity: {
       control: 'inline-radio',
-      options: ['day', 'month', 'year'],
-      description: 'Picks a day, a month or a year (one-day mode only)',
+      options: ['day', 'week', 'month', 'quarter', 'year'],
+      description:
+        'Picks a day, a week, a month, a quarter or a year (one-day mode only)',
     },
     month: {
       control: false,
@@ -118,6 +119,10 @@ const meta: Meta<CalendarSingleProps> = {
     nearbyMonthDays: {
       control: 'boolean',
       description: 'Shows the nearby months’ days, dimmed',
+    },
+    weekNumbers: {
+      control: 'boolean',
+      description: 'Adds a column of week numbers before the days',
     },
     color: {
       control: 'select',
@@ -346,6 +351,34 @@ export const MonthAndYear: Story = {
         </Column>
         <Column>
           <Calendar {...args} aria-label="Pick a year" granularity="year" />
+        </Column>
+      </Columns>
+    );
+  },
+  argTypes: { granularity: { control: false } },
+};
+
+export const WeekAndQuarter: Story = {
+  render: function WeekAndQuarterExample(args) {
+    return (
+      <Columns>
+        <Column>
+          <Calendar
+            {...args}
+            aria-label="Pick a week"
+            granularity="week"
+            firstDayOfWeek={1}
+            weekNumbers
+            defaultValue={new Date(2026, 10, 16)}
+          />
+        </Column>
+        <Column>
+          <Calendar
+            {...args}
+            aria-label="Pick a quarter"
+            granularity="quarter"
+            defaultValue={new Date(2026, 6, 1)}
+          />
         </Column>
       </Columns>
     );
