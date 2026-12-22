@@ -1,29 +1,24 @@
-import { Button, Icon } from '@allxsmith/bestax-bulma';
-import type { ColorMode } from './colorMode.ts';
-
-interface ThemeToggleProps {
-  mode: ColorMode;
-  onToggle: () => void;
-}
+import { Icon, IconButton } from '@allxsmith/bestax-bulma';
+import { setMode, useColorMode } from './blocks/color-scheme';
 
 /**
  * The light and dark switch in the corner. It keeps one name, "Dark mode",
  * and says whether dark mode is on through `aria-pressed`; the moon and the
  * sun are decoration, so `Icon` hides them.
  */
-function ThemeToggle({ mode, onToggle }: ThemeToggleProps) {
-  const dark = mode === 'dark';
+function ThemeToggle() {
+  const { scheme } = useColorMode();
+  const dark = scheme === 'dark';
   return (
-    <Button
+    <IconButton
       color="ghost"
       isRounded
-      className="theme-toggle-btn"
       aria-label="Dark mode"
       aria-pressed={dark}
-      onClick={onToggle}
+      onClick={() => setMode(dark ? 'light' : 'dark')}
     >
       <Icon name={dark ? 'sun' : 'moon'} size="medium" features="fa-lg" />
-    </Button>
+    </IconButton>
   );
 }
 
