@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Standings",
+  "description": "A league table: each team's place, mark and name, the columns its sport counts, its last results, and a line under the places that go on.",
+  "blocks": ["league-kit"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0"
+  }
+}
