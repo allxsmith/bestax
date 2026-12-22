@@ -87,9 +87,11 @@ A bound control is a bestax-bulma form control tied to a field: `FormInput` is `
   accept such a field.
 - **`Form` owns the `<form>`'s reset event.** A reset button gets the browser's reset and then
   the form's, to its defaults. React Hook Form's `reset()` with no values resets the `<form>`
-  partway through its own work, and that event must not start a second form reset, which would
+  partway through its own work, only when the form has a `form.register` input, and that event must not start a second form reset, which would
   drop the options the call was given. `Form.tsx` says how the two are told apart, and the reset
-  tests in `Form.test.tsx` hold both.
+  tests in `Form.test.tsx` hold both. jsdom doesn't reset a form the way a browser does (the order of
+  the default action and a microtask, and a `reset()` made during a reset), so a change to the
+  handler is checked in a browser too, the reset button and the reset from code both.
 - **A new component here touches lists outside the package:** `SCSS_SOURCES` in
   `scripts/lib/api-sources.mjs` (an empty row), the homepage's Forms card in
   `docs/src/data/componentCategories.js`, and `UNRENDERED` in
