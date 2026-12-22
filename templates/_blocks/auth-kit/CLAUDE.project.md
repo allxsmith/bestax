@@ -22,6 +22,9 @@ says how to move to a real backend.
   one through `teamApi.setRole`, which keeps the team an owner. If the app has a team page, give
   its path to `configureAuth` as `teamPath`, so the security center sends the team's only owner
   there before deleting the account.
+- An app whose accounts are personal, with no team (a bank, a shop), sets `personalAccounts: true`
+  in `configureAuth`. Anyone may then delete their account, after the same fresh check, and the
+  kit's pages don't speak of a team or a role. Give such an app no `teamPath` and no `requireRole`.
 - Routes go in `src/App.tsx` under `authRoot`. Give every page route a `page(title, group)`
   handle, and guard signed-in routes with `requireSignedIn` or `requireRole`.
 - Pages read the user with `useSession()` and call the API through `src/blocks/auth-kit/api/`,

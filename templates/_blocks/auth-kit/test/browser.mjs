@@ -518,6 +518,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
   if (scenario === 'top') {
     await coverArt(scenario, { browser, app, record });
     await longAddresses(scenario, { browser, app, record });
+    await personalAccounts(scenario, { browser, app, record });
   }
 }
 
@@ -814,6 +815,79 @@ async function longAddresses(scenario, { browser, app, record }) {
     !/Team page|Make someone/.test(await reason.textContent()) &&
       (await page.getByRole('link', { name: 'Go to Team' }).count()) === 0,
     await reason.textContent()
+  );
+  await context.close();
+}
+
+/**
+ * Personal accounts (the preview with ?accounts=personal): the owner account
+ * the team's rule holds on to can go, by the same check and phrase, and the
+ * kit's pages speak of no team. Without the setting the rule stands.
+ */
+async function personalAccounts(scenario, { browser, app, record }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', OWNER);
+  const setting = '?accounts=personal';
+  const teamWords = /\bteam\b|\bowner|\bmember|workspace|\brole\b/i;
+  const button = page.getByRole('button', { name: 'Delete account' });
+
+  await page.goto(`${app}/app/account/security`);
+  await page.getByTestId('last-owner').waitFor();
+  const heldBack = (await button.count()) === 0;
+  await page.goto(`${app}/app/account/security${setting}`);
+  await button.waitFor();
+  record(
+    scenario,
+    "a personal account isn't held by the team's rule, and a team's is",
+    heldBack && (await page.getByTestId('last-owner').count()) === 0
+  );
+
+  // The demo's accounts, and the page for one the visitor can't open.
+  const { accounts } = (await api(page, '/api/demo/accounts')).body;
+  const said = accounts.map(({ role, about }) => `${role}: ${about}`);
+  await page.goto(`${app}/errors/403${setting}`);
+  const closed = page.getByText("this page isn't open to that account");
+  const refusal = await closed.textContent({ timeout: 10000 }).catch(() => '');
+  record(
+    scenario,
+    'nothing speaks of a team or a role to a personal account',
+    accounts.length > 0 &&
+      Boolean(refusal) &&
+      ![...said, refusal].some(words => teamWords.test(words)),
+    [...said, refusal].join(' | ')
+  );
+
+  // The same confirm steps: a fresh check, then the phrase.
+  await page.goto(`${app}/app/account/security${setting}`);
+  await button.waitFor();
+  const early = await api(page, '/api/account/delete', {
+    confirm: 'delete my account',
+  });
+  await button.click();
+  await page.getByRole('dialog', { name: "Confirm it's you" }).waitFor();
+  await page.getByLabel('Your password', { exact: true }).fill(OWNER.password);
+  await page
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+  const deleting = page.getByRole('dialog', { name: 'Delete your account?' });
+  await deleting.waitFor();
+  const last = deleting.getByRole('button', { name: 'Delete my account' });
+  const armedBefore = await last.isEnabled();
+  await deleting.getByRole('textbox').fill('delete my account');
+  await last.click();
+  const url = await waitForPath(page, u => u.pathname === '/account-deleted');
+  const again = await api(page, '/api/sign-in/password', OWNER);
+  record(
+    scenario,
+    'a personal account is deleted by the same steps',
+    early.body?.error?.code === 'step_up' &&
+      !armedBefore &&
+      url.pathname === '/account-deleted' &&
+      again.status >= 400,
+    `${early.status} ${url.pathname} ${again.status}`
   );
   await context.close();
 }
@@ -4650,6 +4724,7 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await context.close();
   await coverArt(scenario, { browser, app, record });
   await longAddresses(scenario, { browser, app, record });
+  await personalAccounts(scenario, { browser, app, record });
 }
 
 /** The page viewer over the kit: the demo accounts, the inbox, the reset. */
