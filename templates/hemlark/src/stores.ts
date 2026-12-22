@@ -49,6 +49,12 @@ const sold = createKept<Record<string, number>>('hemlark-sold', held =>
     : {}
 );
 
+/** Keeps this many of a line back for a swap, or lets them go again. */
+export const holdStock = (id: string, count: number) => {
+  const counts = sold.get();
+  sold.set({ ...counts, [id]: Math.max((counts[id] ?? 0) + count, 0) });
+};
+
 const left = (
   counts: Record<string, number>,
   piece: Piece,

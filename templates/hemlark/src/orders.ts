@@ -15,6 +15,8 @@ export interface OrderState {
   delivered: boolean;
   /** Whether it can still go back. */
   returnable: boolean;
+  /** The last day it can go back, in words. */
+  until?: string;
 }
 
 export function orderState(order: Order, now = new Date()): OrderState {
@@ -83,6 +85,7 @@ export function orderState(order: Order, now = new Date()): OrderState {
       }`,
       delivered: true,
       returnable,
+      until: dayWords(until),
     };
   }
   return {
