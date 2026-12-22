@@ -955,6 +955,13 @@
               "required": false
             },
             {
+              "name": "chooseDateTimeRange",
+              "type": "string",
+              "default": null,
+              "description": "Date and time range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
               "name": "now",
               "type": "string",
               "default": null,
@@ -1580,6 +1587,13 @@
               "type": "string",
               "default": null,
               "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseDateTimeRange",
+              "type": "string",
+              "default": null,
+              "description": "Date and time range picking: names the launcher and the popover.",
               "required": false
             },
             {

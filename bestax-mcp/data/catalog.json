@@ -191,6 +191,7 @@
         "DateInput",
         "DateRangeInput",
         "DateTimeInput",
+        "DateTimeRangeInput",
         "Dropzone",
         "Field",
         "Fieldset",
@@ -863,6 +864,18 @@
       "compound": false,
       "propCount": 62,
       "exampleCount": 41
+    },
+    {
+      "name": "DateTimeRangeInput",
+      "kind": "component",
+      "category": "form",
+      "purpose": "The `DateTimeRangeInput` component is a form input for a range from one date and time to another, picked on a calendar with a set of time wheels for each end…",
+      "slug": "form/datetime/datetimerangeinput",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { DateTimeRangeInput } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 68,
+      "exampleCount": 12
     },
     {
       "name": "Delete",
@@ -2470,7 +2483,11 @@
     "--bulma-button-weight": ["Button"],
     "--bulma-calendar-background-color": ["Calendar"],
     "--bulma-calendar-border-color": ["Calendar"],
-    "--bulma-calendar-months-gap": ["Calendar", "DateRangeInput"],
+    "--bulma-calendar-months-gap": [
+      "Calendar",
+      "DateRangeInput",
+      "DateTimeRangeInput"
+    ],
     "--bulma-calendar-padding": ["Calendar"],
     "--bulma-calendar-radius": ["Calendar"],
     "--bulma-card-background-color": ["Card"],
@@ -2802,116 +2819,163 @@
     "--bulma-dateinput-cell-color": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-content-color": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-content-loading-opacity": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-content-size": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-disabled-color": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-hover-bg": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-other-month-color": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-radius": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-range-bg": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-range-preview-bg": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-selected-bg": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-selected-color": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-size": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-cell-today-color": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-day-name-color": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-day-name-size": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-focus-ring-color": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-header-padding": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-min-width": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
     "--bulma-dateinput-nav-button-size": [
       "DateInput",
       "DateRangeInput",
-      "DateTimeInput"
+      "DateTimeInput",
+      "DateTimeRangeInput"
     ],
-    "--bulma-daterangeinput-gap": ["DateRangeInput", "TimeRangeInput"],
-    "--bulma-daterangeinput-separator-color": [
+    "--bulma-daterangeinput-gap": [
       "DateRangeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
-    "--bulma-datetimeinput-gap": ["DateTimeInput"],
-    "--bulma-datetimeinput-time-card-background": ["DateTimeInput"],
-    "--bulma-datetimeinput-time-card-border-color": ["DateTimeInput"],
-    "--bulma-datetimeinput-time-card-padding": ["DateTimeInput"],
-    "--bulma-datetimeinput-time-card-radius": ["DateTimeInput"],
-    "--bulma-datetimeinput-time-card-shadow": ["DateTimeInput"],
-    "--bulma-datetimeinput-time-overlay-background": ["DateTimeInput"],
-    "--bulma-datetimeinput-time-overlay-blur": ["DateTimeInput"],
+    "--bulma-daterangeinput-separator-color": [
+      "DateRangeInput",
+      "DateTimeRangeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-datetimeinput-gap": ["DateTimeInput", "DateTimeRangeInput"],
+    "--bulma-datetimeinput-time-card-background": [
+      "DateTimeInput",
+      "DateTimeRangeInput"
+    ],
+    "--bulma-datetimeinput-time-card-border-color": [
+      "DateTimeInput",
+      "DateTimeRangeInput"
+    ],
+    "--bulma-datetimeinput-time-card-padding": [
+      "DateTimeInput",
+      "DateTimeRangeInput"
+    ],
+    "--bulma-datetimeinput-time-card-radius": [
+      "DateTimeInput",
+      "DateTimeRangeInput"
+    ],
+    "--bulma-datetimeinput-time-card-shadow": [
+      "DateTimeInput",
+      "DateTimeRangeInput"
+    ],
+    "--bulma-datetimeinput-time-overlay-background": [
+      "DateTimeInput",
+      "DateTimeRangeInput"
+    ],
+    "--bulma-datetimeinput-time-overlay-blur": [
+      "DateTimeInput",
+      "DateTimeRangeInput"
+    ],
+    "--bulma-datetimerangeinput-stacked-gap": ["DateTimeRangeInput"],
     "--bulma-delete-background-alpha": ["Delete"],
     "--bulma-delete-background-l": ["Delete"],
     "--bulma-delete-color": ["Delete"],
@@ -3086,6 +3150,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3098,6 +3163,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3110,6 +3176,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3122,6 +3189,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3134,6 +3202,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3146,6 +3215,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3158,6 +3228,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3170,6 +3241,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3182,6 +3254,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3194,6 +3267,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3206,6 +3280,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3218,6 +3293,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3230,6 +3306,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3242,6 +3319,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3254,6 +3332,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3266,6 +3345,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3278,6 +3358,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3290,6 +3371,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3302,6 +3384,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3314,6 +3397,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3326,6 +3410,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3338,6 +3423,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3350,6 +3436,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3362,6 +3449,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3374,6 +3462,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3386,6 +3475,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3398,6 +3488,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3410,6 +3501,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3422,6 +3514,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3434,6 +3527,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "PasswordInput",
       "Select",
       "TextArea",
@@ -3726,6 +3820,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeInput",
       "TimeRangeInput",
       "TreeSelect"
@@ -3736,6 +3831,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeInput",
       "TimeRangeInput",
       "TreeSelect"
@@ -3746,6 +3842,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeInput",
       "TimeRangeInput",
       "TreeSelect"
@@ -3756,6 +3853,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeInput",
       "TimeRangeInput",
       "TreeSelect"
@@ -3766,6 +3864,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeInput",
       "TimeRangeInput",
       "TreeSelect"
@@ -3776,6 +3875,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeInput",
       "TimeRangeInput",
       "TreeSelect"
@@ -3786,6 +3886,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeInput",
       "TimeRangeInput",
       "TreeSelect"
@@ -3796,6 +3897,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeInput",
       "TimeRangeInput",
       "TreeSelect"
@@ -3806,6 +3908,7 @@
       "DateInput",
       "DateRangeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeInput",
       "TimeRangeInput",
       "TreeSelect"
@@ -4133,71 +4236,85 @@
     "--bulma-timeinput-footer-padding": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-separator-color": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-separator-size": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-bg": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-color": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-dim-color": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-gap": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-hover-bg": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-item-height": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-mask": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-radius": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-selected-bg": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-selected-color": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeinput-wheel-width": [
       "TimeInput",
       "DateTimeInput",
+      "DateTimeRangeInput",
       "TimeRangeInput"
     ],
     "--bulma-timeline-active-color": ["Timeline"],
@@ -4503,6 +4620,12 @@
       "component": "DateTimeInput",
       "path": "DateTimeInputBase",
       "purpose": "Raw DateTimeInput — combined input + calendar + time spinner without Field/Control wrapping.",
+      "standalone": "base"
+    },
+    "DateTimeRangeInputBase": {
+      "component": "DateTimeRangeInput",
+      "path": "DateTimeRangeInputBase",
+      "purpose": "Raw DateTimeRangeInput: the two inputs and the popover, with its calendar and a set of time wheels for each end, without Field/Control wrapping.",
       "standalone": "base"
     },
     "DescriptionListItem": {
