@@ -287,6 +287,33 @@ export async function run({
         'the pills stay off it',
         (await page.locator('.month-calendar-event:visible').count()) === 0
       );
+      // Spaced letters stand in for a page whose titles are in a wide font.
+      const heading = page.getByRole('heading', { name: 'December 2026' });
+      await heading.evaluate(node => {
+        node.style.letterSpacing = '0.15em';
+      });
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const seen = await heading.evaluate(node => {
+          const text = node.firstChild;
+          const end = text.data.indexOf(' ');
+          const word = document.createRange();
+          word.setStart(text, 0);
+          word.setEnd(text, end);
+          return {
+            word: text.data.slice(0, end),
+            lines: word.getClientRects().length,
+            over:
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          };
+        });
+        record(
+          `a wide month name stays whole at ${width}px, and on the page`,
+          seen.word === 'December' && seen.lines === 1 && seen.over <= 0,
+          JSON.stringify(seen)
+        );
+      }
     },
   };
   try {

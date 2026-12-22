@@ -331,27 +331,30 @@ export function MonthCalendar({
           mb="4"
         >
           {head && (
-            <Flex alignItems="center" gap="2">
-              <IconButton
-                aria-label={say(addMonths(month, -1), { month: 'long' })}
-                icon={<Icon name="chevron-left" />}
-                onClick={() => goTo(addMonths(month, -1))}
-              />
-              <Title
-                as={level}
-                textSize="4"
-                textSizeMobile="5"
-                mb="0"
-                px="2"
-                aria-live="polite"
-              >
-                {title}
-              </Title>
-              <IconButton
-                aria-label={say(addMonths(month, 1), { month: 'long' })}
-                icon={<Icon name="chevron-right" />}
-                onClick={() => goTo(addMonths(month, 1))}
-              />
+            <Flex alignItems="center" flexWrap="wrap" gap="2">
+              <Flex alignItems="center" gap="2">
+                <IconButton
+                  aria-label={say(addMonths(month, -1), { month: 'long' })}
+                  icon={<Icon name="chevron-left" />}
+                  onClick={() => goTo(addMonths(month, -1))}
+                />
+                <Title
+                  as={level}
+                  textSize="4"
+                  textSizeMobile="5"
+                  mb="0"
+                  px="2"
+                  aria-live="polite"
+                  style={{ wordBreak: 'normal' }}
+                >
+                  {title}
+                </Title>
+                <IconButton
+                  aria-label={say(addMonths(month, 1), { month: 'long' })}
+                  icon={<Icon name="chevron-right" />}
+                  onClick={() => goTo(addMonths(month, 1))}
+                />
+              </Flex>
               <Button onClick={() => goTo(today)}>Today</Button>
             </Flex>
           )}
