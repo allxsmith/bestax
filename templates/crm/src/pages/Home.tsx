@@ -31,7 +31,7 @@ import {
   TODAY,
   type Meeting,
 } from '../data/seed';
-import { ago, say } from '../dates';
+import { lastSpoke, say } from '../dates';
 import { AddTask } from '../composites/AddForms';
 import { PageHeader } from '../composites/PageHeader';
 import { TaskGroupHeading, TaskList } from '../composites/TaskList';
@@ -63,7 +63,9 @@ function Tiles() {
   const late = due.filter(t => t.due < TODAY).length;
   const people = due
     .map(t => contact(t.contact))
-    .filter(person => person !== undefined);
+    .filter(person => person !== undefined)
+    // Two tasks about one person show them once.
+    .filter((person, k, all) => all.indexOf(person) === k);
   return (
     <Columns isMultiline isMobile mb="4">
       <Column sizeMobile="half" sizeWidescreen="one-quarter">
@@ -293,7 +295,7 @@ function GoingQuiet() {
                 <Paragraph textSize="7">
                   {companyName(c.company)} ·{' '}
                   <Span textColor="warning" colorShade="bold">
-                    {ago(c.last)}
+                    {lastSpoke(c)}
                   </Span>
                 </Paragraph>
               </Block>

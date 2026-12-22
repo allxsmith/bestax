@@ -20,6 +20,8 @@ export const CRM_ROUTE = 'crm';
 const QUIET_DAYS = 14;
 
 export const quietFor = (contact: Contact) => {
+  // Nobody has spoken to someone new yet, which isn't going quiet.
+  if (!contact.last) return 0;
   const days = daysBetween(contact.last, TODAY);
   return days >= QUIET_DAYS ? days : 0;
 };
@@ -56,7 +58,7 @@ export function useCrm() {
       quietDeal: (deal: Deal) => {
         const days = crm.contacts
           .filter(c => c.company === deal.company)
-          .map(c => daysBetween(c.last, TODAY));
+          .flatMap(c => (c.last ? daysBetween(c.last, TODAY) : []));
         const least = Math.min(...days);
         return Number.isFinite(least) && least >= QUIET_DAYS ? least : 0;
       },

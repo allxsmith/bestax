@@ -10,7 +10,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { errorMessage } from '../blocks/auth-kit';
 import { crmApi } from '../api';
-import { TODAY, type Relationship } from '../data/seed';
+import { TODAY, type Contact, type Relationship } from '../data/seed';
 import { useCrm } from './useCrm';
 
 /** A form in a modal card, which closes once `send` has gone through. */
@@ -44,6 +44,10 @@ function FormCard({
       setError(undefined);
     }
   }
+  // A form that's sending stays open, so what comes back has a place to show.
+  const close = () => {
+    if (!busy) onClose();
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (sending.current) return;
@@ -66,14 +70,16 @@ function FormCard({
     <Modal
       type="card"
       active={open}
-      onClose={onClose}
+      onClose={close}
       modalCardTitle={title}
       modalCardFoot={
         <Buttons>
           <Button color="primary" type="submit" form={id} isLoading={busy}>
             {submitLabel}
           </Button>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={close} disabled={busy}>
+            Cancel
+          </Button>
         </Buttons>
       }
     >
@@ -93,11 +99,14 @@ export function AddTask({
   open,
   onClose,
   about,
+  people,
 }: {
   open: boolean;
   onClose: () => void;
   /** What the task is about, on a deal's or a contact's page. */
   about?: { company: string; deal?: string; contact?: string };
+  /** Whom it could be with, to pick from. */
+  people?: Contact[];
 }) {
   const { companies } = useCrm();
   return (
@@ -113,7 +122,7 @@ export function AddTask({
           due: text('due'),
           company: about?.company ?? text('company'),
           deal: about?.deal,
-          contact: about?.contact,
+          contact: about?.contact ?? (text('contact') || undefined),
         })
       }
     >
@@ -131,6 +140,16 @@ export function AddTask({
         defaultValue={TODAY}
         required
       />
+      {people && (
+        <Select label="Who it’s with" name="contact" isFullwidth>
+          <option value="">Nobody in particular</option>
+          {people.map(p => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </Select>
+      )}
       {!about && (
         <Select label="About" name="company" isFullwidth>
           {companies.map(c => (

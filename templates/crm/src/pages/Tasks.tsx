@@ -14,15 +14,16 @@ import { BarChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import { SectionBox } from '../blocks/section-box';
 import { TODAY, type Task } from '../data/seed';
-import { addDays, say } from '../dates';
+import { addDays, mondayOf, say } from '../dates';
 import { AddTask } from '../composites/AddForms';
 import { PageHeader } from '../composites/PageHeader';
 import { TaskGroupHeading, TaskList } from '../composites/TaskList';
 import { useCrm } from '../composites/useCrm';
 
 const TOMORROW = addDays(TODAY, 1);
-/** Sunday, the last day of the week Wednesday the 16th is in. */
-const WEEK_ENDS = addDays(TODAY, 4);
+const MONDAY = mondayOf(TODAY);
+/** This week's Sunday. */
+const WEEK_ENDS = addDays(MONDAY, 6);
 
 const GROUPS: { title: string; late?: boolean; has: (t: Task) => boolean }[] = [
   { title: 'Overdue', late: true, has: t => t.due < TODAY },
@@ -42,8 +43,8 @@ export function Tasks() {
   const team = params.get('who') === 'team';
   const tasks = every.filter(t => team || t.owner === 'me');
   const left = tasks.filter(t => !t.done && t.due <= TODAY).length;
-  const week = [-2, -1, 0, 1, 2].map(away => {
-    const day = addDays(TODAY, away);
+  const week = [0, 1, 2, 3, 4].map(after => {
+    const day = addDays(MONDAY, after);
     const due = every.filter(t => t.due === day);
     return {
       day: say(day, { weekday: 'short' }),

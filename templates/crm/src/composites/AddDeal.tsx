@@ -64,6 +64,10 @@ export function AddDeal({
   // Each try shows its own error, so each moves focus to it.
   const [tries, setTries] = useState(0);
 
+  // A form that's sending stays open, so what comes back has a place to show.
+  const close = () => {
+    if (!busy) onClose();
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
@@ -112,7 +116,7 @@ export function AddDeal({
     <Modal
       type="card"
       active={open}
-      onClose={onClose}
+      onClose={close}
       modalCardTitle="Add a deal"
       modalCardFoot={
         <Buttons>
@@ -124,7 +128,9 @@ export function AddDeal({
           >
             Add the deal
           </Button>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={close} disabled={busy}>
+            Cancel
+          </Button>
         </Buttons>
       }
     >

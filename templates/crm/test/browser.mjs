@@ -202,7 +202,8 @@ const SCENARIOS = {
     const task = page.getByRole('checkbox', {
       name: 'Chase proposal v2 with Margot',
     });
-    await task.click();
+    // The box is drawn over the input, so it's checked as a keyboard does.
+    await task.press('Space');
     await page.waitForTimeout(500);
     await page.reload();
     await task.waitFor();

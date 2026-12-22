@@ -17,7 +17,7 @@ import { DataTablePanel } from '../blocks/data-table-panel';
 import { saveFile } from '../blocks/file-save';
 import { crmApi } from '../api';
 import { TEAM, type Contact, type PersonId } from '../data/seed';
-import { ago, dueInLine } from '../dates';
+import { dueInLine, lastSpoke } from '../dates';
 import { AddContact } from '../composites/AddForms';
 import { PageHeader } from '../composites/PageHeader';
 import { KIND, Owner, RelationshipTag } from '../composites/Tags';
@@ -56,12 +56,14 @@ function LastSpoke({ contact: c }: { contact: Contact }) {
       textColor={quiet ? 'warning' : undefined}
       colorShade={quiet ? 'bold' : undefined}
     >
-      <Icon
-        name={KIND[c.via].icon}
-        size="small"
-        ariaLabel={KIND[c.via].label}
-      />{' '}
-      {ago(c.last)}
+      {c.last && (
+        <Icon
+          name={KIND[c.via].icon}
+          size="small"
+          ariaLabel={KIND[c.via].label}
+        />
+      )}{' '}
+      {lastSpoke(c)}
     </Span>
   );
 }
@@ -76,6 +78,15 @@ function useColumns(): DataTableColumn<Contact>[] {
         header: 'Name',
         sortable: true,
         isRowHeader: true,
+        // What the search reads, which is all the cell shows.
+        format: (name, c) =>
+          [
+            name,
+            c.email,
+            ...(narrow ? [c.role, companyName(c.company), c.relationship] : []),
+          ]
+            .map(String)
+            .join(', '),
         cell: c => (
           <Flex alignItems="center" gap="2">
             <Avatar
@@ -95,6 +106,7 @@ function useColumns(): DataTableColumn<Contact>[] {
               </Paragraph>
               {narrow && (
                 <Paragraph textSize="7" textWeight="normal">
+                  <RelationshipTag is={c.relationship} />{' '}
                   <LastSpoke contact={c} />
                 </Paragraph>
               )}
@@ -108,6 +120,7 @@ function useColumns(): DataTableColumn<Contact>[] {
         sortable: true,
         wide: true,
         accessor: c => companyName(c.company),
+        format: (name, c) => `${String(name)}, ${c.role}`,
         cell: c => (
           <>
             {companyName(c.company)}
@@ -118,6 +131,7 @@ function useColumns(): DataTableColumn<Contact>[] {
       {
         id: 'relationship',
         header: 'Relationship',
+        wide: true,
         cell: c => <RelationshipTag is={c.relationship} />,
       },
       {
@@ -151,6 +165,28 @@ function useColumns(): DataTableColumn<Contact>[] {
   }, [companyName, narrow, person, tasks]);
 }
 
+/** Every fact a contact has, for the export, whatever the window's width. */
+function useSheet(): DataTableColumn<Contact>[] {
+  const { companyName, person } = useCrm();
+  return useMemo(
+    () => [
+      { id: 'name', header: 'Name' },
+      { id: 'email', header: 'Email' },
+      { id: 'phone', header: 'Phone' },
+      { id: 'role', header: 'Role' },
+      {
+        id: 'company',
+        header: 'Company',
+        accessor: c => companyName(c.company),
+      },
+      { id: 'relationship', header: 'Relationship' },
+      { id: 'owner', header: 'Owner', accessor: c => person(c.owner) },
+      { id: 'last', header: 'Last contact' },
+    ],
+    [companyName, person]
+  );
+}
+
 export function Contacts() {
   const { contacts, companies, companyName, person } = useCrm();
   const [params, setParams] = useSearchParams();
@@ -177,6 +213,8 @@ export function Contacts() {
     selectionMode: 'multiple',
     pageSize,
   });
+  const { search, sort } = table.state;
+  const sheet = useDataTable({ columns: useSheet(), data: rows, search, sort });
   // A selection is of the rows on show, so a filter starts it again.
   const shown = `${view.key}|${owner}|${company}`;
   const [selectionFor, setSelectionFor] = useState(shown);
@@ -218,7 +256,7 @@ export function Contacts() {
           <>
             <Button
               onClick={() =>
-                saveFile('cairnway-contacts.csv', table.toCSV(), 'text/csv')
+                saveFile('cairnway-contacts.csv', sheet.toCSV(), 'text/csv')
               }
             >
               <Icon name="file-csv" />

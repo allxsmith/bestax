@@ -102,7 +102,9 @@ export function AppLayout() {
   const mine = crm.tasks.filter(
     t => t.owner === 'me' && !t.done && t.due <= TODAY
   );
-  const quiet = crm.contacts.filter(c => quietFor(c) && c.owner !== 'me');
+  const quiet = crm.contacts
+    .filter(c => quietFor(c))
+    .sort((a, b) => quietFor(b) - quietFor(a));
 
   const nav: NavGroup[] = [
     {

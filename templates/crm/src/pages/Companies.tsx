@@ -20,7 +20,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { shortMoney } from '../api';
 import type { Company, Health } from '../data/seed';
-import { ago } from '../dates';
+import { lastSpoke } from '../dates';
 import { PageHeader } from '../composites/PageHeader';
 import { HealthTag, Owner } from '../composites/Tags';
 import { isOpen, total, useCrm } from '../composites/useCrm';
@@ -32,7 +32,7 @@ function CompanyCard({ company: c }: { company: Company }) {
   const { contacts, deals } = useCrm();
   const people = contacts.filter(one => one.company === c.id);
   const last = people
-    .map(one => one.last)
+    .flatMap(one => one.last ?? [])
     .sort()
     .at(-1);
   const open = total(deals.filter(d => d.company === c.id && isOpen(d)));
@@ -58,10 +58,7 @@ function CompanyCard({ company: c }: { company: Company }) {
           label="Billed"
           value={c.billed ? shortMoney(c.billed) : 'Not yet'}
         />
-        <DescriptionList.Item
-          label="Last spoke"
-          value={last ? ago(last) : 'Never'}
-        />
+        <DescriptionList.Item label="Last spoke" value={lastSpoke({ last })} />
       </DescriptionList>
       <Flex alignItems="center" justifyContent="space-between" gap="1">
         {people.length ? (

@@ -201,7 +201,7 @@ export function DealPage() {
               <DescriptionList.Item label="Service" value={deal.service} />
               <DescriptionList.Item
                 label="Source"
-                value={people[0]?.source ?? 'Not set'}
+                value={deal.source ?? 'Not set'}
               />
               <DescriptionList.Item
                 label="Created"
@@ -246,7 +246,8 @@ export function DealPage() {
       <AddTask
         open={adding}
         onClose={() => setAdding(false)}
-        about={{ company: deal.company, deal: deal.id, contact: people[0]?.id }}
+        about={{ company: deal.company, deal: deal.id }}
+        people={people}
       />
       {problem}
     </>

@@ -77,8 +77,8 @@ export interface Contact {
   /** What they are to the deal, "Decision maker". */
   part?: string;
   source: string;
-  /** The day you last spoke, and how. */
-  last: string;
+  /** The day you last spoke, and how. Someone new has none. */
+  last?: string;
   via: Kind;
 }
 
@@ -91,6 +91,8 @@ export interface Deal {
   lost?: boolean;
   owner: PersonId;
   service: Service;
+  /** How the work came in, "Referral". */
+  source?: string;
   /** When it should close, or closed. */
   close: string;
   created: string;
@@ -1281,7 +1283,11 @@ export const makeCrm = (): Crm =>
   structuredClone({
     companies: COMPANIES,
     contacts: CONTACTS,
-    deals: DEALS,
+    // Each deal came in the way its company's first contact did.
+    deals: DEALS.map(d => ({
+      ...d,
+      source: CONTACTS.find(c => c.company === d.company)?.source,
+    })),
     tasks: TASKS,
     activities: ACTIVITIES,
     meetings: MEETINGS,

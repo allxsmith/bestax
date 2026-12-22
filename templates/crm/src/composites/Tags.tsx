@@ -93,7 +93,7 @@ export function Owner({ id, size = 24 }: { id: PersonId; size?: number }) {
   const { person } = useCrm();
   const name = person(id);
   return (
-    <Tooltip content={name}>
+    <Tooltip content={name} position="left">
       <Avatar name={name} size={size} color={TEAM[id].color} />
     </Tooltip>
   );

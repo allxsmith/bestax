@@ -18,6 +18,10 @@ export const say = (day: string, options: Intl.DateTimeFormatOptions) =>
     ...options,
   });
 
+/** The Monday of the week a day is in. */
+export const mondayOf = (day: string) =>
+  addDays(day, -((new Date(at(day)).getUTCDay() + 6) % 7));
+
 /** "Dec 23", with its year once that isn't this one. */
 export const shortDay = (day: string) =>
   say(day, {
@@ -50,3 +54,7 @@ export function ago(day: string) {
   if (days === 1) return 'Yesterday';
   return `${days} days ago`;
 }
+
+/** How long ago you spoke to someone, or that you haven't yet. */
+export const lastSpoke = ({ last }: { last?: string }) =>
+  last ? ago(last) : 'Not yet';

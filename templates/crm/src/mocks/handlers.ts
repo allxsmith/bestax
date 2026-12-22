@@ -13,7 +13,7 @@ import {
   type Stage,
   type Task,
 } from '../data/seed';
-import { addDays, daysBetween, say } from '../dates';
+import { addDays, say } from '../dates';
 import { changeCrm, readCrm, resetCrm } from './store';
 
 const json = (body: unknown, status = 200) =>
@@ -88,6 +88,7 @@ export const crmHandlers = [
         stage: stage ?? 'Lead',
         owner: owner ?? 'me',
         service: service ?? 'Strategy',
+        source: 'Added by hand',
         close: close || addDays(TODAY, 60),
         created: TODAY,
         since: TODAY,
@@ -106,6 +107,10 @@ export const crmHandlers = [
       const found = await changeCrm(crm => {
         const deal = crm.deals.find(d => d.id === params.id);
         if (!deal) return false;
+        const same = change.lost
+          ? deal.lost
+          : !deal.lost && deal.stage === change.stage;
+        if (same) return true;
         const activity: Activity = {
           id: newId(),
           kind: change.stage === 'Signed' ? 'signed' : 'move',
@@ -147,7 +152,7 @@ export const crmHandlers = [
         kind: 'work',
         company: company ?? '',
         deal,
-        contact,
+        contact: contact || undefined,
         owner: 'me',
         due,
       });
@@ -184,7 +189,6 @@ export const crmHandlers = [
         relationship: relationship ?? 'Lead',
         owner: 'me',
         source: 'Added by hand',
-        last: TODAY,
         via: 'note',
       });
       return id;
@@ -237,7 +241,8 @@ export const crmHandlers = [
         });
       const before = { last: person.last, via: person.via };
       logged.set(activity, { activity, task, contact: person.id, before });
-      if (daysBetween(person.last, TODAY) >= 0) {
+      // A note is for the team. The rest are times you spoke.
+      if (kind !== 'note') {
         person.last = TODAY;
         person.via = kind;
       }

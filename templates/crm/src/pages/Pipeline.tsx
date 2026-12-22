@@ -157,7 +157,7 @@ function DealBoard({ deals, filtered }: { deals: Deal[]; filtered: boolean }) {
 }
 
 function DealTable({ deals }: { deals: Deal[] }) {
-  const { companyName } = useCrm();
+  const { companyName, person } = useCrm();
   const narrow = useNarrow();
   const columns = useMemo<DataTableColumn<Deal>[]>(() => {
     const all: (DataTableColumn<Deal> & { wide?: boolean })[] = [
@@ -166,6 +166,8 @@ function DealTable({ deals }: { deals: Deal[] }) {
         header: 'Deal',
         sortable: true,
         isRowHeader: true,
+        // What the search reads, which is all the cell shows.
+        format: (name, d) => `${String(name)}, ${companyName(d.company)}`,
         cell: d => (
           <>
             <Link to={`/app/pipeline/${d.id}`}>{d.name}</Link>
@@ -192,6 +194,7 @@ function DealTable({ deals }: { deals: Deal[] }) {
         id: 'owner',
         header: 'Owner',
         wide: true,
+        accessor: d => person(d.owner),
         cell: d => <Owner id={d.owner} />,
       },
       {
@@ -211,7 +214,7 @@ function DealTable({ deals }: { deals: Deal[] }) {
       },
     ];
     return all.filter(column => !(narrow && column.wide));
-  }, [companyName, narrow]);
+  }, [companyName, narrow, person]);
   const table = useDataTable({ columns, data: deals, pageSize: 10 });
   return (
     <DataTablePanel
