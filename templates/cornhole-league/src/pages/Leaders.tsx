@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import {
   Avatar,
@@ -6,6 +6,7 @@ import {
   Grid,
   Link,
   SegmentedControl,
+  Span,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
@@ -23,17 +24,26 @@ type Range = 'season' | 'last-four';
 /** A list needs sixty frames over the season, and a share of that over four weeks. */
 const ENOUGH: Record<Range, number> = { season: 60, 'last-four': 24 };
 
+/** A line under a name. The leaderboard drops its figures on a phone, so the line gives them there. */
+const withFigure = (detail: ReactNode, figure: string) => (
+  <>
+    {detail}
+    <Span displayTablet="none"> · {figure}</Span>
+  </>
+);
+
 const board = (
   lines: PlayerLine[],
   key: 'ppf' | 'inPct' | 'fours',
-  write: (value: number) => string
+  write: (value: number) => string,
+  unit: string
 ): LeaderboardEntry[] => {
   const top = [...lines].sort((a, b) => b[key] - a[key]).slice(0, 5);
   const lead = top[0]?.[key] || 1;
   return top.map(line => ({
     id: line.player.id,
     name: line.player.name,
-    detail: line.team.name,
+    detail: withFigure(line.team.name, `${write(line[key])} ${unit}`),
     value: write(line[key]),
     progress: Math.round((line[key] / lead) * 100),
     avatar: (
@@ -47,7 +57,7 @@ const board = (
   }));
 };
 
-const linkPlayer = (entry: LeaderboardEntry, name: React.ReactNode) => (
+const linkPlayer = (entry: LeaderboardEntry, name: ReactNode) => (
   <Link as={RouterLink} to={`/players/${entry.id}`} textColor="inherit">
     {name}
   </Link>
@@ -75,19 +85,19 @@ export function Leaders() {
       title: 'Points per frame',
       note: "From a thrower's own four bags",
       icon: 'bullseye',
-      entries: board(lines, 'ppf', value => value.toFixed(1)),
+      entries: board(lines, 'ppf', value => value.toFixed(1), 'a frame'),
     },
     {
       title: 'Bags in the hole',
       note: 'Share of every bag thrown',
       icon: 'circle-dot',
-      entries: board(lines, 'inPct', value => `${value}%`),
+      entries: board(lines, 'inPct', value => `${value}%`, 'in'),
     },
     {
       title: 'Four-baggers',
       note: 'All four bags in, in one frame',
       icon: 'fire',
-      entries: board(lines, 'fours', value => String(value)),
+      entries: board(lines, 'fours', value => String(value), 'in all'),
     },
   ];
   return (
@@ -137,7 +147,7 @@ export function Leaders() {
               entries={rolling.map(({ team, run }) => ({
                 id: team.id,
                 name: team.name,
-                detail: team.detail,
+                detail: withFigure(team.detail, `${run} in a row`),
                 value: `${run} W`,
                 progress: Math.round((run / rolling[0].run) * 100),
                 avatar: <TeamMark team={team} size="small" />,
