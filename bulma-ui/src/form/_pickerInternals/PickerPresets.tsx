@@ -31,6 +31,10 @@ export interface PickerPresetsProps<T> {
   /** Names the list. */
   label: string;
   size: 'small' | 'medium' | 'large' | undefined;
+  /** The element round the list and the calendar. */
+  wrapperRef?: React.Ref<HTMLDivElement>;
+  /** Hears the keys pressed in the list, and in the calendar. */
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
   /** The calendar the list sits beside. */
   children: React.ReactNode;
 }
@@ -47,6 +51,8 @@ export function PickerPresets<T>({
   disabled,
   label,
   size,
+  wrapperRef,
+  onKeyDown,
   children,
 }: PickerPresetsProps<T>) {
   // A function can read the clock, which a server and the reader can read
@@ -64,7 +70,7 @@ export function PickerPresets<T>({
     isRuledOut(presetValue(preset));
 
   return (
-    <div className={layoutClass}>
+    <div ref={wrapperRef} className={layoutClass} onKeyDown={onKeyDown}>
       {/* Safari drops the list's role along with its markers. */}
       {presets.length > 0 && (
         <ul className={listClass} role="list" aria-label={label}>

@@ -371,6 +371,20 @@ describe('DateRangeInput presets', () => {
     expect(onChange).toHaveBeenCalledWith([null, june(9)]);
   });
 
+  it('clears the date focus put in the start input to type over', () => {
+    render(
+      <DateRangeInput
+        label="Stay"
+        mobileNative={false}
+        presets={[{ label: 'Until the 9th', value: [null, june(9)] }]}
+      />
+    );
+    act(() => screen.getAllByRole('combobox')[0].focus());
+    expect(inputs()[0]).not.toBe('');
+    fireEvent.click(button('Until the 9th'));
+    expect(inputs()).toEqual(['', '2024-06-09']);
+  });
+
   it('clears with two nulls', () => {
     const onChange = open({ defaultValue: [june(3), june(9)] }, [
       ['Clear', [null, null]],
@@ -445,6 +459,41 @@ describe('DateTimeInput presets', () => {
     fireEvent.click(button('Clear'));
     expect(onChange).toHaveBeenLastCalledWith(null);
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('collapses open time wheels on Escape from a preset, and stays there', () => {
+    render(
+      <DateTimeInput
+        label="When"
+        mobileNative={false}
+        presets={[{ label: 'Kick-off', value: june(11, 9) }]}
+      />
+    );
+    fireEvent.click(button('Choose date and time'));
+    fireEvent.click(screen.getByRole('button', { name: /^Time/ }));
+    expect(screen.getAllByRole('spinbutton').length).toBeGreaterThan(0);
+    act(() => button('Kick-off').focus());
+    fireEvent.keyDown(button('Kick-off'), { key: 'Escape' });
+    expect(screen.queryAllByRole('spinbutton')).toEqual([]);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(button('Kick-off')).toHaveFocus();
+    fireEvent.keyDown(button('Kick-off'), { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('holds a preset to its day’s cell, judged at midnight', () => {
+    render(
+      <DateTimeInput
+        inline
+        shouldDisableDate={d => d.getTime() === june(12).getTime()}
+        presets={[
+          { label: 'Closed', value: june(12, 9) },
+          { label: 'Open', value: june(13, 9) },
+        ]}
+      />
+    );
+    expect(button('Closed')).toBeDisabled();
+    expect(button('Open')).toBeEnabled();
   });
 
   it('judges a preset to the minute', () => {
@@ -652,6 +701,27 @@ describe('Calendar presets', () => {
     fireEvent.click(button('Vintage'));
     expect(onChange).toHaveBeenCalledWith(new Date(2019, 0, 1));
     expect(onMonthChange).not.toHaveBeenCalled();
+  });
+
+  it('scrolls a year list to the year, and leaves focus alone', () => {
+    render(
+      <Calendar
+        granularity="year"
+        defaultMonth={june(1)}
+        presets={[{ label: 'Vintage', value: new Date(1990, 0, 1) }]}
+      />
+    );
+    const years = screen.getByRole('listbox');
+    const rect = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return new DOMRect(0, this.textContent === '1990' ? -400 : 0, 10, 10);
+      });
+    act(() => button('Vintage').focus());
+    fireEvent.click(button('Vintage'));
+    rect.mockRestore();
+    expect(years.scrollTop).toBeLessThan(-300);
+    expect(button('Vintage')).toHaveFocus();
   });
 
   it('forwards its ref to the root still', () => {

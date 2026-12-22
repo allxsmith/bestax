@@ -468,6 +468,19 @@ function yearStep(
   }
 }
 
+/** Scrolls a year list so its focused year is in the middle, and returns it. */
+function centreFocusedYear(list: HTMLElement): HTMLElement | null {
+  const target = list.querySelector<HTMLElement>('[data-focused-year="true"]');
+  if (target) {
+    const rect = target.getBoundingClientRect();
+    list.scrollTop +=
+      rect.top -
+      list.getBoundingClientRect().top -
+      (list.clientHeight - rect.height) / 2;
+  }
+  return target;
+}
+
 export const Calendar: React.FC<CalendarProps> = ({
   value,
   values,
@@ -1496,17 +1509,16 @@ export const Calendar: React.FC<CalendarProps> = ({
   useEffect(() => {
     const list = yearGridRef.current;
     if (!isYearGranularity || !list) return;
-    const target = list.querySelector<HTMLElement>(
-      '[data-focused-year="true"]'
-    );
-    if (!target) return;
-    const rect = target.getBoundingClientRect();
-    list.scrollTop +=
-      rect.top -
-      list.getBoundingClientRect().top -
-      (list.clientHeight - rect.height) / 2;
-    if (autoFocusCell) target.focus({ preventScroll: true });
+    const target = centreFocusedYear(list);
+    if (autoFocusCell) target?.focus({ preventScroll: true });
   }, [isYearGranularity, autoFocusCell]);
+
+  // A pick made beside the calendar scrolls the list to its year, and leaves
+  // focus on the button that made it.
+  useEffect(() => {
+    const list = yearGridRef.current;
+    if (isYearGranularity && list && outsidePicks) centreFocusedYear(list);
+  }, [isYearGranularity, outsidePicks]);
 
   // Keyboard moves keep DOM focus on the focused year while the list has it.
   useEffect(() => {

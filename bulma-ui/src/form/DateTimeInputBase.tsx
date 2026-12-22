@@ -28,6 +28,8 @@ import {
   DEFAULT_DATETIME_FORMAT,
 } from './_pickerInternals/formatters';
 import {
+  isDayUnselectable,
+  startOfDay,
   isWithin,
   setTimeOfDay,
   clampDate,
@@ -629,6 +631,7 @@ export const DateTimeInputBase = forwardRef<
   // outside them has already dropped it on the panel or the page. Focus the
   // keys moved on to the footer, such as Reset, stays there.
   const panelRef = useRef<HTMLDivElement>(null);
+  const presetsRef = useRef<HTMLDivElement>(null);
   const timeButtonRef = useRef<HTMLButtonElement>(null);
   const timeOverlayRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -638,7 +641,7 @@ export const DateTimeInputBase = forwardRef<
       ?.focus();
   }, [timeOpen]);
   const closeTime = useCallback(() => {
-    const panel = panelRef.current;
+    const panel = presetsRef.current ?? panelRef.current;
     const active = getActiveElementInTree(panel);
     const movedOn =
       !!panel?.contains(active) && !timeOverlayRef.current?.contains(active);
@@ -806,12 +809,26 @@ export const DateTimeInputBase = forwardRef<
     seconds: enableSeconds ? (value?.getSeconds() ?? 0) : undefined,
   };
 
-  // A preset carries its own time of day, so it's judged to the moment.
+  // First Escape collapses the floating time wheels; the popover's own Escape
+  // handler (which closes the whole panel) only sees the second.
+  const handlePanelKeyDown = (e: React.KeyboardEvent) => {
+    if (timeOpen && e.key === 'Escape') {
+      e.stopPropagation();
+      closeTime();
+    }
+  };
+
+  // A preset carries its own time of day, so it's judged to the moment, and
+  // its day as the calendar judges the cell, at midnight.
   const isPresetRuledOut = (d: Date | null) =>
     !!d &&
     (Number.isNaN(d.getTime()) ||
       !isWithin(d, lowerBound, max) ||
-      !!isBlocked?.(d));
+      !!isBlocked?.(d) ||
+      isDayUnselectable(startOfDay(d), {
+        shouldDisableDate,
+        unselectableDates,
+      }));
   const handlePreset = (d: Date | null) => {
     // Text typed and not committed gives way to the pick, which can be the
     // value the picker has already and so change nothing itself.
@@ -829,19 +846,10 @@ export const DateTimeInputBase = forwardRef<
       disabled={disabled || readOnly}
       label={t.presets}
       size={size}
+      wrapperRef={presetsRef}
+      onKeyDown={handlePanelKeyDown}
     >
-      <div
-        ref={panelRef}
-        className={panelClass}
-        onKeyDown={e => {
-          // First Escape collapses the floating time wheels; the popover's own
-          // Escape handler (which closes the whole panel) only sees the second.
-          if (timeOpen && e.key === 'Escape') {
-            e.stopPropagation();
-            closeTime();
-          }
-        }}
-      >
+      <div ref={panelRef} className={panelClass} onKeyDown={handlePanelKeyDown}>
         <div className={calendarWrapClass}>
           <div {...inertProps(timeOpen)}>
             <Calendar
