@@ -537,6 +537,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await longAddresses(scenario, { browser, app, record });
     await personalAccounts(scenario, { browser, app, record });
     await mainLandmarks(scenario, { browser, app, record });
+    await membersOnAPhone(scenario, { browser, app, record });
   }
 }
 
@@ -837,6 +838,31 @@ async function longAddresses(scenario, { browser, app, record }) {
   await context.close();
 }
 
+/** On a phone the team's table fits its card, the roles included. */
+async function membersOnAPhone(scenario, { browser, app, record }) {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 800 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', OWNER);
+  await page.goto(`${app}/app/team`);
+  const table = page.getByTestId('team');
+  await table.waitFor();
+  const [room, needed] = await table.evaluate(el => {
+    const box = el.closest('.table-container');
+    return [box.clientWidth, box.scrollWidth];
+  });
+  record(
+    scenario,
+    "the team's table shows its roles on a phone",
+    room > 0 && needed <= room,
+    `${needed}px in ${room}px`
+  );
+  await context.close();
+}
+
 /**
  * The kit's pages and the preview's have one main landmark each, with the
  * page's heading in it, for a screen reader to jump to.
@@ -863,6 +889,7 @@ async function mainLandmarks(scenario, { browser, app, record }) {
     '/forgot-password',
     '/reset-password?token=none',
     '/account-recovery',
+    '/invitation?token=none',
     '/legal/terms',
     '/errors/401',
     '/errors/403',

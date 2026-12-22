@@ -94,8 +94,8 @@ export function Team() {
           </Group>
         }
       >
-        {/* On a phone the addresses make the table wider than the card, so
-            it scrolls sideways in its own box rather than spill out. */}
+        {/* A long address breaks, so the roles stay in view on a phone. A row
+            that still can't fit scrolls sideways in the table's own box. */}
         <Table
           isFullwidth
           isResponsive
@@ -131,7 +131,12 @@ export function Team() {
                           </Paragraph>
                           {isYou && <Tag isRounded>You</Tag>}
                         </Group>
-                        <Paragraph textColor="grey">{member.email}</Paragraph>
+                        <Paragraph
+                          textColor="grey"
+                          style={{ overflowWrap: 'anywhere' }}
+                        >
+                          {member.email}
+                        </Paragraph>
                       </Media.Content>
                     </Media>
                   </Table.Td>
@@ -141,7 +146,7 @@ export function Team() {
                       // arrowing through it with the keyboard changes nothing.
                       <Form method="post">
                         <input type="hidden" name="id" value={member.id} />
-                        <Group gap="2" flexWrap="nowrap">
+                        <Group gap="2">
                           <Select
                             key={member.role}
                             name="role"
