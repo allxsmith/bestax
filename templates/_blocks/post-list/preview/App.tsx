@@ -7,9 +7,11 @@ import { PostList, TintCover, type Post } from './blocks/post-list';
 // The block on its own: a village paper's news, invented, with tinted
 // covers where a template would put its scenes. `?layout=rows` shows the
 // rows, and `?style=tag` draws each category as a Tag in its color.
+// `?covers=none` leaves the covers out.
 const query = new URLSearchParams(window.location.search);
 const rows = query.get('layout') === 'rows';
 const tags = query.get('style') === 'tag';
+const bare = query.get('covers') === 'none';
 
 const POSTS: Post[] = [
   {
@@ -67,7 +69,9 @@ function Page() {
           Latest news
         </Title>
         <PostList
-          posts={POSTS}
+          posts={
+            bare ? POSTS.map(post => ({ ...post, cover: undefined })) : POSTS
+          }
           layout={rows ? 'rows' : 'cards'}
           featured={!rows}
           headingLevel="h2"

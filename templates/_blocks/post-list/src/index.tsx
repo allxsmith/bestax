@@ -26,6 +26,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import './post-list.css';
 
 /** The colors a category's Tag and a tinted cover take, in Bulma's names. */
 export type PostColor =
@@ -62,7 +63,8 @@ interface PostLook {
 /**
  * A cover for a post with no picture, on a color's soft shade, which
  * follows the color scheme: a line from the story under a quote mark, or
- * one large icon. It fills the box it is put in.
+ * one large icon. It fills the box it is put in, and the line's size follows
+ * the box's width, so a narrow card shows all of a short one.
  */
 export function TintCover({
   color = 'primary',
@@ -88,6 +90,7 @@ export function TintCover({
       textColor={color}
       colorShade="on-scheme"
       aria-hidden={quote ? undefined : true}
+      className="tint-cover"
     >
       <Icon
         name={icon}
@@ -95,7 +98,11 @@ export function TintCover({
         size={quote ? undefined : 'large'}
       />
       {quote && (
-        <Paragraph textSize="5" textTransform="italic" fontFamily={family}>
+        <Paragraph
+          className="tint-cover-quote"
+          textTransform="italic"
+          fontFamily={family}
+        >
           {quote}
         </Paragraph>
       )}
@@ -252,10 +259,13 @@ export function PostRow({
               {title}
             </Link>
           </Title>
-          {/* On a phone the cover leaves the words a narrow column, so a row
-            keeps its title and byline and drops the line. */}
+          {/* On a phone a cover leaves the words a narrow column, so a row with
+            one keeps its title and byline and drops the line. */}
           {dek && (
-            <Paragraph fontFamily={family} visibilityMobile="hidden">
+            <Paragraph
+              fontFamily={family}
+              visibilityMobile={cover ? 'hidden' : undefined}
+            >
               {dek}
             </Paragraph>
           )}
