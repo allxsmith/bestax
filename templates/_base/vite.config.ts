@@ -4,4 +4,14 @@ import react from '@vitejs/plugin-react';
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rolldownOptions: {
+      output: {
+        // One stylesheet, in the order the code imports it, as in dev. When a
+        // build splits the app into parts, a part's CSS can load ahead of
+        // Bulma's, and then Bulma's rules win over the app's own.
+        codeSplitting: { groups: [{ name: 'styles', test: /\.css$/ }] },
+      },
+    },
+  },
 });

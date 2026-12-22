@@ -142,13 +142,13 @@ function Trouble({
           <Icon
             name="circle-exclamation"
             textColor="danger"
-            colorShade="on-scheme"
+            colorShade="bold"
           />
           <div>
-            <Strong textColor="danger" colorShade="on-scheme">
+            <Strong textColor="danger" colorShade="bold">
               {title}
             </Strong>
-            <Paragraph textColor="danger" colorShade="on-scheme">
+            <Paragraph textColor="danger" colorShade="bold">
               {text}
             </Paragraph>
           </div>
@@ -301,7 +301,7 @@ export function ContactForm({
               name="paper-plane"
               size="medium"
               textColor="success"
-              colorShade="on-scheme"
+              colorShade="bold"
             />
           </Box>
           <Title as={sent?.level ?? 'h2'} textSize="4" mb="3">
@@ -465,6 +465,7 @@ export function ContactForm({
           <DateInput
             {...shared}
             placeholder={extra.placeholder}
+            format="MM/DD/YYYY"
             min={extra.notPast ? startOfToday() : undefined}
             value={value ? toDate(value) : null}
             onChange={day => setExtra(extra.name, day ? toDay(day) : '')}

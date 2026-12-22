@@ -181,7 +181,7 @@ export async function run({
       await shop.getByLabel('Email').press('Enter');
       record(
         'Enter sends the form, and never presses Cancel',
-        (await page.getByText('Cancelled').count()) === 0
+        (await page.getByText('Canceled').count()) === 0
       );
       const back = page.getByRole('link', { name: 'Back to the shop' });
       await back.waitFor();
