@@ -265,7 +265,7 @@ function EventRow({ event, level, tile, signUp, actions }: EventProps) {
           />
         )}
         <div className="event-list-words">
-          <Flex flexWrap="wrap" alignItems="center" columnGap="1" rowGap="0">
+          <Flex flexWrap="wrap" alignItems="center" gap="1">
             <EventTitle event={event} level={level} textSize="5" />
             <Tags event={event} />
           </Flex>

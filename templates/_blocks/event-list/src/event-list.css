@@ -57,14 +57,22 @@
   align-items: center;
 }
 
+/* The date stands at the top of words that run to several lines. */
+.event-list-row > time {
+  align-self: flex-start;
+}
+
+/* The words take a shared line's room, and an end on its own line fills it. */
 .event-list-words {
-  flex: 1 1 9rem;
+  flex: 999 1 9rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .event-list-end {
   display: flex;
+  flex-grow: 1;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: 0.75rem;
   align-items: center;
