@@ -4,6 +4,8 @@
  *
  *   pages-fit-the-window   every page has one h1 and is no wider than the
  *                          window, from a narrow phone to a small laptop
+ *   the-shot               on a phone the scene is whole, wider than it is
+ *                          tall, and a click takes the shot
  *   the-youngest-group     U10 shows no score, no table and no stats on any
  *                          of its pages, and says why
  *   players-are-children   a roster gives a first name, an initial and a
@@ -91,6 +93,29 @@ const SCENARIOS = {
         await measure(page, path, width, expect);
       }
     }
+    await page.close();
+  },
+
+  async 'the-shot'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    await open(page, app, '/');
+    const shot = page.getByRole('button', { name: 'Take the shot' });
+    await shot.scrollIntoViewIfNeeded();
+    const box = await shot.boundingBox();
+    expect(
+      'the scene sits whole and wide on a phone',
+      box.width > box.height && box.x >= 0 && box.x + box.width <= 390,
+      box
+    );
+    await shot.click();
+    expect(
+      'a click takes the shot and says so',
+      (await page.getByText('The puck goes in').count()) === 1
+    );
+    await page.setViewportSize({ width: 1280, height: 800 });
+    expect('the button leaves a wider window', !(await shot.isVisible()));
     await page.close();
   },
 
@@ -236,7 +261,9 @@ const SCENARIOS = {
       await page.getByText(/^Plays U10 in/).isVisible(),
       { born }
     );
-    await page.getByRole('checkbox', { name: /code of conduct/ }).press('Space');
+    await page
+      .getByRole('checkbox', { name: /code of conduct/ })
+      .press('Space');
     await page.getByRole('button', { name: 'Register Wren' }).click();
     await page
       .getByRole('heading', { level: 1, name: 'Wren is registered' })
