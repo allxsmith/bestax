@@ -733,7 +733,7 @@ export const INSIGHTS: Insight[] = [
     excerpt:
       'A short list of papers and decisions that make a first meeting shorter, calmer and cheaper.',
     author: 'leah-okonkwo',
-    date: '9 December 2026',
+    date: 'December 9, 2026',
     minutes: 4,
     sections: [
       {
@@ -779,7 +779,7 @@ export const INSIGHTS: Insight[] = [
     excerpt:
       'The questions our clients most wish they had asked, from repairs to the length of the term.',
     author: 'nathaniel-park',
-    date: '2 December 2026',
+    date: 'December 2, 2026',
     minutes: 6,
     sections: [
       {
@@ -818,7 +818,7 @@ export const INSIGHTS: Insight[] = [
     excerpt:
       'Practical notes our family team shares with every parent, written with a child counselor.',
     author: 'rosa-delgado-hart',
-    date: '25 November 2026',
+    date: 'November 25, 2026',
     minutes: 5,
     sections: [
       {
@@ -857,7 +857,7 @@ export const INSIGHTS: Insight[] = [
     excerpt:
       'How to plan a clean exit, and the records worth keeping before your last day.',
     author: 'kwame-asante',
-    date: '18 November 2026',
+    date: 'November 18, 2026',
     minutes: 5,
     sections: [
       {
@@ -896,7 +896,7 @@ export const INSIGHTS: Insight[] = [
     excerpt:
       'What happens each day, who to call, and how to avoid the last-minute scramble.',
     author: 'ingrid-solheim',
-    date: '11 November 2026',
+    date: 'November 11, 2026',
     minutes: 3,
     sections: [
       {
@@ -928,7 +928,7 @@ export const INSIGHTS: Insight[] = [
     excerpt:
       'Simple habits for emails, invoices and notes that make any disagreement easier to settle.',
     author: 'tobias-grant',
-    date: '4 November 2026',
+    date: 'November 4, 2026',
     minutes: 4,
     sections: [
       {
@@ -960,7 +960,7 @@ export const INSIGHTS: Insight[] = [
     excerpt:
       'Why the person you pick should hear it from you, and what to tell them.',
     author: 'daniel-whitcombe',
-    date: '28 October 2026',
+    date: 'October 28, 2026',
     minutes: 4,
     sections: [
       {

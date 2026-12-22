@@ -205,6 +205,11 @@ const SCENARIOS = {
       text
     );
     expect(
+      'and by when, month first',
+      /by \w+day, \w+ \d{1,2}\./.test(text),
+      text
+    );
+    expect(
       'and the draft is gone',
       await page.evaluate(
         () => window.sessionStorage.getItem('consultation-request') === null
@@ -233,6 +238,33 @@ const SCENARIOS = {
       'the list stays beside the text',
       box && box.y >= 0 && box.y < 400,
       box
+    );
+    await page.close();
+  },
+
+  async 'the-first-step-fits-a-phone'({ browser, url, expect }) {
+    const page = await open(browser, url, '/contact', PHONE);
+    const edges = await page.evaluate(() => {
+      const right = el => el.getBoundingClientRect().right;
+      return {
+        field: right(document.querySelector('main textarea')),
+        cards: [...document.querySelectorAll('main .radio-card')].map(right),
+      };
+    });
+    expect(
+      'each area card ends where the fields do',
+      edges.cards.length === 7 &&
+        edges.cards.every(card => Math.abs(card - edges.field) <= 1),
+      edges
+    );
+    const soon = page.getByRole('combobox', {
+      name: 'How soon do you need help?',
+    });
+    await soon.selectOption('No rush');
+    expect(
+      'how soon is a Select there, not segments',
+      (await soon.inputValue()) === 'No rush' &&
+        (await page.getByRole('radio', { name: 'No rush' }).count()) === 0
     );
     await page.close();
   },

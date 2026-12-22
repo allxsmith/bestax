@@ -76,7 +76,8 @@ const STEPS: FormStep<Consultation>[] = [
             value={answers.area}
             onChange={value => set('area', value as Consultation['area'])}
           >
-            <Columns isMultiline gap="3" mb="0">
+            {/* The group is a flex row, so the grid grows to the form's width. */}
+            <Columns isMultiline gap="3" mb="0" flexGrow="1">
               {[
                 ...AREAS.map(({ slug, icon, short }) => ({
                   value: slug as string,
@@ -144,18 +145,34 @@ const STEPS: FormStep<Consultation>[] = [
           <Strong display="block" id="contact-soon" mb="2">
             How soon do you need help?
           </Strong>
-          <SegmentedControl
-            aria-labelledby="contact-soon"
-            color="primary"
-            value={answers.soon}
-            onChange={value => set('soon', value)}
-          >
-            {SOON.map(soon => (
-              <SegmentedControl.Segment key={soon} value={soon}>
-                {soon}
-              </SegmentedControl.Segment>
-            ))}
-          </SegmentedControl>
+          {/* One choice, drawn twice: segments where they fit, a Select on a phone. */}
+          <Block mb="0" displayMobile="none">
+            <SegmentedControl
+              aria-labelledby="contact-soon"
+              color="primary"
+              value={answers.soon}
+              onChange={value => set('soon', value)}
+            >
+              {SOON.map(soon => (
+                <SegmentedControl.Segment key={soon} value={soon}>
+                  {soon}
+                </SegmentedControl.Segment>
+              ))}
+            </SegmentedControl>
+          </Block>
+          <Block mb="0" displayTablet="none">
+            <Select
+              aria-labelledby="contact-soon"
+              isExpanded
+              isFullwidth
+              value={answers.soon}
+              onChange={event => set('soon', event.target.value)}
+            >
+              {SOON.map(soon => (
+                <option key={soon}>{soon}</option>
+              ))}
+            </Select>
+          </Block>
         </>
       );
     },

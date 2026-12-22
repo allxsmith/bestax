@@ -18,13 +18,13 @@ import { Note } from '../composites/Note';
 import { Lead } from '../composites/Type';
 import { SAMPLE_REQUEST, areaOf, type Consultation } from '../content';
 
-/** The next working day, as "Friday, 18 December", and its weekday alone. */
+/** The next working day, as "Friday, December 18", and its weekday alone. */
 function nextWorkingDay(from: Date) {
   const day = new Date(from);
   do day.setDate(day.getDate() + 1);
   while (day.getDay() === 0 || day.getDay() === 6);
   const write = (options: Intl.DateTimeFormatOptions) =>
-    day.toLocaleDateString('en-GB', options);
+    day.toLocaleDateString('en-US', options);
   return {
     full: `${write({ weekday: 'long' })}, ${write({ day: 'numeric', month: 'long' })}`,
     weekday: write({ weekday: 'long' }),
