@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLoaderData } from 'react-router';
 import {
   Block,
@@ -33,13 +33,10 @@ export function CardPage() {
   const { state, rate, spent, cashback } = useLoaderData<typeof cardLoader>();
   const session = useSession();
   const { error, run } = useChange();
-  const [picked, setPicked] = useState(state.cashbackIn);
-  // What's saved wins once it changes, as Reset the data does.
-  const [seen, setSeen] = useState(state.cashbackIn);
-  if (seen !== state.cashbackIn) {
-    setSeen(state.cashbackIn);
-    setPicked(state.cashbackIn);
-  }
+  // The choice on its way to being saved. An older save that ends after a
+  // newer choice leaves the newer one showing.
+  const [picked, setPicked] = useState<string>();
+  const pickRef = useRef(0);
   return (
     <>
       <PageHeader
@@ -96,11 +93,12 @@ export function CardPage() {
             <Radios
               aria-label="Cashback lands in"
               name="cashback"
-              value={picked}
+              value={picked ?? state.cashbackIn}
               onChange={symbol => {
+                const pick = ++pickRef.current;
                 setPicked(symbol);
-                void run(() => exchangeApi.cashbackIn(symbol)).then(saved => {
-                  if (!saved) setPicked(state.cashbackIn);
+                void run(() => exchangeApi.cashbackIn(symbol)).then(() => {
+                  if (pick === pickRef.current) setPicked(undefined);
                 });
               }}
             >

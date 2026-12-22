@@ -22,6 +22,7 @@ import { Callout, Figure, typedAmount, useChange } from '../blocks/fintech-kit';
 import { useLive } from '../blocks/live-data';
 import {
   Change,
+  DAY,
   candlesAt,
   formatPrice,
   useBook,
@@ -53,7 +54,8 @@ export async function tradeLoader({ params }: LoaderFunctionArgs) {
 }
 
 const RANGES = [
-  { id: '15m', label: '15m', count: 64, minutes: 15 },
+  // The day the figures over the chart cover.
+  { id: '15m', label: '15m', ...DAY },
   { id: '1h', label: '1h', count: 48, minutes: 60 },
   { id: '4h', label: '4h', count: 42, minutes: 240 },
   { id: '1D', label: '1D', count: 60, minutes: 1440 },

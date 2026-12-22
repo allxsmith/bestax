@@ -7,7 +7,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const SIGNED_IN = [
@@ -104,6 +104,37 @@ const SCENARIOS = {
       await settles(
         async () => (await account(page)).orders[0].status === 'cancelled'
       )
+    );
+  },
+
+  async 'quick-picks-keep-the-last'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const cards = page.getByRole('radiogroup', { name: 'Cashback lands in' });
+    await cards.getByRole('radio').first().focus();
+    // Every choice shown from here on, to catch one that jumps back.
+    await cards.evaluate(group => {
+      const seen = (window.seen = []);
+      const look = () => {
+        const at = group.querySelector('input:checked')?.value;
+        if (at && at !== seen.at(-1)) seen.push(at);
+        window.requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    const third = await cards.getByRole('radio').nth(2).inputValue();
+    expect(
+      'the last pick is saved',
+      await settles(async () => (await account(page)).cashbackIn === third)
+    );
+    await page.waitForTimeout(500);
+    const seen = await page.evaluate(() => window.seen);
+    expect(
+      'and the choice never jumps back',
+      seen.at(-1) === third && new Set(seen).size === seen.length,
+      seen
     );
   },
 
