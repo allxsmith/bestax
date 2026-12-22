@@ -71,7 +71,7 @@ export function Joined() {
           <Figure
             label="Your place"
             value={`#${spot.place.toLocaleString('en-US')}`}
-            note={`of ${inLine().toLocaleString('en-US')} developers`}
+            note={`${inLine().toLocaleString('en-US')} developers in line`}
           />
           <Figure
             label="Your wave"

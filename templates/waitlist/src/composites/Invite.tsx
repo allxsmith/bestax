@@ -16,8 +16,9 @@ export function Invite({ spot }: { spot: Spot }) {
   const isSooner = best < waveOf(spot.place);
   const steps = Array.from({ length: MOST_FRIENDS }, (_, index) => {
     const friends = index + 1;
-    const up =
-      spot.moved + spot.place - placeAfter(spot, friends - spot.friends);
+    const more = friends - spot.friends;
+    const place = placeAfter(spot, more);
+    const isFurther = more > 0 && place < placeAfter(spot, more - 1);
     return {
       label: friends === 1 ? '1 friend' : `${friends} friends`,
       text:
@@ -25,7 +26,9 @@ export function Invite({ spot }: { spot: Spot }) {
           ? 'joined'
           : isSooner && friends === MOST_FRIENDS
             ? `wave ${best}`
-            : `up ${up} places`,
+            : isFurther
+              ? `up ${spot.moved + spot.place - place} places`
+              : 'no further',
     };
   });
   return (

@@ -29,7 +29,14 @@ import { ReplayOutput } from '../composites/ReplayOutput';
 import { WaveCard } from '../composites/WaveCard';
 import { COMMANDS, PEOPLE, PROMISES, QUESTIONS, RELEASES } from '../content';
 import { day } from '../dates';
-import { MOST_FRIENDS, WAVE, hasOpened, inLine, nextWave } from '../line';
+import {
+  MOST_FRIENDS,
+  WAVE,
+  hasOpened,
+  inLine,
+  nextPlace,
+  nextWave,
+} from '../line';
 import { TapeDeck } from '../scenes/tape-deck';
 
 const count = (value: number) => value.toLocaleString('en-US');
@@ -174,7 +181,7 @@ function Closing() {
                 Get in before wave {nextWave()}
               </Title>
               <SubTitle as="p" textSize="5" mt="3" mb="5">
-                Join now and you’re #{count(inLine() + 1)}. Bring {MOST_FRIENDS}{' '}
+                Join now and you’re #{count(nextPlace())}. Bring {MOST_FRIENDS}{' '}
                 friends and you’re in the next wave.
               </SubTitle>
               <Join isCentered />

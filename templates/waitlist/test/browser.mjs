@@ -137,7 +137,7 @@ export async function run({
       record(
         'at the end of it',
         (await shows(page.getByText('#413', { exact: true }))) &&
-          (await shows(page.getByText('of 413 developers')))
+          (await shows(page.getByText('413 developers in line')))
       );
       await page.getByRole('link', { name: 'tapewright' }).first().click();
       record(
@@ -219,8 +219,16 @@ export async function run({
         'and offers no places in a wave that has gone',
         (await main.innerText()).includes('as far as friends go')
       );
-      await press('Join the waitlist');
+      await leaveLine(page, 'ana@example.com');
+      await page.clock.runFor(1000);
+      await press('Back to Tapewright');
       await titled(page, 'Replay real traffic');
+      // Her place had its invite, so nobody moves up, but the count falls.
+      const home = await main.innerText();
+      record(
+        'someone invited leaves the count, and frees no place',
+        home.includes('411 developers') && home.includes('you’re #413')
+      );
       await join(page, 'ines@example.com');
       await page.clock.runFor(1000);
       record(
@@ -420,7 +428,7 @@ export async function run({
       record(
         'the next to join takes the place at the end',
         (await shows(page.getByText('#412', { exact: true }))) &&
-          (await shows(page.getByText('of 412 developers')))
+          (await shows(page.getByText('412 developers in line')))
       );
       await leaveLine(page, 'ines@example.com');
       await askForSpot(page);
@@ -668,6 +676,10 @@ export async function run({
             !over.pans && over.cut.length === 0,
             over.cut.slice(0, 3).join(' | ')
           );
+          // The viewer is loaded after the page.
+          await page
+            .getByRole('button', { name: 'Pages and demo tools' })
+            .waitFor();
           const under = await page.evaluate(() => {
             const isFixed = element => {
               for (let at = element; at; at = at.parentElement)

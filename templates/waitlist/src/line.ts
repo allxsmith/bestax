@@ -94,12 +94,16 @@ export const ANA: Spot = {
 };
 
 const line = new Map<string, Spot>([[ANA.email, ANA]]);
+let people = 412;
 /** The last place in line. */
-let length = 412;
+let last = people;
 let latest: string | undefined;
 
 /** How many are in line. */
-export const inLine = () => length;
+export const inLine = () => people;
+
+/** The place whoever joins now gets, in a wave still to come. */
+export const nextPlace = () => Math.max(last + 1, front());
 
 /** Answers after a moment, as a server does. */
 const later = () => new Promise(done => setTimeout(done, 500));
@@ -139,13 +143,13 @@ export async function join(
   await later();
   const email = address.toLowerCase();
   if (line.has(email)) return 'already';
-  // At the end, and in a wave whose invites are still to go out.
-  length = Math.max(length + 1, front());
+  people += 1;
+  last = nextPlace();
   line.set(email, {
     email,
     invite: code(4),
     key: code(12),
-    place: length,
+    place: last,
     friends: 0,
     moved: 0,
     isConfirmed: false,
@@ -189,10 +193,11 @@ export async function leave(address: string) {
   const spot = line.get(email);
   if (spot) {
     line.delete(email);
+    people -= 1;
     // Those behind move up, unless the place already had its invite.
     if (spot.place >= front()) {
-      shift(spot.place, length + 1, -1);
-      length -= 1;
+      shift(spot.place, last + 1, -1);
+      last -= 1;
     }
   }
   if (latest === email) latest = undefined;
