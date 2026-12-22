@@ -77,7 +77,7 @@ export function Home() {
             </Tag>
           )}
         </Flex>
-        <Flex alignItems="center" flexWrap="wrap" gap="4">
+        <Flex alignItems="center" gap="3">
           <DateTile day={NEXT.day} />
           <Span flexGrow="1">
             <Span display="block" textWeight="semibold">
@@ -87,7 +87,12 @@ export function Home() {
               Doors {DOORS}, with {NEXT.guest}
             </Span>
           </Span>
-          <Button color="primary" isRounded onClick={() => setBuying(true)}>
+          <Button
+            color="primary"
+            isRounded
+            size="small"
+            onClick={() => setBuying(true)}
+          >
             Tickets
           </Button>
         </Flex>

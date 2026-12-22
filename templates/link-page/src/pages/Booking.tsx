@@ -33,18 +33,23 @@ export function Booking() {
           <Column key={label}>
             <Box p="4">
               <Flex alignItems="center" gap="3">
-                <IconTile name={icon} />
+                <Span visibilityMobile="hidden">
+                  <IconTile name={icon} />
+                </Span>
                 <Span flexGrow="1" className="address">
                   <Span display="block" textSize="7">
                     {label}
                   </Span>
                   <Span display="block" textSize="7" textWeight="semibold">
-                    {address}
+                    {/* A line can break after the @, not inside a word. */}
+                    {address.split('@')[0]}@<wbr />
+                    {address.split('@')[1]}
                   </Span>
                 </Span>
                 <CopyButton
                   value={address}
                   size="small"
+                  showLabel={false}
                   labels={{ copy: `Copy the ${label.toLowerCase()} address` }}
                 />
               </Flex>

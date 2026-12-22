@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import {
+  Block,
   Box,
   Button,
   Collapse,
   Flex,
   Icon,
   Span,
+  Strong,
   SubTitle,
   Tag,
   Title,
@@ -18,6 +20,7 @@ import { PAST, SHOWS, type Show } from '../content';
 export function Tour() {
   useTitle('Spring tour');
   const [buying, setBuying] = useState<Show | null>(null);
+  const [isPastOpen, setPastOpen] = useState(false);
   return (
     <>
       <Flex
@@ -27,7 +30,7 @@ export function Tour() {
         mb="5"
       >
         <Tag color="primary" isRounded size="medium">
-          <Icon name="ticket" size="small" />
+          <Icon name="ticket" size="small" mx="1" />
           <span>Paper Moons tour</span>
         </Tag>
         <Title as="h1" textSize="2" textWeight="bold" mt="3" mb="2">
@@ -39,7 +42,7 @@ export function Tour() {
       </Flex>
       {SHOWS.map(show => (
         <Box key={show.day} p="3" mb="3">
-          <Flex alignItems="center" gap="4">
+          <Flex alignItems="center" gap="3">
             <DateTile day={show.day} />
             <Span flexGrow="1">
               <Span display="block" textWeight="semibold">
@@ -55,9 +58,7 @@ export function Tour() {
               )}
             </Span>
             {show.left === 'none' ? (
-              <Tag isRounded size="medium">
-                Sold out
-              </Tag>
+              <Tag isRounded>Sold out</Tag>
             ) : (
               <Button
                 color="primary"
@@ -66,22 +67,32 @@ export function Tour() {
                 aria-label={`Tickets for ${show.city}, ${show.venue}`}
                 onClick={() => setBuying(show)}
               >
-                <Icon name="ticket" size="small" />
-                <span>Tickets</span>
+                Tickets
               </Button>
             )}
           </Flex>
         </Box>
       ))}
-      <Collapse title="Past shows">
-        {PAST.map(({ when, city, venue }) => (
-          <Flex key={when} justifyContent="space-between" gap="4" mb="2">
-            <span>
-              {city}, {venue}
-            </span>
-            <span>{when}</span>
+      <Collapse
+        bordered
+        onOpenChange={setPastOpen}
+        trigger={
+          <Flex p="4" justifyContent="space-between" alignItems="center">
+            <Strong>Past shows</Strong>
+            <Icon name={isPastOpen ? 'chevron-up' : 'chevron-down'} />
           </Flex>
-        ))}
+        }
+      >
+        <Block p="4">
+          {PAST.map(({ when, city, venue }) => (
+            <Flex key={when} justifyContent="space-between" gap="4" mb="2">
+              <span>
+                {city}, {venue}
+              </span>
+              <span>{when}</span>
+            </Flex>
+          ))}
+        </Block>
       </Collapse>
       {buying && <TicketDialog show={buying} onClose={() => setBuying(null)} />}
     </>

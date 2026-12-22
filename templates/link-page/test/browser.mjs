@@ -3,9 +3,10 @@
  * docs/scripts/part-browser-test.mjs (`browser-test link-page`): no page pans
  * sideways or cuts a row on a phone, in either scheme; a look changes the
  * page's color and its art together, and is still there after a reload; the
- * ticket dialog asks for a name, counts the price and gives the keyboard back
- * to the button that opened it; and the booking form asks for a date and a
- * town only when it's about a show.
+ * past shows open from a named button; the ticket dialog asks for a name,
+ * counts the price and gives the keyboard back to the button that opened it;
+ * and the booking form asks for a date and a town only when it's about a
+ * show.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -112,6 +113,24 @@ const SCENARIOS = {
     expect(
       'focus goes back to the button',
       await opener.first().evaluate(node => node === document.activeElement)
+    );
+    await page.close();
+  },
+
+  async 'past-shows-open-by-name'({ browser, url, expect }) {
+    const page = await open(browser, url, '/tour', DESKTOP);
+    const toggle = page.getByRole('button', { name: 'Past shows' });
+    const before = await toggle.getAttribute('aria-expanded');
+    await toggle.press('Enter');
+    const after = await toggle.getAttribute('aria-expanded');
+    expect('the toggle opens', before === 'false' && after === 'true', {
+      before,
+      after,
+    });
+    expect(
+      'the header and footer are the page’s own',
+      (await page.getByRole('banner').count()) === 1 &&
+        (await page.getByRole('contentinfo').count()) === 1
     );
     await page.close();
   },

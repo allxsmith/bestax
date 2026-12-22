@@ -15,6 +15,17 @@
   );
 }
 
+/* The stars, faded out behind the wider column and a little past it. */
+.backdrop-stars {
+  mask-image: linear-gradient(
+    to right,
+    #000 calc(50% - 28rem),
+    transparent calc(50% - 23rem),
+    transparent calc(50% + 23rem),
+    #000 calc(50% + 28rem)
+  );
+}
+
 /* The one column every page sits in: narrower for the links alone. */
 .column-narrow {
   max-width: 34rem;

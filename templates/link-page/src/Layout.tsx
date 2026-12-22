@@ -5,13 +5,12 @@ import {
   useLocation,
 } from 'react-router';
 import {
+  Block,
   Button,
-  Container,
   CopyButton,
   Flex,
   Icon,
   Paragraph,
-  Section,
   Theme,
 } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
@@ -29,8 +28,9 @@ export function Layout() {
   return (
     <Theme isRoot colorMode={mode} {...theme}>
       <Backdrop />
-      <Section py="5">
-        <Container className={isHome ? 'column-narrow' : 'column-wide'}>
+      {/* Not a Section: a header or footer inside one is not the page's own. */}
+      <Block px="5" py="5" mb="0">
+        <Block mx="auto" className={isHome ? 'column-narrow' : 'column-wide'}>
           <Flex as="header" alignItems="center" gap="2" mb="5">
             {!isHome && (
               <Button as={RouterLink} to="/" isRounded>
@@ -39,8 +39,9 @@ export function Layout() {
               </Button>
             )}
             <CopyButton
-              value={window.location.origin}
-              labels={{ copy: 'Copy the link to this page' }}
+              value={window.location.href}
+              labels={{ copy: 'Copy this link' }}
+              showLabel={isHome}
               isRounded
               ml="auto"
             />
@@ -65,8 +66,8 @@ export function Layout() {
               here is made up.
             </Paragraph>
           </Flex>
-        </Container>
-      </Section>
+        </Block>
+      </Block>
       <ScrollRestoration />
     </Theme>
   );
