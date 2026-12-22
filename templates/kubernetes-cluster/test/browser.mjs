@@ -12,6 +12,22 @@
 
 export const SCENARIOS = ['page', 'filters', 'model', 'phone'];
 
+/** The words of the panels' titles that are broken across two lines. */
+const brokenWords = page =>
+  page.locator('.dashboard-panel h3').evaluateAll(titles =>
+    titles.flatMap(title => {
+      const text = title.firstChild;
+      return [...text.data.matchAll(/\S+/g)]
+        .filter(({ 0: word, index }) => {
+          const range = document.createRange();
+          range.setStart(text, index);
+          range.setEnd(text, index + word.length);
+          return range.getClientRects().length > 1;
+        })
+        .map(([word]) => word);
+    })
+  );
+
 export async function run({
   playwright,
   url,
@@ -201,7 +217,7 @@ export async function run({
         .locator('#cpu-namespaces svg.recharts-surface')
         .first()
         .waitFor();
-      for (const width of [390, 320]) {
+      for (const width of [390, 360, 320]) {
         await page.setViewportSize({ width, height: 844 });
         // The charts redraw for the new width.
         await page.waitForTimeout(300);
@@ -213,6 +229,15 @@ export async function run({
           `the page is no wider than a ${width} px phone`,
           widths[0] <= widths[1],
           widths.join(' in ')
+        );
+        const broken = await brokenWords(page);
+        const alerts = await page
+          .locator('.dashboard-line.is-tiles .dashboard-panel.is-firing')
+          .count();
+        record(
+          `and no panel's title breaks inside a word there, beside an alert`,
+          broken.length === 0 && alerts > 0,
+          `${broken.join(', ')} (${alerts} firing)`
         );
       }
       record('no page threw an error', errors.length === 0, errors.join('; '));

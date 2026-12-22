@@ -67,7 +67,10 @@ export interface DashPanelProps {
   flush?: boolean;
   /** A tint for the whole box, such as danger for a figure past its limit. */
   tone?: Tone;
-  /** What sits in the heading before the tools, such as a count or a filter's name. */
+  /**
+   * What sits in the heading before the tools, such as a count or a filter's
+   * name. A small tile on a phone has hardly room for one beside its title.
+   */
   extra?: ReactNode;
   /** The figures behind it, for the Data tab and the CSV. */
   data?: PanelData;
@@ -173,7 +176,14 @@ export function DashPanel({
         } as CSSProperties)
       }
     >
-      <Flex alignItems="center" gap="1" pl={side} pr="1" pt="1">
+      <Flex
+        alignItems="center"
+        gap="1"
+        pl={side}
+        pr="1"
+        pt="1"
+        className={extra ? 'has-extra' : undefined}
+      >
         {editing && line && (
           <Flex displayTouch="none">
             <IconButton
@@ -194,7 +204,13 @@ export function DashPanel({
             />
           </Flex>
         )}
-        <Title as="h3" textSize="6" mb="0" id={titleId}>
+        <Title
+          as="h3"
+          textSize="6"
+          mb="0"
+          id={titleId}
+          className="dashboard-panel-title"
+        >
           {title}
         </Title>
         {info && !compact && !editing && (
@@ -232,7 +248,11 @@ export function DashPanel({
           </Tag>
         )}
         <Flex flexGrow="1" />
-        {extra}
+        {extra && (
+          <Flex alignItems="center" className="dashboard-panel-extra">
+            {extra}
+          </Flex>
+        )}
         {!compact && !editing && (
           <IconButton
             icon="up-right-and-down-left-from-center"
