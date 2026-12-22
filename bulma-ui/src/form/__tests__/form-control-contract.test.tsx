@@ -40,6 +40,7 @@ import { Switch } from '../Switch';
 import { Taginput } from '../Taginput';
 import { TextArea } from '../TextArea';
 import { TextAreaBase } from '../TextAreaBase';
+import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
 import { TimeInputBase } from '../TimeInputBase';
 import { TreeSelect } from '../TreeSelect';
@@ -75,23 +76,72 @@ const LINES = {
 } as const;
 type Line = keyof typeof LINES;
 
-/** The open issues a row may name under `known`. */
+/**
+ * The open issues a row may name under `known`, each with the problem it
+ * leaves on a line. A known line has to show that problem and no other, so
+ * an entry can't hide a different defect or a drive that stopped working.
+ */
 const ISSUES = {
-  2918: 'onBlur fires while focus is still inside the control',
-  2919: 'the pickers drop onBlur on the native input and inline',
-  2920: "a form reset doesn't restore a control that keeps its own value",
-  2921: 'a disabled Rate, Taginput or DateRangeInput still posts',
-  2922: 'a disabled inline picker still posts, as documented (next major)',
-  2923: 'Checkboxes and Radios take no ref, onBlur or disabled',
-  2924: "the ref isn't something that takes focus",
-  2925: 'a readOnly Numberinput still steps',
-  2926: "a Numberinput can't be emptied",
-  2927: "a picked date or time can't be cleared in the text field",
-  2928: 'Autocomplete ignores defaultValue',
-  2929: "Autocomplete's onChange is a DOM event on its wrapper (next major)",
-  2930: 'a range Slider marks only its low thumb invalid',
-  2931: 'Radios without a name posts under a generated one',
-  2949: "an inline picker's ref is empty (next major)",
+  2918: {
+    title: 'onBlur fires while focus is still inside the control',
+    shows: /^onBlur fired/,
+  },
+  2919: {
+    title: 'the pickers drop onBlur on the native input and inline',
+    shows: /^onBlur fired 0 times/,
+  },
+  2920: {
+    title: "a form reset doesn't restore a control that keeps its own value",
+    shows: /reset/,
+  },
+  2921: {
+    title: 'a disabled Rate, Taginput or DateRangeInput still posts',
+    shows: /^disabled, it posts/,
+  },
+  2922: {
+    title: 'a disabled inline picker still posts, as documented (next major)',
+    shows: /^disabled, it posts/,
+  },
+  2923: {
+    title: 'Checkboxes and Radios take no ref, onBlur or disabled',
+    shows: /^the ref is empty$|^focus\(\) on the ref|^disabled, it/,
+  },
+  2924: {
+    title: "the ref isn't something that takes focus",
+    shows: /^focus\(\) on the ref/,
+  },
+  2925: {
+    title: 'a readOnly Numberinput still steps',
+    shows: /^read-only, it changes$/,
+  },
+  2926: {
+    title: "a Numberinput can't be emptied",
+    shows: /onChange wasn't called|doesn't clear it$/,
+  },
+  2927: {
+    title: "a picked date or time can't be cleared in the text field",
+    shows: /onChange wasn't called/,
+  },
+  2928: {
+    title: 'Autocomplete ignores defaultValue',
+    shows: /^defaultValue doesn't show/,
+  },
+  2929: {
+    title: "Autocomplete's onChange is a DOM event on its wrapper (next major)",
+    shows: /got an event, not the value$/,
+  },
+  2930: {
+    title: 'a range Slider marks only its low thumb invalid',
+    shows: /not marked invalid$/,
+  },
+  2931: {
+    title: 'Radios without a name posts under a generated one',
+    shows: /^without a name it posts/,
+  },
+  2949: {
+    title: "an inline picker's ref is empty (next major)",
+    shows: /^the ref is empty$/,
+  },
 } as const;
 type Issue = keyof typeof ISSUES;
 
@@ -943,6 +993,28 @@ const rows: Row[] = [
     },
   },
   {
+    control: 'TimeGrid',
+    render: p => (
+      <TimeGrid data={['09:00', '09:30', '10:00']} allowDeselect {...p} />
+    ),
+    field: true,
+    value: { sample: FIRST, empty: null },
+    change: {
+      shape: 'value',
+      drive: press(() => screen.getAllByRole('radio')[2]!),
+      to: atHour(10),
+    },
+    clear: { drive: press(() => screen.getAllByRole('radio')[1]!), to: null },
+    posts: [['f', '09:30']],
+    moveInside: user => user.keyboard('{ArrowRight}'),
+    known: {
+      ref: gap(2924),
+      blur: gap(2918),
+      reset: gap(2920),
+      readOnly: na('noReadOnly'),
+    },
+  },
+  {
     control: 'Rate',
     render: p => <Rate {...p} />,
     field: true,
@@ -1270,7 +1342,12 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
     const flow = mount(row, fed(row.value.empty));
     await row.change.drive(user);
     const last = change.last();
-    if ('problem' in last) return problems;
+    if ('problem' in last) {
+      // A row whose `change` line is a known gap has that recorded there.
+      return row.known?.change
+        ? problems
+        : [...problems, `held by its owner, ${last.problem}`];
+    }
     flow.rerender(frame(row, fed(last.value)));
     await user.click(one('[data-contract-after]'));
     await settle();
@@ -1401,9 +1478,16 @@ describe.each(rows.map(row => ({ row, title: title(row) })))(
           expect(
             problems,
             `${title(row)} now meets "${LINES[line]}". If #${known.issue} ` +
-              `(${ISSUES[known.issue]}) is fixed, remove \`${line}\` from ` +
+              `(${ISSUES[known.issue].title}) is fixed, remove \`${line}\` from ` +
               "this row's `known`."
           ).not.toEqual([]);
+          const { shows } = ISSUES[known.issue];
+          expect(
+            problems.filter(problem => !shows.test(problem)),
+            `${title(row)} fails "${LINES[line]}" in a way #${known.issue} ` +
+              "doesn't cover. That's a new defect, or a drive that no " +
+              'longer reaches the control.'
+          ).toEqual([]);
         });
         continue;
       }
