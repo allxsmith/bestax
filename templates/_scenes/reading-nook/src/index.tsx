@@ -104,10 +104,14 @@ function shelve(
     }
     const w = Math.round(between(next, 14, 28));
     const h = Math.round(between(next, 58, 92));
-    const lean = roll < 0.1 && x > from + 30 ? -9 : 0;
-    // A leaning book's top reaches back over this much shelf, so it stands
-    // that far on and rests against the book before it.
-    if (lean) x += Math.round(h * sin(rad(-lean))) - 3;
+    const prev = items[items.length - 1];
+    const upright = prev?.kind === 'book' && !prev.lean ? prev : undefined;
+    const lean = roll < 0.1 && x > from + 30 && upright ? -9 : 0;
+    // A leaning book reaches back over this much shelf by the height where it
+    // meets the upright book before it, so it stands that far on and rests there.
+    if (lean && upright) {
+      x += Math.round(Math.min(h, upright.h) * sin(rad(-lean))) - 3;
+    }
     if (x + w > to) break;
     items.push({
       kind: 'book',
