@@ -312,6 +312,15 @@
           "deprecated": false
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disable both inputs and the launcher, or an `inline` calendar's days and header buttons, and the time buttons with them. The hidden inputs are disabled too, so a disabled picker submits nothing, in every mode. `DateRangeInput`'s hidden inputs still submit while it is disabled.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "closeOnSelect",
           "type": "boolean",
           "default": "false",
@@ -424,15 +433,6 @@
           "type": "() => void",
           "default": null,
           "description": "Fired when the popover closes.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "default": "false",
-          "description": "Disable both inputs and the launcher, or an `inline` calendar's days and header buttons. The hidden inputs still submit the range, in every mode, where a disabled input submits nothing.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1108,6 +1108,15 @@
           "deprecated": false
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disable both inputs and the launcher, or an `inline` calendar's days and header buttons, and the time buttons with them. The hidden inputs are disabled too, so a disabled picker submits nothing, in every mode. `DateRangeInput`'s hidden inputs still submit while it is disabled.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "closeOnSelect",
           "type": "boolean",
           "default": "false",
@@ -1220,15 +1229,6 @@
           "type": "() => void",
           "default": null,
           "description": "Fired when the popover closes.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "default": "false",
-          "description": "Disable both inputs and the launcher, or an `inline` calendar's days and header buttons. The hidden inputs still submit the range, in every mode, where a disabled input submits nothing.",
           "required": false,
           "inherited": true,
           "deprecated": false
