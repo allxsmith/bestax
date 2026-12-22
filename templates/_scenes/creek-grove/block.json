@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Creek grove",
+  "description": "A creek bending between banks planted with young trees in guards, under a footbridge and past stepping stones and reeds, with a spade, a watering can and birds.",
+  "scenes": ["scene-kit"]
+}
