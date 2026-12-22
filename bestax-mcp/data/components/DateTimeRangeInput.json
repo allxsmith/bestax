@@ -456,6 +456,15 @@
           "deprecated": false
         },
         {
+          "name": "granularity",
+          "type": "'day' | 'week' | 'month' | 'quarter' | 'year'",
+          "default": "'day'",
+          "description": "What each end of the range is: a day, a `'week'`, a `'month'`, a `'quarter'` or a `'year'`, picked on the grid `DateInput` shows for it. **Each end of the value is the first day of its period, at local midnight, and that goes for the end too.** June to August 2026 is `[new Date(2026, 5, 1), new Date(2026, 7, 1)]`, so the end is 1 August, the first day of the last month, not 31 August, the range's last day. To filter by the range, take everything before the period after the end. A range can start and end in one period, and its two ends are then the same day. A week starts on `firstDayOfWeek`. `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole periods: one can be an end while any day in it can, so a `min` of 15 June still allows June, whose first day is earlier than that `min`, and only a period with every day disabled stands in a range's way. The default `format` follows the granularity, as `DateInput`'s does, and typing skips any finer part of a custom one. A week is written as its first day, and its inputs take a typed date as free text, read on Enter or as the input is left, as the week holding that date. `monthsToShow`, `weekNumbers` and the other day-grid props work at `'day'` and `'week'`, and the other grids show one panel.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "parse",
           "type": "(s: string) => Date | null",
           "default": null,
@@ -567,7 +576,7 @@
           "name": "allowDisabledInRange",
           "type": "boolean",
           "default": "false",
-          "description": "Let a range include days that `shouldDisableDate` or `unselectableDates` disable, such as a stay over a night with no check-ins. Its ends still can't be such days. Off, a pick in the calendar past a disabled day starts a new range there, typing refuses an end past one, and a start typed with one before the end clears the end. Finding one walks the days between, so off, a span too long to walk is refused as well.",
+          "description": "Let a range include days that `shouldDisableDate` or `unselectableDates` disable, such as a stay over a night with no check-ins. Its ends still can't be such days. Off, a pick in the calendar past a disabled day starts a new range there, typing refuses an end past one, and a start typed with one before the end clears the end. Finding one walks the days between, so off, a span too long to walk is refused as well. At a coarser `granularity` it's the periods with every day disabled that count.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -621,7 +630,7 @@
           "name": "monthsToShow",
           "type": "number",
           "default": "1",
-          "description": "How many months the calendar shows side by side, in the popover and `inline`, so a range that crosses a month's end shows both its ends. They wrap to a column where the width runs out, one previous and next pair moves them all by this many, and the arrow keys cross from one month into the next. They start with the range's start as the first month, or an end with no start as the last, and a start typed into the field that isn't on show brings in months with it as the first, an end with it as the last. `min` and `max` win: the months stay inside them where they leave room for all of them. The popover takes the months' width rather than the field's, up to the window's width less 2rem, so from a field far from the window's left edge it can reach past the right one: set `position=\"auto\"`, which lines the popover up with the field's right edge when it doesn't fit to the right.",
+          "description": "How many months the calendar shows side by side, in the popover and `inline`, so a range that crosses a month's end shows both its ends. They wrap to a column where the width runs out, one previous and next pair moves them all by this many, and the arrow keys cross from one month into the next. They start with the range's start as the first month, or an end with no start as the last, and a start typed into the field that isn't on show brings in months with it as the first, an end with it as the last. The month, quarter and year grids show one panel whatever it is. `min` and `max` win: the months stay inside them where they leave room for all of them. The popover takes the months' width rather than the field's, up to the window's width less 2rem, so from a field far from the window's left edge it can reach past the right one: set `position=\"auto\"`, which lines the popover up with the field's right edge when it doesn't fit to the right.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1252,6 +1261,15 @@
           "deprecated": false
         },
         {
+          "name": "granularity",
+          "type": "'day' | 'week' | 'month' | 'quarter' | 'year'",
+          "default": "'day'",
+          "description": "What each end of the range is: a day, a `'week'`, a `'month'`, a `'quarter'` or a `'year'`, picked on the grid `DateInput` shows for it. **Each end of the value is the first day of its period, at local midnight, and that goes for the end too.** June to August 2026 is `[new Date(2026, 5, 1), new Date(2026, 7, 1)]`, so the end is 1 August, the first day of the last month, not 31 August, the range's last day. To filter by the range, take everything before the period after the end. A range can start and end in one period, and its two ends are then the same day. A week starts on `firstDayOfWeek`. `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole periods: one can be an end while any day in it can, so a `min` of 15 June still allows June, whose first day is earlier than that `min`, and only a period with every day disabled stands in a range's way. The default `format` follows the granularity, as `DateInput`'s does, and typing skips any finer part of a custom one. A week is written as its first day, and its inputs take a typed date as free text, read on Enter or as the input is left, as the week holding that date. `monthsToShow`, `weekNumbers` and the other day-grid props work at `'day'` and `'week'`, and the other grids show one panel.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "parse",
           "type": "(s: string) => Date | null",
           "default": null,
@@ -1363,7 +1381,7 @@
           "name": "allowDisabledInRange",
           "type": "boolean",
           "default": "false",
-          "description": "Let a range include days that `shouldDisableDate` or `unselectableDates` disable, such as a stay over a night with no check-ins. Its ends still can't be such days. Off, a pick in the calendar past a disabled day starts a new range there, typing refuses an end past one, and a start typed with one before the end clears the end. Finding one walks the days between, so off, a span too long to walk is refused as well.",
+          "description": "Let a range include days that `shouldDisableDate` or `unselectableDates` disable, such as a stay over a night with no check-ins. Its ends still can't be such days. Off, a pick in the calendar past a disabled day starts a new range there, typing refuses an end past one, and a start typed with one before the end clears the end. Finding one walks the days between, so off, a span too long to walk is refused as well. At a coarser `granularity` it's the periods with every day disabled that count.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1417,7 +1435,7 @@
           "name": "monthsToShow",
           "type": "number",
           "default": "1",
-          "description": "How many months the calendar shows side by side, in the popover and `inline`, so a range that crosses a month's end shows both its ends. They wrap to a column where the width runs out, one previous and next pair moves them all by this many, and the arrow keys cross from one month into the next. They start with the range's start as the first month, or an end with no start as the last, and a start typed into the field that isn't on show brings in months with it as the first, an end with it as the last. `min` and `max` win: the months stay inside them where they leave room for all of them. The popover takes the months' width rather than the field's, up to the window's width less 2rem, so from a field far from the window's left edge it can reach past the right one: set `position=\"auto\"`, which lines the popover up with the field's right edge when it doesn't fit to the right.",
+          "description": "How many months the calendar shows side by side, in the popover and `inline`, so a range that crosses a month's end shows both its ends. They wrap to a column where the width runs out, one previous and next pair moves them all by this many, and the arrow keys cross from one month into the next. They start with the range's start as the first month, or an end with no start as the last, and a start typed into the field that isn't on show brings in months with it as the first, an end with it as the last. The month, quarter and year grids show one panel whatever it is. `min` and `max` win: the months stay inside them where they leave room for all of them. The popover takes the months' width rather than the field's, up to the window's width less 2rem, so from a field far from the window's left edge it can reach past the right one: set `position=\"auto\"`, which lines the popover up with the field's right edge when it doesn't fit to the right.",
           "required": false,
           "inherited": true,
           "deprecated": false
