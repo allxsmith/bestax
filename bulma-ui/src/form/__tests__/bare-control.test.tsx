@@ -9,6 +9,7 @@ import { TextArea } from '../TextArea';
 import { DateInput } from '../DateInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { TimeInput } from '../TimeInput';
 import { Checkboxes } from '../Checkboxes';
 import { Checkbox } from '../Checkbox';
@@ -117,6 +118,11 @@ const wrappers: Wrapper[] = [
     name: 'DateRangeInput',
     render: p => <DateRangeInput {...p} />,
     root: '.daterangeinput',
+  },
+  {
+    name: 'MultiDateInput',
+    render: p => <MultiDateInput {...p} />,
+    root: '.multidateinput',
   },
   {
     name: 'Checkboxes',
@@ -749,6 +755,11 @@ const pickers = [
   {
     name: 'DateRangeInput',
     render: (p: PickerProps) => <DateRangeInput {...p} />,
+    defaultIcon: 'calendar',
+  },
+  {
+    name: 'MultiDateInput',
+    render: (p: PickerProps) => <MultiDateInput {...p} />,
     defaultIcon: 'calendar',
   },
 ];

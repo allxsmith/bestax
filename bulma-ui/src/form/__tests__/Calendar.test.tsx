@@ -9,7 +9,7 @@ import { makeDate } from '../_pickerInternals/dateUtils';
 const June15_2024 = new Date(2024, 5, 15);
 
 /** The props of a calendar that picks one date. */
-type SingleProps = Extract<CalendarProps, { onSelect: (d: Date) => void }>;
+type SingleProps = Extract<CalendarProps, { value: Date | null }>;
 
 const Harness: React.FC<Partial<SingleProps>> = props => {
   const [focused, setFocused] = React.useState(June15_2024);

@@ -7,6 +7,7 @@ import { fireEvent, render } from '@testing-library/react';
 import { compileScss, compileSheet } from '../../__tests__/compile-scss';
 import { DateInput } from '../DateInput';
 import { DateTimeInput } from '../DateTimeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { DateRangeInput } from '../DateRangeInput';
 import { ConfigProvider } from '../../helpers/Config';
 import { cascade, compilePartial } from '../../__tests__/css-cascade';
@@ -94,6 +95,7 @@ const pickers: [string, (color?: Color) => ReactElement][] = [
   ],
   ['DateTimeInput', color => <DateTimeInput inline color={color} />],
   ['DateRangeInput', color => <DateRangeInput inline color={color} />],
+  ['MultiDateInput', color => <MultiDateInput inline color={color} />],
 ];
 
 describe.each(pickers)('%s calendar colour styles', (_name, picker) => {
@@ -306,7 +308,10 @@ describe('calendar focus rings', () => {
   it('reads a calendar variable for every ring', () => {
     // A ring that names a colour itself, `scheme-main` included, stays that
     // colour whatever `color` does to the surface or the fill under it.
-    const rules = focusRules(sheet.cssRules);
+    // The rule that keeps a dimmed cell's ring at full strength draws none.
+    const rules = focusRules(sheet.cssRules).filter(
+      rule => !rule.selectorText.includes('is-disabled')
+    );
     expect(rules.length).toBeGreaterThan(0);
     for (const rule of rules) {
       expect([rule.selectorText, ringOf(rule)]).toEqual([
@@ -585,7 +590,7 @@ describe('week numbers, week rows and the quarter row', () => {
       const hover = rules().find(r => r.selectorText.includes(':hover'))!;
       expect(hover.selectorText).toBe(
         `.${prefix}dateinput.${prefix}is-week-granularity .${prefix}dateinput-week:hover ` +
-          `.${prefix}dateinput-cell:not(:disabled):not(.${prefix}is-selected):not(.${prefix}is-in-range)`
+          `.${prefix}dateinput-cell:not(:disabled):not(.${prefix}is-selected):not(.${prefix}is-in-range):not(.${prefix}is-disabled)`
       );
       expect(hover.style.getPropertyValue('background-color')).toBe(
         'var(--bulma-dateinput-cell-hover-bg)'
@@ -618,5 +623,58 @@ describe('week numbers, week rows and the quarter row', () => {
       expect(week.container.querySelector(marked)).not.toBeNull();
       expect(day.container.querySelector(marked)).toBeNull();
     });
+  });
+});
+
+// Picking several dates (#2905).
+describe.each([
+  ['no prefix', ''],
+  ['a class prefix', 'bestax-'],
+])('what maxSelected rules out, with %s', (_name, prefix) => {
+  /** A cell in one state, a pseudo-class standing in as a class. */
+  const cellRules = (cls: string, state: string) =>
+    Array.from(
+      (inject(compilePartial('form/dateinput', prefix)).sheet as CSSStyleSheet)
+        .cssRules
+    ).filter(
+      (r): r is CSSStyleRule =>
+        'selectorText' in r &&
+        (r as CSSStyleRule).selectorText
+          .split(',')
+          .some(
+            selector =>
+              selector.includes(`.${prefix}${cls}.${prefix}is-disabled`) &&
+              selector.includes(state)
+          )
+    );
+
+  it.each(['dateinput-cell', 'dateinput-month-cell', 'dateinput-year-cell'])(
+    'gives a %s no hover fill, and its focus ring in full',
+    cls => {
+      const hover = cellRules(cls, ':hover');
+      expect(hover).toHaveLength(1);
+      // A picked cell keeps its fill, and a `:disabled` one never had a hover.
+      expect(hover[0].selectorText).toContain(
+        `:hover:not(:disabled):not(.${prefix}is-selected)`
+      );
+      expect(hover[0].style.getPropertyValue('background-color')).toBe(
+        'transparent'
+      );
+      const focus = cellRules(cls, ':focus-visible');
+      expect(focus).toHaveLength(1);
+      expect(focus[0].style.getPropertyValue('opacity')).toBe('1');
+    }
+  );
+
+  it('cuts a long list of dates in the field with an ellipsis', () => {
+    inject(compilePartial('form/dateinput', prefix));
+    const { container } = render(
+      <ConfigProvider classPrefix={prefix}>
+        <MultiDateInput />
+      </ConfigProvider>
+    );
+    expect(
+      getComputedStyle(container.querySelector('input')!).textOverflow
+    ).toBe('ellipsis');
   });
 });

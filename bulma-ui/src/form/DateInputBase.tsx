@@ -23,10 +23,7 @@ import {
   formatDate,
   parseDate,
   DateFormatOption,
-  DEFAULT_DATE_FORMAT,
-  DEFAULT_MONTH_FORMAT,
-  DEFAULT_QUARTER_FORMAT,
-  DEFAULT_YEAR_FORMAT,
+  DEFAULT_FORMATS,
   fromIsoValue,
   toIsoValue,
 } from './_pickerInternals/formatters';
@@ -63,15 +60,6 @@ import {
 } from './useFieldMessage';
 import { useIsHydrated } from '../helpers/useIsHydrated';
 import { Icon } from '../elements/Icon';
-
-// A week is written as its first day.
-const DEFAULT_FORMATS: Record<DateGranularity, string> = {
-  day: DEFAULT_DATE_FORMAT,
-  week: DEFAULT_DATE_FORMAT,
-  month: DEFAULT_MONTH_FORMAT,
-  quarter: DEFAULT_QUARTER_FORMAT,
-  year: DEFAULT_YEAR_FORMAT,
-};
 
 // Segments finer than the granularity render but are never edited. A week
 // has no segment of its own, and each segment's keystroke commits, which

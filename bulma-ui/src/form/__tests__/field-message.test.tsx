@@ -26,6 +26,7 @@ import { DateInput } from '../DateInput';
 import { TimeInput } from '../TimeInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { ConfigProvider } from '../../helpers/Config';
 
 // #1963: a wrapper's `message` is tied to the control the label names
@@ -205,6 +206,12 @@ const wrappers: Wrapper[] = [
     name: 'DateRangeInput',
     render: p => <DateRangeInput label="Field" mobileNative={false} {...p} />,
     target: () => screen.getByRole('group', { name: 'Field' }),
+  },
+  {
+    name: 'MultiDateInput',
+    render: p => <MultiDateInput label="Field" {...p} />,
+    target: () => screen.getByRole('combobox', { name: 'Field' }),
+    callerOnTarget: false,
   },
   // On a phone the native input takes the caller's attributes too.
   {

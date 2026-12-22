@@ -13,8 +13,8 @@ import { Columns } from '../columns/Columns';
 import { Column } from '../columns/Column';
 import { validColors } from '../helpers/useBulmaClasses';
 
-// The stories' args are a one-day Calendar's, which the range story
-// trades for its own value.
+// The stories' args are a one-day Calendar's, which the range story and the
+// one that picks several days trade for their own value.
 const meta: Meta<CalendarSingleProps> = {
   title: 'Form/Calendar',
   component: Calendar,
@@ -24,7 +24,7 @@ const meta: Meta<CalendarSingleProps> = {
     docs: {
       description: {
         component:
-          'Months on the page, not behind an input. A click picks a day or a range, each day can show what is on it, and the month on show can be held from outside, so an app loads each month’s data as it comes up.',
+          'Months on the page, not behind an input. A click picks a day, several days or a range, each day can show what is on it, and the month on show can be held from outside, so an app loads each month’s data as it comes up.',
       },
     },
   },
@@ -35,12 +35,13 @@ const meta: Meta<CalendarSingleProps> = {
   argTypes: {
     selectionMode: {
       control: 'inline-radio',
-      options: ['single', 'range'],
-      description: 'Picks one day, or a range’s start and then its end',
+      options: ['single', 'multiple', 'range'],
+      description:
+        'Picks one day, several days, or a range’s start and then its end',
     },
     value: {
       control: false,
-      description: 'The picked day, or range, when you hold the state',
+      description: 'The picked day, days or range, when you hold the state',
     },
     defaultValue: {
       control: false,
@@ -48,13 +49,18 @@ const meta: Meta<CalendarSingleProps> = {
     },
     onChange: {
       control: false,
-      description: 'Called with the picked day, or both ends of a range',
+      description:
+        'Called with the picked day, the picked days, or both ends of a range',
     },
     granularity: {
       control: 'inline-radio',
       options: ['day', 'week', 'month', 'quarter', 'year'],
       description:
-        'Picks a day, a week, a month, a quarter or a year (one-day mode only)',
+        'Picks days, weeks, months, quarters or years (not in range mode)',
+    },
+    maxSelected: {
+      control: false,
+      description: 'How many days can be picked, when it picks several',
     },
     month: {
       control: false,
@@ -209,6 +215,80 @@ export const Range: Story = {
     );
   },
   argTypes: { selectionMode: { control: false } },
+};
+
+export const Multiple: Story = {
+  args: {
+    'aria-label': 'Pick up to four shifts',
+  },
+  render: function MultipleExample({
+    selectionMode: _mode,
+    value: _value,
+    defaultValue: _defaultValue,
+    onChange: _onChange,
+    maxSelected: _maxSelected,
+    ...args
+  }) {
+    const [shifts, setShifts] = useState<Date[]>([
+      new Date(2026, 10, 10),
+      new Date(2026, 10, 12),
+    ]);
+    return (
+      <>
+        <Calendar
+          {...args}
+          selectionMode="multiple"
+          maxSelected={4}
+          value={shifts}
+          onChange={setShifts}
+        />
+        <Paragraph mt="3">
+          {shifts.length} of 4 shifts:{' '}
+          {shifts.map(d => d.toDateString()).join(', ') || 'none yet'}
+        </Paragraph>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('gridcell', { name: /20, 2026/ }));
+    await userEvent.click(canvas.getByRole('gridcell', { name: /10, 2026/ }));
+    await expect(canvas.getByText(/^2 of 4 shifts/)).toHaveTextContent(
+      '2 of 4 shifts: Thu Nov 12 2026, Fri Nov 20 2026'
+    );
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`selectionMode="multiple"` picks several days: a click adds a day, and a click on a picked one takes it out. `maxSelected` caps the list, and the days it rules out can still be moved through with the keys.',
+      },
+    },
+  },
+};
+
+export const MultipleWeeksAndMonths: Story = {
+  render: () => (
+    <Columns isMultiline>
+      <Column isNarrow>
+        <Calendar
+          aria-label="Sprint weeks"
+          selectionMode="multiple"
+          granularity="week"
+          firstDayOfWeek={1}
+          defaultValue={[new Date(2026, 10, 3), new Date(2026, 10, 18)]}
+        />
+      </Column>
+      <Column isNarrow>
+        <Calendar
+          aria-label="Billing months"
+          selectionMode="multiple"
+          granularity="month"
+          defaultValue={[new Date(2026, 1, 1), new Date(2026, 7, 1)]}
+        />
+      </Column>
+    </Columns>
+  ),
 };
 
 export const SeveralMonths: Story = {

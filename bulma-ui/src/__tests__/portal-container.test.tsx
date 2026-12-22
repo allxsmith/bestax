@@ -28,6 +28,7 @@ import { DateInput } from '../form/DateInput';
 import { TimeInput } from '../form/TimeInput';
 import { DateTimeInput } from '../form/DateTimeInput';
 import { DateRangeInput } from '../form/DateRangeInput';
+import { MultiDateInput } from '../form/MultiDateInput';
 import { ColorInput } from '../form/ColorInput';
 import { TreeSelect } from '../form/TreeSelect';
 import { Cascader } from '../form/Cascader';
@@ -550,6 +551,7 @@ describe('picker popovers inside a Modal', () => {
         mobileNative={false}
       />,
     ],
+    ['MultiDateInput', <MultiDateInput key="md" label="Days" appendToBody />],
     ['ColorInput', <ColorInput key="c" label="Color" appendToBody />],
     [
       'TreeSelect',

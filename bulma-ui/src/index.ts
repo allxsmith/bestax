@@ -142,6 +142,7 @@ export { Calendar } from './form/Calendar';
 export type {
   CalendarProps,
   CalendarSingleProps,
+  CalendarMultipleProps,
   CalendarRangeProps,
   CalendarSelectionMode,
   CalendarDayState,
@@ -165,6 +166,10 @@ export type {
 } from './form/DateRangeInputBase';
 export { DateRangeInput } from './form/DateRangeInput';
 export type { DateRangeInputProps } from './form/DateRangeInput';
+export { MultiDateInputBase } from './form/MultiDateInputBase';
+export type { MultiDateInputBaseProps } from './form/MultiDateInputBase';
+export { MultiDateInput } from './form/MultiDateInput';
+export type { MultiDateInputProps } from './form/MultiDateInput';
 export { ColorInputBase } from './form/ColorInputBase';
 export type { ColorInputBaseProps } from './form/ColorInputBase';
 export { ColorInput } from './form/ColorInput';

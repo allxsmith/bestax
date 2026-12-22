@@ -16,6 +16,7 @@ import { TimeInput } from '../TimeInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateInput } from '../DateInput';
 import { DateRangeInput } from '../DateRangeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { LocaleProvider } from '../../helpers/LocaleProvider';
 import { ColorInput } from '../ColorInput';
 import { TreeSelect } from '../TreeSelect';
@@ -857,6 +858,7 @@ describe('PickerPopover position resolution', () => {
     ['TimeInput', (p: object) => <TimeInput label="Time" {...p} />],
     ['DateTimeInput', (p: object) => <DateTimeInput label="When" {...p} />],
     ['DateRangeInput', (p: object) => <DateRangeInput label="Stay" {...p} />],
+    ['MultiDateInput', (p: object) => <MultiDateInput label="Days" {...p} />],
     ['ColorInput', (p: object) => <ColorInput label="Color" {...p} />],
     [
       'TreeSelect',

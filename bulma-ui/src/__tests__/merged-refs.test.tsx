@@ -15,6 +15,7 @@ import { ColorPicker } from '../form/ColorPicker';
 import { Combobox } from '../form/Combobox';
 import { DateInput } from '../form/DateInput';
 import { DateRangeInput } from '../form/DateRangeInput';
+import { MultiDateInput } from '../form/MultiDateInput';
 import { DateTimeInput } from '../form/DateTimeInput';
 import { Dropzone } from '../form/Dropzone';
 import { Numberinput } from '../form/Numberinput';
@@ -135,6 +136,7 @@ const CASES: Record<string, Case> = {
   },
   DateInput: { el: ref => <DateInput ref={ref} />, target: input() },
   DateRangeInput: { el: ref => <DateRangeInput ref={ref} />, target: input() },
+  MultiDateInput: { el: ref => <MultiDateInput ref={ref} />, target: input() },
   DateTimeInput: { el: ref => <DateTimeInput ref={ref} />, target: input() },
   Dropzone: {
     el: ref => <Dropzone ref={ref} />,

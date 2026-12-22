@@ -9,6 +9,7 @@ import { DateInput } from '../DateInput';
 import { TimeInput } from '../TimeInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { LocaleProvider } from '../../helpers/LocaleProvider';
 
 type Props = { locale?: string; dir?: string };
@@ -23,6 +24,7 @@ const pickers: [string, (props: Props) => React.ReactElement][] = [
     'DateRangeInput',
     p => <DateRangeInput label="Stay" mobileNative={false} {...p} />,
   ],
+  ['MultiDateInput', p => <MultiDateInput label="Days" {...p} />],
 ];
 
 /** The Control, its icon, and the launcher inside the picker's root. */

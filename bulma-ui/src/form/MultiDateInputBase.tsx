@@ -1,0 +1,524 @@
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { classNames, usePrefixedClassNames } from '../helpers/classNames';
+import { useMergedRef } from '../helpers/mergeRefs';
+import { useControlled } from '../helpers/useControlled';
+import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
+import type { DateInputBaseProps } from './DateInputBase';
+import {
+  DateGranularity,
+  PickerLabels,
+  mergeLabels,
+} from './_pickerInternals/pickerTypes';
+import {
+  DEFAULT_FORMATS,
+  DateFormatOption,
+  formatDate,
+  toIsoValue,
+} from './_pickerInternals/formatters';
+import {
+  clampFocus,
+  pickedPeriods,
+  startOfDay,
+  togglePicked,
+} from './_pickerInternals/dateUtils';
+import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
+import { PickerPopover } from './_pickerInternals/PickerPopover';
+import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
+import {
+  hasOwnDayNames,
+  usePickerFirstDayOfWeek,
+  usePickerLocale,
+  usePickerLocaleScope,
+} from './_pickerInternals/useLocaleDefaults';
+import { HiddenValues } from './_selectInternals/ValueTags';
+import { useControlLoading } from './controlLoading';
+import { useFieldLabelTarget, useFieldsetDisabled } from './FormContext';
+import { useAutoLabelledBy } from './useAutoLabelId';
+import {
+  joinIds,
+  splitControlState,
+  useFieldMessageId,
+} from './useFieldMessage';
+import { Icon } from '../elements/Icon';
+
+const NO_DATES: Date[] = [];
+
+// The field holds a list, so nothing typed into it is read as a date.
+const noDate = () => null;
+const ignore = () => {};
+const today = () => startOfDay(new Date());
+
+/**
+ * Props for the raw MultiDateInput base. Use the higher-level
+ * `MultiDateInput` for Field/Control composition; `MultiDateInputBase` is the
+ * field and the popover only. `aria-invalid` and `aria-errormessage`, which
+ * report the field's state, go on the `<input>`, and inline, where there is
+ * none, on the `<div>`.
+ *
+ * @helperProps Helper props go on the root `.multidateinput` `<div>`, with
+ * `className` and the other attributes, except that the background helpers
+ * go on the `<input>`, and the text helpers on both, since Bulma's `.input`
+ * sets its own background and font. Inline they all go on the `<div>`.
+ *
+ * Among the other attributes, `aria-label`, `aria-labelledby` and
+ * `aria-describedby` go on the `<div>` too, so they don't name or describe
+ * the `<input>`. Name it with `MultiDateInput`'s `label`, with a labeled
+ * `Field` around it, or with an `id` and a `<label htmlFor>` of your own.
+ */
+export interface MultiDateInputBaseProps extends Omit<
+  DateInputBaseProps,
+  | 'value'
+  | 'defaultValue'
+  | 'onChange'
+  | 'granularity'
+  | 'format'
+  | 'parse'
+  | 'editable'
+  | 'popover'
+  | 'mobileNative'
+  | 'autoComplete'
+> {
+  /**
+   * The picked dates when you hold the state, in any order. `[]` is empty. A
+   * date given twice counts once.
+   */
+  value?: Date[] | undefined;
+  /** The dates picked to begin with, when the field holds its own state. */
+  defaultValue?: Date[] | undefined;
+  /**
+   * Called with the whole new list after each pick, earliest first and each
+   * at local midnight. A pick of a date in the list takes it out.
+   */
+  onChange?: ((dates: Date[]) => void) | undefined;
+  /**
+   * How many dates can be picked. Once that many are, the others show
+   * disabled and can't be picked, though the keys still move through them,
+   * until one is taken out. A `value` with more keeps them all.
+   */
+  maxSelected?: number;
+  /**
+   * What the calendar shows and what a pick takes, as on `DateInput`: a day,
+   * a whole week, a month, a quarter or a year. The list holds the first day
+   * of each period, and for a week the day it starts on by `firstDayOfWeek`.
+   * `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole
+   * periods, so one can be picked while any day in it can.
+   * @defaultValue 'day'
+   */
+  granularity?: DateGranularity;
+  /**
+   * How the field writes each date: a token string or
+   * `Intl.DateTimeFormat` options. Defaults to `'YYYY-MM-DD'`, or to
+   * `'YYYY-MM'` / `'YYYY-Q'` / `'YYYY'` when `granularity` is `'month'` /
+   * `'quarter'` / `'year'`, where `Q` writes the quarter with its letter,
+   * `Q3`. `labels.dateSeparator` goes between the dates, so change that too
+   * for a format that has commas of its own.
+   * @defaultValue 'YYYY-MM-DD'
+   */
+  format?: DateFormatOption;
+  /**
+   * Earliest date that can be picked. One before year 1, or none, counts as
+   * the start of year 1.
+   */
+  min?: Date | undefined;
+  /** Latest date that can be picked. */
+  max?: Date | undefined;
+  /**
+   * Disable the field, or an `inline` calendar's days and header buttons.
+   * The dates aren't submitted with a form then, `inline` or not.
+   */
+  disabled?: boolean | undefined;
+  /**
+   * Keep the popover closed, so the dates can be read but not changed. An
+   * `inline` calendar still moves through the dates by key and by its header,
+   * but a click, Enter or Space picks nothing. The dates still submit.
+   */
+  readOnly?: boolean | undefined;
+  /** What the field shows while nothing is picked. */
+  placeholder?: string | undefined;
+  /**
+   * Open the popover when focus arrives in the field. Focus that a closing
+   * popover hands back to the field leaves it closed. With it off, the
+   * launcher or ArrowDown opens it.
+   */
+  openOnFocus?: boolean;
+  /**
+   * Close the popover after each pick. Off by default, unlike on
+   * `DateInput`, so several dates can be picked in one go.
+   */
+  closeOnSelect?: boolean;
+  /**
+   * Bulma color modifier for the field, also carried by the calendar, where
+   * it colors the picked dates. Forced colors (Windows' contrast themes)
+   * replaces the fill, so there they are drawn in the system's highlight
+   * colors instead, whatever the color, which needs bestax's CSS.
+   */
+  color?:
+    'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | undefined;
+  /** Rules dates out, such as weekends. They show disabled and can't be picked. */
+  shouldDisableDate?: (d: Date) => boolean;
+  /** Dates that can't be picked, matched by calendar day. Merged with `shouldDisableDate`. */
+  unselectableDates?: Date[];
+  /**
+   * Optional translatable string overrides. `chooseDates` names the launcher
+   * and the popover, `dateSeparator` goes between the dates in the field, and
+   * `selectedDates` goes before how many are picked, which a screen reader
+   * hears after each pick.
+   */
+  labels?: PickerLabels;
+  /**
+   * Form field name. One hidden input per date submits it, all under this
+   * name, as `YYYY-MM-DD`, or as `YYYY-MM` / `YYYY` when `granularity` is
+   * `'month'` / `'year'`. Read them with `FormData`'s `getAll`. With nothing
+   * picked the form gets no entry.
+   */
+  name?: string | undefined;
+  /** Form id the field and its hidden inputs belong to. */
+  form?: string | undefined;
+  /**
+   * A date is needed: the browser won't submit the form while none is
+   * picked, and points its message at the field. An `inline` calendar has no
+   * field, so it is not checked there.
+   */
+  required?: boolean | undefined;
+}
+
+/**
+ * Raw MultiDateInput: the field and the popover calendar without
+ * Field/Control wrapping. Use `MultiDateInput` for the convenience wrapper.
+ *
+ * @function
+ * @param {MultiDateInputBaseProps} props
+ * @returns {JSX.Element}
+ */
+export const MultiDateInputBase = forwardRef<
+  HTMLInputElement,
+  MultiDateInputBaseProps
+>((props, ref) => {
+  const {
+    value: controlledValue,
+    defaultValue,
+    onChange,
+    maxSelected,
+    onOpen,
+    onClose,
+    min,
+    max,
+    disabled: disabledProp,
+    readOnly,
+    placeholder,
+    granularity = 'day',
+    format,
+    locale: localeProp,
+    inline = false,
+    openOnFocus = true,
+    closeOnSelect = false,
+    position,
+    appendToBody = false,
+    color,
+    size,
+    isRounded,
+    shouldDisableDate,
+    unselectableDates,
+    firstDayOfWeek: firstDayOfWeekProp,
+    dayNames,
+    monthNames,
+    nearbyMonthDays = true,
+    weekNumbers = false,
+    className,
+    name,
+    form,
+    required,
+    id: idProp,
+    onFocus,
+    onClick,
+    onKeyDown,
+    onBlur,
+    iconLeftName: _iconLeftName,
+    triggerIcon: triggerIconProp,
+    triggerIconName = 'chevron-down',
+    labels,
+    ...rest
+  } = props;
+  // A LocaleProvider around the picker sets its default locale and, through
+  // that locale, the day its week starts on.
+  const locale = usePickerLocale(localeProp);
+  // Its own language and direction, which its root and a portaled panel
+  // carry inside a provider.
+  const localeScope = usePickerLocaleScope(localeProp, props.dir);
+  const firstDayOfWeek = usePickerFirstDayOfWeek(
+    firstDayOfWeekProp,
+    locale,
+    hasOwnDayNames(dayNames)
+  );
+  const disabled = useFieldsetDisabled(disabledProp);
+  // Inline there is no input to name, so nothing takes a Field's id.
+  const id = useFieldLabelTarget(idProp, !inline);
+  // The launcher gives way to the loading spinner of a Control this sits in.
+  const controlLoading = useControlLoading();
+  const triggerIcon = triggerIconProp ?? !controlLoading;
+
+  const t = mergeLabels(labels);
+  const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
+
+  const [held, setHeld] = useControlled<Date[]>(
+    controlledValue,
+    defaultValue ?? NO_DATES
+  );
+  const dates = useMemo(
+    () => pickedPeriods(held, granularity, firstDayOfWeek),
+    [held, granularity, firstDayOfWeek]
+  );
+  const text = dates
+    .map(d => formatDate(d, resolvedFormat, locale, granularity === 'quarter'))
+    .join(t.dateSeparator);
+
+  const [focusedDate, setFocusedDate] = useState<Date>(() =>
+    clampFocus(dates[0] ?? new Date(), min, max, granularity, firstDayOfWeek)
+  );
+  // Bounds that change after mount pull the focused date back inside them.
+  useEffect(() => {
+    setFocusedDate(prev =>
+      clampFocus(prev, min, max, granularity, firstDayOfWeek)
+    );
+  }, [min, max, granularity, firstDayOfWeek]);
+
+  const [open, setOpenState] = useState(false);
+  // What the latest request asked for, so a second request in the same event
+  // sees it before React renders. The callbacks fire here rather than in a
+  // state updater, which StrictMode calls twice.
+  const requestedOpenRef = useRef(false);
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (requestedOpenRef.current === next) return;
+      requestedOpenRef.current = next;
+      setOpenState(next);
+      if (next) onOpen?.();
+      else onClose?.();
+    },
+    [onOpen, onClose]
+  );
+  const handlePopoverClose = useCallback(() => setOpen(false), [setOpen]);
+
+  // Enter hands over the focused date, which can carry a time of day.
+  const handleSelect = useCallback(
+    (picked: Date) => {
+      const next = togglePicked(dates, startOfDay(picked));
+      setHeld(next);
+      onChange?.(next);
+      if (closeOnSelect) setOpen(false);
+    },
+    [dates, setHeld, onChange, closeOnSelect, setOpen]
+  );
+
+  const inputRef = useRef<HTMLInputElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const combinedRef = useMergedRef(inputRef, ref);
+  const reactId = useId();
+  const popoverId = id ? `${id}-popover` : `picker-${reactId}`;
+
+  // The picker-only field's handlers, `editable` off: focus, a click and the
+  // keys open and close the popover, and no text is read.
+  const { inputHandlers } = useSegmentedEntry({
+    format: resolvedFormat,
+    value: null,
+    commitValue: ignore,
+    formatFn: formatDate,
+    tryParse: noDate,
+    text,
+    setText: ignore,
+    makeBaseDate: today,
+    disabled,
+    readOnly,
+    editable: false,
+    openOnFocus,
+    closeOnSelect,
+    isOpen: open,
+    setOpen,
+    inputRef,
+    containerRef,
+    onFocus,
+    onClick,
+    onKeyDown,
+    onBlur,
+  });
+
+  // The input takes `aria-invalid` and `aria-errormessage`, which report its
+  // state, and the root the rest (#2002). Inline, with no input, the root
+  // keeps them.
+  const { control: controlState, rest: rootRest } = splitControlState(rest);
+  const {
+    bulmaHelperClasses,
+    backgroundClasses,
+    textClasses,
+    otherClasses,
+    rest: cleanRest,
+  } = useFieldHelperClasses(rootRest);
+  // Inline the picker is a group when something names it: a labeled Field
+  // around it, or an `aria-label` or `aria-labelledby` you give it.
+  const { ariaLabelledBy, named } = useAutoLabelledBy({
+    label: undefined,
+    rendersLabel: false,
+    callerProps: rest,
+  });
+  const messageId = useFieldMessageId();
+
+  const containerClass = usePrefixedClassNames(
+    'multidateinput',
+    'dateinput-container'
+  );
+  const inputClass = usePrefixedClassNames('input', {
+    [`is-${color}`]: !!color,
+    [`is-${size}`]: !!size,
+    'is-rounded': isRounded,
+  });
+  const triggerClass = usePrefixedClassNames('dateinput-trigger');
+
+  const calendar = (
+    <Calendar
+      // A new granularity starts the calendar over on its own view.
+      key={granularity}
+      granularity={granularity}
+      values={dates}
+      maxSelected={maxSelected}
+      onSelect={handleSelect}
+      focusedDate={focusedDate}
+      onFocusedDateChange={setFocusedDate}
+      min={min}
+      max={max}
+      shouldDisableDate={shouldDisableDate}
+      unselectableDates={unselectableDates}
+      firstDayOfWeek={firstDayOfWeek}
+      locale={locale}
+      dayNames={dayNames}
+      monthNames={monthNames}
+      nearbyMonthDays={nearbyMonthDays}
+      weekNumbers={weekNumbers}
+      color={color}
+      size={size}
+      id={`${popoverId}-cal`}
+      autoFocusCell={open}
+      labels={labels}
+      disabled={disabled}
+      readOnly={readOnly}
+    />
+  );
+
+  const hiddenInputs = (
+    <HiddenValues
+      name={name}
+      // A week goes as its first day, as on DateInput: only a week that
+      // starts on Monday has an ISO week to write.
+      values={dates.map(d =>
+        toIsoValue(d, granularity === 'week' ? 'day' : granularity)
+      )}
+      form={form}
+      disabled={disabled}
+    />
+  );
+
+  if (inline) {
+    return (
+      <div
+        role={named ? 'group' : undefined}
+        aria-labelledby={ariaLabelledBy}
+        {...localeScope.rootAttrs}
+        {...cleanRest}
+        {...(named && {
+          'aria-describedby': joinIds(cleanRest['aria-describedby'], messageId),
+        })}
+        {...controlState}
+        ref={containerRef}
+        className={classNames(containerClass, bulmaHelperClasses, className)}
+      >
+        {calendar}
+        {hiddenInputs}
+      </div>
+    );
+  }
+
+  const canOpen = !disabled && !readOnly;
+  // A browser doesn't hold a read-only input to `required`, so a required
+  // field isn't one. It still takes no text: a change is dropped, and
+  // `inputMode` keeps an on-screen keyboard away.
+  const takesFocusAsText = !!required && canOpen;
+
+  return (
+    <div
+      ref={containerRef}
+      className={classNames(
+        containerClass,
+        otherClasses,
+        textClasses,
+        className
+      )}
+      {...localeScope.rootAttrs}
+      {...cleanRest}
+    >
+      <input
+        ref={combinedRef}
+        type="text"
+        role="combobox"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls={popoverId}
+        autoComplete="off"
+        aria-describedby={messageId}
+        {...controlState}
+        className={classNames(inputClass, textClasses, backgroundClasses)}
+        value={text}
+        placeholder={placeholder}
+        disabled={disabled}
+        readOnly={!takesFocusAsText}
+        inputMode={takesFocusAsText ? 'none' : undefined}
+        aria-readonly={takesFocusAsText || undefined}
+        form={form}
+        required={required}
+        id={id}
+        {...inputHandlers}
+      />
+      {triggerIcon && (
+        <button
+          type="button"
+          className={triggerClass}
+          // Disabled whenever the popover can't open, so a click can.
+          onClick={() => setOpen(!open)}
+          disabled={!canOpen}
+          aria-label={t.chooseDates}
+          aria-haspopup="dialog"
+          aria-controls={popoverId}
+          aria-expanded={open}
+          tabIndex={canOpen ? 0 : -1}
+        >
+          <Icon name={triggerIconName} size={size} />
+        </button>
+      )}
+      <PickerPopover
+        localeScope={localeScope.panel}
+        isOpen={open}
+        onClose={handlePopoverClose}
+        anchorRef={containerRef}
+        position={position}
+        appendToBody={appendToBody}
+        ariaLabel={t.chooseDates}
+        id={popoverId}
+        restoreFocusRef={inputRef}
+        initialFocusSelector={CALENDAR_FOCUSED_CELL}
+      >
+        {calendar}
+      </PickerPopover>
+      {hiddenInputs}
+    </div>
+  );
+});
+
+MultiDateInputBase.displayName = 'MultiDateInputBase';
+
+export default MultiDateInputBase;
