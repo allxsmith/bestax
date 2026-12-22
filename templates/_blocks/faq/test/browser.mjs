@@ -150,6 +150,31 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // With no head the questions take the page's width, and one stays open at
+  // a time as beside one.
+  async 'a-list-with-no-head'({ browser, url, expect }) {
+    const page = await open(browser, url, 1280);
+    const second = page.getByRole('button', { name: 'Can I give a' });
+    const [list, title] = await Promise.all([
+      second.boundingBox(),
+      page.getByRole('heading', { name: 'About the club' }).boundingBox(),
+    ]);
+    expect(
+      "the questions are as wide as the page's text",
+      Math.abs(list.width - title.width) <= 4,
+      { list, title }
+    );
+    await second.click();
+    await page.getByText('we wrap the first book').waitFor();
+    expect(
+      'opening one closes the other',
+      (await page
+        .getByRole('button', { name: 'Can I pause' })
+        .getAttribute('aria-expanded')) === 'false'
+    );
+    await page.close();
+  },
+
   // The button beside the address is named for what it copies, and copies
   // the address as shown.
   async 'the-button-copies-the-address'({ browser, url, expect }) {
