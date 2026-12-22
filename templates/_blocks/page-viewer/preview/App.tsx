@@ -52,10 +52,10 @@ export default function App() {
         <Container>
           <Content>
             <p>
-              The button in the bottom-right corner opens the page viewer. It
-              lists every page here and opens any of them, and on a template
-              with accounts it shows the demo accounts and the messages the
-              template would have sent.
+              The button on the right edge opens the page viewer. It lists every
+              page here and opens any of them, and on a template with accounts
+              it shows the demo accounts and the messages the template would
+              have sent.
             </p>
           </Content>
         </Container>

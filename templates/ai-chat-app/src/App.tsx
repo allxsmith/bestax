@@ -13,6 +13,7 @@ import { useColorMode } from './blocks/color-scheme';
 import { page } from './blocks/page-viewer';
 import { ChatLayout } from './ChatLayout.tsx';
 import { seedChats } from './chat/seed.ts';
+import { AccountPage } from './pages/Account.tsx';
 import { ChatPage } from './pages/Chat.tsx';
 import { NewChat } from './pages/NewChat.tsx';
 import { Settings } from './pages/Settings.tsx';
@@ -69,7 +70,7 @@ export function createAppRouter() {
             },
             // The account's own pages: security, passkeys and two-step
             // sign-in, from the auth kit, inside the app's frame.
-            ...accountRoutes,
+            { Component: AccountPage, children: accountRoutes },
           ],
         },
         ...errorRoutes,

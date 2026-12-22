@@ -232,5 +232,14 @@ export function statusOf(
   return undefined;
 }
 
-/** A chat's words, for the list's search. */
-export const wordsOf = (list: ChatMessage[]) => list.map(textOf).join(' ');
+/**
+ * A chat's words, for the list's search, without the markdown around them,
+ * so a result reads as the reply does.
+ */
+export const wordsOf = (list: ChatMessage[]) =>
+  list
+    .map(textOf)
+    .join('\n')
+    .replace(/^#+ /gm, '')
+    .replace(/^```.*$/gm, '')
+    .replace(/`|\*\*(?=\S)(.+?)\*\*/g, '$1');

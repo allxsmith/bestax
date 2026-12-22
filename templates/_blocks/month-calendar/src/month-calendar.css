@@ -1,0 +1,173 @@
+/*
+ * What no helper prop gives the month: seven columns of one width, days of
+ * one height, a bar that runs over the line between two days, and the ring
+ * round today. The classes are unprefixed, as in the stylesheet every
+ * template loads.
+ */
+.month-calendar-grid.table {
+  table-layout: fixed;
+}
+
+.month-calendar-grid.table th {
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+.month-calendar-day {
+  height: 7rem;
+  --month-calendar-pad: 0.375rem;
+}
+
+.month-calendar-grid.table .month-calendar-day {
+  padding: var(--month-calendar-pad);
+}
+
+.month-calendar-day.is-weekend,
+.month-calendar-day.is-outside {
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+.month-calendar-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  border-radius: var(--bulma-radius-rounded);
+}
+
+.month-calendar-day.is-outside .month-calendar-number {
+  color: var(--bulma-text-weak);
+}
+
+.month-calendar-day.is-today .month-calendar-number {
+  background-color: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.month-calendar-day.is-selected .month-calendar-number {
+  box-shadow: 0 0 0 2px var(--bulma-link);
+}
+
+/* The number as a button, where the page takes a click on a day. */
+.month-calendar-pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.month-calendar-pick:hover {
+  text-decoration: underline;
+}
+
+.month-calendar-link {
+  color: inherit;
+}
+
+.month-calendar-link:hover {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.month-calendar-events {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.25rem 0 0;
+  list-style: none;
+}
+
+/* An empty lane is as tall as the event beside it. */
+.month-calendar-events > li {
+  min-width: 0;
+  min-height: 1.5rem;
+}
+
+/* A kind's own color, from the helpers, goes over this one. */
+.month-calendar-event,
+.month-calendar-date,
+.month-calendar-chip[aria-pressed='true'] {
+  background-color: var(--bulma-border-weak);
+  color: var(--bulma-text-strong);
+}
+
+/* Positioned, so the words for a screen reader are clipped with the rest. */
+.month-calendar-event {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  height: 1.5rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--bulma-radius);
+  line-height: 1.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A longer event's bar runs to the cell's edge and over the line, and is
+   rounded only where the event itself starts and ends. */
+.month-calendar-events > .is-from-before .month-calendar-event {
+  margin-inline-start: calc(-1 * var(--month-calendar-pad) - 1px);
+}
+
+.month-calendar-events > .is-cut-start .month-calendar-event {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.month-calendar-events > .is-to-after .month-calendar-event {
+  margin-inline-end: calc(-1 * var(--month-calendar-pad));
+}
+
+.month-calendar-events > .is-cut-end .month-calendar-event {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.month-calendar-dot {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: var(--bulma-radius-rounded);
+}
+
+.month-calendar-agenda {
+  margin: 1.5rem 0 0;
+  list-style: none;
+}
+
+@media screen and (max-width: 768px) {
+  .month-calendar-day {
+    height: 3.25rem;
+    --month-calendar-pad: 0.125rem;
+  }
+
+  .month-calendar-grid.table .month-calendar-day {
+    text-align: center;
+  }
+
+  .month-calendar-number {
+    height: 1.5rem;
+  }
+
+  .month-calendar-dots {
+    min-height: 0.5rem;
+  }
+}
+
+/* Windows' contrast themes drop the fills, so today and each event keep an
+   edge. */
+@media (forced-colors: active) {
+  .month-calendar-day.is-today .month-calendar-number,
+  .month-calendar-event,
+  .month-calendar-dot {
+    border: 1px solid CanvasText;
+  }
+
+  .month-calendar-day.is-selected .month-calendar-number {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
+  }
+}
