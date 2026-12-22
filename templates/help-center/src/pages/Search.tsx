@@ -156,7 +156,9 @@ export function Search() {
             />
           ) : (
             <>
-              <Paragraph>What do you want to know? Try one of these.</Paragraph>
+              <Paragraph mb="4">
+                What do you want to know? Try one of these.
+              </Paragraph>
               <Buttons>
                 {TRIES.map(words => (
                   <Button
