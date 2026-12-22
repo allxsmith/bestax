@@ -71,11 +71,14 @@ export function SignUpDialog({
           text: 'You’re not on the list yet. Try again in a moment.',
         }
       : undefined);
-  const shownId = useRef<string>(undefined);
+  const shownIdRef = useRef<string>(undefined);
   useEffect(() => {
-    shownId.current = event?.id;
-    setFailed(undefined);
+    shownIdRef.current = event?.id;
   }, [event?.id]);
+  const close = () => {
+    setFailed(undefined);
+    onClose();
+  };
   const [tries, setTries] = useState(0);
   const problemRef = useRef<HTMLDivElement>(null);
   const thanksRef = useRef<HTMLDivElement>(null);
@@ -99,29 +102,29 @@ export function SignUpDialog({
     try {
       await onSubmit();
     } catch {
-      if (shownId.current === id) setFailed(id);
+      if (shownIdRef.current === id) setFailed(id);
     }
     setSending(now => (now === id ? undefined : now));
-    if (shownId.current === id) setTries(n => n + 1);
+    if (shownIdRef.current === id) setTries(n => n + 1);
   };
 
   return (
     <Modal
       isActive={event !== undefined}
-      onClose={onClose}
+      onClose={close}
       type="card"
       modalCardTitle={sent?.title ?? title}
       modalCardFoot={
         sent ? (
           <Flex justifyContent="flex-end" flexWrap="wrap" gap="1" flexGrow="1">
             {sent.actions}
-            <Button color="primary" onClick={onClose}>
+            <Button color="primary" onClick={close}>
               Done
             </Button>
           </Flex>
         ) : (
           <Flex justifyContent="flex-end" gap="1" flexGrow="1">
-            <Button onClick={onClose}>Cancel</Button>
+            <Button onClick={close}>Cancel</Button>
             <Button
               type="submit"
               form={formId}
