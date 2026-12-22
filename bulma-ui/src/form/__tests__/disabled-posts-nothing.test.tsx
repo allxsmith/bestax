@@ -33,14 +33,19 @@ describe.each(controls)('%s in a form', (_name, renderControl, values) => {
     expect(posted()).toEqual([]);
   });
 
-  it('posts nothing inside a disabled Fieldset', () => {
-    render(
+  // The browser already drops everything in a disabled fieldset, so this
+  // one reads the attribute, which is what the Fieldset's context sets.
+  it('disables its hidden inputs inside a disabled Fieldset', () => {
+    const { container } = render(
       <form data-testid="form">
         <Fieldset legend="Group" disabled>
           {renderControl({})}
         </Fieldset>
       </form>
     );
+    const hidden = container.querySelectorAll('input[type="hidden"]');
+    expect(hidden).toHaveLength(values.length);
+    hidden.forEach(input => expect(input).toHaveAttribute('disabled'));
     expect(posted()).toEqual([]);
   });
 
