@@ -13,12 +13,14 @@ import {
   Block,
   Box,
   Button,
+  Cell,
   Checkbox,
   Code,
   Column,
   Columns,
   DateInput,
   Flex,
+  Grid,
   Icon,
   Input,
   Paragraph,
@@ -340,10 +342,12 @@ export function ContactForm({
           message={problems.topic}
           messageColor="danger"
         >
-          <Columns isMultiline gap="2" mb="0">
+          {/* It grows, since the radios sit in a flex row. */}
+          <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={4} flexGrow="1">
             {topic.options.map(option => (
-              <Column key={option.value} sizeTablet="half">
+              <Cell key={option.value}>
                 <RadioCard
+                  fullHeight
                   value={option.value}
                   color="primary"
                   title={
@@ -366,9 +370,9 @@ export function ContactForm({
                   }
                   description={option.text}
                 />
-              </Column>
+              </Cell>
             ))}
-          </Columns>
+          </Grid>
         </Radios>
       </Block>
     ) : style === 'segmented' ? (
