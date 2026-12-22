@@ -37,7 +37,7 @@ Then explore each skill — what it does, how to install it, and live examples:
 - **[Custom Component](./custom-component)** — build a new custom component the bestax way
   (check for an existing one first, then the helper hooks + Bulma v1 SCSS pattern).
 - **[Form](./form)** — build forms with the bestax form components and the validate-it-yourself
-  error pattern (no form library).
+  error pattern, and `@allxsmith/bestax-forms` for React Hook Form.
 - **[Theming](./theming)** — customize colors, branding, and dark mode by overriding Bulma's
   `--bulma-*` variables with the `Theme` component.
 - **[Layout scaffold](./layout-scaffold)** — go from "build me a dashboard / landing page / catalog"

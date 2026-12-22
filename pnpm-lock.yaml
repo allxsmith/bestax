@@ -619,6 +619,9 @@ importers:
       '@allxsmith/bestax-charts':
         specifier: workspace:*
         version: link:../bestax-charts
+      '@allxsmith/bestax-forms':
+        specifier: workspace:*
+        version: link:../bestax-forms
       '@docusaurus/core':
         specifier: ^3.10.2
         version: 3.10.2(@mdx-js/react@3.1.1(@types/react@19.3.3)(react@19.3.1))(esbuild@0.28.2)(postcss@8.5.35)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)
@@ -673,6 +676,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      react-hook-form:
+        specifier: ^7.93.0
+        version: 7.94.0(@types/react@19.3.3)(react@19.3.1)
       react-is:
         specifier: ^19.3.1
         version: 19.3.1
@@ -688,6 +694,9 @@ importers:
       sucrase:
         specifier: ^3.35.1
         version: 3.35.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@axe-core/playwright':
         specifier: ^4.14.1

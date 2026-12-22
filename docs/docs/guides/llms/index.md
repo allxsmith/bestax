@@ -72,7 +72,8 @@ questions** — every component's props (including compound parts like `Navbar.B
 working examples, the `--bulma-*` variables behind each component, the helper props that
 replace inline styles, and the Agent Skills as invocable prompts. It answers for the
 [charts](/docs/guides/library/charts) of `@allxsmith/bestax-charts` and the
-[AI kit](/docs/guides/library/ai) of `@allxsmith/bestax-ai` too, each with its import and what
+[AI kit](/docs/guides/library/ai) of `@allxsmith/bestax-ai` and the
+[forms](/docs/api/forms/form) of `@allxsmith/bestax-forms` too, each with its import and what
 to install beside it.
 
 ### Setup
@@ -155,10 +156,10 @@ above.
 The index ships inside the package — there are no network calls, so nothing rate-limits and
 nothing breaks when you are offline.
 
-It also means the server documents one specific `bestax-bulma` release, and the charts and the AI
-kit as they stood when it was released. It releases with every `bestax-bulma` and `bestax-charts`
-release, but not with every `bestax-ai` release, so a change to the AI kit reaches it with its
-next release. On startup
+It also means the server documents one specific `bestax-bulma` release, and the charts, the AI
+kit and the forms package as they stood when it was released. It releases with every
+`bestax-bulma` and `bestax-charts` release, but not with every `bestax-ai` or `bestax-forms`
+release, so a change to the AI kit or the forms package reaches it with its next release. On startup
 it resolves the `bestax-bulma` version actually installed in your project, and if that differs by
 a minor or major version it appends a warning to its answers rather than confidently describing
 props you do not have.
