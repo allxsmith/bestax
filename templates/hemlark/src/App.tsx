@@ -123,7 +123,7 @@ export function createAppRouter() {
                   Component: Addresses,
                   ...page('Addresses', 'App'),
                 },
-                ...accountRoutes,
+                { Component: AccountFrame, children: accountRoutes },
               ],
             },
             {
