@@ -104,6 +104,15 @@ const SCENARIOS = {
         thanks.scrollWidth <= thanks.clientWidth,
         thanks
       );
+      const note = await page
+        .locator('.checkout-demo > span:last-child')
+        .evaluate(node => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          return new Set([...range.getClientRects()].map(({ top }) => top))
+            .size;
+        });
+      expect(`the demo note is one line at ${width}`, note === 1, note);
       await page.context().close();
     }
   },
