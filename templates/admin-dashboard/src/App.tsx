@@ -4,6 +4,7 @@ import { useColorMode } from './blocks/color-scheme';
 import { LiveProvider } from './blocks/live-data';
 import {
   PageTitle,
+  accountRoutes,
   authRoot,
   authRoutes,
   errorRoutes,
@@ -36,8 +37,9 @@ function Root() {
   );
 }
 
-// The admin is its routes: the auth kit's account pages, and the signed-in
-// app under /app. main.tsx hands this to the kit's startApp.
+// The admin is its routes: the auth kit's sign-in pages, and the signed-in
+// app under /app, which holds each account's own pages from the kit too.
+// main.tsx hands this to the kit's startApp.
 export function createAppRouter() {
   return createBrowserRouter([
     authRoot(
@@ -94,6 +96,9 @@ export function createAppRouter() {
                 },
               ],
             },
+            // The signed-in account's security center and two-factor setup,
+            // at /app/account/..., open to every role.
+            ...accountRoutes,
           ],
         },
         ...errorRoutes,

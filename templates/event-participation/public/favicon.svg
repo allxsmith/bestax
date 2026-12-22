@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f2f5c"/>
+      <stop offset="1" stop-color="#0a1230"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.6" r="0.5">
+      <stop offset="0" stop-color="#ffcf6e" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ffcf6e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ribbon-left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f3d8f"/>
+      <stop offset="1" stop-color="#112459"/>
+    </linearGradient>
+    <linearGradient id="ribbon-right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4374cf"/>
+      <stop offset="1" stop-color="#1f3d8f"/>
+    </linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="22" y1="20" x2="42" y2="58">
+      <stop offset="0" stop-color="#ffeab8"/>
+      <stop offset="0.45" stop-color="#ffcf6e"/>
+      <stop offset="1" stop-color="#bd8327"/>
+    </linearGradient>
+    <radialGradient id="face" gradientUnits="userSpaceOnUse" cx="28" cy="34" r="18">
+      <stop offset="0" stop-color="#ffe1a0"/>
+      <stop offset="0.6" stop-color="#ffcf6e"/>
+      <stop offset="1" stop-color="#d9a24a"/>
+    </radialGradient>
+    <linearGradient id="star" gradientUnits="userSpaceOnUse" x1="26" y1="29" x2="38" y2="47">
+      <stop offset="0" stop-color="#fff3d6"/>
+      <stop offset="1" stop-color="#ffd98c"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#field)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="#6ee7d8" stroke-opacity="0.45" stroke-width="1.5"/>
+  <ellipse cx="32" cy="39" rx="27" ry="24" fill="url(#halo)"/>
+  <!-- A hint of the ribbon, folded down the middle, with its stripe. -->
+  <path d="M21 4H32V19H27Z" fill="url(#ribbon-left)"/>
+  <path d="M32 4H43L37 19H32Z" fill="url(#ribbon-right)"/>
+  <path d="M30 4H34L33 19H31Z" fill="#ffcf6e"/>
+  <!-- The medal: its rim, its face, a groove, and the star. -->
+  <circle cx="32" cy="39" r="18.5" fill="url(#rim)" stroke="#6ee7d8" stroke-opacity="0.6" stroke-width="1.3"/>
+  <circle cx="32" cy="39" r="14.5" fill="#8a5a17" opacity="0.4"/>
+  <circle cx="32" cy="39" r="13.5" fill="url(#face)"/>
+  <path d="M32.6 29.6L35.07 36.2L42.11 36.51L36.59 40.9L38.48 47.69L32.6 43.8L26.72 47.69L28.61 40.9L23.09 36.51L30.13 36.2Z" fill="#8a5a17" opacity="0.45"/>
+  <path d="M32 29L34.47 35.6L41.51 35.91L35.99 40.3L37.88 47.09L32 43.2L26.12 47.09L28.01 40.3L22.49 35.91L29.53 35.6Z" fill="url(#star)" stroke="#8a5a17" stroke-opacity="0.8" stroke-width="1.1" stroke-linejoin="round"/>
+  <path d="M17.4 34.5a15.5 15.5 0 0 1 9-10" fill="none" stroke="#ffffff" stroke-opacity="0.6" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M52 9q0.55 2.7 3.25 3.25q-2.7 0.55-3.25 3.25q-0.55-2.7-3.25-3.25q2.7-0.55 3.25-3.25z" fill="#f2f5ff"/>
+</svg>

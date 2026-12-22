@@ -1,0 +1,112 @@
+/*
+ * What no helper prop gives the card: the badge, the save toggle and quick
+ * add laid over the picture's corners, the name's link stretched over the
+ * picture so the whole card opens the product, and the ring on the chip of
+ * the color shown. The classes are unprefixed, as in the stylesheet every
+ * template loads.
+ */
+.product-card {
+  position: relative;
+  min-width: 0;
+}
+
+.product-card-picture {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--bulma-radius-large);
+}
+
+.product-card-badge,
+.product-card-save,
+.product-card-quick {
+  position: absolute;
+  z-index: 1;
+}
+
+.product-card-badge {
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+}
+
+.product-card-save {
+  inset-block-start: 0.625rem;
+  inset-inline-end: 0.625rem;
+  box-shadow: var(--bulma-shadow);
+}
+
+/* Quick add spans the picture's foot, between the two insets. */
+.product-card-quick {
+  inset-block-end: 0.75rem;
+  inset-inline: 0.75rem;
+  box-shadow: var(--bulma-shadow);
+}
+
+/* Where a pointer hovers, quick add waits for it, or for the keyboard. A
+   touch screen has no hover, so there it always shows. */
+@media (hover: hover) {
+  .product-card-quick {
+    opacity: 0;
+    transition: opacity var(--bulma-duration) ease-out;
+  }
+
+  .product-card:hover .product-card-quick,
+  .product-card-quick:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* The name keeps its words whole: where the price no longer fits beside
+   it, the price goes under. Only a word longer than the card breaks. */
+.product-card-name {
+  flex: 1 1 auto;
+  max-width: 100%;
+  overflow-wrap: break-word;
+}
+
+.product-card-link {
+  color: inherit;
+}
+
+/* The link covers the card, under the buttons, so the picture opens the
+   product too and the page still has one link per card. */
+.product-card-link::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.product-card-link:hover {
+  text-decoration: underline;
+}
+
+.product-card-colors {
+  min-height: 1.25rem;
+  padding-inline-start: 0.1875rem;
+}
+
+.product-card-color {
+  --bulma-color-swatch-size: 0.875rem;
+}
+
+/* The color the picture shows is ringed, clear of the chip by a ring of
+   the page. */
+.product-card-color.is-shown {
+  outline: 0.125rem solid var(--bulma-border-hover);
+  outline-offset: 0.125rem;
+}
+
+/* The rating keeps the row's end, with or without chips before it. */
+.product-card-rating {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  align-items: center;
+  white-space: nowrap;
+}
+
+/* A phone's two-across grid has no room for the count beside the chips. */
+@media screen and (max-width: 768px) {
+  .product-card-reviews {
+    display: none;
+  }
+}

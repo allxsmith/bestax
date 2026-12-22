@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Skim lake",
+  "description": "A flat stone skipping across a still lake, rings spreading where it touched, with a moon over far hills.",
+  "scenes": ["scene-kit"]
+}
