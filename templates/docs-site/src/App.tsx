@@ -17,15 +17,15 @@ export const router = createBrowserRouter([
       {
         path: 'guides/:page',
         Component: DocPage,
-        ...page('A guide', 'Docs'),
+        ...page('A guide', 'Public'),
       },
       {
         path: 'api/:page',
         Component: DocPage,
-        ...page('An API page', 'Docs'),
+        ...page('An API page', 'Public'),
       },
-      { path: 'cli', Component: DocPage, ...page('Command line', 'Docs') },
-      { path: 'examples', Component: DocPage, ...page('Examples', 'Docs') },
+      { path: 'cli', Component: DocPage, ...page('Command line', 'Public') },
+      { path: 'examples', Component: DocPage, ...page('Examples', 'Public') },
       {
         path: 'releases',
         Component: Releases,

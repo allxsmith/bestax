@@ -15,7 +15,7 @@ export function WaitChart() {
           { name: 'linear', label: 'Linear', color: 'success' },
           { name: 'fixed', label: 'Fixed', color: 'warning' },
         ]}
-        withLegend
+        hasLegend
         height={260}
       />
       <Figure.Caption textSize="7" textColor="grey" mt="2">

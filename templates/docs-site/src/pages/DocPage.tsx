@@ -22,14 +22,14 @@ import { NotFound } from './NotFound';
 
 /** Where the reader is, which on a narrow window opens the docs' drawer. */
 function OpenSidebar({ trail }: { trail: string[] }) {
-  const { setNavOpen } = useAppFrame();
+  const frame = useAppFrame();
   return (
     <Button
       size="small"
       mb="4"
       visibilityDesktop="hidden"
       aria-haspopup="dialog"
-      onClick={() => setNavOpen(true)}
+      onClick={() => frame?.setNavOpen(true)}
     >
       <Icon name="bars-staggered" />
       <span>{trail.slice(0, -1).join(' / ')}</span>

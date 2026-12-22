@@ -3,6 +3,12 @@
  * follows the color scheme.
  */
 
+/* The sidebar on the scheme's second shade, which no helper of the frame's
+   nav sets. */
+.app-frame {
+  --bulma-app-frame-nav-background: var(--bulma-scheme-main-bis);
+}
+
 /*
  * The part of the site on show: primary's shade for text over a line of it,
  * where Bulma's active navbar item takes the link color on a tint.

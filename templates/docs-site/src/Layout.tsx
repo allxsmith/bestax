@@ -137,7 +137,7 @@ export function Layout() {
             <AppFrame.Header>
               <Header />
             </AppFrame.Header>
-            <AppFrame.Nav bgColor="scheme-main-bis" width="17rem">
+            <AppFrame.Nav width="17rem">
               <DrawerTop />
               <DocsSidebar sections={navFor(pathname)} onMuted />
             </AppFrame.Nav>
