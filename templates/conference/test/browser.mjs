@@ -54,6 +54,13 @@ export async function run({
     await page.locator('main').first().waitFor();
     return page;
   };
+  // The box itself is hidden under the drawn one, so click its label, at the
+  // start, clear of any link in its words.
+  const tick = (page, name) =>
+    page
+      .locator('label')
+      .filter({ has: page.getByRole('checkbox', { name }) })
+      .click({ position: { x: 8, y: 10 } });
   // Whether an element comes to match, rather than whether it does already.
   const shows = locator =>
     locator
@@ -81,7 +88,7 @@ export async function run({
       await page.getByLabel('Card number').fill('0000 0000 0000 0002');
       await page.getByLabel('Expires').fill('12/30');
       await page.getByLabel('Security code').fill('123');
-      await page.getByRole('checkbox', { name: /code of conduct/ }).check();
+      await tick(page, /code of conduct/);
       const full = await pay.innerText();
       await page.getByLabel('Discount code').fill('glass10');
       await page.getByRole('button', { name: 'Apply' }).click();
@@ -129,7 +136,7 @@ export async function run({
       await page.getByLabel('Card number').fill('0000 0000 0000 0000');
       await page.getByLabel('Expires').fill('12/30');
       await page.getByLabel('Security code').fill('123');
-      await page.getByRole('checkbox', { name: /code of conduct/ }).check();
+      await tick(page, /code of conduct/);
       await page.getByRole('button', { name: /^Pay/ }).click();
       record(
         'a workshop bought alone names the workshop',
@@ -210,7 +217,7 @@ export async function run({
             6
           )
         );
-      await page.getByRole('checkbox', { name: /may publish/ }).check();
+      await tick(page, /may publish/);
       await send.click();
       record('a full one is', await shows(sent));
       await page.close();
