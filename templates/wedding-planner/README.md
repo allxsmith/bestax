@@ -33,8 +33,8 @@ installs it and starts it.
 - The gallery is bestax's `Carousel` in place of bulma-carousel: several cards in view on a
   tablet or wider and one on a phone, stepping a card at a time and running round from the last
   to the first, as the original's did.
-- `public/img/` holds the images drawn for this port (see [Images](#images)): the logo, the
-  illustrations, the avatars and the gallery's pictures.
+- The page's pictures are drawn by the scenes in `src/scenes/`, and `public/img/` holds the logo
+  (see [Images](#images)).
 - Icons are Font Awesome, from its npm package, with the original's Font Awesome 4 names moved
   to the current ones. The Nunito Sans font loads from Google Fonts in `index.html`.
 
@@ -55,27 +55,40 @@ installs it and starts it.
   as in the original, and the section clips them.
 - The gallery's dots sit under the cards rather than over their bottom edge, and between a phone
   and a tablet it shows one card, where bulma-carousel showed more as the screen widened.
-- Every image is one drawn for this port, where the original ships unDraw illustrations and
-  avatars and hot-links its gallery's photos from Unsplash and its logo from Icons8 (see
-  [Images](#images)).
+- Every picture is one made for bestax, where the original ships unDraw illustrations and avatars
+  and hot-links its gallery's photos from Unsplash and its logo from Icons8 (see
+  [Images](#images)). The two clients show as the initials of their names, in bestax's `Avatar`.
 - The contact heading reads "Let's connect", with its apostrophe.
 - `index.html` pins Bulma's light scheme, as the original's design is light only.
 - Smooth scrolling to the page's sections is off for visitors who ask for reduced motion.
 
 ## Images
 
-Every image in `public/img/` is voxel art drawn by code for this port: the ringed logo, the
-invitation in the hero, the avatars, the four steps' pictures, the letterbox beside the contact form
-and the gallery's five pictures.
-[`scenes/wedding-planner.mjs`](https://github.com/allxsmith/bestax/blob/main/docs/scripts/template-art/scenes/wedding-planner.mjs)
-in the bestax repository places every block, and the renderer beside it writes the SVG, so running
-it again writes the same files. No photo, illustration, stock image or image-generation model went
-into them, and none copies existing artwork. They replace the original's unDraw illustrations, its
-avatars, whose source it does not record, and the Unsplash photos and Icons8 logo it hot-links, so
-this port ships only images made for it. The avatars and the couples show no real people.
+The page's pictures come from the bestax scene library: React components in `src/scenes/` that
+draw SVG in the page.
 
-`image-provenance.json` records each image with its SHA-256 hash, so anyone can check that the file
-shipped is the one described here.
+- `save-the-date`, an invitation card rising from an envelope sealed with a heart, is the hero's
+  picture.
+- `wedding-spots` draws the four steps (a wedding plan on a clipboard, a gown on a hanger, an open
+  photo album and two glasses in a toast), three of the gallery's pictures (a three-tier cake,
+  two rings in an open box and a tied bouquet) and the mailbox beside the contact form, a kind of
+  the scene for each.
+- `wedding-arch`, a flowered arch over an aisle between rows of chairs by the water, is the
+  gallery's ceremony.
+- `garden-party`, a long table laid with candles, glasses and flowers under strings of lights on
+  a terrace by the water, is its reception.
+
+[`templates/_scenes`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes) in the
+bestax repository holds each scene's source and its reference pictures. They take the place of the
+original's unDraw illustrations and the Unsplash photos it hot-links. The two clients show as the
+initials of their names, in place of the original's avatars, whose source it does not record, so
+the page shows no faces. `public/img/logo.svg`, two interlocking rings, is an SVG written by hand
+for this port, in the scenes' style, in place of the Icons8 logo the original hot-links. No photo,
+illustration, stock image or image-generation model went into any of them, and none copies
+existing artwork, so this port ships only images made for it.
+
+`image-provenance.json` records each image with its SHA-256 hash, the scenes among them, so anyone
+can check that the file shipped is the one described here.
 
 ## License
 

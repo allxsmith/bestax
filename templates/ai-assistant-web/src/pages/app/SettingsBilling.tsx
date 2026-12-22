@@ -3,7 +3,9 @@ import { Link } from 'react-router';
 import { BarChart } from '@allxsmith/bestax-charts';
 import {
   Button,
+  Buttons,
   DataTable,
+  Dialog,
   Flex,
   Icon,
   IconButton,
@@ -21,28 +23,30 @@ import { useSession } from '../../blocks/auth-kit';
 import { saveFile } from '../../blocks/file-save';
 import {
   DEMO_PAID,
+  isDemoAccount,
   planById,
   priceOf,
   readPick,
+  savePick,
+  usePaid,
   whoOf,
   renewsOn,
 } from '../../account/plans.ts';
-import { RECEIPTS, SPEND, type Receipt } from '../../app/data.ts';
-import { PERSON } from '../../chat/seed.ts';
+import { RECEIPTS, spendOf, type Receipt } from '../../app/data.ts';
 import { Panel, Row } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 
 const USD = { style: 'currency', currency: 'USD' } as const;
 
 /** A receipt as a text file, marked as the demo's. */
-function saveReceipt(receipt: Receipt, card: string) {
+function saveReceipt(receipt: Receipt, card: string, name: string) {
   const lines = [
     'SKIMSTONE',
     'Receipt (demo: no payment was taken)',
     '',
     `Receipt   ${receipt.id}`,
     `Date      ${receipt.date}`,
-    `For       ${PERSON.name}`,
+    `For       ${name}`,
     `Item      ${receipt.what}`,
     `Paid with Test card ending ${card}`,
     `Total     $${receipt.amount.toFixed(2)}`,
@@ -61,23 +65,31 @@ function saveReceipt(receipt: Receipt, card: string) {
  * so far, and each receipt to save. Nothing here charges anyone.
  */
 export function SettingsBilling() {
-  // The plan paid for in this visit, or the demo's own: Plus by the month.
   const session = useSession();
-  const [paid] = useState(() => readPick(whoOf(session)).paid);
-  const pick = paid ?? DEMO_PAID;
+  const pick = usePaid();
   const plan = planById(pick.plan);
-  // A plan paid for in the visit is the newest receipt, the one checkout
-  // showed. The demo's own receipts stand otherwise.
-  const receipts = paid
-    ? [
-        {
-          ...RECEIPTS[0],
-          what: `${plan.name}, ${pick.cycle}`,
-          amount: priceOf(plan, pick.cycle),
-        },
-        ...RECEIPTS.slice(1),
-      ]
-    : RECEIPTS;
+  const isFree = plan.monthly === 0;
+  // The plan's own payment is the newest receipt, the one checkout showed.
+  // The demo's account has its earlier ones too, and a new account has none.
+  const receipts = [
+    ...(isFree
+      ? []
+      : [
+          {
+            ...RECEIPTS[0],
+            what: `${plan.name}, ${pick.cycle}`,
+            amount: priceOf(plan, pick.cycle),
+          },
+        ]),
+    ...(isDemoAccount(session) ? RECEIPTS.slice(1) : []),
+  ];
+  const [asking, setAsking] = useState(false);
+  /** Ends the plan at its renewal, or keeps it going. */
+  const setIsEnding = (isEnding: boolean) => {
+    const who = whoOf(session);
+    savePick({ ...readPick(who), paid: { ...pick, isEnding } }, who);
+    setAsking(false);
+  };
   const [cycle, setCycle] = useState<string>(pick.cycle);
   const [told, setTold] = useState(true);
   return (
@@ -97,9 +109,25 @@ export function SettingsBilling() {
         icon="gem"
         title="Your plan"
         actions={
-          <Button as={Link} to="/plan" size="small">
-            Change plan
-          </Button>
+          <Buttons mb="0">
+            <Button as={Link} to="/plan" size="small">
+              Change plan
+            </Button>
+            {!isFree &&
+              (pick.isEnding ? (
+                <Button
+                  size="small"
+                  color="primary"
+                  onClick={() => setIsEnding(false)}
+                >
+                  Keep {plan.name}
+                </Button>
+              ) : (
+                <Button size="small" onClick={() => setAsking(true)}>
+                  Cancel plan
+                </Button>
+              ))}
+          </Buttons>
         }
       >
         <Flex alignItems="baseline" gap="3" flexWrap="wrap" mb="2">
@@ -113,31 +141,37 @@ export function SettingsBilling() {
             />{' '}
             a {pick.cycle === 'yearly' ? 'year' : 'month'}
           </Paragraph>
-          <Tag color="success" isLight isRounded>
-            Active
+          <Tag color={pick.isEnding ? 'warning' : 'success'} isLight isRounded>
+            {pick.isEnding ? 'Ending' : 'Active'}
           </Tag>
         </Flex>
-        <Paragraph textColor="grey" mb="4">
-          Renews {renewsOn(pick.cycle)}.
+        <Paragraph textColor="grey" mb={isFree || pick.isEnding ? '0' : '4'}>
+          {isFree
+            ? plan.line
+            : pick.isEnding
+              ? `Ends ${renewsOn(pick.cycle)}, and Free takes over then. Nothing more is charged.`
+              : `Renews ${renewsOn(pick.cycle)}.`}
         </Paragraph>
-        <Radios
-          label="Billed"
-          name="billing-cycle"
-          value={cycle}
-          onChange={setCycle}
-        >
-          <RadioCard
-            value="monthly"
-            title="Monthly"
-            description={`$${plan.monthly} a month, cancel any time.`}
-          />
-          <RadioCard
-            value="yearly"
-            title="Yearly"
-            description={`$${plan.monthly * 10} a year, two months free.`}
-          />
-        </Radios>
-        {cycle !== pick.cycle && (
+        {!isFree && !pick.isEnding && (
+          <Radios
+            label="Billed"
+            name="billing-cycle"
+            value={cycle}
+            onChange={setCycle}
+          >
+            <RadioCard
+              value="monthly"
+              title="Monthly"
+              description={`$${plan.monthly} a month, cancel any time.`}
+            />
+            <RadioCard
+              value="yearly"
+              title="Yearly"
+              description={`$${plan.monthly * 10} a year, two months free.`}
+            />
+          </Radios>
+        )}
+        {!isFree && !pick.isEnding && cycle !== pick.cycle && (
           <Paragraph textSize="7" textColor="grey" mt="2" mb="0">
             {cycle === 'yearly' ? 'Yearly' : 'Monthly'} billing would start at
             the next renewal, {renewsOn(pick.cycle)}.
@@ -146,14 +180,18 @@ export function SettingsBilling() {
       </Panel>
 
       <Panel icon="credit-card" title="Payment">
-        <Row
-          label={`Test card ending ${pick.card}`}
-          help="A demo card. Nothing is ever charged to it."
-        >
-          <Button size="small" as={Link} to="/checkout?card=change">
-            Update
-          </Button>
-        </Row>
+        {!isFree && (
+          <Row
+            label={`Test card ending ${pick.card}`}
+            help="A demo card. Nothing is ever charged to it."
+          >
+            {!pick.isEnding && (
+              <Button size="small" as={Link} to="/checkout?card=change">
+                Update
+              </Button>
+            )}
+          </Row>
+        )}
         <Row
           label="Receipts go to"
           help={session?.user.email ?? 'your account’s address'}
@@ -173,7 +211,7 @@ export function SettingsBilling() {
       >
         <BarChart
           label="What was paid in each of the last six months, in dollars"
-          data={SPEND}
+          data={spendOf(receipts)}
           dataKey="month"
           series={[{ name: 'paid', label: 'Paid', color: 'success' }]}
           valueFormatter={value => `$${value}`}
@@ -188,6 +226,7 @@ export function SettingsBilling() {
           data={receipts}
           getRowId={row => row.id}
           pageSize={3}
+          empty="No receipts yet. Free costs nothing."
           isFullwidth
           isHoverable
           isResponsive
@@ -217,14 +256,15 @@ export function SettingsBilling() {
                   icon={<Icon name="download" />}
                   size="small"
                   aria-label={`Save the receipt for ${row.date}`}
-                  // The visit's payment is the newest row. The older rows
+                  // The plan's payment is the newest row. The older rows
                   // were paid by the demo's own card.
                   onClick={() =>
                     saveReceipt(
                       row,
-                      paid && row.id === receipts[0].id
-                        ? (paid.paidWith ?? paid.card)
-                        : DEMO_PAID.card
+                      !isFree && row.id === receipts[0].id
+                        ? (pick.paidWith ?? pick.card)
+                        : DEMO_PAID.card,
+                      session?.user.name ?? 'you'
                     )
                   }
                 />
@@ -233,6 +273,17 @@ export function SettingsBilling() {
           ]}
         />
       </Panel>
+
+      <Dialog
+        isOpen={asking}
+        type="warning"
+        title={`Cancel ${plan.name}?`}
+        message={`You keep ${plan.name} until ${renewsOn(pick.cycle)}. Then you're on Free, with your chats and files as they are.`}
+        confirmText="Cancel plan"
+        cancelText="Keep it"
+        onConfirm={() => setIsEnding(true)}
+        onCancel={() => setAsking(false)}
+      />
     </SettingsShell>
   );
 }
