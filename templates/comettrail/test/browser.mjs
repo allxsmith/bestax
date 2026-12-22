@@ -2,12 +2,13 @@
  * Comettrail in a real browser, against a build of the project, by
  * docs/scripts/part-browser-test.mjs (`browser-test comettrail`): every page
  * fits its window, a market order fills, a limit order waits and cancels, an
- * order the balance can't cover is refused, the clock pauses, and the card
- * and Reset. Each scenario starts in a browser context of its own.
+ * order the balance can't cover is refused, the clock pauses, the card and
+ * Reset, and the home page's card panel in both themes. Each scenario starts in
+ * a browser context of its own.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, getComputedStyle, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const SIGNED_IN = [
@@ -261,6 +262,45 @@ const SCENARIOS = {
     const paused = await cells();
     await page.waitForTimeout(6000);
     expect('and stop when paused', (await cells()) === paused);
+  },
+
+  async 'the-card-panel-reads-in-both-themes'({ browser, app, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await browser.newPage({ colorScheme });
+      await open(page, app, '/');
+      const ratio = await page.locator('#card-title').evaluate(title => {
+        const light = color => {
+          const [r, g, b] = color.match(/[\d.]+/g).map(part => {
+            const c = part / 255;
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const [high, low] = [
+          light(getComputedStyle(title).color),
+          light(getComputedStyle(title.closest('.box')).backgroundColor),
+        ].sort((a, b) => b - a);
+        return (high + 0.05) / (low + 0.05);
+      });
+      expect(`its title reads in ${colorScheme}`, ratio >= 4.5, ratio);
+    }
+  },
+
+  async 'the-sign-in-art-fills-its-panel'({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await open(page, app, '/sign-in');
+      const [art, panel] = await page.evaluate(() => {
+        const svg = [...document.querySelectorAll('svg.bxs')].find(
+          one => one.getBoundingClientRect().width > 0
+        );
+        return [svg, svg.closest('.hero')].map(
+          one => one.getBoundingClientRect().width
+        );
+      });
+      expect(`at ${width}px`, Math.abs(art - panel) < 2, [art, panel]);
+      await page.close();
+    }
   },
 
   async 'the-card-freezes-and-reset-undoes-it'({ browser, app, expect }) {

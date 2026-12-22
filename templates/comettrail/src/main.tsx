@@ -19,6 +19,7 @@ configureAuth({
   personalAccounts: true,
   tagline: 'Invented coins on a working exchange. A demo, with no real money.',
   art: <CometCoin />,
+  artFit: 'cover',
   brand: { icon: <Icon name="meteor" /> },
 });
 

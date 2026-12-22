@@ -65,7 +65,7 @@ export function MarketsTable({
           ))}
         </SegmentedControl>
       </Flex>
-      <Box p="0">
+      <Box p="0" overflow="hidden">
         {rows.length ? (
           <Table isResponsive isFullwidth aria-label="Invented coins" mb="0">
             <Thead>

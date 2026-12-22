@@ -103,7 +103,7 @@ export function Home() {
           <Box
             hasShadow={false}
             bgColor="primary"
-            backgroundColorShade="light"
+            backgroundColorShade="soft"
             p="6"
           >
             <Columns isVCentered>
