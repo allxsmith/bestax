@@ -4,6 +4,8 @@
 
 export * from './forms/Form';
 export * from './forms/FormField';
+export * from './forms/FormInput';
+export * from './forms/FormPinInput';
 export * from './forms/FormSubmit';
 export * from './forms/useForm';
 export {
@@ -15,3 +17,4 @@ export {
   type UseFormFieldOptions,
   type UseFormFieldReturn,
 } from './forms/useFormField';
+export type { BoundControl, FormBindingProps } from './internal/bound';
