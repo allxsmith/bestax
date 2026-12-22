@@ -17,7 +17,7 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, window */
 
 export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows'];
 
