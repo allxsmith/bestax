@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Tape deck",
+  "description": "A reel-to-reel tape deck whose tape loops out over it, carrying three small cards marked with arrows, among scattered lights.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Play the tape",
+    "says": "The reels spin and the cards ride the tape"
+  }
+}
