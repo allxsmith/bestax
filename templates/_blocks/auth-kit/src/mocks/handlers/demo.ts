@@ -64,6 +64,8 @@ export const demoHandlers = [
           role: user.role,
           password: passwordWorks ? account.password : undefined,
           recoveryCode: codeWorks ? account.recoveryCode : undefined,
+          // Whether a password alone signs it in, as it stands now.
+          hasTwoFactor: Boolean(user.mfaEnabledAt),
         };
       })
     );

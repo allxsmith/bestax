@@ -215,12 +215,21 @@ msw normally answers from its service worker, which its Vite plugin writes into 
 page can't register one, the same handlers run behind a patched `fetch` instead. StackBlitz keeps
 its own service worker in charge of its preview, so there that is the only path.
 
+**The demo account.** The first demo account is `demo@example.com` with the password `demo1234`,
+short so a visitor can type it. The sign-in page reads the demo accounts from
+`GET /api/demo/accounts` and offers the first whose seeded password still signs in and that has no
+two-factor on (`hasTwoFactor`), in a "Try the demo" notice with a button that fills the form. A
+real backend has no such endpoint, so the notice isn't there. Single sign-on's page offers
+`demo@sso.example`. A database seeded when the owner's address was longer has that account moved
+to the new one as the mock opens it, with the new password only if the seeded one was still in
+use.
+
 `/api/demo/*` exists only in the mock, for the page viewer: `GET /api/demo/accounts` lists the
 demo accounts (invented people, with their passwords) the database still has, `POST /api/demo/sign-in-as` signs in as
 one, `GET /api/demo/outbox` lists the emails and texts the API would have sent (`?to=` for one
 address), and `POST /api/demo/reset` puts everything back. `/api/demo/sso/authorize` plays the
 identity provider behind "Continue with SSO", for an invented organization: try
-`sam.ortega@ashgrove.example`. `GET /api/demo/authenticator` is the demo's authenticator app,
+`demo@sso.example`. `GET /api/demo/authenticator` is the demo's authenticator app,
 the current code for the account signing in or setting up (or `?email=`), and
 `POST /api/demo/recovery/skip-hold` ends an account recovery's hold at once. One demo account has
 two-factor on, with one of its recovery codes in the list. `api/demo.ts` reads a missing endpoint
