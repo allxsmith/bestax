@@ -174,8 +174,10 @@ export const Form = forwardRef(function Form<
     let isFormsOwn = false;
     const unsubscribe = form.subscribe({
       formState: { values: true },
-      callback: () => {
-        isFormsOwn = true;
+      // A reset names no field. A `setValue` names the one it set, as a
+      // caller's effect after `onReset` might, and isn't taken for one.
+      callback: ({ name }) => {
+        if (name === undefined) isFormsOwn = true;
       },
     });
     setTimeout(() => {
