@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Cart",
+  "description": "A store's cart: the drawer that opens on adding, lines with a quantity stepper and remove, the free-shipping bar, and the order summary with a promo code.",
+  "blocks": ["store-kit"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.59.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
