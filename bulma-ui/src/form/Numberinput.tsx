@@ -129,6 +129,14 @@ export interface NumberinputProps
   /** Whether the input is disabled. */
   disabled?: boolean | undefined;
   /**
+   * Shows the value and lets nothing change it: no typing, and the buttons
+   * are disabled and the arrow keys do nothing. The field still takes focus
+   * and its value still posts with a form. To stop only typing and keep the
+   * buttons, use `editable={false}`. An explicit `readOnly={false}` beside
+   * `editable={false}` lets the input be typed in.
+   */
+  readOnly?: boolean | undefined;
+  /**
    * Whether the input can be typed in. With `false` the input is `readOnly`,
    * so nothing can be typed or pasted, but the arrow keys and the buttons
    * still change the value, and a screen reader announces the field as
@@ -243,6 +251,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
       labels,
       disabled: disabledProp,
       editable = true,
+      readOnly,
       isLoading = false,
       exponential = false,
       onChange,
@@ -380,6 +389,8 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
     // Handle keyboard
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent<HTMLInputElement>) => {
+        // A read-only number input doesn't step, and the key is left alone.
+        if (readOnly) return;
         if (e.key === 'ArrowUp') {
           e.preventDefault();
           handleIncrement();
@@ -388,7 +399,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
           handleDecrement();
         }
       },
-      [handleIncrement, handleDecrement]
+      [readOnly, handleIncrement, handleDecrement]
     );
 
     const increaseLabel = labels?.increase || 'Increase value';
@@ -397,6 +408,9 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
     // Check if at limits, or past one with a number typed outside them
     const isAtMin = min !== undefined && shown !== undefined && shown <= min;
     const isAtMax = max !== undefined && shown !== undefined && shown >= max;
+    // `readOnly` stops the buttons as `disabled` does (#2925). `editable`
+    // doesn't: it only stops typing.
+    const noStep = disabled || !!readOnly;
 
     // Generate classes
     const fieldClasses = usePrefixedClassNames('field', {
@@ -483,7 +497,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
           max={max}
           step={step}
           disabled={disabled}
-          readOnly={!editable}
+          readOnly={readOnly ?? !editable}
           onChange={handleInputChange}
           // A draft is no value yet, so the field reports what it holds.
           aria-valuenow={draft ? undefined : currentValue}
@@ -519,7 +533,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
                 type="button"
                 className={stepperButtonClasses}
                 onClick={handleIncrement}
-                disabled={disabled || isAtMax}
+                disabled={noStep || isAtMax}
                 tabIndex={-1}
                 onMouseDown={keepFocus}
                 aria-label={increaseLabel}
@@ -530,7 +544,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
                 type="button"
                 className={stepperButtonClasses}
                 onClick={handleDecrement}
-                disabled={disabled || isAtMin}
+                disabled={noStep || isAtMin}
                 tabIndex={-1}
                 onMouseDown={keepFocus}
                 aria-label={decreaseLabel}
@@ -571,7 +585,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
         type="button"
         className={buttonClasses}
         onClick={handleDecrement}
-        disabled={disabled || isAtMin}
+        disabled={noStep || isAtMin}
         tabIndex={-1}
         onMouseDown={keepFocus}
         aria-label={decreaseLabel}
@@ -587,7 +601,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
         type="button"
         className={buttonClasses}
         onClick={handleIncrement}
-        disabled={disabled || isAtMax}
+        disabled={noStep || isAtMax}
         tabIndex={-1}
         onMouseDown={keepFocus}
         aria-label={increaseLabel}

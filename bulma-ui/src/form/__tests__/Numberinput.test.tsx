@@ -530,6 +530,92 @@ describe('Numberinput', () => {
     });
   });
 
+  // #2925: `readOnly` stops every way of changing the value, where
+  // `editable={false}` stops only typing.
+  describe('Read-only', () => {
+    it.each(['plusminus', 'stepper'] as const)(
+      'disables both %s buttons',
+      variant => {
+        render(
+          <Numberinput
+            label="Seats"
+            defaultValue={5}
+            readOnly
+            variant={variant}
+          />
+        );
+        expect(screen.getByRole('spinbutton')).toHaveAttribute('readonly');
+        expect(
+          screen.getByRole('button', { name: 'Increase value' })
+        ).toBeDisabled();
+        expect(
+          screen.getByRole('button', { name: 'Decrease value' })
+        ).toBeDisabled();
+      }
+    );
+
+    it('changes nothing on the arrow keys, a button or typing', async () => {
+      const user = userEvent.setup();
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Seats"
+          defaultValue={5}
+          readOnly
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole('spinbutton', { name: 'Seats' });
+      input.focus();
+      await user.keyboard('{ArrowUp}{ArrowDown}{ArrowDown}');
+      await user.type(input, '9');
+      await user.click(screen.getByRole('button', { name: 'Increase value' }));
+      expect(input).toHaveValue(5);
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
+    it('leaves the arrow keys to the browser', () => {
+      render(<Numberinput label="Seats" defaultValue={5} readOnly />);
+      const input = screen.getByRole('spinbutton');
+      // fireEvent returns false when a handler called preventDefault.
+      expect(fireEvent.keyDown(input, { key: 'ArrowUp' })).toBe(true);
+    });
+
+    it('still takes focus and posts its value', () => {
+      render(
+        <form data-testid="form">
+          <Numberinput label="Seats" name="seats" defaultValue={5} readOnly />
+        </form>
+      );
+      const input = screen.getByRole('spinbutton');
+      input.focus();
+      expect(input).toHaveFocus();
+      const data = new FormData(screen.getByTestId<HTMLFormElement>('form'));
+      expect(data.get('seats')).toBe('5');
+    });
+
+    it('still steps when readOnly is false', async () => {
+      const user = userEvent.setup();
+      render(<Numberinput label="Seats" defaultValue={5} readOnly={false} />);
+      const input = screen.getByRole('spinbutton');
+      expect(input).not.toHaveAttribute('readonly');
+      await user.click(screen.getByRole('button', { name: 'Increase value' }));
+      expect(input).toHaveValue(6);
+    });
+
+    it('lets an explicit readOnly={false} win over editable={false}', () => {
+      render(
+        <Numberinput
+          label="Seats"
+          defaultValue={5}
+          editable={false}
+          readOnly={false}
+        />
+      );
+      expect(screen.getByRole('spinbutton')).not.toHaveAttribute('readonly');
+    });
+  });
+
   describe('Keyboard Support', () => {
     it('increments on ArrowUp', () => {
       const handleChange = vi.fn();
