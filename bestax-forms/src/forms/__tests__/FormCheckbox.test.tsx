@@ -76,7 +76,8 @@ describe('FormCheckbox', () => {
         <Checkbox>Plain</Checkbox>
       </>
     );
-    // React 18 writes `value=""` for a plain Checkbox, and React 19 nothing.
+    // React 18 writes `value=""` for a plain Checkbox (#3035), and React 19
+    // nothing. Once that's fixed, this can ask for no attribute at all.
     expect(screen.getByLabelText('I accept').getAttribute('value')).toBe(
       screen.getByLabelText('Plain').getAttribute('value')
     );

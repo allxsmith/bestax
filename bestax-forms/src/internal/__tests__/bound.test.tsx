@@ -56,12 +56,13 @@ describe('useBoundControl, in a disabled Fieldset', () => {
     );
   });
 
-  it("keeps a `disabled={false}` of the control's own over the Fieldset", async () => {
+  it("lets a disabled Fieldset win over the control's own `disabled={false}`", async () => {
     const user = userEvent.setup();
     render(<Probe fieldset disabled={false} />);
     await user.click(screen.getByRole('button', { name: 'Save' }));
-    // The form still holds the field to its rules.
-    expect(onSubmit).not.toHaveBeenCalled();
+    // The browser disables the control whatever the prop says, so the form
+    // skips its rules too.
+    expect(onSubmit).toHaveBeenCalledWith({ vat: undefined, note: 'kept' });
   });
 
   // React Hook Form skips a disabled field's `rules`. A schema still checks

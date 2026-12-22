@@ -42,7 +42,9 @@ export interface FormFieldComponentProps<
   /**
    * React Hook Form's validation rules for this field (`required`, `min`,
    * `pattern`, `validate` and the rest), for a form with no `schema`. A
-   * form with a `schema` validates with that and doesn't read them.
+   * form with a `schema` validates with that and reads only `deps` from
+   * them: the names of the fields to check again when this one changes,
+   * for an error that depends on both.
    */
   rules?: UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules'];
   /**
@@ -58,8 +60,8 @@ export interface FormFieldComponentProps<
   /**
    * Disables the control, through `field.disabled`. As in React Hook Form,
    * a disabled field's value is `undefined` in the submitted values and its
-   * `rules` aren't checked. A field in a disabled `Fieldset` counts as
-   * disabled unless this is `false`. A `schema` still checks the whole
+   * `rules` aren't checked. A field in a disabled `Fieldset` is
+   * disabled whatever this says, as in the browser. A `schema` still checks the whole
    * form, with the value a disabled field holds, so let the schema accept
    * a field the form can disable.
    */
