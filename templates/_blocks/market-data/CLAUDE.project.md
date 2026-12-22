@@ -14,7 +14,8 @@ block's clock: prices, the candles behind them and an order book round the last 
   `Math.random`.
 - `candles`, `priceAt`, `quoteAt`, `candlesAt` and `bookAt` are the same sums without the clock,
   for a mock API or a list that doesn't move.
-- `Change` writes a move in percent with an arrow, colored up or down. `formatPrice` writes a
+- `Change` writes a move in percent with an arrow, colored up or down, and a dash when it
+  rounds to nothing. `formatPrice` writes a
   price to its instrument's decimals.
 - With a real feed, keep the types and replace the hooks: the order-book, order-ticket and
   price-history blocks take plain levels, amounts and candles, wherever they come from.

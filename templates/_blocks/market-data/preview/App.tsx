@@ -116,6 +116,10 @@ function Detail({ coin }: { coin: Instrument }) {
       <output id="dust-low">
         {formatPrice(DUST, dust.bids[dust.bids.length - 1]?.price ?? 0)}
       </output>
+      . A move too small to show reads{' '}
+      <output id="flat">
+        <Change value={-0.004} />
+      </output>
       .
     </Paragraph>
   );
