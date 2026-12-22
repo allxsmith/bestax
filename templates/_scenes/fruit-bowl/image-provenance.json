@@ -1,0 +1,15 @@
+{
+  "scene": "fruit-bowl",
+  "images": [
+    {
+      "path": "test/fruit-bowl.svg",
+      "sha256": "ea719c6ad96fc7a9a7e3adf5001f1f0bbc6c8d035932eefd816d4ac8d80594ec",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/fruit-bowl/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A wooden bowl heaped with tropical fruit, a pineapple standing tall among bananas, oranges, a mango and a halved papaya, with leaves and sparkles round it.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
