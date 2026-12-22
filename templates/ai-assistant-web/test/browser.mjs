@@ -47,6 +47,25 @@ async function signedIn(
 
 const PANEL = '.popover-content:visible';
 
+/** Checks the open panel touches no edge of the window, nor the nav beside the page. */
+async function clearOfTheEdges(page, expect, name) {
+  const panel = page.locator(PANEL);
+  await panel.waitFor();
+  const found = await panel.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    const main = document.querySelector('main').getBoundingClientRect();
+    return [
+      box.left - main.left,
+      window.innerWidth - box.right,
+      box.top,
+      window.innerHeight - box.bottom,
+    ];
+  });
+  // The narrowest phone has room for the panel and none to spare.
+  const least = page.viewportSize().width > 320 ? 1 : 0;
+  expect(`${name} is clear of the edges`, Math.min(...found) >= least, found);
+}
+
 /**
  * The open panel's box, the least room round its content, and whether each
  * line of it is what a press at its middle would reach.
@@ -150,6 +169,31 @@ const SCENARIOS = {
       await page.goto(`${app}/app/chats/slides`);
       await press(page, 'Chat options').click();
       await panelFits(page, expect, `a chat's options, ${size.width}`);
+
+      // A short title puts the button near the start, by the nav.
+      await page.goto(`${app}/app/chats/sourdough`);
+      await press(page, 'Chat options').click();
+      await clearOfTheEdges(
+        page,
+        expect,
+        `a short title's options, ${size.width}`
+      );
+
+      await page.goto(`${app}/app/settings`);
+      await press(page, 'Change').click();
+      await clearOfTheEdges(page, expect, `the accent picker, ${size.width}`);
+      await page.keyboard.press('Escape');
+      await page.getByRole('combobox', { name: 'Language' }).click();
+      const columns = page.locator('.cascader-column').last();
+      await columns.waitFor();
+      const end = await columns.evaluate(
+        element => window.innerWidth - element.getBoundingClientRect().right
+      );
+      expect(
+        `every language column is in the window, ${size.width}`,
+        end >= 0,
+        end
+      );
 
       await page.goto(`${app}/app/chats`);
       await press(page, /^Options for/).click();
@@ -407,6 +451,112 @@ const SCENARIOS = {
       .getByText('Reply finished', { exact: true })
       .count();
     expect('stopping a reply is announced as stopped', finished === 0);
+    // Stopped while it was still thinking, it has nothing to copy, and can
+    // still be written again.
+    await press(page, 'Write it again').waitFor();
+    expect(
+      'a reply stopped while thinking can be written again',
+      (await page.getByRole('button', { name: /^Copy/ }).count()) === 0
+    );
+    await page.close();
+  },
+
+  // A press that takes away the button it was on leaves focus somewhere
+  // near, rather than at the top of the page.
+  async 'focus-keeps-its-place'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    const lands = (step, wanted) =>
+      page
+        .waitForFunction(
+          selector => document.activeElement?.matches(selector),
+          wanted,
+          { timeout: 4000 }
+        )
+        .then(
+          () => expect(step, true),
+          async () =>
+            expect(
+              step,
+              false,
+              await page.evaluate(() =>
+                document.activeElement.outerHTML.slice(0, 120)
+              )
+            )
+        );
+    await page.goto(`${app}/app/chats`);
+    await press(page, /^Options for /)
+      .last()
+      .click();
+    await page.locator(PANEL).getByRole('button', { name: 'Archive' }).click();
+    await lands('archiving a chat moves to one near it', '[id^="chat-"]');
+    await press(page, /^Options for /)
+      .last()
+      .click();
+    await page.locator(PANEL).getByRole('button', { name: 'Delete' }).click();
+    await page
+      .getByRole('alertdialog')
+      .or(page.getByRole('dialog'))
+      .getByRole('button', { name: 'Delete' })
+      .click();
+    await lands('deleting a chat moves to one near it', '[id^="chat-"]');
+
+    await page.goto(`${app}/app/settings/memory`);
+    await page
+      .getByRole('button', { name: /^Edit: / })
+      .first()
+      .click();
+    await lands('editing a memory moves to its box', '#memory-edit');
+    await page.keyboard.press('Enter');
+    await lands('saving it moves back to its button', '[id^="edit-"]');
+    await page
+      .getByRole('button', { name: /^Forget: / })
+      .first()
+      .click();
+    await lands('forgetting one moves to the next', '[id^="forget-"]');
+
+    await page.goto(`${app}/app/settings/team`);
+    await page.getByLabel('Their email').fill('someone@example.com');
+    await press(page, 'Send invitation').click();
+    await lands('sending an invitation stays in the form', '#invite-email');
+    await press(page, 'Revoke the invitation to someone@example.com').click();
+    await lands('revoking one moves to the next', '[data-revoke]');
+
+    await page.goto(`${app}/app/chats/slides`);
+    await press(page, 'Switch to Current').click();
+    await lands('switching models moves to the composer', 'textarea');
+    await press(page, 'Chat options').click();
+    await press(page, 'Delete this chat').click();
+    await press(page, 'Yes, delete it').click();
+    await page.waitForURL(`${app}/app`);
+    await lands('deleting the open chat moves to the page', 'main');
+    await page.close();
+  },
+
+  // The public pages: a search that covers what an article says, a question
+  // sent with Enter, and a header that knows who is signed in.
+  async 'the-site-listens'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    await page.goto(`${app}/help`);
+    await page.getByRole('combobox', { name: 'Search help' }).fill('refill');
+    await page.getByRole('option', { name: /message cap/ }).waitFor();
+    expect('help search covers what an article says', true);
+    for (const path of ['/help', '/s/none']) {
+      await page.goto(`${app}${path}`);
+      await page.getByRole('link', { name: 'Open Skimstone' }).waitFor();
+      const asked = await page.getByRole('link', { name: 'Sign in' }).count();
+      expect(`${path} doesn't ask a signed-in person to sign in`, asked === 0);
+    }
+    await page.goto(app);
+    const box = page.getByRole('textbox', { name: 'Your question' });
+    await box.fill('One line');
+    await box.press('Shift+Enter');
+    expect(
+      'Shift and Enter adds a line',
+      (await box.inputValue()) === 'One line\n'
+    );
+    await box.press('Enter');
+    await page.waitForURL(`${app}/app`);
+    expect('Enter asks', true);
     await page.close();
   },
 };

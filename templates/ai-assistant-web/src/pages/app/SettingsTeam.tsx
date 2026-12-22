@@ -42,6 +42,7 @@ import { useVisitState } from '../../visit.tsx';
 import { MenuPopover } from '../../composites/MenuPopover.tsx';
 import { Panel, Row } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { useSettings } from '../../settings.tsx';
 
 const ROLES: Role[] = ['owner', 'admin', 'member'];
@@ -127,6 +128,18 @@ export function SettingsTeam() {
     setInvites(list => [...list, { email: to, role, sent: 'Today' }]);
     setNote(`Invitation sent to ${to} (demo: no email goes out)`);
     setEmail('');
+    // The button rests until there's another address, so the field takes it.
+    document.getElementById('invite-email')?.focus();
+  };
+  const keepFocus = useKeepFocus();
+  const revoke = (gone: string) => {
+    const at = invites.findIndex(each => each.email === gone);
+    const near = invites[at + 1] ?? invites[at - 1];
+    keepFocus(
+      ...(near ? [`[data-revoke="${CSS.escape(near.email)}"]`] : []),
+      '#invite-email'
+    );
+    setInvites(list => list.filter(each => each.email !== gone));
   };
   const change = async (person: User, next: Role) => {
     if (person.role === next) return;
@@ -278,6 +291,7 @@ export function SettingsTeam() {
                       <Button
                         size="small"
                         aria-label={`${row.name}: ${ROLE_NAMES[row.role]}`}
+                        data-role-menu
                       >
                         <span>{ROLE_NAMES[row.role]}</span>
                         <Icon name="chevron-down" size="small" />
@@ -364,9 +378,9 @@ export function SettingsTeam() {
                 size="small"
                 color="danger"
                 isOutlined
-                onClick={() =>
-                  setInvites(list => list.filter(other => other !== each))
-                }
+                data-revoke={each.email}
+                aria-label={`Revoke the invitation to ${each.email}`}
+                onClick={() => revoke(each.email)}
               >
                 Revoke
               </Button>
@@ -380,6 +394,7 @@ export function SettingsTeam() {
           <Control isExpanded>
             <Input
               type="email"
+              id="invite-email"
               aria-label="Their email"
               placeholder="name@halyard.example"
               value={email}
@@ -460,6 +475,7 @@ export function SettingsTeam() {
         onCancel={() => setLeaving(undefined)}
         onConfirm={() => {
           if (leaving) setRemoved(list => [...list, leaving.id]);
+          keepFocus('[data-role-menu]', '#invite-email');
           setNote(`${leaving?.name} was removed`);
           setLeaving(undefined);
         }}
