@@ -82,7 +82,7 @@
   margin: -0.5rem -0.5rem 0 0.25rem;
 }
 
-.board-menu .dropdown-trigger .button {
+.board-menu .dropdown-trigger .button:not(:focus-visible) {
   border-color: transparent;
   background-color: transparent;
   box-shadow: none;

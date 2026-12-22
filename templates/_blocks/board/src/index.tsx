@@ -12,6 +12,7 @@ import {
   useState,
   type CSSProperties,
   type DragEvent,
+  type FocusEvent,
   type ReactNode,
 } from 'react';
 import {
@@ -65,9 +66,11 @@ export interface BoardProps<T> {
   renderCard: (item: T, column: BoardColumn<T>) => ReactNode;
   /**
    * Called to move a card to another column. The page changes its `columns`,
-   * and the board says the move aloud once it has. Without it nothing moves.
+   * and the board says the move aloud once it has. Return `false`, or a
+   * promise of it, for a move that's turned down, so it isn't said later.
+   * Without `onMove` nothing moves.
    */
-  onMove?: (item: T, to: string) => void;
+  onMove?: (item: T, to: string) => void | boolean | Promise<void | boolean>;
   /** More for a card's menu, as `Dropdown.Item`s. */
   renderActions?: (item: T, column: BoardColumn<T>) => ReactNode;
   /** The column a phone shows. */
@@ -81,17 +84,21 @@ export interface BoardProps<T> {
   level?: 2 | 3 | 4;
 }
 
+/** A move the page was asked for and hasn't shown yet. */
 interface Move {
-  key: string;
   name: string;
   to: string;
-  fromMenu: boolean;
+  /** How many cards the column held when the move was asked for. */
+  held: number;
 }
 
 interface Said {
   id: string;
   text: string;
 }
+
+const countOf = <T,>(column: BoardColumn<T>) =>
+  column.count ?? column.items.length;
 
 const sayIt = (said: Said) => said.text;
 
@@ -111,7 +118,9 @@ export function Board<T>({
 }: BoardProps<T>) {
   const ids = useId();
   const root = useRef<HTMLDivElement>(null);
-  const asked = useRef<Move>(null);
+  const pending = useRef(new Map<string, Move>());
+  const saidCount = useRef(0);
+  const focused = useRef<{ key: string; column: string; index: number }>(null);
   const [said, setSaid] = useState<Said[]>([]);
   const [dragged, setDragged] = useState<{ key: string; from: string }>();
   const [over, setOver] = useState<string>();
@@ -119,45 +128,97 @@ export function Board<T>({
   const wanted = phoneColumn ?? ownPhone;
   const shown = columns.find(c => c.id === wanted) ?? columns[0];
 
-  const move = (item: T, to: string, fromMenu: boolean) => {
-    asked.current = { key: getId(item), name: getName(item), to, fromMenu };
-    onMove?.(item, to);
+  const move = (item: T, to: BoardColumn<T>) => {
+    if (!onMove) return;
+    const key = getId(item);
+    const asked = { name: getName(item), to: to.id, held: countOf(to) };
+    pending.current.set(key, asked);
+    const forget = () => {
+      if (pending.current.get(key) === asked) pending.current.delete(key);
+    };
+    const answer = onMove(item, to.id);
+    if (answer === false) forget();
+    else if (answer instanceof Promise)
+      answer.then(
+        ok => ok === false && forget(),
+        (error: unknown) => {
+          forget();
+          throw error;
+        }
+      );
   };
 
-  // A move is done once the page's columns show it, now or after a save. Then
-  // it's said aloud, and focus, which left with the card's old menu button,
-  // goes to the new one, or to the tab in view when the card went to a column
-  // a phone isn't showing. Focus that is somewhere else by then stays there.
+  // A move is done once the page's columns show it, now or after a save, and
+  // then it's said aloud. A column that shows only some of its cards may keep
+  // the card out of sight, so one that left the board while that column's
+  // count went up has moved too.
   useEffect(() => {
-    const done = asked.current;
-    if (!done) return;
-    const column = columns.find(c => c.id === done.to);
-    if (!column?.items.some(item => getId(item) === done.key)) return;
-    asked.current = null;
-    // Each move is said once by its id, so the next needs one of its own.
-    setSaid(([last]) => [
-      {
-        id: String(Number(last?.id ?? 0) + 1),
-        text: `Moved ${done.name} to ${column.title}`,
-      },
-    ]);
-    const board = root.current;
-    const focused = board?.ownerDocument.activeElement;
-    if (
-      !done.fromMenu ||
-      !board ||
-      (focused && focused !== board.ownerDocument.body)
-    )
-      return;
-    const card = [...board.querySelectorAll<HTMLElement>('[data-card]')].find(
-      element => element.dataset.card === done.key
-    );
-    const button = card?.querySelector<HTMLElement>('.dropdown-trigger button');
-    (button?.offsetParent
-      ? button
-      : board.querySelector<HTMLElement>('.board-tabs [aria-current]')
-    )?.focus();
+    const done: Said[] = [];
+    for (const [key, { name, to, held }] of pending.current) {
+      const column = columns.find(c => c.id === to);
+      if (!column) continue;
+      const on = columns.find(c => c.items.some(one => getId(one) === key));
+      if (on ? on !== column : countOf(column) <= held) continue;
+      pending.current.delete(key);
+      saidCount.current += 1;
+      done.push({
+        id: String(saidCount.current),
+        text: `Moved ${name} to ${column.title}`,
+      });
+    }
+    if (done.length) setSaid(done);
   }, [columns, getId]);
+
+  // Focus leaves with a card that moves or goes. It follows a card that moved,
+  // and otherwise goes to the card that took its place, then to the column:
+  // its tab on a phone, its heading elsewhere. Focus that went anywhere else
+  // by then stays there.
+  useEffect(() => {
+    const board = root.current;
+    const last = focused.current;
+    if (!board || !last) return;
+    const active = board.ownerDocument.activeElement;
+    if (active && active !== board.ownerDocument.body) return;
+    const cards = [...board.querySelectorAll<HTMLElement>('[data-card]')];
+    const moved = cards.find(card => card.dataset.card === last.key);
+    const inPlace = cards.filter(card => card.dataset.column === last.column);
+    const next = moved ?? inPlace[Math.min(last.index, inPlace.length - 1)];
+    const at = columns.findIndex(c => c.id === last.column);
+    const target = [
+      next?.querySelector<HTMLElement>('.dropdown-trigger button'),
+      board.querySelector<HTMLElement>('.board-tabs [aria-current]'),
+      board.ownerDocument.getElementById(`${ids}-${at}`),
+    ].find(element => element?.offsetParent);
+    focused.current = null;
+    target?.focus();
+  }, [columns, ids]);
+
+  // Which card holds focus, for when it goes. A blur that isn't the card's own
+  // going, such as a press on the page, forgets it.
+  const onFocus = (event: FocusEvent<HTMLElement>) => {
+    const card = event.target.closest<HTMLElement>('[data-card]');
+    const { card: key, column } = card?.dataset ?? {};
+    focused.current =
+      key === undefined || column === undefined
+        ? null
+        : {
+            key,
+            column,
+            index:
+              columns
+                .find(c => c.id === column)
+                ?.items.findIndex(item => getId(item) === key) ?? 0,
+          };
+  };
+  const onBlur = (event: FocusEvent<HTMLElement>) => {
+    const left = event.target;
+    const was = focused.current;
+    requestAnimationFrame(() => {
+      const { activeElement, body } = left.ownerDocument;
+      if (left.isConnected && activeElement === body && focused.current === was)
+        focused.current = null;
+    });
+  };
 
   const drop = (event: DragEvent, column: BoardColumn<T>) => {
     event.preventDefault();
@@ -165,12 +226,11 @@ export function Board<T>({
     const item = from?.items.find(one => getId(one) === dragged?.key);
     setDragged(undefined);
     setOver(undefined);
-    if (item !== undefined && column.id !== from?.id)
-      move(item, column.id, false);
+    if (item !== undefined && column.id !== from?.id) move(item, column);
   };
 
   return (
-    <div className="board" ref={root}>
+    <div className="board" ref={root} onFocus={onFocus} onBlur={onBlur}>
       <Tabs className="board-tabs" mb="4" displayTablet="none">
         <ul aria-label={label}>
           {columns.map(column => {
@@ -188,7 +248,7 @@ export function Board<T>({
                 >
                   {column.title}
                   <Tag isRounded ml="2">
-                    {column.count ?? column.items.length}
+                    {countOf(column)}
                   </Tag>
                 </a>
               </Tabs.Item>
@@ -207,12 +267,12 @@ export function Board<T>({
               } as CSSProperties
             }
           >
-            {columns.map(column => {
+            {columns.map((column, at) => {
               const target =
                 dragged !== undefined &&
                 over === column.id &&
                 dragged.from !== column.id;
-              const headingId = `${ids}-${column.id}`;
+              const headingId = `${ids}-${at}`;
               return (
                 <section
                   key={column.id}
@@ -250,6 +310,7 @@ export function Board<T>({
                       <Title
                         as={`h${level}` as 'h2' | 'h3' | 'h4'}
                         id={headingId}
+                        tabIndex={-1}
                         textSize="6"
                         mb="0"
                         className="board-title"
@@ -257,7 +318,7 @@ export function Board<T>({
                         {column.title}
                       </Title>
                       <Tag isRounded className="board-count">
-                        {column.count ?? column.items.length}
+                        {countOf(column)}
                       </Tag>
                       {column.figure !== undefined && (
                         <Span
@@ -284,6 +345,7 @@ export function Board<T>({
                           <li
                             key={key}
                             data-card={key}
+                            data-column={column.id}
                             className={
                               dragged?.key === key
                                 ? 'board-item is-dragged'
@@ -313,7 +375,7 @@ export function Board<T>({
                                     <MoveItems
                                       columns={columns}
                                       from={column.id}
-                                      onPick={to => move(item, to, true)}
+                                      onPick={to => move(item, to)}
                                     />
                                   )}
                                   {onMove && renderActions && (
@@ -408,7 +470,7 @@ function MoveItems<T>({
 }: {
   columns: BoardColumn<T>[];
   from: string;
-  onPick: (to: string) => void;
+  onPick: (to: BoardColumn<T>) => void;
 }) {
   return (
     <>
@@ -428,7 +490,7 @@ function MoveItems<T>({
           key={column.id}
           disabled={column.id === from}
           aria-label={`Move to ${column.title}`}
-          onClick={() => onPick(column.id)}
+          onClick={() => onPick(column)}
         >
           <Flex alignItems="center" gap="1">
             <Span aria-hidden className="board-dot" bgColor={column.tone} />
