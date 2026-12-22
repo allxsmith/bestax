@@ -400,7 +400,7 @@ function Listing({
                     <Button
                       onClick={() => {
                         firstNewRef.current = visible.length;
-                        setShown(count => count + PAGE);
+                        setShown(count => count + page);
                       }}
                     >
                       Show more
