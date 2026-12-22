@@ -91,10 +91,16 @@ export function CampaignProgress({
         <Title as={level} textSize="6" mb="0">
           <Tag
             id={id}
-            isRounded
             backgroundColor={color}
             backgroundColorShade="soft"
-            style={{ height: 'auto', minHeight: '2em', whiteSpace: 'normal' }}
+            style={{
+              height: 'auto',
+              minHeight: '2em',
+              padding: '0.25em 0.875em',
+              // Round ends on one line, and corners the words clear on two.
+              borderRadius: '1em',
+              whiteSpace: 'normal',
+            }}
           >
             <Span textColor={color} colorShade="bold" textWeight="semibold">
               {icon && <Icon name={icon} size="small" mr="1" />}
