@@ -40,6 +40,7 @@ export {
   NightSky,
   OrDivider,
   type Tone,
+  breakable,
 } from './components/AuthLayout.tsx';
 export { DemoInbox } from './components/DemoInbox.tsx';
 export { CardTitle, PageHeading } from './components/PageHeading.tsx';

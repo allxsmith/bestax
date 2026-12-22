@@ -861,6 +861,28 @@ async function teamOnAPhone(scenario, { browser, app, record }) {
     room > 0 && needed <= room,
     `${needed}px in ${room}px`
   );
+  // Each piece of an address is a text of its own, so one on two lines broke
+  // somewhere other than after its @ or a dot.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const broken = await table.evaluate(el =>
+    [...el.querySelectorAll('tbody p')]
+      .filter(line => line.textContent.includes('@'))
+      .flatMap(line => [...line.childNodes])
+      .filter(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const lines = [...range.getClientRects()].map(({ top }) => top);
+        return new Set(lines).size > 1;
+      })
+      .map(node => node.textContent)
+  );
+  record(
+    scenario,
+    "the team table's addresses break after the @ or a dot on a phone",
+    broken.length === 0,
+    broken.join(', ')
+  );
+  await page.setViewportSize({ width: 375, height: 800 });
   await page.getByRole('button', { name: 'Invite someone' }).first().click();
   const dialog = page.getByRole('dialog');
   const title = await dialog.getByText(/^Invite someone to/).boundingBox();

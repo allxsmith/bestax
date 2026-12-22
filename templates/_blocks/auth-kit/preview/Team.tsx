@@ -20,6 +20,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import {
   A_ROLE,
+  breakable,
   errorMessage,
   FormError,
   FormNotice,
@@ -135,7 +136,7 @@ export function Team() {
                           textColor="grey"
                           style={{ overflowWrap: 'anywhere' }}
                         >
-                          {member.email}
+                          {breakable(member.email)}
                         </Paragraph>
                       </Media.Content>
                     </Media>
