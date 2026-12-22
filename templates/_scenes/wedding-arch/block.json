@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Wedding arch",
+  "description": "A flowered arch hung with drapes at the end of an aisle strewn with petals, between rows of chairs on a lawn by the water.",
+  "scenes": ["scene-kit"]
+}

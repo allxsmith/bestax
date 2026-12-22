@@ -1,6 +1,6 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Link, matchPath, useLocation, useOutletContext } from 'react-router';
-import { ChatThread } from '@allxsmith/bestax-ai';
+import { ChatThread, type ChatMessage } from '@allxsmith/bestax-ai';
 import {
   Block,
   Button,
@@ -9,12 +9,21 @@ import {
   Icon,
   Notification,
 } from '@allxsmith/bestax-bulma';
+import { authConfig } from '../blocks/auth-kit';
 import type { PanelControls } from '../ChatLayout.tsx';
+import { moveFocusOn } from '../chat/focus.ts';
 import { useScriptedChat } from '../chat/useScriptedChat.ts';
 import { useChats, type Chat } from '../chat/store.tsx';
 import { ChatComposer } from '../composites/ChatComposer.tsx';
 import { MessageView } from '../composites/MessageView.tsx';
 import { useSettings } from '../settings.tsx';
+
+/** What a screen reader hears as a reply ends, by how it ended. */
+const ENDED: Partial<Record<ChatMessage['status'], string>> = {
+  aborted: 'Reply stopped',
+  error: 'Reply failed',
+  'awaiting-action': 'Reply waits for your answer',
+};
 
 // The thread's column: centered, at most 46rem, with the scrollbar at the
 // window's edge, which padding does and no helper sets.
@@ -40,7 +49,15 @@ function Conversation({ chat }: { chat: Chat }) {
   const waiting = messages.some(m => m.status === 'awaiting-action');
   // A failed reply says so in the thread; anything else that failed, such
   // as a file that couldn't be read, says so over the composer.
-  const lastFailed = messages[messages.length - 1]?.status === 'error';
+  const lastStatus = messages[messages.length - 1]?.status;
+  const lastFailed = lastStatus === 'error';
+
+  const threadRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const moveFocus = useCallback(
+    () => moveFocusOn(inputRef.current, threadRef.current),
+    []
+  );
 
   // A chat just started on the New chat page sends its first message here,
   // once. The send waits a tick: in development React's strict mode mounts
@@ -50,10 +67,12 @@ function Conversation({ chat }: { chat: Chat }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       const first = takeFirst(chat.id);
-      if (first) void send(first);
+      if (!first) return;
+      void send(first);
+      moveFocus();
     }, 0);
     return () => clearTimeout(timer);
-  }, [chat.id, takeFirst, send]);
+  }, [chat.id, takeFirst, send, moveFocus]);
   // Leaving a chat stops its reply, and useChat saves nothing once the page
   // has gone, so the reply is marked stopped where it stood.
   useEffect(() => () => settle(chat.id), [chat.id, settle]);
@@ -67,11 +86,16 @@ function Conversation({ chat }: { chat: Chat }) {
     retryRef.current = null;
     void regenerate(id);
   }, [modelId, regenerate]);
+  const writeAgain = (messageId: string) => {
+    moveFocus();
+    void regenerate(messageId);
+  };
   const retryWith = (next: string, messageId: string) => {
     if (next === modelId) {
-      void regenerate(messageId);
+      writeAgain(messageId);
       return;
     }
+    moveFocus();
     retryRef.current = messageId;
     store.setModelOf(chat.id, next);
   };
@@ -79,7 +103,10 @@ function Conversation({ chat }: { chat: Chat }) {
   return (
     <Flex flexDirection="column" flexGrow="1" style={{ minHeight: 0 }}>
       <ChatThread
+        ref={threadRef}
+        tabIndex={-1}
         isStreaming={busy}
+        labels={{ replyFinished: lastStatus && ENDED[lastStatus] }}
         autoScroll
         keepQuestionInView
         pt="5"
@@ -95,11 +122,14 @@ function Conversation({ chat }: { chat: Chat }) {
             wrapCode={settings.wrapCode}
             showing={showing}
             onOpenFile={openFile}
-            onRegenerate={busy ? undefined : () => void regenerate(message.id)}
+            onRegenerate={busy ? undefined : () => writeAgain(message.id)}
             onRetryFaster={
               busy ? undefined : () => retryWith('kestrel', message.id)
             }
-            onRespond={(call, decision) => respond(call.toolCallId, decision)}
+            onRespond={(call, decision) => {
+              moveFocus();
+              void respond(call.toolCallId, decision);
+            }}
           />
         ))}
       </ChatThread>
@@ -119,6 +149,7 @@ function Conversation({ chat }: { chat: Chat }) {
           </Notification>
         )}
         <ChatComposer
+          inputRef={inputRef}
           key={chat.id}
           projectId={chat.metadata?.projectId ?? 'orders'}
           modelId={modelId}
@@ -143,6 +174,13 @@ export function ChatPage() {
   const store = useChats();
   const id = matchPath('/app/chats/:id', pathname)?.params.id;
   const chat = store.chats.find(c => c.id === id);
+  // A chat started in the visit has no page title of its own, and any chat
+  // can be renamed, so the tab takes the chat's own title. It's set again at
+  // each address, since the router's own title is.
+  const title = chat?.title ?? "This chat isn't here";
+  useEffect(() => {
+    document.title = `${title} - ${authConfig.appName}`;
+  }, [title, pathname]);
   if (!chat)
     return (
       <Flex flexDirection="column" justifyContent="center" flexGrow="1" p="5">

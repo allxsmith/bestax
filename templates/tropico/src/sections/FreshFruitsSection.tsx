@@ -9,14 +9,20 @@ import {
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { FreshFruit } from '../scenes/fresh-fruit';
 
+/**
+ * Each row's picture is the scene library's fresh fruit, its `kind` the
+ * fruit it shows, alternating oranges and guavas as the original's pictures
+ * do, with the row's own seed, so no two rows look alike.
+ */
 const fruits = [
-  { name: 'Best Fresh Orange', image: '/images/orange.svg', alt: 'Oranges' },
-  { name: 'Best Fresh Grapes', image: '/images/guava.svg', alt: 'Guavas' },
-  { name: 'Best Fresh Grapes', image: '/images/orange.svg', alt: 'Oranges' },
-  { name: 'Best Fresh Orange', image: '/images/guava.svg', alt: 'Guavas' },
-  { name: 'Best Fresh Grapes', image: '/images/guava.svg', alt: 'Guavas' },
-];
+  { name: 'Best Fresh Orange', kind: 'orange', alt: 'Oranges' },
+  { name: 'Best Fresh Grapes', kind: 'guava', alt: 'Guavas' },
+  { name: 'Best Fresh Grapes', kind: 'orange', alt: 'Oranges' },
+  { name: 'Best Fresh Orange', kind: 'guava', alt: 'Guavas' },
+  { name: 'Best Fresh Grapes', kind: 'guava', alt: 'Guavas' },
+] as const;
 
 /** "Fresh Fruits": a row per fruit, on the home page and the fruits page. */
 function FreshFruitsSection() {
@@ -53,7 +59,13 @@ function FreshFruitsSection() {
               </Buttons>
             </Column>
             <Column>
-              <Image as="figure" src={fruit.image} alt={fruit.alt} />
+              <Image as="figure">
+                <FreshFruit
+                  kind={fruit.kind}
+                  seed={index + 1}
+                  label={fruit.alt}
+                />
+              </Image>
             </Column>
           </Columns>
         ))}
