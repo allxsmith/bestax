@@ -283,7 +283,7 @@ export function Team() {
                 </Tabs.Tab>
               )}
             </Tabs.List>
-            <Tabs.Content>
+            <Tabs.Content className="frostmere-panels">
               <Tabs.Content.Item index={0}>
                 <Columns>
                   <Column sizeDesktop="two-thirds">

@@ -170,6 +170,19 @@ const SCENARIOS = {
       box,
     });
     await open(page, app, '/tournaments/harvest-cup');
+    const pools = await page
+      .getByRole('table', { name: /Pool/ })
+      .evaluateAll(tables =>
+        tables.map(node => [
+          node.parentElement.scrollWidth,
+          node.parentElement.clientWidth,
+        ])
+      );
+    expect(
+      'and a pool fits its box',
+      pools.length > 0 && pools.every(([scroll, client]) => scroll <= client),
+      { pools }
+    );
     const records = await page
       .getByRole('cell', { name: /^\d–\d–\d$/ })
       .evaluateAll(cells =>

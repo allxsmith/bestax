@@ -56,3 +56,11 @@
     padding-right: 1.5rem;
   }
 }
+
+/*
+ * A panel lines up with the tabs over it: the panels drop the padding the
+ * Tabs give them, which a phone's tables need the room of.
+ */
+.frostmere-panels {
+  --bulma-tabs-content-padding: 1.5rem 0 0;
+}

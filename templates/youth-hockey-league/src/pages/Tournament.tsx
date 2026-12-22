@@ -242,7 +242,7 @@ export function Tournament() {
                 </Tabs.Tab>
               ))}
             </Tabs.List>
-            <Tabs.Content>
+            <Tabs.Content className="frostmere-panels">
               {tabs.map((group, g) => {
                 const bracket = cup.brackets?.[group.id];
                 if (!group.scored || !bracket) {
