@@ -44,7 +44,7 @@ async function signedIn(browser, app, width) {
 
 async function open(page, app, path) {
   await page.goto(`${app}${path}`);
-  await page.locator('main h1').first().waitFor();
+  await page.locator('h1').first().waitFor();
 }
 
 /** Whether `locator` shows up within a few seconds. */
