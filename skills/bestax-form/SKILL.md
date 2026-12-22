@@ -138,6 +138,7 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `DateRangeInput` (+ `*Base`)                            | Start and end date: `[Date \| null, Date \| null]`, one calendar.          |
 | `MultiDateInput` (+ `*Base`)                            | Several dates, `Date[]`, one calendar; caps with `maxSelected`.            |
 | `Calendar`                                              | Months on the page: pick a day, several or a range; content in each day.   |
+| `TimeGrid` (+ `getTimeSlots`)                           | A grid of time slots where one is picked, for a booking flow's free times. |
 
 (`NumberInput` and `TagInput` also exist as deprecated aliases of `Numberinput`/`Taginput` —
 same components; prefer the lowercase-second-word spellings.)

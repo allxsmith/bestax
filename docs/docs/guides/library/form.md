@@ -584,6 +584,36 @@ function TimeInputExample() {
 
 ---
 
+### TimeGrid
+
+A grid of time slots as buttons where one is picked, for a booking flow's free times. It builds the slots from a start, an end and a step, or takes your own list, shows booked ones disabled, and reports the same `Date` as `TimeInput`.
+
+```tsx live
+function TimeGridExample() {
+  const [time, setTime] = React.useState<Date | null>(null);
+  return (
+    <Block>
+      <TimeGrid
+        label="Pick a time"
+        min="09:00"
+        max="12:00"
+        step={30}
+        unselectableTimes={d => d.getHours() === 10}
+        value={time}
+        onChange={setTime}
+      />
+      <Paragraph mt="2">
+        Selected: {time ? time.toLocaleTimeString('en-US') : 'none'}
+      </Paragraph>
+    </Block>
+  );
+}
+```
+
+[View full documentation.](../../api/form/datetime/timegrid)
+
+---
+
 ### DateTimeInput
 
 Combines the calendar and time wheels in a single popover with an iOS-style footer — the selected time, a Reset button, and a ✓ confirm button. Click the time to float the wheel spinner over the calendar. Supports the full prop surface of both `DateInput` and `TimeInput`.
