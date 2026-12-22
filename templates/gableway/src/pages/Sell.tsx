@@ -60,7 +60,7 @@ const QUESTIONS = [
   {
     question: 'How do you work out the number?',
     answer:
-      'From the homes that sold near yours in the last year, what buyers paid for their size and condition, and a look round if you want one.',
+      'From the homes that sold near yours in the last year, what buyers paid for their size and condition, and a look around if you want one.',
   },
   {
     question: `What does it cost to sell with ${SITE.name}?`,

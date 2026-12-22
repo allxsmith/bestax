@@ -141,8 +141,8 @@ function TourForm({ home }: { home: Home }) {
               Book a tour of {home.street}
             </Title>
             <Paragraph mb="5">
-              {first} shows you round. A tour takes about {TOUR_MINUTES} minutes
-              and is free to cancel.
+              {first} shows you around. A tour takes about {TOUR_MINUTES}{' '}
+              minutes and is free to cancel.
             </Paragraph>
             <Box mb="0">
               <form noValidate onSubmit={submit}>

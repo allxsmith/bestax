@@ -90,7 +90,7 @@ export const HOODS: Hood[] = [
   },
   {
     name: 'Millrace',
-    line: 'Mill lofts and townhouses round Millrace Park',
+    line: 'Mill lofts and townhouses around Millrace Park',
     medians: [398, 409, 447, 489, 497, 512, 530, 548],
     x: 45,
     y: 28,
