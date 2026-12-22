@@ -136,6 +136,7 @@ function Pools({ id, bracket }: { id: GroupId; bracket: CupGroup }) {
         <Column key={pool.name}>
           <SectionBox icon="table-cells" title={pool.name} level="h3" flush>
             <Table
+              isResponsive
               isFullwidth
               mb="0"
               aria-label={`${groupOf(id).label} ${pool.name}`}

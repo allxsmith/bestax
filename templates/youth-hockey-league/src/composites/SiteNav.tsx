@@ -16,6 +16,7 @@ function Actions({ inverted }: { inverted?: boolean }) {
         <Button
           as={Link}
           to="/sign-in"
+          displayDesktopOnly="none"
           color={inverted ? 'white' : undefined}
           isOutlined={inverted}
         >
@@ -23,7 +24,7 @@ function Actions({ inverted }: { inverted?: boolean }) {
           <span>Sign in</span>
         </Button>
         <Button as={Link} to="/register" color={inverted ? 'white' : 'primary'}>
-          <Icon name="pen-to-square" />
+          <Icon name="pen-to-square" displayDesktopOnly="none" />
           <span>Register</span>
         </Button>
       </>

@@ -94,7 +94,7 @@ export function SiteLayout() {
                 href: `mailto:${LEAGUE.email}`,
                 icon: 'envelope',
               },
-              { label: 'Board meetings, first Monday', icon: 'calendar' },
+              { label: 'First-Monday meetings', icon: 'calendar' },
             ],
           },
         ]}

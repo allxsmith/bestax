@@ -38,7 +38,12 @@ export function Article() {
                 {article.title}
               </Title>
               <Flex alignItems="center" gap="3" mb="5">
-                <Avatar name={article.author.name} size={40} aria-hidden />
+                <Avatar
+                  color="primary"
+                  name={article.author.name}
+                  size={40}
+                  aria-hidden
+                />
                 <Block mb="0">
                   <Paragraph textWeight="semibold">
                     {article.author.name}

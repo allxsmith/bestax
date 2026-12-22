@@ -240,7 +240,7 @@ export function Home() {
         <Columns>
           <Column sizeDesktop="two-thirds">
             <ClosureNotice />
-            <GameDays games={games} label={groupLabel} level="h3" />
+            <GameDays stacked games={games} label={groupLabel} level="h3" />
           </Column>
           <Column>
             <SectionBox
@@ -307,7 +307,7 @@ export function Home() {
         <Box p="0" mb="0" overflow="clipped">
           <Columns gap="0" mb="0">
             <Column sizeTablet="two-fifths">
-              <NightPanel p="6">
+              <NightPanel p="6" fullHeight>
                 <Icon
                   name="trophy"
                   size="large"

@@ -245,7 +245,12 @@ export function GameSheet() {
           </Column>
           <Column>
             <SectionBox icon="bullseye" title="Shots on goal" flush>
-              <Table isFullwidth mb="0" aria-label="Shots on goal by period">
+              <Table
+                isResponsive
+                isFullwidth
+                mb="0"
+                aria-label="Shots on goal by period"
+              >
                 <Thead>
                   <Tr>
                     <Th pl="5">Team</Th>

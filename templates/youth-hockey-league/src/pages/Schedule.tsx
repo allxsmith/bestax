@@ -48,7 +48,7 @@ function calendar(games: Game[]) {
     'PRODID:-//Frostmere Valley Youth Hockey League//Schedule//EN',
     ...games.flatMap(game => [
       'BEGIN:VEVENT',
-      `UID:${game.group}-${game.id}@frostmerevalley.example`,
+      `UID:${game.group}-${game.id}@frostmere.example`,
       `DTSTAMP:${stamp(game)}`,
       `DTSTART:${stamp(game)}`,
       `DTEND:${stamp(game, 75)}`,

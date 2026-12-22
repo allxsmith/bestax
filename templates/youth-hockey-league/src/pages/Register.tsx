@@ -494,11 +494,7 @@ function RegisterForm({
                 >
                   <Columns isMultiline gap="3">
                     {PROGRAMS.map(one => (
-                      <Column
-                        key={one.id}
-                        sizeTablet="half"
-                        sizeWidescreen="one-quarter"
-                      >
+                      <Column key={one.id} sizeTablet="half">
                         <RadioCard
                           value={one.id}
                           color="primary"

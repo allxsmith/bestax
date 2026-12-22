@@ -97,6 +97,7 @@ export function Rinks() {
                     <CopyButton
                       value={rink.address}
                       size="small"
+                      showLabel={false}
                       labels={{
                         copy: `Copy the address of ${rink.name}`,
                         copied: 'Address copied',

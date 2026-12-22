@@ -21,3 +21,20 @@
 .frostmere-redline {
   border-bottom: 3px solid var(--bulma-danger);
 }
+
+/*
+ * Links, tabs and the breadcrumb in primary's shade for text. Bulma gives
+ * them the link color, which is one town's color here. Its
+ * own rules set the variable for each color scheme, so this does too.
+ */
+:root,
+[data-theme] {
+  --bulma-link-text: var(--bulma-primary-on-scheme);
+  --bulma-link-text-hover: var(--bulma-primary-on-scheme);
+  --bulma-link-text-active: var(--bulma-text);
+}
+
+/* A card's title is a link in the title's own color until it is pointed at. */
+.title a:not(:hover) {
+  color: inherit;
+}

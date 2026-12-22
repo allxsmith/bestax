@@ -9,7 +9,7 @@ export const LEAGUE = {
   name: 'Frostmere Valley',
   sub: 'Youth Hockey League',
   long: 'Frostmere Valley Youth Hockey League',
-  email: 'office@frostmerevalley.example',
+  email: 'hi@frostmere.example',
   /** Rounds in a regular season, and the one this weekend plays. */
   rounds: 20,
   round: 15,

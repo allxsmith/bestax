@@ -40,8 +40,8 @@ export function NewsCard({
   level?: 'h2' | 'h3';
 }) {
   const art = (
-    <NightPanel py={big ? '6' : '5'}>
-      <Flex justifyContent="center" alignItems="center" fullHeight>
+    <NightPanel py={big ? '6' : '5'} fullHeight={big}>
+      <Flex justifyContent="center" alignItems="center" fullHeight={big}>
         <Icon
           name={article.icon}
           size="large"

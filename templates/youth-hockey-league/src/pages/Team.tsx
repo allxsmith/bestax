@@ -292,7 +292,12 @@ export function Team() {
                           gap="3"
                           mb="3"
                         >
-                          <Avatar name={person.name} size={40} aria-hidden />
+                          <Avatar
+                            color="primary"
+                            name={person.name}
+                            size={40}
+                            aria-hidden
+                          />
                           <Block mb="0">
                             <Paragraph textWeight="semibold">
                               {person.name}
@@ -305,7 +310,7 @@ export function Team() {
                       ))}
                       <Button
                         as="a"
-                        href={`mailto:${town.id}@frostmerevalley.example?subject=${group.label} ${town.nick}`}
+                        href={`mailto:${town.id}@frostmere.example?subject=${group.label} ${town.nick}`}
                         isFullwidth
                         mt="2"
                       >
