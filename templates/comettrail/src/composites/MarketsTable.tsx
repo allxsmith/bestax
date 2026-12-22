@@ -1,0 +1,156 @@
+// Every coin with its live price: the public home's table, and the app's.
+import { useState } from 'react';
+import { Link } from 'react-router';
+import {
+  Box,
+  Button,
+  Flex,
+  Paragraph,
+  SegmentedControl,
+  Table,
+  Tbody,
+  Td,
+  Th,
+  Thead,
+  Tr,
+} from '@allxsmith/bestax-bulma';
+import { Sparkline } from '../blocks/chart-panel';
+import { useLive } from '../blocks/live-data';
+import {
+  Change,
+  candlesAt,
+  formatPrice,
+  quoteAt,
+} from '../blocks/market-data';
+import { COINS, type Coin } from '../data/coins';
+import { CoinName } from './CoinMark';
+
+const WEEK = { count: 28, minutes: 360 };
+
+export function MarketsTable({
+  watched,
+}: {
+  /** The coins the visitor watches, for a filter of their own. */
+  watched?: string[];
+}) {
+  const { tick } = useLive();
+  const [show, setShow] = useState('all');
+  const filters = [
+    ['all', 'All'],
+    ['up', 'Gainers'],
+    ['down', 'Losers'],
+    ...(watched ? [['watched', 'Watched']] : []),
+  ];
+  const rows = COINS.map((coin, at) => ({
+    coin,
+    rank: at + 1,
+    quote: quoteAt(coin, tick),
+  })).filter(({ coin, quote }) =>
+    show === 'up'
+      ? quote.change >= 0
+      : show === 'down'
+        ? quote.change < 0
+        : show !== 'watched' || watched?.includes(coin.symbol)
+  );
+  return (
+    <>
+      <Flex justifyContent="flex-end" mb="4">
+        <SegmentedControl
+          aria-label="Which coins"
+          size="small"
+          value={show}
+          onChange={setShow}
+        >
+          {filters.map(([id, label]) => (
+            <SegmentedControl.Segment key={id} value={id}>
+              {label}
+            </SegmentedControl.Segment>
+          ))}
+        </SegmentedControl>
+      </Flex>
+      <Box p="0">
+        {rows.length ? (
+          <Table isResponsive isFullwidth aria-label="Invented coins" mb="0">
+            <Thead>
+              <Tr>
+                <Th scope="col">#</Th>
+                <Th scope="col">Coin</Th>
+                <Th scope="col" textAlign="right">
+                  Price
+                </Th>
+                <Th scope="col" textAlign="right">
+                  24h
+                </Th>
+                <Th scope="col">Last 7 days</Th>
+                <Th scope="col" textAlign="right">
+                  Market cap
+                </Th>
+                <Th scope="col">Trade</Th>
+              </Tr>
+            </Thead>
+            <Tbody>
+              {rows.map(({ coin, rank, quote }) => (
+                <Tr key={coin.symbol}>
+                  <Td verticalAlign="middle" textColor="grey">
+                    {rank}
+                  </Td>
+                  <Th scope="row">
+                    <CoinName coin={coin} />
+                  </Th>
+                  <Td
+                    verticalAlign="middle"
+                    textAlign="right"
+                    textWeight="semibold"
+                    style={{ fontVariantNumeric: 'tabular-nums' }}
+                  >
+                    ${formatPrice(coin, quote.price)}
+                  </Td>
+                  <Td verticalAlign="middle" textAlign="right">
+                    <Change value={quote.change} />
+                  </Td>
+                  <Td verticalAlign="middle" style={{ minWidth: '8rem' }}>
+                    <Week coin={coin} tick={tick} />
+                  </Td>
+                  <Td
+                    verticalAlign="middle"
+                    textAlign="right"
+                    textColor="grey"
+                  >
+                    {coin.cap}
+                  </Td>
+                  <Td verticalAlign="middle">
+                    <Button
+                      as={Link}
+                      to={`/app/trade/${coin.symbol}`}
+                      size="small"
+                      aria-label={`Trade ${coin.name}`}
+                    >
+                      Trade
+                    </Button>
+                  </Td>
+                </Tr>
+              ))}
+            </Tbody>
+          </Table>
+        ) : (
+          <Paragraph p="5" textAlign="centered" textColor="grey">
+            {show === 'watched'
+              ? "Nothing watched yet. The star on a coin's page adds it."
+              : 'No coin has moved that way today.'}
+          </Paragraph>
+        )}
+      </Box>
+    </>
+  );
+}
+
+function Week({ coin, tick }: { coin: Coin; tick: number }) {
+  const values = candlesAt(coin, tick, WEEK).map(({ close }) => close);
+  return (
+    <Sparkline
+      label={`${coin.name}, the last seven days`}
+      values={values}
+      color={values[values.length - 1] >= values[0] ? 'success' : 'danger'}
+    />
+  );
+}
