@@ -306,7 +306,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs still submit the range, in every mode, where a disabled input submits nothing.",
+          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs are disabled too, so a disabled picker submits nothing, in every mode.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1014,7 +1014,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs still submit the range, in every mode, where a disabled input submits nothing.",
+          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs are disabled too, so a disabled picker submits nothing, in every mode.",
           "required": false,
           "inherited": false,
           "deprecated": false
