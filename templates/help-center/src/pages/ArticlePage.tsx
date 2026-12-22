@@ -59,7 +59,6 @@ export function ArticlePage() {
                 bgColor="primary"
                 backgroundColorShade="soft"
                 shadow="shadowless"
-                textColor="text-strong"
               >
                 <Strong display="block" mb="2">
                   <Icon name="bolt" /> In short

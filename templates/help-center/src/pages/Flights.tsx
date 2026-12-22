@@ -44,7 +44,7 @@ export function Flights() {
     <Section>
       <Container>
         <Trail here="Flight status" />
-        <Title as="h1" textSize="2" textSizeMobile="3">
+        <Title as="h1" textSize="2" textSizeMobile="3" mb="3">
           Flight status
         </Title>
         <SubTitle as="p" textSize="5">

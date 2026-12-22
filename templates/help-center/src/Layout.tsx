@@ -26,12 +26,13 @@ function Alert() {
       p="3"
       bgColor="warning"
       backgroundColorShade="soft"
-      textColor="text-strong"
+      textColor="warning"
+      colorShade="on-scheme"
     >
       <Container>
         <Flex gap="2" flexWrap="wrap" alignItems="center">
           <Icon name="triangle-exclamation" />
-          <Strong>{ALERT.title}</Strong>
+          <Strong textColor="inherit">{ALERT.title}</Strong>
           <span>{ALERT.text}</span>
           <Link
             as={RouterLink}

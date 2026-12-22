@@ -53,6 +53,7 @@ export function Home() {
                   textSize="1"
                   textSizeMobile="2"
                   textColor="black"
+                  mb="3"
                 >
                   How can we help?
                 </Title>
@@ -142,7 +143,7 @@ export function Home() {
           </Columns>
 
           <Box bgColor="scheme-main-bis" shadow="shadowless" mt="6" p="6">
-            <Title as="h2" textSize="4">
+            <Title as="h2" textSize="4" mb="3">
               Still need help?
             </Title>
             <SubTitle as="p" textSize="6">

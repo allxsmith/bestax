@@ -5,7 +5,7 @@ import type { Article, Piece } from '../content';
 function PieceView({ piece }: { piece: Piece }) {
   switch (piece.kind) {
     case 'text':
-      return <Paragraph>{piece.text}</Paragraph>;
+      return <Paragraph mb="4">{piece.text}</Paragraph>;
     case 'note':
       return <Callout>{piece.text}</Callout>;
     case 'table':

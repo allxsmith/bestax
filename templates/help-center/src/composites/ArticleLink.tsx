@@ -10,7 +10,7 @@ export function ArticleLink({ article }: { article: Article }) {
       to={`/articles/${article.slug}`}
       display="flex"
       alignItems="center"
-      textColor="text-strong"
+      textColor="inherit"
       py="3"
       className="answer-row"
     >

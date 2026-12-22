@@ -107,24 +107,19 @@ function Sent({ letter }: { letter: Letter }) {
               </Paragraph>
             </Block>
           </Flex>
-          <Flex
-            alignItems="center"
-            justifyContent="space-between"
-            bgColor="scheme-main-bis"
-            radius="large"
-            p="4"
-            my="5"
-          >
-            <Block mb="0">
-              <Paragraph textSize="7" mb="1">
-                Your case number
-              </Paragraph>
-              <Strong textSize="4" fontFamily="code">
-                {number}
-              </Strong>
-            </Block>
-            <CopyButton value={number} size="small" />
-          </Flex>
+          <Box bgColor="scheme-main-bis" shadow="shadowless" p="4" my="5">
+            <Flex alignItems="center" justifyContent="space-between">
+              <Block mb="0">
+                <Paragraph textSize="7" mb="1">
+                  Your case number
+                </Paragraph>
+                <Strong textSize="4" fontFamily="code">
+                  {number}
+                </Strong>
+              </Block>
+              <CopyButton value={number} size="small" />
+            </Flex>
+          </Box>
           <DescriptionList orientation="horizontal" mb="5">
             <DescriptionList.Item
               label="About"
@@ -212,7 +207,7 @@ export function Contact() {
         ) : (
           <Columns isDesktop gap="6">
             <Column>
-              <Title as="h1" textSize="2" textSizeMobile="3">
+              <Title as="h1" textSize="2" textSizeMobile="3" mb="3">
                 Contact us
               </Title>
               <SubTitle as="p" textSize="5">
