@@ -1,0 +1,85 @@
+{
+  "scene": "wedding-spots",
+  "images": [
+    {
+      "path": "test/wedding-spots.svg",
+      "sha256": "034bfc3224d57dcd6fffc3e8f664dd256fb4091721727a30bff3ae4368cdb333",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A wedding plan on a clipboard, its list ticked and sealed with a heart, with a pen and two rings beside it, on a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wedding-spots-gown.svg",
+      "sha256": "711dd3251aa2965473fbfde2ee4f74375f405baf5c6efb3aa3d848e9db3429de",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A wedding gown on a hanger with a veil draped beside it and a pair of shoes at its hem, on a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wedding-spots-album.svg",
+      "sha256": "236bbc02a6a05f97117f4528d3920f5e7230df2eeab2b35c067dc592baca6dc6",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "An open photo album with pictures on both pages and a pressed flower laid across them, on a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wedding-spots-toast.svg",
+      "sha256": "446c90dbb0e433ea8e59519736402e600b0f4ef5f72439d0f8d3acab4f8217dc",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Two glasses meeting in a toast under a string of bunting, with bubbles rising in them, on a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wedding-spots-cake.svg",
+      "sha256": "ee48a9a2a8cdddf7a1419ab1510ab3bb162ab3100dcc8b82d13714b28e66a050",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A three-tier wedding cake on a stand, with flowers cascading down its tiers and two hearts on top, on a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wedding-spots-rings.svg",
+      "sha256": "39f8616ebb0d48436943219ad2b8073e00c3e3a9908499a538831fbf8a4cbac1",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Two rings standing in an open ring box, one set with a stone, on a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wedding-spots-bouquet.svg",
+      "sha256": "03f736fd408ff63c00ccbd2fbc355e243f089c9265524677d990d73c92591ce3",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A bouquet of flowers among leaves, its stems tied with a ribbon bow, on a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wedding-spots-mailbox.svg",
+      "sha256": "c0fb5e971c498b2a624850c4e33de70b32a2425a4b4d4821df171e0c83c04e2c",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A mailbox on a post with its flag up and its door open on two sealed letters, and flowers at its foot, on a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import {
   Hero,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { FrontDesk } from './scenes/front-desk';
 
 /** The reception's lines; each one's button shows on phones only. */
 const reception = [
@@ -74,8 +75,8 @@ function About() {
                   ))}
                 </div>
               </Column>
-              <Column className="reception-image">
-                <img src="/media/reception.svg" alt="Bulma Hotels" />
+              <Column>
+                <FrontDesk className="reception-picture" label="Bulma Hotels" />
               </Column>
             </Columns>
           </Content>
