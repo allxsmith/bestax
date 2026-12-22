@@ -85,6 +85,17 @@ export interface NumberinputProps
   value?: number | undefined;
   /** Default value for uncontrolled usage. */
   defaultValue?: number | undefined;
+  /**
+   * Lets the field be emptied. With `true`, a cleared field stays empty,
+   * `onChange` is called with `null` for it, and `value` and `defaultValue`
+   * take `null` for an empty field too. Hold `null`, not `undefined`, for an
+   * empty `value`: `undefined` hands the value back to the Numberinput.
+   * Without it, Enter or leaving a cleared field puts the last value back and
+   * `onChange` only ever gets a number. An empty field has no number to hold
+   * to `min` and `max`, and a step from it starts at 0.
+   * @defaultValue false
+   */
+  allowEmpty?: false | undefined;
   /** Minimum allowed value. */
   min?: number | undefined;
   /** Maximum allowed value. */
@@ -175,6 +186,36 @@ export interface NumberinputProps
   onChange?: ((value: number) => void) | undefined;
 }
 
+/**
+ * Props for a Numberinput that can be empty, with `allowEmpty`. They're
+ * `NumberinputProps` with `null` for an empty field in `value`,
+ * `defaultValue` and `onChange`.
+ */
+export interface NumberinputEmptyProps extends Omit<
+  NumberinputProps,
+  'allowEmpty' | 'value' | 'defaultValue' | 'onChange'
+> {
+  /**
+   * Lets the field be emptied: a cleared field stays empty and `onChange` is
+   * called with `null` for it.
+   */
+  allowEmpty: true;
+  /**
+   * Controlled value, or `null` for an empty field. `undefined` hands the
+   * value back to the Numberinput.
+   */
+  value?: number | null | undefined;
+  /** Default value for uncontrolled usage, or `null` for an empty field. */
+  defaultValue?: number | null | undefined;
+  /**
+   * Called with the new value, within `min` and `max`, or with `null` once
+   * the field is cleared. It isn't called while the field holds text that
+   * isn't a number yet, such as a lone `-`, or a number typed outside `min`
+   * and `max`, as without `allowEmpty`.
+   */
+  onChange?: ((value: number | null) => void) | undefined;
+}
+
 // The buttons are out of the Tab order, and a pointer press on one leaves
 // focus where it was, in the input when it had it, so the arrow keys keep
 // working and a button that disables at `min` or `max` takes no focus with it
@@ -225,7 +266,10 @@ const ArrowDropDown = () => (
  * // Stepper variant with color
  * <Numberinput label="Quantity" variant="stepper" color="primary" step={10} />
  */
-export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
+export const Numberinput = forwardRef<
+  HTMLInputElement,
+  NumberinputProps | NumberinputEmptyProps
+>(
   (
     {
       // Field props
@@ -253,6 +297,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
       disabled: disabledProp,
       editable = true,
       readOnly,
+      allowEmpty = false,
       isLoading = false,
       exponential = false,
       onChange,
@@ -269,10 +314,15 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
     const insideControl = useInsideControl();
     const effectiveBare = bare ?? (insideField && !insideControl);
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
-    const [currentValue, setOwnValue] = useControlled<number | undefined>(
+    const [heldValue, setOwnValue] = useControlled<number | null | undefined>(
       controlledValue,
       defaultValue
     );
+    // An empty field is `null` from a caller and `undefined` in here, so the
+    // limits and the steps below never do arithmetic on a `null` (#2926).
+    const currentValue = heldValue ?? undefined;
+    // Called with `null` only under `allowEmpty`, whose props type takes it.
+    const reportEmpty = onChange as ((value: null) => void) | undefined;
     const inputRef = useRef<HTMLInputElement>(null);
 
     // What the field holds while it's edited, when that isn't a value to
@@ -374,10 +424,20 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
     const handleDecrement = useCallback(() => stepBy(-1), [stepBy]);
 
     // Handle input change: a number in range is reported as it's typed, and
-    // anything else is held as a draft.
+    // anything else is held as a draft. Under `allowEmpty` a cleared field is
+    // reported too. A number input also reads '' for text that isn't a number
+    // yet, such as a lone `-`, which `badInput` tells apart.
     const handleInputChange = useCallback(
       (e: React.ChangeEvent<HTMLInputElement>) => {
         const text = e.target.value;
+        if (allowEmpty && text === '' && !e.target.validity?.badInput) {
+          setDraft(null);
+          if (currentValue !== undefined) {
+            setOwnValue(undefined);
+            reportEmpty?.(null);
+          }
+          return;
+        }
         const newValue = parseFloat(text);
         if (!isNaN(newValue) && clampValue(newValue) === newValue) {
           updateValue(newValue);
@@ -385,7 +445,14 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
           setDraft({ over: currentValue, text });
         }
       },
-      [currentValue, clampValue, updateValue]
+      [
+        allowEmpty,
+        currentValue,
+        setOwnValue,
+        reportEmpty,
+        clampValue,
+        updateValue,
+      ]
     );
 
     // Handle keyboard

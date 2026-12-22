@@ -672,6 +672,177 @@ describe('Numberinput', () => {
     });
   });
 
+  // #2926: the opt-in that lets the field be empty.
+  describe('allowEmpty', () => {
+    const clear = (input: HTMLElement) =>
+      fireEvent.change(input, { target: { value: '' } });
+
+    it('keeps a cleared field empty and reports null', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={5}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole('spinbutton');
+      clear(input);
+      expect(handleChange).toHaveBeenCalledTimes(1);
+      expect(handleChange).toHaveBeenCalledWith(null);
+      fireEvent.blur(input);
+      expect(input).toHaveValue(null);
+      expect(input).not.toHaveAttribute('aria-valuenow');
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('puts the last value back without it, and reports nothing', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput label="Age" defaultValue={5} onChange={handleChange} />
+      );
+      const input = screen.getByRole('spinbutton');
+      clear(input);
+      fireEvent.blur(input);
+      expect(input).toHaveValue(5);
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
+    it('shows a null value as empty and takes a number after it', () => {
+      const Controlled = () => {
+        const [value, setValue] = React.useState<number | null>(null);
+        return (
+          <>
+            <Numberinput
+              label="Age"
+              allowEmpty
+              value={value}
+              onChange={setValue}
+            />
+            <output>{String(value)}</output>
+          </>
+        );
+      };
+      render(<Controlled />);
+      const input = screen.getByRole('spinbutton');
+      expect(input).toHaveValue(null);
+      fireEvent.change(input, { target: { value: '7' } });
+      expect(input).toHaveValue(7);
+      expect(screen.getByText('7')).toBeInTheDocument();
+      clear(input);
+      expect(input).toHaveValue(null);
+      expect(screen.getByText('null')).toBeInTheDocument();
+    });
+
+    it('takes null only with allowEmpty, in its types', () => {
+      const onNumber = (value: number) => value;
+      render(
+        <>
+          {/* @ts-expect-error null is an empty field, which needs allowEmpty */}
+          <Numberinput label="A" value={null} />
+          {/* @ts-expect-error onChange may get null under allowEmpty */}
+          <Numberinput label="B" allowEmpty onChange={onNumber} />
+          <Numberinput label="C" onChange={onNumber} />
+        </>
+      );
+      expect(screen.getAllByRole('spinbutton')).toHaveLength(3);
+    });
+
+    it('starts empty from a null defaultValue', () => {
+      render(<Numberinput label="Age" allowEmpty defaultValue={null} />);
+      expect(screen.getByRole('spinbutton')).toHaveValue(null);
+    });
+
+    it('reports null once for a field that is already empty', () => {
+      const handleChange = vi.fn();
+      render(<Numberinput label="Age" allowEmpty onChange={handleChange} />);
+      clear(screen.getByRole('spinbutton'));
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
+    it('holds text that is not a number yet as a draft, not as empty', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={5}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole<HTMLInputElement>('spinbutton');
+      // What a number input reports for a lone `-`: no value, and bad input.
+      Object.defineProperty(input, 'validity', {
+        configurable: true,
+        value: { badInput: true },
+      });
+      clear(input);
+      expect(handleChange).not.toHaveBeenCalled();
+      fireEvent.blur(input);
+      expect(input).toHaveValue(5);
+    });
+
+    it('still clamps and reports a number typed outside min and max', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={15}
+          min={10}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole('spinbutton');
+      fireEvent.change(input, { target: { value: '2' } });
+      fireEvent.blur(input);
+      expect(handleChange).toHaveBeenCalledWith(10);
+      expect(input).toHaveValue(10);
+    });
+
+    // An empty field isn't at a limit: `null <= 0` is true in JavaScript.
+    it.each([
+      ['an allowEmpty null', { allowEmpty: true as const, value: null }],
+      ['a null from untyped code', { value: null as unknown as number }],
+    ])('leaves both buttons enabled for %s with a min of 0', (_name, props) => {
+      render(<Numberinput label="Age" min={0} max={10} {...props} />);
+      expect(
+        screen.getByRole('button', { name: 'Decrease value' })
+      ).toBeEnabled();
+      expect(
+        screen.getByRole('button', { name: 'Increase value' })
+      ).toBeEnabled();
+    });
+
+    it('steps from an empty field to a number inside min and max', async () => {
+      const user = userEvent.setup();
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={null}
+          min={3}
+          onChange={handleChange}
+        />
+      );
+      await user.click(screen.getByRole('button', { name: 'Decrease value' }));
+      expect(handleChange).toHaveBeenCalledWith(3);
+      expect(screen.getByRole('spinbutton')).toHaveValue(3);
+    });
+
+    it('posts an empty string for an empty field', () => {
+      render(
+        <form data-testid="form">
+          <Numberinput label="Age" name="age" allowEmpty defaultValue={null} />
+        </form>
+      );
+      const data = new FormData(screen.getByTestId<HTMLFormElement>('form'));
+      expect(data.get('age')).toBe('');
+    });
+  });
+
   describe('Keyboard Support', () => {
     it('increments on ArrowUp', () => {
       const handleChange = vi.fn();

@@ -402,6 +402,28 @@ export const ReadOnly: Story = {
 };
 
 /**
+ * `allowEmpty` lets the field be cleared: it stays empty, and `onChange` is
+ * called with `null`. Without it, the last number comes back.
+ */
+export const AllowEmpty: Story = {
+  render: () => {
+    const [value, setValue] = useState<number | null>(3);
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <Numberinput
+          label="Guests (optional)"
+          allowEmpty
+          min={0}
+          value={value}
+          onChange={setValue}
+        />
+        <p>Value: {value === null ? 'null' : value}</p>
+      </div>
+    );
+  },
+};
+
+/**
  * Non-editable (buttons only, no typing).
  */
 export const NonEditable: Story = {
