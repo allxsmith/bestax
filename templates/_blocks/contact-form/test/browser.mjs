@@ -42,6 +42,12 @@ export async function run({
     await form.getByLabel('Email').fill('ona@example.com');
     await form.getByLabel('Message').fill(message);
   };
+  /** Picks a topic as a visitor does, by its card, whose input is out of sight. */
+  const pickCard = async (form, title) => {
+    await form.getByText(title, { exact: true }).click();
+    if (!(await form.getByRole('radio', { name: title }).isChecked()))
+      throw new Error(`the ${title} card picked nothing`);
+  };
   const press = form => form.getByRole('button', { name: 'Send message' });
   const steps = {
     async problems(page, [, shop], record) {
@@ -84,19 +90,19 @@ export async function run({
         'a topic that is needed is asked for',
         (await tuner.getByText('Pick a topic.').count()) === 1
       );
-      await tuner.getByRole('radio', { name: /A tuning/ }).check();
+      await pickCard(tuner, 'A tuning');
       await press(tuner).click();
       record(
         'a tuning needs its day',
         (await tuner.getByText('Fill in day.').count()) === 1
       );
-      await tuner.getByRole('radio', { name: /A repair/ }).check();
+      await pickCard(tuner, 'A repair');
       await press(tuner).click();
       await page.getByText('Thanks, Ona.').waitFor();
       record('and a repair does not', true);
     },
     async sent(page, [tuner, shop], record) {
-      await tuner.getByRole('radio', { name: /A repair/ }).check();
+      await pickCard(tuner, 'A repair');
       await fill(tuner, 'The low E buzzes.');
       await press(tuner).click();
       await page.getByText('Thanks, Ona.').waitFor();
@@ -129,7 +135,7 @@ export async function run({
       );
     },
     async failed(page, [tuner], record) {
-      await tuner.getByRole('radio', { name: /A repair/ }).check();
+      await pickCard(tuner, 'A repair');
       await fill(tuner, 'This should fail.');
       await press(tuner).click();
       await tuner.getByText('That didn’t send').waitFor();
