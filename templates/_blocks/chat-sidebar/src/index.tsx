@@ -834,7 +834,8 @@ export function ChatSidebar({
               }}
             />
             {hint && (
-              <Span className="chat-sidebar-hint">
+              // The input's aria-keyshortcuts says it to a screen reader.
+              <Span className="chat-sidebar-hint" aria-hidden="true">
                 {mac ? (
                   <Kbd label="Command K">⌘K</Kbd>
                 ) : (

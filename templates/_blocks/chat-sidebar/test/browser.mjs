@@ -240,6 +240,14 @@ export async function run({
       await page.goto(`${app}/c/refactor`);
       const nav = page.getByRole('navigation', { name: 'Chats' });
       const search = nav.getByRole('searchbox', { name: 'Search chats' });
+      const top = await nav.ariaSnapshot();
+      record(
+        'search',
+        "the key hint is only drawn: the box's own shortcut is what's read",
+        (await nav.locator('.chat-sidebar-hint').isVisible()) &&
+          !/(Control|Command) K/.test(top) &&
+          (await search.getAttribute('aria-keyshortcuts')) !== null
+      );
       await search.fill('useEffect');
       const status = nav.getByRole('status');
       record(
