@@ -202,6 +202,14 @@ export async function run({
         'a gauge is a meter with its value',
         (await page.locator('#busy').getByRole('meter').count()) === 1
       );
+      const nearly = page
+        .locator('#mounts')
+        .getByRole('progressbar', { name: '/var' });
+      record(
+        'a bar takes its color from its value, not the rounded one it shows',
+        (await nearly.getAttribute('class')).includes('is-warning') &&
+          (await nearly.getAttribute('aria-valuetext')) === '90%'
+      );
       await page.close();
     },
 

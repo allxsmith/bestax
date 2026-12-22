@@ -37,7 +37,7 @@ export { firingIn, watch, type WatchOptions } from './watch.ts';
 
 type Tone = 'success' | 'warning' | 'danger' | 'info';
 
-/** Where a figure turns to a warning, and to danger. */
+/** What a figure has to pass to turn to a warning, and to danger. */
 export interface Thresholds {
   warning?: number;
   danger?: number;
@@ -45,12 +45,15 @@ export interface Thresholds {
   below?: boolean;
 }
 
-/** The tone a value takes against its thresholds: success until it crosses one. */
+/**
+ * The tone a value takes against its thresholds: success until it passes one,
+ * as `watch` takes its limit. Give it the figure itself, not a rounded one.
+ */
 export function toneOf(value: number, thresholds?: Thresholds): Tone {
   if (!thresholds) return 'info';
   const { warning, danger, below = false } = thresholds;
   const past = (limit: number | undefined) =>
-    limit !== undefined && (below ? value <= limit : value >= limit);
+    limit !== undefined && (below ? value < limit : value > limit);
   return past(danger) ? 'danger' : past(warning) ? 'warning' : 'success';
 }
 
@@ -123,6 +126,8 @@ export interface GaugeBodyProps {
   max?: number;
   /** @defaultValue '%' */
   unit?: string;
+  /** The value as written in the ring, with its unit, such as a rounded one. */
+  display?: string;
   /** Names the gauge for a screen reader, such as "CPU busy". */
   label: string;
   thresholds?: Thresholds;
@@ -135,6 +140,7 @@ export function GaugeBody({
   value,
   max = 100,
   unit = '%',
+  display = `${value}${unit}`,
   label,
   thresholds,
   note,
@@ -147,15 +153,13 @@ export function GaugeBody({
         value={value}
         max={max}
         label={label}
+        aria-valuetext={display}
         isMeter
         isRounded
         color={tone}
         size={fullScreen ? 'large' : 'medium'}
       >
-        <Strong>
-          {value}
-          {unit}
-        </Strong>
+        <Strong>{display}</Strong>
       </RingProgress>
       {thresholds && !note && (
         <Paragraph textSize="7" textColor="grey" mb="0">
@@ -380,7 +384,7 @@ export interface BarGaugeRow {
   value: number;
   /** @defaultValue 100 */
   max?: number;
-  /** The value as written at the row's end, where it isn't a percentage. */
+  /** The value as written at the row's end, such as a rounded one or one that isn't a percentage. */
   display?: string;
   /** A line under the label, such as `458 of 502 GB`. */
   note?: string;
@@ -512,6 +516,7 @@ export function CellBar({
         size="small"
         color={toneOf(value, thresholds)}
         aria-label={label}
+        aria-valuetext={display}
         mb="0"
       />
     </>

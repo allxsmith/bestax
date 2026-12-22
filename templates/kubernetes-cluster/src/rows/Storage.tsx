@@ -82,7 +82,8 @@ export function Storage({ id }: { id: RowId }) {
               thresholds={{ warning: 80, danger: 90 }}
               rows={volumes.map(volume => ({
                 label: `${volume.namespace}/${volume.name}`,
-                value: Math.round(volumePercent(volume)(at)),
+                value: volumePercent(volume)(at),
+                display: `${Math.round(volumePercent(volume)(at))}%`,
                 note: `${Math.round(volumeUsed(volume)(at))} of ${volume.size} GB`,
               }))}
             />

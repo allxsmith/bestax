@@ -177,7 +177,13 @@ function Panels() {
               thresholds={{ warning: 75, danger: 90 }}
               rows={[
                 { label: '/', value: 91, note: '458 of 502 GB' },
-                { label: '/var', value: 78, note: '156 of 200 GB' },
+                // Reads 90%, and is still under the limit.
+                {
+                  label: '/var',
+                  value: 89.6,
+                  display: '90%',
+                  note: '179 of 200 GB',
+                },
                 { label: '/home', value: 34, note: '34 of 100 GB' },
               ]}
             />

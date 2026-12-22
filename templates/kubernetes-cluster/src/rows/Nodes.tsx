@@ -128,7 +128,8 @@ export function Nodes({ id }: { id: RowId }) {
               thresholds={{ warning: 70, danger: 80 }}
               rows={memory.map(({ node, percent }) => ({
                 label: node.name,
-                value: Math.round(percent),
+                value: percent,
+                display: `${Math.round(percent)}%`,
               }))}
             />
           )}
