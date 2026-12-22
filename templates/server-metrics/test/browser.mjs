@@ -302,6 +302,20 @@ export async function run({
           `${broken.join(', ')} (${alerts} firing)`
         );
       }
+      // The heading's own buttons, in the order the focus takes them.
+      const tops = await page.locator('#log .has-extra').evaluate(heading =>
+        [...heading.querySelectorAll('button')]
+          .filter(button => !button.closest('.dropdown-menu'))
+          .map(button => {
+            const { top, height } = button.getBoundingClientRect();
+            return Math.round(top + height / 2);
+          })
+      );
+      record(
+        "the log's filter sits under its menu there, and takes the focus after it",
+        tops.length === 3 && tops[0] === tops[1] && tops[2] > tops[1],
+        tops.join(', ')
+      );
       record('no page threw an error', errors.length === 0, errors.join('; '));
       record(
         'the color switch is in the title bar',
