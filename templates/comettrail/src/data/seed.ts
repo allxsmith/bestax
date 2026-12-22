@@ -15,7 +15,7 @@ export interface Order {
   /** The price asked for, or the one it filled at. */
   price: number;
   amount: number;
-  status: 'open' | 'filled' | 'cancelled';
+  status: 'open' | 'filled' | 'canceled';
   when: string;
 }
 
@@ -94,7 +94,7 @@ export const seedState = (): ExchangeState => ({
       type: 'Limit',
       price: 1190,
       amount: 0.5,
-      status: 'cancelled',
+      status: 'canceled',
       when: 'Dec 19',
     },
     {

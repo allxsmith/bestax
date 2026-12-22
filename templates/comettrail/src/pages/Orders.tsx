@@ -14,7 +14,7 @@ const SHOWS = [
   ['all', 'All'],
   ['open', 'Open'],
   ['filled', 'Filled'],
-  ['cancelled', 'Cancelled'],
+  ['canceled', 'Canceled'],
 ];
 
 export function Orders() {

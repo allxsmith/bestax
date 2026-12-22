@@ -21,7 +21,7 @@ import { coinOf, writeCoins } from '../data/coins';
 const STATUS = {
   open: { label: 'Open', color: 'info' },
   filled: { label: 'Filled', color: 'success' },
-  cancelled: { label: 'Cancelled', color: undefined },
+  canceled: { label: 'Canceled', color: undefined },
 } as const;
 
 function SideTag({ side }: { side: Side }) {
@@ -46,7 +46,7 @@ export function OrdersTable({
   history?: boolean;
 }) {
   const { error, run } = useChange();
-  const cancellingRef = useRef(new Set<string>());
+  const cancelingRef = useRef(new Set<string>());
   const [said, setSaid] = useState('');
   const boxRef = useRef<HTMLDivElement>(null);
   const cancel = async (
@@ -54,13 +54,13 @@ export function OrdersTable({
     button: HTMLElement
   ) => {
     // Left enabled while it saves, so the focus stays on it.
-    if (cancellingRef.current.has(id)) return;
-    cancellingRef.current.add(id);
+    if (cancelingRef.current.has(id)) return;
+    cancelingRef.current.add(id);
     setSaid('');
     const done = await run(() => exchangeApi.cancel(id));
-    cancellingRef.current.delete(id);
+    cancelingRef.current.delete(id);
     if (!done) return;
-    setSaid(`Cancelled the order to ${side} ${writeCoins(amount)} ${symbol}.`);
+    setSaid(`Canceled the order to ${side} ${writeCoins(amount)} ${symbol}.`);
     // Its button goes, so the focus it had goes to the orders that are left.
     const at = document.activeElement;
     if (at === button || at === document.body) boxRef.current?.focus();

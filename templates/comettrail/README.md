@@ -15,7 +15,7 @@ type leaves your browser.
 - **Trade:** candles over four ranges, an order book that fills in a limit price when you pick a
   row, a heatmap of the whole market, and a ticket for limit and market orders. A market order
   fills right away, and a limit order when the price gets to it.
-- **Orders:** every order, open, filled or cancelled.
+- **Orders:** every order, open, filled or canceled.
 - **Card:** freeze it, and pick the coin its cashback lands in.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.

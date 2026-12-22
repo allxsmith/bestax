@@ -104,7 +104,7 @@ export const exchangeHandlers = [
   }),
 
   // The page calls this when the clock takes the price to an open order's
-  // limit. An order cancelled or filled in the meantime stays as it is.
+  // limit. An order canceled or filled in the meantime stays as it is.
   http.post('/api/exchange/fill', async ({ request }) => {
     const { id } = await body<{ id: string }>(request);
     await store().update(data => {
@@ -127,7 +127,7 @@ export const exchangeHandlers = [
       ...data,
       orders: data.orders.map(o =>
         o.id === id && o.status === 'open'
-          ? { ...o, status: 'cancelled' as const }
+          ? { ...o, status: 'canceled' as const }
           : o
       ),
     }));

@@ -118,9 +118,9 @@ const SCENARIOS = {
       .getByRole('button', { name: 'Cancel the order to buy 20 BMTH' })
       .click();
     expect(
-      'cancelling it takes',
+      'canceling it takes',
       await settles(
-        async () => (await account(page)).orders[0].status === 'cancelled'
+        async () => (await account(page)).orders[0].status === 'canceled'
       )
     );
   },
@@ -213,7 +213,7 @@ const SCENARIOS = {
     await page
       .getByRole('button', { name: /^Cancel the order to buy 250/ })
       .press('Enter');
-    await page.getByText('Cancelled the order to buy 250 BMTH.').waitFor();
+    await page.getByText('Canceled the order to buy 250 BMTH.').waitFor();
     const at = await page.evaluate(() =>
       document.activeElement.getAttribute('aria-label')
     );
@@ -273,7 +273,7 @@ const SCENARIOS = {
     const waiting = await cancels.elementHandles();
     await waiting[0].press('Enter');
     await waiting[1].focus();
-    await page.getByText(/^Cancelled the order/).waitFor();
+    await page.getByText(/^Canceled the order/).waitFor();
     expect(
       'a cancel leaves the focus on the order it moved to',
       await waiting[1].evaluate(button => button === document.activeElement)
@@ -283,7 +283,7 @@ const SCENARIOS = {
     for (const cancel of await cancels.elementHandles())
       await cancel.press('Enter');
     expect(
-      'every order cancelled while another saves is cancelled',
+      'every order canceled while another saves is canceled',
       waiting.length > 1 &&
         (await settles(async () =>
           (await account(page)).orders.every(({ status }) => status !== 'open')
