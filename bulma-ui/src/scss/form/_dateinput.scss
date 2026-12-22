@@ -275,6 +275,60 @@ $calendar-radius: cv.getVar('radius') !default;
   letter-spacing: 0.04em;
 }
 
+// How a day, month, quarter or year cell sits in a range. It's included after
+// the cell's own fill, hover and today rules, which its states tie or
+// outrank. Its content is for more of a cell in the band's text colors.
+@mixin -range-cell {
+  // A range: its ends take the cell's selected fill, and the cells between
+  // them the band. The cell's hover rule replaces a cell's fill and outranks
+  // a bare class, so each band state repeats under `:hover`, where it ties
+  // that rule and comes later, and the hover overlay is painted on top of
+  // the band as an image rather than in its place.
+  &.#{iv.$class-prefix}is-in-range {
+    &,
+    &:hover:not(:disabled) {
+      background-color: cv.getVar('dateinput-cell-range-bg');
+    }
+  }
+  // A preview, while the end is still being picked: a fainter band, and an
+  // outline on the day it would end on, which isn't picked yet. On the
+  // pointer path that day is the one under the pointer.
+  &.#{iv.$class-prefix}is-in-range.#{iv.$class-prefix}is-preview,
+  &.#{iv.$class-prefix}is-range-end.#{iv.$class-prefix}is-preview {
+    &,
+    &:hover:not(:disabled) {
+      background-color: cv.getVar('dateinput-cell-range-preview-bg');
+    }
+  }
+  &.#{iv.$class-prefix}is-range-end.#{iv.$class-prefix}is-preview {
+    border-style: dashed;
+    border-color: cv.getVar('dateinput-cell-selected-bg');
+  }
+  &.#{iv.$class-prefix}is-in-range,
+  &.#{iv.$class-prefix}is-range-end.#{iv.$class-prefix}is-preview {
+    &:hover:not(:disabled) {
+      background-image: linear-gradient(
+        cv.getVar('dateinput-cell-hover-bg'),
+        cv.getVar('dateinput-cell-hover-bg')
+      );
+    }
+    // The band lifts the background toward its colour, and the hover overlay
+    // lifts it again, which takes today's tint below 4.5:1 there, so today
+    // leans a fifth of the way toward `text-strong`, which darkens it on a
+    // light scheme and lightens it on a dark one.
+    &:not(:disabled):not(.#{iv.$class-prefix}is-disabled) {
+      &.#{iv.$class-prefix}is-today {
+        color: color-mix(
+          in srgb,
+          cv.getVar('dateinput-cell-today-color') 80%,
+          cv.getVar('text-strong')
+        );
+      }
+      @content;
+    }
+  }
+}
+
 .#{iv.$class-prefix}dateinput-cell {
   display: inline-flex;
   align-items: center;
@@ -355,57 +409,12 @@ $calendar-radius: cv.getVar('radius') !default;
   &.#{iv.$class-prefix}is-disabled:focus-visible {
     opacity: 1;
   }
-  // A range: its ends take the selected fill above, and the days between
-  // them the band. The hover rule above replaces a cell's fill and outranks
-  // a bare class, so each band state repeats under `:hover`, where it ties
-  // that rule and comes later, and the hover overlay is painted on top of
-  // the band as an image rather than in its place.
-  &.#{iv.$class-prefix}is-in-range {
-    &,
-    &:hover:not(:disabled) {
-      background-color: cv.getVar('dateinput-cell-range-bg');
-    }
-  }
-  // A preview, while the end is still being picked: a fainter band, and an
-  // outline on the day it would end on, which isn't picked yet. On the
-  // pointer path that day is the one under the pointer.
-  &.#{iv.$class-prefix}is-in-range.#{iv.$class-prefix}is-preview,
-  &.#{iv.$class-prefix}is-range-end.#{iv.$class-prefix}is-preview {
-    &,
-    &:hover:not(:disabled) {
-      background-color: cv.getVar('dateinput-cell-range-preview-bg');
-    }
-  }
-  &.#{iv.$class-prefix}is-range-end.#{iv.$class-prefix}is-preview {
-    border-style: dashed;
-    border-color: cv.getVar('dateinput-cell-selected-bg');
-  }
-  &.#{iv.$class-prefix}is-in-range,
-  &.#{iv.$class-prefix}is-range-end.#{iv.$class-prefix}is-preview {
-    &:hover:not(:disabled) {
-      background-image: linear-gradient(
-        cv.getVar('dateinput-cell-hover-bg'),
-        cv.getVar('dateinput-cell-hover-bg')
-      );
-    }
-    // The band lifts the background toward its colour, and the hover overlay
-    // lifts it again, which takes the tints below 4.5:1 there. A nearby
-    // month's day in the band reads like any day of the range, and today
-    // leans a fifth of the way toward `text-strong`, which darkens it on a
-    // light scheme and lightens it on a dark one. Today comes first, as it
-    // does outside a band, so a day that is both today and from a nearby
-    // month reads as the nearby month's day in either place.
-    &:not(:disabled):not(.#{iv.$class-prefix}is-disabled) {
-      &.#{iv.$class-prefix}is-today {
-        color: color-mix(
-          in srgb,
-          cv.getVar('dateinput-cell-today-color') 80%,
-          cv.getVar('text-strong')
-        );
-      }
-      &.#{iv.$class-prefix}is-other-month {
-        color: cv.getVar('dateinput-cell-color');
-      }
+  // A nearby month's day in the band reads like any day of the range. It
+  // comes after today, as it does outside a band, so a day that is both
+  // reads as the nearby month's day in either place.
+  @include -range-cell {
+    &.#{iv.$class-prefix}is-other-month {
+      color: cv.getVar('dateinput-cell-color');
     }
   }
 }
@@ -422,8 +431,8 @@ $calendar-radius: cv.getVar('radius') !default;
     .#{iv.$class-prefix}dateinput-cell:not(:disabled):not(
       .#{iv.$class-prefix}is-selected
     ):not(.#{iv.$class-prefix}is-in-range):not(
-      .#{iv.$class-prefix}is-disabled
-    ) {
+      .#{iv.$class-prefix}is-preview
+    ):not(.#{iv.$class-prefix}is-disabled) {
     background-color: cv.getVar('dateinput-cell-hover-bg');
   }
   &:has(.#{iv.$class-prefix}dateinput-cell:focus-visible) {
@@ -519,6 +528,7 @@ $calendar-radius: cv.getVar('radius') !default;
   &.#{iv.$class-prefix}is-disabled:focus-visible {
     opacity: 1;
   }
+  @include -range-cell;
 }
 
 // What a Calendar's `dayTemplate` draws, on a line under the day's number.
@@ -572,7 +582,13 @@ $calendar-radius: cv.getVar('radius') !default;
       .#{iv.$class-prefix}is-preview
     ),
   .#{iv.$class-prefix}dateinput-month-cell.#{iv.$class-prefix}is-selected,
-  .#{iv.$class-prefix}dateinput-year-cell.#{iv.$class-prefix}is-selected {
+  .#{iv.$class-prefix}dateinput-month-cell.#{iv.$class-prefix}is-in-range:not(
+      .#{iv.$class-prefix}is-preview
+    ),
+  .#{iv.$class-prefix}dateinput-year-cell.#{iv.$class-prefix}is-selected,
+  .#{iv.$class-prefix}dateinput-year-cell.#{iv.$class-prefix}is-in-range:not(
+      .#{iv.$class-prefix}is-preview
+    ) {
     forced-color-adjust: none;
     background-color: Highlight !important;
     background-image: none !important;

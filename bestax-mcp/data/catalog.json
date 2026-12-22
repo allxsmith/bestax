@@ -432,7 +432,7 @@
       "import": "import { Calendar } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 32,
-      "exampleCount": 14
+      "exampleCount": 15
     },
     {
       "name": "CandlestickChart",
@@ -851,8 +851,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 61,
-      "exampleCount": 12
+      "propCount": 62,
+      "exampleCount": 14
     },
     {
       "name": "DateTimeInput",

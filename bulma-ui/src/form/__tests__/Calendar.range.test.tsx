@@ -560,17 +560,18 @@ describe('Calendar range mode', () => {
     const lacksOnSelect = { ...base, value: null };
     const lacksOnRangeSelect = { ...base, range };
     const withBoth = { ...base, range, ...handlers, onSelect: () => {} };
-    const ofMonths = { ...base, range, ...handlers, granularity: 'month' };
+    const monthRange: CalendarProps = {
+      ...base,
+      range,
+      ...handlers,
+      granularity: 'month',
+    };
     // @ts-expect-error A single-date calendar sends its pick to onSelect.
     const noSelect: CalendarProps = lacksOnSelect;
     // @ts-expect-error A range calendar sends its range to onRangeSelect.
     const noRangeSelect: CalendarProps = lacksOnRangeSelect;
     // @ts-expect-error A range calendar has no single-date handler.
     const mixed: CalendarProps = withBoth;
-    // @ts-expect-error Only the day grid picks a range.
-    const monthRange: CalendarProps = ofMonths as typeof ofMonths & {
-      granularity: 'month';
-    };
     expect([
       single,
       ranged,

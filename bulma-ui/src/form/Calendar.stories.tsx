@@ -56,7 +56,7 @@ const meta: Meta<CalendarSingleProps> = {
       control: 'inline-radio',
       options: ['day', 'week', 'month', 'quarter', 'year'],
       description:
-        'Picks days, weeks, months, quarters or years (not in range mode)',
+        'Picks a day, a week, a month, a quarter or a year, or several of them, or a range',
     },
     maxSelected: {
       control: false,
@@ -194,7 +194,6 @@ export const Range: Story = {
     value: _value,
     defaultValue: _defaultValue,
     onChange: _onChange,
-    granularity: _granularity,
     ...args
   }) {
     const [stay, setStay] = useState<DateRangeValue>([null, null]);
@@ -293,6 +292,42 @@ export const MultipleWeeksAndQuarters: Story = {
       </Column>
     </Columns>
   ),
+};
+
+export const MonthRange: Story = {
+  parameters: {
+    // An axe exemption, with its reason in src/__tests__/stories-a11y.test.ts.
+    a11y: {
+      config: {
+        rules: [{ id: 'label-content-name-mismatch', enabled: false }],
+      },
+    },
+  },
+  render: function MonthRangeExample() {
+    const [period, setPeriod] = useState<DateRangeValue>([
+      new Date(2026, 5, 1),
+      new Date(2026, 7, 1),
+    ]);
+    return (
+      <>
+        <Calendar
+          aria-label="Report period"
+          selectionMode="range"
+          granularity="month"
+          value={period}
+          onChange={setPeriod}
+        />
+        <Paragraph mt="3">
+          Each end is the first day of its month:{' '}
+          {period.map(d => d?.toDateString()).join(' and ')}
+        </Paragraph>
+      </>
+    );
+  },
+  argTypes: {
+    selectionMode: { control: false },
+    granularity: { control: false },
+  },
 };
 
 export const SeveralMonths: Story = {

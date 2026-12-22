@@ -20,10 +20,8 @@ import {
   mergeLabels,
 } from './_pickerInternals/pickerTypes';
 import {
-  formatDate,
   parseDate,
   DateFormatOption,
-  DEFAULT_FORMATS,
   fromIsoValue,
   toIsoValue,
 } from './_pickerInternals/formatters';
@@ -42,8 +40,13 @@ import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
-import { supportsInputType } from './_pickerInternals/nativeInputSupport';
-import type { SegmentKind } from './_pickerInternals/segmentMap';
+import {
+  DEFAULT_FORMATS,
+  SKIPPED_SEGMENTS,
+  toFormValue,
+  useNativeInputType,
+  usePeriodFormat,
+} from './_pickerInternals/granularity';
 import {
   hasOwnDayNames,
   usePickerFirstDayOfWeek,
@@ -58,33 +61,7 @@ import {
   splitControlState,
   useFieldMessageId,
 } from './useFieldMessage';
-import { useIsHydrated } from '../helpers/useIsHydrated';
 import { Icon } from '../elements/Icon';
-
-// Segments finer than the granularity render but are never edited. A week
-// has no segment of its own, and each segment's keystroke commits, which
-// would move the date to its week's first day under the next keystroke, so
-// a week picker skips them all and takes its date as free text, read as the
-// field is left.
-const SKIPPED_SEGMENTS: Record<
-  DateGranularity,
-  readonly SegmentKind[] | undefined
-> = {
-  day: undefined,
-  week: ['year', 'month', 'quarter', 'day'],
-  month: ['day'],
-  quarter: ['month', 'day'],
-  year: ['month', 'quarter', 'day'],
-};
-
-// The native input each granularity has, where HTML has one.
-const NATIVE_TYPES: Record<DateGranularity, string | undefined> = {
-  day: 'date',
-  week: 'week',
-  month: 'month',
-  quarter: undefined,
-  year: undefined,
-};
 
 const CHOOSE_LABELS = {
   day: 'chooseDate',
@@ -445,12 +422,9 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const t = mergeLabels(labels);
     const isDayGranularity = granularity === 'day';
     const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
-    // A quarter picker reads `Q` in its format as the quarter, written with
-    // the letter its grid shows.
-    const quarterLetter = granularity === 'quarter' ? t.quarter : undefined;
-    const formatValue = useCallback<typeof formatDate>(
-      (d, fmt, formatLocale) => formatDate(d, fmt, formatLocale, quarterLetter),
-      [quarterLetter]
+    const { formatValue, quarterLetter } = usePeriodFormat(
+      granularity,
+      t.quarter
     );
 
     const [ownValue, setOwnValue] = useControlled<Date | null>(
@@ -528,21 +502,8 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const { shouldUseNative } = useNativeMobilePicker({
       force: mobileNative === 'auto' ? undefined : mobileNative,
     });
-    // The day picker goes native as it always has. A month picker does only
-    // where the browser implements the month input, asked after hydration so
-    // the server and the first client render agree, and a week picker the
-    // same way, when its week starts on Monday as the week input's does.
-    // HTML has no quarter or year input, so those always render the
-    // calendar.
-    const hydrated = useIsHydrated();
-    const nativeType =
-      granularity === 'week' && firstDayOfWeek !== 1
-        ? undefined
-        : NATIVE_TYPES[granularity];
-    const hasNativeInput =
-      isDayGranularity ||
-      (!!nativeType && hydrated && supportsInputType(nativeType));
-    const useNative = !inline && shouldUseNative && hasNativeInput;
+    const nativeType = useNativeInputType(granularity, firstDayOfWeek);
+    const useNative = !inline && shouldUseNative && !!nativeType;
 
     const inputClass = usePrefixedClassNames('input', {
       [`is-${color}`]: !!color,
@@ -858,16 +819,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
               type="hidden"
               name={name}
               form={form}
-              // A week goes as its first day: only a week that starts on
-              // Monday has an ISO week to write.
-              value={
-                value
-                  ? toIsoValue(
-                      value,
-                      granularity === 'week' ? 'day' : granularity
-                    )
-                  : ''
-              }
+              value={toFormValue(value, granularity)}
               required={required}
             />
           )}

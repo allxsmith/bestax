@@ -73,6 +73,9 @@ const A11Y_EXEMPT: Record<string, Record<string, Why>> = {
   'form/Calendar.stories.tsx#MonthAndYear': {
     'label-content-name-mismatch': 2209,
   },
+  'form/Calendar.stories.tsx#MonthRange': {
+    'label-content-name-mismatch': 2209,
+  },
   'form/DateInput.stories.tsx#InlineMonthPicker': {
     'label-content-name-mismatch': 2209,
   },
