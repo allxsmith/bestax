@@ -467,7 +467,8 @@
         {
           "id": "investing",
           "label": "Investing",
-          "description": "Brokers, funds and trading."
+          "description": "Brokers, funds and trading.",
+          "intro": "Brokers, exchanges and the desks people trade from: prices that move while you look, an order to place without a mistake, and what the account holds. These pages lean on bestax-charts for candles, areas and heatmaps, a form that shows what an order comes to before it goes, and a switch that stops the moving numbers."
         },
         {
           "id": "personal-finance",
