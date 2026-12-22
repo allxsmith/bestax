@@ -1,0 +1,136 @@
+import { useEffect, useMemo } from 'react';
+import { standardSchemaResolver } from '@hookform/resolvers/standard-schema';
+import type { StandardSchemaV1 } from '@standard-schema/spec';
+import {
+  useForm as useHookForm,
+  type FieldValues,
+  type UseFormProps,
+  type UseFormReturn,
+} from 'react-hook-form';
+
+// Local declaration because the package's tsconfig has no Node types. The
+// reference stays a bare `process.env.NODE_ENV` so a bundler can replace it.
+declare const process: { env: { NODE_ENV?: string } };
+
+/**
+ * A validator `useForm` takes as its `schema`: anything that implements
+ * [Standard Schema](https://standardschema.dev) v1, such as a zod, valibot or
+ * ArkType schema, whose input is an object of field values.
+ */
+export type FormSchema<
+  TInput extends FieldValues = FieldValues,
+  TOutput = unknown,
+> = StandardSchemaV1<TInput, TOutput>;
+
+/**
+ * The values a schema's fields hold while the form is edited: what the
+ * schema takes in, before any transform or coercion it applies.
+ */
+export type FormSchemaInput<TSchema extends FormSchema> =
+  StandardSchemaV1.InferInput<TSchema> extends FieldValues
+    ? StandardSchemaV1.InferInput<TSchema>
+    : FieldValues;
+
+/**
+ * The values a schema hands `onSubmit`: what it gives back once the input
+ * is valid, after any transform or coercion.
+ */
+export type FormSchemaOutput<TSchema extends FormSchema> =
+  StandardSchemaV1.InferOutput<TSchema>;
+
+/**
+ * The options of `useForm` with a `schema`: React Hook Form's own, less
+ * `resolver`, which the schema takes the place of.
+ */
+export type UseFormSchemaOptions<
+  TSchema extends FormSchema,
+  TContext = unknown,
+> = Omit<
+  UseFormProps<FormSchemaInput<TSchema>, TContext, FormSchemaOutput<TSchema>>,
+  'resolver'
+> & {
+  /**
+   * The validator the form's values are checked with, and the source of
+   * their types: any Standard Schema v1 validator, such as a zod schema.
+   * The fields hold the schema's input type, and `onSubmit` gets its output
+   * type. Each issue the validator reports becomes the error of the field
+   * its path names, and an issue with no path becomes `errors.root`.
+   */
+  schema: TSchema;
+  /**
+   * Not taken with `schema`, which sets the resolver itself. Passing both
+   * is a type error, and at runtime the schema wins and development builds
+   * warn.
+   */
+  resolver?: never;
+};
+
+/**
+ * The options of `useForm` without a `schema`: React Hook Form's own,
+ * unchanged.
+ */
+export type UseFormOptions<
+  TFieldValues extends FieldValues = FieldValues,
+  TContext = unknown,
+  TTransformedValues = TFieldValues,
+> = UseFormProps<TFieldValues, TContext, TTransformedValues> & {
+  /** Leave out, or see `UseFormSchemaOptions`. */
+  schema?: undefined;
+};
+
+/**
+ * React Hook Form's `useForm` with one more option, `schema`.
+ *
+ * With a `schema`, any Standard Schema v1 validator such as a zod schema,
+ * the form validates with it and takes its types from it: the fields hold
+ * the schema's input type and `onSubmit` gets its output type. Without one
+ * it's React Hook Form's hook as it is, so a `resolver` of your own or
+ * per-field `rules` work as they do there. Either way it returns what React
+ * Hook Form returns, unchanged.
+ *
+ * @function
+ * @param options - React Hook Form's `useForm` options, plus `schema`.
+ * @returns React Hook Form's `UseFormReturn`.
+ *
+ * @example
+ * const schema = z.object({ email: z.email() });
+ * const form = useForm({ schema, defaultValues: { email: '' } });
+ */
+export function useForm<TSchema extends FormSchema, TContext = unknown>(
+  options: UseFormSchemaOptions<TSchema, TContext>
+): UseFormReturn<FormSchemaInput<TSchema>, TContext, FormSchemaOutput<TSchema>>;
+// eslint-disable-next-line no-redeclare -- an overload, not a second function
+export function useForm<
+  TFieldValues extends FieldValues = FieldValues,
+  TContext = unknown,
+  TTransformedValues = TFieldValues,
+>(
+  options?: UseFormOptions<TFieldValues, TContext, TTransformedValues>
+): UseFormReturn<TFieldValues, TContext, TTransformedValues>;
+// eslint-disable-next-line no-redeclare -- the overloads' implementation
+export function useForm(
+  options: Omit<UseFormProps, 'resolver'> & {
+    schema?: FormSchema;
+    resolver?: UseFormProps['resolver'];
+  } = {}
+  // The overloads above are the contract. The body sees the widest form.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+): UseFormReturn<any, any, any> {
+  const { schema, ...rest } = options;
+  const schemaResolver = useMemo(
+    () => (schema ? standardSchemaResolver(schema) : undefined),
+    [schema]
+  );
+  const hasBoth = !!schema && !!rest.resolver;
+  useEffect(() => {
+    if (hasBoth && process.env.NODE_ENV !== 'production') {
+      console.warn(
+        'bestax-forms: useForm got both `schema` and `resolver`. The schema ' +
+          'is used and the resolver is ignored. Pass one of them.'
+      );
+    }
+  }, [hasBoth]);
+  return useHookForm(
+    schemaResolver ? { ...rest, resolver: schemaResolver } : rest
+  );
+}

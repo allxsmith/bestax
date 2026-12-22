@@ -1,0 +1,109 @@
+{
+  "name": "@allxsmith/bestax-forms",
+  "version": "0.0.0-development",
+  "description": "Forms for bestax-bulma: React Hook Form bound to the Bulma form controls, validated with zod or any Standard Schema validator",
+  "main": "dist/index.cjs",
+  "module": "dist/index.esm.js",
+  "types": "dist/types/index.d.ts",
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "build": "rollup -c",
+    "dev": "rollup -c --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "bundle:stats": "rollup -c --environment BUNDLE_STATS",
+    "lint": "eslint src vitest.config.ts rollup.config.js",
+    "typecheck": "tsc --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.test.json --noEmit",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\"",
+    "clean": "rimraf dist",
+    "release": "npx semantic-release",
+    "prepack": "node ../scripts/require-pnpm-publish.mjs",
+    "prepublishOnly": "node ../scripts/require-pnpm-publish.mjs"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "^7.0.22",
+    "@standard-schema/spec": "^1.1.0"
+  },
+  "peerDependencies": {
+    "@allxsmith/bestax-bulma": "^5.90.1",
+    "react": "^18.0.0 || ^19.0.0",
+    "react-dom": "^18.0.0 || ^19.0.0",
+    "react-hook-form": "^7.55.0"
+  },
+  "devDependencies": {
+    "@allxsmith/bestax-bulma": "workspace:^",
+    "@rollup/plugin-typescript": "^12.4.0",
+    "@storybook/react-vite": "^11.0.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/react": "^19.3.2",
+    "@types/react-dom": "^19.3.0",
+    "@vitest/coverage-istanbul": "^5.1.2",
+    "eslint": "^10.17.0",
+    "jsdom": "^30.1.3",
+    "prettier": "^3.10.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-hook-form": "^7.93.0",
+    "rimraf": "^6.1.5",
+    "rollup": "^4.71.0",
+    "rollup-plugin-visualizer": "^7.3.0",
+    "storybook": "^11.0.5",
+    "tslib": "^2.9.1",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  },
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/types/index.d.ts",
+        "default": "./dist/index.esm.js"
+      },
+      "require": {
+        "types": "./dist/types-cjs/index.d.ts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "keywords": [
+    "bestax",
+    "react",
+    "bulma",
+    "forms",
+    "react-hook-form",
+    "zod",
+    "standard-schema",
+    "validation",
+    "typescript",
+    "accessibility"
+  ],
+  "funding": {
+    "type": "github",
+    "url": "https://github.com/sponsors/allxsmith"
+  },
+  "author": "Alex Smith",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/allxsmith/bestax.git",
+    "directory": "bestax-forms"
+  },
+  "homepage": "https://bestax.io/docs/api/forms/form",
+  "llms": "https://bestax.io/llms.txt",
+  "bugs": {
+    "url": "https://github.com/allxsmith/bestax/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
