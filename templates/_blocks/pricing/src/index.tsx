@@ -197,14 +197,30 @@ function PlanBody({
       <UnorderedList mt="5">
         {plan.features.map(feature => (
           <ListItem key={feature} mb="3">
-            <IconText textColor={on ? 'white' : undefined}>
-              <Icon
-                name="check"
-                {...(on
-                  ? { textColor: 'white' }
-                  : { textColor: 'primary', colorShade: 'on-scheme' })}
-              />
-              <span>{feature}</span>
+            {/*
+              The check and the words are two flex items on one line, so a
+              wrapped line starts under the words with the check hanging
+              beside them; display names the flex container, without which
+              flexWrap gives no class. A word too wide for the card, such as
+              an address, breaks rather than run past it, which no helper
+              does.
+            */}
+            <IconText
+              iconProps={{
+                name: 'check',
+                ...(on
+                  ? ({ textColor: 'white' } as const)
+                  : ({
+                      textColor: 'primary',
+                      colorShade: 'on-scheme',
+                    } as const)),
+              }}
+              display="inline-flex"
+              flexWrap="nowrap"
+              textColor={on ? 'white' : undefined}
+              style={{ overflowWrap: 'anywhere' }}
+            >
+              {feature}
             </IconText>
           </ListItem>
         ))}
@@ -319,7 +335,7 @@ function Value({ value }: { value: PlanValue }) {
 /**
  * Every plan, row by row, in groups: a table from a tablet up, with the
  * popular plan's column on primary's soft shade, and tabs of one plan at a
- * time on a phone.
+ * time on a phone, named without their icons so three fit its width.
  */
 export function CompareTable({
   plans,
@@ -398,7 +414,9 @@ export function CompareTable({
         <Tabs defaultValue={Math.max(0, popular)} isFullwidth>
           <Tabs.List>
             {plans.map((plan, i) => (
-              <Tabs.Tab key={plan.name} index={i} icon={plan.icon}>
+              // No icon, so three plans' names fit a phone's width; the
+              // cards above carry each plan's icon.
+              <Tabs.Tab key={plan.name} index={i}>
                 {plan.name}
               </Tabs.Tab>
             ))}
