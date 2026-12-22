@@ -4,12 +4,16 @@
 
 export * from './forms/Form';
 export * from './forms/FormAutocomplete';
+export * from './forms/FormDateInput';
+export * from './forms/FormDateRangeInput';
+export * from './forms/FormDateTimeInput';
 export * from './forms/FormField';
 export * from './forms/FormInput';
 export * from './forms/FormPasswordInput';
 export * from './forms/FormPinInput';
 export * from './forms/FormSubmit';
 export * from './forms/FormTextArea';
+export * from './forms/FormTimeInput';
 export { useForm } from './forms/useForm';
 export type {
   FormSchema,
