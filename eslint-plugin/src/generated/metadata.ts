@@ -132,6 +132,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ['Sankey', ['bgColor', 'textColor']],
     ['ScatterChart', ['bgColor', 'textColor']],
     ['SunburstChart', ['bgColor', 'textColor']],
+    ['ThinkingMark', ['backgroundColor', 'color']],
     ['Treemap', ['bgColor', 'textColor']],
   ]);
 
