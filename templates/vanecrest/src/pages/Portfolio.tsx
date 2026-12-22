@@ -38,6 +38,7 @@ import { SectionBox } from '../blocks/section-box';
 import { MarketLink } from '../composites/MarketCard.tsx';
 import { count, percent, play, price, sideName } from '../composites/format.ts';
 import { Gain, SideTag, TopicTile, marketPath } from '../composites/marks.tsx';
+import { useSay } from '../composites/useSay.tsx';
 import {
   START,
   byTopic,
@@ -87,19 +88,23 @@ function Held({ account, sums }: { account: Account; sums: Summary }) {
   const values = useValues(account, total, Infinity).map(({ value }) => value);
   const topics = new Set(positions.map(({ market }) => market.topic)).size;
   const { busy, error, run } = useChange();
+  const [say, said] = useSay();
+  const startOver = async () => {
+    if (await run(() => marketApi.reset(true))) {
+      say('Started over. Your play balance is $1,000.00.');
+    }
+  };
 
   return (
     <Section py="5">
       <Container>
+        {said}
         <PageHeader
           title="Portfolio"
           description="What you hold, what it's worth now, and what you've won. All of it is play money."
           actions={
             <>
-              <Button
-                isLoading={busy}
-                onClick={() => void run(() => marketApi.reset(true))}
-              >
+              <Button isLoading={busy} onClick={() => void startOver()}>
                 <Icon name="rotate-left" />
                 <Span>Start over with $1,000</Span>
               </Button>
@@ -160,7 +165,7 @@ function Held({ account, sums }: { account: Account; sums: Summary }) {
             }
           />
         </Grid>
-        <Claim sums={sums} />
+        <Claim sums={sums} say={say} />
         <Columns mb="3">
           <Column sizeDesktop="8">
             <Value account={account} total={total} traded={traded} />
@@ -169,15 +174,23 @@ function Held({ account, sums }: { account: Account; sums: Summary }) {
             <Allocation positions={positions} total={inPositions} />
           </Column>
         </Columns>
-        <Lists account={account} positions={positions} />
+        <Lists account={account} positions={positions} say={say} />
       </Container>
     </Section>
   );
 }
 
+/** Says what a change did, from a region the change doesn't take away. */
+type Say = (text: string) => void;
+
 /** What resolved the person's way and hasn't been claimed. */
-function Claim({ sums }: { sums: Summary }) {
+function Claim({ sums, say }: { sums: Summary; say: Say }) {
   const { busy, error, run } = useChange();
+  const claim = async () => {
+    if (await run(() => marketApi.claim())) {
+      say(`Claimed ${play(sums.toClaim)}. It went to your play cash.`);
+    }
+  };
   const won = sums.settled.filter(({ value }) => value > 0);
   if (!won.length) return null;
   return (
@@ -190,11 +203,7 @@ function Claim({ sums }: { sums: Summary }) {
           : `${won.length} markets resolved your way`
       }
       action={
-        <Button
-          color="primary"
-          isLoading={busy}
-          onClick={() => void run(() => marketApi.claim())}
-        >
+        <Button color="primary" isLoading={busy} onClick={() => void claim()}>
           <Icon name="coins" />
           <Span>Claim {play(sums.toClaim)}</Span>
         </Button>
@@ -415,9 +424,11 @@ const Figure = ({ children }: { children: ReactNode }) => (
 function Lists({
   account,
   positions,
+  say,
 }: {
   account: Account;
   positions: Position[];
+  say: Say;
 }) {
   const [words, setWords] = useState('');
   const [topic, setTopic] = useState('');
@@ -528,7 +539,7 @@ function Lists({
                 py="6"
               />
             ) : orderRows.length ? (
-              <Orders rows={orderRows} />
+              <Orders rows={orderRows} say={say} />
             ) : (
               none
             )}
@@ -628,8 +639,13 @@ function Positions({ rows }: { rows: Position[] }) {
   );
 }
 
-function Orders({ rows }: { rows: Account['orders'] }) {
+function Orders({ rows, say }: { rows: Account['orders']; say: Say }) {
   const { busy, error, run } = useChange();
+  const cancel = async (id: string, title: string) => {
+    if (await run(() => marketApi.cancel(id))) {
+      say(`Order canceled: ${title}`);
+    }
+  };
   return (
     <>
       {error && (
@@ -683,7 +699,7 @@ function Orders({ rows }: { rows: Account['orders'] }) {
                     size="small"
                     disabled={busy}
                     aria-label={`Cancel: ${verb} ${sideName(side)}, ${market.title}`}
-                    onClick={() => void run(() => marketApi.cancel(id))}
+                    onClick={() => void cancel(id, market.title)}
                   >
                     Cancel
                   </Button>

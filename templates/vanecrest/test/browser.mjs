@@ -65,6 +65,17 @@ async function settles(read) {
   return false;
 }
 
+/** Whether the page tells a screen reader so. The words clear a second later. */
+const isSaid = (page, words) =>
+  page
+    .getByRole('status')
+    .getByText(words)
+    .waitFor({ state: 'attached', timeout: 5000 })
+    .then(
+      () => true,
+      () => false
+    );
+
 /** What the mock keeps, read back through its API. */
 const account = page =>
   page.evaluate(
@@ -461,6 +472,7 @@ const SCENARIOS = {
     await page
       .getByRole('button', { name: /^Cancel: Buy Yes, Will Port Wrenna see/ })
       .click();
+    expect('the cancel is said', await isSaid(page, /^Order canceled: /));
     expect(
       'cancelling it gives the money back',
       await settles(async () => cashOf(await account(page)) === cashOf(before))
@@ -680,6 +692,7 @@ const SCENARIOS = {
     await open(page, app, '/portfolio');
     const before = cashOf(await account(page));
     await page.getByRole('button', { name: 'Claim $96.00' }).click();
+    expect('the claim is said', await isSaid(page, /^Claimed \$96\.00\./));
     expect(
       'the claim goes to the cash',
       await settles(async () => cashOf(await account(page)) === before + 9600)
@@ -698,6 +711,7 @@ const SCENARIOS = {
       .getByRole('button', { name: /^Start over with/ })
       .first()
       .click();
+    expect('starting over is said', await isSaid(page, /^Started over\./));
     await page.getByText('No positions yet').waitFor();
     expect(
       'starting over leaves a thousand and nothing held',

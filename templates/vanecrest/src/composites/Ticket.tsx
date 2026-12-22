@@ -38,6 +38,7 @@ import {
 } from '../data/orders.ts';
 import { titleOf, count, percent, play, price, sideName } from './format.ts';
 import { InSide, OutcomeTile, TopicTile, YesNo } from './marks.tsx';
+import { useSay } from './useSay.tsx';
 
 const TYPES = ['Market', 'Limit'] as const;
 
@@ -163,6 +164,7 @@ export function Ticket({
   const chances = useChances(market);
   const navigate = useNavigate();
   const signUp = useSignIn('sign-up');
+  const [say, said] = useSay();
   const [asked, setAsked] = useState<Asked>();
   const { action, type, side, outcome, amount, limit } = draft;
   const chosen = market.outcomes[outcome];
@@ -295,7 +297,8 @@ export function Ticket({
           )}
         </Block>
       </OrderTicket>
-      {over && <StartOver />}
+      {said}
+      {over && <StartOver say={say} />}
       {asked && (
         <Confirm
           asked={asked}
@@ -313,15 +316,20 @@ export function Ticket({
 }
 
 /** Under a ticket that asks for more than there is: the balance, put back. */
-function StartOver() {
+function StartOver({ say }: { say: (text: string) => void }) {
   const { busy, error, run } = useChange();
+  const startOver = async () => {
+    if (await run(() => marketApi.reset(true))) {
+      say('Started over. Your play balance is $1,000.00.');
+    }
+  };
   return (
     <Paragraph textSize="7" mt="3" textAlign="centered">
-      {error ?? 'Out of play money? '}
+      {error ? <Span role="alert">{error} </Span> : 'Out of play money? '}
       <LinkButton
         type="button"
         disabled={busy}
-        onClick={() => void run(() => marketApi.reset(true))}
+        onClick={() => void startOver()}
       >
         Start over with $1,000.00
       </LinkButton>

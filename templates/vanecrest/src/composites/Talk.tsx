@@ -30,6 +30,7 @@ import { count } from './format.ts';
 import { useComments } from './MarketCard.tsx';
 import { PersonMark, SideTag } from './marks.tsx';
 import { tradeEvent } from './tradeEvents.tsx';
+import { useSay } from './useSay.tsx';
 
 const FIRST = 5;
 
@@ -107,9 +108,10 @@ function Discussion({ market }: { market: Market }) {
   const session = useSession();
   const signIn = useSignIn();
   const { busy, error, run } = useChange();
+  const [say, said] = useSay();
   const [text, setText] = useState('');
   const own = (account?.comments ?? []).filter(c => c.market === market.id);
-  const said = [
+  const comments = [
     ...own.reverse().map(({ text: words }, k) => ({
       key: `you${k}`,
       who: undefined,
@@ -127,10 +129,14 @@ function Discussion({ market }: { market: Market }) {
   ];
   async function send(event: FormEvent) {
     event.preventDefault();
-    if (await run(() => marketApi.comment(market.id, text))) setText('');
+    if (await run(() => marketApi.comment(market.id, text))) {
+      setText('');
+      say('Posted.');
+    }
   }
   return (
     <Block p="5" mb="0">
+      {said}
       {account ? (
         <form onSubmit={event => void send(event)}>
           <TextArea
@@ -140,7 +146,11 @@ function Discussion({ market }: { market: Market }) {
             value={text}
             color={error ? 'danger' : undefined}
             message={
-              error ?? `Up to ${LONGEST} characters. Only you can see it here.`
+              error ? (
+                <Span role="alert">{error}</Span>
+              ) : (
+                `Up to ${LONGEST} characters. Only you can see it here.`
+              )
             }
             messageColor={error ? 'danger' : undefined}
             onChange={event => setText(event.target.value)}
@@ -163,9 +173,9 @@ function Discussion({ market }: { market: Market }) {
           to say something.
         </Paragraph>
       )}
-      {said.length ? (
+      {comments.length ? (
         <Flex as="ul" role="list" flexDirection="column" gap="2">
-          {said.map(({ key, who, name, text: words, when }) => (
+          {comments.map(({ key, who, name, text: words, when }) => (
             <li key={key}>
               <Flex gap="1.5">
                 {who === undefined ? (

@@ -19,6 +19,7 @@ import type { Position } from '../data/account.ts';
 import { outcomeName, type Market } from '../data/markets.ts';
 import { count, percent, play, price } from './format.ts';
 import { Fact, Gain, SideTag } from './marks.tsx';
+import { useSay } from './useSay.tsx';
 
 /** A position's Yes or No, which answer it is on, and how much of it. */
 const Held = ({ position }: { position: Position }) => {
@@ -88,13 +89,20 @@ export function ResultCard({ market }: { market: Market }) {
     ({ kind, market: id }) => kind === 'claim' && id === market.id
   );
   const { busy, error, run } = useChange();
+  const [say, said] = useSay();
   const navigate = useNavigate();
   const pays = settled.reduce((sum, { value }) => sum + value, 0);
   const gain = settled.reduce((sum, position) => sum + position.gain, 0);
   const cost = pays - gain;
+  const claim = async () => {
+    if (await run(() => marketApi.claim(market.id))) {
+      say(`Claimed ${play(pays)}. It went back to your play balance.`);
+    }
+  };
 
   return (
     <SectionBox icon="trophy" title="Your result" mb="4">
+      {said}
       {settled.length ? (
         <>
           {settled.map(position => (
@@ -112,14 +120,14 @@ export function ResultCard({ market }: { market: Market }) {
             size="medium"
             isFullwidth
             isLoading={busy}
-            onClick={() => void run(() => marketApi.claim(market.id))}
+            onClick={() => void claim()}
           >
             <Icon name="coins" />
             <Span>{pays ? `Claim ${play(pays)}` : 'Clear it'}</Span>
           </Button>
         </>
       ) : claimed?.length ? (
-        <Paragraph role="status" mb="3">
+        <Paragraph mb="3">
           Claimed.{' '}
           <Strong>
             {play(claimed.reduce((sum, { cents }) => sum + cents, 0))}
