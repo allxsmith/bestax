@@ -14,7 +14,7 @@
       "code": "import { z } from 'zod';\n\nfunction Trip() {\n  const schema = z.object({ stop: z.string().nullable() });\n  const form = useForm({ schema, defaultValues: { stop: 'kyoto' } });\n\n  return (\n    <Form form={form} aria-label=\"Trip\" onSubmit={() => {}}>\n      <FormCascader\n        name=\"stop\"\n        label=\"Stop on the way\"\n        message=\"Clear it to fly direct\"\n        clearable\n        data={[\n          {\n            value: 'germany',\n            label: 'Germany',\n            children: [\n              { value: 'berlin', label: 'Berlin' },\n              { value: 'hamburg', label: 'Hamburg' },\n            ],\n          },\n          {\n            value: 'japan',\n            label: 'Japan',\n            children: [{ value: 'kyoto', label: 'Kyoto' }],\n          },\n        ]}\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- **The error is the field's description,** tied to it with `aria-describedby`, so a screen reader\n  reads it after the label.\n- **`aria-invalid` is set on the field while there is an error,** and its border turns red.\n- **A failed submit moves focus to the field** when it's the first one with an error. The panel stays\n  closed.\n- Everything on the [`Cascader` page](https://bestax.io/docs/api/form/cascader#accessibility) applies.",
+  "accessibility": "- **The error is the field's description,** tied to it with `aria-describedby`, so a screen reader\n  reads it after the label.\n- **`aria-invalid` is set on the field while there is an error,** and its border turns red.\n- **A failed submit moves focus to the field** when it's the first one with an error. The panel stays\n  closed.\n- **Opening the panel counts as a blur today,** since focus moves into it and `Cascader` reports\n  that. With `mode: 'onBlur'` or `'onTouched'`, an empty required field shows its error while the\n  user is still picking, and the pick clears it.\n- Everything on the [`Cascader` page](https://bestax.io/docs/api/form/cascader#accessibility) applies.",
   "related": [
     "Cascader",
     "Form",
@@ -24,7 +24,7 @@
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formcascader--default",
-  "summary": "The `FormCascader` component is a `Cascader` bound to a field of a form: the form holds the picked item's value, and the field's error shows as its own `color` and `message`. The field holds the picked item's own `value`, a string, not the path to it, and `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `Cascader` takes for an item's value.",
+  "summary": "The `FormCascader` component is a `Cascader` bound to a field of a form: the form holds the picked item's value, and the field's error shows as its own `color` and `message`. The field holds the picked item's own `value`, a string, not the path to it, and `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `Cascader` takes for an item's value. Opening the panel moves focus into it, which `Cascader` reports as a blur, so the field is marked touched then (#2918).",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormCascader } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormCascader.tsx",
@@ -32,9 +32,18 @@
   "parts": [
     {
       "path": "FormCascader",
-      "summary": "The `FormCascader` component is a `Cascader` bound to a field of a form: the form holds the picked item's value, and the field's error shows as its own `color` and `message`. The field holds the picked item's own `value`, a string, not the path to it, and `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `Cascader` takes for an item's value.",
+      "summary": "The `FormCascader` component is a `Cascader` bound to a field of a form: the form holds the picked item's value, and the field's error shows as its own `color` and `message`. The field holds the picked item's own `value`, a string, not the path to it, and `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `Cascader` takes for an item's value. Opening the panel moves focus into it, which `Cascader` reports as a blur, so the field is marked touched then (#2918).",
       "component": null,
       "props": [
+        {
+          "name": "onChange",
+          "type": "(value: string | null) => void",
+          "default": null,
+          "description": "Called with the picked node's value, or `null` when it's cleared, before the form gets it. The field shows its path. A form reset doesn't call it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
         {
           "name": "name",
           "type": "FieldPath<TFieldValues>",
@@ -84,7 +93,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disables the control. As in React Hook Form, a disabled field isn't validated and its value is `undefined` in the submitted values. A disabled `Fieldset` around the control does the same, unless this is `false`.",
+          "description": "Disables the control. As in React Hook Form, a disabled field is left out of the submitted values and its `rules` are skipped. A `schema` still checks the whole form, so it has to accept the value a disabled field holds. A disabled `Fieldset` around the control does the same, unless this is `false`.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -139,15 +148,6 @@
           "type": "React.AriaAttributes['aria-describedby']",
           "default": null,
           "description": "The ids of what describes the field.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "onChange",
-          "type": "(value: string | null) => void",
-          "default": null,
-          "description": "Called with the picked node's value, or `null` when it's cleared. The field shows its path. A reset of the field's form calls it too, with `defaultValue`, or with `null` when you hold the value, for you to set.",
           "required": false,
           "inherited": true,
           "deprecated": false

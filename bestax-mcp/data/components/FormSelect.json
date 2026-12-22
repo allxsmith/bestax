@@ -15,7 +15,7 @@
     },
     {
       "title": "Numbers",
-      "code": "import { z } from 'zod';\n\nfunction Seats() {\n  const schema = z.object({ seats: z.coerce.number<string>() });\n  const form = useForm({ schema, defaultValues: { seats: '2' } });\n  const [cost, setCost] = useState(0);\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Seats\"\n      onSubmit={values => setCost(values.seats * 15)}\n    >\n      <FormSelect name=\"seats\" label=\"Seats\">\n        <option value=\"1\">1</option>\n        <option value=\"2\">2</option>\n        <option value=\"5\">5</option>\n      </FormSelect>\n      <FormSubmit>Price it</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {cost > 0 && `That's $${cost} a month.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Seats() {\n  const schema = z.object({\n    seats: z.string().min(1, 'Pick a size').pipe(z.coerce.number<string>()),\n  });\n  const form = useForm({ schema, defaultValues: { seats: '' } });\n  const [cost, setCost] = useState(0);\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Seats\"\n      onSubmit={values => setCost(values.seats * 15)}\n    >\n      <FormSelect name=\"seats\" label=\"Seats\">\n        <option value=\"\">Pick a size</option>\n        <option value=\"1\">1</option>\n        <option value=\"2\">2</option>\n        <option value=\"5\">5</option>\n      </FormSelect>\n      <FormSubmit>Price it</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {cost > 0 && `That's $${cost} a month.`}\n      </Paragraph>\n    </Form>\n  );\n}"
     }
   ],
   "accessibility": "- **The error is the select's description.** `Select` ties its `message` to the `<select>` with\n  `aria-describedby`, so a screen reader reads the error after the label.\n- **`aria-invalid` is set on the `<select>` while the field has an error,** and its border turns red.\n- **A failed submit moves focus to the select** when it's the first field with an error.\n- Everything on the [`Select` page](https://bestax.io/docs/api/form/select#accessibility) applies.",
@@ -28,7 +28,7 @@
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formselect--default",
-  "summary": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the field's error shows as the select's own `color` and `message`. An option's value is a string, so the field is one too: for a number, have the schema turn it into one (`z.coerce.number<string>()`). A field the form holds as `undefined` or `null` shows as `\"\"`, or as nothing selected with `multiple`. Give a single select an empty option (`<option value=\"\">Pick one</option>`) when the field can start empty: without one, a browser shows the first option while the form still holds nothing. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. Your own `onChange` gets the event, as on `Select`, before the form does.",
+  "summary": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the field's error shows as the select's own `color` and `message`. An option's value is a string, so the field is one too: for a number, have the schema turn it into one (`z.coerce.number<string>()`). Coercing turns `\"\"` into `0`, so a number field that can be empty needs its string checked first: `z.string().min(1, 'Pick one').pipe(z.coerce.number<string>())`. A field the form holds as `undefined` or `null` shows as `\"\"`, or as nothing selected with `multiple`. Give a single select an empty option (`<option value=\"\">Pick one</option>`) when the field can start empty: without one, a browser shows the first option while the form still holds nothing. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. Your own `onChange` gets the event, as on `Select`, before the form does.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormSelect } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormSelect.tsx",
@@ -36,7 +36,7 @@
   "parts": [
     {
       "path": "FormSelect",
-      "summary": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the field's error shows as the select's own `color` and `message`. An option's value is a string, so the field is one too: for a number, have the schema turn it into one (`z.coerce.number<string>()`). A field the form holds as `undefined` or `null` shows as `\"\"`, or as nothing selected with `multiple`. Give a single select an empty option (`<option value=\"\">Pick one</option>`) when the field can start empty: without one, a browser shows the first option while the form still holds nothing. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. Your own `onChange` gets the event, as on `Select`, before the form does.",
+      "summary": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the field's error shows as the select's own `color` and `message`. An option's value is a string, so the field is one too: for a number, have the schema turn it into one (`z.coerce.number<string>()`). Coercing turns `\"\"` into `0`, so a number field that can be empty needs its string checked first: `z.string().min(1, 'Pick one').pipe(z.coerce.number<string>())`. A field the form holds as `undefined` or `null` shows as `\"\"`, or as nothing selected with `multiple`. Give a single select an empty option (`<option value=\"\">Pick one</option>`) when the field can start empty: without one, a browser shows the first option while the form still holds nothing. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. Your own `onChange` gets the event, as on `Select`, before the form does.",
       "component": null,
       "props": [
         {
@@ -97,7 +97,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disables the control. As in React Hook Form, a disabled field isn't validated and its value is `undefined` in the submitted values. A disabled `Fieldset` around the control does the same, unless this is `false`.",
+          "description": "Disables the control. As in React Hook Form, a disabled field is left out of the submitted values and its `rules` are skipped. A `schema` still checks the whole form, so it has to accept the value a disabled field holds. A disabled `Fieldset` around the control does the same, unless this is `false`.",
           "required": false,
           "inherited": true,
           "deprecated": false
