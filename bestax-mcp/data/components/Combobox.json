@@ -76,6 +76,7 @@
     "Select",
     "Taginput",
     "TreeSelect",
+    "focusControl",
     "useBulmaClasses"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/form-combobox--default",
@@ -402,7 +403,7 @@
           "name": "ref",
           "type": "React.Ref<HTMLDivElement>",
           "default": null,
-          "description": "Ref forwarded to the `div.combobox` around the field and the list.",
+          "description": "Ref forwarded to the `div.combobox` around the field and the list. It doesn't take focus itself, so focus the control through it with `focusControl`.",
           "required": false,
           "inherited": false,
           "deprecated": false
