@@ -22,6 +22,10 @@ import { NotFound } from './pages/NotFound.tsx';
 import { OrderPage } from './pages/Order.tsx';
 import { Orders } from './pages/Orders.tsx';
 import { ProductPage } from './pages/Product.tsx';
+import { RepairBooking } from './pages/RepairBooking.tsx';
+import { RepairStatus } from './pages/RepairStatus.tsx';
+import { Repairs } from './pages/Repairs.tsx';
+import { ReturnPage } from './pages/Return.tsx';
 import { Saved } from './pages/Saved.tsx';
 import { Shop } from './pages/Shop.tsx';
 import { Track } from './pages/Track.tsx';
@@ -70,6 +74,26 @@ export function createAppRouter() {
               path: 'order/:id',
               Component: OrderPage,
               ...page('Order', 'Public'),
+            },
+            {
+              path: 'order/:id/return',
+              Component: ReturnPage,
+              ...page('Return or exchange', 'Public'),
+            },
+            {
+              path: 'repairs',
+              Component: Repairs,
+              ...page('Repairs', 'Public'),
+            },
+            {
+              path: 'repairs/book',
+              Component: RepairBooking,
+              ...page('Book a repair', 'Public'),
+            },
+            {
+              path: 'repairs/:id',
+              Component: RepairStatus,
+              ...page('Repair', 'Public'),
             },
             { path: 'saved', Component: Saved, ...page('Saved', 'Public') },
             {

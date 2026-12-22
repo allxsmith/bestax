@@ -71,6 +71,18 @@
   width: 8rem;
 }
 
+/* A piece's picture in a form. */
+.return-picture {
+  border-radius: var(--bulma-radius);
+  flex: none;
+  overflow: hidden;
+  width: 4rem;
+}
+
+.return-piece {
+  border: 1px solid var(--bulma-border);
+}
+
 /* Small pictures in a row, as an order lists its pieces. */
 .order-pictures > * {
   border-radius: var(--bulma-radius);

@@ -26,7 +26,7 @@ export function Footer() {
             { label: 'Shipping', to: '/help?topic=Shipping' },
             { label: 'Returns', to: '/help?topic=Returns' },
             { label: 'Sizing', to: '/help?topic=Sizing' },
-            { label: 'Repairs', to: '/help#repairs' },
+            { label: 'Repairs', to: '/repairs' },
             { label: 'Contact us', to: '/help#write' },
           ],
         },

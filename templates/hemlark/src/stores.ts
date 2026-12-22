@@ -93,6 +93,16 @@ const orders = createMockOrders({
   send: api.receipt,
 });
 
+/** Puts an order's pieces in the bag again, those still in stock and at today's price. */
+export const buyAgain = (order: Order) => {
+  for (const line of order.lines) {
+    const piece = findPiece(line.productId);
+    const { color = '', size = '' } = line.data ?? {};
+    const max = piece ? left(sold.get(), piece, color, size) : 0;
+    if (piece && max > 0) bag.add({ ...line, price: piece.price, max });
+  }
+};
+
 export const findOrder = orders.order;
 
 /** The order with this number, if it was placed with this email. */

@@ -13,6 +13,7 @@ import {
   Paragraph,
   Section,
 } from '@allxsmith/bestax-bulma';
+import { repairs } from '../aftercare';
 import { useSession } from '../blocks/auth-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { orderFor } from '../stores';
@@ -27,8 +28,17 @@ export function Track() {
 
   const find = (event: FormEvent) => {
     event.preventDefault();
+    const typed = number.trim().toUpperCase();
+    const repair = repairs
+      .get()
+      .find(
+        each =>
+          each.id === typed &&
+          each.email.toLowerCase() === email.trim().toLowerCase()
+      );
     const order = orderFor(number, email);
-    if (order) void navigate(`/order/${order.id}`);
+    if (repair) void navigate(`/repairs/${repair.id}`);
+    else if (order) void navigate(`/order/${order.id}`);
     else {
       setMissed(true);
       document.getElementById('track-number')?.focus();
@@ -82,8 +92,8 @@ export function Track() {
                   messageColor={missed ? 'danger' : undefined}
                   message={
                     missed
-                      ? 'No order with this number and email.'
-                      : 'At the top of your receipt. It starts with HL.'
+                      ? 'No order or repair with this number and email.'
+                      : 'It starts with HL, or with M for a repair.'
                   }
                 />
                 <Input

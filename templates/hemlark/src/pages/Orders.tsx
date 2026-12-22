@@ -25,9 +25,6 @@ import { dayWords } from '../data/store';
 import { orderState } from '../orders';
 import { ordersOf } from '../stores';
 
-const askAbout = (order: Order, topic: string) =>
-  `/help?order=${order.id}&topic=${topic}#write`;
-
 function Fact({ label, children }: { label: string; children: string }) {
   return (
     <Block mb="0">
@@ -82,15 +79,15 @@ function OrderCard({ order }: { order: Order }) {
           {state.delivered && !order.data?.repair && (
             <Button
               as={Link}
-              to={askAbout(order, 'Repairs')}
+              to={`/repairs/book?order=${order.id}`}
               size="small"
               color="primary"
             >
-              Request a repair
+              Book a repair
             </Button>
           )}
           {state.returnable && (
-            <Button as={Link} to={askAbout(order, 'Returns')} size="small">
+            <Button as={Link} to={`/order/${order.id}/return`} size="small">
               Return items
             </Button>
           )}
