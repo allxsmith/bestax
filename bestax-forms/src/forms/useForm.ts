@@ -12,6 +12,16 @@ import {
 // reference stays a bare `process.env.NODE_ENV` so a bundler can replace it.
 declare const process: { env: { NODE_ENV?: string } };
 
+// With no bundler and no Node, as in a page that imports the module from a
+// CDN, reading `process` throws. That counts as production: no warning.
+const isDev = (): boolean => {
+  try {
+    return process.env.NODE_ENV !== 'production';
+  } catch {
+    return false;
+  }
+};
+
 /**
  * A validator `useForm` takes as its `schema`: anything that implements
  * [Standard Schema](https://standardschema.dev) v1, such as a zod, valibot or
@@ -123,7 +133,7 @@ export function useForm(
   );
   const hasBoth = !!schema && !!rest.resolver;
   useEffect(() => {
-    if (hasBoth && process.env.NODE_ENV !== 'production') {
+    if (hasBoth && isDev()) {
       console.warn(
         'bestax-forms: useForm got both `schema` and `resolver`. The schema ' +
           'is used and the resolver is ignored. Pass one of them.'
