@@ -795,6 +795,8 @@ export interface Meeting {
   /** When it starts and ends, as `19:00`. */
   start: string;
   end: string;
+  /** Where in the library, when it isn't the club's usual room. */
+  place?: string;
   host?: string;
   /** How many other members said they're coming. */
   going?: number;
@@ -836,7 +838,13 @@ export const MEETINGS = {
     host: 'Walt Kimura',
   },
   april: { id: 'april', date: '2027-04-22', start: '19:00', end: '20:30' },
-  may: { id: 'may', date: '2027-05-20', start: '18:00', end: '20:00' },
+  may: {
+    id: 'may',
+    date: '2027-05-20',
+    start: '18:00',
+    end: '20:00',
+    place: 'the garden',
+  },
 } satisfies Record<string, Meeting>;
 
 /** How many came to each of the last fifteen meetings, newest first, as PAST lists them. */

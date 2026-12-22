@@ -337,7 +337,7 @@ function Aside() {
             <ListItem key={name} mb="3">
               <Flex alignItems="center" gap="3">
                 <Face name={name} size="32x32" />
-                <Strong>{nameOf(memberNamed(name), name)}</Strong>
+                <Strong>{shortName(nameOf(memberNamed(name), name))}</Strong>
                 <Span ml="auto" textSize="7" textColor="grey">
                   {month}
                 </Span>

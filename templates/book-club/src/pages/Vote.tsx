@@ -120,17 +120,17 @@ function Ballot({ onDone }: { onDone: () => void }) {
                       </Tag>
                     </Tags>
                     <Span textSize="7">{book.blurb}</Span>
-                    <Flex gap="3" alignItems="center">
-                      <Face name={book.nominatedBy ?? ''} size="32x32" />
-                      <Span textSize="7">
-                        “{PITCHES[book.slug]}”
-                        <Span display="block" textColor="grey">
-                          Nominated by{' '}
-                          {shortName(nameOf(nominator, book.nominatedBy))}
-                        </Span>
-                      </Span>
-                    </Flex>
                   </Flex>
+                </Flex>
+                <Flex gap="3" alignItems="center" mt="4">
+                  <Face name={book.nominatedBy ?? ''} size="32x32" />
+                  <Span textSize="7">
+                    “{PITCHES[book.slug]}”
+                    <Span display="block" textColor="grey">
+                      Nominated by{' '}
+                      {shortName(nameOf(nominator, book.nominatedBy))}
+                    </Span>
+                  </Span>
                 </Flex>
               </RadioCard>
             );

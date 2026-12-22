@@ -7,6 +7,7 @@ import {
   useLoaderData,
   useNavigation,
   type ActionFunctionArgs,
+  type LoaderFunctionArgs,
 } from 'react-router';
 import {
   Box,
@@ -56,9 +57,6 @@ const FIRST: Record<string, { meeting: Meeting; book: Book; note?: string }> = {
   january: { meeting: MEETINGS.january, book: NEXT },
 };
 
-/** Where the form's answers wait, in this tab, for the page that follows it. */
-const ASKED = 'halfleaf:join';
-
 interface Problems {
   name?: string;
   email?: string;
@@ -78,7 +76,7 @@ export async function joinAction({ request }: ActionFunctionArgs) {
   if (!email) problems.email = 'We need an email to send your link to.';
   else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
     problems.email = 'That email is missing the end, like .com.';
-  if (!(first in FIRST))
+  if (!Object.hasOwn(FIRST, first))
     problems.first = 'Pick one, and you can change it later.';
   if (form.get('terms') !== 'on')
     problems.terms = 'We need your yes to the terms to make an account.';
@@ -91,13 +89,8 @@ export async function joinAction({ request }: ActionFunctionArgs) {
     return { api: errorMessage(error) } satisfies Problems;
   }
   // What else the form asked goes with the sign-up to a real club's API.
-  // Here the next page only needs the meeting, so it waits in this tab.
-  try {
-    sessionStorage.setItem(ASKED, JSON.stringify({ first }));
-  } catch {
-    // Storage is blocked, so the next page shows the next meeting.
-  }
-  return redirect('/join/sent');
+  // The next page only needs the meeting, so its address carries it.
+  return redirect(`/join/sent?first=${first}`);
 }
 
 const LABELS: [keyof Problems, string][] = [
@@ -461,22 +454,13 @@ export function Join() {
   );
 }
 
-export async function joinSentLoader() {
-  let first: string | undefined;
-  try {
-    const asked = JSON.parse(sessionStorage.getItem(ASKED) ?? '{}') as {
-      first?: string;
-    };
-    if (asked.first && asked.first in FIRST) first = asked.first;
-  } catch {
-    // Nothing kept, so the page says nothing was sent.
-  }
+export async function joinSentLoader({ request }: LoaderFunctionArgs) {
+  const first = new URL(request.url).searchParams.get('first') ?? '';
   // The kit answers 404 while no sign-up is under way, so the page asks
-  // only after the form was sent from this tab.
-  return {
-    pending: first ? await authApi.pendingSignUp() : null,
-    first: first ?? 'january',
-  };
+  // only when the form sent the visitor here.
+  return Object.hasOwn(FIRST, first)
+    ? { pending: await authApi.pendingSignUp(), first }
+    : { pending: null, first: 'january' };
 }
 
 function Sent() {

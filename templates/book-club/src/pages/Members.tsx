@@ -44,7 +44,8 @@ function useReading() {
     member.you && signedIn
       ? state.finished
         ? 100
-        : Math.round((state.page / CURRENT.pages) * 100)
+        : // Only their own word makes a book finished, so the last page is 99.
+          Math.min(99, Math.round((state.page / CURRENT.pages) * 100))
       : (member.reading ?? 0);
 }
 

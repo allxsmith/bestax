@@ -29,7 +29,7 @@ export function saveMeetings(
       `DTSTART:${stamp(meeting.date, meeting.start)}`,
       `DTEND:${stamp(meeting.date, meeting.end)}`,
       `SUMMARY:${escaped(`${CLUB.full}: ${title}`)}`,
-      `LOCATION:${escaped(`${CLUB.venue}, ${CLUB.room}, ${CLUB.address}`)}`,
+      `LOCATION:${escaped(`${CLUB.venue}, ${meeting.place ?? CLUB.room}, ${CLUB.address}`)}`,
       'END:VEVENT',
     ]),
     'END:VCALENDAR',

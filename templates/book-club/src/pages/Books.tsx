@@ -31,7 +31,8 @@ import { Stars } from '../composites/Stars';
 import { CLUB, PAST, type Book } from '../content';
 
 const PER_PAGE = 10;
-const TONES = ['primary', 'info', 'success', 'warning', 'danger', 'link'];
+// Not link, which this club's theme makes the same blue as primary.
+const TONES = ['primary', 'info', 'success', 'warning', 'danger'];
 const SORTS = ['Most recent', 'Highest rated', 'Most notes', 'Title, A to Z'];
 const YEARS = [...new Set(PAST.map(book => (book.read ?? '').slice(-4)))];
 const GENRES = [...new Set(PAST.map(book => book.genre))].sort();
@@ -127,7 +128,7 @@ function Rows({ books }: { books: Book[] }) {
 
 /** The shelf in two charts: what kinds of book it holds, and how each pick went down. */
 function InNumbers() {
-  // Bulma's six palette colors, then a lighter shade of each, which reads on
+  // The theme's palette colors, then a lighter shade of each, which reads on
   // a light page and a dark one, where the chart's own second round is dark.
   const genres = GENRES.map(genre => ({
     name: genre,
@@ -236,7 +237,7 @@ export function Books() {
         title="Past picks"
         text="The books we’ve read together, with what the club thought of each one. We’ve met since 2019, and the last fifteen picks are on this shelf."
         actions={
-          <Stats>
+          <Stats minCol={4} style={{ minWidth: '20rem' }}>
             <Stat label="books" value={CLUB.booksRead} />
             <Stat label="pages" value={27410} />
             <Stat

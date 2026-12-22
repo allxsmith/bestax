@@ -23,10 +23,12 @@
 /*
  * A book's cover: the drawing with a book's corners and Bulma's shadow, so
  * it reads as a book on the page. The drawing is an inline SVG, which takes
- * no radius helper of its own.
+ * no radius helper of its own. It stops growing at a book's size, so it
+ * doesn't fill a phone.
  */
 .book-cover {
   display: block;
+  max-width: 16rem;
   overflow: hidden;
   border-radius: var(--bulma-radius-small) var(--bulma-radius)
     var(--bulma-radius) var(--bulma-radius-small);

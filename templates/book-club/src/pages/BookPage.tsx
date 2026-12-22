@@ -570,7 +570,9 @@ function NoteCard({ note }: { note: ShownNote }) {
 function Composer() {
   const { state, change, name } = useMember();
   const [text, setText] = useState('');
-  const [page, setPage] = useState(String(state.page));
+  // The page on the slider, until the member types another.
+  const [typed, setTyped] = useState<string>();
+  const page = typed ?? String(state.page);
   const [spoiler, setSpoiler] = useState(false);
   const words = text.trim();
   return (
@@ -589,6 +591,7 @@ function Composer() {
         };
         change(member => ({ ...member, notes: [note, ...member.notes] }));
         setText('');
+        setTyped(undefined);
         setSpoiler(false);
       }}
     >
@@ -612,7 +615,7 @@ function Composer() {
                 min={1}
                 max={CURRENT.pages}
                 value={page}
-                onChange={event => setPage(event.target.value)}
+                onChange={event => setTyped(event.target.value)}
                 fieldClassName="mb-0"
               />
               <Checkbox

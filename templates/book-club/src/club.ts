@@ -54,10 +54,13 @@ const cache = new Map<string, { raw: string | null; state: MemberState }>();
 const memory = new Map<string, string>();
 
 function readRaw(id: string) {
+  // A change storage refused is newer than what it still holds.
+  const held = memory.get(id);
+  if (held !== undefined) return held;
   try {
     return localStorage.getItem(KEY + id);
   } catch {
-    return memory.get(id) ?? null;
+    return null;
   }
 }
 
@@ -93,6 +96,7 @@ function update(id: string, change: (state: MemberState) => MemberState) {
   const raw = JSON.stringify(change(read(id)));
   try {
     localStorage.setItem(KEY + id, raw);
+    memory.delete(id);
   } catch {
     memory.set(id, raw);
   }
