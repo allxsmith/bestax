@@ -1,11 +1,18 @@
 /*
- * The original's stylesheet (css/styles.css), ported, after the settings
- * that set back the look it had on Bulma 0.8. The page is light only:
- * index.html pins Bulma's light scheme with data-theme="light".
+ * The original's look (css/styles.css). The template's colors and headings'
+ * font are named once here, every rule below uses the names, and Bulma 0.8's
+ * look, which it was made on, is set back through Bulma's variables. The page
+ * is light only: index.html pins Bulma's light scheme with data-theme="light".
  */
-
-/* Bulma 0.8's look, on Bulma 1 as bestax builds it. */
 :root {
+  --rent-ink: #363636;
+  --rent-muted: #99a6b3;
+  --rent-link: #515f6a;
+  --rent-line: #e2e8ef;
+  --rent-burger: #4a4a4a;
+  --rent-glow: hsla(224, 8%, 64%, 0.25);
+  --rent-family: Montserrat, sans-serif;
+
   /* Stock Bulma's turquoise primary, from Bulma 1's bulma.css, in place of
      bestax's blue. */
   --bulma-primary-h: 171deg;
@@ -55,7 +62,12 @@
 }
 
 .navbar {
-  --bulma-navbar-burger-color: #4a4a4a;
+  --bulma-navbar-burger-color: var(--rent-burger);
+}
+
+.navbar.is-transparent {
+  background-color: transparent;
+  background-image: none;
 }
 
 /* 0.8 gave the menu the burger opens the light hero's background. */
@@ -69,171 +81,150 @@
   }
 }
 
-.rb-card {
-  --bulma-card-radius: 4px;
-}
-
-/* The original's own rules. */
-
-.sub-section {
-  margin-bottom: 60px;
-}
-
-.rb-card {
-  border: none;
-  border-radius: 4px;
-  box-shadow: 5px 5px 16px 0 rgba(0, 0, 0, 0.13);
-  cursor: pointer;
-  transition: all 0.3s ease-in-out;
-  position: relative;
-  overflow: hidden;
-}
-
-.rb-card a {
-  color: #515f6a;
-}
-
-.rb-card:hover {
-  transform: scale(1.015);
-}
-
-.m-l-5 {
-  margin-left: 5px !important;
-}
-
-.p-t-30 {
-  padding-top: 30px !important;
-}
-
-.p-b-30 {
-  padding-bottom: 30px !important;
-}
-
-.m-t-10 {
-  margin-top: 10px !important;
-}
-
-.m-t-30 {
-  margin-top: 30px !important;
-}
-
-.m-t-50 {
-  margin-top: 50px !important;
-}
-
-.m-t-60 {
-  margin-top: 60px !important;
-}
-
-.b-t {
-  border-top: 1px solid #e2e8ef;
-}
-
-.ellipsis {
-  display: block;
-  display: -webkit-box;
-  margin: 0 auto;
-  line-height: 1.4;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.is-ellipsis-1 {
-  -webkit-line-clamp: 1;
-}
-
-.is-ellipsis-2 {
-  -webkit-line-clamp: 2;
-}
-
+/* The original's type: Montserrat for headings and buttons, and a grey-blue
+   subtitle in the page's own font. */
 h1,
 h2,
 h3,
 h4 {
-  font-family: Montserrat, sans-serif;
+  font-family: var(--rent-family);
   font-weight: 600;
 }
 
 .title {
-  font-weight: 600;
-}
-
-.field.has-shadow-field {
-  box-shadow: 0 5px 30px hsla(224, 8%, 64%, 0.25) !important;
+  --bulma-title-weight: 600;
 }
 
 .subtitle {
-  font-family:
-    BlinkMacSystemFont,
-    -apple-system,
-    Segoe UI,
-    Roboto,
-    Oxygen,
-    Ubuntu,
-    Cantarell,
-    Fira Sans,
-    Droid Sans,
-    Helvetica Neue,
-    Helvetica,
-    Arial,
-    sans-serif;
+  font-family: var(--bulma-family-primary);
   font-weight: 500;
 }
 
 .hero.is-light .subtitle,
 .subtitle {
-  color: #99a6b3;
-}
-
-.input {
-  box-shadow: none;
-}
-
-.input:-webkit-autofill {
-  -webkit-box-shadow: 0 0 0 30px #fff inset;
-}
-
-.input:invalid {
-  outline: none;
-  box-shadow: none;
-}
-
-.input:active,
-.input:focus {
-  box-shadow: none;
+  color: var(--rent-muted);
 }
 
 .button {
+  --bulma-button-weight: 500;
+  font-family: var(--rent-family);
   transition: all 0.3s ease-out;
-  font-family: Montserrat, sans-serif;
-  font-weight: 500;
-}
-
-.button.is-shadowy {
-  box-shadow: 0 5px 30px hsla(224, 8%, 64%, 0.25);
-}
-
-.button.is-shadowy:hover {
-  box-shadow: 0 16px 43px 2px rgba(0, 0, 0, 0.2);
 }
 
 a {
   transition: color 0.3s ease-out;
 }
 
-.navbar.is-transparent {
-  background-color: transparent;
-  background-image: none;
-}
-
 /* The logo, set in the headings' font. */
-.wordmark {
-  font-family: Montserrat, sans-serif;
-  color: #363636;
+.rent-wordmark {
+  color: var(--rent-ink);
+  font-family: var(--rent-family);
 }
 
-/* The region lists, which the original sized with an inline style. */
-.city-list li {
+/* A margin and not a gap, since the menu's items are blocks on a phone. */
+.rent-blog {
+  gap: 0;
+}
+
+.rent-blog .tag {
+  margin-left: 5px;
+}
+
+/* The two heroes with a picture at their foot. */
+.hero.rent-search .hero-body,
+.hero.rent-landlords .hero-body {
+  padding-bottom: 30px;
+}
+
+.rent-picture {
+  margin-top: 50px;
+}
+
+.rent-landlords .rent-picture {
+  margin-top: 60px;
+}
+
+/* The search box. The original's shows no focus ring of its own. */
+.field.rent-search-field {
+  box-shadow: 0 5px 30px var(--rent-glow);
+}
+
+.input,
+.input:focus,
+.input:active,
+.input:invalid {
+  box-shadow: none;
+}
+
+.input:invalid {
+  outline: none;
+}
+
+.input:-webkit-autofill {
+  -webkit-box-shadow: 0 0 0 30px var(--bulma-white) inset;
+}
+
+/* A listing's card, which grows a little under the pointer. */
+.rent-card {
+  --bulma-card-radius: 4px;
+  --bulma-card-shadow: 5px 5px 16px 0 rgba(0, 0, 0, 0.13);
+  cursor: pointer;
+  transition: all 0.3s ease-in-out;
+}
+
+.rent-card a {
+  color: var(--rent-link);
+}
+
+.rent-card:hover {
+  transform: scale(1.015);
+}
+
+/* A listing's title keeps to one line, and its blurb to two. */
+.rent-clamp {
+  display: -webkit-box;
+  line-height: 1.4;
+  margin: 0 auto;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
+
+.subtitle.rent-clamp {
+  -webkit-line-clamp: 2;
+}
+
+.rent-marketplaces {
+  margin-top: 60px;
+}
+
+.rent-group {
+  margin-bottom: 60px;
+}
+
+.rent-cities li {
   font-size: 0.9rem;
+}
+
+.rent-more {
+  margin-top: 30px;
+}
+
+.button.rent-lift {
+  box-shadow: 0 5px 30px var(--rent-glow);
+}
+
+.button.rent-lift:hover {
+  box-shadow: 0 16px 43px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* The footer. */
+.rent-links {
+  margin-top: 10px;
+}
+
+.rent-terms {
+  border-top: 1px solid var(--rent-line);
+  margin-top: 30px;
+  padding-top: 30px;
 }
