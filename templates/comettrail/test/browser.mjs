@@ -364,6 +364,47 @@ const SCENARIOS = {
     );
   },
 
+  // The page still shows an order as open that has filled since.
+  async 'a-late-cancel-is-refused'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/orders');
+    const { id } = (await account(page)).orders.find(
+      ({ side, amount: count }) => side === 'buy' && count === 250
+    );
+    await page.evaluate(
+      order =>
+        fetch('/api/exchange/fill', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: order }),
+        }),
+      id
+    );
+    const cancel = page.getByRole('button', {
+      name: /^Cancel the order to buy 250/,
+    });
+    await cancel.press('Enter');
+    await page
+      .getByRole('alert')
+      .filter({ hasText: 'That order filled before it could be canceled.' })
+      .waitFor();
+    expect(
+      'nothing says it was canceled',
+      (await page.getByText(/^Canceled the order/).count()) === 0
+    );
+    expect(
+      'the table shows it filled, with no cancel',
+      await settles(async () => (await cancel.count()) === 0)
+    );
+    const at = () =>
+      page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    expect(
+      'and the focus goes to the orders',
+      await settles(async () => (await at()) === 'Every order'),
+      await at()
+    );
+  },
+
   // What filled and what the card paid back went at prices its day had.
   async 'the-orders-match-the-charts'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
