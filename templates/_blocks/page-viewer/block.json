@@ -1,7 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Page viewer",
-  "description": "A button in the corner that opens every page of the template, its demo accounts and the messages it would have sent.",
+  "description": "A button on the right edge that opens every page of the template, its demo accounts and the messages it would have sent.",
   "internal": true,
   "blocks": ["color-scheme"],
   "dependencies": {

@@ -117,7 +117,9 @@ export function SettingsBilling() {
             Active
           </Tag>
         </Flex>
-        <Paragraph textColor="grey">Renews {renewsOn(pick.cycle)}.</Paragraph>
+        <Paragraph textColor="grey" mb="4">
+          Renews {renewsOn(pick.cycle)}.
+        </Paragraph>
         <Radios
           label="Billed"
           name="billing-cycle"
@@ -152,10 +154,13 @@ export function SettingsBilling() {
             Update
           </Button>
         </Row>
-        <Row label="Receipts go to" help="avery@halyard.example">
-          <Span textSize="7" textColor="grey">
+        <Row
+          label="Receipts go to"
+          help={session?.user.email ?? 'your account’s address'}
+        >
+          <Button size="small" as={Link} to="/app/account/security">
             Change it in Account and security
-          </Span>
+          </Button>
         </Row>
       </Panel>
 

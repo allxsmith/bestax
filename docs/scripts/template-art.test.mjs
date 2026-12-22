@@ -95,6 +95,10 @@ describe('template images', () => {
     assert.deepEqual(sceneSlugs(), slugs);
   });
 
+  it('finds no scene once the last module, and the folder with it, is gone', () => {
+    assert.deepEqual(sceneSlugs(join(REPO, 'no-such-folder')), []);
+  });
+
   it('leaves no image drawn by a retired module in a port that draws from the library', () => {
     for (const slug of moved) {
       // A port with no image file of its own has no record, and nothing left behind.

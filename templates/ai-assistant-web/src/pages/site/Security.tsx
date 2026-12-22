@@ -3,7 +3,6 @@ import {
   Center,
   Column,
   Columns,
-  Icon,
   IconText,
   Message,
   Paragraph,
@@ -73,12 +72,15 @@ export function Security() {
                 {KEPT.map(row => (
                   <Tr key={row.what}>
                     <Th>
-                      <IconText>
-                        <Icon
-                          name={row.icon}
-                          textColor="primary"
-                          colorShade="on-scheme"
-                        />
+                      <IconText
+                        iconProps={{
+                          name: row.icon,
+                          textColor: 'primary',
+                          colorShade: 'on-scheme',
+                        }}
+                        display="inline-flex"
+                        flexWrap="nowrap"
+                      >
                         <Span>{row.what}</Span>
                       </IconText>
                     </Th>

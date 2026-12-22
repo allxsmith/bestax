@@ -1,13 +1,25 @@
-import { Section, Title } from '@allxsmith/bestax-bulma';
+import { Block, Section, Title } from '@allxsmith/bestax-bulma';
+import { FruitSlices } from '../scenes/fruit-slices';
 
 /**
  * The "Very tasty fruits" banner, on the home page and the fruits page. Its
- * photo is in `src/index.css`, on `#tasty-fruits-section`.
+ * picture is the scene library's fruit slices, which keep a calm band across
+ * the middle for the white title, covering the banner behind it. The title
+ * sits above it, and screen readers pass over it, as they did the CSS
+ * background before it.
  */
 function TastyBanner() {
   return (
-    <Section id="tasty-fruits-section">
-      <Title size="1" textAlign="centered" className="is-white-text-title">
+    <Section id="tasty-fruits-section" pos="relative" overflow="hidden">
+      <Block overlay mb="0" aria-hidden>
+        <FruitSlices fit="cover" />
+      </Block>
+      <Title
+        size="1"
+        textAlign="centered"
+        pos="relative"
+        className="is-white-text-title"
+      >
         VERY TASTY FRUITS
       </Title>
     </Section>

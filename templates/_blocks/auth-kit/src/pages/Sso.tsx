@@ -78,7 +78,7 @@ export function SsoStart() {
           iconLeftName="building"
           autoComplete="email"
           required
-          message="In the demo, try sam.ortega@ashgrove.example."
+          message="In the demo, use demo@sso.example."
         />
         <Button type="submit" color="primary" isFullwidth isLoading={busy}>
           <span>Continue</span>
