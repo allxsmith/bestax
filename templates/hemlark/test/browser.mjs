@@ -264,17 +264,27 @@ const SCENARIOS = {
     await open(page, app, '/saved');
     await press('Save Brackenrib Crew Knit');
     await lands('saved: taking a piece off, to the title', 'h1');
-    await add(page, app, PIECE, 'M');
-    const drawer = page.getByRole('dialog', { name: 'Added to your bag' });
-    const pair = drawer.getByRole('button', { name: /^Add/ });
+    // With these in the bag, the beanie is the tote's pairing and has none
+    // of its own left, so its button goes for good.
+    for (const piece of [
+      'brackenrib-crew-knit',
+      'longmere-wool-coat',
+      'fieldwork-overshirt',
+      'linen-day-dress',
+    ])
+      await add(page, app, `/products/${piece}`, 'M');
+    await open(page, app, '/products/market-canvas-tote');
+    await main.getByRole('button', { name: /^Add to bag/ }).click();
+    const pair = page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Add Fisherman Beanie' });
     await pair.focus();
     await page.keyboard.press('Enter');
-    const asks = page.getByRole('dialog', { name: 'Wide-Leg Twill Trouser' });
-    await asks.locator('label', { hasText: 'M' }).first().click();
-    await asks.getByRole('button', { name: 'Add to bag' }).focus();
-    await page.keyboard.press('Enter');
-    await asks.waitFor({ state: 'hidden' });
-    await lands('drawer: adding the pairing, to the drawer', '.cart-drawer *');
+    await pair.waitFor({ state: 'detached' });
+    await lands(
+      'drawer: adding the last pairing, to its lines',
+      '#added-lines'
+    );
     await page.evaluate(() => localStorage.removeItem('hemlark-bag'));
     await add(page, app, PIECE, 'M');
     await open(page, app, '/bag');
