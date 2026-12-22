@@ -1,4 +1,23 @@
 /*
+ * A chapter's row. A button holds one line and centers it, so a long title
+ * would run past both edges and pull its time out of line. Here the row
+ * starts at its left edge, a title wraps, and the times share a column.
+ */
+.audio-chapter.button {
+  align-items: baseline;
+  height: auto;
+  justify-content: flex-start;
+  min-height: var(--bulma-control-height);
+  white-space: normal;
+}
+
+.audio-chapter-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+
+/*
  * The one rule the bar needs that no component or helper sets: it is held
  * at the foot of the window, across its width, over the page, on the page's
  * own background.

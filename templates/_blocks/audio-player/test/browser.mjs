@@ -4,7 +4,7 @@
  * clock stands in), by docs/scripts/part-browser-test.mjs
  * (`browser-test block:audio-player`): play starts the clock and shows the
  * bar, pause stops it, the skips and a chapter move the position, the speed
- * button steps, a second track takes over from the first, closing the bar
+ * button steps, the chapters' times and titles line up, a second track takes over from the first, closing the bar
  * stops everything, and the page never scrolls sideways on a phone.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
@@ -92,6 +92,53 @@ const SCENARIOS = {
       (await page.getByRole('button', { name: 'Speed, 1.25×' }).count()) === 1
     );
     await page.close();
+  },
+
+  // Every time starts at one edge and every title at another, one that wraps
+  // and the playing chapter with its icon included.
+  async 'chapters-line-up'({ browser, url, expect }) {
+    for (const width of [320, 360, 390, 1280]) {
+      const page = await open(browser, url, width);
+      await page.getByRole('button', { name: /A borrowed cello/ }).click();
+      const rows = await page.evaluate(() =>
+        [...document.querySelectorAll('ul[aria-label="Chapters"] button')].map(
+          button => {
+            const [time, title] = [...button.children].map(node =>
+              node.getBoundingClientRect()
+            );
+            const row = button.getBoundingClientRect();
+            return {
+              time: time.left,
+              title: title.left,
+              height: title.height,
+              inside:
+                time.left >= row.left &&
+                button.scrollWidth <= button.clientWidth &&
+                title.top >= row.top &&
+                title.bottom <= row.bottom,
+            };
+          }
+        )
+      );
+      const oneEdge = key =>
+        rows.length > 1 &&
+        rows.every(row => Math.abs(row[key] - rows[0][key]) < 0.5);
+      expect(`the times share an edge at ${width}`, oneEdge('time'), rows);
+      expect(`the titles share an edge at ${width}`, oneEdge('title'), rows);
+      expect(
+        `each chapter stays in its row at ${width}`,
+        rows.every(row => row.inside),
+        rows
+      );
+      if (width === 320)
+        expect(
+          'a long title wraps',
+          Math.max(...rows.map(row => row.height)) >
+            1.5 * Math.min(...rows.map(row => row.height)),
+          rows
+        );
+      await page.close();
+    }
   },
 
   async 'a-second-track-takes-over-and-close-stops'({ browser, url, expect }) {

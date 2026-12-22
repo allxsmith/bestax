@@ -29,7 +29,10 @@ const EPISODES: Track[] = [
       { at: 700, title: 'Writing the verses in a week' },
       { at: 1085, title: 'The bridge that wouldn’t come' },
       { at: 1770, title: 'A borrowed cello' },
-      { at: 2475, title: 'The long fade' },
+      {
+        at: 2475,
+        title: 'The long fade, and the night we kept every take of the ending',
+      },
       { at: 2940, title: 'What’s next' },
     ],
   },

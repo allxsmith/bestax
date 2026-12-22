@@ -161,6 +161,11 @@ export function AudioPlayer({
 }: AudioPlayerProps) {
   const { current, playing, position, duration, rate } = useTrack(track);
   const list = track.chapters ?? [];
+  // The longest time, in characters, is the width of the times' column.
+  const timeWidth = Math.max(
+    0,
+    ...list.map(item => formatTime(item.at).length)
+  );
   const chapter = current ? chapterAt(list, position) : -1;
   const inChapter = current && position > 0 && chapter >= 0;
   // Moving the slider on a track at rest makes it the current one, paused
@@ -229,8 +234,10 @@ export function AudioPlayer({
           {list.map((item, index) => (
             <li key={item.at}>
               <Button
+                className="audio-chapter"
                 color="ghost"
                 isFullwidth
+                px="0"
                 textColor={index === chapter ? 'primary' : 'inherit'}
                 colorShade={index === chapter ? 'on-scheme' : undefined}
                 textWeight={index === chapter ? 'semibold' : undefined}
@@ -240,16 +247,22 @@ export function AudioPlayer({
                   seek(item.at);
                 }}
               >
-                <Span textSize="7" textColor="grey" mr="3">
+                <Span
+                  className="audio-chapter-time"
+                  textSize="7"
+                  textColor="grey"
+                  mr="3"
+                  style={{ minWidth: `${timeWidth}ch` }}
+                >
                   {formatTime(item.at)}
                 </Span>
                 <Span flexGrow="1" textAlign="left">
                   {item.title}
                 </Span>
                 {index === chapter ? (
-                  <Icon name="volume-high" size="small" />
+                  <Icon name="volume-high" size="small" mr="0" />
                 ) : index < chapter ? (
-                  <Icon name="check" size="small" textColor="grey" />
+                  <Icon name="check" size="small" textColor="grey" mr="0" />
                 ) : null}
               </Button>
             </li>
