@@ -15,7 +15,7 @@ export const SHOW = {
 };
 
 export const NAV = [
-  { label: 'Episodes', to: '/episodes' },
+  { label: 'Episodes', to: '/episodes', within: '/episodes/*' },
   { label: 'About', to: '/about' },
   { label: 'Support the show', to: '/support' },
   { label: 'Pitch us', to: '/pitch' },

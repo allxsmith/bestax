@@ -150,7 +150,7 @@ export function Pitch() {
             </Paragraph>
             {count > 0 && (
               <div ref={summaryRef} role="alert" tabIndex={-1}>
-                <Notification color="danger" isLight>
+                <Notification color="danger" isLight mb="5">
                   <Paragraph textWeight="semibold" mb="2">
                     {count === 1
                       ? 'One thing to fix before we can send this'
