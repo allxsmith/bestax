@@ -17,7 +17,7 @@ export interface Stock extends Instrument {
 export const INDEX: Stock = {
   symbol: 'BMDX',
   name: 'Broad Market Demo Index',
-  seed: 22,
+  seed: 23,
   price: 412.08,
   decimals: 2,
   volatility: 0.0025,
@@ -32,7 +32,7 @@ export const STOCKS: Stock[] = [
   {
     symbol: 'HRWG',
     name: 'Harrowgate Robotics',
-    seed: 4,
+    seed: 21,
     price: 184.22,
     decimals: 2,
     volatility: 0.004,
@@ -45,7 +45,7 @@ export const STOCKS: Stock[] = [
   {
     symbol: 'SNML',
     name: 'Sunmill Energy',
-    seed: 16,
+    seed: 34,
     price: 46.08,
     decimals: 2,
     volatility: 0.004,
@@ -58,7 +58,7 @@ export const STOCKS: Stock[] = [
   {
     symbol: 'LRWY',
     name: 'Larchway Rail',
-    seed: 13,
+    seed: 16,
     price: 71.5,
     decimals: 2,
     volatility: 0.003,
@@ -71,7 +71,7 @@ export const STOCKS: Stock[] = [
   {
     symbol: 'PLQF',
     name: 'Pell & Quarry Foods',
-    seed: 24,
+    seed: 26,
     price: 28.14,
     decimals: 2,
     volatility: 0.003,
@@ -84,7 +84,7 @@ export const STOCKS: Stock[] = [
   {
     symbol: 'OLSW',
     name: 'Orchid Lane Software',
-    seed: 31,
+    seed: 19,
     price: 312.9,
     decimals: 2,
     volatility: 0.005,
@@ -97,7 +97,7 @@ export const STOCKS: Stock[] = [
   {
     symbol: 'TZBT',
     name: 'Teasel Biotech',
-    seed: 10,
+    seed: 42,
     price: 9.87,
     decimals: 2,
     volatility: 0.008,

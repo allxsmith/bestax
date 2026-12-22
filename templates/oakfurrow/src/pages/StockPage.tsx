@@ -34,7 +34,6 @@ import {
   DAY,
   candlesAt,
   formatPrice,
-  quoteAt,
   useCandles,
   useQuote,
 } from '../blocks/market-data';
@@ -365,18 +364,11 @@ const TWO_WEEKS = { count: 10, minutes: 1440 };
 function Sectors() {
   const { tick } = useLive();
   const cells = STOCKS.flatMap(stock =>
-    candlesAt(stock, tick, TWO_WEEKS).map(({ time, open, close }, at, days) => {
-      // The last day is today, which moved as the quote says.
-      const change =
-        at === days.length - 1
-          ? quoteAt(stock, tick).change
-          : ((close - open) / open) * 100;
-      return {
-        sector: stock.sector,
-        time,
-        move: Math.round(change * 10) / 10,
-      };
-    })
+    candlesAt(stock, tick, TWO_WEEKS).map(({ time, open, close }) => ({
+      sector: stock.sector,
+      time,
+      move: Math.round(((close - open) / open) * 1000) / 10,
+    }))
   );
   return (
     <ChartPanel
