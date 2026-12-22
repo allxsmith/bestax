@@ -241,7 +241,7 @@ export function Board<T>({
                   onDrop={event => dragged && drop(event, column)}
                 >
                   <Block mb="3" px="1">
-                    <Flex alignItems="center" gap="2">
+                    <Flex alignItems="center" flexWrap="wrap" gap="1">
                       <Span
                         aria-hidden
                         className="board-dot"
@@ -354,7 +354,11 @@ export function Board<T>({
   );
 }
 
-/** A card's menu, which opens upward where the board ends too soon below it. */
+/**
+ * A card's menu. The board scrolls, which would cut the menu off where the
+ * board ends too soon below it, so there the menu opens upward, and where
+ * it doesn't fit that way either, the board grows while it's open.
+ */
 function CardMenu({ name, children }: { name: string; children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -364,16 +368,22 @@ function CardMenu({ name, children }: { name: string; children: ReactNode }) {
       setUp(false);
       return;
     }
-    const room = root.current?.closest('.board-room')?.getBoundingClientRect();
+    const holder = root.current?.closest<HTMLElement>('.board-room');
+    const room = holder?.getBoundingClientRect();
     const button = root.current?.getBoundingClientRect();
     const menu = root.current
       ?.querySelector('.dropdown-menu')
       ?.getBoundingClientRect();
-    if (!room || !button || !menu) return;
-    setUp(
-      button.bottom + menu.height > room.bottom &&
-        button.top - menu.height >= room.top
-    );
+    if (!holder || !room || !button || !menu) return;
+    if (button.bottom + menu.height <= room.bottom) return;
+    if (button.top - menu.height >= room.top) {
+      setUp(true);
+      return;
+    }
+    holder.style.minHeight = `${Math.ceil(button.bottom + menu.height - room.top) + 8}px`;
+    return () => {
+      holder.style.minHeight = '';
+    };
   }, [open]);
   return (
     <div className="board-menu" ref={root}>
@@ -420,7 +430,7 @@ function MoveItems<T>({
           aria-label={`Move to ${column.title}`}
           onClick={() => onPick(column.id)}
         >
-          <Flex alignItems="center" gap="2">
+          <Flex alignItems="center" gap="1">
             <Span aria-hidden className="board-dot" bgColor={column.tone} />
             <Span flexGrow="1">{column.title}</Span>
             {column.id === from && <Icon name="check" />}
