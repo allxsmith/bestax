@@ -1,0 +1,144 @@
+/*
+ * What no helper prop gives the board: columns that share its width down to a
+ * least one, the gray they stand on, the dashed edge of the one a card would
+ * land in, and a phone's one column at a time. The classes are unprefixed, as
+ * in the stylesheet every template loads.
+ */
+.board-columns {
+  display: grid;
+  grid-template-columns: repeat(
+    var(--board-count),
+    minmax(var(--board-min), 1fr)
+  );
+  gap: 1rem;
+}
+
+.board-column {
+  min-width: 0;
+  padding: 0.75rem 0.625rem;
+  border: 1px dashed transparent;
+  border-radius: var(--bulma-radius-large);
+  background-color: var(--bulma-scheme-main-ter);
+}
+
+.board-column.is-target {
+  border-color: var(--bulma-link);
+  background-color: var(--bulma-link-soft);
+}
+
+.board-dot {
+  flex-shrink: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+.board-dot:not([class*='has-background']) {
+  background-color: var(--bulma-text-weak);
+}
+
+.board-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.board-figure {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.board-cards {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  list-style: none;
+}
+
+.board-item {
+  min-width: 0;
+}
+
+.board-item[draggable='true'] {
+  cursor: grab;
+}
+
+.board-item.is-dragged {
+  opacity: 0.5;
+}
+
+.board-card {
+  overflow-wrap: anywhere;
+}
+
+/* The button floats at the end of the card's first line, so the card's own
+   words need no room kept for it, and pulls out toward the corner. */
+.board-menu {
+  float: inline-end;
+  margin: -0.5rem -0.5rem 0 0.25rem;
+}
+
+.board-menu .dropdown-trigger .button {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.board-menu .dropdown-menu {
+  min-width: 11rem;
+}
+
+.board-menu .dropdown-item {
+  padding-inline-end: 1rem;
+  white-space: normal;
+}
+
+.board-menu-label {
+  padding: 0.25rem 1rem 0;
+}
+
+/* The board scrolls, which would cut a menu off below a short one, so it's
+   given room for the menu while one is open. */
+.board-room:has(.dropdown.is-active) {
+  min-height: 22rem;
+}
+
+.board-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 5rem;
+  border: 2px dashed var(--bulma-link);
+  border-radius: var(--bulma-radius);
+  color: var(--bulma-link-bold);
+  font-size: var(--bulma-size-7);
+}
+
+@media screen and (max-width: 768px) {
+  .board-columns {
+    display: block;
+  }
+
+  .board-column {
+    padding: 0;
+    background-color: transparent;
+  }
+
+  .board-column:not(.is-shown) {
+    display: none;
+  }
+
+  /* The tab above says these. The heading stays for a screen reader. */
+  .board-column .board-dot:not(.board-menu .board-dot),
+  .board-count {
+    display: none;
+  }
+
+  .board-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
