@@ -33,7 +33,11 @@ export interface SceneProps {
    * scene covers needs a height of its own.
    */
   fit?: 'contain' | 'cover';
-  /** What a screen reader says. Each scene has a plain default. */
+  /**
+   * What a screen reader says. Each scene has a plain default. An empty
+   * string marks the picture as decoration and hides it from screen readers,
+   * for one whose words are already on the page beside it.
+   */
   label?: string;
   /**
    * How every id the drawing defines starts. Left out, each scene on a page
@@ -115,8 +119,9 @@ export interface SceneFrameProps extends SceneProps {
 }
 
 /**
- * The root of every scene: an `<svg>` with `role="img"` and its label,
- * sized by its viewBox to the width of its box, with the motion rules unless
+ * The root of every scene: an `<svg>` with `role="img"` and its label, or
+ * hidden from screen readers when the label is an empty string. Its viewBox
+ * sizes it to the width of its box, and it carries the motion rules unless
  * the scene is still. The drawing sits in an inner `<svg>` the size of the
  * viewBox, which clips it there: a glow a scene lets run past its edge would
  * otherwise show in the margin a box of another shape leaves round it.
@@ -138,8 +143,9 @@ export function SceneFrame({
       xmlns="http://www.w3.org/2000/svg"
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio={fit === 'cover' ? 'xMidYMid slice' : 'xMidYMid meet'}
-      role="img"
-      aria-label={label}
+      {...(label === ''
+        ? { 'aria-hidden': true }
+        : { role: 'img', 'aria-label': label })}
       className={['bxs', `bxs-${name}`, className].filter(Boolean).join(' ')}
       style={{
         display: 'block',
