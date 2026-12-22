@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Frostmere Valley",
-  "description": "A youth hockey league's site, with teams by age group, a schedule with rinks and directions, results and game sheets, standings, tournaments, news, and registration behind a family's sign-in.",
+  "description": "A youth hockey league's site, with teams by age group, a schedule, rinks, game sheets, standings, tournaments, news, and registration for families.",
   "kind": "sports/league",
   "industries": ["sports/youth-sports"],
   "style": ["playful"],
