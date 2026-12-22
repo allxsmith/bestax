@@ -13,7 +13,8 @@
   it's folded or a drawer, and the arrow keys move down the results. Beside app-shell's
   SearchButton, which takes the same keys, pass `shortcut={false}`.
 - A project with a `to` links to its page. One without is a button that holds the list to its
-  chats, pressed while it does, and shows them all again when it's pressed a second time. It's the
+  chats, pressed while it does, and shows them all again when it's pressed a second time or a chat
+  outside the project opens. It's the
   search's project filter, so `projectFilter` and `onProjectFilterChange` hold it too.
 - `workspaceMenu` is padded by the Popover it opens in, so hand it the menu alone.
 - The days are calendar days in the visitor's own time zone, so a clock change moves nothing

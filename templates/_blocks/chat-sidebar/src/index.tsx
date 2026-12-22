@@ -686,6 +686,19 @@ export function ChatSidebar({
     if (item.top >= box.top && item.bottom <= box.bottom) return;
     list.scrollTop += item.top - box.top - (box.height - item.height) / 2;
   }, [activeId, rail]);
+  // A project with a page opens it, so only one without holds the list, and
+  // its row, pressed, is the way back to every chat.
+  const chosen = byId.get(filter ?? '');
+  const heldTo = chosen && !chosen.to ? chosen : undefined;
+  // Opening a chat from outside that project, such as one just started, shows
+  // every chat again, so the open one is always in the list.
+  const openChat = conversations.find(c => c.id === activeId);
+  const openedRef = useRef(openChat?.id);
+  useEffect(() => {
+    if (openedRef.current === openChat?.id) return;
+    openedRef.current = openChat?.id;
+    if (openChat && heldTo && openChat.projectId !== heldTo.id) setFilter(null);
+  });
   // The modifier the hint shows: ⌘ on a Mac, Ctrl everywhere else, as
   // app-shell's SearchButton shows it.
   const mac =
@@ -714,10 +727,6 @@ export function ChatSidebar({
         query
       )
     : [];
-  // A project with a page opens it, so only one without holds the list, and
-  // its row, pressed, is the way back to every chat.
-  const chosen = byId.get(filter ?? '');
-  const heldTo = chosen && !chosen.to ? chosen : undefined;
   const listed = heldTo
     ? conversations.filter(c => c.projectId === heldTo.id)
     : conversations;

@@ -454,6 +454,7 @@ export async function run({
       for (const [name, width] of [
         ['beside the page', 1280],
         ['on a phone', 390],
+        ['on a small phone', 320],
       ]) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(app);
@@ -503,7 +504,56 @@ export async function run({
           room.every(side => side >= 12),
           room.join(', ')
         );
+        await page.keyboard.press('Escape');
+        await page.getByRole('tab', { name: /Files/ }).click();
+        const tags = await page
+          .getByRole('tree', { name: 'Files' })
+          .evaluate(tree =>
+            [...tree.querySelectorAll('.tag')].map(tag =>
+              Math.round(
+                tag.closest('[role="treeitem"]').getBoundingClientRect().right -
+                  tag.getBoundingClientRect().right
+              )
+            )
+          );
+        record(
+          'spacing',
+          `${name}, each file's tags sit inside its row`,
+          tags.length > 0 && tags.every(room => room >= 0),
+          tags.join(', ')
+        );
       }
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto(app);
+      await page.getByRole('button', { name: 'Close the panel' }).click();
+      const opener = page.getByRole('button', { name: 'Open the panel' });
+      await opener.click();
+      await page.getByRole('tab', { name: /Files/ }).click();
+      await page.getByRole('treeitem', { name: /SeatsCard\.tsx/ }).click();
+      await page.getByRole('tab', { name: 'Preview' }).click();
+      const widthOf = () =>
+        page
+          .locator('.chat-panel-canvas .box')
+          .evaluate(card => card.getBoundingClientRect().width);
+      const wide = await widthOf();
+      await page.getByRole('radio', { name: 'Narrow' }).check({ force: true });
+      const narrow = await widthOf();
+      record(
+        'spacing',
+        'Narrow draws the preview visibly narrower than Wide',
+        wide - narrow >= 40,
+        `${wide} to ${narrow}`
+      );
+      await page
+        .getByRole('complementary', { name: 'Side panel' })
+        .getByRole('button', { name: 'Close' })
+        .click();
+      await page.waitForTimeout(200);
+      record(
+        'spacing',
+        'closing the panel takes focus back to what opened it',
+        await opener.evaluate(el => el === el.ownerDocument.activeElement)
+      );
       await page.close();
     });
   } finally {

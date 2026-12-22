@@ -10,6 +10,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import './chat-panel.css';
 import {
   Component,
+  useEffect,
   useRef,
   useState,
   type ComponentType,
@@ -441,8 +442,11 @@ function PanelBody({
           value={f.path}
           icon={<Icon name="file-code" />}
           label={
-            <Flex alignItems="center" gap="2">
-              <Span>{fileName(f.path)}</Span>
+            // Wraps, so a phone's narrow row holds its tags.
+            <Flex alignItems="center" flexWrap="wrap" gap="1">
+              <Span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                {fileName(f.path)}
+              </Span>
               {f.isNew && (
                 <Tag color="success" isLight mb="0">
                   {labels.newFile}
@@ -733,7 +737,8 @@ function PanelBody({
                 p="5"
                 mx="auto"
                 style={{
-                  maxWidth: narrow ? '24rem' : undefined,
+                  // A small phone's width.
+                  maxWidth: narrow ? '20rem' : undefined,
                   minHeight: '100%',
                 }}
               >
@@ -846,6 +851,25 @@ export function ChatPanel({
     setOwnTab(next);
     onTabChange?.(next);
   };
+  // What opened the panel, when it kept the focus: closing the panel from
+  // inside takes the focus with it, so it goes back there. The Sidebar does
+  // this for itself.
+  const openerRef = useRef<Element | null>(null);
+  useEffect(() => {
+    openerRef.current = open ? document.activeElement : null;
+  }, [open]);
+  const close = () => {
+    const opener = openerRef.current;
+    onClose();
+    requestAnimationFrame(() => {
+      if (
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        document.activeElement === document.body
+      )
+        opener.focus();
+    });
+  };
   const body = (overPage: boolean) => (
     <PanelBody
       files={files}
@@ -854,7 +878,7 @@ export function ChatPanel({
       tab={tab}
       setTab={setTab}
       previews={previews}
-      onClose={onClose}
+      onClose={overPage ? onClose : close}
       overPage={overPage}
       labels={labels}
     />

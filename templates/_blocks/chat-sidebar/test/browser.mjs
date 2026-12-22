@@ -11,7 +11,7 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, window, PopStateEvent */
 
 export const SCENARIOS = [
   'groups',
@@ -216,6 +216,21 @@ export async function run({
         'projects',
         'pressed again, every chat is back',
         (await chats.count()) === all && (await status.textContent()) === ''
+      );
+      // The page's own way to a chat, as a new one opens: not from the list.
+      await row.click();
+      await page.evaluate(() => {
+        window.history.pushState(null, '', '/c/eslint');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      await nav
+        .locator('[aria-current="page"]', { hasText: 'Move to ESLint' })
+        .waitFor({ timeout: 3000 });
+      record(
+        'projects',
+        'a chat from another project opening shows every chat again',
+        (await row.getAttribute('aria-pressed')) === 'false' &&
+          (await chats.count()) === all
       );
       await page.close();
     });
