@@ -8,10 +8,9 @@
  *
  * A scene is a part, as scripts/lib/templates.mjs reads it (readParts), and
  * this module reads the library through it. Every scene is held to the
- * picture it last drew, the way the ported templates' images are held to
- * their scenes in docs/scripts/template-art: `test/<name>.svg` in its folder
- * is its reference picture, the component's markup at its default props, and
- * its `image-provenance.json` records that picture, keyed by `scene`, which
+ * picture it last drew: `test/<name>.svg` in its folder is its reference
+ * picture, the component's markup at its default props, and its
+ * `image-provenance.json` records that picture, keyed by `scene`, which
  * scripts/lib/template-images.mjs holds to the file's bytes. A scene with
  * kinds, a family of pictures, has a reference picture and an entry for each
  * kind (scenePictures in scripts/lib/templates.mjs). So a drawing can only
@@ -42,7 +41,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { RECORD, sha256 } from './template-images.mjs';
-import { PART_KINDS, readParts, scenePictures } from './templates.mjs';
+import { PART_KINDS, isKit, readParts, scenePictures } from './templates.mjs';
 
 const REPO = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
@@ -54,9 +53,6 @@ export const MADE_BY = 'Alex Smith, for the bestax scene library';
 
 /** The license each picture is under, wherever it is copied. */
 export const LICENSE = 'MIT, under the LICENSE of the bestax repository';
-
-/** Whether the folder `name` is a kit, which draws nothing itself. */
-export const isKit = name => name.endsWith('-kit');
 
 /** The component a scene folder exports: `city-skyline` is CitySkyline. */
 export const componentName = name =>

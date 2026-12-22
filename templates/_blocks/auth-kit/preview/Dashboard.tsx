@@ -40,7 +40,7 @@ const METHODS: Record<string, string> = {
 };
 
 // A row's label, with its icon.
-function Labelled({ icon, children }: { icon: string; children: string }) {
+function Labeled({ icon, children }: { icon: string; children: string }) {
   return (
     <Group gap="2" alignItems="center">
       <Icon name={icon} size="small" textColor="grey" />
@@ -78,15 +78,15 @@ export function Dashboard() {
       >
         <DescriptionList hasDividers>
           <DescriptionList.Item
-            label={<Labelled icon="envelope">Email</Labelled>}
+            label={<Labeled icon="envelope">Email</Labeled>}
             value={session.user.email}
           />
           <DescriptionList.Item
-            label={<Labelled icon="user-gear">Role</Labelled>}
+            label={<Labeled icon="user-gear">Role</Labeled>}
             value={<Tag isRounded>{session.user.role}</Tag>}
           />
           <DescriptionList.Item
-            label={<Labelled icon="fingerprint">Signed in with</Labelled>}
+            label={<Labeled icon="fingerprint">Signed in with</Labeled>}
             value={
               <span data-testid="method">
                 {METHODS[session.session.method] ?? session.session.method}
@@ -94,7 +94,7 @@ export function Dashboard() {
             }
           />
           <DescriptionList.Item
-            label={<Labelled icon="clock">Session started</Labelled>}
+            label={<Labeled icon="clock">Session started</Labeled>}
             value={new Date(session.session.createdAt).toLocaleString()}
           />
         </DescriptionList>

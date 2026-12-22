@@ -280,12 +280,12 @@ function SignupsPanel({ signups }: { signups: Data['signups'] }) {
       }
     >
       <BarChart
-        label="Workspaces that joined and cancelled each week"
+        label="Workspaces that joined and canceled each week"
         data={signups}
         dataKey="week"
         series={[
           { name: 'joined', label: 'Joined', color: 'primary' },
-          { name: 'left', label: 'Cancelled', color: 'danger' },
+          { name: 'left', label: 'Canceled', color: 'danger' },
         ]}
         hasLegend
         height={340}
