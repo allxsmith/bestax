@@ -32,6 +32,7 @@ import {
   isWithin,
   snapTimeToIncrement,
 } from './_pickerInternals/dateUtils';
+import { fromIsoTime, toIsoTime } from './_pickerInternals/isoTime';
 import { TimeWheels } from './_pickerInternals/TimeWheels';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
@@ -50,31 +51,6 @@ import {
 } from './useFieldMessage';
 import { Icon } from '../elements/Icon';
 import { Buttons } from '../elements/Buttons';
-
-const toIsoTime = (d: Date, withSeconds: boolean): string => {
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  if (!withSeconds) return `${hh}:${mm}`;
-  const ss = String(d.getSeconds()).padStart(2, '0');
-  return `${hh}:${mm}:${ss}`;
-};
-
-const fromIsoTime = (s: string): Date | null => {
-  // The HTML time value may carry fractional seconds (the spec allows them
-  // and some engines normalize to `:ss.sss`); accept and drop.
-  const m = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/.exec(s);
-  if (!m) return null;
-  const today = new Date();
-  return new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-    Number(m[1]),
-    Number(m[2]),
-    m[3] ? Number(m[3]) : 0,
-    0
-  );
-};
 
 /**
  * Props for the raw TimeInput base. Use the higher-level `TimeInput` for

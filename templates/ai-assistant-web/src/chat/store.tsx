@@ -32,6 +32,8 @@ export interface ChatMeta {
   projectId?: ProjectId;
   pinned?: boolean;
   archived?: boolean;
+  /** It leaves the list once it's closed. */
+  temporary?: boolean;
   /** The model it was switched to. Without one, the default in Settings. */
   modelId?: string;
   /** What it answers to next, offered under its last reply. */
