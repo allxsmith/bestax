@@ -1,0 +1,57 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Waitlist",
+  "description": "A developer tool's page before its launch: a sign-up for the waitlist, a countdown to the next invites, a place in line with an invite link, and a build log.",
+  "kind": "landing-page/waitlist",
+  "industries": ["technology/developer-tools"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/joined", "title": "You're in line" },
+    { "path": "/confirm", "title": "Confirm your email" },
+    { "path": "/spot", "title": "Check your spot" },
+    { "path": "/spot/ana-7f3a", "title": "Your spot" },
+    { "path": "/build-log", "title": "Build log" },
+    { "path": "/why", "title": "Why" },
+    { "path": "/leave", "title": "Leave the waitlist" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "waitlist",
+    "countdown",
+    "steps",
+    "faq",
+    "changelog",
+    "article",
+    "site-footer"
+  ],
+  "scenes": ["tape-deck"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "waitlist",
+    "countdown",
+    "email-signup",
+    "private-beta",
+    "referral",
+    "code-block",
+    "changelog",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-22"
+}

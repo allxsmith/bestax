@@ -28,7 +28,8 @@
         {
           "id": "waitlist",
           "label": "Waitlist",
-          "description": "A page that takes emails before a launch."
+          "description": "A page that takes emails before a launch.",
+          "intro": "Pages that open before the product does: one form, a reason to leave an address, and an honest word on when the invites go out. After the form comes a place in line and a link to share, so the visit doesn't end at a thank-you. Input, Progress, Steps and CopyButton do most of it, with PinInput to confirm an email."
         },
         {
           "id": "event",
@@ -391,7 +392,8 @@
         {
           "id": "developer-tools",
           "label": "Developer tools",
-          "description": "Tools and services for people who write code."
+          "description": "Tools and services for people who write code.",
+          "intro": "Sites for tools that people who write code will try. They want to see the command and what it prints before they read a promise, then what it costs their setup, and a log that shows the work is alive. CodeBlock shows the terminal, and Timeline the log."
         },
         {
           "id": "mobile-app",
