@@ -323,6 +323,30 @@ Inside a `Control` with no `Field` around it, `Slider` renders no `Field` of its
 
 ---
 
+### With bestax-forms
+
+[`FormSlider`](../forms/formslider.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the number, or the pair with `range`, validates it with a schema, and shows the field's error as the slider's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Display() {
+  const schema = z.object({
+    brightness: z.number().min(20, 'Too dark to read below 20'),
+  });
+  const form = useForm({ schema, defaultValues: { brightness: 10 } });
+
+  return (
+    <Form form={form} aria-label="Display" onSubmit={() => {}}>
+      <FormSlider name="brightness" label="Brightness" showOutput />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Controlled vs Uncontrolled
 
 ### Controlled Mode

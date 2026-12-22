@@ -337,6 +337,30 @@ function example() {
 
 ---
 
+### With bestax-forms
+
+[`FormNumberinput`](../forms/formnumberinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the number, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Booking() {
+  const schema = z.object({
+    guests: z.number().min(2, 'Tables start at two'),
+  });
+  const form = useForm({ schema, defaultValues: { guests: 1 } });
+
+  return (
+    <Form form={form} aria-label="Book a table" onSubmit={() => {}}>
+      <FormNumberinput name="guests" label="Guests" min={0} />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Controlled vs Uncontrolled
 
 ### Controlled Mode
