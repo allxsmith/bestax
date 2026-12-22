@@ -89,13 +89,13 @@ function Choices({
         );
   const folded = facet.options.length - shown.length;
   return (
-    <Stack gap="2">
+    <Stack gap="1">
       {shown.map(option => (
         <Flex
           key={option.value}
           justifyContent="space-between"
           alignItems="center"
-          gap="3"
+          gap="1.5"
         >
           {facet.kind === 'checks' ? (
             <Checkbox
@@ -170,7 +170,7 @@ export function FacetControl({
     case 'cards': {
       const ticked = value as string[];
       return (
-        <Grid isFixed fixedCols={2} gap="2">
+        <Grid isFixed fixedCols={2} gap="1">
           {facet.options.map(option => (
             <CheckboxCard
               key={option.value}
@@ -430,13 +430,20 @@ export function ActiveFilters({
       as="ul"
       alignItems="center"
       flexWrap="wrap"
-      gap="2"
+      gap="1"
       aria-label="Filters set"
     >
       {active.map(filter => (
         <li key={filter.key}>
-          <Tag color="primary" isLight isRounded size="medium">
-            {filter.label}
+          <Tag
+            isRounded
+            size="medium"
+            backgroundColor="primary"
+            backgroundColorShade="soft"
+          >
+            <Span textColor="primary" colorShade="on-scheme">
+              {filter.label}
+            </Span>
             <Delete
               size="small"
               aria-label={`Remove ${filter.label}`}
@@ -474,7 +481,11 @@ function BarFacet({
       ariaLabel={facet.title}
       position="bottom-left"
       trigger={
-        <Button type="button" color={set ? 'primary' : undefined} isLight={set}>
+        <Button
+          type="button"
+          color={set ? 'primary' : undefined}
+          isOutlined={set}
+        >
           <Span>
             {set
               ? labels.length > 1
@@ -659,7 +670,7 @@ export function FilterPanel({
         </IconText>
       }
       modalCardFoot={
-        <Flex justifyContent="space-between" gap="2" flexGrow="1">
+        <Flex justifyContent="space-between" gap="1" flexGrow="1">
           <Button
             type="button"
             color="text"
@@ -714,7 +725,7 @@ export function FilterPanel({
         aria-label={title}
         alignItems="center"
         flexWrap="wrap"
-        gap="2"
+        gap="1"
       >
         {start}
         {inBar.map(facet =>
@@ -746,7 +757,7 @@ export function FilterPanel({
           <Flex
             alignItems="center"
             flexWrap="wrap"
-            gap="2"
+            gap="1"
             ml="auto"
             className="filter-panel-end"
           >
@@ -778,7 +789,7 @@ export function FilterPanel({
         aria-label={title}
       >
         <Flex justifyContent="space-between" alignItems="center" mb="4">
-          <Flex alignItems="center" gap="2">
+          <Flex alignItems="center" gap="1">
             <Icon name="sliders" />
             <Title as="h2" textSize="5" mb="0">
               {title}
