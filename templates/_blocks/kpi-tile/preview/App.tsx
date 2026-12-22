@@ -25,9 +25,10 @@ function usePhone() {
 }
 
 // The block on its own: tiles as a dashboard shows them, two to a row on a
-// phone and three from a tablet up, one with a Live tag and one loading. The
-// last two, each with a progress bar at its foot, share a row at every width,
-// and a row's tiles are one height, with their feet on one line.
+// phone and three from a tablet up, one with a Live tag and one loading, and
+// figures that take most of a phone's tile: a compact figure and one in
+// words. The last two, each with a progress bar at its foot, share a row at
+// every width, and a row's tiles are one height, with their feet on one line.
 export default function App() {
   const size = usePhone() ? 'small' : undefined;
   return (
@@ -85,6 +86,36 @@ export default function App() {
               loading
               icon="coins"
               color="info"
+            />
+          </Cell>
+          <Cell>
+            <KpiTile
+              size={size}
+              label="Open pipeline"
+              value={10620000}
+              format={{
+                style: 'currency',
+                currency: 'USD',
+                notation: 'compact',
+                maximumFractionDigits: 2,
+              }}
+              locale="en-US"
+              change={0.081}
+              description="in 212 deals"
+              icon="filter"
+              color="link"
+            />
+          </Cell>
+          <Cell>
+            <KpiTile
+              size={size}
+              label="Time to close"
+              value="41 days"
+              change={-0.06}
+              changeColor="success"
+              description="median"
+              icon="clock"
+              color="warning"
             />
           </Cell>
           <Cell>

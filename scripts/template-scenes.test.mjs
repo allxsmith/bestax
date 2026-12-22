@@ -967,3 +967,19 @@ describe('drawing the library', () => {
     }
   });
 });
+
+describe('the medal, held still', () => {
+  // A still scene writes no rules of its own, but a moving scene on the same
+  // page writes the kit's rules, and a moving medal the medal's, for the
+  // whole page. So a still medal carries no class those rules could match.
+  it('carries no class that moves it', async () => {
+    const moving = await renderScene(REPO, 'medal');
+    assert.match(moving, /bxs-twinkle/);
+    assert.match(moving, /class="medal-sway"/);
+    const still = await renderScene(REPO, 'medal', { still: true });
+    assert.doesNotMatch(
+      still,
+      /bxs-twinkle|animation-delay|class="medal-(?:sway|disc|glint|burst)"/
+    );
+  });
+});

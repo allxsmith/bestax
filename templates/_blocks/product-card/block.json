@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Product card",
+  "description": "A product in a grid: its picture with a badge, a save toggle and quick add, then its name, price or sale price, color chips and rating.",
+  "blocks": ["store-kit"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
