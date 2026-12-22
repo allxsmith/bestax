@@ -101,7 +101,7 @@ const COACHES: Person[] = [
 
 const STUDIO: Person[] = [
   { name: 'Mira Okafor', role: 'Founder and creative director' },
-  { name: 'Dev Raman', role: 'Design director' },
+  { name: 'Dev Raman', role: 'Design director', end: <Tag>Away</Tag> },
   { name: 'Hanne Solberg', role: 'Brand lead' },
   { name: 'Julian Achterberg', role: 'Product design lead' },
 ];
@@ -162,9 +162,17 @@ const GARDENERS: Person[] = [
   { name: 'Teo Vasquez', role: 'Tool shed' },
 ];
 
-const VOLUNTEERS = GARDENERS.map((person): Person => ({
+const VOLUNTEERS = GARDENERS.map((person, at): Person => ({
   ...person,
   avatar: { color: 'success', shade: 'soft' },
+  end: at === 0 && (
+    <IconButton
+      icon="envelope"
+      aria-label={`Email ${person.name}`}
+      size="small"
+      isRounded
+    />
+  ),
 }));
 
 const SHIFTS = ['Everyone', 'Compost'];
