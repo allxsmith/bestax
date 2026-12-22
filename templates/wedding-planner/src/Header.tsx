@@ -5,6 +5,7 @@ import {
   Column,
   Columns,
   Container,
+  Divider,
   Hero,
   Navbar,
   Paragraph,
@@ -85,14 +86,14 @@ function Header() {
                 Gravida rutrum quisque non tellus orci ac auctor. Quis enim
                 lobortis scelerisque fermentum.
               </Paragraph>
-              <hr className="rounded" />
-              <SubTitle as="p" size="3" className="offers-title">
+              <Divider className="wedding-rule" />
+              <SubTitle as="p" size="3" className="wedding-offers">
                 What we offer
               </SubTitle>
               {offers.map(offer => (
                 <Paragraph key={offer} textAlignMobile="centered">
                   <i
-                    className="fa-solid fa-check offer-check"
+                    className="fa-solid fa-check wedding-check"
                     aria-hidden="true"
                   />{' '}
                   {offer}
@@ -104,7 +105,7 @@ function Header() {
                 type="button"
                 textSize="6"
                 isRounded
-                className="learn-more"
+                className="wedding-learn-more"
                 onClick={() =>
                   document.getElementById('features')?.scrollIntoView()
                 }
