@@ -8,6 +8,7 @@ import {
   Columns,
   Container,
   Control,
+  DateInput,
   Field,
   Flex,
   Icon,
@@ -35,12 +36,11 @@ const LEAST = 10;
 const MOST = 500;
 const NOTE_LENGTH = 200;
 
-const isoDay = (day: Date) =>
-  [
-    day.getFullYear(),
-    String(day.getMonth() + 1).padStart(2, '0'),
-    String(day.getDate()).padStart(2, '0'),
-  ].join('-');
+/** Midnight today, which is how the date field gives a day. */
+const startOfToday = () => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+};
 
 /** What is left on a card, by its code. */
 function Balance() {
@@ -111,8 +111,8 @@ export function GiftCards() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [note, setNote] = useState('');
-  const today = isoDay(new Date());
-  const [on, setOn] = useState(today);
+  const today = startOfToday();
+  const [on, setOn] = useState<Date | null>(today);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const dollars = Number(amount === OTHER ? other : amount);
   const priced =
@@ -140,8 +140,7 @@ export function GiftCards() {
       document.getElementById(`gift-${first}`)?.focus();
       return;
     }
-    const [year, month, day] = on.split('-').map(Number);
-    const words = dayWords(new Date(year, month - 1, day), { year: true });
+    const words = dayWords(on, { year: true });
     bag.add({
       id: `${GIFT_CARD}:${crypto.randomUUID()}`,
       productId: GIFT_CARD,
@@ -252,13 +251,13 @@ export function GiftCards() {
               onChange={event => setNote(event.target.value)}
               message={`${String(note.length)} of ${String(NOTE_LENGTH)}`}
             />
-            <Input
+            <DateInput
               label="Send it on"
-              type="date"
+              iconLeftName="calendar-day"
               min={today}
               {...wrong('on')}
               value={on}
-              onChange={event => setOn(event.target.value)}
+              onChange={setOn}
             />
             <Message color="warning" mt="4">
               This is a demo. The card buys nothing real, and the checkout takes

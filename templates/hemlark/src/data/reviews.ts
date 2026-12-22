@@ -28,7 +28,7 @@ const WRITTEN: Record<string, Written[]> = {
       'Ravi K.',
       5,
       'Works as a light jacket',
-      'I wear it open over a tee most of autumn. The pockets sit right and the buttons feel solid.',
+      'I wear it open over a tee most of fall. The pockets sit right and the buttons feel solid.',
       'Bought L, usually L',
       '2026-11-12',
       17,
@@ -185,7 +185,7 @@ const WRITTEN: Record<string, Written[]> = {
       22,
     ],
   ],
-  'cobble-low-trainer': [
+  'cobble-low-sneaker': [
     [
       'Kwame S.',
       5,

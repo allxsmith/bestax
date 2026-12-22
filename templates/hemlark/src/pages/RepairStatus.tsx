@@ -12,6 +12,7 @@ import { OrderProgress } from '../blocks/checkout';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { OrderMissing } from '../composites/OrderMissing';
 import { PostLabel } from '../composites/PostLabel';
+import { soft } from '../composites/soft';
 import { FAULTS } from '../data/repairs';
 import { dayWords, daysFrom } from '../data/store';
 import { useKept } from '../list';
@@ -57,8 +58,7 @@ export function RepairStatus() {
             Back to repairs
           </Button>
           <Button
-            color="danger"
-            isLight
+            {...soft('danger')}
             onClick={() => {
               repairs.set(held.filter(each => each.id !== made.id));
               void navigate('/repairs');

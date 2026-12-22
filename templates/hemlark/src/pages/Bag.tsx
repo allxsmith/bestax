@@ -12,7 +12,6 @@ import {
   Paragraph,
   Section,
   Stack,
-  Tag,
 } from '@allxsmith/bestax-bulma';
 import {
   CartItems,
@@ -26,6 +25,7 @@ import { DisplayTitle } from '../composites/DisplayTitle';
 import { useFocusAfterRemoval } from '../composites/focus';
 import { PieceGrid } from '../composites/PieceGrid';
 import { linePicture } from '../composites/Pictures';
+import { SoftTag } from '../composites/SoftTag';
 import { pieces } from '../data/products';
 import { FREE_SHIPPING_OVER } from '../data/store';
 import { giftsIn, isGiftCard, promosFor } from '../gifts';
@@ -38,7 +38,7 @@ const IDEAS = [
   'longmere-wool-coat',
   'everyday-heavy-tee',
   'fisherman-beanie',
-  'cobble-low-trainer',
+  'cobble-low-sneaker',
   'fieldwork-overshirt',
 ];
 
@@ -108,9 +108,9 @@ export function Bag() {
                   line.max !== undefined &&
                   line.max <= 3 ? (
                     <Paragraph mt="1">
-                      <Tag color="warning" isLight>
+                      <SoftTag color="warning">
                         Only {line.max} left in this size
-                      </Tag>
+                      </SoftTag>
                     </Paragraph>
                   ) : null
                 }

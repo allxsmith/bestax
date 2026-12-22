@@ -345,7 +345,7 @@ const SCENARIOS = {
         (await page.locator('#write-order').inputValue()) === 'HL-23960',
       { text: await text.inputValue() }
     );
-    await open(page, app, '/products/cobble-low-trainer');
+    await open(page, app, '/products/cobble-low-sneaker');
     await page.getByRole('button', { name: 'Size guide' }).click();
     const guide = page.getByRole('dialog');
     await guide.getByText('in', { exact: true }).click();
@@ -417,6 +417,13 @@ const SCENARIOS = {
     );
     await page.getByLabel('Their name').fill('Odette');
     await page.getByLabel('Their email').fill('odette@example.com');
+    // Tomorrow, with the keyboard alone, on bestax's own calendar.
+    const tomorrow = new Date(Date.now() + 86400000);
+    const day = page.getByLabel('Send it on', { exact: true });
+    await day.focus();
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
     await page.getByRole('button', { name: /^Add to bag/ }).click();
     await page.waitForURL(/\/bag/);
     const said = await page.locator('main').innerText();
@@ -425,6 +432,15 @@ const SCENARIOS = {
       !/left in this size|from free shipping/.test(said),
       { said: said.slice(0, 200) }
     );
+    const on = tomorrow.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+    expect('the bag says the day picked', said.includes(`By email, ${on}`), {
+      on,
+      said: said.slice(0, 300),
+    });
     await open(page, app, '/checkout');
     const promo = page.getByPlaceholder('Promo or gift card').last();
     await promo.fill('WORNIN10');
@@ -558,7 +574,7 @@ const SCENARIOS = {
     await book.click();
     await page.getByText('Four things need a look').waitFor();
     await page.getByLabel(/^Batch number/).fill('B-0419');
-    await page.getByLabel('Where, and how big?').fill('Left cuff, 3 cm');
+    await page.getByLabel('Where, and how big?').fill('Left cuff, an inch');
     await page.getByLabel('Address').fill('12 Fuller Lane, Juniper Flats');
     await page.getByLabel('Email, for the label').fill('wren@example.com');
     await book.click();
@@ -752,7 +768,7 @@ const SCENARIOS = {
       new URL(page.url()).pathname === '/shop',
       { url: page.url() }
     );
-    await open(page, app, '/saved?list=linen-day-dress,cobble-low-trainer');
+    await open(page, app, '/saved?list=linen-day-dress,cobble-low-sneaker');
     await press('Save them all');
     await lands('saved: saving a list, to the title', 'h1');
     await open(page, app, '/saved');

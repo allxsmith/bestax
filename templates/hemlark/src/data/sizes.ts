@@ -54,7 +54,7 @@ export function sizeChart(piece: Piece): SizeChart | undefined {
         tab: 'These trousers',
         columns: ['Waist', 'Hip', 'Inside leg'],
         rows: rows(piece.sizes, [66, 94, 76], [5, 5, 1]),
-        tip: 'They sit at the waist, not the hip. There are 2 cm in the hem to let down.',
+        tip: 'They sit at the waist, not the hip. There is an inch in the hem to let down.',
         measure: [
           WAIST,
           {

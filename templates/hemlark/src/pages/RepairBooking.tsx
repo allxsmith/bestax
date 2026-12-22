@@ -27,6 +27,7 @@ import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { linePicture } from '../composites/Pictures';
+import { soft } from '../composites/soft';
 import { FAULTS } from '../data/repairs';
 import { dayWords, daysFrom } from '../data/store';
 import { isEmail } from '../forms';
@@ -199,8 +200,7 @@ export function RepairBooking() {
                           key={each.name}
                           type="button"
                           isRounded
-                          color={on ? 'primary' : undefined}
-                          isLight={on}
+                          {...(on ? soft('primary') : undefined)}
                           aria-pressed={on}
                           onClick={() => setFault(each)}
                         >
@@ -212,7 +212,7 @@ export function RepairBooking() {
                   <TextArea
                     label="Where, and how big?"
                     rows={3}
-                    placeholder="Left chest pocket, the corner has torn away. About 3 cm."
+                    placeholder="Left chest pocket, the corner has torn away. About an inch."
                     {...wrong('repair-text')}
                     value={text}
                     onChange={event => setText(event.target.value)}

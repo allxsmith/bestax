@@ -59,7 +59,7 @@ const BOOKED: Repair[] = [
     email: 'demo@example.com',
     piece: 'Everyday Heavy Tee, Ink · M',
     what: 'Seam',
-    text: 'The left side seam has opened. About 4 cm.',
+    text: 'The left side seam has opened. About two inches.',
     look: 'hide',
     address: '48 Tanner Street, Apt 3B, Juniper Flats, OR 97488',
   },

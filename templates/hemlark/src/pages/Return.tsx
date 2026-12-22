@@ -45,6 +45,7 @@ import { useFocusAfterSwap } from '../composites/focus';
 import { OrderMissing } from '../composites/OrderMissing';
 import { linePicture } from '../composites/Pictures';
 import { PostLabel } from '../composites/PostLabel';
+import { soft } from '../composites/soft';
 import { findPiece } from '../data/products';
 import { useKept } from '../list';
 import { orderState } from '../orders';
@@ -444,7 +445,7 @@ function ReturnStarted({
         <Button as={Link} to={`/order/${order.id}`}>
           Back to the order
         </Button>
-        <Button color="danger" isLight onClick={cancel}>
+        <Button {...soft('danger')} onClick={cancel}>
           Cancel this return
         </Button>
       </Buttons>

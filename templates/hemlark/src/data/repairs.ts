@@ -8,7 +8,7 @@ export const MENDS = [
     color: 'Clay',
   },
   {
-    title: 'Buttons and zips',
+    title: 'Buttons and zippers',
     text: 'Matched to the ones it left with.',
     time: 'A few days',
     piece: 'longmere-wool-coat',
@@ -35,7 +35,7 @@ export const FAULTS = [
   { name: 'Tear', days: 14 },
   { name: 'Seam', days: 14 },
   { name: 'Button', days: 10 },
-  { name: 'Zip', days: 10 },
+  { name: 'Zipper', days: 10 },
   { name: 'Worn cuff', days: 21 },
   { name: 'Hole in a knit', days: 28 },
   { name: 'Something else', days: 21 },

@@ -21,6 +21,7 @@ import { formatMoney } from '../blocks/store-kit';
 import { AccountShell } from '../composites/AccountShell';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { linePicture } from '../composites/Pictures';
+import { SoftTag } from '../composites/SoftTag';
 import { dayWords } from '../data/store';
 import { orderState } from '../orders';
 import { ordersOf } from '../stores';
@@ -51,10 +52,9 @@ function OrderCard({ order }: { order: Order }) {
         <Fact label="Total">
           {formatMoney(order.totals.total, { cents: 'always' })}
         </Fact>
-        <Tag color={state.color} isLight isRounded ml="auto">
-          <Icon name={state.icon} size="small" />
-          <span>{state.label}</span>
-        </Tag>
+        <SoftTag color={state.color} isRounded ml="auto">
+          <Icon name={state.icon} size="small" /> {state.label}
+        </SoftTag>
       </Flex>
       <Flex alignItems="center" flexWrap="wrap" gap="4">
         <Flex className="order-pictures" flexWrap="wrap" gap="2">

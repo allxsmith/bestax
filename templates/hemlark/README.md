@@ -7,7 +7,7 @@ components for Bulma v1. Twelve pieces, from the shop's filters to the order's r
   more". The filters are kept in the address, so the way back from a piece brings them, and a
   filtered shop can be sent to someone.
 - **A piece:** pictures that follow the color, sizes that run low and sell out, a size guide in
-  centimeters or inches, what to wear it with, and reviews you can search, sort, filter and add to.
+  inches or centimeters, what to wear it with, and reviews you can search, sort, filter and add to.
   A size that is gone takes an email for when it's back.
 - **The bag:** a drawer that opens on each add, a bag page with a free-shipping bar, and stock that
   goes down as orders are placed.

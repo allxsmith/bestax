@@ -15,7 +15,6 @@ import {
   Paragraph,
   Select,
   Strong,
-  Tag,
 } from '@allxsmith/bestax-bulma';
 import {
   addressBook,
@@ -35,6 +34,7 @@ import { IconTile } from '../blocks/marketing-kit';
 import { AccountShell } from '../composites/AccountShell';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { focusOn, useFocusAfterRemoval } from '../composites/focus';
+import { SoftTag } from '../composites/SoftTag';
 import { useKept } from '../list';
 
 const FORM = 'address-form';
@@ -239,10 +239,9 @@ export function Addresses() {
                     {saved.name}
                   </Strong>
                   {index === 0 && (
-                    <Tag color="primary" isLight isRounded>
-                      <Icon name="check" size="small" />
-                      <span>Default</span>
-                    </Tag>
+                    <SoftTag color="primary" isRounded>
+                      <Icon name="check" size="small" /> Default
+                    </SoftTag>
                   )}
                 </Flex>
                 <Paragraph mb="4">
