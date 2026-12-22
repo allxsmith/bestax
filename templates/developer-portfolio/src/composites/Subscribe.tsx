@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   Block,
   Box,
@@ -9,6 +9,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { IconTile } from '../blocks/marketing-kit';
+import { focusOnArrival } from './focusOnArrival';
 
 /**
  * New posts by email. Nothing is sent: hand the address to your own mailing
@@ -16,6 +17,7 @@ import { IconTile } from '../blocks/marketing-kit';
  */
 export function Subscribe() {
   const [email, setEmail] = useState('');
+  const fieldRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState('');
   const [joined, setJoined] = useState('');
 
@@ -23,6 +25,7 @@ export function Subscribe() {
     event.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setProblem('Add an address like you@example.com.');
+      fieldRef.current?.focus();
       return;
     }
     setJoined(email.trim());
@@ -36,10 +39,12 @@ export function Subscribe() {
       </Title>
       <div role="status">
         {joined && (
-          <Paragraph>
-            <Icon name="circle-check" textColor="success" /> You’re on the list.
-            The next post goes to {joined}.
-          </Paragraph>
+          <div ref={focusOnArrival} tabIndex={-1}>
+            <Paragraph>
+              <Icon name="circle-check" textColor="success" /> You’re on the
+              list. The next post goes to {joined}.
+            </Paragraph>
+          </div>
         )}
       </div>
       {!joined && (
@@ -48,6 +53,7 @@ export function Subscribe() {
             One email a month, when there’s a post. Nothing else, ever.
           </Paragraph>
           <Input
+            ref={fieldRef}
             label="Email"
             type="email"
             autoComplete="email"

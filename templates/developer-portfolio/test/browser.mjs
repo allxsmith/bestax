@@ -9,7 +9,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, window, PopStateEvent */
 
 const DESKTOP = 1280;
 
@@ -150,6 +150,114 @@ const SCENARIOS = {
     await page.getByText(/Thanks, Priya\. It.s on its way\./).waitFor();
     expect('and thanks the sender by name', true);
     await page.close();
+  },
+
+  async 'joining-the-list-keeps-the-keyboard-s-place'({
+    browser,
+    url,
+    expect,
+  }) {
+    const page = await open(browser, url, '/writing', DESKTOP);
+    const field = page.getByRole('textbox', { name: 'Email' }).last();
+    await field.fill('ruth');
+    await field.blur();
+    await field.evaluate(node => node.form.requestSubmit());
+    await page.getByText('Add an address like you@example.com.').waitFor();
+    expect(
+      'a bad address takes the focus back',
+      await field.evaluate(node => node === document.activeElement)
+    );
+    await field.fill('ruth@example.com');
+    await field.press('Enter');
+    await page.getByText(/on the list/).waitFor();
+    expect(
+      'the thank-you takes the focus',
+      await page.evaluate(
+        () =>
+          document.activeElement?.closest('[role="status"]') !== null &&
+          document.activeElement !== document.body
+      )
+    );
+    await page.close();
+  },
+
+  async 'a-link-to-the-form-leaves-typed-words-alone'({
+    browser,
+    url,
+    expect,
+  }) {
+    const page = await open(browser, url, '/contact?topic=talk', DESKTOP);
+    const go = async query => {
+      // What a link on the page does, without leaving it.
+      await page.evaluate(to => {
+        window.history.pushState({}, '', to);
+        window.dispatchEvent(new PopStateEvent('popstate', { state: {} }));
+      }, `/contact?topic=${query}`);
+      await page.waitForTimeout(200);
+    };
+    await go('work');
+    expect(
+      'an empty form takes the new topic',
+      await page.getByRole('radio', { name: /Contract work/ }).isChecked()
+    );
+    const words = page.getByRole('textbox', { name: /message/i });
+    await words.fill('Half a message');
+    await go('talk');
+    expect(
+      'a typed one keeps its words',
+      (await words.inputValue()) === 'Half a message'
+    );
+    await page.close();
+  },
+
+  async 'an-unknown-address-says-so-in-the-tab'({ browser, url, expect }) {
+    for (const path of ['/writing/nope', '/projects/nope']) {
+      const page = await open(browser, url, path, DESKTOP);
+      const title = await page.title();
+      expect(
+        `${path} is titled as not found`,
+        title.startsWith('Page not found'),
+        { title }
+      );
+      await page.close();
+    }
+  },
+
+  async 'past-jobs-and-releases-are-not-upcoming'({ browser, url, expect }) {
+    for (const path of ['/about', '/projects/changelark']) {
+      const page = await open(browser, url, path, DESKTOP);
+      const said = await page.locator('main .timeline').first().textContent();
+      expect(`${path} says nothing is upcoming`, !/upcoming/i.test(said));
+      await page.close();
+    }
+  },
+
+  async 'the-footer-keeps-an-address-by-its-icon'({ browser, url, expect }) {
+    for (const width of [390, 1024, 1280]) {
+      const page = await open(browser, url, '/about', width);
+      const rows = await page.locator('footer .icon-text').evaluateAll(lines =>
+        lines.map(line => {
+          // The words can be bare text or a link, so a range measures them.
+          const icon = line.querySelector('.icon');
+          const words = document.createRange();
+          words.setStartAfter(icon);
+          words.setEndAfter(line.lastChild);
+          return {
+            words: words.toString(),
+            together:
+              words.getClientRects()[0].top <
+              icon.getBoundingClientRect().bottom,
+            fits: line.scrollWidth <= line.closest('li').clientWidth + 1,
+          };
+        })
+      );
+      expect(
+        `each line stays by its icon at ${width}px`,
+        rows.length > 0 && rows.every(row => row.together && row.fits),
+        rows
+      );
+      await page.close();
+    }
   },
 };
 

@@ -84,3 +84,17 @@
       radial-gradient(ellipse 52% 42% at 50% 40%, var(--night) 65%, transparent);
   }
 }
+
+/*
+ * The footer's last column holds an email address, so it gets more of the row
+ * than the lists beside it, and an icon stays on its line's first row.
+ */
+.footer .icon-text {
+  flex-wrap: nowrap;
+}
+
+@media screen and (min-width: 1024px) {
+  .footer .column:last-child {
+    flex-grow: 1.5;
+  }
+}

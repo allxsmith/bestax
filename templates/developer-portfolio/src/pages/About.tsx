@@ -62,7 +62,7 @@ export function About() {
               <Title as="h2" textSize="3" mt="6">
                 Experience
               </Title>
-              <Timeline titleAs="h3" active={0} color="primary">
+              <Timeline titleAs="h3" color="primary">
                 {JOBS.map(job => (
                   <Timeline.Item
                     key={job.title}

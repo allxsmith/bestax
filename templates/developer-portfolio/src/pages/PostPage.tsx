@@ -21,7 +21,7 @@ import { NotFound } from './NotFound';
 export function PostPage() {
   const { slug } = useParams();
   const post = postAt(slug);
-  useTitle(post?.title);
+  useTitle(post ? post.title : 'Page not found');
   if (!post) return <NotFound />;
   const parts = post.body.flatMap(piece =>
     'h' in piece ? [{ id: piece.id, label: piece.h }] : []

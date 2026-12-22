@@ -16,6 +16,7 @@ import { ContactForm } from '../blocks/contact-form';
 import { IconTile } from '../blocks/marketing-kit';
 import { SectionBox } from '../blocks/section-box';
 import { PageBand } from '../composites/PageBand';
+import { useFormStart } from '../composites/useFormStart';
 import { useTitle } from '../composites/useTitle';
 import { SITE, SLOTS } from '../content';
 
@@ -56,6 +57,7 @@ export function Contact() {
   useTitle('Contact');
   const [params] = useSearchParams();
   const topic = params.get('topic') ?? 'work';
+  const form = useFormStart(topic, { topic });
   return (
     <>
       <PageBand
@@ -69,43 +71,48 @@ export function Contact() {
           <Columns isDesktop gap="6">
             <Column sizeDesktop="7">
               {/* Nothing is sent: hand `values` to your own server here. */}
-              <ContactForm
-                key={topic}
-                topic={TOPIC}
-                initial={{ topic }}
-                onSend={() => new Promise(done => setTimeout(done, 700))}
-                heading={
-                  <Title as="h2" textSize="4">
-                    Send a message
-                  </Title>
-                }
-                labels={{ name: 'Name' }}
-                wording={{
-                  name: 'Tell me your name.',
-                  email: 'I need an address to answer you.',
-                  emailShape:
-                    'That address is missing something. It should look like you@example.com.',
-                  topic: 'Pick the closest one.',
-                  message: 'A sentence or two is plenty.',
-                }}
-                optIn="Send me a copy of this message"
-                foot="Only I read these. No lists, no tracking."
-                sent={{
-                  title: ({ name }) =>
-                    `Thanks, ${name.trim().split(/\s+/)[0]}. It’s on its way.`,
-                  text: ({ email, optIn }) =>
-                    `I read every message myself and reply within two days. ${
-                      optIn
-                        ? `A copy goes to ${email}.`
-                        : `I’ll write to ${email}.`
-                    }`,
-                  action: {
-                    label: 'Back to the projects',
-                    icon: 'arrow-left',
-                    to: '/projects',
-                  },
-                }}
-              />
+              <div onInput={form.onInput}>
+                <ContactForm
+                  key={form.key}
+                  topic={TOPIC}
+                  initial={form.start}
+                  onSend={async () => {
+                    await new Promise(done => setTimeout(done, 700));
+                    form.onSent();
+                  }}
+                  heading={
+                    <Title as="h2" textSize="4">
+                      Send a message
+                    </Title>
+                  }
+                  labels={{ name: 'Name' }}
+                  wording={{
+                    name: 'Tell me your name.',
+                    email: 'I need an address to answer you.',
+                    emailShape:
+                      'That address is missing something. It should look like you@example.com.',
+                    topic: 'Pick the closest one.',
+                    message: 'A sentence or two is plenty.',
+                  }}
+                  optIn="Send me a copy of this message"
+                  foot="Only I read these. No lists, no tracking."
+                  sent={{
+                    title: ({ name }) =>
+                      `Thanks, ${name.trim().split(/\s+/)[0]}. It’s on its way.`,
+                    text: ({ email, optIn }) =>
+                      `I read every message myself and reply within two days. ${
+                        optIn
+                          ? `A copy goes to ${email}.`
+                          : `I’ll write to ${email}.`
+                      }`,
+                    action: {
+                      label: 'Back to the projects',
+                      icon: 'arrow-left',
+                      to: '/projects',
+                    },
+                  }}
+                />
+              </div>
             </Column>
             <Column>
               <SectionBox

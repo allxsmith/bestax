@@ -36,7 +36,7 @@ import { NotFound } from './NotFound';
 export function ProjectPage() {
   const { slug } = useParams();
   const project = projectAt(slug);
-  useTitle(project?.slug);
+  useTitle(project ? project.slug : 'Page not found');
   if (!project) return <NotFound />;
   const next = nextProject(project);
   return (
@@ -156,7 +156,7 @@ export function ProjectPage() {
               <Title as="h2" textSize="3">
                 Releases
               </Title>
-              <Timeline titleAs="h3" active={0} color="primary">
+              <Timeline titleAs="h3" color="primary">
                 {project.releases.map(release => (
                   <Timeline.Item
                     key={release.title}
