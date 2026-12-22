@@ -220,6 +220,16 @@ export async function run({
           .getByRole('button', { name: 'Memory used menu' })
           .count()) === 0
       );
+      const edges = await page.evaluate(() => {
+        const right = selector =>
+          document.querySelector(selector).getBoundingClientRect().right;
+        return [right('#overview .splitter'), right('#overview')];
+      });
+      record(
+        "an edited line is as wide as its row, beside the row's own buttons",
+        Math.abs(edges[0] - edges[1]) <= 1,
+        edges.join(' in ')
+      );
       const movedTitles = await titles(page);
       record(
         'a panel moves along its line',
