@@ -1,18 +1,21 @@
 import { Image, Paragraph, SubTitle, Title } from '@allxsmith/bestax-bulma';
+import type { ColorMode } from './colorMode.ts';
+import { Medal } from './scenes/medal';
 
 /**
  * The logo, the headings and the invitation. A fragment, so each part is a
- * child of the page's <main>, which staggers their fade-in one by one.
+ * child of the page's <main>, which staggers their fade-in one by one. The
+ * logo takes the scheme's palette, since it draws no field of its own, and
+ * holds still, as the original's logo image did.
  */
-function EventIntro() {
+function EventIntro({ mode }: { mode: ColorMode }) {
   return (
     <>
       <Image as="figure" size="96x96" textAlign="centered" mx="auto">
-        <img
-          src="/media/event_logo_gold.svg"
-          alt="Bulma Event Participation Template Logo"
-          width={96}
-          height={96}
+        <Medal
+          label="Bulma Event Participation Template Logo"
+          palette={mode === 'dark' ? 'night' : 'sunlit'}
+          still
         />
       </Image>
       {/* `size` would also make it an <h3>, so the size is a helper. */}
