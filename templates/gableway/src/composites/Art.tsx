@@ -8,22 +8,24 @@ import type { Home } from '../data/homes';
 export const usePalette = () =>
   useColorMode().scheme === 'dark' ? 'dusk' : 'day';
 
-/** The front of a home. Its label is empty where the words beside it say what it is. */
+/** The front of a home, hidden from a screen reader where the words beside it say what it is. */
 export function FrontArt({
   home,
-  label = '',
+  label,
 }: {
   home: Pick<Home, 'look' | 'seed'>;
   label?: string;
 }) {
   return (
-    <HomeFront
-      kind={home.look}
-      seed={home.seed}
-      palette={usePalette()}
-      still
-      label={label}
-    />
+    <div aria-hidden={label ? undefined : true}>
+      <HomeFront
+        kind={home.look}
+        seed={home.seed}
+        palette={usePalette()}
+        still
+        label={label ?? ''}
+      />
+    </div>
   );
 }
 

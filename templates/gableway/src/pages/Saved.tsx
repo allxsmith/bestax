@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
   Affix,
@@ -47,6 +47,8 @@ const aMonth = (home: Home) =>
 interface CompareRow {
   label: string;
   value: (home: Home) => string;
+  /** Whether a rent and a price can't be set against each other here. */
+  sameDeal?: boolean;
   /** The number the row is compared by, and what its best is called. */
   best?: {
     of: (home: Home) => number | undefined;
@@ -73,8 +75,9 @@ const ROWS: CompareRow[] = [
     label: 'Price per sq ft',
     value: home =>
       home.deal === 'rent'
-        ? `$${perFoot(home).toFixed(2)}`
+        ? `$${perFoot(home).toFixed(2)} a month`
         : dollars(perFoot(home)),
+    sameDeal: true,
     best: { of: perFoot, is: 'least', label: 'Lowest' },
   },
   {
@@ -99,8 +102,9 @@ const ROWS: CompareRow[] = [
 ];
 
 /** The homes with the best of a row, or none when they all tie. */
-function bestOf({ best }: CompareRow, homes: Home[]) {
+function bestOf({ best, sameDeal }: CompareRow, homes: Home[]) {
   if (!best) return [];
+  if (sameDeal && new Set(homes.map(home => home.deal)).size > 1) return [];
   const values = homes.map(best.of);
   const known = values.filter(value => value !== undefined);
   if (known.length < 2 || new Set(values).size < 2) return [];
@@ -182,6 +186,15 @@ export function Saved() {
   // With fewer than two picked, the table takes the first few saved.
   const compared = picked.length > 1 ? picked : homes.slice(0, MOST);
   const comparing = view === 'compare' && homes.length > 1;
+  // A home or a search that is taken off goes with the button that did it.
+  const things = homes.length + kept.length;
+  const hadRef = useRef(things);
+  useEffect(() => {
+    if (things < hadRef.current && document.activeElement === document.body) {
+      document.getElementById('page')?.focus();
+    }
+    hadRef.current = things;
+  }, [things]);
   return (
     <>
       <PageHead

@@ -237,7 +237,12 @@ export function Home() {
                 <Card
                   fullHeight
                   image={
-                    <Block relative mb="0" overflow="clipped">
+                    <Block
+                      relative
+                      mb="0"
+                      overflow="clipped"
+                      aria-hidden="true"
+                    >
                       <TownMap
                         seed={hood.seed}
                         palette={palette}

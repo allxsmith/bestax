@@ -213,9 +213,6 @@ function ValuationForm() {
 
   const set = (field: keyof typeof form) => (value: string) => {
     setForm({ ...form, [field]: value });
-    if (problems.some(problem => problem.field === field)) {
-      setProblems(problems.filter(problem => problem.field !== field));
-    }
   };
   const text = (field: 'address' | 'name' | 'phone' | 'email') => ({
     value: form[field],
@@ -297,7 +294,12 @@ function ValuationForm() {
             <Flex alignItems="center" gap="1">
               <Icon name="location-dot" textColor="primary" />
               <Strong flexGrow="1">{form.address}</Strong>
-              <Button size="small" color="ghost" onClick={() => go(0)}>
+              <Button
+                type="button"
+                size="small"
+                color="ghost"
+                onClick={() => go(0)}
+              >
                 Change
                 <Span visibility="sr-only"> the address</Span>
               </Button>
@@ -409,7 +411,7 @@ function ValuationForm() {
         <Divider />
         <Flex justifyContent="space-between" flexWrap="wrap" gap="1">
           {step > 0 ? (
-            <Button onClick={() => go(step - 1)}>
+            <Button type="button" onClick={() => go(step - 1)}>
               <Icon name="arrow-left" />
               <span>Back</span>
             </Button>

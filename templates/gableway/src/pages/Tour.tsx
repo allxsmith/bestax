@@ -80,9 +80,6 @@ function TourForm({ home }: { home: Home }) {
     value: form[name],
     onChange: (event: { target: { value: string } }) => {
       setForm({ ...form, [name]: event.target.value });
-      if (messageFor(name)) {
-        setProblems(problems.filter(problem => problem.field !== name));
-      }
     },
     ...problemProps(name, messageFor(name)),
   });

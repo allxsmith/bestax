@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation, useNavigationType, useSearchParams } from 'react-router';
 import {
   Affix,
   Block,
@@ -194,15 +194,36 @@ function filtersIn(params: URLSearchParams, deal: Deal): FilterValues {
   }
 }
 
-/** The search page. Each link to a search starts it over from its address. */
+/** How the page marks an address it wrote itself, to match what is set. */
+const FROM_PAGE = { fromPage: true };
+/** And how the switch between Buy and Rent marks the search it opens. */
+const SWITCHED = { switched: true };
+
+interface FromState {
+  fromPage?: boolean;
+  switched?: boolean;
+}
+
+/**
+ * The search page. A link to a search, or the way back to one, starts it
+ * over from its address, while what is set on the page only writes there.
+ */
 export function Homes() {
-  const [params] = useSearchParams();
-  return <Results key={params.toString()} params={params} />;
+  const { key, state } = useLocation();
+  const type = useNavigationType();
+  const from = state as FromState | null;
+  const [seen, setSeen] = useState(key);
+  const [board, setBoard] = useState(0);
+  if (key !== seen) {
+    setSeen(key);
+    if (!from?.fromPage || type === 'POP') setBoard(board + 1);
+  }
+  return <Results key={board} switched={!!from?.switched && type !== 'POP'} />;
 }
 
 /** The bar of filters, then the homes that match beside a map of them. */
-function Results({ params }: { params: URLSearchParams }) {
-  const [, setParams] = useSearchParams();
+function Results({ switched }: { switched: boolean }) {
+  const [params, setParams] = useSearchParams();
   const deal: Deal = params.get('for') === 'rent' ? 'rent' : 'buy';
   const facets = useMemo(() => facetsFor(deal), [deal]);
   const filters = useFilters({
@@ -221,11 +242,49 @@ function Results({ params }: { params: URLSearchParams }) {
   const picked = filters.results.find(home => home.id === selected);
   const where = filters.query.trim();
 
+  // The address opens the page as it was left, on its sort and its page.
+  const [started, setStarted] = useState(false);
+  if (!started) {
+    setStarted(true);
+    const sort = params.get('sort');
+    if (SORTS.some(({ value }) => value === sort)) filters.setSort(sort!);
+    const page = Number(params.get('page'));
+    if (Number.isInteger(page) && page > 1) pages.setPage(page);
+  }
+
+  const search = new URLSearchParams({ for: deal });
+  if (where) search.set('where', where);
+  if (filters.active.length > 0) {
+    search.set('filters', JSON.stringify(filters.values));
+  }
+  if (filters.sort !== SORTS[0].value) search.set('sort', filters.sort);
+  const saved = search.toString();
+  if (pages.page > 1) search.set('page', String(pages.page));
+  const address = search.toString();
+  // What is set goes in the address, so the way back from a home finds it.
+  // It waits for a pause, since browsers limit how often an address changes.
+  useEffect(() => {
+    if (address === params.toString()) return;
+    const timer = setTimeout(() => {
+      setParams(address, {
+        replace: true,
+        state: FROM_PAGE,
+        preventScrollReset: true,
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [address, params, setParams]);
+
+  // The switch starts the page over, so its focus is put back.
+  useEffect(() => {
+    if (!switched) return;
+    document
+      .querySelector<HTMLElement>('#buy-or-rent [aria-checked="true"]')
+      ?.focus();
+  }, [switched]);
+
   const saveSearch = () => {
     const title = `${deal === 'rent' ? 'To rent' : 'For sale'}${where ? ` in ${where}` : ' in Sablewater'}`;
-    const next = new URLSearchParams({ for: deal });
-    if (where) next.set('where', where);
-    next.set('filters', JSON.stringify(filters.values));
     searches.set([
       ...kept,
       {
@@ -235,7 +294,7 @@ function Results({ params }: { params: URLSearchParams }) {
           filters.active.map(filter => filter.label).join(' · ') ||
           'No filters',
         alerts: true,
-        href: `/homes?${next.toString()}`,
+        href: `/homes?${saved}`,
       },
     ]);
     setNote(`Saved “${title}”. It is on your Saved homes page.`);
@@ -285,7 +344,7 @@ function Results({ params }: { params: URLSearchParams }) {
   return (
     <Section py="5">
       <Container>
-        <Title as="h1" visibility="sr-only">
+        <Title as="h1" id="homes" tabIndex={-1} visibility="sr-only">
           {deal === 'rent' ? 'Homes to rent' : 'Homes for sale'} in Sablewater
         </Title>
         <Block mb="4">
@@ -299,11 +358,14 @@ function Results({ params }: { params: URLSearchParams }) {
             showLabel={`Show ${String(filters.results.length)} ${filters.results.length === 1 ? 'home' : 'homes'}`}
             start={
               <SegmentedControl
+                id="buy-or-rent"
                 aria-label="Buy or rent"
                 color="primary"
                 value={deal}
                 onChange={value =>
-                  setParams(where ? { for: value, where } : { for: value })
+                  setParams(where ? { for: value, where } : { for: value }, {
+                    state: SWITCHED,
+                  })
                 }
               >
                 <SegmentedControl.Segment value="buy">
@@ -367,7 +429,10 @@ function Results({ params }: { params: URLSearchParams }) {
                   icon="house-circle-xmark"
                   title="No homes match all of that"
                   description="Take a filter off, or save the search and hear about the next one that fits."
-                  onClear={filters.clearAll}
+                  onClear={() => {
+                    filters.clearAll();
+                    document.getElementById('homes')?.focus();
+                  }}
                   clearLabel="Clear search and filters"
                 >
                   {save}

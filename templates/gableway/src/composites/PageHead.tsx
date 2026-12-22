@@ -27,7 +27,7 @@ export function PageHead({
           gap="2"
         >
           <div>
-            <Title as="h1" textSize="3">
+            <Title as="h1" id="page" tabIndex={-1} textSize="3">
               {title}
             </Title>
             {text && (

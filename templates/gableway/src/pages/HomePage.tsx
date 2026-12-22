@@ -321,7 +321,7 @@ function Details({ home }: { home: Home }) {
                     <Title as="h2" id="cost" textSize="4">
                       What it might cost a month
                     </Title>
-                    <PaymentCalculator price={home.price} />
+                    <PaymentCalculator price={home.price} fee={home.hoa} />
                   </section>
                 )}
                 {!rent && hood && (

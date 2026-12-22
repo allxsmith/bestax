@@ -17,16 +17,27 @@ import {
 import { USUAL_LOAN, dollars, monthly } from '../data/homes';
 
 /** What a home might cost a month, worked out as the visitor changes the loan. */
-export function PaymentCalculator({ price: asking }: { price: number }) {
+export function PaymentCalculator({
+  price: asking,
+  fee = 0,
+}: {
+  price: number;
+  /** What the home's association charges a month. */
+  fee?: number;
+}) {
   const [price, setPrice] = useState(asking);
   const [down, setDown] = useState(USUAL_LOAN.down);
   const [rate, setRate] = useState(USUAL_LOAN.rate);
   const [years, setYears] = useState(USUAL_LOAN.years);
   const cost = monthly({ price, down, rate, years });
+  const total = cost.total + fee;
   const parts = [
     { label: 'Loan and interest', value: cost.loan, color: 'primary' },
     { label: 'Property tax', value: cost.tax, color: 'success' },
     { label: 'Home insurance', value: cost.insurance, color: 'warning' },
+    ...(fee
+      ? [{ label: 'Association fee', value: fee, color: 'info' } as const]
+      : []),
   ] as const;
   return (
     <Box mb="0">
@@ -76,16 +87,16 @@ export function PaymentCalculator({ price: asking }: { price: number }) {
             <Flex justifyContent="center" mb="4">
               <RingProgress
                 size="large"
-                max={cost.total}
+                max={total}
                 sections={parts.map(part => ({
                   ...part,
                   value: Math.round(part.value),
                 }))}
-                label={`${dollars(cost.total)} a month`}
+                label={`${dollars(total)} a month`}
               >
                 <Paragraph textAlign="centered">
                   <Strong display="block" textSize="4">
-                    {dollars(cost.total)}
+                    {dollars(total)}
                   </Strong>
                   <Span textSize="7">a month</Span>
                 </Paragraph>
@@ -103,8 +114,8 @@ export function PaymentCalculator({ price: asking }: { price: number }) {
               ))}
             </Stack>
             <Paragraph textSize="7" textColor="grey" mt="3" role="status">
-              About {dollars(cost.total)} a month with {down}% down at {rate}%
-              over {years} years. An estimate, not an offer of credit.
+              About {dollars(total)} a month with {down}% down at {rate}% over{' '}
+              {years} years. An estimate, not an offer of credit.
             </Paragraph>
           </Box>
         </Column>

@@ -86,6 +86,19 @@ const SCENARIOS = {
       .click();
     await page.waitForURL(/for=rent/);
     expect('the switch shows the homes to rent', true);
+
+    await open(page, app, '/homes?for=buy&beds=3');
+    const three = await count.first().textContent();
+    await page.waitForURL(/filters=/);
+    await page.locator('main h2 a').first().click();
+    await page.waitForURL(/\/homes\/[^/?]+$/);
+    await page.goBack();
+    await count.first().waitFor();
+    expect(
+      'the way back from a home finds the filters set',
+      (await count.first().textContent()) === three && three !== all,
+      { all, three, now: await count.first().textContent() }
+    );
     await page.close();
   },
 
@@ -111,7 +124,12 @@ const SCENARIOS = {
       'a question with nothing in it lists what it lacks',
       await dialog.getByText('Enter your name').first().isVisible()
     );
-    await dialog.locator('#ask-name').fill('Sam Rivera');
+    await dialog.locator('#ask-name').click();
+    await page.keyboard.type('Sam Rivera');
+    expect(
+      'typing in a field that lacked something stays in it',
+      (await dialog.locator('#ask-name').inputValue()) === 'Sam Rivera'
+    );
     await dialog.locator('#ask-email').fill('sam@example.com');
     await dialog.locator('#ask-text').fill('Is the garden fenced?');
     await dialog.getByRole('button', { name: 'Send', exact: true }).click();
@@ -189,6 +207,17 @@ const SCENARIOS = {
       'the next step takes focus to its heading',
       (await focused(page)) === 'H2'
     );
+    await page.getByRole('button', { name: 'Back' }).click();
+    expect(
+      'Back goes back a step',
+      await page
+        .getByRole('heading', { name: /^Step 2 of 3/ })
+        .waitFor({ timeout: 5000 })
+        .then(() => true)
+        .catch(() => false)
+    );
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.getByRole('heading', { name: /^Step 3 of 3/ }).waitFor();
     await page.locator('#name').fill('Sam Rivera');
     await page.locator('#phone').fill('(555) 010-0162');
     await page.locator('#email').fill('sam@example.com');

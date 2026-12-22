@@ -29,12 +29,11 @@ export function AskAgent({ agent, home }: { agent: Agent; home?: Home }) {
   const [tour, setTour] = useState(false);
   const [problems, setProblems] = useState<FormProblem[]>([]);
   const [sent, setSent] = useState(false);
+  // Send another puts focus back in the form that returns.
+  const [again, setAgain] = useState(false);
   const first = firstName(agent.name);
   const set = (field: keyof typeof EMPTY) => (value: string) => {
     setForm({ ...form, [field]: value });
-    if (problems.some(problem => problem.field === `ask-${field}`)) {
-      setProblems(problems.filter(p => p.field !== `ask-${field}`));
-    }
   };
   const problem = (field: keyof typeof EMPTY) =>
     problemProps(
@@ -71,6 +70,7 @@ export function AskAgent({ agent, home }: { agent: Agent; home?: Home }) {
               setForm(EMPTY);
               setTour(false);
               setSent(false);
+              setAgain(true);
             }}
           >
             <Icon name="rotate-left" />
@@ -90,6 +90,7 @@ export function AskAgent({ agent, home }: { agent: Agent; home?: Home }) {
       <ErrorSummary problems={problems} />
       <Input
         label="Name"
+        autoFocus={again}
         autoComplete="name"
         value={form.name}
         onChange={event => set('name')(event.target.value)}
