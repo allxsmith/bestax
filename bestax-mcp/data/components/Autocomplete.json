@@ -453,7 +453,7 @@
           "name": "onChange",
           "type": "React.FormEventHandler<HTMLDivElement>",
           "default": null,
-          "description": "The input's DOM `change` event as it bubbles to the wrapper `<div>`, so it fires on typing only and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.",
+          "description": "React's `change` event for the input as it bubbles to the wrapper `<div>`, so it fires on each keystroke, on typing only, and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.",
           "required": false,
           "inherited": false,
           "deprecated": false
