@@ -449,6 +449,26 @@ describe("a book cover's lettering", () => {
     assert.equal(await size(['One', 'Two', 'Three', 'Four', 'Five']), '11');
   });
 
+  it('keeps the bee, the river and the grass off the words', async () => {
+    const cover = kind => renderScene(REPO, 'book-cover', { kind });
+    // A title of three lines ends above 112, and the author's line stands
+    // between 268 and 288.
+    const [, bee, height] = /<ellipse [^>]*cy="(\d+)" rx="6" ry="(\d+)"/.exec(
+      await cover('hexes')
+    );
+    assert.ok(bee - height >= 112, `the bee flies at ${bee}`);
+    const [, mouth] = /<path d="M112 204[^"]* (\d+)"/.exec(
+      await cover('river')
+    );
+    assert.ok(mouth <= 268, `the river runs to ${mouth}`);
+    const blades = [
+      ...(await cover('bell')).matchAll(/<path d="M\d+ (\d+)q2 /g),
+    ];
+    assert.equal(blades.length, 14);
+    for (const [, foot] of blades)
+      assert.ok(foot <= 268, `the grass grows from ${foot}`);
+  });
+
   it("letters a cover in the color that reads on a book's own paper", async () => {
     const paper = {
       field: ['#f6e7cf', '#f1dcbd', '#ecd2ac'],
