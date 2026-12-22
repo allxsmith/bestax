@@ -51,6 +51,8 @@ describe('FormSwitch', () => {
     render(<Probe />);
     const control = screen.getByRole('switch', { name: 'Alerts' });
     expect(control.closest('label')).toHaveClass('is-rounded', 'is-info');
+    // An undefined one would post as an empty string in React 18.
+    expect(control).not.toHaveAttribute('value');
     expect(screen.getByText('By email')).toHaveClass('help', 'is-info');
     await user.click(control);
     expect(onChange).toHaveBeenCalledTimes(1);
