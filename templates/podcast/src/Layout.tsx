@@ -1,10 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  Link as RouterLink,
-  Outlet,
-  ScrollRestoration,
-  useMatches,
-} from 'react-router';
+import { Link as RouterLink, Outlet, useMatches } from 'react-router';
 import {
   Block,
   Button,
@@ -15,6 +10,7 @@ import {
 import { MiniPlayer } from './blocks/audio-player';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
 import { SiteFooter } from './blocks/site-footer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
 import { FollowDialog } from './composites/FollowDialog';
@@ -127,7 +123,7 @@ export function Layout() {
         end={<Block mb="0" px="5" visibilityDesktop="hidden" aria-hidden />}
       />
       {following && <FollowDialog onClose={() => setFollowing(false)} />}
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

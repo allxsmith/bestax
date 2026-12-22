@@ -178,6 +178,22 @@ const SCENARIOS = {
     await page.close();
   },
 
+  async 'back-returns-to-where-the-list-was-left'({ browser, url, expect }) {
+    const page = await open(browser, url, '/episodes');
+    await page.setViewportSize({ width: 1280, height: 500 });
+    const link = page.locator('main a[href^="/episodes/"]').last();
+    await link.scrollIntoViewIfNeeded();
+    const left = await page.evaluate(() => window.scrollY);
+    await link.click();
+    await page.getByRole('tab', { name: 'Transcript' }).waitFor();
+    await page.goBack();
+    await page.getByRole('heading', { name: 'Episodes', level: 1 }).waitFor();
+    await page.waitForTimeout(300);
+    const back = await page.evaluate(() => window.scrollY);
+    expect('it does', left > 0 && Math.abs(back - left) < 5, { back, left });
+    await page.close();
+  },
+
   async 'the-share-button-copies-and-copies-again'({ browser, url, expect }) {
     const page = await open(browser, url, '/episodes/14?t=90');
     await page

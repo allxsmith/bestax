@@ -28,7 +28,8 @@
     "faq",
     "call-to-action",
     "site-footer",
-    "file-save"
+    "file-save",
+    "scroll-memory"
   ],
   "scenes": ["night-studio"],
   "dependencies": {
