@@ -90,6 +90,7 @@ const ISSUES = {
   2929: "Autocomplete's onChange is a DOM event on its wrapper (next major)",
   2930: 'a range Slider marks only its low thumb invalid',
   2931: 'Radios without a name posts under a generated one',
+  2949: "an inline picker's ref is empty (next major)",
 } as const;
 type Issue = keyof typeof ISSUES;
 
@@ -477,7 +478,7 @@ const pickers = (
       },
       posts: [['f', iso[kind]]],
       known: {
-        ref: gap(2924),
+        ref: gap(2949),
         blur: gap(2919),
         empty: na('inlineNoField'),
         reset: gap(2920),
@@ -539,7 +540,7 @@ const ranges = (
         drive: pickInlineDays(22, 25),
         to: span(22, 25),
       },
-      known: { ...shared, ref: gap(2924), empty: na('inlineNoField') },
+      known: { ...shared, ref: gap(2949), empty: na('inlineNoField') },
     },
   ];
 };
