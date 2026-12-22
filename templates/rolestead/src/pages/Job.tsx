@@ -111,7 +111,8 @@ function Ticks({ items }: { items: string[] }) {
       {items.map(item => (
         <li key={item}>
           <IconText
-            display="inline-flex"
+            display="flex"
+            flexWrap="nowrap"
             iconProps={{ name: 'check', textColor: 'primary' }}
             alignItems="flex-start"
           >
@@ -204,7 +205,13 @@ export function JobPage() {
                   · {job.place === 'Remote' ? job.where : company.street}
                 </Paragraph>
                 <Tags mb="3">
-                  <Tag size="medium" color="success" isLight>
+                  <Tag
+                    size="medium"
+                    backgroundColor="success"
+                    backgroundColorShade="soft"
+                    textColor="success"
+                    colorShade="on-scheme"
+                  >
                     <Icon name="money-bill-wave" size="small" />
                     <span>{payText(job)}</span>
                   </Tag>
@@ -323,7 +330,7 @@ export function JobPage() {
                   <Title as="h2" id="benefits" textSize="5">
                     Benefits
                   </Title>
-                  <Grid minCol={10}>
+                  <Grid minCol={11}>
                     {company.benefits.map(([icon, title, text]) => (
                       <Cell key={title}>
                         <Box mb="0" fullHeight className="is-outlined">
@@ -392,7 +399,7 @@ export function JobPage() {
                     as={Link}
                     to={`/companies/${company.id}`}
                     color="primary"
-                    isLight
+                    isOutlined
                     isFullwidth
                   >
                     <span>

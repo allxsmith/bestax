@@ -55,6 +55,7 @@ export function Home() {
     <>
       <DemoBar />
       <BackdropHero
+        size="medium"
         navbar={<SiteNav overHero />}
         backdrop={
           <div className="home-hero-sky">

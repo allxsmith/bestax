@@ -66,7 +66,7 @@ export function SiteNav({ overHero }: { overHero?: boolean }) {
                   color="primary"
                   aria-hidden
                 />
-                <Span ml="2" textColor={overHero ? 'white' : 'text'}>
+                <Span ml="2" textColor={overHero ? 'white' : 'inherit'}>
                   {user.name.split(' ')[0]}
                 </Span>
               </Button>

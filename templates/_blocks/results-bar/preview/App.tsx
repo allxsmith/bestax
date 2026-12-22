@@ -70,7 +70,7 @@ function Jobs() {
         sort={{ value: sort, options: SORTS, onChange: setSort }}
         views={{ value: view, options: VIEWS, onChange: setView }}
         actions={
-          <Button color="primary" isLight>
+          <Button color="primary" isOutlined>
             <Icon name="bell" />
             <Span>Save search</Span>
           </Button>

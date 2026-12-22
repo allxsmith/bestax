@@ -63,7 +63,7 @@ export function CompanyPage() {
     </Stack>
   );
   const benefits = (
-    <Grid minCol={10}>
+    <Grid minCol={11}>
       {company.benefits.map(([icon, title, text]) => (
         <Cell key={title}>
           <Box mb="0" fullHeight className="is-outlined">

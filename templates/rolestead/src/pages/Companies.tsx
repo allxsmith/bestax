@@ -45,7 +45,13 @@ export function Companies() {
                       </div>
                     </Flex>
                     <Paragraph mb="3">{company.line}</Paragraph>
-                    <Tag isRounded color="primary" isLight>
+                    <Tag
+                      isRounded
+                      backgroundColor="primary"
+                      backgroundColorShade="soft"
+                      textColor="primary"
+                      colorShade="on-scheme"
+                    >
                       {open} open {open === 1 ? 'job' : 'jobs'}
                     </Tag>
                   </Box>

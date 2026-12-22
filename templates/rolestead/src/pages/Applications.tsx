@@ -67,8 +67,13 @@ function Row({ application }: { application: Application }) {
         <Tag
           isRounded
           size="medium"
-          color={application.closed ? undefined : tone}
-          isLight={!application.closed && Boolean(tone)}
+          {...(!application.closed &&
+            tone && {
+              backgroundColor: tone,
+              backgroundColorShade: 'soft',
+              textColor: tone,
+              colorShade: 'on-scheme',
+            })}
         >
           {application.closed ?? status}
         </Tag>

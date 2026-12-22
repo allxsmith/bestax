@@ -360,7 +360,7 @@ function Board() {
                     />
                   }
                   actions={
-                    <Button color="primary" isLight onClick={openAlert}>
+                    <Button color="primary" isOutlined onClick={openAlert}>
                       <Icon name="bell" />
                       <span>Save search</span>
                     </Button>

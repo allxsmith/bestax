@@ -72,25 +72,49 @@ export function JobCard({
           </Flex>
           <Tags mb="0">
             {featured && (
-              <Tag isRounded color="link" isLight>
+              <Tag
+                isRounded
+                backgroundColor="link"
+                backgroundColorShade="soft"
+                textColor="link"
+                colorShade="on-scheme"
+              >
                 <Icon name="star" size="small" />
                 <span>Featured</span>
               </Tag>
             )}
             {job.posted === 0 && !featured && (
-              <Tag isRounded color="success" isLight>
+              <Tag
+                isRounded
+                backgroundColor="success"
+                backgroundColorShade="soft"
+                textColor="success"
+                colorShade="on-scheme"
+              >
                 <Icon name="bolt" size="small" />
                 <span>New</span>
               </Tag>
             )}
             {job.closes !== undefined && (
-              <Tag isRounded color="warning" isLight>
+              <Tag
+                isRounded
+                backgroundColor="warning"
+                backgroundColorShade="soft"
+                textColor="warning"
+                colorShade="on-scheme"
+              >
                 <Icon name="clock" size="small" />
                 <span>Closes in {job.closes} days</span>
               </Tag>
             )}
             {applied && (
-              <Tag isRounded color="info" isLight>
+              <Tag
+                isRounded
+                backgroundColor="info"
+                backgroundColorShade="soft"
+                textColor="info"
+                colorShade="on-scheme"
+              >
                 <Icon name="paper-plane" size="small" />
                 <span>Applied</span>
               </Tag>

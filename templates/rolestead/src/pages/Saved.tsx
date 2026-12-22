@@ -129,8 +129,12 @@ export function Saved() {
                       <Flex alignItems="center" gap="1">
                         <Tag
                           isRounded
-                          color={alert.news > 0 ? 'success' : undefined}
-                          isLight={alert.news > 0}
+                          {...(alert.news > 0 && {
+                            backgroundColor: 'success',
+                            backgroundColorShade: 'soft',
+                            textColor: 'success',
+                            colorShade: 'on-scheme',
+                          })}
                         >
                           {alert.news > 0
                             ? `${String(alert.news)} new`

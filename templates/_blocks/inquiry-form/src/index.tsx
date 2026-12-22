@@ -58,7 +58,12 @@ export function ErrorSummary({
   return (
     // Box takes no ref, so a plain element round it takes the focus.
     <div ref={boxRef} tabIndex={-1} role="alert">
-      <Box bgColor="danger" backgroundColorShade="soft" shadow="shadowless">
+      <Box
+        mb="4"
+        bgColor="danger"
+        backgroundColorShade="soft"
+        shadow="shadowless"
+      >
         <Flex gap="1.5">
           <Icon
             name="circle-exclamation"
