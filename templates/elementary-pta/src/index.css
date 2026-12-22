@@ -21,6 +21,21 @@
   --bulma-link-text: var(--bulma-primary-on-scheme);
 }
 
+/*
+ * Primary's shade for text on a dark page. The PTA sets a primary of its own,
+ * so it sets this shade too: Bulma works it out when its stylesheet is built,
+ * for the primary it has then, and that one is too dark for this red.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bulma-primary-on-scheme-l: 68%;
+  }
+}
+
+[data-theme='dark'] {
+  --bulma-primary-on-scheme-l: 68%;
+}
+
 /* A white check on primary, which is too dark for the stock black one. */
 .checkbox {
   --bulma-checkbox-check-color: var(--bulma-white);
