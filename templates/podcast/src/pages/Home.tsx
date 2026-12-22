@@ -48,7 +48,8 @@ export function Home() {
         backdrop={<NightStudio fit="cover" />}
         phoneArt={
           <Block mb="0" radius="large" overflow="hidden">
-            <NightStudio />
+            {/* Closer in on the desk, past the calm wall on its left. */}
+            <NightStudio style={{ width: '190%', marginLeft: '-90%' }} />
           </Block>
         }
       >
