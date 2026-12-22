@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import {
   Button,
   Divider,
@@ -8,27 +9,36 @@ import {
   IconButton,
   Input,
   Popover,
+  Span,
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { FOCUS_ON } from '../chat/focus.ts';
 import type { Project } from '../chat/seed.ts';
+import { useChats } from '../chat/store.tsx';
 
 /**
- * The open chat's title in the header, its project as a Tag, and a Popover
- * of what you can do to the chat: rename it, or delete it after a second
- * press. A page with no chat shows its own title, quieter.
+ * The open chat's title in the header, its project as a Tag that starts a
+ * new chat there, and a Popover of what you can do to the chat: rename it, or
+ * delete it after a second press. A page with no chat shows its own title,
+ * quieter.
  */
 export function ChatTitle({
   title,
+  isHeading = true,
   project,
   onRename,
   onDelete,
 }: {
   title: string;
+  /** Off for a page with an h1 of its own. */
+  isHeading?: boolean;
   project?: Project;
   onRename?: (title: string) => void;
   onDelete?: () => void;
 }) {
+  const { setProjectId } = useChats();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(title);
   const [sure, setSure] = useState(false);
@@ -43,8 +53,9 @@ export function ChatTitle({
       style={{ minWidth: 0, width: 0 }}
     >
       <Title
-        as="h1"
-        size="6"
+        // `size` would pick the heading's level too, an h6.
+        as={isHeading ? 'h1' : 'p'}
+        textSize="6"
         mb="0"
         textColor={project ? undefined : 'grey'}
         style={{
@@ -58,14 +69,24 @@ export function ChatTitle({
       </Title>
       {project && (
         <Tag
+          as="button"
           isRounded
+          isHoverable
           color={project.color}
           isLight
           mb="0"
           displayMobile="none"
+          title={`New chat in ${project.name}`}
+          onClick={() => {
+            setProjectId(project.id);
+            navigate('/app', { state: FOCUS_ON });
+          }}
         >
           <Icon name={project.icon} size="small" />
-          <span>{project.name}</span>
+          <span>
+            <Span visibility="sr-only">New chat in </Span>
+            {project.name}
+          </span>
         </Tag>
       )}
       {onRename && onDelete && (
@@ -77,6 +98,7 @@ export function ChatTitle({
             setSure(false);
           }}
           ariaLabel="Chat options"
+          contentClassName="chat-options"
           // Opens leftward from the button, so on a phone, where the button
           // sits near the right edge, it stays on the screen.
           position="bottom-right"
@@ -89,35 +111,37 @@ export function ChatTitle({
             />
           }
         >
-          <form
-            onSubmit={event => {
-              event.preventDefault();
-              if (draft.trim()) onRename(draft.trim());
-              setOpen(false);
-            }}
-          >
-            <Field label="Title">
-              <Input
-                size="small"
-                value={draft}
-                onChange={event => setDraft(event.target.value)}
-              />
-            </Field>
-            <Button type="submit" size="small" color="primary">
-              <Icon name="pen" />
-              <span>Rename</span>
+          <Popover.Body>
+            <form
+              onSubmit={event => {
+                event.preventDefault();
+                if (draft.trim()) onRename(draft.trim());
+                setOpen(false);
+              }}
+            >
+              <Field label="Title">
+                <Input
+                  size="small"
+                  value={draft}
+                  onChange={event => setDraft(event.target.value)}
+                />
+              </Field>
+              <Button type="submit" size="small" color="primary">
+                <Icon name="pen" />
+                <span>Rename</span>
+              </Button>
+            </form>
+            <Divider my="3" />
+            <Button
+              size="small"
+              color="danger"
+              isOutlined={!sure}
+              onClick={() => (sure ? onDelete() : setSure(true))}
+            >
+              <Icon name="trash" />
+              <span>{sure ? 'Yes, delete it' : 'Delete this chat'}</span>
             </Button>
-          </form>
-          <Divider my="3" />
-          <Button
-            size="small"
-            color="danger"
-            isOutlined={!sure}
-            onClick={() => (sure ? onDelete() : setSure(true))}
-          >
-            <Icon name="trash" />
-            <span>{sure ? 'Yes, delete it' : 'Delete this chat'}</span>
-          </Button>
+          </Popover.Body>
         </Popover>
       )}
     </Flex>
