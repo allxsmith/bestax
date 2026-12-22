@@ -354,7 +354,7 @@ export function CheckoutAddress({
   title = 'Delivery address',
   phoneHint = 'Only used if the courier cannot find you.',
   before,
-  hideFields = false,
+  saved,
   children,
 }: PartProps & {
   n?: number;
@@ -363,26 +363,27 @@ export function CheckoutAddress({
   /** Over the fields, such as an account's saved addresses to pick from. */
   before?: ReactNode;
   /**
-   * Leaves the fields out, while a saved address is picked. They show anyway
-   * once that address has a problem, for the buyer to put right, and stay
-   * until this is false or the part gets another `key`.
+   * The id of the saved address picked, which leaves the fields out. They
+   * show anyway once that address has a problem, for the buyer to put right,
+   * and stay until another is picked.
    */
-  hideFields?: boolean;
+  saved?: string;
   /** Under the fields, such as a question about stairs. */
   children?: ReactNode;
 }) {
   // Kept, since the first letter typed takes a problem away, and the field
   // would go with it.
-  const [needed, setNeeded] = useState(false);
+  const [needed, setNeeded] = useState<string>();
   const wrong = checkout.problems.some(
     ({ field: about }) => about !== undefined && about in EMPTY_ADDRESS
   );
-  const keep = hideFields && (needed || wrong);
-  if (keep !== needed) setNeeded(keep);
+  const shown = saved === undefined || wrong || needed === saved;
+  const next = shown ? saved : undefined;
+  if (next !== needed) setNeeded(next);
   return (
     <CheckoutSection n={n} title={title}>
       {before}
-      {!hideFields || keep ? (
+      {shown ? (
         <AddressFields checkout={checkout} phoneHint={phoneHint} />
       ) : null}
       {children}

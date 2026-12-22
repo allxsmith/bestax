@@ -381,7 +381,14 @@ const SCENARIOS = {
     await box(page, 'Email').fill('wren.adair@example.com');
     await page.getByLabel('If nobody is in').selectOption('In the porch');
     await fillCard(page, GOOD);
+    await page.getByLabel('Deliver to').focus();
     await pick('Studio');
+    expect(
+      'the picker keeps the focus',
+      await page
+        .getByLabel('Deliver to')
+        .evaluate(node => node === document.activeElement)
+    );
     expect('its fields stay away', (await phone.count()) === 0);
     await place(page).click();
     await problems(page).getByRole('link', { name: /phone/ }).click();
