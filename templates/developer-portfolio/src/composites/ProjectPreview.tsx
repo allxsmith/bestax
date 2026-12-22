@@ -43,7 +43,7 @@ const SCENES: Record<Preview, { title: string; body: ReactNode }> = {
           <In tone="success">✔</In> Read 48 commits from 6 people
         </Line>
         <Line>
-          <In tone="success">✔</In> 3 features, 9 fixes, 2 breaking
+          <In tone="success">✔</In> 3 features, 9 fixes, 0 breaking
         </Line>
         <Line>
           <In tone="success">✔</In> Wrote CHANGELOG.md for{' '}
