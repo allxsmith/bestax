@@ -81,6 +81,18 @@ export async function run({
           document.documentElement.clientWidth
       );
       record('nothing pans sideways', wide <= 0, `${wide}px`);
+      const cut = await page.evaluate(
+        () =>
+          [...document.querySelectorAll('.doc-list-name')].filter(
+            name =>
+              name.scrollWidth > name.clientWidth || name.clientWidth < 150
+          ).length
+      );
+      record(
+        'no name is cut off, or squeezed by its status',
+        cut === 0,
+        `${cut}`
+      );
       const tile = await page.locator('.doc-list-tile').nth(2).boundingBox();
       record(
         'a long name wraps and leaves its tile square',

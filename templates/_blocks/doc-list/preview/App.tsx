@@ -72,6 +72,15 @@ export default function App() {
               surface="bare"
               documents={[
                 { name: 'Plot map', kind: 'pdf', href: file('Plot map') },
+                {
+                  name: 'Annual_General_Meeting_Minutes_2026-12-01_final_for_the_committee.pdf',
+                  kind: 'pdf',
+                  href: file('Annual minutes'),
+                  status: {
+                    label: 'Awaiting committee approval',
+                    color: 'warning',
+                  },
+                },
               ]}
             />
           </Column>

@@ -18,20 +18,35 @@ import './doc-list.css';
 
 export type DocKind = 'pdf' | 'doc' | 'sheet' | 'link';
 
-export interface DocItem {
+interface DocWords {
   /** The document's name, and what its button is named after. */
   name: string;
   /** A short line under the name: "PDF, 2 pages", "Approved Sep 15". */
   meta?: ReactNode;
   /** A file downloads. A `link` opens, as a page or a form online does. */
   kind: DocKind;
-  /** Where the file or the page is. */
-  href?: string;
-  /** What the button does in place of `href`, for a file the page makes itself. */
-  onOpen?: () => void;
   /** Where it stands, such as a draft. */
   status?: { label: string; color: 'success' | 'warning' | 'danger' | 'info' };
 }
+
+/** A document, with an address or something for its button to do. */
+export type DocItem = DocWords &
+  (
+    | {
+        /**
+         * Where the file or the page is. A browser downloads only from the
+         * site's own address: a file elsewhere opens, unless its server sends
+         * it as an attachment.
+         */
+        href: string;
+        onOpen?: never;
+      }
+    | {
+        /** What the button does, for a file the page makes itself. */
+        onOpen: () => void;
+        href?: never;
+      }
+  );
 
 export interface DocListProps {
   documents: DocItem[];
@@ -69,25 +84,27 @@ function Row({ name, meta, kind, href, onOpen, status }: DocItem) {
         >
           <Icon name={ICONS[kind]} textColor="grey" />
         </Flex>
-        <Block mb="0" flexGrow="1" overflow="hidden">
-          <Paragraph textWeight="medium">{name}</Paragraph>
-          {meta && (
-            <Paragraph textSize="7" textColor="grey">
-              {meta}
-            </Paragraph>
+        <div className="doc-list-words">
+          <Block className="doc-list-name" mb="0">
+            <Paragraph textWeight="medium">{name}</Paragraph>
+            {meta && (
+              <Paragraph textSize="7" textColor="grey">
+                {meta}
+              </Paragraph>
+            )}
+          </Block>
+          {status && (
+            <Tag
+              isRounded
+              backgroundColor={status.color}
+              backgroundColorShade="soft"
+            >
+              <Span textColor={status.color} colorShade="on-scheme">
+                {status.label}
+              </Span>
+            </Tag>
           )}
-        </Block>
-        {status && (
-          <Tag
-            isRounded
-            backgroundColor={status.color}
-            backgroundColorShade="soft"
-          >
-            <Span textColor={status.color} colorShade="on-scheme">
-              {status.label}
-            </Span>
-          </Tag>
-        )}
+        </div>
         {href !== undefined ? (
           <IconButton
             {...button}
@@ -119,6 +136,8 @@ export function DocList({
         </Title>
       )}
       <ul
+        // Safari drops a list's role with its markers.
+        role="list"
         className="doc-list"
         aria-label={heading ? undefined : label}
         aria-labelledby={heading ? id : undefined}
