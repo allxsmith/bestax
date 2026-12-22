@@ -3,8 +3,8 @@
  * village paper's invented news), by docs/scripts/part-browser-test.mjs
  * (`browser-test block:post-list`): every cover is a 16 by 9 box its
  * picture fills, the featured post runs the grid's width with its cover
- * beside its words on a desktop, rows keep the cover at the left and drop
- * the line on a phone, the pagination moves the page and takes its labels,
+ * beside its words on a desktop, a quote fits its cover, rows keep the cover
+ * at the left and drop the line on a phone unless they have no cover, the pagination moves the page and takes its labels,
  * and nothing scrolls sideways on a phone.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
@@ -132,6 +132,50 @@ const SCENARIOS = {
     );
     expect('the line shows on a desktop', dek !== 'none', dek);
     await page.close();
+  },
+
+  async 'a-row-with-no-cover-keeps-its-line-on-a-phone'({
+    browser,
+    url,
+    expect,
+  }) {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 800 },
+    });
+    await page.goto(`${url}?layout=rows&covers=none`);
+    const dek = page.getByText('Two winters');
+    expect('the line shows', await dek.isVisible());
+    await page.close();
+  },
+
+  // A cover hides what doesn't fit it, so a quote takes its size from it and
+  // stays inside the cover's own 24 pixels of padding.
+  async 'a-quote-fits-its-cover'({ browser, url, expect }) {
+    for (const width of [320, 390, 769, 900, 1024, 1216, 1440]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(url);
+      const quotes = await page.evaluate(() =>
+        [...document.querySelectorAll('article .is-aspect-ratio-16by9')]
+          .filter(box => box.querySelector('p'))
+          .map(box => {
+            const quote = box.querySelector('p').getBoundingClientRect();
+            const icon = box.querySelector('.icon').getBoundingClientRect();
+            const cover = box.getBoundingClientRect();
+            return {
+              below: cover.bottom - quote.bottom,
+              iconTop: icon.top - cover.top,
+              apart: quote.top - icon.bottom,
+            };
+          })
+      );
+      expect(
+        `all of it shows, under its mark, at ${width}`,
+        quotes.length === 1 &&
+          quotes.every(q => q.below >= 23 && q.iconTop >= 23 && q.apart >= 0),
+        quotes
+      );
+      await page.close();
+    }
   },
 
   async 'cards-do-not-scroll-sideways-on-a-phone'({ browser, url, expect }) {
