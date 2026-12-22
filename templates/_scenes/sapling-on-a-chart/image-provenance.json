@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "test/sapling-on-a-chart.svg",
-      "sha256": "a3cd67ba214412df2179727347ab69f56f4b97dc5e8b67a1f175f7f240e23987",
+      "sha256": "e88f71d9201d5df1341811a329d0ca1d9a0748f73752fdb8825969397385e1c1",
       "origin": "original",
       "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",

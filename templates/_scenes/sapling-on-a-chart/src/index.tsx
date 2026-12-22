@@ -409,7 +409,9 @@ export function SaplingOnAChart(props: SceneProps) {
       </g>
       <g className="sapling-on-a-chart-spray" opacity={0}>
         {[0, 1, 2, 3, 4, 5, 6].map(i => {
-          const [x, y] = polar(SHOOT[0] - 14, SHOOT[1] + 10, 62, i * 51 - 200);
+          // A ring flattened from top to bottom, so no spark leaves the frame.
+          const [x, dy] = polar(SHOOT[0] - 14, 0, 62, i * 51 - 200);
+          const y = n(SHOOT[1] + 10 + dy * 0.6);
           return (
             <Sparkle key={i} x={x} y={y} size={i % 2 ? 9 : 6} color={p.warm} />
           );
