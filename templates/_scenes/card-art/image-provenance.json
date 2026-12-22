@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "test/card-art.svg",
-      "sha256": "ba60ae41b1b14824510da3be35f870204fb0bdbb263d231be17e81739946cc0b",
+      "sha256": "c758ca39bbde34d23e9100c5e18ab9c80927af3af02f1ccff7ff9a0e5849802f",
       "origin": "original",
       "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",
