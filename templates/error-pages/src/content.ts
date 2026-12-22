@@ -224,7 +224,7 @@ export const INCIDENT = {
   state: 'Monitoring',
   impact: 'Minor impact',
   started: '13:42 UTC',
-  startedOn: 'Wednesday 16 December',
+  startedOn: 'Wednesday, December 16',
   running: '1 hour 11 minutes',
   affects: 'Webhooks · EU West',
   latest:
@@ -292,7 +292,7 @@ export const INCIDENT = {
 
 export const MAINTENANCE = {
   title: 'Database upgrade',
-  when: 'Sunday 20 December, 02:00–03:00 UTC',
+  when: 'Sunday, December 20, 02:00–03:00 UTC',
   window: '02:00–03:00 UTC',
   text: 'The dashboard and the API will be off. Events are queued, and webhooks go out once we’re back.',
 };
@@ -310,23 +310,23 @@ export const recentDays = (
 }> => [
   live
     ? {
-        day: 'Wednesday 16 December',
+        day: 'Wednesday, December 16',
         title: INCIDENT.title,
         note: 'Monitoring · started 13:42 UTC',
         level: 'warn',
         to: `/incidents/${INCIDENT.id}`,
       }
-    : { day: 'Wednesday 16 December' },
-  { day: 'Tuesday 15 December' },
+    : { day: 'Wednesday, December 16' },
+  { day: 'Tuesday, December 15' },
   {
-    day: 'Monday 14 December',
+    day: 'Monday, December 14',
     title: 'Errors on some REST API requests',
     text: 'From 09:12 to 09:50 UTC about 2% of requests failed with a 503 after a bad deploy. We rolled it back. Requests that failed can be retried safely.',
     note: 'Resolved · lasted 38 minutes',
   },
-  { day: 'Sunday 13 December' },
+  { day: 'Sunday, December 13' },
   {
-    day: 'Saturday 12 December',
+    day: 'Saturday, December 12',
     title: 'Planned: queue failover test',
     note: 'Completed · no effect on deliveries',
   },

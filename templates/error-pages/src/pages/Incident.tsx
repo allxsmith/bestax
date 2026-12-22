@@ -103,7 +103,7 @@ export function Incident() {
     <>
       <StatusNav />
       <PageMain>
-        <PageTop crumbs={[['Incidents', '/history'], ['16 December']]} />
+        <PageTop crumbs={[['Incidents', '/history'], ['December 16']]} />
         <Tags mb="3">
           <Tag color="info">
             <Icon name="eye" size="small" mr="1" />

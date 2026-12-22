@@ -16,7 +16,7 @@ import { ErrorNav } from '../composites/ErrorNav';
 import { Probe } from '../composites/Probe';
 import { SITE } from '../content';
 
-const REFERENCE = 'drw_8f3k2q9x7m · 16 Dec 2026, 14:03 UTC';
+const REFERENCE = 'drw_8f3k2q9x7m · Dec 16, 2026, 14:03 UTC';
 
 export function ServerError() {
   const [tries, setTries] = useState(0);
