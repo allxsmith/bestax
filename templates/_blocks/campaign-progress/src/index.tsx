@@ -96,11 +96,7 @@ export function CampaignProgress({
             backgroundColorShade="soft"
             style={{ height: 'auto', minHeight: '2em', whiteSpace: 'normal' }}
           >
-            <Span
-              textColor={color}
-              colorShade="on-scheme"
-              textWeight="semibold"
-            >
+            <Span textColor={color} colorShade="bold" textWeight="semibold">
               {icon && <Icon name={icon} size="small" mr="1" />}
               {title}
             </Span>
@@ -124,7 +120,7 @@ export function CampaignProgress({
           display="flex"
           flexShrink="0"
         >
-          <Icon name={icon} textColor={color} colorShade="on-scheme" />
+          <Icon name={icon} textColor={color} colorShade="bold" />
         </Box>
       )}
       <div>
