@@ -189,9 +189,8 @@ export function CheckoutPage() {
                 letter="Send me the monthly letter from the cutting table"
               />
               <CheckoutAddress
-                key={picked}
                 checkout={checkout}
-                hideFields={picked !== ELSEWHERE}
+                saved={picked === ELSEWHERE ? undefined : picked}
                 before={
                   saved.length > 0 && (
                     <Radios
