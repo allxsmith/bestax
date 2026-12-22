@@ -109,7 +109,7 @@ export function MarketsTable({
                     pl="0"
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
-                    ${formatPrice(coin, quote.price)}
+                    {`$${formatPrice(coin, quote.price)}`}
                     <Block mb="0" displayTablet="none">
                       <Change value={quote.change} />
                     </Block>
