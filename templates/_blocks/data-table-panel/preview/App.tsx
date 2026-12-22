@@ -29,7 +29,7 @@ const NAMES = [
   'Willow Clinic',
   'Ember Press',
 ];
-const ORDERS: Order[] = Array.from({ length: 160 }, (_, k) => ({
+const ORDERS: Order[] = Array.from({ length: 1040 }, (_, k) => ({
   id: `A-${1100 - k}`,
   customer: NAMES[k % NAMES.length],
   status: k % 7 === 3 ? 'Refunded' : k % 4 === 1 ? 'Open' : 'Paid',
