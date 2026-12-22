@@ -168,6 +168,28 @@ const SCENARIOS = {
     await dialog.getByText('Thanks, Sam').waitFor();
     expect('a sent question is thanked', true);
 
+    // A home picked, then taken off the list, leaves its place to the next.
+    await open(page, app, '/saved');
+    const picks = page.locator('main').getByRole('checkbox', {
+      name: /^Compare/,
+    });
+    for (let n = 0; n < 3; n += 1) await picks.nth(n).dispatchEvent('click');
+    await page
+      .getByRole('button', { name: /^Save /, pressed: true })
+      .nth(2)
+      .click();
+    await page.waitForFunction(
+      () => document.querySelectorAll('main h2 a[href^="/homes/"]').length === 3
+    );
+    await picks.nth(2).dispatchEvent('click');
+    const ticked = await Promise.all(
+      [0, 1, 2].map(n => picks.nth(n).isChecked())
+    );
+    expect(
+      'a home taken off the list gives up its place in the comparison',
+      ticked.every(Boolean),
+      ticked
+    );
     await open(page, app, '/saved');
     await page
       .getByText('Compare', { exact: true })

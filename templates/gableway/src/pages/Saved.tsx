@@ -253,8 +253,12 @@ export function Saved() {
                         ? on =>
                             setPicks(
                               on
-                                ? // One too many lets the first go.
-                                  [...picks, home.id].slice(-MOST)
+                                ? // One too many lets the first go. One no longer
+                                  // saved doesn't count.
+                                  [
+                                    ...picks.filter(id => saved.has(id)),
+                                    home.id,
+                                  ].slice(-MOST)
                                 : picks.filter(id => id !== home.id)
                             )
                         : undefined
