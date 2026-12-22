@@ -12,7 +12,7 @@ and a role. It shows no photos: the Avatar draws the initials from the name.
   fixed grid does, and `avatarSize` is 40, 64 or 96.
 - A page with several groups, such as staff and then a board, renders `TeamGrid` once per group,
   each with its own `heading` and layout. A search or a filter over the people is the page's: it
-  hands each `TeamGrid` the people left.
+  hands each `TeamGrid` the people left. Give two people of one name an `id` each.
 - A person's `avatar` sets its color, a `shade` of it such as `soft`, the initials' color and
   shade, and a round or square shape. Left out, the Avatar picks a color from the name.
 - Each of the rest is optional and shows in full and stacked alike: `roleColor` for the role

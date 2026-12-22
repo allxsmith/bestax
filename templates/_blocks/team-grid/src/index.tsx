@@ -62,6 +62,8 @@ export interface PersonAvatar {
 
 export interface Person {
   name: string;
+  /** Tells two people of one name apart in the list. Left out, the name does. */
+  id?: string;
   /** A route to the person's page: the name becomes a router link. */
   to?: string;
   /** The line under the name, such as a job title. */
@@ -94,6 +96,10 @@ export interface TeamColumns {
 type Layout = 'full' | 'stacked' | 'compact';
 type Surface = 'bare' | 'card' | 'bordered';
 type AvatarPixels = 40 | 64 | 96;
+type NameTag = 'h2' | 'h3' | 'h4' | 'h5';
+
+/** A name's level under a group's heading. */
+const UNDER = { h2: 'h3', h3: 'h4', h4: 'h5' } as const;
 
 const DEFAULTS: Record<
   Layout,
@@ -125,6 +131,20 @@ const CLAMP: CSSProperties = {
   WebkitBoxOrient: 'vertical',
   WebkitLineClamp: 2,
   overflow: 'hidden',
+};
+
+/**
+ * A word wider than its column, such as an address, breaks inside it rather
+ * than widen it: no helper prop sets either.
+ */
+const FIT: CSSProperties = { minWidth: 0, overflowWrap: 'anywhere' };
+
+/** A Tag wider than its row wraps its words: a Bulma Tag is one line of a set height. */
+const WRAP: CSSProperties = {
+  maxWidth: '100%',
+  height: 'auto',
+  minHeight: '2em',
+  whiteSpace: 'normal',
 };
 
 function Initials({ person, size }: { person: Person; size: AvatarPixels }) {
@@ -162,9 +182,9 @@ function Initials({ person, size }: { person: Person; size: AvatarPixels }) {
 function SoftTag({ tag, isRounded }: { tag: PersonTag; isRounded?: boolean }) {
   if (!tag.color)
     return (
-      <Tag isRounded={isRounded}>
+      <Tag isRounded={isRounded} style={WRAP}>
         {tag.icon && <Icon name={tag.icon} size="small" />}
-        <span>{tag.label}</span>
+        <span style={FIT}>{tag.label}</span>
       </Tag>
     );
   return (
@@ -172,6 +192,7 @@ function SoftTag({ tag, isRounded }: { tag: PersonTag; isRounded?: boolean }) {
       isRounded={isRounded}
       backgroundColor={tag.color}
       backgroundColorShade="soft"
+      style={WRAP}
     >
       {tag.icon && (
         <Icon
@@ -181,7 +202,12 @@ function SoftTag({ tag, isRounded }: { tag: PersonTag; isRounded?: boolean }) {
           colorShade="bold"
         />
       )}
-      <Span textColor={tag.color} colorShade="bold" textWeight="semibold">
+      <Span
+        textColor={tag.color}
+        colorShade="bold"
+        textWeight="semibold"
+        style={FIT}
+      >
         {tag.label}
       </Span>
     </Tag>
@@ -194,7 +220,7 @@ function Name({
   size,
 }: {
   person: Person;
-  as: 'h2' | 'h3' | 'h4' | 'p';
+  as: NameTag | 'p';
   size: '5' | '6';
 }) {
   return (
@@ -242,7 +268,7 @@ function Rest({ person, centered }: { person: Person; centered: boolean }) {
       {/* The bio takes the spare height, so the feet along a row line up. */}
       {person.bio && <Paragraph mt="3">{person.bio}</Paragraph>}
       {person.groups?.map(group => (
-        <Block key={group.label} mb="0">
+        <Block key={group.label} mb="0" alignSelf="stretch">
           <Divider my="4" />
           <Paragraph
             textSize="7"
@@ -262,8 +288,11 @@ function Rest({ person, centered }: { person: Person; centered: boolean }) {
       ))}
       {person.detail && (
         <>
-          <Divider my="4" />
-          <Paragraph style={CLAMP}>{person.detail}</Paragraph>
+          {/* A centered tile's column would shrink the rule to nothing. */}
+          <Divider my="4" alignSelf="stretch" />
+          <Paragraph alignSelf="stretch" style={CLAMP}>
+            {person.detail}
+          </Paragraph>
         </>
       )}
       {person.footer && (
@@ -342,7 +371,7 @@ export function TeamGrid({
   heading?: ReactNode;
   headingAs?: 'h2' | 'h3' | 'h4';
   /** The element of each name. Left out, a heading one level under `headingAs` when there is a heading, else `h3`. Compact names are paragraphs. */
-  nameAs?: 'h2' | 'h3' | 'h4';
+  nameAs?: NameTag;
   /** A class on the block's root, for the template's own fonts. */
   className?: string;
 }) {
@@ -350,8 +379,7 @@ export function TeamGrid({
   const size = avatarSize ?? defaults.avatar;
   const cols = { ...defaults.columns, ...columns };
   const centered = layout === 'stacked' && align === 'center';
-  const nameTag =
-    nameAs ?? (heading ? (headingAs === 'h2' ? 'h3' : 'h4') : 'h3');
+  const nameTag = nameAs ?? (heading ? UNDER[headingAs] : 'h3');
   const grid = {
     isFixed: true,
     fixedCols: cols.mobile,
@@ -376,10 +404,10 @@ export function TeamGrid({
         )}
         <Grid {...grid} gap={3}>
           {people.map(person => (
-            <Cell key={person.name}>
+            <Cell key={person.id ?? person.name} style={FIT}>
               <Flex alignItems="center" gap="1.5">
                 <Initials person={person} size={size} />
-                <div>
+                <div style={FIT}>
                   <Name person={person} as="p" size="6" />
                   <Role person={person} />
                 </div>
@@ -399,12 +427,12 @@ export function TeamGrid({
       )}
       <Grid {...grid} gap={3}>
         {people.map(person => (
-          <Cell key={person.name}>
+          <Cell key={person.id ?? person.name} style={FIT}>
             <Tile surface={surface ?? defaults.surface} centered={centered}>
               {layout === 'full' ? (
                 <Flex gap="2" alignItems="flex-start">
                   <Initials person={person} size={size} />
-                  <Block flexGrow="1" mb="0">
+                  <Block flexGrow="1" mb="0" style={FIT}>
                     <Name person={person} as={nameTag} size="5" />
                     <Role person={person} />
                     {person.meta && (

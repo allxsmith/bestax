@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { BrowserRouter } from 'react-router';
 import {
   Block,
@@ -8,6 +9,7 @@ import {
   IconButton,
   IconText,
   Section,
+  SegmentedControl,
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -136,15 +138,43 @@ const PARTNERS: Person[] = [
   ),
 }));
 
-const VOLUNTEERS: Person[] = [
-  { name: 'Odalys Ferrer', role: 'Plots', tags: [{ label: 'Saturdays' }] },
+const GARDENERS: Person[] = [
+  {
+    name: 'Odalys Ferrer',
+    role: 'Plots',
+    tags: [{ label: 'Saturdays' }],
+    groups: [
+      { label: 'Looks after', tags: [{ label: 'Rows A to F' }] },
+      {
+        label: 'Trained in',
+        tags: [{ label: 'Wheelchair-accessible beds', color: 'success' }],
+      },
+    ],
+    detail: 'Next walk: what to sow before the first frost.',
+  },
   { name: 'Bram Okonjo', role: 'Compost', tags: [{ label: 'Sundays' }] },
-  { name: 'Lucinda Hart', role: 'Seed library', bio: 'Keeps the catalog.' },
+  {
+    name: 'Lucinda Hart',
+    role: 'Seed library',
+    meta: 'seeds.and.cuttings.library@mossgate.example',
+    bio: 'Keeps the catalog.',
+  },
   { name: 'Teo Vasquez', role: 'Tool shed' },
-].map(person => ({
+];
+
+const VOLUNTEERS = GARDENERS.map((person): Person => ({
   ...person,
   avatar: { color: 'success', shade: 'soft' },
 }));
+
+const SHIFTS = ['Everyone', 'Compost'];
+
+// Two people of one name, told apart by their ids.
+const HELPERS: Person[] = [
+  { id: 'ellery-gate', name: 'Sam Ellery', role: 'Gate' },
+  { id: 'ellery-tools', name: 'Sam Ellery', role: 'Tools' },
+  { name: 'Wren Adeyemi', role: 'Compost' },
+];
 
 const BOARD: Person[] = [
   { name: 'Ada Whitlock', role: 'Chair' },
@@ -156,6 +186,7 @@ const BOARD: Person[] = [
 ];
 
 export default function App() {
+  const [shift, setShift] = useState('Everyone');
   return (
     <BrowserRouter>
       <Section>
@@ -189,6 +220,34 @@ export default function App() {
               avatarSize={64}
               heading="Volunteers"
               headingAs="h2"
+            />
+          </Block>
+          <Block id="nested" mb="6">
+            <Title as="h2" textSize="4">
+              Open days
+            </Title>
+            <Title as="h3" textSize="5">
+              Saturday
+            </Title>
+            <SegmentedControl
+              aria-label="Job"
+              mb="5"
+              value={shift}
+              onChange={setShift}
+            >
+              {SHIFTS.map(value => (
+                <SegmentedControl.Segment key={value} value={value}>
+                  {value}
+                </SegmentedControl.Segment>
+              ))}
+            </SegmentedControl>
+            <TeamGrid
+              people={HELPERS.filter(
+                person => shift === 'Everyone' || person.role === shift
+              )}
+              layout="full"
+              heading="Morning"
+              headingAs="h4"
             />
           </Block>
           <Block id="compact" mb="6">
