@@ -11,6 +11,13 @@
   position: relative;
 }
 
+/* A neighborhood's pin, on its place on the town. */
+.hood-pin {
+  box-shadow: 0 0 0 3px var(--bulma-white);
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
 /* The map keeps to the window while the homes beside it scroll. */
 .map-pane {
   position: sticky;

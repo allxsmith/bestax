@@ -22,6 +22,7 @@ const LINKS = [
   { label: 'Rent', to: '/homes?for=rent' },
   { label: 'Sell', to: '/sell' },
   { label: 'Agents', to: '/agents' },
+  { label: 'Neighborhoods', to: '/#neighborhoods' },
 ];
 
 /** The browser tab takes the deepest page's title. */
@@ -71,7 +72,12 @@ export function Layout() {
         touchActions={count}
         actions={
           <>
-            <Button as="a" href={SITE.phoneHref} color="ghost">
+            <Button
+              as="a"
+              href={SITE.phoneHref}
+              color="ghost"
+              textColor="inherit"
+            >
               <Icon name="phone" />
               <span>{SITE.phone}</span>
             </Button>

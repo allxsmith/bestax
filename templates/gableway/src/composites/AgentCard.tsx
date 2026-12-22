@@ -5,7 +5,6 @@ import {
   Flex,
   Icon,
   IconButton,
-  IconText,
   Paragraph,
   Span,
   Strong,
@@ -65,13 +64,10 @@ export function AgentCard({
                 <SoftTag key={area}>{area}</SoftTag>
               ))}
             </Tags>
-            <IconText
-              iconProps={{ name: 'language', size: 'small' }}
-              textSize="7"
-              textColor="grey"
-            >
-              {agent.languages.join(', ')}
-            </IconText>
+            <Flex alignItems="center" gap="0.5" textSize="7" textColor="grey">
+              <Icon name="language" size="small" />
+              <Span>{agent.languages.join(', ')}</Span>
+            </Flex>
           </>
         )}
         <Flex mt="auto" pt="2" gap="1" justifyContent="center">

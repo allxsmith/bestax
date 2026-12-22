@@ -207,7 +207,13 @@ export function Home() {
             <Icon name="arrow-right" />
           </Button>
         </Flex>
-        <Grid minCol={13} gap="3">
+        <Grid
+          isFixed
+          fixedCols={1}
+          fixedColsTablet={2}
+          fixedColsDesktop={3}
+          gap="3"
+        >
           {NEWEST.map(home => (
             <Cell key={home.id}>
               <HomeCard home={home} />
@@ -224,19 +230,33 @@ export function Home() {
           text="From the old fishing lanes of Old Harbor to the new streets up Orchard Hill."
         />
         <Grid minCol={11} gap="3">
-          {HOODS.map(hood => {
+          {HOODS.slice(0, 4).map(hood => {
             const count = FOR_SALE.filter(h => h.hood === hood.name).length;
             return (
               <Cell key={hood.name}>
                 <Card
                   fullHeight
                   image={
-                    <TownMap
-                      seed={hood.seed}
-                      palette={palette}
-                      still
-                      label=""
-                    />
+                    <Block relative mb="0" overflow="clipped">
+                      <TownMap
+                        seed={hood.seed}
+                        palette={palette}
+                        still
+                        label=""
+                      />
+                      <Icon
+                        name="location-dot"
+                        radius="rounded"
+                        size="medium"
+                        bgColor="primary"
+                        textColor="white"
+                        className="hood-pin"
+                        style={{
+                          left: `${String(hood.x)}%`,
+                          top: `${String(hood.y)}%`,
+                        }}
+                      />
+                    </Block>
                   }
                 >
                   <Title as="h3" textSize="5" mb="1">
@@ -327,7 +347,14 @@ export function Home() {
           icon="house-circle-check"
           title="Thinking of selling?"
           text="Get a free valuation from a local agent, in writing, within two working days."
-          note="No obligation. We never share your details."
+          layout="centered"
+          tone="deep"
+          note={
+            <Paragraph textSize="7" textColor="white" mt="3">
+              <Icon name="lock" size="small" /> No obligation. We never share
+              your details.
+            </Paragraph>
+          }
           actions={<ValuationStart />}
         />
       </Band>

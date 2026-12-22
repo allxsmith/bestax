@@ -80,9 +80,10 @@ const SCENARIOS = {
       (await count.first().textContent()) === four,
       { four, now: await count.first().textContent() }
     );
-    await page.getByRole('radio', { name: 'Rent' }).first().check({
-      force: true,
-    });
+    await page
+      .locator('main label', { hasText: /^Rent$/ })
+      .first()
+      .click();
     await page.waitForURL(/for=rent/);
     expect('the switch shows the homes to rent', true);
     await page.close();
@@ -154,8 +155,7 @@ const SCENARIOS = {
       .nth(8)
       .click();
     await page
-      .locator('main form')
-      .getByText(/^\d+:\d\d (AM|PM)$/)
+      .locator('[aria-label="Open times"] button:not([disabled])')
       .first()
       .click();
     await page.locator('#name').fill('Sam Rivera');
@@ -165,7 +165,10 @@ const SCENARIOS = {
     await page.waitForURL(/\/toured$/);
     expect(
       'the page that confirms it takes the email',
-      await page.getByText('sam@example.com').first().isVisible()
+      await page
+        .getByText('sam@example.com')
+        .waitFor()
+        .then(() => true)
     );
     await page.close();
   },

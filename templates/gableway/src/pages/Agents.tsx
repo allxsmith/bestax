@@ -36,7 +36,7 @@ export function Agents() {
         title="Our agents"
         text="They live in Sablewater and know its streets."
       >
-        <Flex flexWrap="wrap" columnGap="1">
+        <Flex flexWrap="wrap" gap="1">
           <Input
             aria-label="Search by name"
             iconLeftName="magnifying-glass"

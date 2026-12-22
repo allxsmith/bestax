@@ -4,7 +4,6 @@ import {
   Checkbox,
   Flex,
   Icon,
-  IconText,
   Paragraph,
   Span,
   Tag,
@@ -20,15 +19,16 @@ import { SoftTag } from './SoftTag';
 /** A home's bedrooms, bathrooms and size, each with its icon. */
 export function HomeFacts({ home }: { home: Home }) {
   return (
-    <Flex flexWrap="wrap" columnGap="1.5" rowGap="0">
+    <Flex flexWrap="wrap" columnGap="1" rowGap="0">
       {[
         ['bed', `${String(home.beds)} bd`],
         ['bath', `${String(home.baths)} ba`],
         ['ruler-combined', `${home.size.toLocaleString('en-US')} sq ft`],
       ].map(([icon, text]) => (
-        <IconText key={icon} iconProps={{ name: icon, size: 'small' }}>
-          {text}
-        </IconText>
+        <Flex key={icon} alignItems="center" gap="0.5">
+          <Icon name={icon} size="small" textColor="grey" />
+          <Span>{text}</Span>
+        </Flex>
       ))}
     </Flex>
   );

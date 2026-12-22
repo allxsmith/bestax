@@ -208,6 +208,7 @@ function TourForm({ home }: { home: Home }) {
                       autoComplete="tel"
                       iconLeftName="phone"
                       {...field('phone')}
+                      messageColor={messageFor('phone') ? 'danger' : undefined}
                       message={
                         messageFor('phone') ??
                         `${first} texts you the day before.`

@@ -111,6 +111,39 @@ function Details({ home }: { home: Home }) {
   )
     .sort((a, b) => Number(b.hood === home.hood) - Number(a.hood === home.hood))
     .slice(0, 3);
+  // The chart's top, the next round figure over the prices it holds.
+  const top =
+    Math.ceil(
+      (Math.max(home.price / 1000, ...(hood?.medians ?? [])) + 50) / 200
+    ) * 200;
+  const facts: [term: string, value: string, icon: string][] = [
+    ['Type', home.type, TYPE_ICON[home.type]],
+    ['Built', String(home.built), 'hammer'],
+    ['Parking', home.parking, 'car'],
+    [
+      rent ? 'Deposit' : 'Association fee',
+      rent
+        ? dollars(home.price)
+        : home.hoa
+          ? `${dollars(home.hoa)} a month`
+          : 'None',
+      rent ? 'vault' : 'people-roof',
+    ],
+    [
+      'Price per sq ft',
+      rent
+        ? `$${(home.price / home.size).toFixed(2)}`
+        : dollars(home.price / home.size),
+      'calculator',
+    ],
+    [
+      `On ${SITE.name}`,
+      home.listed === 0
+        ? 'Since today'
+        : `${String(home.listed)} ${home.listed === 1 ? 'day' : 'days'}`,
+      'clock',
+    ],
+  ];
   const figures: [icon: string, value: string, label: string][] = [
     ['bed', String(home.beds), home.beds === 1 ? 'bed' : 'beds'],
     ['bath', String(home.baths), home.baths === 1 ? 'bath' : 'baths'],
@@ -218,36 +251,14 @@ function Details({ home }: { home: Home }) {
                   <Title as="h2" id="facts" textSize="4">
                     Key facts
                   </Title>
-                  <Facts
-                    items={[
-                      ['Type', home.type, TYPE_ICON[home.type]],
-                      ['Built', String(home.built), 'hammer'],
-                      ['Parking', home.parking, 'car'],
-                      [
-                        rent ? 'Deposit' : 'Association fee',
-                        rent
-                          ? dollars(home.price)
-                          : home.hoa
-                            ? `${dollars(home.hoa)} a month`
-                            : 'None',
-                        rent ? 'vault' : 'people-roof',
-                      ],
-                      [
-                        'Price per sq ft',
-                        rent
-                          ? `$${(home.price / home.size).toFixed(2)}`
-                          : dollars(home.price / home.size),
-                        'calculator',
-                      ],
-                      [
-                        `On ${SITE.name}`,
-                        home.listed === 0
-                          ? 'Since today'
-                          : `${String(home.listed)} ${home.listed === 1 ? 'day' : 'days'}`,
-                        'clock',
-                      ],
-                    ]}
-                  />
+                  <Grid minCol={12} columnGap="5" rowGap="0">
+                    <Cell>
+                      <Facts items={facts.slice(0, 3)} />
+                    </Cell>
+                    <Cell>
+                      <Facts items={facts.slice(3)} />
+                    </Cell>
+                  </Grid>
                 </section>
                 <section aria-labelledby="features">
                   <Title as="h2" id="features" textSize="4">
@@ -336,9 +347,10 @@ function Details({ home }: { home: Home }) {
                         {
                           y: Math.round(home.price / 1000),
                           label: 'This home',
+                          labelPosition: 'insideBottomLeft',
                         },
                       ]}
-                      yAxisProps={{ domain: [0, 'dataMax + 150'] }}
+                      yAxisProps={{ domain: [0, top] }}
                       height={240}
                     />
                     <ChartNote>
@@ -438,7 +450,13 @@ function Details({ home }: { home: Home }) {
             <Title as="h2" textSize="4">
               More homes near {home.hood}
             </Title>
-            <Grid minCol={13} gap="3">
+            <Grid
+              isFixed
+              fixedCols={1}
+              fixedColsTablet={2}
+              fixedColsDesktop={3}
+              gap="3"
+            >
               {more.map(other => (
                 <Cell key={other.id}>
                   <HomeCard home={other} />

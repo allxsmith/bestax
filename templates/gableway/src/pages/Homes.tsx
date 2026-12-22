@@ -284,7 +284,7 @@ function Results({ params }: { params: URLSearchParams }) {
 
   return (
     <Section py="5">
-      <Container fluid>
+      <Container>
         <Title as="h1" visibility="sr-only">
           {deal === 'rent' ? 'Homes to rent' : 'Homes for sale'} in Sablewater
         </Title>
@@ -344,6 +344,15 @@ function Results({ params }: { params: URLSearchParams }) {
                 values={filters.values}
                 onChange={filters.setValues}
               />
+              <Button
+                displayTablet="none"
+                color="primary"
+                isOutlined
+                onClick={saveSearch}
+              >
+                <Icon name="bell" />
+                <span>Save search</span>
+              </Button>
               {note && (
                 <Paragraph
                   role="status"

@@ -580,7 +580,8 @@
         {
           "id": "agents",
           "label": "Agents",
-          "description": "Agents and brokers who sell homes."
+          "description": "Agents and brokers who sell homes.",
+          "intro": "Agents and brokers who sell homes: the listings, the people who show them, a tour to book and a valuation for an owner thinking of selling."
         },
         {
           "id": "property-management",

@@ -96,7 +96,7 @@ export function AgentPage() {
               />
             </Flex>
           </Flex>
-          <Grid minCol={7} gap="2">
+          <Grid minCol={6} gap="2">
             {figures.map(([value, label]) => (
               <Cell key={label}>
                 <Box mb="0" p="4" fullHeight>
