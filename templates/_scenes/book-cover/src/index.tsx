@@ -141,7 +141,10 @@ function Steam({
   ));
 }
 
-/** Small lights from the seed, across the cover from `y` down `height`. */
+/**
+ * Small lights from the seed, across the cover from `y` down `height`, off
+ * the corner where a title of three lines has its rule.
+ */
 function Dust({
   c,
   part,
@@ -163,7 +166,7 @@ function Dust({
     subSeed(c.seed, part),
     count,
     { x: 10, y, width: 180, height },
-    { r }
+    { r, avoid: (x, y) => x < 54 && y < 130 }
   ).map(s => (
     <circle
       key={`${s.x}-${s.y}`}

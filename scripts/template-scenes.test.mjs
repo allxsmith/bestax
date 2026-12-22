@@ -449,7 +449,7 @@ describe("a book cover's lettering", () => {
     assert.equal(await size(['One', 'Two', 'Three', 'Four', 'Five']), '11');
   });
 
-  it('keeps the bee, the river and the grass off the words', async () => {
+  it('keeps the drawing off the words', async () => {
     const cover = kind => renderScene(REPO, 'book-cover', { kind });
     // A title of three lines ends above 112, and the author's line stands
     // between 268 and 288.
@@ -467,6 +467,15 @@ describe("a book cover's lettering", () => {
     assert.equal(blades.length, 14);
     for (const [, foot] of blades)
       assert.ok(foot <= 268, `the grass grows from ${foot}`);
+    // Nor does a speck land on the rule under the title, whatever the seed.
+    for (const kind of ['snow', 'comet', 'boat'])
+      for (let seed = 1; seed <= 12; seed++) {
+        const svg = await renderScene(REPO, 'book-cover', { kind, seed });
+        for (const [, x, y] of svg.matchAll(
+          /<circle cx="([\d.]+)" cy="([\d.]+)"/g
+        ))
+          assert.ok(x >= 54 || y >= 130, `${kind}, seed ${seed}: ${x}, ${y}`);
+      }
   });
 
   it("letters a cover in the color that reads on a book's own paper", async () => {
