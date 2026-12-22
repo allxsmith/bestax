@@ -98,6 +98,12 @@ function Viewer({
   const site = useSite(router, given);
   const demo = useDemo(site.settled);
   const phone = usePhone();
+  // A demo with an inbox may sign no one in, as a store without accounts
+  // does. One whose accounts were all deleted keeps the tab while someone is
+  // signed in, and its reset, on the inbox then, puts them back.
+  const hasAccounts =
+    demo !== null && (demo.accounts.length > 0 || demo.user !== null);
+  const inboxAt = hasAccounts ? 2 : 1;
   const [open, setOpen] = useState(defaultOpen);
   // The panel is drawn from the first time it opens, so a page that never
   // opens it pays nothing for it, and shows no edge of it.
@@ -122,7 +128,7 @@ function Viewer({
   const source = found && found.page === here ? found.file : undefined;
 
   // The inbox's tab counts as read once it's showing.
-  const inboxShown = open && tab === 2 && demo !== null;
+  const inboxShown = open && tab === inboxAt && demo !== null;
   const markSeen = demo?.markSeen;
   useEffect(() => {
     if (inboxShown) markSeen?.();
@@ -228,14 +234,14 @@ function Viewer({
                 ) : (
                   <IconText
                     iconProps={
-                      demo
+                      hasAccounts
                         ? { name: 'circle-user', variant: 'regular' }
                         : { name: 'sitemap' }
                     }
                     textSize="7"
                     textColor="grey"
                   >
-                    {demo
+                    {hasAccounts
                       ? 'Signed out'
                       : `${site.pages.length} ${site.pages.length === 1 ? 'page' : 'pages'}`}
                   </IconText>
@@ -313,11 +319,13 @@ function Viewer({
                       {site.pages.length}
                     </Tag>
                   </Tabs.Tab>
-                  <Tabs.Tab index={1}>
-                    <Icon name="users" />
-                    <Span>Accounts</Span>
-                  </Tabs.Tab>
-                  <Tabs.Tab index={2}>
+                  {hasAccounts && (
+                    <Tabs.Tab index={1}>
+                      <Icon name="users" />
+                      <Span>Accounts</Span>
+                    </Tabs.Tab>
+                  )}
+                  <Tabs.Tab index={inboxAt}>
                     <Icon name="inbox" />
                     <Span>Inbox</Span>
                     {unread > 0 && (
@@ -329,19 +337,26 @@ function Viewer({
                 </Tabs.List>
                 <Tabs.Content>
                   <Tabs.Content.Item index={0}>{pagesTab}</Tabs.Content.Item>
-                  <Tabs.Content.Item index={1}>
-                    <AccountsTab
-                      demo={demo}
-                      onChange={() => {
-                        site.reopen();
-                        demo.reload();
-                        afterPick();
-                      }}
-                    />
-                  </Tabs.Content.Item>
-                  <Tabs.Content.Item index={2}>
+                  {hasAccounts && (
+                    <Tabs.Content.Item index={1}>
+                      <AccountsTab
+                        demo={demo}
+                        onChange={() => {
+                          site.reopen();
+                          demo.reload();
+                          afterPick();
+                        }}
+                      />
+                    </Tabs.Content.Item>
+                  )}
+                  <Tabs.Content.Item index={inboxAt}>
                     <InboxTab
                       messages={demo.messages}
+                      hasAccounts={hasAccounts}
+                      onReset={() => {
+                        site.reopen();
+                        demo.reload();
+                      }}
                       onOpen={path => {
                         site.open(path);
                         afterPick();
