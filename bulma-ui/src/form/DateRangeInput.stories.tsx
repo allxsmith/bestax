@@ -46,6 +46,10 @@ const meta: Meta<typeof DateRangeInput> = {
       control: 'boolean',
       description: 'Render the calendar on the page, with no inputs.',
     },
+    weekNumbers: {
+      control: 'boolean',
+      description: 'Add a column of week numbers before the days.',
+    },
     monthsToShow: {
       control: { type: 'number', min: 1, max: 3 },
       description:

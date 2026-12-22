@@ -76,7 +76,7 @@ function Announcement() {
               <Media.Left>
                 <Avatar
                   icon={<Icon name={HEADWATER.icon} />}
-                  name={HEADWATER.name}
+                  alt=""
                   size="48x48"
                   color="primary"
                 />
@@ -171,13 +171,16 @@ export function Home() {
               gap="3"
               flexWrap="wrap"
             >
-              <Avatars size="32x32" max={4}>
+              <Avatars size="32x32" max={4} spaced spacing="sm">
                 {QUOTES.map(quote => (
                   <Avatar key={quote.name} name={quote.name} color="primary" />
                 ))}
               </Avatars>
-              <IconText>
-                <Icon name="circle-check" textColor="success" />
+              <IconText
+                iconProps={{ name: 'circle-check', textColor: 'success' }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
                 <Span textSize="7">Free to start. No card needed.</Span>
               </IconText>
             </Flex>

@@ -49,6 +49,7 @@ import {
   actionsOf,
   normalize,
   openingMessages,
+  replyEnded,
   replyTo,
   sourceFromKey,
   textOf,
@@ -207,17 +208,19 @@ export function ChatDemo({
         </Button>
       }
     >
-      <Strong display="block" mb="2">
-        {script.name} answers from these
-      </Strong>
-      {script.docs.map((doc, index) => (
-        <FileCard
-          key={`${index}-${doc.title}`}
-          file={{ name: doc.title, size: doc.size }}
-          icon={<Icon name={fileIcon(doc.title)} />}
-          mb="2"
-        />
-      ))}
+      <Popover.Body>
+        <Strong display="block" mb="2">
+          {script.name} answers from these
+        </Strong>
+        {script.docs.map((doc, index) => (
+          <FileCard
+            key={`${index}-${doc.title}`}
+            file={{ name: doc.title, size: doc.size }}
+            icon={<Icon name={fileIcon(doc.title)} />}
+            mb={index < script.docs.length - 1 ? '2' : '0'}
+          />
+        ))}
+      </Popover.Body>
     </Popover>
   );
 
@@ -285,6 +288,7 @@ export function ChatDemo({
             px="4"
             pt="4"
             aria-label={`Conversation with ${script.name}`}
+            labels={{ replyFinished: replyEnded(messages) }}
           >
             {messages.map(message => (
               <Message

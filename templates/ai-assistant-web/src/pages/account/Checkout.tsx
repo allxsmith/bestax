@@ -306,6 +306,7 @@ export function Checkout() {
               <IconText
                 key={point}
                 iconProps={{ name: 'check', size: 'small' }}
+                flexWrap="nowrap"
                 textSize="7"
                 display="flex"
                 mb="1"

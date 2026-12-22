@@ -40,8 +40,8 @@ Inside the bestax repository, the folder doesn't run on its own: run
 `pnpm --filter @allxsmith/bestax-docs template dev ai-assistant-web`, which writes the project
 out with its blocks and scenes, installs it and starts it.
 
-Sign in as the demo account, `avery.okonjo@example.com` with the password `lantern-harbor-42`, or
-make an account of your own. The page viewer, the button in the corner, lists every page and the
+Sign in as the demo account, `demo@example.com` with the password `demo1234`, or
+make an account of your own. The page viewer, the button on the right edge, lists every page and the
 demo accounts.
 
 Some chats are set up to show a state: "Outline for the Q4 deck" has used Headwater up, "Pub quiz
