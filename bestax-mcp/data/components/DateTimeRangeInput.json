@@ -456,15 +456,6 @@
           "deprecated": false
         },
         {
-          "name": "granularity",
-          "type": "'day' | 'week' | 'month' | 'quarter' | 'year'",
-          "default": "'day'",
-          "description": "What each end of the range is: a day, a `'week'`, a `'month'`, a `'quarter'` or a `'year'`, picked on the grid `DateInput` shows for it. **Each end of the value is the first day of its period, at local midnight, and that goes for the end too.** June to August 2026 is `[new Date(2026, 5, 1), new Date(2026, 7, 1)]`, so the end is 1 August, the first day of the last month, not 31 August, the range's last day. To filter by the range, take everything before the period after the end. A range can start and end in one period, and its two ends are then the same day. A week starts on `firstDayOfWeek`. `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole periods: one can be an end while any day in it can, so a `min` of 15 June still allows June, whose first day is earlier than that `min`, and only a period with every day disabled stands in a range's way. The default `format` follows the granularity, as `DateInput`'s does, and typing skips any finer part of a custom one. A week is written as its first day, and its inputs take a typed date as free text, read on Enter or as the input is left, as the week holding that date. `monthsToShow`, `weekNumbers` and the other day-grid props work at `'day'` and `'week'`, and the other grids show one panel.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
           "name": "parse",
           "type": "(s: string) => Date | null",
           "default": null,
@@ -1256,15 +1247,6 @@
           "type": "string",
           "default": null,
           "description": "Placeholder text, shown in both inputs while they are empty.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "granularity",
-          "type": "'day' | 'week' | 'month' | 'quarter' | 'year'",
-          "default": "'day'",
-          "description": "What each end of the range is: a day, a `'week'`, a `'month'`, a `'quarter'` or a `'year'`, picked on the grid `DateInput` shows for it. **Each end of the value is the first day of its period, at local midnight, and that goes for the end too.** June to August 2026 is `[new Date(2026, 5, 1), new Date(2026, 7, 1)]`, so the end is 1 August, the first day of the last month, not 31 August, the range's last day. To filter by the range, take everything before the period after the end. A range can start and end in one period, and its two ends are then the same day. A week starts on `firstDayOfWeek`. `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole periods: one can be an end while any day in it can, so a `min` of 15 June still allows June, whose first day is earlier than that `min`, and only a period with every day disabled stands in a range's way. The default `format` follows the granularity, as `DateInput`'s does, and typing skips any finer part of a custom one. A week is written as its first day, and its inputs take a typed date as free text, read on Enter or as the input is left, as the week holding that date. `monthsToShow`, `weekNumbers` and the other day-grid props work at `'day'` and `'week'`, and the other grids show one panel.",
           "required": false,
           "inherited": true,
           "deprecated": false

@@ -876,7 +876,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 70,
+      "propCount": 69,
       "exampleCount": 12
     },
     {
