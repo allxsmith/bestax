@@ -100,14 +100,27 @@ export async function run({
     const page = await open(1280);
     const more = page.getByRole('button', { name: 'Zoom in', exact: true });
     const less = page.getByRole('button', { name: 'Zoom out', exact: true });
-    check('it opens at the whole town', await less.isDisabled());
+    const spent = async button =>
+      (await button.getAttribute('aria-disabled')) === 'true';
+    check('it opens at the whole town', await spent(less));
     await more.click();
     check(
       'the picked home stays in view',
       await inView(page, '$649k, 14 Tidemark Lane')
     );
-    while (await more.isEnabled()) await more.click();
-    check('zooming in stops', await more.isDisabled());
+    await more.focus();
+    for (let press = 0; press < 9 && !(await spent(more)); press += 1) {
+      await page.keyboard.press('Enter');
+    }
+    check('zooming in stops', await spent(more));
+    check(
+      'and the button keeps focus',
+      await more.evaluate(node => node === document.activeElement)
+    );
+    check(
+      'the drawing has a name',
+      (await page.getByRole('img', { name: /^A drawn town/ }).count()) === 1
+    );
     await page.close();
   }
 
