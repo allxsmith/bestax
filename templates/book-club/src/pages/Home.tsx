@@ -228,7 +228,7 @@ function ThisMonth() {
                   {month} {day}
                 </Title>
                 <Paragraph textSize="7">
-                  7:00 to 8:30 PM, doors at 6:45
+                  7:00 to 8:30 PM, doors at 6:45 PM
                 </Paragraph>
               </div>
             </Flex>

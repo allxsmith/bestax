@@ -71,6 +71,7 @@ function Account() {
           name={session.user.name}
           size="24x24"
           color="info"
+          mr="2"
           aria-hidden
         />
         <span>{session.user.name.split(' ')[0]}</span>

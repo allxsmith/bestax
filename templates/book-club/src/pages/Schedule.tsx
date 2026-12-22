@@ -393,7 +393,7 @@ export function Schedule() {
       <PageHead
         crumb="Schedule"
         title="Schedule"
-        text={`We meet on the third Thursday of every month, 7:00 to 8:30 PM, in ${CLUB.room} at the ${CLUB.venue}. Doors open at 6:45.`}
+        text={`We meet on the third Thursday of every month, 7:00 to 8:30 PM, in ${CLUB.room} at the ${CLUB.venue}. Doors open at 6:45 PM.`}
         actions={
           <Button
             color="primary"
