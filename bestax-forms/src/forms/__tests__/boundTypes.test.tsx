@@ -11,15 +11,24 @@ import { expectTypeOf } from 'vitest';
 import { z } from 'zod';
 import { Form } from '../Form';
 import { FormAutocomplete } from '../FormAutocomplete';
+import { FormCascader } from '../FormCascader';
+import { FormCheckbox } from '../FormCheckbox';
+import { FormCheckboxCard } from '../FormCheckboxCard';
+import { FormCheckboxes } from '../FormCheckboxes';
 import { FormColorInput } from '../FormColorInput';
 import { FormColorPicker } from '../FormColorPicker';
+import { FormCombobox } from '../FormCombobox';
 import { FormDropzone } from '../FormDropzone';
 import { FormFile } from '../FormFile';
 import { FormInput, type FormInputProps } from '../FormInput';
 import { FormPasswordInput } from '../FormPasswordInput';
 import { FormPinInput } from '../FormPinInput';
+import { FormRadios } from '../FormRadios';
+import { FormSelect } from '../FormSelect';
+import { FormSwitch } from '../FormSwitch';
 import { FormTaginput } from '../FormTaginput';
 import { FormTextArea } from '../FormTextArea';
+import { FormTreeSelect } from '../FormTreeSelect';
 import { useForm } from '../useForm';
 
 const schema = z.object({
@@ -182,6 +191,90 @@ describe("a bound control's types", () => {
       );
     }
     render(<Probe />);
+  });
+
+  it('holds each choice control to the fields it can show', () => {
+    const choices = z.object({
+      agreed: z.boolean(),
+      maybe: z.boolean().optional(),
+      plan: z.enum(['free', 'team']),
+      city: z.string().nullable(),
+      tags: z.array(z.string()),
+      seats: z.number(),
+      size: z.coerce.number<string>(),
+    });
+
+    // Never rendered: only the types are read here.
+    function Unrendered() {
+      const { control } = useForm({ schema: choices });
+      return (
+        <>
+          <FormCheckbox name="agreed" control={control} message="Help" />
+          <FormSwitch name="maybe" control={control} value="yes" />
+          <FormCheckboxCard name="agreed" control={control} title="Card" />
+          {/* @ts-expect-error: `plan` holds a string, not a boolean */}
+          <FormCheckbox name="plan" control={control} />
+          {/* @ts-expect-error: the form owns `checked` */}
+          <FormSwitch name="agreed" control={control} checked />
+          {/* @ts-expect-error: `tags` holds an array, not a boolean */}
+          <FormCheckboxCard name="tags" control={control} />
+
+          <FormCheckboxes name="tags" control={control} />
+          {/* @ts-expect-error: `plan` holds one string, not an array */}
+          <FormCheckboxes name="plan" control={control} />
+          <FormRadios name="plan" control={control}>
+            {null}
+          </FormRadios>
+          {/* @ts-expect-error: `tags` holds an array, not one string */}
+          <FormRadios name="tags" control={control}>
+            {null}
+          </FormRadios>
+
+          <FormSelect name="plan" control={control} />
+          {/* A number to `onSubmit`, and a string to the field. */}
+          <FormSelect name="size" control={control} />
+          <FormSelect name="tags" control={control} multiple />
+          {/* @ts-expect-error: an array field needs `multiple` */}
+          <FormSelect name="tags" control={control} />
+          {/* @ts-expect-error: `multiple` needs an array field */}
+          <FormSelect name="plan" control={control} multiple />
+
+          <FormCombobox
+            name="city"
+            control={control}
+            data={['Oslo']}
+            onChange={city => expectTypeOf(city).toEqualTypeOf<string | null>()}
+          />
+          <FormCombobox
+            name="tags"
+            control={control}
+            data={['new']}
+            multiple
+            onChange={tags => expectTypeOf(tags).toEqualTypeOf<string[]>()}
+          />
+          {/* @ts-expect-error: an array field needs `multiple` */}
+          <FormCombobox name="tags" control={control} data={[]} />
+          {/* @ts-expect-error: `data` is required: parts bind with FormField */}
+          <FormCombobox name="city" control={control} />
+
+          <FormTreeSelect name="city" control={control} data={[]} clearable />
+          <FormTreeSelect
+            name="tags"
+            control={control}
+            data={[]}
+            selectionMode="checkbox"
+            checkedStrategy="parent"
+          />
+          {/* @ts-expect-error: an array field needs a checkbox mode */}
+          <FormTreeSelect name="tags" control={control} data={[]} />
+
+          <FormCascader name="city" control={control} data={[]} />
+          {/* @ts-expect-error: `seats` holds a number, not a string */}
+          <FormCascader name="seats" control={control} data={[]} />
+        </>
+      );
+    }
+    expect(Unrendered).toBeTypeOf('function');
   });
 
   it("matches the component's props to its props interface", () => {

@@ -436,6 +436,30 @@ Inside a `Control`, `Select` renders no `Control` of its own, so the props it wo
 
 Inside a `Control` with no `Field` around it, `Select` renders no `Field` of its own either, unless you give it `label`, `message`, `horizontal` or `fieldClassName`. Those need a `Field`, so with any of them it keeps its own `Field` inside the `Control` and warns in development. Wrap the `Control` in a `Field`, as above, and set the `label`, `horizontal` and class name on that `Field` instead.
 
+### With bestax-forms
+
+[`FormSelect`](../forms/formselect.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked value, or an array of them with `multiple`, validates it with a schema, and shows the field's error as the select's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Plan() {
+  const schema = z.object({ plan: z.enum(['free', 'team'], 'Pick a plan') });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Plan" onSubmit={() => {}}>
+      <FormSelect name="plan" label="Plan">
+        <option value="">Pick a plan</option>
+        <option value="free">Free</option>
+        <option value="team">Team</option>
+      </FormSelect>
+      <FormSubmit>Continue</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Accessibility

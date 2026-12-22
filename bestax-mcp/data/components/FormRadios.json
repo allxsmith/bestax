@@ -1,0 +1,227 @@
+{
+  "name": "FormRadios",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formradios",
+  "docsUrl": "https://bestax.io/docs/api/forms/formradios",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Shipping() {\n  const schema = z.object({\n    speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),\n  });\n  const form = useForm({ schema });\n  const [picked, setPicked] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Shipping\"\n      onSubmit={values => setPicked(values.speed)}\n    >\n      <FormRadios name=\"speed\" label=\"Shipping\">\n        <Radio value=\"standard\">Standard</Radio>\n        <Radio value=\"express\">Express</Radio>\n      </FormRadios>\n      <FormSubmit>Continue</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {picked && `Shipping it ${picked}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Cards",
+      "code": "import { z } from 'zod';\n\nfunction Plans() {\n  const schema = z.object({\n    plan: z.enum(['free', 'team'], 'Pick a plan'),\n  });\n  const form = useForm({ schema, defaultValues: { plan: 'free' } });\n\n  return (\n    <Form form={form} aria-label=\"Plans\" onSubmit={() => {}}>\n      <FormRadios name=\"plan\" label=\"Plan\">\n        <RadioCard value=\"free\" title=\"Free\" description=\"One project.\" />\n        <RadioCard value=\"team\" title=\"Team\" description=\"Shared projects.\" />\n      </FormRadios>\n      <FormSubmit>Continue</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the group's description,** tied to it with `aria-describedby`, and the group has\n  `aria-invalid` while there is one. A screen reader reads both as focus comes into the group.\n- **A failed submit moves focus into the group** when it's the first field with an error: to the\n  picked radio, or to the first one when none is picked.\n- **An error shows in the message, not on the radios:** `Radios` has no `color`.\n- **The field counts as touched once focus leaves the whole group,** not as the arrow keys move\n  through it.\n- Everything on the [`Radios` page](https://bestax.io/docs/api/form/radios#accessibility) applies.",
+  "related": [
+    "Form",
+    "FormField",
+    "FormSelect",
+    "RadioCard",
+    "Radios",
+    "useForm"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formradios--default",
+  "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormRadios } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormRadios.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormRadios",
+      "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field isn't validated and its value is `undefined` in the submitted values. A disabled `Fieldset` around the control does the same, unless this is `false`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label naming the whole group. Automatically associated via `aria-labelledby` on the `role=\"radiogroup\"` wrapper — uses your `labelProps.id` when provided, otherwise a generated one. Dropped inside an outer `Field`, whose own label names the group instead through `aria-labelledby` when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`). An `aria-label` or `aria-labelledby` you set on the group wins over either label, which still renders but no longer names it. An `aria-labelledby` key counts even when undefined, since it is spread over the group's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `id` here is used as the `aria-labelledby` target instead of a generated one; any `htmlFor` is ignored (a group label names the group, never a single control).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string) => void",
+          "default": null,
+          "description": "Fires when the selection changes; receives the value picked. Passed without `value` or `defaultValue`, it still has the group manage the selection, starting from the radio with `defaultChecked`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement>",
+          "default": null,
+          "description": "Fires when focus comes into the group from outside it, once, and not as it moves from one radio to the next. The event's `target` is the radio that took focus.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement>",
+          "default": null,
+          "description": "Fires when focus leaves the group as a whole, once, and not as it moves from one radio to the next, as an arrow key moves it. The event's `target` is the radio that lost focus. While this or `onFocus` is set, the group cancels the mouse press on a radio's label, which would otherwise take focus off the group before the click puts it on that radio, so a click from one radio to the next fires neither. A drag can't start a text selection on a label then.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Radio elements to render in the group.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "as",
+          "type": "'div' | 'fieldset'",
+          "default": "'div'",
+          "description": "The element the group renders as. With `fieldset` it's a native `<fieldset>` that keeps `role=\"radiogroup\"`. Where the group renders a `Field` of its own, that `Field` is the `<fieldset>` and the `label` is its `<legend>`, in the label column when `horizontal`, so the legend names the group with no ids to wire. Your other attributes then go on the `<fieldset>`, while `className` and the helper props stay on the box that lays out the radios. Inside an outer `Field` there's no legend: the group element itself is the `<fieldset>`, named by that `Field`'s label as before. `div`, the default, renders the group as it always has.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement | HTMLFieldSetElement>",
+          "default": null,
+          "description": "Ref forwarded to the group element: the `<div>`, or the `<fieldset>` with `as=\"fieldset\"`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "Bulma helper props",
+      "types": [],
+      "typeDefs": []
+    }
+  ],
+  "cssVars": []
+}

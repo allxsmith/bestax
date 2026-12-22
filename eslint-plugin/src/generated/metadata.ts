@@ -125,8 +125,13 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ['FileCard', ['backgroundColor', 'color']],
     ['Form', ['backgroundColor', 'color']],
     ['FormAutocomplete', ['bgColor', 'textColor']],
+    ['FormCascader', ['bgColor', 'textColor']],
+    ['FormCheckbox', ['backgroundColor', 'bgColor']],
+    ['FormCheckboxCard', ['backgroundColor', 'bgColor']],
+    ['FormCheckboxes', ['bgColor', 'color', 'textColor']],
     ['FormColorInput', ['bgColor', 'textColor']],
     ['FormColorPicker', ['backgroundColor', 'bgColor', 'color', 'textColor']],
+    ['FormCombobox', ['bgColor', 'color', 'textColor']],
     ['FormDropzone', ['bgColor', 'textColor']],
     [
       'FormField',
@@ -221,9 +226,13 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ['FormInput', ['bgColor', 'textColor']],
     ['FormPasswordInput', ['bgColor', 'textColor']],
     ['FormPinInput', ['backgroundColor', 'bgColor', 'textColor']],
+    ['FormRadios', ['bgColor', 'color', 'textColor']],
+    ['FormSelect', ['bgColor', 'textColor']],
     ['FormSubmit', ['backgroundColor']],
+    ['FormSwitch', ['backgroundColor', 'bgColor']],
     ['FormTaginput', ['bgColor', 'textColor']],
     ['FormTextArea', ['bgColor', 'textColor']],
+    ['FormTreeSelect', ['bgColor', 'textColor']],
     ['FunnelChart', ['bgColor', 'textColor']],
     ['Heatmap', ['bgColor', 'textColor']],
     ['LineChart', ['bgColor', 'textColor']],
@@ -388,6 +397,12 @@ export const DEPRECATED_PROPS: Readonly<
     },
   },
   FormFile: {
+    isFullWidth: {
+      replacement: 'isFullwidth',
+      note: 'Use `isFullwidth` instead — `isFullwidth` wins if both are set.',
+    },
+  },
+  FormSelect: {
     isFullWidth: {
       replacement: 'isFullwidth',
       note: 'Use `isFullwidth` instead — `isFullwidth` wins if both are set.',

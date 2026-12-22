@@ -245,7 +245,7 @@
           "name": "ref",
           "type": "React.Ref<HTMLDivElement>",
           "default": null,
-          "description": "Ref forwarded to the picker's `<div>`.",
+          "description": "Ref forwarded to the picker's `<div>`. It doesn't take focus itself, so focus the control through it with `focusControl`.",
           "required": false,
           "inherited": false,
           "deprecated": false

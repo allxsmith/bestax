@@ -1,0 +1,183 @@
+{
+  "name": "FormCheckbox",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formcheckbox",
+  "docsUrl": "https://bestax.io/docs/api/forms/formcheckbox",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Join() {\n  const schema = z.object({\n    terms: z.boolean().refine(agreed => agreed, 'Accept the terms to go on'),\n  });\n  const form = useForm({ schema, defaultValues: { terms: false } });\n  const [done, setDone] = useState(false);\n\n  return (\n    <Form form={form} aria-label=\"Join\" onSubmit={() => setDone(true)}>\n      <Field>\n        <FormCheckbox name=\"terms\">I accept the terms</FormCheckbox>\n      </Field>\n      <FormSubmit>Join</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {done && 'Welcome.'}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Help Text and the Error",
+      "code": "import { z } from 'zod';\n\nfunction Newsletter() {\n  const schema = z.object({ weekly: z.boolean() });\n  const form = useForm({ schema, defaultValues: { weekly: true } });\n\n  return (\n    <Form form={form} aria-label=\"Newsletter\" onSubmit={() => {}}>\n      <Field>\n        <FormCheckbox name=\"weekly\" message=\"One email, on Fridays\">\n          Send me the weekly digest\n        </FormCheckbox>\n      </Field>\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the box's description.** It's tied to the `<input>` with `aria-describedby`, after\n  any ids of yours, so a screen reader reads it after the box's name and state.\n- **`aria-invalid` is set on the `<input>` while the field has an error,** and the box turns red.\n- **A failed submit moves focus to the box** when it's the first field with an error.\n- Everything on the [`Checkbox` page](https://bestax.io/docs/api/form/checkbox#accessibility) applies.",
+  "related": [
+    "Checkbox",
+    "Form",
+    "FormCheckboxes",
+    "FormField",
+    "FormSwitch",
+    "useForm"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formcheckbox--default",
+  "summary": "The `FormCheckbox` component is a `Checkbox` bound to a field of a form: the form holds `true` or `false`, and the field's error shows under the box and is announced with it. The field holds a boolean, and `undefined` or `null` shows as unchecked. For a box that has to be checked, have the schema say so (`z.boolean().refine(agreed => agreed, 'Accept the terms')`). For several boxes that fill one array, use `FormCheckboxes`. It renders what `Checkbox` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Checkbox`'s own: what a native post sends for a checked box, which the form never reads.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormCheckbox } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormCheckbox.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormCheckbox",
+      "summary": "The `FormCheckbox` component is a `Checkbox` bound to a field of a form: the form holds `true` or `false`, and the field's error shows under the box and is announced with it. The field holds a boolean, and `undefined` or `null` shows as unchecked. For a box that has to be checked, have the schema say so (`z.boolean().refine(agreed => agreed, 'Accept the terms')`). For several boxes that fill one array, use `FormCheckboxes`. It renders what `Checkbox` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Checkbox`'s own: what a native post sends for a checked box, which the form never reads.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field isn't validated and its value is `undefined` in the submitted values. A disabled `Fieldset` around the control does the same, unless this is `false`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help text under the control, which describes its `<input>` through `aria-describedby`. The field's error takes its place while there is one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message. An error's is `danger`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Color of the checkbox.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size of the checkbox.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "textColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Text color helper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "indeterminate",
+          "type": "boolean",
+          "default": null,
+          "description": "Shows the mixed state, as in a \"Select all\" box when some of what it covers is checked. It's a look and an announcement only: `checked` is still the value, and a click still toggles `checked`. Set to `true` or `false`, it's controlled: a browser clears the mixed state on a click, so the component sets it again from this prop after every click and every render. Unset isn't `false`. The component leaves the input's own `indeterminate` property alone, so a ref can set it, and going from set to unset clears it once and hands it back. It has no HTML attribute, so server-rendered markup can't carry it, and a mixed box renders unmixed until hydration.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes, on the outer `<label>`. That's the element that declares the `--bulma-checkbox-*` variables, so a class is how to set one: `style` and the other input attributes go to the `<input>`. Name `.styled-checkbox` beside your class in the selector, so it beats the label's own declaration whatever order the stylesheets load in. A `color` prop declares the fills again on `.styled-checkbox.is-<color>`, which ties that selector, so leave `color` unset when a class sets them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "The label/content for the checkbox.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref",
+          "default": null,
+          "description": "Forwarded to the underlying element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [],
+      "catchAll": "All standard <input> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the outer `<label>`, with `className`. The other attributes go on the `<input>`.",
+      "types": [],
+      "typeDefs": []
+    }
+  ],
+  "cssVars": []
+}

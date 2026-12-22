@@ -1,5 +1,6 @@
+import { useCallback } from 'react';
 import type React from 'react';
-import { useMergedRef } from '@allxsmith/bestax-bulma';
+import { focusControl, useMergedRef } from '@allxsmith/bestax-bulma';
 import {
   useController,
   useFormContext,
@@ -126,6 +127,28 @@ export const errorMessage = (error: unknown): string | undefined => {
   return undefined;
 };
 
+/** The elements a control's ref can hold that take focus themselves. */
+const TAKES_FOCUS = 'input, select, textarea, button, [tabindex]';
+
+/**
+ * React Hook Form's ref for a field, which it focuses the first invalid
+ * field through. Combobox, Checkboxes and Radios hand their ref the element
+ * around what takes focus, whose own `focus()` does nothing, so the form
+ * gets an object that focuses the control inside it. Any other ref goes to
+ * the form as it is, with the native validation methods an input has.
+ */
+function useFocusingRef(formRef: (instance: unknown) => void) {
+  return useCallback(
+    (instance: unknown) =>
+      formRef(
+        instance instanceof HTMLElement && !instance.matches(TAKES_FOCUS)
+          ? { focus: () => focusControl(instance) }
+          : instance
+      ),
+    [formRef]
+  );
+}
+
 /**
  * Binds one field of a form to a bestax form control. It's the hook
  * `FormField` and every bound control is written with.
@@ -136,7 +159,9 @@ export const errorMessage = (error: unknown): string | undefined => {
  * props as the second argument to get them back merged: the error takes
  * the place of the caller's `message` and `color` while there is one, the
  * caller's `onChange` and `onBlur` run before the form's, and a `ref` is
- * set along with the form's.
+ * set along with the form's. A control whose ref holds an element around
+ * what takes focus, such as `Combobox` or `Radios`, is focused through
+ * `focusControl`.
  *
  * @function
  * @param options - The field: `name`, and `control` outside a `Form`.
@@ -168,7 +193,8 @@ export function useFormField<
   }
   const { field, fieldState, formState } = useController(options);
   const { onChange, onBlur, ref, ...rest } = props ?? ({} as TProps);
-  const mergedRef = useMergedRef<unknown>(field.ref, ref);
+  // Only the form's ref is wrapped: the caller's gets the element.
+  const mergedRef = useMergedRef<unknown>(useFocusingRef(field.ref), ref);
 
   const error: Partial<FormFieldErrorProps> = {};
   if (fieldState.invalid) {

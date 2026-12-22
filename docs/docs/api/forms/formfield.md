@@ -305,8 +305,9 @@ so for one, pick out what it takes and render the error yourself, or use React H
   `mode: 'onChange'`, put the error in a live region of your own if it has to be heard at once.
 - **Spread `field` after your own props,** so the error's `message` and `aria-invalid` are the
   ones that reach the control.
-- **`field.ref` has to reach the element that takes focus,** which every bestax form control's ref
-  does. It's how the form moves focus to the first invalid field.
+- **`field.ref` has to reach the control,** which spreading `field` does. It's how the form moves
+  focus to the first invalid field. Where a control's ref holds the element around what takes
+  focus, as `Combobox`'s, `Checkboxes`' and `Radios`' do, the form focuses the tab stop inside it.
 - **A control with no `message` of its own,** such as [`Checkbox`](../form/checkbox.md), needs the
   error rendered beside it and tied to it with `aria-describedby`, as the
   [checkbox example](#checkboxes-and-switches) does.

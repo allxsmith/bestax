@@ -194,6 +194,30 @@ For a smaller box, lower the floor along with the size, on a class you pass thro
 
 Keep the label text inside the `Checkbox` when you shrink the box. The whole label is the click target, so it stays easy to hit when the box alone is small.
 
+### With bestax-forms
+
+[`FormCheckbox`](../forms/formcheckbox.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds `true` or `false`, validates it with a schema, and shows the field's error under the box.
+
+```tsx live
+import { z } from 'zod';
+
+function Join() {
+  const schema = z.object({
+    terms: z.boolean().refine(agreed => agreed, 'Accept the terms'),
+  });
+  const form = useForm({ schema, defaultValues: { terms: false } });
+
+  return (
+    <Form form={form} aria-label="Join" onSubmit={() => {}}>
+      <Field>
+        <FormCheckbox name="terms">I accept the terms</FormCheckbox>
+      </Field>
+      <FormSubmit>Join</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Accessibility

@@ -4,17 +4,26 @@
 
 export * from './forms/Form';
 export * from './forms/FormAutocomplete';
+export * from './forms/FormCascader';
+export * from './forms/FormCheckbox';
+export * from './forms/FormCheckboxCard';
+export * from './forms/FormCheckboxes';
 export * from './forms/FormColorInput';
 export * from './forms/FormColorPicker';
+export * from './forms/FormCombobox';
 export * from './forms/FormDropzone';
 export * from './forms/FormField';
 export * from './forms/FormFile';
 export * from './forms/FormInput';
 export * from './forms/FormPasswordInput';
 export * from './forms/FormPinInput';
+export * from './forms/FormRadios';
+export * from './forms/FormSelect';
 export * from './forms/FormSubmit';
+export * from './forms/FormSwitch';
 export * from './forms/FormTaginput';
 export * from './forms/FormTextArea';
+export * from './forms/FormTreeSelect';
 export { useForm } from './forms/useForm';
 export type {
   FormSchema,
@@ -33,3 +42,4 @@ export type {
   UseFormFieldReturn,
 } from './forms/useFormField';
 export type { BoundControl, FormBindingProps } from './internal/bound';
+export type { FormMessageProps } from './internal/boundCheckbox';
