@@ -109,6 +109,7 @@ export function Processes({ id }: { id: RowId }) {
         >
           <Block mb="0" textSize="7">
             <DataTable
+              aria-label="Busiest processes"
               columns={COLUMNS}
               data={rows}
               getRowId={row => row.name}

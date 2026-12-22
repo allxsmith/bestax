@@ -4,7 +4,7 @@
 import { pick, seeded } from '../blocks/live-data';
 import { signal, type Moments } from '../blocks/dashboard-shell';
 import type { AlertRule, LogLevel, LogLine } from '../blocks/dashboard-panels';
-import type { Host, Mount } from './hosts.ts';
+import { HOSTS, type Host, type Mount } from './hosts.ts';
 
 const one = (value: number) => Math.round(value * 10) / 10;
 
@@ -387,13 +387,18 @@ const LINE_EVERY = 17_000;
 
 /** The system log's lines up to a moment, newest first. */
 export function logLines(host: Host, at: number, count: number): LogLine[] {
-  const rootFull = mountPercent(host.mounts[0]) >= 90;
-  const pool = rootFull ? [...MESSAGES, ...DISK_MESSAGES] : MESSAGES;
+  const base = HOSTS.find(({ id }) => id === host.id) ?? host;
   const newest = Math.floor(at / LINE_EVERY);
   return Array.from({ length: count }, (_, k) => {
     const index = newest - k;
     const draw = seeded(Math.imul(host.seed, 7919) + index);
-    const line = pick(draw, pool);
+    // The disk as it stood when the line was written, so a line stays the
+    // same whichever range shows it.
+    const [root] = hostAt(base, index * LINE_EVERY).mounts;
+    const line = pick(
+      draw,
+      mountPercent(root) >= 90 ? [...MESSAGES, ...DISK_MESSAGES] : MESSAGES
+    );
     return {
       ...line,
       id: String(index),
@@ -457,16 +462,18 @@ function watch(
   at: number
 ): Pick<AlertRule, 'state' | 'since' | 'value'> {
   const over = figure(at) > limit;
+  // How many minutes in a row look like the last, this one among them, so a
+  // rule has held for one less.
   let minutes = 1;
   while (minutes < LOOK_BACK && figure(at - minutes * MINUTE) > limit === over)
     minutes += 1;
   return {
-    state: !over ? 'ok' : minutes >= hold ? 'firing' : 'pending',
+    state: !over ? 'ok' : minutes > hold ? 'firing' : 'pending',
     value: `${one(figure(at))}%`,
     since:
       minutes === LOOK_BACK
         ? `over ${formatAge(LOOK_BACK)}`
-        : formatAge(minutes),
+        : formatAge(Math.max(1, minutes - 1)),
   };
 }
 

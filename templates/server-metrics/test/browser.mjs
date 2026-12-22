@@ -103,6 +103,12 @@ export async function run({
             .getByRole('button', { name: /Notifications, [1-9]/ })
             .count()) === 1
       );
+      record(
+        'the table of processes has a name',
+        (await page
+          .getByRole('table', { name: 'Busiest processes' })
+          .count()) === 1
+      );
       const cpu = page.locator('#busiest').getByRole('button', { name: 'CPU' });
       const first = () => page.locator('#busiest tbody tr').first().innerText();
       const busiest = await first();
@@ -267,6 +273,13 @@ export async function run({
         widths.join(' in ')
       );
       record('no page threw an error', errors.length === 0, errors.join('; '));
+      record(
+        'the color switch is in the title bar',
+        await page
+          .getByRole('button', { name: /dark|light|color/i })
+          .first()
+          .isVisible()
+      );
       await page.context().close();
     },
   };

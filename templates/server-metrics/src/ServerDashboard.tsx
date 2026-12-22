@@ -3,7 +3,7 @@ import { PageTitle } from './composites/PageTitle.tsx';
 import { DashFrame } from './blocks/dashboard-frame';
 import { DashBar, DashRows, Dashboard } from './blocks/dashboard-shell';
 import { HOSTS, type Host } from './data/hosts.ts';
-import { firingIn, hostAt, mountPercent } from './data/metrics.ts';
+import { cpuBusy, firingIn, hostAt, mountPercent } from './data/metrics.ts';
 import { ROWS } from './rows.ts';
 import { HostProvider, useHost } from './useHost.tsx';
 import { Cpu } from './rows/Cpu.tsx';
@@ -22,7 +22,7 @@ function hostOption(base: Host, at: number) {
       ? (['danger', 'not reporting'] as const)
       : full
         ? (['danger', 'disk almost full'] as const)
-        : host.cpu > 60
+        : cpuBusy(host)(at) > 60
           ? (['warning', 'busy'] as const)
           : (['success', `${host.cores} cores`] as const);
   return { value: host.id, status, note };
