@@ -4,8 +4,17 @@
  * width on a phone. `pnpm --filter @allxsmith/bestax-docs browser-test
  * error-pages` runs it against a build of the template's project.
  */
+import { readFile } from 'node:fs/promises';
+
 /* global document, requestAnimationFrame, window */
-const SCENARIOS = ['subscribe', 'history', 'back', 'errors', 'phone'];
+const SCENARIOS = [
+  'subscribe',
+  'calendar',
+  'history',
+  'back',
+  'errors',
+  'phone',
+];
 
 const PAGES = [
   '',
@@ -70,6 +79,18 @@ export async function run({
         'an empty address is refused in words',
         await shows(dialog.getByText('Enter an email address'))
       );
+      // The same refusal is a new line, or a screen reader says it once only.
+      await dialog.getByText('Enter an email address').evaluate(el => {
+        el.dataset.said = 'yes';
+      });
+      await send.click();
+      record(
+        'refused again, it is said again',
+        (await shows(dialog.getByText('Enter an email address'))) &&
+          (await dialog
+            .getByText('Enter an email address')
+            .getAttribute('data-said')) === null
+      );
       await dialog.getByLabel('Email').fill('sam@pinecove.example');
       await dialog.getByText('Only the ones I pick').click();
       for (const system of ['Dashboard', 'REST API', 'Webhook delivery'])
@@ -120,6 +141,23 @@ export async function run({
         'and closing it stays on the page',
         page.url() === base,
         page.url()
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('calendar')) {
+      const record = recorder('calendar');
+      const page = await open('');
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: /calendar/i }).click(),
+      ]);
+      const text = await readFile(await file.path(), 'utf8');
+      const words = text.match(/^DESCRIPTION:(.*)$/m)?.[1] ?? '';
+      record(
+        'the planned work saves as a file, its commas escaped',
+        words.includes('\\,') && !/(^|[^\\]),/.test(words),
+        words
       );
       await page.close();
     }

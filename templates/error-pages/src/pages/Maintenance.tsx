@@ -33,8 +33,10 @@ export function Maintenance() {
   const back = useMemo(() => fromToday({ minutes: 38 }), []);
   const [email, setEmail] = useState('');
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  const [tries, setTries] = useState(0);
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setTries(tries + 1);
     setNote(
       EMAIL.test(email.trim())
         ? {
@@ -129,7 +131,8 @@ export function Maintenance() {
           textColor={note ? (note.ok ? 'success' : 'danger') : undefined}
           colorShade="on-scheme"
         >
-          {note?.text}
+          {/* New each time, so the same words are read again. */}
+          {note && <span key={tries}>{note.text}</span>}
         </Paragraph>
       </form>
     </ErrorPage>

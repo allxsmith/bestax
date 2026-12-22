@@ -51,6 +51,7 @@ export function SubscribeModal() {
   const [scope, setScope] = useState('all');
   const [picked, setPicked] = useState(['dashboard', 'api', 'webhooks']);
   const [problem, setProblem] = useState('');
+  const [tries, setTries] = useState(0);
   const [done, setDone] = useState('');
 
   // Back closes the dialog by changing the address, so the answer is cleared
@@ -82,6 +83,7 @@ export function SubscribeModal() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
+    setTries(tries + 1);
     const email = WAYS[way].id === 'email';
     const value = (email ? address : endpoint).trim();
     if (email && !EMAIL.test(value))
@@ -213,8 +215,14 @@ export function SubscribeModal() {
                 </Box>
               )}
               <Block role="alert" mb="0">
+                {/* New each time, so the same words are read again. */}
                 {problem && (
-                  <Paragraph textColor="danger" colorShade="on-scheme" mb="3">
+                  <Paragraph
+                    key={tries}
+                    textColor="danger"
+                    colorShade="on-scheme"
+                    mb="3"
+                  >
                     {problem}
                   </Paragraph>
                 )}

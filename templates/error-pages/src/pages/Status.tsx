@@ -38,6 +38,10 @@ import {
 } from '../content';
 import { OpsSky } from '../scenes/ops-sky';
 
+/** Text as a calendar file wants it: RFC 5545 escapes these characters. */
+const text = (value: string) =>
+  value.replace(/[\\;,]/g, m => `\\${m}`).replace(/\n/g, '\\n');
+
 /** The planned work as a calendar file, which any calendar app opens. */
 const calendar = [
   'BEGIN:VCALENDAR',
@@ -48,8 +52,8 @@ const calendar = [
   'DTSTAMP:20261216T000000Z',
   'DTSTART:20261220T020000Z',
   'DTEND:20261220T030000Z',
-  `SUMMARY:Driftwire: ${MAINTENANCE.title}`,
-  `DESCRIPTION:${MAINTENANCE.text}`,
+  `SUMMARY:${text(`Driftwire: ${MAINTENANCE.title}`)}`,
+  `DESCRIPTION:${text(MAINTENANCE.text)}`,
   'END:VEVENT',
   'END:VCALENDAR',
 ].join('\r\n');
