@@ -259,6 +259,12 @@ export const span = (from: string, to: string) =>
 
 export const WORK_STATES = ['To do', 'Doing', 'Handed in', 'Returned'] as const;
 export type WorkState = (typeof WORK_STATES)[number];
+export const STATE_TONES: Record<WorkState, Tone> = {
+  'To do': 'warning',
+  Doing: 'link',
+  'Handed in': 'info',
+  Returned: 'success',
+};
 
 export type Mark = 'Beginning' | 'Approaching' | 'Meets' | 'Exceeds';
 export const MARKS: Record<Mark, Tone> = {

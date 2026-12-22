@@ -20,7 +20,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { SectionBox } from '../blocks/section-box';
 import { portalApi } from '../api';
-import { KIDS, SUBJECT, type Work } from '../data/seed';
+import { KIDS, STATE_TONES, type Work } from '../data/seed';
 import { dueDay, say, shortDay } from '../dates';
 import { MarkTag, SoftTag, SubjectTile } from '../composites/Parts';
 import { usePortal } from '../composites/usePortal';
@@ -162,7 +162,7 @@ export function Assignment() {
                       day: 'numeric',
                     })}
               </Paragraph>
-              <SoftTag tone={SUBJECT[w.subject].tone}>{w.state}</SoftTag>
+              <SoftTag tone={STATE_TONES[w.state]}>{w.state}</SoftTag>
             </Block>
           </Flex>
           <Button onClick={() => setAsking(true)}>

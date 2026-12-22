@@ -20,9 +20,9 @@ import {
   TODAY,
   WORK_STATES,
   type Subject,
-  type Tone,
   type Work,
   type WorkState,
+  STATE_TONES,
 } from '../data/seed';
 import { daysBetween, dueDay, shortDay } from '../dates';
 import { PageHeader } from '../composites/PageHeader';
@@ -35,14 +35,11 @@ import {
 import { useKid, usePortal } from '../composites/usePortal';
 import { useNarrow } from '../composites/useNarrow';
 
-const STATE: Record<
-  WorkState,
-  { tone: Tone; note: (teacher: string) => string }
-> = {
-  'To do': { tone: 'warning', note: () => 'Not started yet' },
-  Doing: { tone: 'link', note: () => 'Started, not handed in' },
-  'Handed in': { tone: 'info', note: teacher => `With ${teacher}` },
-  Returned: { tone: 'success', note: () => 'Marked this month' },
+const NOTES: Record<WorkState, (teacher: string) => string> = {
+  'To do': () => 'Not started yet',
+  Doing: () => 'Started, not handed in',
+  'Handed in': teacher => `With ${teacher}`,
+  Returned: () => 'Marked this month',
 };
 
 /** "Due tomorrow", "Handed in Dec 14". */
@@ -151,7 +148,7 @@ function WorkTable({ work }: { work: Work[] }) {
       {
         id: 'state',
         header: 'Where it is',
-        cell: w => <SoftTag tone={STATE[w.state].tone}>{w.state}</SoftTag>,
+        cell: w => <SoftTag tone={STATE_TONES[w.state]}>{w.state}</SoftTag>,
       },
       {
         id: 'mark',
@@ -233,8 +230,8 @@ export function Homework() {
           columns={WORK_STATES.map(state => ({
             id: state,
             title: state,
-            tone: STATE[state].tone,
-            note: STATE[state].note(child.teacher),
+            tone: STATE_TONES[state],
+            note: NOTES[state](child.teacher),
             items: shown.filter(w => w.state === state),
             empty: 'Nothing here',
           }))}
