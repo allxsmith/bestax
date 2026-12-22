@@ -82,7 +82,11 @@ export function DashFrame({
   return (
     <AppShell
       brand={
-        <Flex alignItems="center" gap="2">
+        // The gap closes up on the narrowest phones, so the name shows whole.
+        <Flex
+          alignItems="center"
+          style={{ gap: 'clamp(0.25rem, calc((100vw - 300px) / 5), 1rem)' }}
+        >
           <Icon
             name={icon}
             size="medium"

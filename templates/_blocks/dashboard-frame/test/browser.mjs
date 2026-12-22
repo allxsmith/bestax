@@ -122,6 +122,16 @@ export async function run({
             document.documentElement.clientWidth
         )
       );
+      await page.setViewportSize({ width: 320, height: 700 });
+      const fit = await page.locator('.app-shell-brand').evaluate(node => ({
+        name: node.querySelector('strong').getBoundingClientRect().right,
+        edge: node.getBoundingClientRect().right,
+      }));
+      record(
+        "the app's name shows whole on the narrowest phone",
+        fit.name <= fit.edge,
+        JSON.stringify(fit)
+      );
       await page.context().close();
     },
   };
