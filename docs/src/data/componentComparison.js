@@ -89,6 +89,7 @@ const BESTAX = {
   Dialog: 'components/dialog',
   Dropdown: 'components/dropdown',
   EmptyState: 'components/emptystate',
+  EventCalendar: 'components/eventcalendar',
   HoverCard: 'components/hovercard',
   Lightbox: 'components/lightbox',
   Loading: 'components/loading',
@@ -1300,7 +1301,7 @@ export const categories = [
       ['Quarter picker', 0, 'QuarterPicker', 0, 0, 0, 0, 0, '~DatePicker'],
       [
         'Event calendar / scheduler',
-        0,
+        'EventCalendar',
         'Schedule',
         0,
         'EventCalendar',

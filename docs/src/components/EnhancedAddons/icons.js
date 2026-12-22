@@ -209,6 +209,17 @@ function EmptyStateIcon() {
   );
 }
 
+// A calendar page with an event bar across it and a shorter one under it
+function EventCalendarIcon() {
+  return (
+    <svg {...iconProps}>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+      <path d="M7 14h10M7 17.5h5" />
+    </svg>
+  );
+}
+
 // A dashed box with an arrow dropping into it
 function DropzoneIcon() {
   return (
@@ -576,6 +587,7 @@ const ADDON_ICONS = {
   dialog: DialogIcon,
   dropzone: DropzoneIcon,
   emptystate: EmptyStateIcon,
+  eventcalendar: EventCalendarIcon,
   fieldset: FieldsetIcon,
   flex: FlexIcon,
   hovercard: HoverCardIcon,
