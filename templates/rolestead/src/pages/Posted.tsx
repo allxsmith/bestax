@@ -7,6 +7,7 @@ import {
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { SentCard } from '../blocks/inquiry-form';
+import { dayFromNow } from '../composites/DayField';
 import { posted, useList } from '../stores';
 
 const day = (iso: string) =>
@@ -20,7 +21,7 @@ export function Posted() {
   const [job] = useList(posted);
   const title = job?.title ?? 'Glaze technician';
   const email = job?.email ?? 'hiring@brightkiln.example';
-  const closing = day(job?.closing ?? '2027-01-30');
+  const closing = day(job?.closing ?? dayFromNow(30));
   const featured = (job?.plan ?? 'Featured') !== 'Standard';
   // The card takes focus when sending the form brought the visitor here, not
   // when they open or reload the page.

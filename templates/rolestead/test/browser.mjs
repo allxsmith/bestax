@@ -9,6 +9,8 @@
  *            and a sent application is on the visitor's list
  *   post     a job with nothing in it lists what to fix, and a good one
  *            reaches the page that confirms it
+ *   days     the closing date is typed or picked, today or later, and the
+ *            application's start date is held to the same
  *   storage  lists another version of the site left behind open as pages do
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
@@ -42,6 +44,28 @@ async function signIn(page, app) {
     return signed.ok ? null : `signing in answered ${signed.status}`;
   });
   if (problem) throw new Error(problem);
+}
+
+/** A day so many days from today. */
+const fromToday = days => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + days);
+};
+
+/** A day as the date fields show it, `MM/DD/YYYY`. */
+const shown = day =>
+  [
+    String(day.getMonth() + 1).padStart(2, '0'),
+    String(day.getDate()).padStart(2, '0'),
+    day.getFullYear(),
+  ].join('/');
+
+/** What a field reads, once it does or a second has gone: a DateInput writes a day out a moment after taking it. */
+async function settled(field, want) {
+  for (let i = 0; i < 20 && (await field.inputValue()) !== want; i += 1) {
+    await field.page().waitForTimeout(50);
+  }
+  return field.inputValue();
 }
 
 const open = async (page, app, path) => {
@@ -208,12 +232,12 @@ const SCENARIOS = {
     expect(
       'the summary lists the title and the closing date',
       said.includes('Give the job a title') &&
-        said.includes('Pick a closing date'),
+        said.includes('Enter a date, such as'),
       { said }
     );
     await page.locator('#title').fill('Glaze technician');
-    const closing = new Date(Date.now() + 40 * 24 * 60 * 60 * 1000);
-    await page.locator('#closing').fill(closing.toISOString().slice(0, 10));
+    const closing = fromToday(40);
+    await page.locator('#closing').fill(shown(closing));
     await send.click();
     await page.waitForURL(/\/post\/done$/);
     expect(
@@ -221,6 +245,148 @@ const SCENARIOS = {
       await page.getByText('Glaze technician').first().isVisible()
     );
     await page.close();
+  },
+
+  async days({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await open(page, app, '/post');
+    const field = page.locator('#closing');
+    const send = page.locator('main form button[type="submit"]');
+    const button = page.getByRole('button', { name: 'Choose date' });
+    const calendar = page.getByRole('dialog', { name: 'Choose date' });
+    const said = () =>
+      field.evaluate(
+        input =>
+          document.getElementById(input.getAttribute('aria-describedby'))
+            ?.textContent ?? ''
+      );
+    // Types a day and leaves by the calendar's button, then past it.
+    const type = async (text, want = text) => {
+      await field.fill('');
+      await page.keyboard.type(text);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      return settled(field, want);
+    };
+    const start = await field.inputValue();
+    expect('it starts on a day to come', start === shown(fromToday(30)), start);
+
+    const past = shown(fromToday(-1));
+    const kept = await type(past);
+    expect(
+      'a typed day before today is kept and named',
+      kept === past && (await said()) === 'Pick today or a later day',
+      { kept, said: await said() }
+    );
+    // Straight from the field: its message mustn't move the button away.
+    await field.focus();
+    await field.fill('');
+    await page.keyboard.type(past);
+    await send.click();
+    await page.locator('main form [role="alert"]').first().waitFor();
+    expect("and the job isn't posted", /\/post$/.test(page.url()), page.url());
+
+    await type('0130', '');
+    expect(
+      'half a date is named',
+      (await said()) === 'Enter a date, such as 01/30/2027',
+      await said()
+    );
+
+    const today = shown(fromToday(0));
+    await field.fill(today.replaceAll('/', ''));
+    await page.locator('#email').focus();
+    const read = await settled(field, today);
+    expect('digits alone are read', read === today, read);
+    await button.click();
+    await calendar.waitFor();
+    const off = await calendar.evaluate(
+      (panel, date) =>
+        [...panel.querySelectorAll('[role="grid"] button')]
+          .filter(day => !day.className.includes('outside'))
+          .map(day => ({
+            date: Number(day.textContent.trim()),
+            off: day.disabled || day.getAttribute('aria-disabled') === 'true',
+          }))
+          .filter(day => day.date === date || day.date === date - 1),
+      fromToday(0).getDate()
+    );
+    expect(
+      'today is on in the calendar',
+      off.some(day => day.date === fromToday(0).getDate() && !day.off),
+      off
+    );
+    expect(
+      'and the day before it is off',
+      fromToday(0).getDate() === 1 ||
+        off.some(day => day.date === fromToday(0).getDate() - 1 && day.off),
+      off
+    );
+    await page.keyboard.press('Escape');
+
+    const typed = fromToday(45);
+    await type(shown(typed));
+    await send.click();
+    await page.waitForURL(/\/post\/done$/);
+    const named = typed.toLocaleDateString('en-US', {
+      day: 'numeric',
+      month: 'long',
+    });
+    expect(
+      'the typed day is the one the job closes on',
+      await page.getByText(`It closes on ${named}`).first().isVisible(),
+      named
+    );
+    await page.close();
+
+    const phone = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    });
+    const small = await phone.newPage();
+    await open(small, app, '/post');
+    const native = small.locator('input#closing[type="date"]');
+    await native.waitFor();
+    await native.focus();
+    const held = await native.evaluate(input => {
+      const now = new Date();
+      const month = String(now.getMonth() + 1).padStart(2, '0');
+      const date = String(now.getDate()).padStart(2, '0');
+      return {
+        min: input.min,
+        today: `${now.getFullYear()}-${month}-${date}`,
+      };
+    });
+    expect(
+      "a phone's own date field starts at today, in use too",
+      held.min === held.today,
+      held
+    );
+    await phone.close();
+
+    const applying = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await signIn(applying, app);
+    await open(applying, app, `/jobs/${JOB}/apply`);
+    const next = applying.locator('main form button[type="submit"]');
+    await applying.locator('#phone').fill('(555) 014-0000');
+    await next.click();
+    await applying.locator('#start').fill(past);
+    await next.click();
+    expect(
+      "a start date before today doesn't go on to the next step",
+      (await applying
+        .locator('main form [role="alert"]')
+        .first()
+        .textContent()
+        .then(text => text.includes('Pick today or a later day'))) &&
+        (await applying.locator('#apply-step').textContent()).includes('Step 2')
+    );
+    await applying.close();
   },
 
   async storage({ browser, app, expect }) {

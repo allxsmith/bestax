@@ -29,6 +29,7 @@ import {
 import { useSession } from '../blocks/auth-kit';
 import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { api } from '../api';
+import { DayField, dayFromNow, dayProblem } from '../composites/DayField';
 import { CompanyLogo } from '../composites/CompanyLogo';
 import { Facts } from '../composites/Facts';
 import { Missing } from '../composites/Missing';
@@ -41,8 +42,7 @@ const LETTER_MAX = 2000;
 
 /**
  * The application, in four steps. Each step checks its own fields before
- * the next opens, and lists what to fix over them. It moves to the
- * gallery's step-form block once that lands.
+ * the next opens, and lists what to fix over them.
  */
 export function Apply() {
   const { id = '' } = useParams();
@@ -57,7 +57,7 @@ export function Apply() {
   const [sending, setSending] = useState(false);
   // Read once, as the page opens, so sending this one doesn't swap the form.
   const [already] = useState(() => sent.some(each => each.job === id));
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => ({
     first,
     last: rest.join(' '),
     email: user?.email ?? '',
@@ -66,10 +66,10 @@ export function Apply() {
     visa: 'yes',
     letter: '',
     portfolio: '',
-    start: '2027-01-05',
+    start: dayFromNow(14),
     why: '',
     notice: '2 weeks',
-  });
+  }));
   const [files, setFiles] = useState<File[]>([]);
   // Each step takes focus to its heading, so a screen reader hears where it
   // is. The first one leaves focus where the page put it.
@@ -140,8 +140,12 @@ export function Apply() {
         });
       }
     }
-    if (step === 1 && files.length === 0) {
-      found.push({ field: 'resume', message: 'Add your résumé' });
+    if (step === 1) {
+      if (files.length === 0) {
+        found.push({ field: 'resume', message: 'Add your résumé' });
+      }
+      const start = dayProblem(form.start);
+      if (start) found.push({ field: 'start', message: start });
     }
     if (step === 2 && !form.why.trim()) {
       found.push({
@@ -321,11 +325,13 @@ export function Apply() {
                         />
                       </Cell>
                       <Cell>
-                        <Input
+                        <DayField
+                          id="start"
                           label="Earliest start date"
-                          type="date"
+                          icon="briefcase"
                           value={form.start}
-                          onChange={event => set('start')(event.target.value)}
+                          onChange={set('start')}
+                          isWrong={Boolean(problem('start'))}
                         />
                       </Cell>
                     </Grid>

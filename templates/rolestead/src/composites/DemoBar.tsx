@@ -3,8 +3,7 @@ import { SITE } from '../data/jobs';
 import { PlainLink } from './PlainLink';
 
 /**
- * The band over every page that says the board is invented. It stands in
- * for the gallery's notice-bar block until that lands.
+ * The band over every page that says the board is invented.
  */
 export function DemoBar() {
   return (

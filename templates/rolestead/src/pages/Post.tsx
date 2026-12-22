@@ -27,6 +27,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { api } from '../api';
+import { DayField, dayFromNow, dayProblem } from '../composites/DayField';
 import { JobCard } from '../composites/JobCard';
 import { PageHead } from '../composites/PageHead';
 import {
@@ -79,7 +80,7 @@ export function Post() {
   const navigate = useNavigate();
   const [problems, setProblems] = useState<FormProblem[]>([]);
   const [sending, setSending] = useState(false);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => ({
     title: 'Glaze technician',
     category: 'Skilled trades',
     level: 'Mid level' as Level,
@@ -93,8 +94,8 @@ export function Post() {
       'Mix, test and apply the glazes for our everyday range, and keep a record of every firing so the next batch matches the last.',
     plan: 'Featured',
     email: 'hiring@brightkiln.example',
-    closing: '2027-01-30',
-  });
+    closing: dayFromNow(30),
+  }));
   const [skills, setSkills] = useState<string[]>([
     'Glaze chemistry',
     'Kiln firing',
@@ -159,9 +160,8 @@ export function Post() {
         message: 'Enter the email address applications go to',
       });
     }
-    if (!form.closing) {
-      found.push({ field: 'closing', message: 'Pick a closing date' });
-    }
+    const closing = dayProblem(form.closing);
+    if (closing) found.push({ field: 'closing', message: closing });
     setProblems(found);
     if (found.length > 0) return;
     setSending(true);
@@ -408,15 +408,13 @@ export function Post() {
                           />
                         </Cell>
                         <Cell>
-                          <Input
+                          <DayField
                             id="closing"
-                            type="date"
                             label="Closing date"
+                            icon="hourglass-half"
                             value={form.closing}
-                            onChange={event =>
-                              set('closing')(event.target.value)
-                            }
-                            {...invalid('closing')}
+                            onChange={set('closing')}
+                            isWrong={Boolean(problem('closing'))}
                           />
                         </Cell>
                       </Grid>
