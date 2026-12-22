@@ -15,7 +15,7 @@ function SiteNavbar() {
             href="/"
             textSize="5"
             textWeight="bold"
-            className="wordmark"
+            className="rent-wordmark"
           >
             Bulma Rent
           </Navbar.Item>
@@ -27,11 +27,9 @@ function SiteNavbar() {
         </Navbar.Brand>
         <Navbar.Menu id="navbarTopMain" active={open}>
           <Navbar.End>
-            <Navbar.Item href="#" textWeight="semibold" gap="0">
+            <Navbar.Item href="#" textWeight="semibold" className="rent-blog">
               <span>Blog</span>
-              <Tag color="success" className="m-l-5">
-                NEW
-              </Tag>
+              <Tag color="success">NEW</Tag>
             </Navbar.Item>
             <Navbar.Item href="#" textWeight="semibold">
               Apartments

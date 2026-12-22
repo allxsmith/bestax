@@ -2065,7 +2065,7 @@ describe("Bulma's stylesheet, ahead of a project's own", () => {
     for (const text of [
       'export default {};\n',
       // Grouping some of the stylesheets, or none, leaves the rest split.
-      config.replace('/\\.css$/', '/bulma/'),
+      config.replace(/test: \/.*?\$\//, 'test: /bulma/'),
       `/* ${config} */ export default {};\n`,
       `// ${STYLES_GROUP}\nexport default {};\n`,
     ]) {

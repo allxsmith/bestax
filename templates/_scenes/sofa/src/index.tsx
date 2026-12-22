@@ -658,19 +658,9 @@ const GLASS = { x: 86, y: 66, width: 130, height: 124 };
 /**
  * The living room behind and round the sofa: the wall, a window with the
  * night or the day in it, a framed picture, the floor and a rug, a side
- * table with a plant, and a floor lamp with its light. A still picture's
- * stars hold too, where another scene on the page brings the rules that would
- * move them.
+ * table with a plant, and a floor lamp with its light.
  */
-function Room({
-  paint,
-  seed,
-  still,
-}: {
-  paint: Paint;
-  seed: number;
-  still: boolean;
-}) {
+function Room({ paint, seed }: { paint: Paint; seed: number }) {
   const { ids, p, wood } = paint;
   const trim = shade(p.field[1], p.dark ? 0.1 : -0.1);
   const boards = mix(p.field[2], BOARDS, p.dark ? 0.16 : 0.5);
@@ -750,7 +740,6 @@ function Room({
             count={12}
             box={{ x: 92, y: 72, width: 118, height: 112 }}
             palette={p}
-            twinkle={!still}
             options={{ r: [0.6, 1.5], spacing: 12 }}
           />
           <circle cx={182} cy={96} r={12} fill={p.pale} />
@@ -906,7 +895,7 @@ export function Sofa(props: SofaProps) {
         />
       </defs>
       {view === 'room' ? (
-        <Room paint={paint} seed={seed} still={props.still ?? false} />
+        <Room paint={paint} seed={seed} />
       ) : (
         <Studio ids={ids} p={p} />
       )}
