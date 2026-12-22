@@ -338,7 +338,7 @@ function Display() {
 
   return (
     <Form form={form} aria-label="Display" onSubmit={() => {}}>
-      <FormSlider name="brightness" label="Brightness" showOutput />
+      <FormSlider name="brightness" label="Brightness" />
       <FormSubmit>Save</FormSubmit>
     </Form>
   );

@@ -63,7 +63,7 @@ function Display() {
       aria-label="Display"
       onSubmit={values => setSaved(values.brightness)}
     >
-      <FormSlider name="brightness" label="Brightness" showOutput />
+      <FormSlider name="brightness" label="Brightness" />
       <FormSubmit>Save</FormSubmit>
       <Paragraph mt="3" role="status">
         {saved > 0 && `Brightness is ${saved}.`}
@@ -85,9 +85,12 @@ function Hotels() {
   const schema = z.object({
     price: z
       .tuple([z.number(), z.number()])
-      .refine(([low, high]) => high - low >= 50, 'Leave at least $50 between'),
+      .refine(
+        ([low, high]) => high - low >= 100,
+        'Leave at least $100 between'
+      ),
   });
-  const form = useForm({ schema, defaultValues: { price: [120, 150] } });
+  const form = useForm({ schema, defaultValues: { price: [100, 180] } });
 
   return (
     <Form form={form} aria-label="Filter hotels" onSubmit={() => {}}>

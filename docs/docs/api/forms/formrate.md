@@ -159,7 +159,8 @@ included, as [`FormInput`](./forminput.md#typing-the-name)'s is to its string fi
 - **The error is the group's description.** `Rate` ties its `message` to its `radiogroup` with
   `aria-describedby`, so a screen reader reads the error after the label when the stars take
   focus.
-- **`aria-invalid` is set on that group while the field has an error,** and the stars turn red.
+- **`aria-invalid` is set on that group while the field has an error.** With no stars picked, the
+  message is all that turns red, since `color` paints the filled ones.
 - **A failed submit moves focus to the group** when it's the first field with an error, and the
   arrow keys set the rating from there.
 - Everything on the [`Rate` page](../form/rate.md#accessibility) applies.
