@@ -247,7 +247,7 @@ in every template that uses the piece, in one change.
   the parts they use too. Its code imports them by plain relative paths, written as they resolve
   in the project: `./blocks/hero` from `src/App.tsx`, `../page-viewer` from one block to
   another, `../../scenes/key-shield` from a block to a scene.
-- **The page viewer is in every template** (#2726): the button in the corner that lists every
+- **The page viewer is in every template** (#2726): the button on the right edge that lists every
   page, the demo accounts and the messages the template would have sent. No template's manifest
   names it, and the reader refuses one that does. A part that uses it, as the auth kit does,
   names it in its `blocks` like any other part. The template's own code starts it, in the line

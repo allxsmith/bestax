@@ -141,7 +141,10 @@ function Steam({
   ));
 }
 
-/** Small lights from the seed, across the cover from `y` down `height`. */
+/**
+ * Small lights from the seed, across the cover from `y` down `height`, off
+ * the corner where a title of three lines has its rule.
+ */
 function Dust({
   c,
   part,
@@ -163,7 +166,7 @@ function Dust({
     subSeed(c.seed, part),
     count,
     { x: 10, y, width: 180, height },
-    { r }
+    { r, avoid: (x, y) => x < 54 && y < 130 }
   ).map(s => (
     <circle
       key={`${s.x}-${s.y}`}
@@ -176,7 +179,13 @@ function Dust({
   ));
 }
 
-/** Each kind's motif, drawn in the cover's 200 by 300 box, below the title. */
+/**
+ * Each kind's motif, drawn in the cover's 200 by 300 box. The words need
+ * clear paper: a title of three lines ends above 112, with its rule at 125
+ * on the left, and the author's line stands between 268 and 288. A motif
+ * keeps its lines out of both, and only a flat tone, such as the ground,
+ * runs behind the author.
+ */
 const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
   contours: c => {
     const next = random(subSeed(c.seed, 1));
@@ -198,7 +207,7 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
         ))}
         {Array.from({ length: 24 }, (_, i) => {
           const x = n(between(next, 30, 170));
-          const y = n(between(next, 120, 240));
+          const y = n(between(next, 132, 240));
           return (
             <path
               key={i}
@@ -249,7 +258,7 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
             filter={i === lit ? c.ids.url('glow') : undefined}
           />
         ))}
-        <g transform="translate(150 122) rotate(35)">
+        <g transform="translate(150 126) rotate(35)">
           <circle r={9} fill="none" stroke={c.accent} strokeWidth={3} />
           <path
             d="M9 0H38M28 0v7M34 0v5"
@@ -281,7 +290,7 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
           fillOpacity={0.4}
         />
         <circle cx={132} cy={236} r={6.3} fill={hub} />
-        <Steam x={150} y={140} gap={8} c={c} />
+        <Steam x={170} y={176} gap={8} c={c} />
       </>
     );
   },
@@ -310,7 +319,7 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
           strokeLinecap="round"
         />
       ))}
-      <Steam x={86} y={150} gap={14} c={c} />
+      <Steam x={86} y={156} gap={14} c={c} />
     </>
   ),
   river: c => (
@@ -333,10 +342,9 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
         fillOpacity={0.16}
       />
       <path
-        d="M118 300C120 270 70 262 92 240S130 222 112 204"
+        d="M112 204C130 222 114 222 92 240S116 256 118 268"
         fill="none"
-        stroke={c.accent}
-        strokeOpacity={0.85}
+        stroke={c.ids.url('river')}
         strokeWidth={7}
         strokeLinecap="round"
       />
@@ -369,7 +377,7 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
       <>
         {cells}
         <path
-          d="M40 150C70 120 110 150 150 116S176 100 186 82"
+          d="M40 148C70 126 104 146 138 134S170 122 182 119"
           fill="none"
           stroke={c.mark}
           strokeDasharray="2 5"
@@ -377,7 +385,7 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
           strokeLinecap="round"
           strokeOpacity={0.6}
         />
-        <ellipse cx={186} cy={82} rx={6} ry={4} fill={c.mark} />
+        <ellipse cx={184} cy={118} rx={6} ry={4} fill={c.mark} />
       </>
     );
   },
@@ -428,8 +436,8 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
         c={c}
         part={1}
         count={30}
-        y={110}
-        height={150}
+        y={118}
+        height={142}
         r={[0.8, 2.6]}
         opacity={0.35}
       />
@@ -470,9 +478,9 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
       <>
         <rect
           x={30}
-          y={126}
+          y={132}
           width={140}
-          height={120}
+          height={114}
           rx={4}
           fill={c.mark}
           fillOpacity={0.06}
@@ -480,7 +488,7 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
           strokeOpacity={0.3}
         />
         <path
-          d="M100 126V246"
+          d="M100 132V246"
           stroke={c.mark}
           strokeOpacity={0.2}
           strokeDasharray="3 4"
@@ -488,7 +496,7 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
         {scatter(
           subSeed(c.seed, 1),
           20,
-          { x: 34, y: 130, width: 132, height: 112 },
+          { x: 34, y: 136, width: 132, height: 106 },
           { r: [0.5, 1.3] }
         ).map(s => (
           <circle
@@ -724,26 +732,33 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
           strokeWidth={1.4}
         />
       ))}
-      <path
-        d="M96 246L98 208M104 246L102 208"
-        stroke={c.mark}
-        strokeOpacity={0.7}
-        strokeWidth={1.6}
-      />
-      <path
-        d="M84 210C80 190 100 176 122 184C132 188 128 200 112 206Z"
-        fill={c.mark}
-        fillOpacity={0.75}
-      />
-      <path
-        d="M116 186C118 168 112 154 104 146L140 140"
-        fill="none"
-        stroke={c.mark}
-        strokeOpacity={0.75}
-        strokeWidth={3}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+      {/* It faces right: the body, a neck in an S, the head and a long bill. */}
+      <g opacity={0.8} fill={c.mark} stroke="none">
+        <path
+          d="M98 246L99 208M106 246L105 208"
+          fill="none"
+          stroke={c.mark}
+          strokeWidth={1.6}
+        />
+        <path d="M72 214C80 194 98 182 116 184C128 186 130 198 118 206C106 213 90 211 72 214Z" />
+        <path
+          d="M117 194C130 187 129 176 119 169C108 161 107 149 118 144"
+          fill="none"
+          stroke={c.mark}
+          strokeWidth={4.5}
+          strokeLinecap="round"
+        />
+        <ellipse cx={120} cy={143} rx={6.5} ry={4.5} />
+        <path d="M124 139.5L158 146L124 146.5Z" />
+        <path
+          d="M116 140C108 139 102 142 97 148"
+          fill="none"
+          stroke={c.mark}
+          strokeWidth={1.4}
+          strokeLinecap="round"
+        />
+      </g>
+      <circle cx={122} cy={142} r={1} fill={c.p.field[1]} />
       <circle
         cx={104}
         cy={196}
@@ -791,10 +806,15 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
           strokeWidth={1.4}
         />
       ))}
+      <path
+        d="M0 262C50 256 120 266 200 258V300H0Z"
+        fill={c.mark}
+        fillOpacity={0.08}
+      />
       {Array.from({ length: 14 }, (_, i) => (
         <path
           key={i}
-          d={`M${10 + i * 14} 300q2 -24 -2 -${30 + (i % 4) * 8}`}
+          d={`M${10 + i * 14} 263q2 -12 -2 -${15 + (i % 4) * 5}`}
           fill="none"
           stroke={c.mark}
           strokeOpacity={0.35}
@@ -805,7 +825,7 @@ const MOTIFS: Record<BookCoverKind, (c: Paints) => ReactNode> = {
   ),
   comet: c => (
     <>
-      <Dust c={c} part={1} count={22} y={110} height={150} r={[0.5, 1.6]} />
+      <Dust c={c} part={1} count={22} y={118} height={142} r={[0.5, 1.6]} />
       <path
         d="M44 236C80 210 110 186 142 150"
         fill="none"
@@ -1026,6 +1046,15 @@ export function BookCover(props: BookCoverProps) {
           stops={[
             [0, p.glow, 0],
             [1, p.glow, 0.95],
+          ]}
+        />
+        {/* The river, which runs out before the author's line. */}
+        <Linear
+          id={ids.id('river')}
+          stops={[
+            [0, p.glow, 0.85],
+            [0.6, p.glow, 0.85],
+            [1, p.glow, 0],
           ]}
         />
         <Linear

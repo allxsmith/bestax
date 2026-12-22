@@ -75,8 +75,13 @@ export const DEFAULT_MODEL = 'current';
 export const modelById = (id: string) =>
   MODELS.find(model => model.id === id) ?? MODELS[1];
 
-/** When the window's caps refill, as the notices say it. */
-export const REFILLS_AT = '5:40 PM';
+/**
+ * When the window's caps refill, as the notices say it: about two hours
+ * after the visit began, to the next ten minutes.
+ */
+export const REFILLS_AT = new Date(
+  Math.ceil((Date.now() + 7_200_000) / 600_000) * 600_000
+).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 
 /** What each model had sent in this window when the visit began. */
 export const USED: Record<string, number> = {

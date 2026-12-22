@@ -23,6 +23,8 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createElement, isValidElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 
 import { main as drawMain } from './draw-scenes.mjs';
@@ -212,6 +214,22 @@ function kindsFixture() {
   return root;
 }
 
+/** Calls the component `type` twice, as StrictMode does, and draws the second. */
+function Twice({ type, given }) {
+  type(given);
+  return twice(type(given));
+}
+
+/** The tree `node` with every component in it called twice. */
+function twice(node) {
+  if (Array.isArray(node)) return node.map(twice);
+  if (!isValidElement(node)) return node;
+  const { type, props, key } = node;
+  return typeof type === 'function'
+    ? createElement(Twice, { type, given: props, key })
+    : createElement(type, { ...props, key, children: twice(props.children) });
+}
+
 /**
  * Holds one picture of the scene `name` in the checkout at `root`, whose
  * scenes are `parts`, to what every scene's picture is held to. `picture` is
@@ -254,6 +272,16 @@ function holdsPicture(root, parts, name, { path, depicts, kind, props }) {
     const once = await draw({ seed: 7 });
     assert.equal(await draw({ seed: 7 }), once);
     assert.notEqual(await draw({ seed: 8 }), once);
+  });
+
+  it('draws the same bytes when React calls its components twice, as StrictMode does', async () => {
+    const scene = await loadScene(root, name);
+    const given = { idPrefix: name, ...props };
+    assert.equal(
+      renderToStaticMarkup(twice(createElement(scene, given))),
+      await draw(),
+      'a component draws from a random stream made outside it; give it a seed and its own stream'
+    );
   });
 
   it('holds still: its motion stops under reduced motion, and `still` leaves it out', async () => {
@@ -447,6 +475,35 @@ describe("a book cover's lettering", () => {
     assert.equal(await size(['A Very Long Line of a Title Indeed']), '9');
     // Five lines end above the motif.
     assert.equal(await size(['One', 'Two', 'Three', 'Four', 'Five']), '11');
+  });
+
+  it('keeps the drawing off the words', async () => {
+    const cover = kind => renderScene(REPO, 'book-cover', { kind });
+    // A title of three lines ends above 112, and the author's line stands
+    // between 268 and 288.
+    const [, bee, height] = /<ellipse [^>]*cy="(\d+)" rx="6" ry="(\d+)"/.exec(
+      await cover('hexes')
+    );
+    assert.ok(bee - height >= 112, `the bee flies at ${bee}`);
+    const [, mouth] = /<path d="M112 204[^"]* (\d+)"/.exec(
+      await cover('river')
+    );
+    assert.ok(mouth <= 268, `the river runs to ${mouth}`);
+    const blades = [
+      ...(await cover('bell')).matchAll(/<path d="M\d+ (\d+)q2 /g),
+    ];
+    assert.equal(blades.length, 14);
+    for (const [, foot] of blades)
+      assert.ok(foot <= 268, `the grass grows from ${foot}`);
+    // Nor does a speck land on the rule under the title, whatever the seed.
+    for (const kind of ['snow', 'comet', 'boat'])
+      for (let seed = 1; seed <= 12; seed++) {
+        const svg = await renderScene(REPO, 'book-cover', { kind, seed });
+        for (const [, x, y] of svg.matchAll(
+          /<circle cx="([\d.]+)" cy="([\d.]+)"/g
+        ))
+          assert.ok(x >= 54 || y >= 130, `${kind}, seed ${seed}: ${x}, ${y}`);
+      }
   });
 
   it("letters a cover in the color that reads on a book's own paper", async () => {
