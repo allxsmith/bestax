@@ -76,7 +76,8 @@ function Review() {
 ### A Rating That Has to Be Given
 
 `0` is a number like any other to a validator, so "required" is a minimum of 1, as above. In a form
-with no schema that's `rules={{ min: 1 }}`. `required` alone lets `0` through.
+with no schema that's `rules={{ min: 1 }}` along with a default value of `0`. `required` lets `0`
+through, and `min` lets a field with no value through.
 
 ```tsx live
 function Quick() {
@@ -163,6 +164,10 @@ included, as [`FormInput`](./forminput.md#typing-the-name)'s is to its string fi
   message is all that turns red, since `color` paints the filled ones.
 - **A failed submit moves focus to the group** when it's the first field with an error, and the
   arrow keys set the rating from there.
+- **Moving from the group to a star, or from one star to another, counts as a blur**
+  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form with `mode: 'onBlur'` can
+  check the old rating as a new one is clicked, and show its error until focus leaves the stars.
+  `mode: 'onTouched'`, which checks each change after the first blur, doesn't leave it there.
 - Everything on the [`Rate` page](../form/rate.md#accessibility) applies.
 
 ---

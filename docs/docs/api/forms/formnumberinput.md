@@ -112,7 +112,8 @@ function Print() {
 An optional number can start empty, but the user can't empty it again: a `Numberinput` that's
 cleared and left shows its last number again, and the form keeps that number
 ([#2926](https://github.com/allxsmith/bestax/issues/2926)). Until that changes, give people another
-way back, such as a button that sets the field to `null`.
+way back, such as a button that sets the field to `null`. While the field is empty, the minus button
+is disabled if `min` is 0 or more, so the way to a 0 is to type it, or to step up and back down.
 
 ```tsx live
 import { z } from 'zod';
