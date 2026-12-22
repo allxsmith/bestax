@@ -85,6 +85,11 @@ describe('FormNumberinput', () => {
     expect(form.getValues('seats')).toBe(2);
   });
 
+  it("leaves inputColor alone for an aria-invalid of the caller's that says no", () => {
+    render(<Probe seats={1} aria-invalid="false" inputColor="info" />);
+    expect(screen.getByLabelText('Seats')).toHaveClass('is-info');
+  });
+
   it.each(['plusminus', 'stepper'] as const)(
     'turns the input of a %s red while it has an error, over inputColor',
     async variant => {

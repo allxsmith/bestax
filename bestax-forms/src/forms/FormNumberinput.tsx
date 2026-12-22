@@ -31,10 +31,11 @@ export interface FormNumberinputProps<
  * input, so an optional number can start empty. The user can't empty it
  * again, though: an input that's cleared and left shows its last number
  * again, as `Numberinput` does (#2926). `form.setValue(name, null)` empties
- * it from code. While there's an error the input itself turns red along with
- * the buttons, in place of an `inputColor` of yours. Inside a `Field` of
- * yours, plusminus controls render no `message`, as on `Numberinput`, so the
- * error's text shows only if you render it there.
+ * it from code. While it's empty, the button toward a `min` of 0 or more, or
+ * a `max` of 0 or less, is disabled. While there's an error the input itself
+ * turns red along with the buttons, in place of an `inputColor` of yours.
+ * Inside a `Field` of yours, plusminus controls render no `message`, as on
+ * `Numberinput`, so the error's text shows only if you render it there.
  *
  * @function
  * @param {FormNumberinputProps} props - Props for FormNumberinput.
@@ -60,7 +61,7 @@ export const FormNumberinput = forwardRef(function FormNumberinput(
     <Numberinput
       {...field}
       // `color` is the buttons' color here, and a stepper's don't take it.
-      inputColor={field['aria-invalid'] ? 'danger' : field.inputColor}
+      inputColor={field['aria-invalid'] === true ? 'danger' : field.inputColor}
     />
   );
 }) as BoundControl<

@@ -28,6 +28,30 @@ describeBoundControl({
 });
 
 describe('FormRate', () => {
+  it('refuses no rating with min and a default of 0, in a form with no schema', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    function Probe() {
+      const form = useForm({ defaultValues: { stars: 0 } });
+      return (
+        <Form form={form} onSubmit={onSubmit}>
+          <FormRate
+            name="stars"
+            label="Rating"
+            rules={{ min: { value: 1, message: 'Pick a rating' } }}
+          />
+          <button type="submit">Send</button>
+        </Form>
+      );
+    }
+    render(<Probe />);
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(screen.getByRole('radiogroup')).toHaveAccessibleDescription(
+      'Pick a rating'
+    );
+  });
+
   it('holds 0 once the rating is taken back, which the schema can refuse', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn();

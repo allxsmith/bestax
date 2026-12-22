@@ -29,8 +29,9 @@ export interface FormRateProps<
  * No stars is `0`, which is what picking the current star again sets, and a
  * field the form holds as `undefined` or `null` shows no stars too. `0` is a
  * number like any other to a validator, so a rating that has to be given is
- * `z.number().min(1)`, or `rules={{ min: 1 }}` with no schema: `required`
- * alone lets `0` through.
+ * `z.number().min(1)`. With no schema it's `rules={{ min: 1 }}` and a
+ * default value of `0`: `required` lets `0` through, and `min` lets a field
+ * with no value through.
  *
  * @function
  * @param {FormRateProps} props - Props for FormRate.
