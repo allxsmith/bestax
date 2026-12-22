@@ -65,8 +65,14 @@ const schema = z.object({
   email: z.email('Enter an email address'),
 });
 
-function SignupForm(props: { disabled?: boolean }) {
-  const form = useForm({ schema, defaultValues: { name: '', email: '' } });
+function SignupForm({
+  defaultValues = { name: '', email: '' },
+  ...props
+}: {
+  disabled?: boolean;
+  defaultValues?: z.infer<typeof schema>;
+}) {
+  const form = useForm({ schema, defaultValues });
   return (
     <Form form={form} aria-label="Sign up" onSubmit={() => {}}>
       <FormInput name="name" control={form.control} label="Name" {...props} />
@@ -146,7 +152,12 @@ export const NumberType: Story = {
   render: () => <NumberForm />,
 };
 
-/** `disabled` disables the input and leaves the field out of the submitted values. */
+/** `disabled` disables the input and leaves the field out of the submitted values. A schema still checks the value it holds. */
 export const Disabled: Story = {
-  render: () => <SignupForm disabled />,
+  render: () => (
+    <SignupForm
+      disabled
+      defaultValues={{ name: 'Ada Lovelace', email: 'ada@example.com' }}
+    />
+  ),
 };

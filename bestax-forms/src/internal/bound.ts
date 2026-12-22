@@ -60,10 +60,11 @@ export interface FormBindingProps<
    */
   shouldUnregister?: boolean;
   /**
-   * Disables the control. As in React Hook Form, a disabled field isn't
-   * validated and its value is `undefined` in the submitted values. A
-   * disabled `Fieldset` around the control does the same, unless this is
-   * `false`.
+   * Disables the control. As in React Hook Form, a disabled field is left
+   * out of the submitted values and its `rules` are skipped. A `schema`
+   * still checks the whole form, so it has to accept the value a disabled
+   * field holds. A disabled `Fieldset` around the control does the same,
+   * unless this is `false`.
    */
   disabled?: boolean;
 }

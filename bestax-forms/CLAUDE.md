@@ -80,6 +80,8 @@ doesn't patch bestax-mcp, so the package's records in its index ship with bestax
 
 Its peer range on `@allxsmith/bestax-bulma` is written by hand rather than `workspace:`, so raise
 its floor in the same change that starts using a newer bestax-bulma export. The React Hook Form
-peer is one caret arm whose floor is the one `@hookform/resolvers` asks for, and the manifest test
-fails if the two drift apart. A new major of React Hook Form gets an arm of its own once the suite
+peer is one caret arm from 7.88.0, the release that stopped `handleSubmit` dropping an error a
+resolver puts on `root`: before it, a form whose only schema issue had no path submitted, with
+empty values. The manifest test holds that floor, and holds it at or above the one
+`@hookform/resolvers` asks for. A new major of React Hook Form gets an arm of its own once the suite
 passes on it, as bulma-ui's peer ranges do (`bulma-ui/CLAUDE.md`).
