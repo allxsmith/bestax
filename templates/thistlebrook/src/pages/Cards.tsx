@@ -47,7 +47,7 @@ import { ReplaceDialog } from '../composites/ReplaceDialog';
 import { RevealDialog } from '../composites/RevealDialog';
 import { TravelDialog } from '../composites/TravelDialog';
 import { CardFace } from '../composites/CardFace';
-import { CONTROLS } from '../data/seed';
+import { CATEGORIES, CONTROLS } from '../data/seed';
 
 export async function cardsLoader() {
   return bankApi.cards();
@@ -284,11 +284,13 @@ export function Cards() {
                 <Span textSize="7" textColor="grey">
                   Blocked
                 </Span>
-                {limits.blocked.map(id => (
-                  <StatusTag key={id} color="danger">
-                    {id}
-                  </StatusTag>
-                ))}
+                {CATEGORIES.filter(({ id }) => limits.blocked.includes(id)).map(
+                  ({ id, name }) => (
+                    <StatusTag key={id} color="danger">
+                      {name}
+                    </StatusTag>
+                  )
+                )}
               </Flex>
             )}
           </SectionBox>
