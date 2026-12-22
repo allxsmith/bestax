@@ -8,8 +8,8 @@ first). Deploys to Cloudflare Pages from `docs/build/` via `.github/workflows/de
 
 - `docs/api/` — **API reference, one page per component**, in folders mirroring
   `bulma-ui/src/` (`elements/`, `components/`, `form/`, `layout/`, `columns/`, `grid/`,
-  `helpers/`), plus `charts/` and `ai/`, which mirror `bestax-charts/src/` and `bestax-ai/src/`
-  the same way. A new component gets its page here — it's step 4 of the anatomy rule in
+  `helpers/`), plus `charts/`, `ai/` and `forms/`, which mirror `bestax-charts/src/`,
+  `bestax-ai/src/` and `bestax-forms/src/` the same way. A new component gets its page here — it's step 4 of the anatomy rule in
   `bulma-ui/CLAUDE.md`. `ai/overview.md` is the one page there that documents no export: it is
   written by hand, introduces the AI kit, and holds the AI category's place in the sidebar.
 - `docs/guides/` — task-oriented guides (`getting-started/`, `features/`, `library/`,

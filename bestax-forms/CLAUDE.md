@@ -1,0 +1,85 @@
+# bestax-forms: `@allxsmith/bestax-forms`
+
+React Hook Form bound to bestax-bulma's form controls, validated with zod or any other Standard
+Schema validator. #2911 holds the plan, the decisions and the order. Rollup builds ESM (one file
+per module) + CJS + types into `dist/`, reusing bulma-ui's build helpers (see `rollup.config.js`).
+The package ships no stylesheet: a field's error shows through the control's own `color` and
+`message`.
+
+## Layout
+
+- `src/forms/`: one export per module, with its story (`<Name>.stories.tsx`) beside it and its
+  tests in `__tests__/`. The API docs generator files a module's page under the folder it sits in,
+  so what's here is documented in `docs/docs/api/forms/`.
+- `src/forms/useForm.ts` and `src/forms/useFormField.ts`: the hooks. Their pages,
+  `docs/docs/api/forms/useform.md` and `useformfield.md`, are written by hand, as the helper hooks'
+  are, and listed in `GENERATED_EXEMPT` (`scripts/lib/api-sources.mjs`).
+- `src/forms/__tests__/fixtures.tsx`: two bound controls the tests write with `useFormField`, one
+  over a control whose `onChange` passes an event (`Input`) and one over a control that passes the
+  value (`Numberinput`). `types.test.tsx` holds what TypeScript checks about a field's name with
+  them, through `@ts-expect-error` lines that `typecheck:tests` reads.
+- `src/index.ts`: the public API. Write each line as `export * from './forms/<Module>'` or a
+  single-line `export { name } from './forms/<module>'`, since the API docs generator reads the
+  barrel line by line.
+- `src/__tests__/manifest.test.ts`: holds `package.json` to the dependency rules below.
+
+A component is the same artifacts as a bulma-ui component: the component, its tests, its story, its
+API page in `docs/docs/api/forms/`, its pill on the homepage's Forms card in
+`docs/src/data/componentCategories.js` (`check:conformance` fails while its page has no pill), and
+its export. Then `pnpm gen` writes the page's overview, import and props regions from the TSDoc,
+and carries every page in `docs/docs/api/forms/` into bestax-mcp's index, the skill catalog and the
+ESLint plugin's metadata, each under this package's name, so a change to a page or its TSDoc
+commits what `pnpm gen` rewrites there too.
+
+## Rules
+
+- **React Hook Form is the form library, and it's a peer.** The package wraps it and hides none of
+  it: `useForm` returns React Hook Form's own object, and its other hooks (`useWatch`,
+  `useFieldArray`, `useFormContext`) work with a form as they do there. Don't re-export them. An
+  app imports them from `react-hook-form`, so there's one copy and one set of docs.
+- **No form library goes into bestax-bulma.** The binding lives here so a form held in `useState`,
+  or bound with another library, works as it always has. No TanStack Form, as an adapter or as a
+  docs recipe (#2911).
+- **Validation goes through Standard Schema.** `schema` takes any Standard Schema v1 validator,
+  through `@hookform/resolvers/standard-schema`. zod is what the examples, stories and tests use,
+  and it's a devDependency only: an app brings its own validator.
+- **`dependencies` holds two packages,** and the manifest test holds it to them:
+  `@hookform/resolvers`, whose only required peer is React Hook Form, and `@standard-schema/spec`,
+  which is types only. Adding a third is a decision for an issue.
+- **The error reaches a control through props it already takes:** `color="danger"`,
+  `aria-invalid`, `message` and `messageColor`. `useFormField` is the one place that maps a field's
+  state to them, and every bound control is written with it, so a change to how an error shows is
+  made there once.
+- **A name two packages export breaks the API docs generator,** which finds a page by its title
+  alone. bestax-bulma exports `FormFieldProps` (its controls' label and message props), so
+  FormField's props are `FormFieldComponentProps`. Check bulma-ui's barrel before naming an export.
+- Every module carries `'use client'` in the ESM build, since each one calls a hook or takes a
+  function prop. `scripts/bestax-forms-build.test.mjs` holds the build to that.
+- It follows bulma-ui's conventions (`bulma-ui/CLAUDE.md`): helper props through
+  `useBulmaClasses`, `textColor` and `bgColor` for the color helpers, `is*`/`has*` names, TSDoc on
+  every props member as the docs source, and caveats in the TSDoc of the prop they belong to.
+
+## Tests and stories
+
+- Vitest + Testing Library on jsdom. Coverage threshold: 95% on every metric.
+- The suites import the BUILT `@allxsmith/bestax-bulma`, so build it first
+  (`pnpm --filter @allxsmith/bestax-bulma run build`); turbo orders that for `pnpm all`.
+- Type-level behavior is tested too. `tsconfig.test.json` covers the tests and stories, and a
+  `@ts-expect-error` there fails once it stops being needed.
+- Stories live here and are built by bulma-ui's Storybook (`bulma-ui/.storybook/main.ts` globs
+  this package and aliases `@allxsmith/bestax-bulma` to bulma-ui's source). The same story checks
+  apply: `tags: ['autodocs']`, a `description` on every argType, no inline `style={{}}`, and every
+  story passes axe.
+
+## Releases
+
+Independent semantic-release keyed off the `bestax-forms` commit scope (`release.config.js`, tag
+`@allxsmith/bestax-forms@x.y.z`), published with `pnpm publish` like every package here. A release
+doesn't patch bestax-mcp, so the package's records in its index ship with bestax-mcp's next release
+(VERSIONING.md, "bestax-mcp releases with the packages it documents").
+
+Its peer range on `@allxsmith/bestax-bulma` is written by hand rather than `workspace:`, so raise
+its floor in the same change that starts using a newer bestax-bulma export. The React Hook Form
+peer is one caret arm whose floor is the one `@hookform/resolvers` asks for, and the manifest test
+fails if the two drift apart. A new major of React Hook Form gets an arm of its own once the suite
+passes on it, as bulma-ui's peer ranges do (`bulma-ui/CLAUDE.md`).

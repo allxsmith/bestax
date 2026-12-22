@@ -1,5 +1,5 @@
 import React, { forwardRef } from 'react';
-import { Button, type ButtonProps } from '@allxsmith/bestax-bulma';
+import { Button, type ButtonOwnProps } from '@allxsmith/bestax-bulma';
 import { useFormState, type Control, type FieldValues } from 'react-hook-form';
 
 /**
@@ -7,10 +7,16 @@ import { useFormState, type Control, type FieldValues } from 'react-hook-form';
  * a `<button>`, less `as` and `type`, since it's always a submit button,
  * plus `control`.
  */
-export type FormSubmitProps<
+export interface FormSubmitProps<
   TFieldValues extends FieldValues = FieldValues,
   TTransformedValues = TFieldValues,
-> = Omit<ButtonProps<'button'>, 'as' | 'type'> & {
+>
+  extends
+    Omit<ButtonOwnProps, 'as'>,
+    Omit<
+      React.ButtonHTMLAttributes<HTMLButtonElement>,
+      keyof ButtonOwnProps | 'type'
+    > {
   /**
    * The form's `control`, for a submit button outside its `Form`, which
    * also needs the `<form>`'s id as its `form` attribute. Inside a `Form`
@@ -26,7 +32,7 @@ export type FormSubmitProps<
    * own, such as loading the form's values.
    */
   isLoading?: boolean;
-};
+}
 
 /**
  * The `FormSubmit` component is a `Button` that submits its form and shows as loading while the form submits.

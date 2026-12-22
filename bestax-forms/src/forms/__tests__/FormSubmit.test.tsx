@@ -44,13 +44,14 @@ describe('FormSubmit', () => {
         onSubmit={onSubmit}
         color="primary"
         isRounded
+        m="2"
         buttonRef={ref}
         id="go"
       />
     );
     const button = screen.getByRole('button', { name: 'Save' });
     expect(button).toHaveAttribute('type', 'submit');
-    expect(button).toHaveClass('button', 'is-primary', 'is-rounded');
+    expect(button).toHaveClass('button', 'is-primary', 'is-rounded', 'm-2');
     expect(button).toHaveAttribute('id', 'go');
     expect(ref.current).toBe(button);
     expect(button).not.toHaveClass('is-loading');

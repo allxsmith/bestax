@@ -5,8 +5,8 @@ The `bestax` plugin helps coding agents build with
 installs the bestax [Agent Skills](https://bestax.io/docs/skills/intro) and the
 [bestax-mcp](https://bestax.io/docs/guides/llms#mcp-server) server, which
 answers questions about components, props, examples and CSS variables, the
-charts of `@allxsmith/bestax-charts` and the AI kit of `@allxsmith/bestax-ai`
-included.
+charts of `@allxsmith/bestax-charts`, the AI kit of `@allxsmith/bestax-ai` and
+the forms of `@allxsmith/bestax-forms` included.
 
 This repository is generated from
 [allxsmith/bestax](https://github.com/allxsmith/bestax) each time the skills or
