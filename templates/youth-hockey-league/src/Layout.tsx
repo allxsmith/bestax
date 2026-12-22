@@ -1,11 +1,11 @@
 import {
-  Link,
+  Link as RouterLink,
   Outlet,
   ScrollRestoration,
   useMatch,
   useParams,
 } from 'react-router';
-import { Theme } from '@allxsmith/bestax-bulma';
+import { Link, Theme } from '@allxsmith/bestax-bulma';
 import { PageTitle } from './blocks/auth-kit';
 import { useColorMode } from './blocks/color-scheme';
 import { LeagueProvider, type LeagueTeam } from './blocks/league-kit';
@@ -18,7 +18,9 @@ import { useGroup } from './store.ts';
 
 /** A team's name as a link to its page: a team's id is the end of its address. */
 const renderTeam = (team: LeagueTeam, name: React.ReactNode) => (
-  <Link to={`/teams/${team.id}`}>{name}</Link>
+  <Link as={RouterLink} to={`/teams/${team.id}`} textColor="inherit">
+    {name}
+  </Link>
 );
 
 /**

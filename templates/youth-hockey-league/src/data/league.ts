@@ -203,7 +203,7 @@ export const TOWNS: Town[] = [
     short: 'KB',
     tone: 'info',
     rink: 'kettle-bend',
-    coaches: { u10: 'Dana Whitlock', u12: 'Renata Holm', u14: 'Pete Sorrell' },
+    coaches: { u10: 'Dana Wexcombe', u12: 'Renata Holm', u14: 'Pete Sorrell' },
     manager: 'Carla Weiss',
   },
   {
