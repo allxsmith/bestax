@@ -1,0 +1,15 @@
+{
+  "template": "gableway",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "22758cadea22e58512dda6adb45b3e29c640abc226a0dde4b01c1880c448369f",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and two paths, a gabled roof and the house under it, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white house with a gabled roof on a rounded blue square, Gableway's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

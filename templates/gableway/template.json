@@ -1,0 +1,68 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Gableway",
+  "description": "A small estate agency: homes to buy and rent beside a map, a page for each, tours to book, saved homes to compare, and free valuations.",
+  "kind": "listings/real-estate",
+  "industries": ["real-estate/agents"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/homes", "title": "Find homes" },
+    { "path": "/homes/14-tidemark-lane", "title": "Home details" },
+    { "path": "/homes/14-tidemark-lane/tour", "title": "Book a tour" },
+    { "path": "/homes/14-tidemark-lane/toured", "title": "Tour booked" },
+    { "path": "/agents", "title": "Our agents" },
+    { "path": "/agents/maren-okafor", "title": "Agent" },
+    { "path": "/saved", "title": "Saved homes" },
+    { "path": "/sell", "title": "Sell your home" },
+    { "path": "/sell/sent", "title": "Valuation asked for" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "site-footer",
+    "search-bar",
+    "filter-panel",
+    "results-bar",
+    "saved-items",
+    "inquiry-form",
+    "listing-map",
+    "booking-form",
+    "chart-panel",
+    "testimonials",
+    "faq",
+    "stats-band",
+    "call-to-action"
+  ],
+  "scenes": ["home-street", "home-front", "home-room", "town-map"],
+  "dependencies": {
+    "@allxsmith/bestax-charts": "^1.8.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "homes",
+    "property",
+    "map",
+    "search",
+    "filters",
+    "saved-homes",
+    "compare",
+    "mortgage-calculator",
+    "tours",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-22"
+}
