@@ -46,6 +46,8 @@ out, installs it and starts it.
   same times and over the same distance.
 - The confirm button shows an outline when the keyboard reaches it. The original's glow replaces
   the ring it would have.
+- Confirming again with the same result is read out again by a screen reader. The original writes the
+  same words over themselves, which can go unread.
 - The talks' boxes are bestax's `Checkbox`, which draws its own box in place of the
   original's restyled native one. It is a little larger, and its border stands out from the
   panel in both schemes.

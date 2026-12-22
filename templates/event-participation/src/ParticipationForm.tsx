@@ -35,7 +35,7 @@ const TALKS = [
 
 const ALL = TALKS.map(talk => talk.id);
 
-type Feedback = { tone: 'warning' | 'success'; text: string };
+type Feedback = { id: number; tone: 'warning' | 'success'; text: string };
 
 /**
  * The program as a table of talks to pick, with a "Select All" box that
@@ -52,19 +52,19 @@ function ParticipationForm() {
       checked ? [...current, id] : current.filter(other => other !== id)
     );
 
+  const say = (tone: Feedback['tone'], text: string) =>
+    setFeedback(last => ({ id: (last?.id ?? 0) + 1, tone, text }));
+
   const confirm = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (picked.length === 0) {
-      setFeedback({
-        tone: 'warning',
-        text: 'Please select at least one talk before confirming.',
-      });
+      say('warning', 'Please select at least one talk before confirming.');
       return;
     }
-    setFeedback({
-      tone: 'success',
-      text: `Participation confirmed for ${picked.length} talk${picked.length === 1 ? '' : 's'}.`,
-    });
+    say(
+      'success',
+      `Participation confirmed for ${picked.length} talk${picked.length === 1 ? '' : 's'}.`
+    );
   };
 
   return (
@@ -158,7 +158,9 @@ function ParticipationForm() {
           role="status"
           aria-live="polite"
         >
-          {feedback?.text}
+          {/* The key makes each message new, so confirming again with the
+              same result is read out again. */}
+          {feedback && <span key={feedback.id}>{feedback.text}</span>}
         </Paragraph>
       </Column>
     </Reveal>
