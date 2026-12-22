@@ -1,0 +1,62 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "School PTA",
+  "description": "The Thimbleberry PTA, an invented parent and teacher group: events, volunteer shifts, membership, fundraisers with a gift form, and minutes.",
+  "kind": "marketing-site",
+  "industries": ["education/school", "community/nonprofit"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/events", "title": "Events" },
+    { "path": "/volunteer", "title": "Volunteer" },
+    { "path": "/join", "title": "Join the PTA" },
+    { "path": "/fundraisers", "title": "Fundraisers" },
+    { "path": "/meetings", "title": "Meetings and minutes" },
+    { "path": "/about", "title": "About us" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "campaign-progress",
+    "event-list",
+    "feature-grid",
+    "stats-band",
+    "steps",
+    "faq",
+    "doc-list",
+    "team-grid",
+    "file-save",
+    "site-footer"
+  ],
+  "scenes": ["fair-tent"],
+  "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "pta",
+    "school",
+    "volunteer",
+    "sign-up",
+    "fundraiser",
+    "membership",
+    "events",
+    "minutes",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}

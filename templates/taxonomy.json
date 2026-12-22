@@ -733,11 +733,13 @@
       "id": "community",
       "label": "Community and public",
       "description": "Groups and institutions that serve people rather than sell to them.",
+      "intro": "Sites for groups that serve people. They have to say who they are, what's coming up and how to take part, and make each of those easy for someone who has never been before, built from Hero, Card, date lists and a contact form.",
       "children": [
         {
           "id": "nonprofit",
           "label": "Nonprofit",
-          "description": "Charities and causes."
+          "description": "Charities and causes.",
+          "intro": "A nonprofit's site asks for time or money, so it has to show where both go. It leans on a Hero with one clear ask, a Progress bar toward the goal, figures from last year, and forms for giving, joining and volunteering that say what happens next."
         },
         {
           "id": "church",
