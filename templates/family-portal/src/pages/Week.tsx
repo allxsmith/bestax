@@ -111,7 +111,7 @@ export function Week() {
           columns={DAYS.map(d => ({
             id: d.id,
             label: say(d.date, { weekday: 'short', day: 'numeric' }),
-            note: 'out' in d ? `Out at ${clock(d.out)}` : 'Out at 2:50 PM',
+            note: d.out ? `Out at ${clock(d.out)}` : 'Out at 2:50 PM',
             current: d.date === TODAY,
           }))}
           rows={TIMES.map(time => ({ id: time, label: clock(time) }))}
