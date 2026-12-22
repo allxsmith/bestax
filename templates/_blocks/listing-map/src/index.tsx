@@ -75,6 +75,7 @@ export function ListingMap({
   // The point the view centers on, as a share of the map.
   const centerRef = useRef({ x: 0.5, y: 0.5 });
   const zoom = ZOOMS[step];
+  const closest = step === ZOOMS.length - 1;
   const { scheme } = useColorMode();
   const groups = useMemo(
     () => gatherPins(pins, zoom, selected),
@@ -143,7 +144,7 @@ export function ListingMap({
             palette={scheme === 'dark' ? 'dusk' : 'day'}
             fit="cover"
             still
-            label=""
+            label="A drawn town, not a real place"
           />
           {labels.map(each => (
             <Span
@@ -175,12 +176,12 @@ export function ListingMap({
                     aria-label={
                       one
                         ? `${pin.label}, ${pin.name}`
-                        : `${group.pins.length} listings here. Zoom in`
+                        : `${group.pins.length} listings here. ${closest ? `Show ${pin.name}` : 'Zoom in'}`
                     }
                     onClick={() =>
                       one
                         ? onSelect(on ? undefined : pin.id)
-                        : step === ZOOMS.length - 1
+                        : closest
                           ? onSelect(pin.id)
                           : zoomTo(step + 1, group)
                     }
@@ -193,17 +194,18 @@ export function ListingMap({
           </ul>
         </div>
       </div>
+      {/* A spent button stays enabled to the browser, so it keeps focus. */}
       <Buttons hasAddons className="listing-map-zoom" mb="0">
         <IconButton
           icon={<Icon name="plus" />}
           aria-label="Zoom in"
-          disabled={step === ZOOMS.length - 1}
+          aria-disabled={closest}
           onClick={() => zoomTo(step + 1)}
         />
         <IconButton
           icon={<Icon name="minus" />}
           aria-label="Zoom out"
-          disabled={step === 0}
+          aria-disabled={step === 0}
           onClick={() => zoomTo(step - 1)}
         />
       </Buttons>
