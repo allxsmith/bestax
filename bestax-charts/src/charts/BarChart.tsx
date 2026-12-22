@@ -6,6 +6,7 @@ import {
   type TooltipContentProps,
   type BarProps,
 } from 'recharts';
+import { useSteadyAnimation } from '../internal/animation';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
@@ -399,6 +400,25 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
       barSize: barProps?.barSize ?? chartProps?.barSize,
     };
 
+    const animation = useSteadyAnimation(data, [
+      dataKey,
+      series,
+      hidden,
+      orientation,
+      width,
+      height,
+      hasXAxis,
+      hasYAxis,
+      xAxisProps,
+      yAxisProps,
+      hasRightYAxis,
+      rightYAxisProps,
+      chartProps,
+      type,
+      barProps,
+      referenceLines,
+    ]);
+
     return (
       <ChartFrame
         ref={ref}
@@ -484,6 +504,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                 yAxisId={seriesAxisId(item, rightAxis, orientation)}
                 hide={hidden.includes(item.name)}
                 {...barProps}
+                {...animation.animate(item.name, barProps)}
               >
                 {waterfall
                   ? rows.map((row, rowIndex) => (
@@ -513,6 +534,7 @@ export const BarChart = forwardRef<HTMLElement, BarChartProps>(
                 ) : null}
               </Bar>
             ))}
+            {animation.watch}
             {children}
           </RechartsBarChart>
         )}
