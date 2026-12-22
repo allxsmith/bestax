@@ -252,6 +252,18 @@ const SCENARIOS = {
     await press('Save Brackenrib Crew Knit');
     await lands('saved: taking a piece off, to the title', 'h1');
     await add(page, app, PIECE, 'M');
+    const drawer = page.getByRole('dialog', { name: 'Added to your bag' });
+    const pair = drawer.getByRole('button', { name: /^Add/ });
+    await pair.focus();
+    await page.keyboard.press('Enter');
+    const asks = page.getByRole('dialog', { name: 'Wide-Leg Twill Trouser' });
+    await asks.locator('label', { hasText: 'M' }).first().click();
+    await asks.getByRole('button', { name: 'Add to bag' }).focus();
+    await page.keyboard.press('Enter');
+    await asks.waitFor({ state: 'hidden' });
+    await lands('drawer: adding the pairing, to the drawer', '.cart-drawer *');
+    await page.evaluate(() => localStorage.removeItem('hemlark-bag'));
+    await add(page, app, PIECE, 'M');
     await open(page, app, '/bag');
     await press(/^Remove/);
     await lands('bag: taking the last piece out, to the title', 'h1');

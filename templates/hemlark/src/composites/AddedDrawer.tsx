@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { Block, Paragraph } from '@allxsmith/bestax-bulma';
 import {
@@ -11,7 +12,10 @@ import { FREE_SHIPPING_OVER } from '../data/store';
 import { findPiece, pieces } from '../data/products';
 import { useShopping } from '../shopping';
 import { bag, useInStock } from '../stores';
+import { focusOn } from './focus';
 import { PiecePicture, linePicture } from './Pictures';
+
+const LINES = 'added-lines';
 
 /** The bag in a drawer, which opens on each add, with something to wear with it. */
 export function AddedDrawer({
@@ -33,6 +37,16 @@ export function AddedDrawer({
     piece =>
       inStock(piece) && !cart.lines.some(line => line.productId === piece.id)
   );
+  // Adding the pairing takes its button away, with the focus on it. A frame
+  // later, a dialog that asked for its size has closed and given up its own.
+  const suggested = pairing?.id;
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      if (document.activeElement === document.body) focusOn(LINES);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, suggested]);
   const go = (to: string) => () => {
     onClose();
     void navigate(to);
@@ -63,12 +77,14 @@ export function AddedDrawer({
       <Block mb="4">
         <FreeShippingBar subtotal={cart.subtotal} over={FREE_SHIPPING_OVER} />
       </Block>
-      <CartItems
-        store={bag}
-        picture={linePicture}
-        compact
-        ariaLabel="In your bag"
-      />
+      <Block id={LINES} tabIndex={-1} role="group" aria-label="Your bag" mb="0">
+        <CartItems
+          store={bag}
+          picture={linePicture}
+          compact
+          ariaLabel="In your bag"
+        />
+      </Block>
       {pairing && (
         <Block mt="5">
           <Paragraph textSize="7" textWeight="semibold" mb="3">
