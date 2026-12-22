@@ -40,6 +40,8 @@ it and starts it.
 
 ## Changes from the original
 
+- The orange buttons (SHOP NOW, Get a quote, Subscribe) take a deeper orange, so their white
+  labels read at 4.5:1 or better. The original's read at 3.11:1.
 - The burger opens the menu on narrow screens. The original has no script for it, so its menu
   can't be reached there.
 - The fruits page's "Very tasty fruits" banner has its background picture, as on the home page.

@@ -1,5 +1,20 @@
-import { Column, Columns, Container, Section } from '@allxsmith/bestax-bulma';
-import { ChatDemo, type DemoScript } from './blocks/chat-demo';
+import {
+  Column,
+  Columns,
+  Container,
+  Icon,
+  Section,
+  Span,
+  Tag,
+  Tags,
+} from '@allxsmith/bestax-bulma';
+import type { ChatDataPart } from '@allxsmith/bestax-ai';
+import {
+  ChatDemo,
+  conversationMessages,
+  type DemoPrompt,
+  type DemoScript,
+} from './blocks/chat-demo';
 
 const DELIVERY = {
   tool: 'book_delivery',
@@ -74,13 +89,106 @@ const SCRIPT: DemoScript = {
   note: 'A scripted demo: what you type stays in your browser.',
 };
 
+/** What the steps a reply took hold, as the script's `parts` send them. */
+interface Steps {
+  done: string[];
+  doing?: string;
+}
+
+const PLAN: DemoPrompt = {
+  icon: 'calendar-days',
+  prompt: 'Plan the spring planting',
+  hint: 'Planting guide.pdf',
+  reply: {
+    parts: [
+      {
+        name: 'steps',
+        frames: [{ done: [], doing: 'Reading the planting guide' }],
+        data: { done: ['Read the planting guide', 'Checked the frost dates'] },
+      },
+      {
+        text: 'Start with **sweet peas** in March, then **tulip** care in April.',
+      },
+    ],
+    sources: [{ title: 'Planting guide.pdf', page: 2 }],
+    metadata: { model: 'Sprout Mini' },
+  },
+};
+
+// The same help desk opening on a conversation it had before: a question
+// with a photo, a reply that shows its steps, and a delivery still waiting
+// for a yes. At #history.
+const HISTORY_SCRIPT: DemoScript = {
+  ...SCRIPT,
+  prompts: [PLAN, ...SCRIPT.prompts],
+};
+
+const HOUR = 3_600_000;
+const START = Date.UTC(2026, 3, 4, 9, 0);
+const HISTORY = conversationMessages('garden', [
+  {
+    role: 'user',
+    text: 'Is this tree healthy?',
+    files: [{ name: 'apple-tree.png', size: 182_000 }],
+    at: START,
+  },
+  {
+    role: 'assistant',
+    reply: {
+      parts: [
+        { name: 'steps', data: { done: ['Looked at apple-tree.png'] } },
+        { text: 'It looks healthy. Water it weekly until it settles in.' },
+      ],
+      metadata: { model: 'Sprout Mini' },
+    },
+    at: START + 60_000,
+  },
+  { role: 'user', text: 'Book a delivery for Saturday', at: START + HOUR },
+  {
+    role: 'assistant',
+    reply: SCRIPT.prompts[2].reply,
+    at: START + HOUR + 30_000,
+  },
+]);
+
+/** The steps a reply took, as Tags under it. */
+function StepsPart({ part }: { part: ChatDataPart }) {
+  if (part.name !== 'steps') return null;
+  const steps = part.data as Steps;
+  return (
+    <Tags mb="2" aria-label="Steps">
+      {steps.done.map(step => (
+        <Tag key={step} color="success" isLight>
+          <Icon name="circle-check" size="small" />
+          <Span>{step}</Span>
+        </Tag>
+      ))}
+      {steps.doing && (
+        <Tag color="info" isLight>
+          <Icon name="spinner" features="fa-spin" size="small" />
+          <Span>{steps.doing}</Span>
+        </Tag>
+      )}
+    </Tags>
+  );
+}
+
 export default function App() {
+  const history = window.location.hash === '#history';
   return (
     <Section>
       <Container>
         <Columns isCentered>
           <Column sizeTablet="10" sizeDesktop="8">
-            <ChatDemo script={SCRIPT} />
+            {history ? (
+              <ChatDemo
+                script={HISTORY_SCRIPT}
+                history={HISTORY}
+                renderData={part => <StepsPart part={part} />}
+              />
+            ) : (
+              <ChatDemo script={SCRIPT} />
+            )}
           </Column>
         </Columns>
       </Container>
