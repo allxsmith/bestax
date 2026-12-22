@@ -383,13 +383,20 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
   - `prevYear`: `string` — Month grid header: steps back a year.
   - `nextYear`: `string` — Month grid header: steps forward a year.
   - `chooseDate`: `string`
+  - `chooseWeek`: `string` — Launcher and popover name when the picker selects a week.
   - `chooseMonth`: `string` — Launcher and popover name when the picker selects a month.
+  - `chooseQuarter`: `string` — Launcher and popover name when the picker selects a quarter.
   - `chooseYear`: `string` — Launcher, popover and year list name when the picker selects a year.
+  - `week`: `string` — Names the week-number column `weekNumbers` adds, and with its number each week in it: "Week 51". Default `'Week'`.
+  - `quarter`: `string` — What a quarter is written with before its number, "Q3": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token. Default `'Q'`.
   - `rangeStart`: `string` — Range picking: names the start of a range, in the calendar and the field.
   - `rangeEnd`: `string` — Range picking: names the end of a range, in the calendar and the field.
   - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.
   - `rangeSeparator`: `string` — Range picking: shown between the start and end inputs.
   - `chooseDateRange`: `string` — Range picking: names the launcher and the popover.
+  - `chooseDates`: `string` — Picking several dates: names the launcher and the popover.
+  - `selectedDates`: `string` — Picking several dates: goes before how many are picked, which a screen reader hears after each pick, "Selected dates: 3".
+  - `dateSeparator`: `string` — Picking several dates: written between the dates in the field. Default `', '`.
   - `hours`: `string`
   - `minutes`: `string`
   - `seconds`: `string`
