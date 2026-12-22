@@ -27,6 +27,16 @@ if (art === 'cover') {
   configureAuth({ art: <KeyShield seed={7} fit="contain" />, artFit: 'cover' });
 }
 
+// Opened with ?team=off, the preview is an app that names no team page.
+if (new URLSearchParams(location.search).get('team') === 'off') {
+  configureAuth({ teamPath: undefined });
+}
+
+// Opened with ?accounts=personal, the preview's accounts have no team.
+if (new URLSearchParams(location.search).get('accounts') === 'personal') {
+  configureAuth({ personalAccounts: true });
+}
+
 // Opened with ?idle-seconds=, the mock ends a session after that many
 // seconds with no activity, so the browser suite sees the idle warning and
 // the sign-out after it without waiting a quarter of an hour. The tab keeps
