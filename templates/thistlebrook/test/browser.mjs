@@ -424,11 +424,19 @@ const SCENARIOS = {
     await dialog.getByRole('alert').waitFor();
     expect('a purchase over the month is refused', await dialog.isVisible());
     await dialog.getByLabel('Each purchase').fill('400');
+    await dialog.getByText('Getting around', { exact: true }).click();
     await button(page, 'Save limits').click();
     await page.getByText('Spending limits saved.').waitFor();
     expect(
       'the page shows the new limit',
       (await page.getByText('of $500').count()) > 0
+    );
+    const blocked = page.getByText('Blocked', { exact: true }).locator('..');
+    expect(
+      'a blocked category goes by its name',
+      (await blocked.getByText('Getting around', { exact: true }).count()) ===
+        1,
+      await blocked.textContent()
     );
     await page.close();
   },
