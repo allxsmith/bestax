@@ -11,15 +11,17 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import SiteNavbar from './SiteNavbar.tsx';
+import Picture from './composites/Picture.tsx';
+import { HomeStreet } from './scenes/home-street';
 
 /** The first screen: the navbar, the search box and the house. */
 function SearchHero() {
   return (
-    <Hero size="fullheight" color="light">
+    <Hero size="fullheight" color="light" className="rent-search">
       <Hero.Head>
         <SiteNavbar />
       </Hero.Head>
-      <Hero.Body className="p-b-30">
+      <Hero.Body>
         <Container>
           <SubTitle as="h2" textAlign="centered">
             Search hundreds of thousands of apartments, condos and houses for
@@ -34,7 +36,7 @@ function SearchHero() {
                   in the box. It stays on the page instead; run the search
                   from here. */}
               <form onSubmit={event => event.preventDefault()}>
-                <Field hasAddons className="has-shadow-field">
+                <Field hasAddons className="rent-search-field">
                   <Control
                     hasIconsLeft
                     isExpanded
@@ -62,13 +64,11 @@ function SearchHero() {
               </form>
             </Column>
           </Columns>
-          <div className="has-text-centered">
-            <img
-              className="m-t-50"
-              src="/media/hero-house.svg"
-              alt="Find rentals"
-            />
-          </div>
+          {/* A street of homes, drawn by the scene library at the size of
+              the original's picture. */}
+          <Picture maxWidth={561}>
+            <HomeStreet label="Find rentals" />
+          </Picture>
         </Container>
       </Hero.Body>
     </Hero>

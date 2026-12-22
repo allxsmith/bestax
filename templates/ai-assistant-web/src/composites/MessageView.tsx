@@ -24,7 +24,11 @@ import { ReceiptPhoto } from './ReceiptPhoto.tsx';
 import { ReplyError } from './ReplyError.tsx';
 import { ThinkingSection } from './ThinkingSection.tsx';
 
-/** Under a finished reply: copy it, say how it was, write it again, share the chat. */
+/**
+ * Under a finished reply: copy it, say how it was, write it again, share the
+ * chat. One stopped before it said anything has only the chance to be written
+ * again.
+ */
 function ReplyBar({
   text,
   onRegenerate,
@@ -42,27 +46,31 @@ function ReplyBar({
   const [rating, setRating] = useState<'good' | 'bad' | null>(null);
   return (
     <Buttons mb="0" mt="2">
-      <CopyButton value={text} size="small" />
-      <Tooltip label="Good reply">
-        <ToggleButton
-          size="small"
-          aria-label="Good reply"
-          pressed={rating === 'good'}
-          onPressedChange={on => setRating(on ? 'good' : null)}
-        >
-          <Icon name="thumbs-up" />
-        </ToggleButton>
-      </Tooltip>
-      <Tooltip label="Bad reply">
-        <ToggleButton
-          size="small"
-          aria-label="Bad reply"
-          pressed={rating === 'bad'}
-          onPressedChange={on => setRating(on ? 'bad' : null)}
-        >
-          <Icon name="thumbs-down" />
-        </ToggleButton>
-      </Tooltip>
+      {text && (
+        <>
+          <CopyButton value={text} size="small" />
+          <Tooltip label="Good reply">
+            <ToggleButton
+              size="small"
+              aria-label="Good reply"
+              pressed={rating === 'good'}
+              onPressedChange={on => setRating(on ? 'good' : null)}
+            >
+              <Icon name="thumbs-up" />
+            </ToggleButton>
+          </Tooltip>
+          <Tooltip label="Bad reply">
+            <ToggleButton
+              size="small"
+              aria-label="Bad reply"
+              pressed={rating === 'bad'}
+              onPressedChange={on => setRating(on ? 'bad' : null)}
+            >
+              <Icon name="thumbs-down" />
+            </ToggleButton>
+          </Tooltip>
+        </>
+      )}
       {onRegenerate && (
         <Tooltip label="Write it again">
           <IconButton
@@ -94,7 +102,7 @@ function ReplyBar({
           />
         </Flex>
       )}
-      {onShare && (
+      {text && onShare && (
         <Tooltip label="Share this chat">
           <IconButton
             icon={<Icon name="share-nodes" />}
@@ -217,7 +225,7 @@ export function MessageView({
       // entry isn't told, and doesn't say it twice.
       status={message.status === 'error' ? undefined : message.status}
       actions={
-        settled && text ? (
+        settled && (text || onRegenerate) ? (
           <ReplyBar
             text={text}
             onRegenerate={onRegenerate}

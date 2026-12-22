@@ -791,7 +791,7 @@ describe("the repo's templates on the base", () => {
     'vite.config.ts': 'vite.config.ts',
   };
 
-  it("holds the base's configs to the vite-ts scaffold's", () => {
+  it("holds the base's configs to the vite-ts scaffold's, byte for byte", () => {
     for (const [file, scaffold] of Object.entries(CONFIGS)) {
       assert.ok(
         readFileSync(join(REPO, BASE_DIR, file)).equals(

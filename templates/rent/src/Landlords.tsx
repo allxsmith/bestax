@@ -2,36 +2,37 @@ import {
   Button,
   Container,
   Hero,
+  Paragraph,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
+import Picture from './composites/Picture.tsx';
+import { HomeStreet } from './scenes/home-street';
 
-/** The call to action for landlords, over the city at night. */
+/** The call to action for landlords, over a street of homes at dusk. */
 function Landlords() {
   return (
-    <Hero size="medium" color="light">
-      <Hero.Body className="p-b-30">
+    <Hero size="medium" color="light" className="rent-landlords">
+      <Hero.Body>
         <Container textAlign="centered">
           <SubTitle as="h2">For landlords &amp; property managers</SubTitle>
           <Title>Want to Decrease Time on Market?</Title>
-          <p className="m-t-30">
+          <Paragraph className="rent-more">
             <Button
               as="a"
               href="https://github.com/aldi/awesome-bulma-templates"
               size="medium"
               color="primary"
-              className="is-shadowy"
+              className="rent-lift"
             >
               Learn more
             </Button>
-          </p>
-          <div className="m-t-60">
-            <img
-              className="m-t-50"
-              src="/media/city-night.svg"
-              alt="Find rentals"
-            />
-          </div>
+          </Paragraph>
+          {/* The hero's street, another seed of it, at dusk, at the size of
+                the original's picture. */}
+          <Picture maxWidth={660}>
+            <HomeStreet palette="dusk" seed={2} label="Find rentals" />
+          </Picture>
         </Container>
       </Hero.Body>
     </Hero>

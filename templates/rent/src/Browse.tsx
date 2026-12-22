@@ -3,10 +3,11 @@ import {
   Columns,
   Container,
   Hero,
+  Link,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
-import ListingCard from './ListingCard.tsx';
+import ListingCard, { homeFor } from './ListingCard.tsx';
 
 /** Two rows of four, each a line break between the kind and the city. */
 const STATES = [
@@ -23,6 +24,15 @@ const STATES = [
     { kind: 'Apartments', city: 'Austin, TX' },
   ],
 ];
+
+/**
+ * Where a state's card falls among the cards of its own kind, so the houses
+ * and the apartments each take their homes in turn.
+ */
+const kindIndex = (state: { kind: string; city: string }) =>
+  STATES.flat()
+    .filter(other => other.kind === state.kind)
+    .indexOf(state);
 
 /** "Dallas houses for rent", from the card's own kind and city. */
 const photoAlt = ({ kind, city }: { kind: string; city: string }) =>
@@ -72,7 +82,7 @@ function Browse() {
         <Container>
           <Columns isCentered>
             <Column size="10">
-              <div className="sub-section">
+              <div className="rent-group">
                 <Title as="h3" textSize="4">
                   Find rentals in all States
                 </Title>
@@ -84,13 +94,20 @@ function Browse() {
                   <Columns key={index}>
                     {row.map(state => (
                       <Column key={state.city}>
-                        <ListingCard alt={photoAlt(state)}>
+                        <ListingCard
+                          alt={photoAlt(state)}
+                          home={homeFor(
+                            kindIndex(state),
+                            state.kind === 'Houses' ? 'houses' : 'apartments',
+                            100
+                          )}
+                        >
                           <Title as="h2" textSize="6">
-                            <a href="#">
+                            <Link href="#">
                               {state.kind} for rent in
                               <br />
                               {state.city}
-                            </a>
+                            </Link>
                           </Title>
                         </ListingCard>
                       </Column>
@@ -98,17 +115,17 @@ function Browse() {
                   </Columns>
                 ))}
               </div>
-              <div className="sub-section">
+              <div className="rent-group">
                 <Columns>
                   {REGIONS.map(region => (
                     <Column key={region.name}>
                       <Title as="h4" textSize="6" textTransform="uppercase">
                         {region.name}
                       </Title>
-                      <ul className="city-list">
+                      <ul className="rent-cities">
                         {region.cities.map(city => (
                           <li key={city}>
-                            <a href="#">Rentals in {city}</a>
+                            <Link href="#">Rentals in {city}</Link>
                           </li>
                         ))}
                       </ul>
@@ -116,16 +133,19 @@ function Browse() {
                   ))}
                 </Columns>
               </div>
-              <div className="sub-section">
+              <div className="rent-group">
                 <Title as="h3" textSize="4">
                   Browse by popular neighborhoods
                 </Title>
                 <Columns>
-                  {NEIGHBORHOODS.map(neighborhood => (
+                  {NEIGHBORHOODS.map((neighborhood, index) => (
                     <Column key={neighborhood.name}>
-                      <ListingCard alt={neighborhood.alt}>
+                      <ListingCard
+                        alt={neighborhood.alt}
+                        home={homeFor(index, undefined, 200)}
+                      >
                         <Title as="h3" textSize="7">
-                          <a href="#">{neighborhood.name}</a>
+                          <Link href="#">{neighborhood.name}</Link>
                         </Title>
                       </ListingCard>
                     </Column>

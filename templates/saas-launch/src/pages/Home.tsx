@@ -7,6 +7,7 @@ import {
   Icon,
   IconText,
   Paragraph,
+  Span,
   SubTitle,
   Tag,
   Title,
@@ -45,8 +46,15 @@ export function Home() {
                   <Icon name="star" size="small" />
                   <span>New</span>
                 </Tag>
-                <span>Funnels and goals are here</span>
-                <Icon name="arrow-right" />
+                {/* The arrow and the last word in one unit, so the arrow
+                    never wraps away from it. */}
+                <span>
+                  Funnels and goals are{' '}
+                  <Span display="inline-flex" alignItems="center" gap="0.5">
+                    here
+                    <Icon name="arrow-right" />
+                  </Span>
+                </span>
               </IconText>
             </Link>
             <Title

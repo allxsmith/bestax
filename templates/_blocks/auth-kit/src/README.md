@@ -79,6 +79,13 @@ export function createAppRouter() {
   center sends the team's only owner to make someone else an owner before deleting the account.
   Leave it out of an app with no team page, and the security center says only that a team always
   keeps an owner.
+  `teamName: 'Harbor Team'` names the team in invitations; without it they say "the team".
+  `securityPath: '/app/account/security'` says where those account routes are mounted, so the
+  page a new member lands on can link to the security center.
+- `configureAuth({ personalAccounts: true })` is for an app whose accounts are each their own, as at
+  a bank or a shop. There's no team, so no account is its only owner and anyone may delete theirs,
+  after the same fresh check and the same phrase, and no page speaks of a team or a role. Left out,
+  the accounts make up one team. A real backend decides this itself: it answers `lastOwner: false`.
 - `authRoot` puts the idle timeout's warning beside every page, whatever root `Component` the
   template gives it.
 - `useSession()` gives a page the signed-in user, or null.
@@ -153,6 +160,44 @@ when it confirms with a code like any other. The last way in can't be removed, a
 a new password signs out every other device and ends the links already emailed. `PageHeading` and
 `CardTitle` are its heading and its cards' titles, and the app's own pages can use them too.
 
+**A fresh check for the app's own changes.** An app page asks for the same check before something
+of its own, showing a card's number or adding a payee, say. Its mock handler calls
+`requireFreshCheck(cookies)` from `mocks/freshCheck.ts`, which hands back who is asking, or the
+answer to send instead: 401 signed out, or 403 with the code `step_up`. Its route action wraps the
+request in `withStepUp(request, change)`, which calls `change` with the form's fields and answers
+`{ done }` with what it returned, `{ stepUp }` when the API asked for the check, or `{ error }`
+when something else went wrong, for the page to show.
+The page shows `StepUpDialog` with the `stepUp` it got, and the dialog posts back to the same
+action, which runs the check and then the change, with the fields the first try had:
+
+```tsx
+export const cardAction = ({ request }: ActionFunctionArgs) =>
+  withStepUp(request, fields => cardApi.reveal(fields.id));
+
+export function CardCheck() {
+  const result = useActionData<typeof cardAction>();
+  // Shown until it's put away; the next answer opens it anew.
+  const [closed, setClosed] = useState<typeof result>(undefined);
+  if (!result || result === closed || !('stepUp' in result)) return null;
+  return (
+    <StepUpDialog
+      {...result.stepUp}
+      what="Showing the card number"
+      error={result.error}
+      onClose={() => setClosed(result)}
+    />
+  );
+}
+```
+
+The check covers the security center's changes and the app's alike, for the same five minutes.
+Cancel in the dialog stops the change up to the moment the check passes, and so does leaving the
+page. The API may have taken the check by then, and it would cover the next change. A change already
+sent when the visitor leaves finishes. An action that calls `confirmItsYou` itself passes it
+`request.signal`, which is how it hears that they left.
+A field named `password` isn't carried through the check, so a change that takes one asks for it
+after. The preview's Dashboard shows its export key this way.
+
 **Changing the email.** After the check, a six-digit code goes to the new address, and the code
 makes the change, from the session that asked for it, in one transaction with the check that no
 other account has the address. A change gets five tries, each taken before its code is checked, so
@@ -180,6 +225,26 @@ first.
 (owner, admin or member) says what it may do there. `teamApi.members()` lists the team for owners
 and admins, and `teamApi.setRole(id, role)` lets an owner set anyone's role but their own, checked
 in one transaction, so the team always keeps an owner. The preview's Team page uses both.
+
+**Invitations.** Owners and admins invite people by email, as a member, an admin or, from an owner
+only, an owner (`teamApi.invite`). An invitation is for a new person: an address that has an
+account is on the team already and is refused, so an invitation never changes anyone's role, and
+an address has one invitation at a time. An invitation stands only while whoever sent it could
+still send it: once they are demoted below its role or their account is gone, its link stops
+working. If its address gets an account another way, the link makes nothing and the team page
+lists it as having an account, so it can still be revoked. The emailed link (`/invitation?token=…`) works once, for
+7 days, and the mock stores only its hash. Opening it spends nothing. Accepting takes a name and
+the terms, then goes to sign-up's last step for a passkey or a password, with no emailed code,
+since the link proved the address. The account is made for the invitation's address with the
+invitation's role, in the same transaction that spends the link, so a link revoked, sent again or
+expired meanwhile makes no account. Declining spends the link and emails whoever sent it.
+`teamApi.revokeInvitation` ends a link at once, and `teamApi.resendInvitation` sends a new link,
+with 7 more days, in the resender's name, and ends the old one, at most once a half-minute. Someone signed in as another
+account is asked to sign out first. For a team page the kit exports `InviteButton`,
+`InviteDialog`, `PendingInvitations` and `inviteAction(form)`, which the page's own action calls
+first and which answers undefined for a form that isn't an invitation's. `teamApi.members()`
+gives the page `inviteRoles` and the pending `invitations`. The preview's Team page shows all of
+it.
 
 Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
 more guesses, and texts and recovery emails go out at most once a half-minute.
@@ -267,7 +332,8 @@ verification" ticked. Passkeys made while it's on live only in that panel.
 2. Set `VITE_API_MOCK=off` (in `.env`, say). `startApp` then skips the mock, and the build leaves it
    out.
 3. Make your server answer the paths in `api/auth.ts`, `api/account.ts` and `api/team.ts` with the same JSON, and errors as
-   `{ "error": { "code", "message" } }`. `GET /api/session` answers `{ "user": null }` when
+   `{ "error": { "code", "message" } }`. A change that needs a fresh check answers 403 with the code
+   `step_up` until `POST /api/account/step-up` has passed in the last five minutes. `GET /api/session` answers `{ "user": null }` when
    signed out, and `GET /api/recovery` answers `{ "recovery": null }` when no account recovery is
    in progress and `{ "recovery": { "email", "verified", "readyAt" } }` while one is.
    `mocks/handlers/` is a working reference for each one,
@@ -278,10 +344,12 @@ verification" ticked. Passkeys made while it's on live only in that panel.
    and `ssoRequest` and `approveSso` in `api/demo.ts`. For the idle timeout, `GET /api/session`
    answers `session.idleMs`, how long the session lasts with no more activity, and the warning
    stays away when that's `null` or missing.
-4. Delete `mocks/`, and in `start.tsx` the block that starts it and the `mockHandlers` option,
-   then the packages only the mock used (`msw`, `@mswjs/interceptors`,
-   `@simplewebauthn/server`, `idb`), the `msw` plugin in `vite.config.ts`, and the
-   `@levischuck/tiny-cbor` override.
+4. Delete `mocks/`, and in `start.tsx` the block that starts it and the `mockHandlers` option.
+   Take `mockHandlers` out of the app's own `startApp` call in `main.tsx` too, if it passes any,
+   and delete the file those handlers are in: in the kit's starter, `src/mocks.ts`, which answers
+   for the Dashboard's export key. Then remove the packages only the mock used (`msw`,
+   `@mswjs/interceptors`, `@simplewebauthn/server`, `idb`), the `msw` plugin in
+   `vite.config.ts`, and the `@levischuck/tiny-cbor` override.
 
 That override pins a library SimpleWebAuthn's server code uses to 0.4.2. Its 0.2.13 reads
 `SharedArrayBuffer` without checking for it, which a browser only defines on a cross-origin

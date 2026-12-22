@@ -36,6 +36,13 @@ import {
   EmailLink,
   emailLinkAction,
 } from './pages/EmailLink.tsx';
+import {
+  Invitation,
+  invitationAction,
+  InvitationJoined,
+  invitationJoinedLoader,
+  invitationLoader,
+} from './pages/Invitation.tsx';
 import { Privacy, Terms } from './pages/Legal.tsx';
 import {
   AccountDeleted,
@@ -321,6 +328,23 @@ export const authRoutes: RouteObject[] = [
     loader: undoEmailLoader,
     action: undoEmailAction,
     ...page('Undo the email change', 'Account'),
+  },
+  // An invitation's link works signed in or out: signed in as someone else
+  // (whoever sent it, opening it from the demo inbox), the page offers to
+  // sign out and carry on.
+  {
+    path: 'invitation',
+    Component: Invitation,
+    loader: invitationLoader,
+    action: invitationAction,
+    ...page('Join the team', 'Account'),
+  },
+  // Where an invited sign-up lands, signed in.
+  {
+    path: 'invitation/joined',
+    Component: InvitationJoined,
+    loader: invitationJoinedLoader,
+    ...page('You’ve joined the team', 'Account'),
   },
   // The owner may be signed in when the email's cancel link arrives.
   {
