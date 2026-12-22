@@ -233,7 +233,8 @@ function PlanBody({
  * The plans side by side, one column on a phone and three from the desktop,
  * with the billing switch above them where they bill by the month or the
  * year. `scale` multiplies every price, for a page that sizes plans by
- * usage. `action` is each plan's button.
+ * usage. `action` is each plan's button, given the plan and the billing the
+ * switch is on, so its link can carry both.
  */
 export function PricingPlans({
   plans,
@@ -258,7 +259,7 @@ export function PricingPlans({
   billing?: boolean;
   /** The words on the popular plan's tag. */
   popularLabel?: string;
-  action: (plan: Plan) => ReactNode;
+  action: (plan: Plan, period: Period) => ReactNode;
 }) {
   const [period, setPeriod] = useState<Period>('monthly');
   const body = (plan: Plan) => (
@@ -269,7 +270,7 @@ export function PricingPlans({
       unit={unit}
       billing={billing}
       popularLabel={popularLabel}
-      action={action(plan)}
+      action={action(plan, period)}
     />
   );
   return (
