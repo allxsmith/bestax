@@ -57,7 +57,8 @@ export function useBook(
 /**
  * A move, in percent: an arrow and the figure, in the success color up and
  * the danger color down. The arrow carries the direction in words, so it
- * isn't told by color alone.
+ * isn't told by color alone. The direction is the shown figure's: a move that
+ * rounds to nothing has a dash and no color, and is named "No change".
  */
 export function Change({
   value,
@@ -70,20 +71,22 @@ export function Change({
   /** Words after the figure: "today". */
   suffix?: string;
 }) {
-  const up = value >= 0;
+  const shown = Number(value.toFixed(decimals));
+  const [icon, name, color] =
+    shown > 0
+      ? (['fas fa-arrow-up', 'Up', 'success'] as const)
+      : shown < 0
+        ? (['fas fa-arrow-down', 'Down', 'danger'] as const)
+        : (['fas fa-minus', 'No change', undefined] as const);
   return (
     <Span
-      textColor={up ? 'success' : 'danger'}
-      colorShade="on-scheme"
+      textColor={color}
+      colorShade={shown === 0 ? undefined : 'on-scheme'}
       textWeight="semibold"
       style={{ whiteSpace: 'nowrap' }}
     >
-      <Icon
-        name={up ? 'fas fa-arrow-up' : 'fas fa-arrow-down'}
-        size="small"
-        ariaLabel={up ? 'Up' : 'Down'}
-      />{' '}
-      {Math.abs(value).toFixed(decimals)}%{suffix ? ` ${suffix}` : ''}
+      <Icon name={icon} size="small" ariaLabel={name} />{' '}
+      {Math.abs(shown).toFixed(decimals)}%{suffix ? ` ${suffix}` : ''}
     </Span>
   );
 }
