@@ -126,7 +126,7 @@ export function Episodes() {
       </Section>
       <Section>
         <Container>
-          <Paragraph role="status" textSize="7" textColor="grey">
+          <Paragraph role="status" textSize="7" textColor="grey" mb="5">
             {listed.length} {listed.length === 1 ? 'episode' : 'episodes'}
             {words ? ` for “${query.trim()}”` : ''}
             {season === 'all' ? '' : ` in season ${season}`}

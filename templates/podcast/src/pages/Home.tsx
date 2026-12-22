@@ -116,7 +116,9 @@ export function Home() {
                   {first.title}
                 </Link>
               </Title>
-              <Paragraph textSize="5">{first.text}</Paragraph>
+              <Paragraph textSize="5" mb="5">
+                {first.text}
+              </Paragraph>
               <AudioPlayer
                 track={track}
                 chapters
