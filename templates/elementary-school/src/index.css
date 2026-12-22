@@ -44,3 +44,8 @@
 .breadcrumb {
   --bulma-breadcrumb-item-active-color: var(--bulma-text-weak);
 }
+
+/* A link among other words, underlined, so it doesn't rest on color alone. */
+main p a:not(.button) {
+  text-decoration: underline;
+}
