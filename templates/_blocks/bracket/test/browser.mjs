@@ -220,6 +220,39 @@ export async function run({
       await tablet.goto(url);
       const box = tablet.getByRole('region', { name: 'Fall playoffs bracket' });
       await box.waitFor();
+      const starts = await box
+        .locator('.league-bracket-matches')
+        .evaluateAll(lists =>
+          lists.map(list => Math.round(list.getBoundingClientRect().top))
+        );
+      const dates = await box
+        .locator('.league-bracket-round > .block:first-child .title + *')
+        .evaluateAll(all =>
+          all.map(date => Math.round(date.getBoundingClientRect().height))
+        );
+      record(
+        'the matches start level under a date of two lines',
+        new Set(dates).size > 1 && new Set(starts).size === 1,
+        `dates ${dates.join(', ')}, matches at ${starts.join(', ')}`
+      );
+      const wider = await tablet
+        .locator('.league-bracket-match')
+        .evaluateAll(matches =>
+          matches
+            .filter(match => match.querySelector('.league-bracket-note'))
+            .map(match => {
+              const note = match.querySelector('.league-bracket-note');
+              return (
+                note.getBoundingClientRect().right -
+                match.getBoundingClientRect().right
+              );
+            })
+        );
+      record(
+        'a note keeps to the width of its card',
+        wider.length > 0 && wider.every(value => value <= 0.5),
+        wider.join(', ')
+      );
       const over = await box.evaluate(
         element => element.scrollWidth - element.clientWidth
       );
@@ -292,11 +325,14 @@ export async function run({
         );
       record('a long name is cut short', clipped === 1, `${clipped} names cut`);
       record(
-        'the champion sits under the rounds',
+        'the champion sits under the rounds, with its heading',
         (await phone
           .getByText('Fall champion')
           .filter({ visible: true })
-          .count()) === 1
+          .count()) === 1 &&
+          (await phone
+            .getByRole('heading', { name: 'Champion', exact: true })
+            .count()) === 1
       );
       const pans = await phone.evaluate(
         () =>
