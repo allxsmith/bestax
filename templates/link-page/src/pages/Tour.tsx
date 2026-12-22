@@ -15,10 +15,10 @@ import {
 import { DateTile } from '../composites/DateTile';
 import { TicketDialog } from '../composites/TicketDialog';
 import { useTitle } from '../composites/useTitle';
-import { PAST, upcoming, type Show } from '../content';
+import { PAST, TOUR, upcoming, type Show } from '../content';
 
 export function Tour() {
-  useTitle('Spring tour');
+  useTitle(TOUR.title);
   const shows = upcoming();
   const [buying, setBuying] = useState<Show | null>(null);
   const [isPastOpen, setPastOpen] = useState(false);
@@ -35,7 +35,7 @@ export function Tour() {
           <span>Paper Moons tour</span>
         </Tag>
         <Title as="h1" textSize="2" textWeight="bold" mt="3" mb="2">
-          Spring 2027
+          {TOUR.season}
         </Title>
         <SubTitle as="p" textSize="5">
           {shows.length

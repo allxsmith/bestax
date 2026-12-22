@@ -17,10 +17,13 @@ import { LinkRow } from '../composites/LinkRow';
 import { TicketDialog } from '../composites/TicketDialog';
 import { useTitle } from '../composites/useTitle';
 import {
+  ALBUM,
   BAND,
   DOORS,
   SOCIALS,
+  TOUR,
   lengthLine,
+  releaseDate,
   tourLine,
   upcoming,
 } from '../content';
@@ -60,11 +63,11 @@ export function Home() {
       <LinkRow
         to="/paper-moons"
         icon="compact-disc"
-        title="Paper Moons, out March 14"
+        title={`${ALBUM.title}, out ${releaseDate}`}
         line={`${lengthLine}, the credits and the vinyl`}
         isPrimary
       />
-      <LinkRow to="/tour" icon="ticket" title="Spring tour" line={tourLine()} />
+      <LinkRow to="/tour" icon="ticket" title={TOUR.title} line={tourLine()} />
       <LinkRow
         to="/booking"
         icon="envelope-open-text"

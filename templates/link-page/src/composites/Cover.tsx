@@ -7,7 +7,7 @@ export function Cover({
   size,
   isDecorative,
 }: {
-  size: 'small' | 'medium' | 'large';
+  size: 'medium' | 'large';
   /** True where the words beside it already say what it is. */
   isDecorative?: boolean;
 }) {
@@ -20,7 +20,7 @@ export function Cover({
       mb="0"
       aria-hidden={isDecorative || undefined}
     >
-      <MoonRecord palette={palette} still={size === 'small'} />
+      <MoonRecord palette={palette} />
     </Block>
   );
 }

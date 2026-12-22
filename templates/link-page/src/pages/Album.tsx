@@ -19,7 +19,7 @@ import { saveFile } from '../blocks/file-save';
 import { Cover } from '../composites/Cover';
 import { HoldDialog } from '../composites/HoldDialog';
 import { useTitle } from '../composites/useTitle';
-import { ALBUM, BAND, lengthLine } from '../content';
+import { ALBUM, BAND, lengthLine, part, releaseDate } from '../content';
 
 /** The release day as an all-day event, for the visitor's own calendar. */
 const releaseDay = () => {
@@ -54,13 +54,13 @@ export function Album() {
           </Column>
           <Column>
             <Tag color="primary" isRounded>
-              Album, 2027
+              Album, {part(ALBUM.day, { year: 'numeric' })}
             </Tag>
             <Title as="h1" textSize="2" textWeight="bold" mt="2" mb="2">
               {ALBUM.title}
             </Title>
             <SubTitle as="p" textSize="6" mb="4">
-              Out March 14. {lengthLine}.
+              Out {releaseDate}. {lengthLine}.
             </SubTitle>
             <Buttons>
               <Button color="primary" isRounded onClick={() => setBuying(true)}>

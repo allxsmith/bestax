@@ -3,13 +3,6 @@
  * Every page reads from here, so this is the file to make yours.
  */
 
-export const BAND = {
-  name: 'Moth & Meridian',
-  line: 'Two voices, a tape machine and a lot of reverb. Our second album, Paper Moons, is out March 14.',
-  booking: 'booking@mothandmeridian.example',
-  press: 'press@mothandmeridian.example',
-};
-
 export const SOCIALS = [
   {
     icon: 'instagram',
@@ -44,6 +37,16 @@ export const ALBUM = {
   vinyl: { title: 'Moon-white 12-inch', price: 28 },
 };
 
+/** The day the album is out, in words: "March 14". */
+export const releaseDate = part(ALBUM.day, { month: 'long', day: 'numeric' });
+
+export const BAND = {
+  name: 'Moth & Meridian',
+  line: `Two voices, a tape machine and a lot of reverb. Our second album, ${ALBUM.title}, is out ${releaseDate}.`,
+  booking: 'booking@mothandmeridian.example',
+  press: 'press@mothandmeridian.example',
+};
+
 /** The album's length, added up from its songs: "10 songs, 41 minutes". */
 export const lengthLine = (() => {
   const seconds = ALBUM.tracks.reduce((sum, { time }) => {
@@ -63,6 +66,8 @@ export interface Show {
   /** Who opens. */
   guest: string;
 }
+
+export const TOUR = { title: 'Spring tour', season: 'Spring 2027' };
 
 export const DOORS = '7:00 PM';
 
@@ -101,8 +106,9 @@ export function toDate(day: string) {
 }
 
 /** Part of a day in words: `part('2027-03-20', { month: 'short' })`. */
-export const part = (day: string, options: Intl.DateTimeFormatOptions) =>
-  toDate(day).toLocaleDateString('en-US', options);
+export function part(day: string, options: Intl.DateTimeFormatOptions) {
+  return toDate(day).toLocaleDateString('en-US', options);
+}
 
 /** The shows still to come, today's included. */
 export const upcoming = () => {
