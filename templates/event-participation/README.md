@@ -32,8 +32,9 @@ out, installs it and starts it.
 - The light or dark choice is bestax's `Theme`, given the scheme from state. A small script in
   `index.html` writes the visitor's saved choice, or else their system's, before the page
   first paints, and `src/colorMode.ts` reads and saves it under the same key.
-- `src/index.css` is the original's stylesheet, ported, and `public/` holds the logo drawn
-  for this port (see [Images](#images)).
+- `src/index.css` is the original's stylesheet, ported. The logo and the drifting lights behind
+  the page are drawn by `src/scenes/medal/` and `src/scenes/gala-lights/` (see [Images](#images)),
+  and `public/` holds the favicon.
 - Icons are Font Awesome, from its npm package, and the Inter font loads from Google Fonts in
   `index.html`.
 
@@ -52,8 +53,9 @@ out, installs it and starts it.
   the toggle switches the scheme without changing its icon or pressed state.
 - At phone width the time and select columns narrow, so a talk's title no longer wraps a word
   to a line.
-- With reduced motion on, the background lights hold a dim glow. The original stops their
-  drift, and with it the fade that dims them, so they show at full strength.
+- With reduced motion on, the background lights hold still at the strength they are drawn with.
+  The original stops their drift, and with it the fade that dims them, so they show at full
+  strength.
 - Hovering the footer link turns it the page's text color. The original turns it black, which
   vanishes on the dark scheme.
 - The footer's heart is hidden from screen readers, as a decorative icon.
@@ -62,16 +64,20 @@ out, installs it and starts it.
 
 ## Images
 
-`public/media/event_logo_gold.svg`, a blocky gold medal with the number 50, is voxel art drawn by
-code for this port:
-[`scenes/event-participation.mjs`](https://github.com/allxsmith/bestax/blob/main/docs/scripts/template-art/scenes/event-participation.mjs)
-in the bestax repository places every block, and the renderer beside it writes the SVG, so running
-it again writes the same file. No photo, illustration, stock image or image-generation model went
-into it, and it copies no existing artwork. It replaces the original's logo image, whose source the
-original does not record, so this port ships no image of unknown origin.
+The logo and the lights behind the page come from the bestax scene library, as React components
+that draw their SVG in the page. `src/scenes/medal/` draws a medal hanging from a short ribbon, a
+laurel wreath round its face and a star at its center; it takes the place of the original's logo
+image, whose source the original does not record, and draws no number, so the page's title says
+which anniversary it is. `src/scenes/gala-lights/` draws soft round lights drifting at different
+depths, in place of the lights the original draws with CSS, and takes a palette for each color
+scheme. [`templates/_scenes`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes) in
+the bestax repository holds their sources and their reference pictures. `public/favicon.svg`, a
+gold medal under a ribbon, is an SVG written by hand for this port, in the scenes' style; the
+original has no favicon. No photo, illustration, stock image or image-generation model went into
+any of them, and none copies existing artwork, so this port ships no image of unknown origin.
 
-`image-provenance.json` records the image with its SHA-256 hash, so anyone can check that the file
-shipped is the one described here.
+`image-provenance.json` records each picture with its SHA-256 hash, so anyone can check that the
+file shipped is the one described here.
 
 ## License
 

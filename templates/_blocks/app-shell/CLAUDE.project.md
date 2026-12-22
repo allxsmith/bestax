@@ -19,6 +19,8 @@ column is a drawer.
   avatar alone, which leaves the brand room for its mark and a short name: hide anything more
   there with `displayMobile="none"`, as a tag beside the name. A brand too long for what's left is
   cut at its end. `app-shell.css` holds the rules for this that no helper prop gives.
+  A page's title in `search` keeps its own width on a phone, so one that may run long asks for
+  none and grows: `flexGrow="1"` with a `width` and `minWidth` of 0, and its line clipped.
 - A page renders its content straight into the frame, which pads it and centers it in a
   `Container`.
 - An app that is one long page, such as a dashboard's rows of panels, gives `rows` in place of
@@ -27,7 +29,8 @@ column is a drawer.
   keeps its `#id`. The current one is the row at the top of the window, marked
   `aria-current="location"`. An `alert`, such as "1 firing", shows in the danger color in place of
   the count and puts a dot on the row's icon, which the rail keeps. `rowsLabel` is the heading over
-  them.
+  them. The current row follows the document's scroll, through the library's `useScrollSpy`, so
+  `rows` is for a page that scrolls as a whole and not for a `fill` page.
 - An app whose column holds something else, such as a chat's conversations, gives it as
   `navContent` in place of `nav`, with `navLabel` naming the column. That content draws its own
   rail: while the column is folded on a wide screen, it renders a `Menu` whose items each have an

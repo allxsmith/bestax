@@ -152,6 +152,7 @@ const categories = [
       { name: 'Composer', link: '/docs/api/ai/composer' },
       { name: 'FileCard', link: '/docs/api/ai/filecard' },
       { name: 'Markdown', link: '/docs/api/ai/markdown' },
+      { name: 'ThinkingMark', link: '/docs/api/ai/thinkingmark' },
       { name: 'useChat', link: '/docs/api/ai/usechat' },
       { name: 'useConvos', link: '/docs/api/ai/useconvos' },
     ],

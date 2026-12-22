@@ -232,14 +232,19 @@ textarea:focus {
   color: white !important;
 }
 
+/*
+ * The orange buttons' fill is deeper than the page's orange, so their white labels, and the
+ * orange label a hovered one takes on white, read at 4.5:1 or better.
+ * scripts/template-contrast.test.mjs measures it.
+ */
 .button.is-orange {
-  background-color: #fc5d35 !important;
+  background-color: #df3003 !important;
   color: white !important;
 }
 
 .button.is-orange:hover {
   background-color: white !important;
-  color: #fc5d35 !important;
+  color: #df3003 !important;
 }
 
 .button.is-black:hover {
