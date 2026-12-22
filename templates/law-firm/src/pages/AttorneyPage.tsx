@@ -107,9 +107,9 @@ function Beside({ person }: { person: Attorney }) {
           {office.street}, {office.city}
         </Reach>
         <Block mt="5" mb="2">
-          <ConsultButton isFullWidth />
+          <ConsultButton isFullwidth />
         </Block>
-        <Button isFullWidth onClick={() => saveContactCard(person)}>
+        <Button isFullwidth onClick={() => saveContactCard(person)}>
           <Icon name="address-card" />
           <span>Save contact card</span>
         </Button>

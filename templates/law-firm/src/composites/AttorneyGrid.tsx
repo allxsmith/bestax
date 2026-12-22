@@ -14,6 +14,7 @@ const personOf = (person: Attorney): Person => ({
   meta: areaOf(person.areas[0]).title,
   footer: (
     <IconText
+      display="inline-flex"
       alignItems="center"
       textSize="7"
       textColor="grey"

@@ -5,7 +5,7 @@ import { FIRM } from '../content';
 
 type Look = Pick<
   ComponentProps<typeof Button>,
-  'color' | 'size' | 'isFullWidth' | 'isOutlined'
+  'color' | 'size' | 'isFullwidth' | 'isOutlined'
 >;
 
 /** The site's one main action, to the consultation form. */

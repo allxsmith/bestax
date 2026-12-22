@@ -45,6 +45,7 @@ export function AreaCard({
       <Paragraph mb="4">{area.text}</Paragraph>
       {hasTeam && (
         <IconText
+          display="inline-flex"
           alignItems="center"
           textSize="7"
           textColor="grey"

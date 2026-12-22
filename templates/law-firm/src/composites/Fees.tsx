@@ -56,7 +56,7 @@ function FeeCard({ fee }: { fee: Fee }) {
       <UnorderedList textSize="7">
         {fee.features.map(feature => (
           <ListItem key={feature} mb="2">
-            <IconLine icon="check" onDark={featured}>
+            <IconLine icon="check" iconSize="small" onDark={featured}>
               {feature}
             </IconLine>
           </ListItem>

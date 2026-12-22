@@ -7,11 +7,14 @@ import { Flex, Icon } from '@allxsmith/bestax-bulma';
  */
 export function IconLine({
   icon,
+  iconSize,
   onDark,
   children,
   ...rest
 }: {
   icon: string;
+  /** `small` sits level with a line of small text. */
+  iconSize?: 'small';
   onDark?: boolean;
   children: ReactNode;
 } & Pick<ComponentProps<typeof Flex>, 'textWeight' | 'textSize'>) {
@@ -19,6 +22,7 @@ export function IconLine({
     <Flex alignItems="flex-start" gap="1" {...rest}>
       <Icon
         name={icon}
+        size={iconSize}
         textColor="warning"
         colorShade={onDark ? undefined : 'bold'}
         flexShrink="0"

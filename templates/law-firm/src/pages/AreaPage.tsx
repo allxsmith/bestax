@@ -64,9 +64,9 @@ function Beside({ area }: { area: Area }) {
           Free 30-minute first consultation, in person or by video.
         </Paragraph>
         <Block mb="2">
-          <ConsultButton isFullWidth />
+          <ConsultButton isFullwidth />
         </Block>
-        <CallButton isFullWidth />
+        <CallButton isFullwidth />
       </Box>
       <Box className="is-bordered" hasShadow={false} p="5">
         <Title as="h2" textSize="5" mb="4">
@@ -75,7 +75,7 @@ function Beside({ area }: { area: Area }) {
         <UnorderedList>
           {attorneysIn(area.slug).map(person => (
             <ListItem key={person.slug} mb="3">
-              <Media alignItems="center">
+              <Media display="flex" alignItems="center">
                 <Media.Left mr="3">
                   <Initials name={person.name} size={40} />
                 </Media.Left>

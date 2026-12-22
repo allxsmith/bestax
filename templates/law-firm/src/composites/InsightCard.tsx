@@ -35,7 +35,7 @@ export function Writer({
   const writer = attorneyOf(insight.author);
   if (!writer) return null;
   return (
-    <Media alignItems="center">
+    <Media display="flex" alignItems="center">
       <Media.Left mr="3">
         <Initials name={writer.name} size={size} />
       </Media.Left>
