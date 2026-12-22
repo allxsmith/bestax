@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Doc parts",
+  "description": "What a page of docs or help is made of: callouts, code in several languages, linked headings, tables, page feedback, and the links around it.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.85.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}
