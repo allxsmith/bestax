@@ -3,13 +3,9 @@
  * variables, so it follows the color scheme.
  */
 
-/*
- * Titles in Nunito. Bulma sets a title's family on .title itself, so Theme
- * doesn't reach it. A block that sets a family on its title uses a helper
- * class, which only !important outranks.
- */
+/* Titles in Nunito. Theme sets one family for all of the text. */
 .title {
-  font-family: 'Nunito Variable', sans-serif !important;
+  font-family: 'Nunito Variable', sans-serif;
 }
 
 /*
