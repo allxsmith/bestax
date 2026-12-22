@@ -765,6 +765,30 @@ function example() {
 
 ---
 
+### With bestax-forms
+
+[`FormDateTimeInput`](../../forms/formdatetimeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the date and time, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function EventForm() {
+  const schema = z.object({
+    starts: z.date('Pick a date and time'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Event" onSubmit={() => {}}>
+      <FormDateTimeInput name="starts" label="Starts" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 ### On the input (segmented entry)

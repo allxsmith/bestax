@@ -854,6 +854,30 @@ Inside a `Control` with no `Field` around it, `DateInput` renders no `Field` of 
 
 ---
 
+### With bestax-forms
+
+[`FormDateInput`](../../forms/formdateinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the date, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function VisitForm() {
+  const schema = z.object({
+    day: z.date('Pick a day'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Visit" onSubmit={() => {}}>
+      <FormDateInput name="day" label="Day" />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 ### On the input (segmented entry)

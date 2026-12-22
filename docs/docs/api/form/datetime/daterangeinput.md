@@ -212,6 +212,33 @@ Inside a `Control`, `DateRangeInput` renders no `Control` of its own, so the pro
 
 ---
 
+### With bestax-forms
+
+[`FormDateRangeInput`](../../forms/formdaterangeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the two dates, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function StayForm() {
+  const schema = z.object({
+    stay: z.tuple(
+      [z.date('Pick the first night'), z.date('Pick the last night')],
+      'Pick your nights'
+    ),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Booking" onSubmit={() => {}}>
+      <FormDateRangeInput name="stay" label="Stay" />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 ### On the inputs
