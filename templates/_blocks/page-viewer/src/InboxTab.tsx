@@ -159,11 +159,7 @@ export function InboxTab({
 }) {
   return (
     <Stack gap="4">
-      <Messages
-        messages={messages}
-        hasAccounts={hasAccounts}
-        onOpen={onOpen}
-      />
+      <Messages messages={messages} hasAccounts={hasAccounts} onOpen={onOpen} />
       {!hasAccounts && <InboxReset onReset={onReset} />}
     </Stack>
   );

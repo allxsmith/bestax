@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   CopyButton,
-  Dialog,
   Flex,
   Group,
   Icon,
