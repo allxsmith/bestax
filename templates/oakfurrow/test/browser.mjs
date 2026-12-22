@@ -204,6 +204,23 @@ const SCENARIOS = {
     );
   },
 
+  // A second press made while the first saves counts.
+  async 'quick-presses-on-watch-all-count'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/HRWG');
+    const star = page.getByRole('button', { name: 'Watch' });
+    const before = await star.getAttribute('aria-pressed');
+    await star.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1500);
+    expect(
+      'two presses leave the watchlist as it was',
+      (await star.getAttribute('aria-pressed')) === before &&
+        (await account(page)).watched.includes('HRWG') === (before === 'true')
+    );
+  },
+
   async 'the-clock-pauses'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/stocks');
@@ -259,6 +276,50 @@ const SCENARIOS = {
     }
   },
 
+  // What was bought and sold went at prices the charts show for those days.
+  async 'the-trades-match-the-charts'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const { trades } = await account(page);
+    const { rate, rewards } = await page.evaluate(async () =>
+      (await fetch('/api/broker/card')).json()
+    );
+    const closes = {};
+    for (const symbol of new Set(
+      [...trades, ...rewards].map(({ symbol }) => symbol)
+    )) {
+      await open(page, app, `/app/stocks/${symbol}`);
+      await page.getByRole('radio', { name: '3M' }).click();
+      const table = page.getByRole('table', { name: /its price over 3M/ });
+      await table.locator('tr').nth(1).waitFor({ state: 'attached' });
+      closes[symbol] = await table.evaluate(({ rows }) =>
+        [...rows]
+          .slice(1)
+          .map(({ cells }) => [
+            cells[0].textContent,
+            Number(cells[1].textContent.replace(/[$,]/g, '')),
+          ])
+      );
+    }
+    // A day runs from the close before it to its own.
+    const dayOf = ({ symbol, when }) => {
+      const at = closes[symbol].findIndex(([day]) => day === when);
+      return [closes[symbol][at - 1]?.[1], closes[symbol][at]?.[1]];
+    };
+    const off = trades.filter(trade => {
+      const [from, to] = dayOf(trade);
+      return !(
+        trade.price >= Math.min(from, to) && trade.price <= Math.max(from, to)
+      );
+    });
+    expect('every trade is at a price of its day', !off.length, off);
+    const wrong = rewards.filter(reward => {
+      const bought = (reward.spent * rate) / 100 / dayOf(reward)[1];
+      return reward.shares !== Math.round(bought * 1e4) / 1e4;
+    });
+    expect("every reward is at its day's close", !wrong.length, wrong);
+    await page.close();
+  },
+
   async 'the-art-follows-the-theme'({ browser, app, expect }) {
     const sky = async (colorScheme, path) => {
       const page = await browser.newPage({ colorScheme });
@@ -276,9 +337,15 @@ const SCENARIOS = {
   },
 
   async 'the-sign-in-art-fills-its-panel'({ browser, app, expect }) {
-    for (const width of [390, 769, 1280]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
-      await open(page, app, '/sign-in');
+    // The last window is short, on the shortest page, so the panel is too.
+    for (const [width, height, path] of [
+      [390, 900, '/sign-in'],
+      [769, 900, '/sign-in'],
+      [1280, 900, '/sign-in'],
+      [1024, 600, '/forgot-password'],
+    ]) {
+      const page = await browser.newPage({ viewport: { width, height } });
+      await open(page, app, path);
       const [art, panel] = await page.evaluate(() => {
         const svg = [...document.querySelectorAll('svg.bxs')].find(
           one => one.getBoundingClientRect().width > 0
