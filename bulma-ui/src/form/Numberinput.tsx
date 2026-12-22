@@ -132,8 +132,9 @@ export interface NumberinputProps
    * Shows the value and lets nothing change it: no typing, and the buttons
    * are disabled and the arrow keys do nothing. The field still takes focus
    * and its value still posts with a form. To stop only typing and keep the
-   * buttons, use `editable={false}`. An explicit `readOnly={false}` beside
-   * `editable={false}` lets the input be typed in.
+   * buttons, use `editable={false}`. Beside `editable={false}`, `readOnly`
+   * stops the buttons too, and an explicit `readOnly={false}` lets the input
+   * be typed in.
    */
   readOnly?: boolean | undefined;
   /**
@@ -326,12 +327,13 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputProps>(
 
     // Ends the draft before a caller's handler, or a form, reads the field:
     // a number outside `min` and `max` is clamped and reported, and with no
-    // number the last value comes back.
+    // number the last value comes back. A field that turned `readOnly` with
+    // a draft in it drops the draft, since nothing changes its value.
     const commit = () => {
       if (!draft) return;
       // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the caller's onBlur or the form reads the field right after
       flushSync(() => {
-        if (isNaN(draftNumber)) setDraft(null);
+        if (isNaN(draftNumber) || readOnly) setDraft(null);
         else updateValue(draftNumber);
       });
     };

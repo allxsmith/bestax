@@ -603,6 +603,62 @@ describe('Numberinput', () => {
       expect(input).toHaveValue(6);
     });
 
+    it('stops the buttons beside editable={false} too', async () => {
+      const user = userEvent.setup();
+      render(
+        <Numberinput label="Seats" defaultValue={5} editable={false} readOnly />
+      );
+      const input = screen.getByRole('spinbutton');
+      input.focus();
+      await user.keyboard('{ArrowUp}');
+      expect(input).toHaveValue(5);
+      expect(
+        screen.getByRole('button', { name: 'Increase value' })
+      ).toBeDisabled();
+    });
+
+    it('still runs a caller onKeyDown', () => {
+      const handleKeyDown = vi.fn();
+      render(
+        <Numberinput
+          label="Seats"
+          defaultValue={5}
+          readOnly
+          onKeyDown={handleKeyDown}
+        />
+      );
+      fireEvent.keyDown(screen.getByRole('spinbutton'), { key: 'ArrowUp' });
+      expect(handleKeyDown).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops a draft typed before it turned read-only', () => {
+      const handleChange = vi.fn();
+      const { rerender } = render(
+        <Numberinput
+          label="Seats"
+          defaultValue={15}
+          min={10}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole('spinbutton');
+      // The `2` of `25`: out of range, so it's held as a draft.
+      fireEvent.change(input, { target: { value: '2' } });
+      expect(handleChange).not.toHaveBeenCalled();
+      rerender(
+        <Numberinput
+          label="Seats"
+          defaultValue={15}
+          min={10}
+          readOnly
+          onChange={handleChange}
+        />
+      );
+      fireEvent.blur(input);
+      expect(input).toHaveValue(15);
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
     it('lets an explicit readOnly={false} win over editable={false}', () => {
       render(
         <Numberinput
