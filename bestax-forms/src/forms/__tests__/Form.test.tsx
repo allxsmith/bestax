@@ -7,7 +7,12 @@ import {
   waitFor,
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ConfigProvider, Input } from '@allxsmith/bestax-bulma';
+import {
+  Checkbox,
+  ConfigProvider,
+  Input,
+  Select,
+} from '@allxsmith/bestax-bulma';
 import { useFormContext, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { Form, type FormProps } from '../Form';
@@ -228,5 +233,205 @@ describe('Form', () => {
     });
     expect(screen.getByRole('status')).toHaveTextContent('false false');
     expect(form.formState.isSubmitSuccessful).toBe(false);
+  });
+});
+
+describe('Form, on a reset', () => {
+  type Order = { note: string; gift: boolean; size: string; plain?: string };
+  const defaults: Order = { note: 'Ring twice', gift: false, size: 'm' };
+  let order!: UseFormReturn<Order>;
+  const expose = (form: UseFormReturn<Order>) => {
+    order = form;
+  };
+  const onSubmit = vi.fn();
+  beforeEach(() => onSubmit.mockClear());
+
+  function OrderForm({
+    onReset,
+  }: {
+    onReset?: React.FormEventHandler<HTMLFormElement>;
+  }) {
+    const form = useForm<Order>({ defaultValues: defaults });
+    expose(form);
+    return (
+      <Form form={form} onSubmit={values => onSubmit(values)} onReset={onReset}>
+        <FormField
+          name="note"
+          control={form.control}
+          render={({ field }) => <Input label="Note" {...field} />}
+        />
+        <FormField
+          name="gift"
+          control={form.control}
+          render={({ field: { value, ...field } }) => (
+            <Checkbox {...field} checked={value}>
+              Gift wrap
+            </Checkbox>
+          )}
+        />
+        <FormField
+          name="size"
+          control={form.control}
+          render={({ field }) => (
+            <Select label="Size" {...field}>
+              <option value="s">Small</option>
+              <option value="m">Medium</option>
+              <option value="l">Large</option>
+            </Select>
+          )}
+        />
+        <input aria-label="Plain" {...form.register('plain')} />
+        <button type="reset">Start over</button>
+        <button type="submit">Order</button>
+      </Form>
+    );
+  }
+
+  const change = async () => {
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText('Note'));
+    await user.type(screen.getByLabelText('Note'), 'Leave it');
+    await user.click(screen.getByLabelText('Gift wrap'));
+    await user.selectOptions(screen.getByLabelText('Size'), 'l');
+    await user.type(screen.getByLabelText('Plain'), 'typed');
+    return user;
+  };
+  const expectDefaults = () => {
+    expect(screen.getByLabelText('Note')).toHaveValue('Ring twice');
+    expect(screen.getByLabelText('Gift wrap')).not.toBeChecked();
+    expect(screen.getByLabelText('Size')).toHaveValue('m');
+    expect(order.getValues()).toMatchObject(defaults);
+  };
+
+  it('puts what shows and what the form holds back together on a native reset', async () => {
+    render(<OrderForm />);
+    const user = await change();
+    expect(order.getValues()).toMatchObject({
+      note: 'Leave it',
+      gift: true,
+      size: 'l',
+    });
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expectDefaults();
+    // An input with no default in the form is cleared by the browser's reset.
+    expect(screen.getByLabelText('Plain')).toHaveValue('');
+    expect(order.formState.isDirty).toBe(false);
+    await user.click(screen.getByRole('button', { name: 'Order' }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining(defaults));
+  });
+
+  it('keeps a select on its default when nothing had changed', async () => {
+    // The browser's own reset would put it on its first option.
+    render(<OrderForm />);
+    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expectDefaults();
+  });
+
+  it("resets from code, to the defaults or to the values it's given", async () => {
+    render(<OrderForm />);
+    await change();
+    await act(async () => {
+      order.reset();
+    });
+    expectDefaults();
+    act(() => order.reset({ note: 'New', gift: true, size: 's' }));
+    expect(screen.getByLabelText('Note')).toHaveValue('New');
+    expect(screen.getByLabelText('Gift wrap')).toBeChecked();
+    expect(screen.getByLabelText('Size')).toHaveValue('s');
+    // Those are the defaults a reset button goes back to from then on.
+    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(order.getValues()).toMatchObject({
+      note: 'New',
+      gift: true,
+      size: 's',
+    });
+    expect(screen.getByLabelText('Gift wrap')).toBeChecked();
+  });
+
+  it("calls the caller's onReset first, and leaves the form alone when it prevents the reset", async () => {
+    const seen: boolean[] = [];
+    const onReset = vi.fn((event: React.FormEvent<HTMLFormElement>) => {
+      seen.push(order.getValues('gift'));
+      event.preventDefault();
+    });
+    render(<OrderForm onReset={onReset} />);
+    const user = await change();
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(onReset).toHaveBeenCalledTimes(1);
+    // It ran before anything was reset, and nothing was.
+    expect(seen).toEqual([true]);
+    expect(screen.getByLabelText('Gift wrap')).toBeChecked();
+    expect(order.getValues()).toMatchObject({ note: 'Leave it', size: 'l' });
+  });
+
+  it('keeps what a reset from code is told to keep', async () => {
+    render(<OrderForm />);
+    const user = await change();
+    act(() => order.setError('note', { message: 'Too short' }));
+    await act(async () => {
+      order.reset(undefined, { keepErrors: true, keepTouched: true });
+    });
+    expectDefaults();
+    expect(order.getFieldState('note').error?.message).toBe('Too short');
+    expect(order.getFieldState('note').isTouched).toBe(true);
+    // A reset button after it clears them.
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(order.getFieldState('note').error).toBeUndefined();
+    expect(order.getFieldState('note').isTouched).toBe(false);
+  });
+
+  it("can't stop a reset from code with onReset, only a reset button's", async () => {
+    const onReset = vi.fn((event: React.FormEvent<HTMLFormElement>) =>
+      event.preventDefault()
+    );
+    render(<OrderForm onReset={onReset} />);
+    await change();
+    await act(async () => {
+      order.reset();
+    });
+    expect(onReset).toHaveBeenCalledTimes(1);
+    expectDefaults();
+  });
+
+  it('goes back to defaults set a moment before, with no render between', async () => {
+    render(<OrderForm />);
+    await change();
+    await act(async () => {
+      order.reset({ note: 'New', gift: true, size: 's' });
+      document.querySelector('form')!.reset();
+    });
+    expect(order.getValues()).toMatchObject({
+      note: 'New',
+      gift: true,
+      size: 's',
+    });
+    expect(screen.getByLabelText('Size')).toHaveValue('s');
+  });
+
+  it('resets once: one event for a reset button, and one for a reset from code', async () => {
+    const onReset = vi.fn();
+    const native = vi.spyOn(HTMLFormElement.prototype, 'reset');
+    try {
+      render(<OrderForm onReset={onReset} />);
+      const user = await change();
+      await user.click(screen.getByRole('button', { name: 'Start over' }));
+      // The `Form` resets the `<form>` once, and that reset's own event
+      // starts nothing: the caller hears of one reset.
+      expect(onReset).toHaveBeenCalledTimes(1);
+      expect(native).toHaveBeenCalledTimes(1);
+      expectDefaults();
+
+      await change();
+      // With no values, React Hook Form resets the `<form>` itself. The
+      // `Form` takes that event as it takes a reset button's, once.
+      await act(async () => {
+        order.reset();
+      });
+      expect(native).toHaveBeenCalledTimes(3);
+      expect(onReset).toHaveBeenCalledTimes(2);
+      expectDefaults();
+    } finally {
+      native.mockRestore();
+    }
   });
 });
