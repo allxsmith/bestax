@@ -6,6 +6,8 @@
  *           lets the last one go, and Escape puts the card away
  *   gather  close pins gather into one that says how many, and pressing it
  *           zooms in until they part
+ *   stacked where pins can't part, each has its turn, and focus stays on
+ *           the map when one is let go
  *   zoom    the zoom buttons stop at each end, and the middle stays put
  *   list    a listing picked outside the map comes into view
  *   fits    the page never pans sideways, the map covers its frame, and no
@@ -16,7 +18,7 @@
  */
 /* global document */
 
-export const SCENARIOS = ['pick', 'gather', 'zoom', 'list', 'fits'];
+export const SCENARIOS = ['pick', 'gather', 'stacked', 'zoom', 'list', 'fits'];
 
 export async function run({
   playwright,
@@ -34,9 +36,9 @@ export async function run({
       );
     };
   const browser = await playwright.chromium.launch();
-  const open = async width => {
+  const open = async (width, hash = '') => {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
-    await page.goto(url);
+    await page.goto(url + hash);
     await page.locator('.listing-map-pin').first().waitFor();
     return page;
   };
@@ -91,6 +93,53 @@ export async function run({
     check(
       'and they are in view',
       await inView(page, '$559k, 22 Ridgeview Road')
+    );
+    await page.close();
+  }
+
+  if (scenarios.includes('stacked')) {
+    const check = recorder('stacked');
+    const page = await open(1280, '#stacked');
+    const more = page.getByRole('button', { name: 'Zoom in', exact: true });
+    while ((await more.getAttribute('aria-disabled')) !== 'true') {
+      await more.click();
+    }
+    const group = page.getByRole('button', { name: /listings here/ });
+    const focused = () =>
+      page.evaluate(
+        () => document.activeElement?.getAttribute('aria-label') ?? ''
+      );
+    const seen = [];
+    let named = true;
+    for (let press = 0; press < 3; press += 1) {
+      const name = (await group.getAttribute('aria-label')).split('Show ')[1];
+      await group.focus();
+      await page.keyboard.press('Enter');
+      const shown = await card(page).textContent();
+      named &&= shown.includes(name);
+      seen.push(name);
+    }
+    check(
+      'each press picks the next of three',
+      new Set(seen).size === 3,
+      seen.join(' | ')
+    );
+    check('and the button says which', named);
+    await card(page).getByRole('button', { name: 'Save' }).focus();
+    await page.keyboard.press('Escape');
+    check(
+      'Escape in the card gives focus to the pins it came from',
+      (await card(page).count()) === 0 && /listings here/.test(await focused()),
+      await focused()
+    );
+    await group.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('.listing-map-pin[aria-pressed="true"]').focus();
+    await page.keyboard.press('Enter');
+    check(
+      'and so does pressing a picked pin again',
+      (await card(page).count()) === 0 && /listings here/.test(await focused()),
+      await focused()
     );
     await page.close();
   }

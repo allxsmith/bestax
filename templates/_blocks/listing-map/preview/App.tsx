@@ -75,6 +75,13 @@ const HOMES: (MapPin & { price: string; detail: string })[] = [
     detail: '3 bd · 1 ba · 1,430 sq ft',
   },
 ];
+// Opened at `#stacked`, three homes in one building, which no zoom parts.
+const STACKED = window.location.hash === '#stacked';
+const SHOWN = STACKED
+  ? HOMES.map(home =>
+      home.id.startsWith('ridge') ? { ...home, x: 60, y: 60 } : home
+    )
+  : HOMES;
 const HOODS = [
   { name: 'Orchard Hill', x: 14, y: 9 },
   { name: 'Millrace', x: 45, y: 28 },
@@ -86,7 +93,7 @@ const HOODS = [
 // that picks another from outside the map as a page's list does.
 export default function App() {
   const [selected, setSelected] = useState<string | undefined>('tidemark');
-  const home = HOMES.find(each => each.id === selected);
+  const home = SHOWN.find(each => each.id === selected);
   return (
     <Section>
       <Container>
@@ -100,7 +107,7 @@ export default function App() {
         </Buttons>
         <ListingMap
           label="Homes for sale in Sablewater"
-          pins={HOMES}
+          pins={SHOWN}
           labels={HOODS}
           selected={selected}
           onSelect={setSelected}
@@ -113,6 +120,11 @@ export default function App() {
               {home.detail}
               <br />
               {home.name}
+              {STACKED && (
+                <Button size="small" display="block" mt="2">
+                  Save
+                </Button>
+              )}
             </Paragraph>
           )}
         </ListingMap>

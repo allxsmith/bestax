@@ -7,9 +7,10 @@
   names on it the same way.
 - `selected` and `onSelect` hold the picked pin, which the page keeps, so a card in its list can
   pick one too and the map brings it to the middle. `children` is what the card over the map's
-  foot shows for it, on the side away from the pin. Escape lets it go.
+  foot shows for it, on the side away from the pin. Escape lets it go, and focus goes back to
+  its place on the map.
 - Pins too close to tell apart gather into one that says how many, and pressing it zooms in. At the
-  closest zoom, where they can't part, it picks the first of them and says so. `gatherPins` in
+  closest zoom, where they can't part, each press picks the next of them, and its name says which. `gatherPins` in
   `gather.ts` does the gathering.
 - The town is the `town-map` scene, a picture of no real place, and `seed` varies it. On
   the dark scheme, from the `color-scheme` block, it is painted at dusk. A site with
