@@ -137,9 +137,9 @@ Give `value` a function for dates that move. It runs again on the click.
 
 ```tsx live
 function Shifts() {
-  const thisMonth = weekday => () => {
+  const thisMonth = (weekday: number) => () => {
     const now = new Date();
-    const days = [];
+    const days: Date[] = [];
     const day = new Date(now.getFullYear(), now.getMonth(), 1);
     while (day.getMonth() === now.getMonth()) {
       if (day.getDay() === weekday) days.push(new Date(day));

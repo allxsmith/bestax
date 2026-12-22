@@ -159,8 +159,10 @@ function Weekdays() {
 Give `value` a function for a range that moves with the day. It runs again on the click.
 
 ```tsx live
+import type { DateRangeValue } from '@allxsmith/bestax-bulma';
+
 function ReportDates() {
-  const lastDays = count => () => {
+  const lastDays = (count: number) => (): DateRangeValue => {
     const start = new Date();
     start.setDate(start.getDate() - count + 1);
     return [start, new Date()];

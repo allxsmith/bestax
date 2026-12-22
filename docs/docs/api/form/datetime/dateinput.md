@@ -333,7 +333,7 @@ Give `value` a function for a date that moves. It runs again on the click, so "T
 
 ```tsx live
 function DueDate() {
-  const daysFromNow = days => () => {
+  const daysFromNow = (days: number) => () => {
     const day = new Date();
     day.setDate(day.getDate() + days);
     return day;
@@ -354,6 +354,8 @@ function DueDate() {
 ```
 
 The presets belong to the calendar, so a phone's native input doesn't show them, and neither does a field with `popover={false}`. Pass `mobileNative={false}`, as above, to have them on a phone too.
+
+Presets that load later start as `presets={[]}` rather than nothing. That keeps the calendar in place when the list arrives, with its focus.
 
 ---
 
