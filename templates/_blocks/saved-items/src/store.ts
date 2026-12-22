@@ -15,16 +15,14 @@ export interface SavedStore {
   subscribe: (listener: () => void) => () => void;
 }
 
-function read(key: string): string[] | undefined {
+/** The ids a stored string holds, or none when something else is there. */
+function parse(held: string): string[] | undefined {
   try {
-    const held = window.localStorage.getItem(key);
-    if (held === null) return undefined;
     const parsed: unknown = JSON.parse(held);
     return Array.isArray(parsed)
       ? parsed.filter((id): id is string => typeof id === 'string')
       : undefined;
   } catch {
-    // No storage, as in a private window, or something else under the key.
     return undefined;
   }
 }
@@ -38,36 +36,65 @@ export function createBrowserStore(
   key: string,
   initial: readonly string[] = []
 ): SavedStore {
+  // `raw` is the string `ids` was read from or written as, so a read that
+  // finds it unchanged keeps the same array. `unsaved` marks ids storage
+  // refused, so a later read of it doesn't undo them.
   let ids: readonly string[] | undefined;
+  let raw: string | null = null;
+  let unsaved = false;
   const listeners = new Set<() => void>();
-  const load = () => (ids ??= read(key) ?? [...initial]);
+  const read = () => {
+    if (unsaved) return;
+    let found: string | null;
+    try {
+      found = window.localStorage.getItem(key);
+    } catch {
+      // No storage, as in a private window: kept in memory alone.
+      return;
+    }
+    if (ids && found === raw) return;
+    raw = found;
+    // A key that was there and is gone was cleared, which is empty and not
+    // a first visit.
+    ids = (found === null ? undefined : parse(found)) ?? (ids ? [] : undefined);
+  };
+  const load = () => {
+    if (!ids) read();
+    return (ids ??= [...initial]);
+  };
   const set = (next: readonly string[]) => {
     ids = next;
+    raw = JSON.stringify(next);
     try {
-      window.localStorage.setItem(key, JSON.stringify(next));
+      window.localStorage.setItem(key, raw);
+      unsaved = false;
     } catch {
-      // Kept in memory alone.
+      unsaved = true;
     }
     listeners.forEach(listener => listener());
   };
   const onStorage = (event: StorageEvent) => {
     if (event.key !== key && event.key !== null) return;
-    // Another tab changed it. A key that is gone was cleared there, which
-    // is empty and not a first visit.
-    ids = read(key) ?? [];
+    unsaved = false;
+    read();
     listeners.forEach(listener => listener());
   };
   return {
     get: load,
     toggle: id => {
-      const now = load();
-      set(now.includes(id) ? now.filter(held => held !== id) : [...now, id]);
+      // From what storage holds now, so a change another tab just made, whose
+      // event has yet to reach this one, isn't written over.
+      // Which way it goes is what the visitor saw.
+      const was = load().includes(id);
+      read();
+      const others = load().filter(held => held !== id);
+      set(was ? others : [...others, id]);
     },
     clear: () => set([]),
     subscribe: listener => {
       if (listeners.size === 0) {
         // Nothing was listening, so another tab may have saved since.
-        ids = read(key) ?? ids;
+        read();
         window.addEventListener('storage', onStorage);
       }
       listeners.add(listener);

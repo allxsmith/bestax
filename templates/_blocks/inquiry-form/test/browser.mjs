@@ -127,6 +127,16 @@ export async function run({
         'opened as a page of its own, it leaves focus alone',
         await own.evaluate(() => document.activeElement === document.body)
       );
+      await own.getByRole('button', { name: 'Send another' }).click();
+      await own.getByLabel('Your name').fill('Jordan Ellis');
+      await own.getByLabel('Email').fill('jordan@mail.example');
+      await send(own).click();
+      const next = own.getByRole('group', { name: 'Request sent' });
+      await next.waitFor();
+      record(
+        'and takes it once the form is sent from there',
+        await next.evaluate(node => node === document.activeElement)
+      );
       await own.close();
     }
     if (scenarios.includes('fits')) {
