@@ -1,8 +1,7 @@
 /**
  * Backyard cornhole: a league night's lawn before anyone has thrown. Two
  * boards face each other on the grass under a sagging string of lights, a
- * bag hangs in the air over the near board's hole at the top of its arc,
- * more bags lie where they landed, and a fence and a house with its windows
+ * bag hangs at the top of its arc to the near board's hole, more bags lie where they landed, and a fence and a house with its windows
  * lit close the yard, with fireflies about. It shows no people.
  *
  * The near board is the scene's hero. At rest the lights glow, the bag
@@ -65,7 +64,8 @@ const MOTION = [
   '[data-trick] .bxs-backyard-cornhole .backyard-cornhole-trail{animation:backyard-cornhole-hide 1.4s linear}',
   '@keyframes backyard-cornhole-sink{0%{transform:translate(0,0) rotate(0) scale(1)}',
   '38%{transform:translate(77px,140px) rotate(150deg) scale(.6);opacity:1}',
-  '46%,90%{transform:translate(77px,152px) rotate(170deg) scale(.3);opacity:0}',
+  '46%,88%{transform:translate(77px,152px) rotate(170deg) scale(.3);opacity:0}',
+  '88.01%{transform:translate(0,0) rotate(0) scale(1);opacity:0}',
   '100%{transform:translate(0,0) rotate(0) scale(1);opacity:1}}',
   '@keyframes backyard-cornhole-burst{0%,36%{opacity:0;transform:scale(.3)}48%{opacity:1}',
   '80%,100%{opacity:0;transform:scale(1.25)}}',
@@ -190,10 +190,10 @@ export function BackyardCornhole(props: SceneProps) {
   const seed = props.seed ?? 1;
   const label =
     props.label ??
-    "Two cornhole boards on a lawn under a sagging string of lights, a bag in the air over the near board's hole, by a fence and a house, with fireflies about.";
+    "Two cornhole boards on a lawn under a sagging string of lights, a bag in the air headed for the near board's hole, by a fence and a house, with fireflies about.";
 
   const grass = p.dark
-    ? mix(mix(GRASS, p.field[2], 0.55), p.ink, 0.25)
+    ? mix(mix(GRASS, p.field[2], 0.25), p.ink, 0.45)
     : mix(GRASS, p.glow, 0.1);
   const wood = p.dark
     ? mix(mix(p.pale, p.warm, 0.5), p.field[2], 0.22)
@@ -385,17 +385,21 @@ export function BackyardCornhole(props: SceneProps) {
             rx={1.5}
             fill={cord}
           />
+        </g>
+      ))}
+      <g filter={ids.url('glow')}>
+        {bulbs.map((b, i) => (
           <circle
+            key={i}
             cx={b.x}
             cy={n(b.y + 14)}
             r={8}
             fill={b.warm ? p.warm : mix(p.warm, p.glow, 0.6)}
-            filter={ids.url('glow')}
             className="bxs-twinkle"
             style={{ animationDelay: `${b.delay}s`, animationDuration: '5s' }}
           />
-        </g>
-      ))}
+        ))}
+      </g>
 
       {/* The far board, and the bags that landed by it. */}
       <Board

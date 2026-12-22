@@ -1,7 +1,7 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Backyard cornhole",
-  "description": "Two cornhole boards on a lawn under a sagging string of lights, a bag in the air over the near board's hole, by a fence and a house, with fireflies about.",
+  "description": "Two cornhole boards on a lawn under a sagging string of lights, a bag in the air headed for the near board's hole, by a fence and a house, with fireflies about.",
   "scenes": ["scene-kit"],
   "mascot": {
     "label": "Sink the bag",
