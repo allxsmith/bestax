@@ -14,6 +14,7 @@ import {
   type XAxisProps,
   type YAxisProps,
 } from 'recharts';
+import { useSteadyAnimation } from '../internal/animation';
 import { ChartFrame, chartSize } from '../internal/ChartFrame';
 import { cartesianParts } from '../internal/cartesian';
 import { ChartTooltip } from '../internal/ChartTooltip';
@@ -631,6 +632,19 @@ export const CandlestickChart = forwardRef<HTMLElement, CandlestickChartProps>(
         )
       : referenceLines;
 
+    const animation = useSteadyAnimation(rows, [
+      type,
+      volumeHeight,
+      width,
+      height,
+      xAxisProps,
+      yAxisProps,
+      barProps,
+      volumeBarProps,
+      chartProps,
+      referenceLines,
+    ]);
+
     return (
       <ChartFrame
         ref={ref}
@@ -696,6 +710,7 @@ export const CandlestickChart = forwardRef<HTMLElement, CandlestickChartProps>(
                   barSize={barProps?.barSize}
                   maxBarSize={barProps?.maxBarSize}
                   {...volumeBarProps}
+                  {...animation.animate('volume', volumeBarProps)}
                 />
               </>
             ) : null}
@@ -705,7 +720,9 @@ export const CandlestickChart = forwardRef<HTMLElement, CandlestickChartProps>(
               strokeWidth={1.5}
               legendType="none"
               {...barProps}
+              {...animation.animate('price', barProps)}
             />
+            {animation.watch}
             {children}
           </RechartsBarChart>
         )}

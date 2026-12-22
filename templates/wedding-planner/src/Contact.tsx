@@ -1,4 +1,5 @@
 import {
+  Block,
   Box,
   Button,
   Checkbox,
@@ -12,8 +13,9 @@ import {
   Section,
   TextArea,
 } from '@allxsmith/bestax-bulma';
+import { WeddingSpots } from './scenes/wedding-spots';
 
-/** The contact box: an illustration beside the message form. */
+/** The contact box: a mailbox picture beside the message form. */
 function Contact() {
   return (
     <Section id="contact">
@@ -24,11 +26,11 @@ function Contact() {
         <Box>
           <Columns>
             <Column>
-              <img
-                src="/img/contact-mailbox.svg"
-                alt=""
-                className="contact-art"
-              />
+              {/* In place of the original's letterbox. It is decoration, so
+                  screen readers pass over it. */}
+              <Block mb="0" aria-hidden>
+                <WeddingSpots kind="mailbox" />
+              </Block>
               <Paragraph
                 textColor="black"
                 textAlign="centered"

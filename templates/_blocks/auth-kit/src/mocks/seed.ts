@@ -1,5 +1,6 @@
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
 import type { DemoAccount } from '../api/demo.ts';
+import { authConfig } from '../config.ts';
 import type { UserRecord } from './db.ts';
 import { hashCode, hashPassword, normalizeRecoveryCode } from './password.ts';
 import { newTotpSecret } from './totp.ts';
@@ -7,6 +8,9 @@ import { newTotpSecret } from './totp.ts';
 type SeedAccount = DemoAccount & {
   password: string;
   role: UserRecord['role'];
+  // What the page viewer says of it where accounts are personal, when
+  // `about` speaks of the team.
+  aboutPersonal?: string;
   // Two-factor on, with a backup phone and these recovery codes.
   twoFactor?: { phone: string; recoveryCodes: string[] };
 };
@@ -23,6 +27,7 @@ export const DEMO_ACCOUNTS: SeedAccount[] = [
     role: 'owner',
     password: 'demo1234',
     about: 'Owns the workspace, so every page is open to them.',
+    aboutPersonal: 'Signs in with a password, with two-factor off.',
   },
   {
     email: 'rosa.lindqvist@example.com',
@@ -30,6 +35,7 @@ export const DEMO_ACCOUNTS: SeedAccount[] = [
     role: 'member',
     password: 'quiet-meadow-17',
     about: 'A member, so anything kept for owners and admins is closed.',
+    aboutPersonal: 'Someone else, with an account of their own.',
   },
   {
     email: 'mateo.ferreira@example.com',
@@ -57,16 +63,19 @@ export const DEMO_ACCOUNTS: SeedAccount[] = [
   },
 ];
 
-// What the page viewer shows of each account: no two-factor internals.
+// What the page viewer shows of each account: no two-factor internals, and
+// "personal" in the role's place where accounts are.
 export const demoAccountList = (): DemoAccount[] =>
-  DEMO_ACCOUNTS.map(({ email, name, role, password, about, recoveryCode }) => ({
-    email,
-    name,
-    role,
-    password,
-    about,
-    recoveryCode,
-  }));
+  DEMO_ACCOUNTS.map(
+    ({ email, name, role, password, about, aboutPersonal, recoveryCode }) => ({
+      email,
+      name,
+      role: authConfig.personalAccounts ? 'personal' : role,
+      password,
+      about: (authConfig.personalAccounts && aboutPersonal) || about,
+      recoveryCode,
+    })
+  );
 
 export function newUserHandle() {
   return isoBase64URL.fromBuffer(crypto.getRandomValues(new Uint8Array(32)));
