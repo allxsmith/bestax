@@ -43,7 +43,7 @@ export default function App() {
         {sent ? (
           <SentCard
             title="Request sent"
-            takesFocus={!OPENED_SENT}
+            takesFocus={!OPENED_SENT || again}
             next={[
               {
                 icon: 'envelope-open-text',
