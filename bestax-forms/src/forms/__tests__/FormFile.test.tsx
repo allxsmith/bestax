@@ -38,14 +38,19 @@ describe('FormFile', () => {
 
   function Probe({
     onSubmit,
+    children,
     ...props
-  }: Partial<FormFileProps> & { onSubmit?: (values: unknown) => void }) {
+  }: Partial<FormFileProps> & {
+    onSubmit?: (values: unknown) => void;
+    children?: React.ReactNode;
+  }) {
     const made = useForm({ schema, defaultValues: { files: [] } });
     form = made;
     return (
       <Form form={made} onSubmit={values => onSubmit?.(values)}>
         <FormFile label="Files" hasName {...props} name="files" />
         <button type="submit">Send</button>
+        {children}
       </Form>
     );
   }
@@ -99,5 +104,19 @@ describe('FormFile', () => {
     // The new input is the one a failed submit focuses.
     act(() => form.setFocus('files'));
     expect(input()).toHaveFocus();
+  });
+
+  it('is emptied by a reset button, along with the field', async () => {
+    const user = userEvent.setup();
+    render(
+      <Probe>
+        <button type="reset">Start over</button>
+      </Probe>
+    );
+    await user.upload(input(), cv);
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(form.getValues('files')).toEqual([]);
+    expect(held(input())).toEqual([]);
+    expect(screen.queryByText('cv.pdf')).not.toBeInTheDocument();
   });
 });

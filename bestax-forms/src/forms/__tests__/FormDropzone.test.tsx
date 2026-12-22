@@ -84,7 +84,7 @@ describe('FormDropzone', () => {
     expect(input()).toHaveAccessibleDescription('Choose a file');
   });
 
-  it('keeps its default files on reset(values) beside a registered input', async () => {
+  it('keeps its default files on reset(values), not on a native reset', async () => {
     let made!: UseFormReturn<{ title: string; files: File[] }>;
     function Mixed() {
       made = useForm({ defaultValues: { title: '', files: [cv] } });
@@ -92,6 +92,7 @@ describe('FormDropzone', () => {
         <Form form={made} onSubmit={() => {}}>
           <input {...made.register('title')} />
           <FormDropzone name="files" label="Files" multiple />
+          <button type="reset">Start over</button>
         </Form>
       );
     }
@@ -102,7 +103,13 @@ describe('FormDropzone', () => {
     act(() => made.reset({ title: '', files: [cv] }));
     await settle();
     expect(made.getValues('files')).toEqual([cv]);
+    // The registered input makes this one reset the `<form>` too.
     act(() => made.reset());
+    await settle();
+    expect(made.getValues('files')).toEqual([]);
+
+    act(() => made.reset({ title: '', files: [cv] }));
+    act(() => screen.getByRole('button', { name: 'Start over' }).click());
     await settle();
     expect(made.getValues('files')).toEqual([]);
   });
