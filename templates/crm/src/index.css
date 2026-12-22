@@ -21,6 +21,11 @@ main p a:not(.button) {
   text-decoration: underline;
 }
 
+/* The page a breadcrumb ends on, in the text color. */
+.breadcrumb {
+  --bulma-breadcrumb-item-active-color: var(--bulma-text);
+}
+
 /* A white check on primary, which is too dark for the stock black one. */
 .checkbox {
   --bulma-checkbox-check-color: var(--bulma-white);

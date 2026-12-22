@@ -20,7 +20,7 @@ import { TEAM, type Contact, type PersonId } from '../data/seed';
 import { dueInLine, lastSpoke } from '../dates';
 import { AddContact } from '../composites/AddForms';
 import { PageHeader } from '../composites/PageHeader';
-import { KIND, Owner, RelationshipTag } from '../composites/Tags';
+import { Email, KIND, Owner, RelationshipTag } from '../composites/Tags';
 import { quietFor, useCrm } from '../composites/useCrm';
 import { useNarrow } from '../composites/useNarrow';
 import { useSend } from '../composites/useSend';
@@ -37,17 +37,6 @@ const VIEWS: { key: string; label: string; has: (c: Contact) => boolean }[] = [
   },
   { key: 'quiet', label: 'Going quiet', has: c => quietFor(c) > 0 },
 ];
-
-/** An address that breaks after its @ rather than wherever the line ends. */
-function Email({ address }: { address: string }) {
-  const [name, host] = address.split('@');
-  return (
-    <>
-      {name}@<wbr />
-      {host}
-    </>
-  );
-}
 
 function LastSpoke({ contact: c }: { contact: Contact }) {
   const quiet = quietFor(c) > 0;
@@ -251,7 +240,7 @@ export function Contacts() {
     <>
       <PageHeader
         title="Contacts"
-        description="Everyone Cairnway works with, who owns each relationship, and when you last spoke."
+        description="Everyone Cairnway works with, and when you last spoke."
         actions={
           <>
             <Button

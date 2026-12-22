@@ -55,11 +55,11 @@ function DealCard({ deal }: { deal: Deal }) {
         />
         <Span textSize="7">{companyName(deal.company)}</Span>
       </Flex>
-      <Paragraph mb="2" textWeight="semibold">
+      <Block mb="2" textWeight="semibold">
         <Link to={`/app/pipeline/${deal.id}`} draggable={false}>
           {deal.name}
         </Link>
-      </Paragraph>
+      </Block>
       <Flex justifyContent="space-between" alignItems="baseline" gap="1">
         <Strong>{shortMoney(deal.value)}</Strong>
         <Span textSize="7">

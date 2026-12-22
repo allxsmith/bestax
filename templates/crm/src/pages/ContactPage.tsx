@@ -24,7 +24,7 @@ import { shortDay } from '../dates';
 import { AddTask } from '../composites/AddForms';
 import { Composer } from '../composites/Composer';
 import { Crumbs, Gone } from '../composites/Record';
-import { RelationshipTag, StageTag } from '../composites/Tags';
+import { Email, RelationshipTag, StageTag } from '../composites/Tags';
 import { TaskList } from '../composites/TaskList';
 import { Trail } from '../composites/Trail';
 import { isOpen, total, useCrm } from '../composites/useCrm';
@@ -109,7 +109,7 @@ export function ContactPage() {
                 label="Email"
                 value={
                   <a className="shrinks" href={`mailto:${contact.email}`}>
-                    {contact.email}
+                    <Email address={contact.email} />
                   </a>
                 }
               />

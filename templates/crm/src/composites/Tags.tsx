@@ -99,6 +99,17 @@ export function Owner({ id, size = 24 }: { id: PersonId; size?: number }) {
   );
 }
 
+/** An address that breaks after its @ rather than wherever the line ends. */
+export function Email({ address }: { address: string }) {
+  const [name, host] = address.split('@');
+  return (
+    <>
+      {name}@<wbr />
+      {host}
+    </>
+  );
+}
+
 export const KIND: Record<
   Kind | Task['kind'],
   { icon: string; color: Tone; label: string }

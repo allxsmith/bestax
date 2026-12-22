@@ -226,6 +226,8 @@ function PipelineByStage() {
     stage,
     value: total(open.filter(d => d.stage === stage)),
   }));
+  // Room past the longest bar for its label.
+  const room = Math.max(1, ...rows.map(row => row.value)) * 1.4;
   const month = TODAY.slice(0, 7);
   const figures: [string, string][] = [
     ['Average deal', shortMoney(open.length ? total(open) / open.length : 0)],
@@ -251,7 +253,7 @@ function PipelineByStage() {
         valueFormatter={value => shortMoney(value)}
         showLabels
         hasTooltip={false}
-        xAxisProps={{ hide: true, domain: [0, (most: number) => most * 1.25] }}
+        xAxisProps={{ hide: true, domain: [0, room] }}
         yAxisProps={{ width: 84 }}
         height={220}
       />
@@ -419,7 +421,12 @@ export function Home() {
             note="The latest from everyone"
             flexGrow="1"
           >
-            <ActivityFeed events={feed(activities.slice(0, 5), true)} />
+            <ActivityFeed
+              events={feed(
+                activities.slice(0, 4).map(a => ({ ...a, detail: undefined })),
+                true
+              )}
+            />
           </SectionBox>
         </Column>
       </Columns>
