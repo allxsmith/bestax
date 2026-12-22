@@ -120,11 +120,13 @@
       "id": "docs",
       "label": "Docs and knowledge",
       "description": "Sites people read to learn a product: guides, references and answers.",
+      "intro": "Sites people come to with a question and leave once it's answered. They live or die by how fast a page is found and how well it reads, so a Command search opens from anywhere, a Menu keeps the whole site in view, a TableOfContents tracks the page, and the words sit in a column of a comfortable width.",
       "children": [
         {
           "id": "documentation",
           "label": "Documentation",
-          "description": "Guides and references with a sidebar, search and code blocks."
+          "description": "Guides and references with a sidebar, search and code blocks.",
+          "intro": "The docs of a library, a tool or an API: guides that teach and a reference to look things up in. An AppFrame holds the sidebar, the page and its contents, CodeBlock shows the code with its Tabs for each language, and Table and Tag lay out the options a function takes."
         },
         {
           "id": "help-center",
@@ -390,7 +392,8 @@
         {
           "id": "developer-tools",
           "label": "Developer tools",
-          "description": "Tools and services for people who write code."
+          "description": "Tools and services for people who write code.",
+          "intro": "Tools for people who write code, who want to see the code before the pitch. Their pages lead with an install command and a working example in a CodeBlock, with Tabs for each language, keep a search one key away, and say plainly what each version changed."
         },
         {
           "id": "mobile-app",

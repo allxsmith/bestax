@@ -1,0 +1,73 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Docs site",
+  "description": "The docs of a developer tool: guides and an API reference with a sidebar, search, code in several languages, page feedback, examples and release notes.",
+  "kind": "docs/documentation",
+  "industries": ["technology/developer-tools"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/guides/retries",
+      "title": "A guide"
+    },
+    {
+      "path": "/api/queue-enqueue",
+      "title": "An API page"
+    },
+    {
+      "path": "/cli",
+      "title": "Command line"
+    },
+    {
+      "path": "/examples",
+      "title": "Examples"
+    },
+    {
+      "path": "/releases",
+      "title": "Release notes"
+    },
+    {
+      "path": "/help",
+      "title": "Get help"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "code-highlight",
+    "docs-sidebar",
+    "site-search",
+    "doc-parts",
+    "hero",
+    "marketing-kit",
+    "chart-panel"
+  ],
+  "scenes": ["ferry-crossing"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "docs",
+    "documentation",
+    "api-reference",
+    "search",
+    "code",
+    "developer-tools"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}

@@ -1,0 +1,23 @@
+/*
+ * What no component or helper sets, from Bulma's own variables, so it
+ * follows the color scheme.
+ */
+
+/*
+ * The part of the site on show: primary's shade for text over a line of it,
+ * where Bulma's active navbar item takes the link color on a tint.
+ */
+.app-frame-header .navbar {
+  --bulma-navbar-item-active-color: var(--bulma-primary-on-scheme);
+  --bulma-navbar-item-active-background-color: transparent;
+}
+
+.navbar-start > .navbar-item.is-active {
+  box-shadow: inset 0 -2px 0 var(--bulma-primary);
+}
+
+/* The words of a page stop at a length that is easy to read. */
+.doc-page {
+  max-width: 46rem;
+  margin-inline: auto;
+}
