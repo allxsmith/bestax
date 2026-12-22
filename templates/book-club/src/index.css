@@ -1,0 +1,64 @@
+/*
+ * What the components can't set. Each takes its values from Bulma's
+ * own variables, so it follows the color scheme.
+ */
+
+/*
+ * Titles in Literata. Bulma sets a title's family on .title itself, so
+ * neither Theme nor a family helper reaches it.
+ */
+.title {
+  font-family: 'Literata Variable', Georgia, serif;
+}
+
+/*
+ * The current tab in primary's shade for text. Bulma takes it from the link
+ * color, which it sets on .tabs itself, so Theme can't move it there.
+ */
+.tabs {
+  --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
+  --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
+}
+
+/*
+ * A book's cover: the drawing with a book's corners and Bulma's shadow, so
+ * it reads as a book on the page. The drawing is an inline SVG, which takes
+ * no radius helper of its own. It stops growing at a book's size, so it
+ * doesn't fill a phone.
+ */
+.book-cover {
+  display: block;
+  max-width: 16rem;
+  overflow: hidden;
+  border-radius: var(--bulma-radius-small) var(--bulma-radius)
+    var(--bulma-radius) var(--bulma-radius-small);
+  box-shadow: var(--bulma-shadow);
+  line-height: 0;
+}
+
+/*
+ * A title that is a link reads as the title, in the title's own color, and
+ * underlines under the pointer. Bulma gives a link its color on the anchor,
+ * which no helper prop on the title reaches.
+ */
+.title a {
+  color: inherit;
+}
+
+.title a:hover {
+  text-decoration: underline;
+}
+
+/*
+ * Links, and the ghost buttons that take their color, in primary's shade for
+ * text. Bulma works a link's shade out from its own blue, and Theme's link
+ * props don't move it.
+ */
+:root {
+  --bulma-link-text: var(--bulma-primary-on-scheme);
+}
+
+/* The page a breadcrumb ends on, in the text color. */
+.breadcrumb {
+  --bulma-breadcrumb-item-active-color: var(--bulma-text);
+}
