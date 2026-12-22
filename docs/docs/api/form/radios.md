@@ -178,17 +178,6 @@ Inside a `Control` with no `Field` around it, `Radios` renders no `Field` of its
 
 ---
 
-### Compound (dot-notation) usage
-
-`Radio` is also available as `Radios.Radio`, so a radio group can be composed from the single `Radios` import.
-
-```tsx live
-<Radios name="color" label="Favorite color">
-  <Radios.Radio value="red">Red</Radios.Radio>
-  <Radios.Radio value="green">Green</Radios.Radio>
-</Radios>
-```
-
 ### With bestax-forms
 
 [`FormRadios`](../forms/formradios.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked value, validates it with a schema, and shows the field's error as the group's `message`.
@@ -212,6 +201,19 @@ function Shipping() {
     </Form>
   );
 }
+```
+
+---
+
+### Compound (dot-notation) usage
+
+`Radio` is also available as `Radios.Radio`, so a radio group can be composed from the single `Radios` import.
+
+```tsx live
+<Radios name="color" label="Favorite color">
+  <Radios.Radio value="red">Red</Radios.Radio>
+  <Radios.Radio value="green">Green</Radios.Radio>
+</Radios>
 ```
 
 ---

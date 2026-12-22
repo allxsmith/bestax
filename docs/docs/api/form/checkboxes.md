@@ -176,17 +176,6 @@ Inside a `Control` with no `Field` around it, `Checkboxes` renders no `Field` of
 
 ---
 
-### Compound (dot-notation) usage
-
-`Checkbox` is also available as `Checkboxes.Checkbox`, so a checkbox group can be composed from the single `Checkboxes` import.
-
-```tsx live
-<Checkboxes name="frameworks" label="Frameworks">
-  <Checkboxes.Checkbox value="react">React</Checkboxes.Checkbox>
-  <Checkboxes.Checkbox value="vue">Vue</Checkboxes.Checkbox>
-</Checkboxes>
-```
-
 ### With bestax-forms
 
 [`FormCheckboxes`](../forms/formcheckboxes.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the array of checked values, validates it with a schema, and shows the field's error as the group's `message`.
@@ -210,6 +199,19 @@ function Topics() {
     </Form>
   );
 }
+```
+
+---
+
+### Compound (dot-notation) usage
+
+`Checkbox` is also available as `Checkboxes.Checkbox`, so a checkbox group can be composed from the single `Checkboxes` import.
+
+```tsx live
+<Checkboxes name="frameworks" label="Frameworks">
+  <Checkboxes.Checkbox value="react">React</Checkboxes.Checkbox>
+  <Checkboxes.Checkbox value="vue">Vue</Checkboxes.Checkbox>
+</Checkboxes>
 ```
 
 ---
