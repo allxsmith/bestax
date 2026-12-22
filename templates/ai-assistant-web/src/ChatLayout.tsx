@@ -26,6 +26,7 @@ import { useSession } from './blocks/auth-kit';
 import { ChatPanel, type PanelFile } from './blocks/chat-panel';
 import { ChatSidebar } from './blocks/chat-sidebar';
 import { SchemeToggle } from './blocks/color-scheme';
+import { planById, usePaid } from './account/plans.ts';
 import type { DocumentData } from './chat/parts.ts';
 import { PERSON, PROJECTS } from './chat/seed.ts';
 import { statusOf, useChats, wordsOf } from './chat/store.tsx';
@@ -135,6 +136,7 @@ const TITLES: [prefix: string, title: string][] = [
 export function ChatLayout() {
   const store = useChats();
   const session = useSession();
+  const paid = usePaid();
   const { pathname } = useLocation();
   // The seeded chats have routes of their own and a new one a parameter, so
   // the address says which chat is open, whichever route took it.
@@ -296,7 +298,7 @@ export function ChatLayout() {
             <SchemeToggle />
             <AccountMenu
               name={session?.user.name ?? PERSON.name}
-              detail={`${PERSON.plan} plan`}
+              detail={`${planById(paid.plan).name} plan`}
             >
               <Dropdown.Item
                 as="button"
