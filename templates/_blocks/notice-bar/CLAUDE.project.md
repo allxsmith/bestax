@@ -12,6 +12,8 @@ anything else).
 - The band is a note, not an alert: nothing announces it, and it is no landmark. A message that
   has to interrupt is a `Notification` or a toast instead.
 - It stays by default. `onDismiss` adds a close button and calls back; the block keeps no state,
-  so the template hides the bar and remembers the choice (in `sessionStorage`, say).
+  so the template hides the bar and remembers the choice (in `sessionStorage`, say). The focus
+  was on the button that goes with the bar, so the template also moves it to what comes after the
+  bar, such as the navbar's brand or `main`.
 - Render it where the template wants it, above the navbar or under it, outside any `Container`:
   it brings its own, the navbar's width.

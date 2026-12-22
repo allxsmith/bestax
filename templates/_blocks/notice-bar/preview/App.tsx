@@ -31,7 +31,10 @@ export default function App() {
       <Section>
         <Container>
           {closed ? (
-            <Button onClick={() => setClosed(false)}>Show the notice</Button>
+            // The focus was on the button that closed the bar, so it moves here.
+            <Button autoFocus onClick={() => setClosed(false)}>
+              Show the notice
+            </Button>
           ) : (
             <NoticeBar
               lead="Early closing."
