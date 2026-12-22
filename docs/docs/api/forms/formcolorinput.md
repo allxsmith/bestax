@@ -76,7 +76,8 @@ function ThemeForm() {
 
 The string in the form is written in the control's `format`, which is `hsl()` unless you pass
 another. A schema that checks how the color is written has to ask for the same one: a hex check
-goes with `format="hex"`.
+goes with `format="hex"`. Write default values in that format too: the control shows a default of
+`tomato` as hex, but the form holds, and checks, `tomato` until the user changes it.
 
 ```tsx live
 import { z } from 'zod';

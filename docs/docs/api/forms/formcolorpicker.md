@@ -43,7 +43,8 @@ import { FormColorPicker } from '@allxsmith/bestax-forms';
 
 ### Basic Usage
 
-The form holds the color as a string, in the control's `format`. Submit this one as it is.
+The form holds the color as a string. A pick is written in the control's `format`, and a default
+value stays as you wrote it, so write it in that format too. Submit this one as it is.
 
 ```tsx live
 import { z } from 'zod';

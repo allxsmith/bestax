@@ -142,6 +142,10 @@ function AttachForm() {
 }
 ```
 
+If the form starts with files and also has a plain input from `form.register`, reset with the values,
+`form.reset(defaultValues)`. With no argument, React Hook Form resets the browser's form as well,
+and `Dropzone` answers that by emptying its list.
+
 It's bound through `onFilesChange`, so one of yours runs before the form's. `onChange` stays the
 input's own `change` event.
 
