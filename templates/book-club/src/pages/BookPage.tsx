@@ -38,6 +38,7 @@ import {
   ToggleButton,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import { NoteTag } from '../composites/NoteTag';
 import { Band, SoftTag } from '../blocks/marketing-kit';
 import { useMember, type OwnNote } from '../club';
 import { Cover } from '../composites/Cover';
@@ -389,12 +390,7 @@ function Questions() {
                 </Title>
                 <Tags mb="0">
                   <Tag>{part.range}</Tag>
-                  {part.spoiler && (
-                    <Tag color="warning" isLight>
-                      <Icon name="eye-slash" size="small" />
-                      <span>Spoilers</span>
-                    </Tag>
-                  )}
+                  {part.spoiler && <NoteTag icon="eye-slash">Spoilers</NoteTag>}
                 </Tags>
               </Flex>
               {hidden ? (
@@ -490,10 +486,7 @@ function NoteCard({ note }: { note: ShownNote }) {
                 </Tag>
               )}
               {note.spoiler && (
-                <Tag color="warning" isLight>
-                  <Icon name="eye-slash" size="small" />
-                  <span>Spoiler: {note.spoiler}</span>
-                </Tag>
+                <NoteTag icon="eye-slash">{`Spoiler: ${note.spoiler}`}</NoteTag>
               )}
               <Span textSize="7" textColor="grey" ml="auto">
                 {note.when}

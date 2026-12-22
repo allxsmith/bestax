@@ -22,9 +22,10 @@ import {
   Tag,
   Tags,
 } from '@allxsmith/bestax-bulma';
+import { NoteTag } from '../composites/NoteTag';
 import { LineChart, PieChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
-import { Band } from '../blocks/marketing-kit';
+import { Band, SoftTag } from '../blocks/marketing-kit';
 import { Cover } from '../composites/Cover';
 import { PageHead } from '../composites/PageHead';
 import { Stars } from '../composites/Stars';
@@ -90,10 +91,9 @@ function Shelf({ books }: { books: Book[] }) {
             {book.author}
           </Paragraph>
           {book === LOVED && (
-            <Tag color="warning" isLight isRounded mb="1">
-              <Icon name="trophy" size="small" />
-              <span>Most loved</span>
-            </Tag>
+            <NoteTag icon="trophy" isRounded mb="1">
+              Most loved
+            </NoteTag>
           )}
           <Thought book={book} />
         </Column>
@@ -312,9 +312,7 @@ export function Books() {
             </Span>
             {filters.map(({ label, remove }) => (
               <Tags key={label} hasAddons mb="0">
-                <Tag color="primary" isLight>
-                  {label}
-                </Tag>
+                <SoftTag>{label}</SoftTag>
                 <Tag
                   isDelete
                   aria-label={`Remove ${label}`}

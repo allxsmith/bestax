@@ -16,7 +16,6 @@ import {
   Strong,
   Table,
   Tabs,
-  Tag,
   Tbody,
   Td,
   Th,
@@ -26,6 +25,7 @@ import {
   Tr,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import { NoteTag } from '../composites/NoteTag';
 import { BarChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import { Band, SoftTag } from '../blocks/marketing-kit';
@@ -198,10 +198,7 @@ function Upcoming() {
         dateTime={MEETINGS.april.date}
       >
         <Row meeting={MEETINGS.april}>
-          <Tag color="warning" isLight>
-            <Icon name="arrow-right-arrow-left" size="small" />
-            <span>Moved from April 15</span>
-          </Tag>
+          <NoteTag icon="arrow-right-arrow-left">Moved from April 15</NoteTag>
           <Paragraph textSize="7" mt="2">
             The library is closed for its spring break the week before, so we
             meet a week late.
