@@ -119,7 +119,7 @@ const SCENARIOS = {
     const form = page.getByRole('dialog');
     await form.getByRole('button', { name: 'Send to the office' }).click();
     expect('an absence asks who', await shows(form.getByRole('alert')));
-    await form.getByRole('checkbox', { name: /Mila/ }).check();
+    await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
     await form.getByRole('button', { name: 'Send to the office' }).click();
     expect(
       'a reported absence shows on her card',
@@ -200,7 +200,7 @@ const SCENARIOS = {
     );
     expect('with a gap under it', gap >= 12, gap);
     const said = await page.getByText(/^Type your name as it is/).innerText();
-    await page.getByRole('radio', { name: 'Yes, he may go' }).check();
+    await page.getByRole('radio', { name: 'Yes, he may go' }).press('Space');
     await page.getByLabel('A phone number for the day').fill('(555) 014-2290');
     await page
       .getByLabel('Type your full name to sign')
