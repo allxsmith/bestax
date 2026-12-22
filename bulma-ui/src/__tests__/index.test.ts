@@ -263,6 +263,8 @@ const PUBLIC_EXPORTS = [
   'Theme',
   'TimeInput',
   'TimeInputBase',
+  'TimeRangeInput',
+  'TimeRangeInputBase',
   'Timeline',
   'TimelineItem',
   'Title',

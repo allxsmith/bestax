@@ -26,6 +26,7 @@ import { DateInput } from '../DateInput';
 import { TimeInput } from '../TimeInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
+import { TimeRangeInput } from '../TimeRangeInput';
 import { ConfigProvider } from '../../helpers/Config';
 
 // #1963: a wrapper's `message` is tied to the control the label names
@@ -206,6 +207,11 @@ const wrappers: Wrapper[] = [
     render: p => <DateRangeInput label="Field" mobileNative={false} {...p} />,
     target: () => screen.getByRole('group', { name: 'Field' }),
   },
+  {
+    name: 'TimeRangeInput',
+    render: p => <TimeRangeInput label="Field" mobileNative={false} {...p} />,
+    target: () => screen.getByRole('group', { name: 'Field' }),
+  },
   // On a phone the native input takes the caller's attributes too.
   {
     name: 'DateInput, native',
@@ -225,6 +231,11 @@ const wrappers: Wrapper[] = [
   {
     name: 'DateRangeInput, native',
     render: p => <DateRangeInput label="Field" mobileNative {...p} />,
+    target: () => screen.getByRole('group', { name: 'Field' }),
+  },
+  {
+    name: 'TimeRangeInput, native',
+    render: p => <TimeRangeInput label="Field" mobileNative {...p} />,
     target: () => screen.getByRole('group', { name: 'Field' }),
   },
 ];

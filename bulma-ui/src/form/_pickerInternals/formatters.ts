@@ -191,6 +191,46 @@ export function parseDate(
   return d;
 }
 
+/** The token format a time picker shows when it is given none. */
+export function defaultTimeFormat(
+  hourFormat: '12' | '24',
+  enableSeconds: boolean
+): string {
+  if (hourFormat === '12') {
+    return enableSeconds ? 'hh:mm:ss A' : DEFAULT_TIME_FORMAT_12;
+  }
+  return enableSeconds ? 'HH:mm:ss' : DEFAULT_TIME_FORMAT_24;
+}
+
+/** A time as a form and a native `<input type="time">` carry it. */
+export function toIsoTime(d: Date, withSeconds: boolean): string {
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  if (!withSeconds) return `${hh}:${mm}`;
+  const ss = String(d.getSeconds()).padStart(2, '0');
+  return `${hh}:${mm}:${ss}`;
+}
+
+/**
+ * Reads a native `<input type="time">`'s value as that time on `day`, or
+ * today without one.
+ */
+export function fromIsoTime(s: string, day: Date = new Date()): Date | null {
+  // The HTML time value may carry fractional seconds (the spec allows them
+  // and some engines normalize to `:ss.sss`); accept and drop.
+  const m = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/.exec(s);
+  if (!m) return null;
+  return new Date(
+    day.getFullYear(),
+    day.getMonth(),
+    day.getDate(),
+    Number(m[1]),
+    Number(m[2]),
+    m[3] ? Number(m[3]) : 0,
+    0
+  );
+}
+
 export function parseTime(s: string, fmt?: string): Date | null {
   if (!s) return null;
   const format = fmt ?? DEFAULT_TIME_FORMAT_24;

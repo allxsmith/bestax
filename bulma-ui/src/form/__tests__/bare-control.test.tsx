@@ -10,6 +10,7 @@ import { DateInput } from '../DateInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
 import { TimeInput } from '../TimeInput';
+import { TimeRangeInput } from '../TimeRangeInput';
 import { Checkboxes } from '../Checkboxes';
 import { Checkbox } from '../Checkbox';
 import { Radios } from '../Radios';
@@ -117,6 +118,11 @@ const wrappers: Wrapper[] = [
     name: 'DateRangeInput',
     render: p => <DateRangeInput {...p} />,
     root: '.daterangeinput',
+  },
+  {
+    name: 'TimeRangeInput',
+    render: p => <TimeRangeInput {...p} />,
+    root: '.timerangeinput',
   },
   {
     name: 'Checkboxes',
@@ -750,6 +756,11 @@ const pickers = [
     name: 'DateRangeInput',
     render: (p: PickerProps) => <DateRangeInput {...p} />,
     defaultIcon: 'calendar',
+  },
+  {
+    name: 'TimeRangeInput',
+    render: (p: PickerProps) => <TimeRangeInput {...p} />,
+    defaultIcon: 'clock',
   },
 ];
 

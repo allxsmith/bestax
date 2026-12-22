@@ -11,6 +11,7 @@ import { DateInputBase } from '../DateInputBase';
 import { TimeInputBase } from '../TimeInputBase';
 import { DateTimeInputBase } from '../DateTimeInputBase';
 import { DateRangeInputBase } from '../DateRangeInputBase';
+import { TimeRangeInputBase } from '../TimeRangeInputBase';
 import { ColorInputBase } from '../ColorInputBase';
 import { PasswordInputBase } from '../PasswordInputBase';
 import { ConfigProvider } from '../../helpers/Config';
@@ -67,6 +68,16 @@ const CASES: [string, Case][] = [
     {
       render: p => <DateRangeInputBase aria-label="Stay" {...p} />,
       container: 'daterangeinput',
+      rootText: true,
+      inline: true,
+      native: 'as typed',
+    },
+  ],
+  [
+    'TimeRangeInputBase',
+    {
+      render: p => <TimeRangeInputBase aria-label="Hours" {...p} />,
+      container: 'timerangeinput',
       rootText: true,
       inline: true,
       native: 'as typed',
@@ -182,7 +193,9 @@ describe.each(['', 'bestax-'])('with the class prefix "%s"', prefix => {
         const { container } = renderIn(
           c.render({ ...HELPERS, mobileNative: true, className: 'custom' })
         );
-        expect(container.querySelector('input[type="date"]')).not.toBeNull();
+        expect(
+          container.querySelector('input[type="date"], input[type="time"]')
+        ).not.toBeNull();
         expectTyped(container, c);
       });
     }

@@ -19,12 +19,14 @@ import {
   mergeLabels,
 } from './_pickerInternals/pickerTypes';
 import {
+  defaultTimeFormat,
   formatTime,
+  fromIsoTime,
   hourCycleFromFormat,
   parseTime,
+  toIsoTime,
   DateFormatOption,
   DEFAULT_TIME_FORMAT_24,
-  DEFAULT_TIME_FORMAT_12,
 } from './_pickerInternals/formatters';
 import {
   setTimeOfDay,
@@ -50,31 +52,6 @@ import {
 } from './useFieldMessage';
 import { Icon } from '../elements/Icon';
 import { Buttons } from '../elements/Buttons';
-
-const toIsoTime = (d: Date, withSeconds: boolean): string => {
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  if (!withSeconds) return `${hh}:${mm}`;
-  const ss = String(d.getSeconds()).padStart(2, '0');
-  return `${hh}:${mm}:${ss}`;
-};
-
-const fromIsoTime = (s: string): Date | null => {
-  // The HTML time value may carry fractional seconds (the spec allows them
-  // and some engines normalize to `:ss.sss`); accept and drop.
-  const m = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/.exec(s);
-  if (!m) return null;
-  const today = new Date();
-  return new Date(
-    today.getFullYear(),
-    today.getMonth(),
-    today.getDate(),
-    Number(m[1]),
-    Number(m[2]),
-    m[3] ? Number(m[3]) : 0,
-    0
-  );
-};
 
 /**
  * Props for the raw TimeInput base. Use the higher-level `TimeInput` for
@@ -354,14 +331,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     );
 
     const defaultFormat: DateFormatOption =
-      format ??
-      (hourFormat === '12'
-        ? enableSeconds
-          ? 'hh:mm:ss A'
-          : DEFAULT_TIME_FORMAT_12
-        : enableSeconds
-          ? 'HH:mm:ss'
-          : DEFAULT_TIME_FORMAT_24);
+      format ?? defaultTimeFormat(hourFormat, enableSeconds);
 
     // The displayed format is the source of truth for the hour cycle: an
     // explicit 12-hour `format` must drive a 12-hour wheel even when
