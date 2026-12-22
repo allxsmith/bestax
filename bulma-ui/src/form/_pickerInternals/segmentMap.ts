@@ -17,6 +17,7 @@ import { addYears, makeDate } from './dateUtils';
 export type SegmentKind =
   | 'year'
   | 'month'
+  | 'quarter'
   | 'day'
   | 'hours'
   | 'minutes'
@@ -47,16 +48,17 @@ export interface SegmentMap {
 // (`Y`, `YYY`, `M`, `D`, `H`, `h`, `m`, `s`) are matched only so they can be
 // explicitly rejected below — otherwise a format like `'YYY-MM'` would
 // silently mis-tokenize as `YY` + a stray `Y`.
-const TOKEN_REGEX = /YYYY|YYY|YY|Y|MM|M|DD|D|HH|hh|mm|ss|H|h|m|s|A|a/g;
+const TOKEN_REGEX = /YYYY|YYY|YY|Y|MM|M|DD|D|HH|hh|mm|ss|H|h|m|s|A|a|Q/g;
 
 // Fixed-width tokens render the same number of chars on every value. All are 2
-// wide except the 4-digit year.
+// wide except the 4-digit year: `Q` is its letter and a digit.
 const tokenWidth = (token: string): number => (token === 'YYYY' ? 4 : 2);
 
 const KIND_BY_TOKEN: Record<string, SegmentKind> = {
   YYYY: 'year',
   YY: 'year',
   MM: 'month',
+  Q: 'quarter',
   DD: 'day',
   HH: 'hours',
   hh: 'hours',
@@ -72,7 +74,10 @@ const KIND_BY_TOKEN: Record<string, SegmentKind> = {
  * caller should treat that case as "segment mode unsupported, use the input's
  * free-form text-entry fallback".
  */
-export function buildSegmentMap(format: string): SegmentMap | null {
+export function buildSegmentMap(
+  format: string,
+  quarter = false
+): SegmentMap | null {
   const segments: Segment[] = [];
   let cursor = 0;
   let renderedPos = 0;
@@ -81,6 +86,8 @@ export function buildSegmentMap(format: string): SegmentMap | null {
   let match: RegExpExecArray | null;
   while ((match = TOKEN_REGEX.exec(format)) !== null) {
     const token = match[0];
+    // `Q` is a segment only for a quarter picker, and a literal otherwise.
+    if (token === 'Q' && !quarter) continue;
 
     // Reject variable / odd-width tokens — they render an unpredictable number
     // of characters, which would break fixed segment boundaries.
@@ -162,7 +169,8 @@ const daysInMonth = (d: Date): number =>
 /**
  * Returns a new Date with the given segment incremented (`delta` = +1 or -1).
  * Wraps at segment boundaries: year is unbounded, month 0↔11 (in place, no
- * year roll), day within the current month's length, hours-24 0↔23, hours-12
+ * year roll), quarter 1↔4 the same way, keeping the month's place in its
+ * quarter, day within the current month's length, hours-24 0↔23, hours-12
  * 1↔12, minutes/seconds 0↔59, am/pm toggles. Day is re-clamped after a
  * month/year change (Jan 31 → Feb 28/29). `isPm` is the *current* meridiem
  * when editing a 12h hour segment so we preserve it across the increment;
@@ -186,6 +194,15 @@ export function incrementSegmentValue(
       const m0 = wrap(next.getMonth() + delta, 12);
       next.setDate(1);
       next.setMonth(m0);
+      next.setDate(Math.min(day, daysInMonth(next)));
+      return next;
+    }
+    case 'quarter': {
+      // In-place wrap Q1↔Q4, as a month wraps, with the day clamped the
+      // same way.
+      const day = next.getDate();
+      next.setDate(1);
+      next.setMonth(wrap(next.getMonth() + delta * 3, 12));
       next.setDate(Math.min(day, daysInMonth(next)));
       return next;
     }
@@ -274,6 +291,17 @@ export function setSegmentValue(
       // digit 1 still waits for 10/11/12.
       const advance = rawDigits.length >= 2 || value >= 2;
       return { date: next, advance };
+    }
+    case 'quarter': {
+      // One digit, 1 to 4, which is the whole segment. The month keeps its
+      // place in the quarter, and the day clamps as it does for a month.
+      const quarter = clamp(value, 1, 4);
+      const day = next.getDate();
+      const place = next.getMonth() % 3;
+      next.setDate(1);
+      next.setMonth((quarter - 1) * 3 + place);
+      next.setDate(Math.min(day, daysInMonth(next)));
+      return { date: next, advance: true };
     }
     case 'day': {
       if (rawDigits === '0') {

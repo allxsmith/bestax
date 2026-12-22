@@ -37,6 +37,8 @@ export interface UseSegmentedEntryParams {
    * to free-form entry.
    */
   skipKinds?: readonly SegmentKind[];
+  /** Whether the format's `Q` is the quarter segment, as a quarter picker's is. */
+  quarter?: boolean;
   /** Current canonical value (controlled or internal). */
   value: Date | null;
   /** Commit a new Date through the host's onChange / internal pipeline. */
@@ -135,6 +137,7 @@ export function useSegmentedEntry(
   const {
     format,
     skipKinds,
+    quarter = false,
     value,
     commitValue,
     formatFn,
@@ -164,13 +167,14 @@ export function useSegmentedEntry(
   } = params;
 
   const segmentMap: SegmentMap | null = useMemo(() => {
-    const map = typeof format === 'string' ? buildSegmentMap(format) : null;
+    const map =
+      typeof format === 'string' ? buildSegmentMap(format, quarter) : null;
     if (!map || !skipKinds) return map;
     const editable = map.editable.filter(
       i => !skipKinds.includes(map.segments[i].kind)
     );
     return editable.length > 0 ? { ...map, editable } : null;
-  }, [format, skipKinds]);
+  }, [format, skipKinds, quarter]);
   const [activeSegmentIdx, setActiveSegmentIdx] = useState<number | null>(null);
   // Buffer of digits typed within the current segment, cleared on segment
   // change. Kept in a ref because key handlers read+update synchronously
@@ -297,7 +301,8 @@ export function useSegmentedEntry(
           segmentMap.segments.some(seg => seg.kind === kind);
         const from = (kind: SegmentKind) => (shows(kind) ? parsed : value);
         const year = from('year').getFullYear();
-        const month = from('month').getMonth();
+        // A quarter is written in the month, so showing one shows it.
+        const month = (shows('quarter') ? parsed : from('month')).getMonth();
         // A kept day clamps to the new month's length, as a typed month does.
         const day = Math.min(
           from('day').getDate(),
