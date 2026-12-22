@@ -185,7 +185,11 @@ export function Team() {
           </Table.Tbody>
         </Table>
       </Card>
-      <PendingInvitations invitations={invitations} onInvite={invite} />
+      <PendingInvitations
+        invitations={invitations}
+        roles={inviteRoles}
+        onInvite={invite}
+      />
       {inviting && (
         <InviteDialog
           team={team.name}

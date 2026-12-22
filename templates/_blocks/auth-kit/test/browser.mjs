@@ -5365,6 +5365,21 @@ async function invitationFlows(scenario, { browser, app, record }) {
       adminOffered.join()
     );
     await inviteDialog.getByRole('button', { name: 'Cancel' }).click();
+    const button = (what, email) =>
+      frame
+        .getByRole('button', { name: `${what} the invitation for ${email}` })
+        .count();
+    const adminButtons = [
+      await button('Resend', 'owner.owner@example.com'),
+      await button('Revoke', 'owner.owner@example.com'),
+      await button('Resend', noor),
+    ];
+    record(
+      scenario,
+      'an admin is offered no resend of an invitation to be an owner',
+      adminButtons.join() === '0,1,1',
+      adminButtons.join()
+    );
 
     // The link, opened by whoever is signed in: it's for someone else,
     // and can't be accepted until they sign out.

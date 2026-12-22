@@ -251,11 +251,15 @@ export function InviteButton({
 
 // The invitations nobody has answered yet, each with Resend and Revoke.
 // Both post to the page's own action, which hands them to inviteAction.
+// `roles` are the ones the account may invite as, as the dialog's are: only
+// an invitation to one of them can be sent again.
 export function PendingInvitations({
   invitations,
+  roles,
   onInvite,
 }: {
   invitations: Invitation[];
+  roles: Role[];
   // Opens the invite dialog, from the empty card.
   onInvite?: () => void;
 }) {
@@ -321,20 +325,21 @@ export function PendingInvitations({
                 <Form method="post">
                   <input type="hidden" name="id" value={invitation.id} />
                   <Buttons>
-                    {!invitation.hasAccount && (
-                      <Button
-                        type="submit"
-                        name="intent"
-                        value="resend-invitation"
-                        size="small"
-                        color="ghost"
-                        aria-label={`Resend the invitation for ${invitation.email}`}
-                        isLoading={doing('resend-invitation', invitation.id)}
-                      >
-                        <Icon name="rotate-right" />
-                        <span>Resend</span>
-                      </Button>
-                    )}
+                    {!invitation.hasAccount &&
+                      roles.includes(invitation.role) && (
+                        <Button
+                          type="submit"
+                          name="intent"
+                          value="resend-invitation"
+                          size="small"
+                          color="ghost"
+                          aria-label={`Resend the invitation for ${invitation.email}`}
+                          isLoading={doing('resend-invitation', invitation.id)}
+                        >
+                          <Icon name="rotate-right" />
+                          <span>Resend</span>
+                        </Button>
+                      )}
                     <Button
                       type="submit"
                       name="intent"
