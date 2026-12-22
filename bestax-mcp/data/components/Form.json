@@ -30,6 +30,10 @@
       "code": "<Form form={form} onSubmit={save}>\n  {/* The fields. */}\n  <Buttons>\n    <FormSubmit color=\"primary\">Save</FormSubmit>\n    <Button type=\"reset\">Start over</Button>\n  </Buttons>\n</Form>"
     },
     {
+      "title": "Resetting",
+      "code": "<Form\n  form={form}\n  onSubmit={save}\n  onReset={event => {\n    event.preventDefault();\n    form.reset(lastSaved);\n  }}\n>\n  {/* The fields and a reset button. */}\n</Form>"
+    },
+    {
       "title": "A Form Inside a Form's Modal",
       "code": "<Form form={pageForm} onSubmit={savePage}>\n  {/* The page's fields. */}\n  <Modal isActive={adding} onClose={close} modalCardTitle=\"Add a tag\">\n    <Form form={tagForm} onSubmit={addTag}>\n      {/* The tag's fields, bound to tagForm. */}\n    </Form>\n  </Modal>\n</Form>"
     }
@@ -95,7 +99,7 @@
           "name": "onReset",
           "type": "React.FormEventHandler<HTMLFormElement>",
           "default": null,
-          "description": "Called first when the `<form>` is reset: by a `<button type=\"reset\">`, and by `form.reset()` with no values in a form that has an input from `form.register`, the one case where React Hook Form resets the `<form>` itself. In a form of bound controls and `FormField`s alone, a `form.reset()` from code doesn't call it. After a reset button, unless this calls `preventDefault()`, the `Form` runs the browser's reset and then puts every field back to the form's default values through React Hook Form. The browser's reset alone would put a checkbox, a radio or a select back to what it first showed while the form kept its value, so a box could look empty and still submit `true`. To reset to values of your own, call `form.reset(values)` in it. They become the defaults, and the fields show them once the browser's reset has run. It hears this `<form>`'s own reset only, not the reset of a form in a `Modal` written inside this one. `preventDefault()` cancels a reset button's reset only. A `form.reset()` from code resets the values whatever this does, and whether or not it's called.",
+          "description": "Called first when the `<form>` is reset: by a `<button type=\"reset\">`, and by `form.reset()` with no values in a form that has an input from `form.register`, the one case where React Hook Form resets the `<form>` itself. In a form of bound controls and `FormField`s alone, a `form.reset()` from code doesn't call it. After a reset button, unless this calls `preventDefault()`, the `Form` runs the browser's reset and then puts every field back to the form's default values through React Hook Form. The browser's reset alone would put a checkbox, a radio or a select back to what it first showed while the form kept its value, so a box could look empty and still submit `true`. To set other values on a reset, call `preventDefault()` in it and then `form.reset(values)`. They become the defaults. Without the `preventDefault()`, `form.reset(values)` still works and the fields show its values once the browser's reset has run, but setting them another way doesn't: the `Form` takes a `form.setValues()` made here for React Hook Form's own reset, and leaves the fields to the browser's. It hears this `<form>`'s own reset only, not the reset of a form in a `Modal` written inside this one. `preventDefault()` cancels a reset button's reset only. A `form.reset()` from code resets the values whatever this does, and whether or not it's called.",
           "required": false,
           "inherited": false,
           "deprecated": false
