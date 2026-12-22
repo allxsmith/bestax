@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import type React from 'react';
+import { getActiveElementInTree } from '../helpers/shadowDom';
 import { useFocusWithin } from '../helpers/useFocusWithin';
 import type { FocusWithinHandlers } from '../helpers/useFocusWithin';
 
@@ -19,14 +20,19 @@ const TAKES_FOCUS = 'a[href], button, input, select, textarea, [tabindex]';
  * checks the choice. What it costs is starting a text selection on the label.
  *
  * A press on something in the label that takes focus itself, such as a link
- * in a card's content, is left alone.
+ * in a card's content, is left alone. So is every press while focus is
+ * outside the group: that press has to take focus from wherever it is, and a
+ * browser that doesn't focus a checkbox or a radio on a click would
+ * otherwise leave it there.
  */
 export function keepFocusOnLabelPress(
   event: React.MouseEvent<HTMLElement>
 ): void {
+  const group = event.currentTarget;
+  if (!group.contains(getActiveElementInTree(group))) return;
   const target = event.target as Element;
   const label = target.closest('label');
-  if (!label || !event.currentTarget.contains(label)) return;
+  if (!label || !group.contains(label)) return;
   const focusable = target.closest(TAKES_FOCUS);
   if (focusable && label.contains(focusable)) return;
   event.preventDefault();

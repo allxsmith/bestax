@@ -155,6 +155,7 @@ describe.each(groups)(
             {choices}
           </Group>
         );
+        focus(choice('Alpha'));
         expect(fireEvent.mouseDown(label('Beta'))).toBe(false);
       });
 
@@ -164,6 +165,7 @@ describe.each(groups)(
             {choices}
           </Group>
         );
+        focus(choice('Alpha'));
         expect(fireEvent.mouseDown(label('Beta'))).toBe(false);
       });
 
@@ -173,13 +175,29 @@ describe.each(groups)(
             {choices}
           </Group>
         );
+        focus(choice('Alpha'));
         expect(fireEvent.mouseDown(label('Beta'))).toBe(false);
         // The legend is no choice's label.
         expect(fireEvent.mouseDown(label('Pick'))).toBe(true);
       });
 
+      test('is left alone while focus is outside the group', () => {
+        render(
+          <>
+            <button>Outside</button>
+            <Group aria-label="Pick" onBlur={() => {}}>
+              {choices}
+            </Group>
+          </>
+        );
+        expect(fireEvent.mouseDown(label('Beta'))).toBe(true);
+        focus(screen.getByRole('button', { name: 'Outside' }));
+        expect(fireEvent.mouseDown(label('Beta'))).toBe(true);
+      });
+
       test('is left alone in a group that reports no focus', () => {
         render(<Group aria-label="Pick">{choices}</Group>);
+        focus(choice('Alpha'));
         expect(fireEvent.mouseDown(label('Beta'))).toBe(true);
       });
 
@@ -191,6 +209,7 @@ describe.each(groups)(
             </Choice>
           </Group>
         );
+        focus(screen.getByRole(choiceRole));
         expect(fireEvent.mouseDown(screen.getByRole(choiceRole))).toBe(true);
         expect(fireEvent.mouseDown(screen.getByRole('link'))).toBe(true);
       });
@@ -202,6 +221,20 @@ describe.each(groups)(
             <span>Between</span>
           </Group>
         );
+        focus(choice('Alpha'));
+        expect(fireEvent.mouseDown(label('Between'))).toBe(true);
+      });
+
+      test('is left alone on a label that is around the group', () => {
+        render(
+          <label>
+            <Group aria-label="Pick" onBlur={() => {}}>
+              {choices}
+              <span>Between</span>
+            </Group>
+          </label>
+        );
+        focus(choice('Alpha'));
         expect(fireEvent.mouseDown(label('Between'))).toBe(true);
       });
 
@@ -215,6 +248,7 @@ describe.each(groups)(
             {choices}
           </Group>
         );
+        focus(choice('Alpha'));
         expect(fireEvent.mouseDown(label('Beta'))).toBe(false);
         expect(onMouseDown).toHaveBeenCalledTimes(1);
         expect(onMouseDown).toHaveReturnedWith(false);

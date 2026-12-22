@@ -1,5 +1,6 @@
 import type React from 'react';
 import { act, render, screen } from '@testing-library/react';
+import { createPortal } from 'react-dom';
 import { useFocusWithin } from '../useFocusWithin';
 
 const Group = ({
@@ -71,6 +72,37 @@ describe('useFocusWithin', () => {
     act(() => screen.getByRole('button', { name: 'One' }).blur());
     expect(onBlur).toHaveBeenCalledTimes(1);
     focus('One');
+    expect(onFocus).toHaveBeenCalledTimes(2);
+  });
+
+  test('calls neither for moves inside content a part portals elsewhere', () => {
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    const Portaled = () => {
+      const handlers = useFocusWithin<HTMLDivElement>(onFocus, onBlur);
+      return (
+        <div {...handlers}>
+          <button>Part</button>
+          {createPortal(
+            <>
+              <button>Far one</button>
+              <button>Far two</button>
+            </>,
+            document.body
+          )}
+        </div>
+      );
+    };
+    render(<Portaled />);
+    focus('Part');
+    focus('Far one');
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    focus('Far two');
+    focus('Far one');
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    focus('Part');
     expect(onFocus).toHaveBeenCalledTimes(2);
   });
 

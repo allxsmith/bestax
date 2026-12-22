@@ -11,6 +11,16 @@ export interface FocusWithinHandlers<T extends Element> {
 }
 
 /**
+ * Whether a focus event is focus crossing the element's edge: one end of the
+ * move is inside the element and the other isn't. React hands the element
+ * the events of content a part portals elsewhere too, and a move wholly in
+ * there has neither end inside.
+ */
+const crossesEdge = (event: React.FocusEvent<Element>): boolean =>
+  event.currentTarget.contains(event.target) &&
+  !event.currentTarget.contains(event.relatedTarget);
+
+/**
  * Turns the focus events of a control's parts into `onFocus` and `onBlur` for
  * the control as a whole: each is called once, as focus enters the element
  * the handlers are on and as it leaves it, and not as it moves between the
@@ -26,7 +36,7 @@ export interface FocusWithinHandlers<T extends Element> {
  * A move counts as inside when the element contains the other end of it, the
  * event's `relatedTarget`. A part the control renders somewhere else in the
  * page, through a portal, isn't contained, so focus going to it reads as
- * leaving. The event the caller gets is the part's own: its `target` is the
+ * leaving, and moves inside it call neither handler. The event the caller gets is the part's own: its `target` is the
  * part and its `currentTarget` the element. The browser names no other end
  * when focus leaves or returns to the window, so both are called then, as
  * they are for a single input.
@@ -50,13 +60,13 @@ export function useFocusWithin<T extends Element>(
 ): FocusWithinHandlers<T> {
   const handleFocus = useCallback(
     (event: React.FocusEvent<T>) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) onFocus?.(event);
+      if (crossesEdge(event)) onFocus?.(event);
     },
     [onFocus]
   );
   const handleBlur = useCallback(
     (event: React.FocusEvent<T>) => {
-      if (!event.currentTarget.contains(event.relatedTarget)) onBlur?.(event);
+      if (crossesEdge(event)) onBlur?.(event);
     },
     [onBlur]
   );
