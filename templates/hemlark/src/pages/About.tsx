@@ -73,7 +73,7 @@ export function About() {
           <Columns gap="6">
             <Column size="5">
               <DisplayTitle as="h2" textSize="2" mb="0">
-                We started by fixing other people’s
+                We started by fixing other people’s clothes
               </DisplayTitle>
             </Column>
             <Column>
