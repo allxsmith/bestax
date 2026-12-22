@@ -212,6 +212,97 @@ const SCENARIOS = {
     );
     await page.close();
   },
+
+  // A centered tile's column shrinks what doesn't stretch: a rule has no
+  // width of its own, so it would vanish.
+  async 'a-centered-tile-keeps-its-rules'({ browser, url, expect }) {
+    for (const width of [PHONE, DESKTOP]) {
+      const page = await open(browser, url, width);
+      const rules = await page.evaluate(() => {
+        const tile = document.querySelector('#centered .card-content');
+        const style = getComputedStyle(tile);
+        const inner =
+          tile.clientWidth -
+          parseFloat(style.paddingLeft) -
+          parseFloat(style.paddingRight);
+        return [...tile.querySelectorAll('hr')].map(hr => ({
+          rule: hr.getBoundingClientRect().width,
+          inner,
+        }));
+      });
+      expect(
+        `the preview's tile has three rules, ${width}`,
+        rules.length === 3,
+        rules
+      );
+      expect(
+        `each rule is as wide as its tile, ${width}`,
+        rules.every(({ rule, inner }) => level(rule, inner)),
+        rules
+      );
+      await page.close();
+    }
+  },
+
+  // A word with no break in it, or a long tag, wraps in its own column.
+  async 'long-words-keep-to-their-columns'({ browser, url, expect }) {
+    for (const width of [PHONE, TABLET, DESKTOP]) {
+      const page = await open(browser, url, width);
+      const { widths, spills } = await page.evaluate(() => {
+        const cells = [...document.querySelectorAll('#centered .cell')];
+        return {
+          widths: cells.map(cell => cell.getBoundingClientRect().width),
+          spills: cells.flatMap(cell => {
+            const tile = cell.querySelector('.card-content');
+            const box = tile.getBoundingClientRect();
+            return [...tile.querySelectorAll('p, .tag')]
+              .filter(el => {
+                const words = document.createRange();
+                words.selectNodeContents(el);
+                return [
+                  el.getBoundingClientRect(),
+                  ...words.getClientRects(),
+                ].some(r => r.left < box.left - 1 || r.right > box.right + 1);
+              })
+              .map(el => el.textContent);
+          }),
+        };
+      });
+      expect(
+        `the columns are one width, ${width}`,
+        widths.every(w => level(w, widths[0])),
+        widths
+      );
+      expect(`nothing spills its tile, ${width}`, spills.length === 0, spills);
+      await page.close();
+    }
+  },
+
+  // The names sit a level under the group's heading, down to h5, and two
+  // people of one name are two people when the page's filter changes.
+  async 'a-nested-group-and-its-namesakes'({ browser, url, expect }) {
+    const page = await open(browser, url, DESKTOP);
+    const names = tag =>
+      page
+        .locator(`#nested ${tag}`)
+        .allTextContents()
+        .then(all => all.map(text => text.trim()));
+    expect('the group is an h4', (await names('h4')).join() === 'Morning');
+    const all = await names('h5');
+    expect(
+      'its names are h5, both namesakes among them',
+      all.join() === 'Sam Ellery,Sam Ellery,Wren Adeyemi',
+      all
+    );
+    await page.locator('#nested').getByText('Compost').first().click();
+    const left = await names('h5');
+    expect(
+      'a filter leaves the one person it keeps',
+      left.join() === 'Wren Adeyemi',
+      left
+    );
+    await page.close();
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
