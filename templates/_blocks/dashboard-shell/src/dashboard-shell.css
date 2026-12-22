@@ -15,6 +15,14 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* On the narrowest phones half the width is too little for a tile's title
+   beside its alert and its menu. */
+@media screen and (max-width: 374px) {
+  .dashboard-line.is-tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media screen and (min-width: 769px) {
   .dashboard-line.is-tiles {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -44,6 +52,24 @@
     var(--dashboard-panel-tint) 40%,
     var(--bulma-box-background-color)
   );
+}
+
+/* On the narrowest phones what a page adds to a panel's heading takes a line
+   of its own, under the title and the tools. The title gets the width the
+   tools leave, so they stay on its line. */
+@media screen and (max-width: 374px) {
+  .dashboard-panel .has-extra {
+    flex-wrap: wrap;
+  }
+
+  .dashboard-panel .has-extra > .dashboard-panel-title {
+    flex: 1000 1 0;
+  }
+
+  .dashboard-panel-extra {
+    flex-basis: 100%;
+    order: 1;
+  }
 }
 
 /* A panel's content can be wider than its share, as a table is, and scrolls
