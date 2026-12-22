@@ -193,7 +193,7 @@ them with no wiring.
 
 ## Date / time inputs
 
-`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `TimeRangeInput` (convenience) and their `*Base`
+`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `TimeRangeInput`, `DateTimeRangeInput` (convenience) and their `*Base`
 variants. Field/Control composition like the other convenience inputs, with picker UIs (native
 with custom fallback). An `inline` picker renders no `Control` anywhere, so leave its
 Control-level props out: they do nothing there and warn in development.
@@ -313,6 +313,32 @@ const [hours, setHours] = useState<TimeRangeValue>([null, null]);
   incrementMinutes={15}
   value={hours}
   onChange={setHours}
+/>;
+```
+
+For a range from one date and time to another (a booking, a stay with check-in and check-out
+times, an outage window), use `DateTimeRangeInput` rather than a `DateRangeInput` beside two
+`TimeInput`s. Its value is the same `[start, end]` pair (`DateTimeRangeValue`), each end a
+whole date and time. It takes `DateRangeInput`'s calendar props (`monthsToShow`,
+`shouldDisableDate`, `unselectableDates`, `allowDisabledInRange`) and `DateTimeInput`'s time
+props (`hourFormat`, `enableSeconds`, `incrementMinutes`, `unselectableTimes`), and `min` and
+`max` bound both ends as date-times. The calendar commits a finished range of days, each with
+the time its end had (midnight for a new range), and a time button for each end opens its
+wheels. The end can't come before the start, and a start typed or turned past the end clears
+the end, so handle `[start, null]`. `closeOnSelect` is off by default, as in `DateTimeInput`,
+since the times are still to set. With a `name`, two hidden inputs submit `name[start]` and
+`name[end]` as `YYYY-MM-DDTHH:mm`. `label` names the whole field as a group; the two inputs
+are named by `labels.rangeStart` / `labels.rangeEnd`.
+
+```tsx
+const [booking, setBooking] = useState<DateTimeRangeValue>([null, null]);
+
+<DateTimeRangeInput
+  label="Booking"
+  name="booking"
+  incrementMinutes={15}
+  value={booking}
+  onChange={setBooking}
 />;
 ```
 

@@ -1871,6 +1871,25 @@ export const EXTRA_VAR_ROOTS = {
     'picker-popover',
     'input',
   ],
+  // The date and time range picker's own `datetimerangeinput` root is found
+  // by name. Its field is the range pickers', its panel DateTimeInput's, with
+  // that picker's calendar and wheels.
+  DateTimeRangeInput: [
+    'daterangeinput',
+    'datetimeinput',
+    'dateinput',
+    'timeinput',
+    'picker-popover',
+    'input',
+  ],
+  DateTimeRangeInputBase: [
+    'daterangeinput',
+    'datetimeinput',
+    'dateinput',
+    'timeinput',
+    'picker-popover',
+    'input',
+  ],
   // DateTimeInputBase renders both the calendar grid AND the time wheels
   // (the "time card" that slides over the calendar), plus its own
   // `datetimeinput` panel class — the latter would resolve on its own via

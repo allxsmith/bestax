@@ -782,6 +782,14 @@ column takes when the labels sit beside their values; it's a percentage of the l
 `--bulma-dialog-radius`, `--bulma-dialog-shadow`, `--bulma-dialog-title-color`,
 `--bulma-dialog-title-size`, `--bulma-dialog-title-weight`, `--bulma-dialog-width`
 
+### DateTimeRangeInput
+
+Its field is `DateRangeInput`'s and its panel, calendar and wheels are `DateTimeInput`'s, with
+those components' variables. Its own variable is the space between the two inputs where they
+stack, on a small viewport.
+
+`--bulma-datetimerangeinput-stacked-gap`
+
 ### Dropzone
 
 Declared on the root, `.dropzone`. The zone is Bulma's `.file`, so its fill, text and resting
@@ -1030,7 +1038,7 @@ in `em`, so they follow the size of the boxes, and the caret is `currentColor`, 
 `--bulma-pin-input-caret-color`, `--bulma-pin-input-caret-height`, `--bulma-pin-input-caret-width`,
 `--bulma-pin-input-gap`
 
-### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / TimeRangeInput / ColorInput / TreeSelect / Cascader)
+### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / TimeRangeInput / DateTimeRangeInput / ColorInput / TreeSelect / Cascader)
 
 ColorInput's, TreeSelect's and Cascader's panels take the `--bulma-picker-popover-*` variables here. The `--bulma-picker-trigger-*`
 ones are the date and time pickers' launcher, which sits at the inline end, with the calendar or
