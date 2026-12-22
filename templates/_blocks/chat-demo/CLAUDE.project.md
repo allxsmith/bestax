@@ -34,6 +34,8 @@ script's types and helpers carry that:
   with: the user's turns with their files, the replies with their parts, a reply that failed
   partway (`error`), and, as the last turn, one whose action still waits for a decision. Offer
   that action in the script the conversation runs, so the decision finds its words.
+- `replyEnded(messages)` words how the last reply ended, for ChatThread's
+  `labels.replyFinished`: without it, a reply the user stopped is announced as finished.
 - `ChatDemo` opens on such a history with `history`, and draws data parts with `renderData`. An
   app with a layout of its own uses the helpers with `useChat` directly.
 
