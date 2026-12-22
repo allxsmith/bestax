@@ -5,7 +5,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, getComputedStyle */
+/* global document, window, getComputedStyle */
 
 /** Pick a reason, the second day the Calendar allows, and its first open time. */
 async function pickVisit(page) {
@@ -161,6 +161,30 @@ const SCENARIOS = {
         .waitFor({ state: 'detached', timeout: 5000 })
         .catch(() => {});
     }
+  },
+
+  // A press on the button moves focus to the field, which reads its problem
+  // out, so the region doesn't say it a second time.
+  async 'a-press-says-the-problem-once'({ page, expect }) {
+    await pickVisit(page);
+    await page.evaluate(() => {
+      const region = document.querySelector('form [role="status"]');
+      const heard = (window.heard = []);
+      new window.MutationObserver(() => {
+        if (region.textContent) heard.push(region.textContent);
+      }).observe(region, { childList: true, subtree: true });
+    });
+    await page.getByRole('button', { name: 'Request this visit' }).click();
+    // Longer than the region waits before it speaks.
+    await page.waitForTimeout(600);
+    expect(
+      'focus goes to the field',
+      await page
+        .getByLabel('First name')
+        .evaluate(input => input === document.activeElement)
+    );
+    const heard = await page.evaluate(() => window.heard);
+    expect('and the region stays quiet', heard.length === 0, heard);
   },
 
   // With only the privacy notice box left unticked, focus goes to the box,
@@ -423,7 +447,7 @@ const SCENARIOS = {
     const unread = await problem();
     expect(
       "a saved birthday that isn't read is said",
-      unread === 'Enter a date, such as 05/17/1990',
+      unread === "“30/11/1988” isn't a date. Use MM/DD/YYYY",
       unread
     );
     await birthday.fill('');
@@ -460,7 +484,7 @@ const SCENARIOS = {
     const half = await problem();
     expect(
       'half a date is said',
-      half === 'Enter a date, such as 05/17/1990' &&
+      half === "“0517” isn't a date. Use MM/DD/YYYY" &&
         (await birthday.evaluate(input => document.activeElement === input)),
       half
     );

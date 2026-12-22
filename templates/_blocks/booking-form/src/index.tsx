@@ -96,7 +96,11 @@ const EMPTY: Details = {
 
 type Problems = Partial<Record<keyof Details, string>>;
 
-function check(details: Details, unread: boolean): Problems {
+/** A birthday that isn't a date, by what was typed, kept to one short line. */
+const notADate = (typed: string) =>
+  `“${typed.length > 10 ? `${typed.slice(0, 10)}…` : typed}” isn't a date. Use MM/DD/YYYY`;
+
+function check(details: Details, unread: string): Problems {
   const problems: Problems = {};
   if (!details.firstName.trim()) problems.firstName = 'Enter your first name';
   if (!details.lastName.trim()) problems.lastName = 'Enter your last name';
@@ -105,7 +109,7 @@ function check(details: Details, unread: boolean): Problems {
   if (!isPhone(details.phone))
     problems.phone = 'Enter a phone number we can text';
   // Optional, but one that's typed is a real day that has come.
-  if (unread) problems.birthday = 'Enter a date, such as 05/17/1990';
+  if (unread) problems.birthday = notADate(unread);
   else if (details.birthday >= isoDay(new Date()))
     problems.birthday = 'Enter a day before today';
   if (!details.consent)
@@ -161,12 +165,13 @@ export function BookingForm({
     setProblems(current => ({ ...current, [key]: undefined }));
   };
 
-  // Whether the birthday last typed wasn't a date, so it isn't left out of
-  // the booking without a word.
-  const [unread, setUnread] = useState(false);
+  // The birthday last typed, when it wasn't a date. The field drops such text
+  // as it's left, so the line under it names it, and the next try to book
+  // stops there. Left empty after that, the birthday is left out.
+  const [unread, setUnread] = useState('');
   const setBirthday = (birthday: string) => {
     set('birthday', birthday);
-    setUnread(false);
+    setUnread('');
   };
   // The birthday as focus leaves its text, emptied or on the way to the
   // calendar's button too, which the field itself doesn't read.
@@ -175,10 +180,10 @@ export function BookingForm({
     if (birthday && birthday === details.birthday) return;
     setBirthday(birthday);
     if (typed.trim() && !birthday) {
-      setUnread(true);
+      setUnread(typed.trim());
       setProblems(current => ({
         ...current,
-        birthday: 'Enter a date, such as 05/17/1990',
+        birthday: notADate(typed.trim()),
       }));
     }
   };
@@ -191,21 +196,27 @@ export function BookingForm({
       `${id}-birthday`
     ) as HTMLInputElement | null;
     const typed = birthday?.value.trim();
-    const found = check(details, unread || Boolean(typed && !parseDay(typed)));
+    const found = check(
+      details,
+      unread || (typed && !parseDay(typed) ? typed : '')
+    );
     setProblems(found);
     // A day or time gone since it was picked is dropped now too, and its
     // word takes focus, since it comes first on the page.
     if (day && picked && !slots.recheck()) return;
     const firstProblem = Object.keys(found)[0] as keyof Details | undefined;
     if (firstProblem) {
-      // A new id each time, so the same words are said again.
-      setSaid(([last]) => [
-        {
-          id: String(Number(last?.id ?? 0) + 1),
-          text: found[firstProblem] ?? '',
-        },
-      ]);
-      document.getElementById(`${id}-${firstProblem}`)?.focus();
+      const target = document.getElementById(`${id}-${firstProblem}`);
+      // Focus moving there reads the problem out. Where it is already, the
+      // region does, with a new id so the same words are said again.
+      if (target === document.activeElement)
+        setSaid(([last]) => [
+          {
+            id: String(Number(last?.id ?? 0) + 1),
+            text: found[firstProblem] ?? '',
+          },
+        ]);
+      target?.focus();
       return;
     }
     if (!reason || !day || !picked) return;
