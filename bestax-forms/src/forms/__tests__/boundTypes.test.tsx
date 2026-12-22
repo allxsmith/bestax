@@ -147,6 +147,7 @@ describe("a bound control's types", () => {
       city: z.string().nullable(),
       tags: z.array(z.string()),
       seats: z.number(),
+      size: z.coerce.number<string>(),
     });
 
     // Never rendered: only the types are read here.
@@ -176,6 +177,8 @@ describe("a bound control's types", () => {
           </FormRadios>
 
           <FormSelect name="plan" control={control} />
+          {/* A number to `onSubmit`, and a string to the field. */}
+          <FormSelect name="size" control={control} />
           <FormSelect name="tags" control={control} multiple />
           {/* @ts-expect-error: an array field needs `multiple` */}
           <FormSelect name="tags" control={control} />
