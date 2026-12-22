@@ -1,6 +1,7 @@
 import { useLoaderData } from 'react-router';
 import {
   Avatar,
+  Block,
   Card,
   Group,
   Icon,
@@ -10,6 +11,7 @@ import {
   Tag,
 } from '@allxsmith/bestax-bulma';
 import { demoApi, PageHeading } from '../blocks/auth-kit';
+import { Address } from '../composites/Address';
 import { roleOf } from '../content';
 
 const ROLE_ICONS: Record<string, string> = {
@@ -47,39 +49,47 @@ export function Team() {
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Name</Table.Th>
-              <Table.Th>Role</Table.Th>
+              {/* A phone shows each role under the address instead. */}
+              <Table.Th displayMobile="none">Role</Table.Th>
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {people.map(person => (
-              <Table.Tr key={person.email}>
-                <Table.Td>
-                  <Media>
-                    <Media.Left>
-                      <Avatar
-                        name={person.name}
-                        size="32x32"
-                        color="light"
-                        aria-hidden
-                      />
-                    </Media.Left>
-                    <Media.Content>
-                      <Paragraph textWeight="semibold">{person.name}</Paragraph>
-                      <Paragraph textColor="grey">{person.email}</Paragraph>
-                    </Media.Content>
-                  </Media>
-                </Table.Td>
-                <Table.Td>
-                  <Tag isRounded>
-                    <Icon
-                      name={ROLE_ICONS[person.role] ?? 'user'}
-                      size="small"
-                    />
-                    <span>{roleOf(person.role).label}</span>
-                  </Tag>
-                </Table.Td>
-              </Table.Tr>
-            ))}
+            {people.map(person => {
+              const role = (
+                <Tag isRounded>
+                  <Icon name={ROLE_ICONS[person.role] ?? 'user'} size="small" />
+                  <span>{roleOf(person.role).label}</span>
+                </Tag>
+              );
+              return (
+                <Table.Tr key={person.email}>
+                  <Table.Td>
+                    <Media>
+                      <Media.Left>
+                        <Avatar
+                          name={person.name}
+                          size="32x32"
+                          color="light"
+                          aria-hidden
+                        />
+                      </Media.Left>
+                      <Media.Content>
+                        <Paragraph textWeight="semibold">
+                          {person.name}
+                        </Paragraph>
+                        <Paragraph textColor="grey">
+                          <Address>{person.email}</Address>
+                        </Paragraph>
+                        <Block mt="1" mb="0" displayTablet="none">
+                          {role}
+                        </Block>
+                      </Media.Content>
+                    </Media>
+                  </Table.Td>
+                  <Table.Td displayMobile="none">{role}</Table.Td>
+                </Table.Tr>
+              );
+            })}
           </Table.Tbody>
         </Table>
       </Card>

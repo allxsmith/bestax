@@ -13,6 +13,7 @@ import {
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { useSession } from './blocks/auth-kit';
+import { Address } from './composites/Address';
 import { Brand } from './composites/Brand';
 
 const LINKS = [
@@ -75,7 +76,7 @@ export function AppLayout() {
                     {session?.user.name}
                   </Paragraph>
                   <Paragraph textColor="grey" textSize="7">
-                    {session?.user.email}
+                    {session && <Address>{session.user.email}</Address>}
                   </Paragraph>
                 </Flex>
               </Navbar.Item>
