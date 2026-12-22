@@ -241,7 +241,6 @@ export function Team() {
                         <TeamName
                           team={home ? match.away : match.home}
                           size="small"
-                          isClipped
                         />
                       </Flex>
                       <Flex alignItems="center" gap="3">

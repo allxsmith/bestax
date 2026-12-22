@@ -4,6 +4,8 @@
  *
  *   pages-fit-the-window   every page has one h1 and is no wider than the
  *                          window, from a narrow phone to a small laptop
+ *   a-phone-cuts-nothing   the players table fits its box on a phone, and a
+ *                          team's opponents show their whole names
  *   the-numbers-agree      a match's score is the same on the schedule and on
  *                          its page, and its games end where the frames do
  *   schedule-filters       a team, a venue and the nights to come each narrow
@@ -16,7 +18,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
 const PUBLIC = [
   '/',
@@ -88,6 +90,31 @@ async function measure(page, path, width, expect) {
 }
 
 const SCENARIOS = {
+  async 'a-phone-cuts-nothing'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await page.setViewportSize({ width: 390, height: 900 });
+    await open(page, app, '/players');
+    const table = await page
+      .getByRole('table', { name: 'Player stats' })
+      .evaluate(node => {
+        let box = node.parentElement;
+        while (box && !/auto|scroll/.test(getComputedStyle(box).overflowX))
+          box = box.parentElement;
+        return box ? [box.scrollWidth, box.clientWidth] : [0, 0];
+      });
+    expect('the players table fits its box', table[0] <= table[1], { table });
+    await open(page, app, '/teams/bag-dads');
+    const cut = await page
+      .locator('main .league-name-words > *')
+      .evaluateAll(names =>
+        names
+          .filter(name => name.scrollWidth > name.clientWidth)
+          .map(name => name.textContent)
+      );
+    expect("the opponents' names are whole", cut.length === 0, { cut });
+    await page.close();
+  },
+
   async 'pages-fit-the-window'({ browser, app, expect }) {
     const page = await browser.newPage();
     for (const width of [320, 390, 768, 1024]) {
