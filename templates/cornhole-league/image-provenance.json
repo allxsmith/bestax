@@ -1,0 +1,15 @@
+{
+  "template": "cornhole-league",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "8a5417b0204f925b8198fd9d7f37fea3843c5ca1d3f4c61412a026dcb2e2962d",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: rounded rectangles and a circle, a cornhole board and a bag, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A tilted blue cornhole board with a pale hole and a red bag beside it, on a pale blue tile, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
