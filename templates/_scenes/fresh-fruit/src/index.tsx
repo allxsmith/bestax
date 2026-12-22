@@ -45,7 +45,7 @@ const KINDS = {
 } as const;
 type Kind = keyof typeof KINDS;
 
-/** Each fruit's own colors, before the palette tints them. */
+/** Each fruit's own colors, before the palette tints them, and the marks that tell it apart. */
 const FRUIT: Record<
   Kind,
   {
@@ -53,28 +53,39 @@ const FRUIT: Record<
     skin: readonly [string, string, string];
     /** The small marks on the skin: an orange's pores, a guava's freckles. */
     pore: string;
+    /** How many marks a whole fruit takes, and how far apart they keep. */
+    pores: { count: number; spacing: number };
+    /** What the blossom end shows: an orange's navel, or a guava's small crown. */
+    end: 'navel' | 'crown';
     /** The cut face: the rind's edge, the pale ring inside it, the flesh lit to shaded. */
     rind: string;
     pith: string;
     flesh: readonly [string, string];
-    /** What sits in the flesh: an orange's segment walls, a guava's seeds. */
+    /** What sits in the flesh, an orange's segment walls or a guava's ring of seeds, and its color. */
+    face: 'segments' | 'seeds';
     detail: string;
   }
 > = {
   orange: {
     skin: ['#ffc06a', '#f7932b', '#d8641a'],
     pore: '#ffd08a',
+    pores: { count: 26, spacing: 7 },
+    end: 'navel',
     rind: '#f28a1e',
     pith: '#fde7c4',
     flesh: ['#ffc874', '#f99a2e'],
+    face: 'segments',
     detail: '#fde7c4',
   },
   guava: {
     skin: ['#d6e88a', '#9cc84a', '#5f9a2e'],
     pore: '#4f7f26',
+    pores: { count: 16, spacing: 10 },
+    end: 'crown',
     rind: '#86b53c',
     pith: '#f4f1d0',
     flesh: ['#fbb7b9', '#ee6f7e'],
+    face: 'seeds',
     detail: '#f8ecc8',
   },
 };
@@ -140,12 +151,12 @@ export function FreshFruit(props: FreshFruitProps) {
   const pores = (r: number, part: number) =>
     scatter(
       subSeed(seed, part),
-      kind === 'orange' ? 26 : 16,
+      fruit.pores.count,
       { x: -r, y: -r, width: r * 2, height: r * 2 },
       {
         r: [0.9, 1.6],
         avoid: (x, y) => x * x + y * y > (r - 6) * (r - 6),
-        spacing: kind === 'orange' ? 7 : 10,
+        spacing: fruit.pores.spacing,
       }
     );
   // A guava's seeds round the middle of its tilted face, each pointing out
@@ -302,7 +313,7 @@ export function FreshFruit(props: FreshFruitProps) {
       <g>
         {whole(side.x, side.y, side.r, 3)}
         <g transform={`translate(${n(endX)} ${n(endY)})`}>
-          {kind === 'guava' ? (
+          {fruit.end === 'crown' ? (
             <g stroke={tint(STALK)} strokeWidth={1.6} strokeLinecap="round">
               {[0, 72, 144, 216, 288].map(a => (
                 <path key={a} d={`M0 0L${pt(polar(0, 0, 4.5, a - 90))}`} />
@@ -352,7 +363,7 @@ export function FreshFruit(props: FreshFruitProps) {
           ry={n(HALF.ry - 6)}
           fill={ids.url('flesh')}
         />
-        {kind === 'orange' ? (
+        {fruit.face === 'segments' ? (
           <g
             fill="none"
             stroke={tint(fruit.detail)}
