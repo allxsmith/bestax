@@ -18,7 +18,7 @@ export default function FitChart({ fits }: { fits: readonly number[] }) {
       valueFormatter={value => `${String(value)}%`}
       showLabels
       hasYAxis={false}
-      gridAxis="none"
+      grid="none"
     />
   );
 }

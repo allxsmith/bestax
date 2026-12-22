@@ -147,17 +147,30 @@ export function Orders() {
             </Flex>
             <Menu aria-label="Account">
               <Menu.List>
-                <Menu.Item as={Link} to="/account/orders" active>
-                  <Icon name="box" /> Orders
+                <Menu.Item
+                  as={Link}
+                  to="/account/orders"
+                  active
+                  icon={<Icon name="box" />}
+                >
+                  Orders
                 </Menu.Item>
-                <Menu.Item as={Link} to="/saved">
-                  <Icon name="heart" /> Saved
+                <Menu.Item as={Link} to="/saved" icon={<Icon name="heart" />}>
+                  Saved
                 </Menu.Item>
-                <Menu.Item as={Link} to="/help#repairs">
-                  <Icon name="scissors" /> Repairs
+                <Menu.Item
+                  as={Link}
+                  to="/help#repairs"
+                  icon={<Icon name="scissors" />}
+                >
+                  Repairs
                 </Menu.Item>
-                <Menu.Item as={Link} to="/account/security">
-                  <Icon name="shield-halved" /> Sign-in and security
+                <Menu.Item
+                  as={Link}
+                  to="/account/security"
+                  icon={<Icon name="shield-halved" />}
+                >
+                  Sign-in and security
                 </Menu.Item>
               </Menu.List>
             </Menu>

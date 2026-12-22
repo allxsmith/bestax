@@ -37,7 +37,8 @@ export function OrderPage() {
   const { state } = useLocation() as { state: { placed?: boolean } | null };
   const user = useSession()?.user;
   const order = findOrder(id);
-  // An order is shown where it was placed, and to the account it is under.
+  // The demo shows an order to whoever has its number. A real store asks who
+  // is looking first.
   if (!order) {
     return (
       <Section>

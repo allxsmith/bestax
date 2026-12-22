@@ -335,7 +335,7 @@ function Listing({
 /** Everything the shop sells, or one of its sections, with the filters. */
 export function Shop() {
   const { section } = useParams();
-  const { pathname, search, state } = useLocation() as Location<{
+  const { key, state } = useLocation() as Location<{
     kept?: string;
   }>;
   const [params] = useSearchParams();
@@ -357,8 +357,8 @@ export function Shop() {
             'Everything we make right now, cut in small runs, every one covered by free repairs.'}
         </Paragraph>
         <Listing
-          key={state?.kept ?? `${pathname}${search}`}
-          id={state?.kept ?? `${pathname}${search}`}
+          key={state?.kept ?? key}
+          id={state?.kept ?? key}
           items={items}
           query={query}
         />

@@ -31,12 +31,17 @@ export function useShopping(): Shopping {
 export function ShoppingProvider({ children }: { children: ReactNode }) {
   const stock = useStock();
   const [open, setOpen] = useState(false);
+  // Whether the bag already held every one there is, so nothing went in.
+  const [full, setFull] = useState(false);
   const [asking, setAsking] = useState<{ piece: Piece; color?: string }>();
 
   const add = useCallback(
     (piece: Piece, color: string, size: string) => {
+      const id = lineId(piece.id, color, size);
+      const held = bag.getState().lines.find(line => line.id === id);
+      setFull((held?.quantity ?? 0) >= stock(piece, color, size));
       bag.add({
-        id: lineId(piece.id, color, size),
+        id,
         productId: piece.id,
         name: piece.name,
         price: piece.price,
@@ -72,7 +77,7 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
   return (
     <ShoppingContext value={shopping}>
       {children}
-      <AddedDrawer open={open} onClose={() => setOpen(false)} />
+      <AddedDrawer full={full} open={open} onClose={() => setOpen(false)} />
       {asking && (
         <QuickAdd
           key={asking.piece.id}

@@ -125,8 +125,10 @@ export function Saved() {
             ? list.length > 0 && (
                 <CopyButton
                   value={`${window.location.origin}/saved?list=${saved.ids.join(',')}`}
-                  label="Copy a link to this list"
-                  copiedLabel="Link copied"
+                  labels={{
+                    copy: 'Copy a link to this list',
+                    copied: 'Link copied',
+                  }}
                   showLabel
                 />
               )

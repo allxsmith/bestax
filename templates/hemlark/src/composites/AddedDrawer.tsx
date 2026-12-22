@@ -16,8 +16,11 @@ import { PiecePicture, linePicture } from './Pictures';
 /** The bag in a drawer, which opens on each add, with something to wear with it. */
 export function AddedDrawer({
   open,
+  full,
   onClose,
 }: {
+  /** The bag already held every one there is, so nothing was added. */
+  full: boolean;
   open: boolean;
   onClose: () => void;
 }) {
@@ -38,7 +41,13 @@ export function AddedDrawer({
     <CartDrawer
       open={open}
       onClose={onClose}
-      title={cart.count > 0 ? 'Added to your bag' : 'Your bag is empty'}
+      title={
+        cart.count === 0
+          ? 'Your bag is empty'
+          : full
+            ? 'Your bag has the last of these'
+            : 'Added to your bag'
+      }
       subtotal={cart.subtotal}
       note="Shipping and tax are worked out at checkout."
       viewCart={{
