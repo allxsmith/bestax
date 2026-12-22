@@ -28,7 +28,13 @@ export function SectionTitle({
         {text && <Paragraph mt="2">{text}</Paragraph>}
       </Block>
       {more && (
-        <Link as={RouterLink} to={more.to} textWeight="medium">
+        <Link
+          as={RouterLink}
+          to={more.to}
+          textWeight="medium"
+          textColor="primary"
+          colorShade="on-scheme"
+        >
           {more.label} <Icon name="arrow-right" size="small" />
         </Link>
       )}

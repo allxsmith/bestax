@@ -8,6 +8,11 @@
   line-height: 1.05;
 }
 
+/* The front page's headline, larger than Bulma's largest size. */
+.is-headline {
+  font-size: clamp(3rem, 6vw, 4.75rem);
+}
+
 /* The name reads in the scheme's strong text, whatever link holds it. */
 .brand {
   color: var(--bulma-text-strong);

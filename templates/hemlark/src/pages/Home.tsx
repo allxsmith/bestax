@@ -59,7 +59,7 @@ function Hero() {
         <Columns isVCentered gap="6">
           <Column size="5">
             <Eyebrow icon="leaf">The winter edit</Eyebrow>
-            <DisplayTitle as="h1" textSize="1" mt="4" mb="4">
+            <DisplayTitle as="h1" className="is-headline" mt="4" mb="4">
               Clothes made to be <Emphasis>worn in.</Emphasis>
             </DisplayTitle>
             <Paragraph textSize="5" mb="5">
