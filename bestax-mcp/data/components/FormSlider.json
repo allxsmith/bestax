@@ -32,7 +32,7 @@
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formslider--default",
-  "summary": "The `FormSlider` component is a `Slider` bound to a field of a form: the form holds a number, or with `range` a `[low, high]` pair, and the field's error shows as its own `color` and `message`. A slider has no empty value: a thumb is always somewhere. A field the form holds as `undefined` or `null` shows at `min`, and in a range at `min` and `max`, but the form still holds nothing until a thumb moves, so a required number then fails while the slider looks answered. Give the field a default value.",
+  "summary": "The `FormSlider` component is a `Slider` bound to a field of a form: the form holds a number, or with `range` a `[low, high]` pair, and the field's error shows as its own `color` and `message`. A slider has no empty value: a thumb is always somewhere. A field the form holds as `undefined` or `null` shows at `min`, and in a range at `min` and `max`, but the form still holds nothing until a thumb moves, so a required number then fails while the slider looks answered. In a range, moving one thumb gives the form the other's value too, and that's `max` even where `step` doesn't land on it. Give the field a default value.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormSlider } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormSlider.tsx",
@@ -40,7 +40,7 @@
   "parts": [
     {
       "path": "FormSlider",
-      "summary": "The `FormSlider` component is a `Slider` bound to a field of a form: the form holds a number, or with `range` a `[low, high]` pair, and the field's error shows as its own `color` and `message`. A slider has no empty value: a thumb is always somewhere. A field the form holds as `undefined` or `null` shows at `min`, and in a range at `min` and `max`, but the form still holds nothing until a thumb moves, so a required number then fails while the slider looks answered. Give the field a default value.",
+      "summary": "The `FormSlider` component is a `Slider` bound to a field of a form: the form holds a number, or with `range` a `[low, high]` pair, and the field's error shows as its own `color` and `message`. A slider has no empty value: a thumb is always somewhere. A field the form holds as `undefined` or `null` shows at `min`, and in a range at `min` and `max`, but the form still holds nothing until a thumb moves, so a required number then fails while the slider looks answered. In a range, moving one thumb gives the form the other's value too, and that's `max` even where `step` doesn't land on it. Give the field a default value.",
       "component": null,
       "props": [
         {
