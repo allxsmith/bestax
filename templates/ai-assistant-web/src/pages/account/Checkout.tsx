@@ -96,7 +96,11 @@ export function Checkout() {
         ?.focus();
   }, [heldUp]);
   const [problems, setProblems] = useState<CardProblems>({});
-  const [declined, setDeclined] = useState<string | null>(null);
+  // The card's last digits, and whether the one before was declined too.
+  const [declined, setDeclined] = useState<{
+    ending: string;
+    isAgain: boolean;
+  } | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
 
   // A plan that is ending has no next payment for a new card to make.
@@ -139,7 +143,10 @@ export function Checkout() {
       return;
     }
     if (checked.card.outcome === 'declined') {
-      setDeclined(lastFour(card.number));
+      setDeclined({
+        ending: lastFour(card.number),
+        isAgain: declined !== null,
+      });
       setHeldUp(times => times + 1);
       setProblems({
         number: `Declined. Use ${CARDS[0].number.replace(/(.{4})(?=.)/g, '$1 ')} to see it go through.`,
@@ -196,8 +203,8 @@ export function Checkout() {
             >
               <Strong>Your card was declined</Strong>
               <Paragraph textSize="7">
-                The issuer said no (test number ending {declined}). Nothing was
-                charged. Try another card.
+                The issuer said no (test number ending {declined.ending}).
+                Nothing was charged. Try another card.
               </Paragraph>
             </Notification>
           )}
@@ -279,13 +286,16 @@ export function Checkout() {
                 </Span>
               </Button>
             </form>
-            {/* A press can leave the focus where it was, and says so here. */}
+            {/* A press can leave the focus where it was, and says so here. The
+                alert above speaks for a first decline, not for one after it. */}
             <StatusRegion
               items={heldUp > 0 ? [{ id: `held-up-${heldUp}` }] : []}
               describe={() =>
-                declined
-                  ? 'Your card was declined. Nothing was charged.'
-                  : 'Not sent yet. The fields that need a change are marked.'
+                !declined
+                  ? 'Not sent yet. The fields that need a change are marked.'
+                  : declined.isAgain
+                    ? 'Your card was declined. Nothing was charged.'
+                    : null
               }
             />
           </Box>

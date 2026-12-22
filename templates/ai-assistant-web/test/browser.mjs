@@ -1038,12 +1038,28 @@ const SCENARIOS = {
       .getByRole('button', { name: 'Continue with Pro' })
       .press('Enter');
     await titled('Pay for Pro');
-    await number.pressSequentially('0000000000000000');
+    const pay = page.getByRole('button', { name: /^Pay / });
+    await number.pressSequentially('0000000000000002');
     await page.locator('#checkout-card-expiry').pressSequentially('0830');
     await page.locator('#checkout-card-code').fill('123');
     await page.getByLabel(/^Post/).fill('00417');
     await page.getByRole('checkbox').press('Space');
-    await page.getByRole('button', { name: /^Pay / }).press('Enter');
+    // The alert speaks for the first decline, and stays as it is for a second.
+    const again = page
+      .getByRole('status')
+      .filter({ hasText: 'Your card was declined' });
+    await pay.press('Enter');
+    await page.getByRole('alert').first().waitFor();
+    await page.waitForTimeout(800);
+    expect('a first decline is said once', (await again.count()) === 0);
+    await pay.press('Enter');
+    expect(
+      'a second decline is said too',
+      await comesTo(page, () => again.count(), 1)
+    );
+    await number.fill('');
+    await number.pressSequentially('0000000000000000');
+    await pay.press('Enter');
     await page.waitForURL(`${app}/checkout/done`);
     await titled('You’re on Pro');
     await page.goBack();
