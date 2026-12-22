@@ -29,6 +29,13 @@ const summary = page =>
     return heading?.closest('.card')?.textContent ?? '';
   });
 
+/** What a field reads, once it does or a second has gone: a DateInput writes a day out a moment after taking it. */
+async function settled(field, want) {
+  for (let i = 0; i < 20 && (await field.inputValue()) !== want; i++)
+    await field.page().waitForTimeout(50);
+  return field.inputValue();
+}
+
 const SCENARIOS = {
   // Before anything is picked, the summary says so and the button waits.
   async 'starts-empty'({ page, expect }) {
@@ -300,6 +307,141 @@ const SCENARIOS = {
       status.includes('Booked: A haircut') && status.includes('for Jordan'),
       status
     );
+  },
+
+  // The birthday is optional and reads MM/DD/YYYY however it gets there:
+  // typed, picked from its calendar, or filled in by the browser. The
+  // booking keeps it as YYYY-MM-DD.
+  async 'a-birthday-goes-with-the-booking'({ page, expect }) {
+    await pickVisit(page);
+    await page.getByLabel('First name').fill('Jordan');
+    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Email').fill('jordan@example.com');
+    await page.getByLabel('Mobile phone').fill('(555) 013-7714');
+    await page.getByText('I have read the privacy notice').click();
+    const birthday = page.getByRole('combobox', { name: 'Date of birth' });
+    const calendar = page.getByRole('dialog', { name: 'Choose date' });
+    const type = async (text, want = text) => {
+      await birthday.fill('');
+      await page.keyboard.type(text);
+      await page.keyboard.press('Tab');
+      return settled(birthday, want);
+    };
+    const problem = () =>
+      birthday.evaluate(
+        input =>
+          document.getElementById(input.getAttribute('aria-describedby'))
+            ?.textContent ?? ''
+      );
+    await birthday.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    expect(
+      'passing through leaves it empty',
+      (await birthday.inputValue()) === '' && !(await calendar.count()),
+      await birthday.inputValue()
+    );
+    // As a browser fills a saved birthday in: the whole field, unfocused.
+    const fillIn = saved =>
+      birthday.evaluate((input, text) => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, saved);
+    const send = page.getByRole('button', { name: 'Request this visit' });
+    await fillIn('30/11/1988');
+    await send.click();
+    const unread = await problem();
+    expect(
+      "a saved birthday that isn't read is said",
+      unread === 'Enter a date, such as 05/17/1990',
+      unread
+    );
+    await birthday.fill('');
+    await page.getByLabel('Mobile phone').focus();
+    await fillIn('1988-11-30');
+    await settled(birthday, '11/30/1988');
+    expect(
+      'a saved birthday is read',
+      (await birthday.inputValue()) === '11/30/1988',
+      await birthday.inputValue()
+    );
+    await page.getByRole('button', { name: 'Choose date' }).click();
+    await calendar.waitFor();
+    await calendar.getByText('15', { exact: true }).click();
+    const pick = await settled(birthday, '11/15/1988');
+    expect('a picked day is read', pick === '11/15/1988', pick);
+    const leap = await type('02292000', '02/29/2000');
+    expect('a leap day is read', leap === '02/29/2000', leap);
+    await type('');
+    await page.getByLabel('Mobile phone').click();
+    expect(
+      'it can be emptied again',
+      (await birthday.inputValue()) === '' && (await problem()) === '',
+      await birthday.inputValue()
+    );
+    // Half a date isn't one, nor is a day to come, and neither goes with the
+    // booking or is left out of it without a word.
+    await birthday.fill('0517');
+    await send.click();
+    const half = await problem();
+    expect(
+      'half a date is said',
+      half === 'Enter a date, such as 05/17/1990' &&
+        (await birthday.evaluate(input => document.activeElement === input)),
+      half
+    );
+    await type('01/01/2999');
+    await send.click();
+    const early = await problem();
+    expect(
+      'a day to come is said',
+      early === 'Enter a day before today',
+      early
+    );
+    const typed = await type('05/17/1990');
+    expect('a typed day is read', typed === '05/17/1990', typed);
+    await send.click();
+    const status = await page.getByRole('status').textContent();
+    expect('the booking has it', status.includes('born 1990-05-17'), status);
+  },
+
+  // A phone gets its own date picker, which draws a calendar icon, so the
+  // field adds none beside it.
+  async 'a-phone-picks-a-birthday-its-own-way'({ page, url, expect }) {
+    const context = await page
+      .context()
+      .browser()
+      .newContext({
+        viewport: { width: 390, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      });
+    try {
+      const phone = await context.newPage();
+      await phone.goto(url);
+      const native = phone.locator('input[type="date"]');
+      await native.waitFor();
+      const icons = await native.evaluate(input =>
+        [...input.closest('.field').querySelectorAll('i')].map(i => i.className)
+      );
+      expect(
+        "no calendar icon beside the phone's own",
+        icons.length === 1 && !/calendar/.test(icons[0]),
+        icons
+      );
+      await native.focus();
+      await phone.keyboard.type('05171990');
+      expect(
+        'a keyboard can type into it',
+        (await native.inputValue()) === '1990-05-17',
+        await native.inputValue()
+      );
+    } finally {
+      await context.close();
+    }
   },
 
   // The Calendar sits inside its step card at a phone's width and up: every

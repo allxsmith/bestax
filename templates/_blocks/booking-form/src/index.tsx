@@ -14,6 +14,7 @@ import {
   Checkbox,
   Column,
   Columns,
+  DateInput,
   Icon,
   Input,
   Paragraph,
@@ -24,11 +25,14 @@ import {
   TextArea,
 } from '@allxsmith/bestax-bulma';
 import {
+  DAY_FORMAT,
   bookingId,
   formatDay,
   formatTime,
   isEmail,
   isPhone,
+  isoDay,
+  parseDay,
   type Booking,
   type Details,
   type Reason,
@@ -91,7 +95,7 @@ const EMPTY: Details = {
 
 type Problems = Partial<Record<keyof Details, string>>;
 
-function check(details: Details): Problems {
+function check(details: Details, unread: boolean): Problems {
   const problems: Problems = {};
   if (!details.firstName.trim()) problems.firstName = 'Enter your first name';
   if (!details.lastName.trim()) problems.lastName = 'Enter your last name';
@@ -99,6 +103,10 @@ function check(details: Details): Problems {
     problems.email = 'Enter an email address, such as name@example.com';
   if (!isPhone(details.phone))
     problems.phone = 'Enter a phone number we can text';
+  // Optional, but one that's typed is a real day that has come.
+  if (unread) problems.birthday = 'Enter a date, such as 05/17/1990';
+  else if (details.birthday >= isoDay(new Date()))
+    problems.birthday = 'Enter a day before today';
   if (!details.consent)
     problems.consent = 'Read the privacy notice, then tick the box';
   return problems;
@@ -142,9 +150,37 @@ export function BookingForm({
     setProblems(current => ({ ...current, [key]: undefined }));
   };
 
+  // Whether the birthday last typed wasn't a date, so it isn't left out of
+  // the booking without a word.
+  const [unread, setUnread] = useState(false);
+  const setBirthday = (birthday: string) => {
+    set('birthday', birthday);
+    setUnread(false);
+  };
+  // The birthday as focus leaves its text, emptied or on the way to the
+  // calendar's button too, which the field itself doesn't read.
+  const readBirthday = (typed: string) => {
+    const birthday = isoDay(parseDay(typed));
+    if (birthday && birthday === details.birthday) return;
+    setBirthday(birthday);
+    if (typed.trim() && !birthday) {
+      setUnread(true);
+      setProblems(current => ({
+        ...current,
+        birthday: 'Enter a date, such as 05/17/1990',
+      }));
+    }
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const found = check(details);
+    // A birthday the browser filled in goes to the field without focus, so
+    // one that isn't a date is only in its text.
+    const birthday = document.getElementById(
+      `${id}-birthday`
+    ) as HTMLInputElement | null;
+    const typed = birthday?.value.trim();
+    const found = check(details, unread || Boolean(typed && !parseDay(typed)));
     setProblems(found);
     // A day or time gone since it was picked is dropped now too, and its
     // word takes focus, since it comes first on the page.
@@ -255,7 +291,7 @@ export function BookingForm({
           <BookingSection
             n={3}
             title="Your details"
-            done={ready && Object.keys(check(details)).length === 0}
+            done={ready && Object.keys(check(details, unread)).length === 0}
           >
             <Columns isMultiline gap="4">
               <Column sizeTablet="half">
@@ -305,13 +341,25 @@ export function BookingForm({
                 />
               </Column>
               <Column sizeTablet="half">
-                <Input
+                {/* The calendar's icon is on its button, so a phone's own
+                    date field, which draws one there, doesn't show two. An
+                    Intl format makes the field plain text, read whole as
+                    it's left. A token format would start from today and
+                    read each part as it's typed, so half a birthday would
+                    count as one, and it couldn't be emptied again. */}
+                <DateInput
                   label="Date of birth"
-                  type="date"
+                  format={DAY_FORMAT}
+                  locale="en-US"
+                  placeholder="MM/DD/YYYY"
+                  parse={parseDay}
                   iconLeftName="cake-candles"
+                  triggerIconName="calendar-day"
+                  openOnFocus={false}
                   autoComplete="bday"
-                  value={details.birthday}
-                  onChange={e => set('birthday', e.target.value)}
+                  value={parseDay(details.birthday)}
+                  onChange={day => setBirthday(isoDay(day))}
+                  onBlur={event => readBirthday(event.target.value)}
                   {...field('birthday')}
                 />
               </Column>

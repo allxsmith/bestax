@@ -56,6 +56,45 @@ export interface Booking {
   details: Details;
 }
 
+/** The `format` that shows a DateInput's day as `MM/DD/YYYY`, in `en-US`. */
+export const DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  month: '2-digit',
+  day: '2-digit',
+  year: 'numeric',
+};
+
+/**
+ * A day from what a visitor types, `05/17/1990` or `05171990`, or from
+ * `1990-05-17`, as a browser fills in a saved birthday and a booking keeps
+ * one. Null when it's none of them, or no such day.
+ */
+export function parseDay(value: string): Date | null {
+  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$|^(\d{2})(\d{2})(\d{4})$/.exec(
+    value.trim()
+  );
+  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  const parts = us
+    ? [us[3] ?? us[6], us[1] ?? us[4], us[2] ?? us[5]]
+    : iso?.slice(1);
+  if (!parts) return null;
+  const [year, month, date] = parts.map(Number);
+  // Set apart, since new Date() reads the years 0 to 99 as 1900 to 1999, and
+  // a phone's own field passes through them as a year is typed.
+  const day = new Date(2000, 0, 1);
+  day.setFullYear(year, month - 1, date);
+  return day.getMonth() === month - 1 && day.getDate() === date ? day : null;
+}
+
+/** A day as `YYYY-MM-DD`, on the visitor's own calendar, or empty for none. */
+export const isoDay = (day: Date | null) =>
+  day
+    ? [
+        String(day.getFullYear()).padStart(4, '0'),
+        String(day.getMonth() + 1).padStart(2, '0'),
+        String(day.getDate()).padStart(2, '0'),
+      ].join('-')
+    : '';
+
 /** "Thursday, December 17". */
 export const formatDay = (day: Date, locale = 'en-US') =>
   day.toLocaleDateString(locale, {

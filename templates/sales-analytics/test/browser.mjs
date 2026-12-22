@@ -8,7 +8,7 @@
  * card's width, the forecast's waterfall shows every step's name with its
  * target's label clear of the bars, a rep's win rates fill the card, its
  * open deals' figures share an edge, a stalled deal's warning lines up, and
- * a territory's reps stack.
+ * a territory's reps stack. Adding a deal is held to its close date too.
  *
  * The header across the top is the app shell block's, whose own test holds
  * it to the window, so each page is measured with it hidden.
@@ -80,6 +80,13 @@ async function open(page, app, path) {
 /** The panel with `title` in its heading, found in the page. */
 const panel = title =>
   `.box:has(:is(h2, h3, .title):text-is(${JSON.stringify(title)}))`;
+
+/** What a field reads, once it does or a second has gone: a DateInput writes a day out a moment after taking it. */
+async function settled(field, want) {
+  for (let i = 0; i < 20 && (await field.inputValue()) !== want; i++)
+    await field.page().waitForTimeout(50);
+  return field.inputValue();
+}
 
 const SCENARIOS = {
   // Every page is no wider than the window, at a phone's widths and at a
@@ -389,6 +396,150 @@ const SCENARIOS = {
       );
     }
     await page.close();
+  },
+
+  // Adding a deal, the day it should close reads MM/DD/YYYY and goes to the
+  // API as YYYY-MM-DD, typed or picked. A day before the demo's own is off
+  // in the calendar, and typed, it's named and nothing is sent.
+  async 'a-deals-close-date'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    const sent = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && /deals/.test(request.url()))
+        sent.push(request.postDataJSON()?.close);
+    });
+    await page.goto(`${app}/app/deals`);
+    const add = () =>
+      page.getByRole('button', { name: 'Add a deal' }).first().click();
+    const close = page.getByRole('combobox', { name: 'Expected to close' });
+    const modal = page.locator('.modal.is-active');
+    const calendar = page.getByRole('dialog', { name: 'Choose date' });
+    const type = async (text, want = text) => {
+      await close.fill('');
+      await page.keyboard.type(text);
+      await page.keyboard.press('Tab');
+      return settled(close, want);
+    };
+    await add();
+    await close.waitFor();
+    expect(
+      'it starts a month out',
+      (await close.inputValue()) === '01/15/2027',
+      await close.inputValue()
+    );
+    await page.getByLabel('Company').fill('Fernbrook Test');
+    await page.getByLabel('Amount, in dollars').fill('5000');
+
+    // Before the demo's day, December 16, 2026.
+    expect(
+      'an early day is kept',
+      (await type('12102026', '12/10/2026')) === '12/10/2026'
+    );
+    await page.getByRole('button', { name: 'Add the deal' }).click();
+    await modal.getByText('Pick December 16 or later').waitFor();
+    const early = await close.evaluate(input => ({
+      focused: document.activeElement === input,
+      invalid: input.getAttribute('aria-invalid'),
+      described: document.getElementById(input.getAttribute('aria-describedby'))
+        ?.textContent,
+    }));
+    expect(
+      'an early day is named where focus goes',
+      early.focused &&
+        early.invalid === 'true' &&
+        early.described === 'Pick December 16 or later',
+      early
+    );
+    expect('and nothing is sent', sent.length === 0, sent);
+
+    const near = await type('12202026', '12/20/2026');
+    expect('a near day is read', near === '12/20/2026', near);
+    const next = await type('01202027', '01/20/2027');
+    expect('the next year over it is read', next === '01/20/2027', next);
+    const leap = await type('02/29/2028');
+    expect('a leap day is read', leap === '02/29/2028', leap);
+    // Seven digits could be January 15 or November 5.
+    await type('1152027', '');
+    await modal.getByText('Enter a date, such as 01/15/2027').waitFor();
+    await page.getByRole('button', { name: 'Add the deal' }).click();
+    expect('half a date sends nothing', sent.length === 0, sent);
+    await type('01/20/2027');
+
+    await page.getByRole('button', { name: 'Choose date' }).click();
+    await calendar.waitFor();
+    const box = await calendar.boundingBox();
+    expect(
+      'the calendar is whole, inside the window',
+      box.y >= 0 && box.y + box.height <= 900 && box.x + box.width <= 1280,
+      box
+    );
+    await page.keyboard.press('Escape');
+    await calendar.waitFor({ state: 'hidden' });
+    expect('Escape closes the calendar alone', await modal.isVisible());
+    await close.fill('12/20/2026');
+    await page.getByLabel('Company').focus();
+    await page.getByRole('button', { name: 'Choose date' }).click();
+    await calendar.waitFor();
+    const days = await calendar.evaluate(panel =>
+      [...panel.querySelectorAll('[role="grid"] button')]
+        .filter(day => /^1[56]$/.test(day.textContent.trim()))
+        .map(
+          day => day.disabled || day.getAttribute('aria-disabled') === 'true'
+        )
+    );
+    expect(
+      'the 15th is off and the 16th is on',
+      days.join() === 'true,false',
+      days
+    );
+    await calendar.getByText('18', { exact: true }).click();
+    await page.getByRole('button', { name: 'Add the deal' }).click();
+    await modal.waitFor({ state: 'hidden' });
+    expect('the deal has the day', sent.join() === '2026-12-18', sent);
+    await add();
+    expect(
+      'the next deal starts afresh',
+      (await close.inputValue()) === '01/15/2027',
+      await close.inputValue()
+    );
+    await page.close();
+  },
+
+  // A phone gets its own date picker, held to the same days, with the one
+  // calendar icon it draws itself.
+  async 'a-phone-picks-a-close-date-its-own-way'({ browser, app, expect }) {
+    const phone = {
+      newPage: async () => {
+        const context = await browser.newContext({
+          viewport: { width: 390, height: 844 },
+          hasTouch: true,
+          isMobile: true,
+        });
+        return context.newPage();
+      },
+    };
+    const page = await signedIn(phone, app, 390);
+    await page.goto(`${app}/app/deals`);
+    await page.getByRole('button', { name: 'Add a deal' }).first().click();
+    const native = page.locator('.modal input[type="date"]');
+    await native.waitFor();
+    const field = await native.evaluate(input => ({
+      value: input.value,
+      min: input.min,
+      required: input.required,
+      calendars: input
+        .closest('.field')
+        .querySelectorAll('i[class*="calendar"]').length,
+    }));
+    expect(
+      'its own field, with the same rules and no second calendar',
+      field.value === '2027-01-15' &&
+        field.min === '2026-12-16' &&
+        field.required &&
+        field.calendars === 0,
+      field
+    );
+    await page.context().close();
   },
 };
 
