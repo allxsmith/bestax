@@ -1,8 +1,9 @@
 import { saveFile } from './blocks/file-save';
 import { FIRM, OFFICES, emailOf, type Attorney } from './content';
 
-/** A value as a vCard writes it: a comma, a semicolon or a backslash escaped. */
-const plain = (text: string) => text.replace(/[\\,;]/g, '\\$&');
+/** A value as a vCard writes it: a comma, a semicolon, a backslash or a line break escaped. */
+const plain = (text: string) =>
+  text.replace(/[\\,;]/g, '\\$&').replace(/\r?\n/g, '\\n');
 
 /** An attorney's contact card, as the vCard a phone or a mail app adds. */
 export function contactCard(person: Attorney): string {
