@@ -100,7 +100,7 @@ export async function run({
         'the disk that is almost full fires in its row and in the bell',
         (await page.locator('#disk').getByText('1 firing').count()) === 1 &&
           (await page
-            .getByRole('button', { name: 'Notifications, 1 new' })
+            .getByRole('button', { name: /Notifications, [1-9]/ })
             .count()) === 1
       );
       const cpu = page.locator('#busiest').getByRole('button', { name: 'CPU' });
@@ -131,6 +131,25 @@ export async function run({
       record(
         'the disk panels follow the disk picked',
         await titled(page, 'Until /var is full')
+      );
+      const rates = {};
+      await page.getByRole('button', { name: 'Live', exact: true }).click();
+      for (const disk of ['/data', '/home']) {
+        await page.getByRole('button', { name: /Disk: \// }).click();
+        await page.getByRole('menuitem', { name: disk }).click();
+        await titled(page, `Until ${disk} is full`);
+        rates[disk] = (await figures(page, 'Disk reads and writes')).join();
+      }
+      record(
+        'each disk has figures of its own',
+        rates['/data'] !== rates['/home']
+      );
+      await page.getByRole('button', { name: /Environment:/ }).click();
+      await page.getByRole('menuitem', { name: 'production' }).click();
+      record(
+        'picking the environment already shown keeps the host',
+        (await titled(page, 'Alerts on web-04')) &&
+          page.url().includes('host=web-04')
       );
       await page.getByRole('button', { name: /Environment:/ }).click();
       await page.getByRole('menuitem', { name: 'staging' }).click();
@@ -175,6 +194,26 @@ export async function run({
         'the range before ends where this one starts',
         back[back.length - 1] === now[0] && back[0] !== now[0],
         `${back[back.length - 1]} / ${now[0]}`.replace(/\s+/g, ' ')
+      );
+      const disk = async () => ({
+        full: await page
+          .locator('#root-disk')
+          .getByRole('meter')
+          .getAttribute('aria-valuenow'),
+        up: await page.locator('#uptime').innerText(),
+      });
+      const today = await disk();
+      await page.getByRole('button', { name: / – \w+ \d+, / }).click();
+      await page.getByRole('button', { name: 'Last 7 days' }).click();
+      await page.getByRole('button', { name: 'Step back one range' }).click();
+      const weekAgo = await disk();
+      record(
+        'a week ago the disk was emptier and the host had been up less long',
+        Number(weekAgo.full) < 85 &&
+          Number(today.full) >= 90 &&
+          weekAgo.up !== today.up &&
+          weekAgo.up.split('Up since')[1] === today.up.split('Up since')[1],
+        `${weekAgo.full}% ${weekAgo.up} / ${today.full}%`.replace(/\s+/g, ' ')
       );
       await page.context().close();
     },

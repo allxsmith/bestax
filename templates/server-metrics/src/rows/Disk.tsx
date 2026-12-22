@@ -12,6 +12,7 @@ import { HostPanel } from '../composites/HostPanel.tsx';
 import {
   daysLeft,
   diskRows,
+  firingIn,
   formatSize,
   mountPercent,
   spaceRows,
@@ -43,9 +44,9 @@ const SPACE: TimeSeriesLine[] = [
 const SPACE_LIMITS = { warning: 80, danger: 90 };
 
 export function Disk({ id }: { id: RowId }) {
-  const { host, mount, moments, at } = useHost();
+  const { host, rules, mount, moments, at } = useHost();
   const reporting = host.silentFor === undefined;
-  const firing = reporting && mountPercent(host.mounts[0]) >= 90;
+  const firing = firingIn(rules, 'disk');
   const flows = diskRows(host, mount, moments);
   const space = spaceRows(mount, at);
   const days = daysLeft(mount);
@@ -54,7 +55,7 @@ export function Disk({ id }: { id: RowId }) {
   return (
     <DashRow
       {...rowProps(id)}
-      firing={firing ? 1 : 0}
+      firing={firing}
       summary={
         reporting && (
           <>
@@ -70,7 +71,7 @@ export function Disk({ id }: { id: RowId }) {
         <HostPanel
           id="space"
           title="Space by mount"
-          status={firing ? 'firing' : undefined}
+          status={firing > 0 ? 'firing' : undefined}
           data={{
             columns: [
               { key: 'path', label: 'Mount' },
@@ -140,7 +141,7 @@ export function Disk({ id }: { id: RowId }) {
             data={space}
             series={SPACE}
             format={formatSize}
-            domain={[0, 'dataMax']}
+            domain={[0, mount.size]}
             threshold={{
               value: mount.size,
               label: `Full at ${formatSize(mount.size)}`,

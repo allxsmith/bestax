@@ -9,6 +9,7 @@ import {
 import { DashLine, DashRow } from '../blocks/dashboard-shell';
 import { HostPanel } from '../composites/HostPanel.tsx';
 import {
+  firingIn,
   formatSize,
   memoryParts,
   memoryRows,
@@ -24,7 +25,7 @@ const PARTS: TimeSeriesLine[] = stacked('memory', [
 ]);
 
 export function Memory({ id }: { id: RowId }) {
-  const { host, moments, at } = useHost();
+  const { host, rules, moments, at } = useHost();
   const { used, cache, swap } = memoryParts(host);
   const rows = memoryRows(host, moments);
   const programs = processes(host, at)
@@ -33,6 +34,7 @@ export function Memory({ id }: { id: RowId }) {
   return (
     <DashRow
       {...rowProps(id)}
+      firing={firingIn(rules, id)}
       summary={
         host.silentFor === undefined && (
           <>

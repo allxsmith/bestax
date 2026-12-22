@@ -15,7 +15,6 @@ import {
 } from '../blocks/dashboard-shell';
 import { HostPanel } from '../composites/HostPanel.tsx';
 import {
-  alertRules,
   cpuBusy,
   eventMarks,
   loadAverages,
@@ -36,7 +35,7 @@ const HOUR = 3_600_000;
 const signed = (value: number) => `${value < 0 ? '−' : '+'}${Math.abs(value)}`;
 
 export function Overview({ id }: { id: RowId }) {
-  const { host, card, moments, at } = useHost();
+  const { host, rules, card, moments, at } = useHost();
   const { times, labels } = moments;
   const busy = cpuBusy(host);
   const memory = memoryPercent(host);
@@ -44,8 +43,7 @@ export function Overview({ id }: { id: RowId }) {
   const network = networkRates(host, card);
   const root = host.mounts[0];
   const full = mountPercent(root);
-  const alerts = alertRules(host, at);
-  const firing = alerts.filter(rule => rule.state === 'firing').length;
+  const firing = rules.filter(rule => rule.state === 'firing').length;
   const moved = Math.round((load.one(at) - load.one(at - HOUR)) * 100) / 100;
   const inbound = network.inbound(at);
   const before = network.inbound(at - HOUR);
@@ -68,7 +66,7 @@ export function Overview({ id }: { id: RowId }) {
           <StatBody
             value={host.upDays}
             unit="days"
-            note={`Up since ${formatMoment(new Date(at - host.upDays * 24 * HOUR))}`}
+            note={`Up since ${formatMoment(new Date(host.startedAt))}`}
           />
         </HostPanel>
         <HostPanel id="cpu-busy" title="CPU busy" compact>
@@ -152,7 +150,7 @@ export function Overview({ id }: { id: RowId }) {
             )
           }
         >
-          <AlertList alerts={alerts} />
+          <AlertList alerts={rules} />
         </DashPanel>
       </DashLine>
     </DashRow>

@@ -3,7 +3,7 @@ import { PageTitle } from './composites/PageTitle.tsx';
 import { DashFrame } from './blocks/dashboard-frame';
 import { DashBar, DashRows, Dashboard } from './blocks/dashboard-shell';
 import { HOSTS } from './data/hosts.ts';
-import { alertRules, mountPercent } from './data/metrics.ts';
+import { firingIn, mountPercent } from './data/metrics.ts';
 import { ROWS } from './rows.ts';
 import { HostProvider, useHost } from './useHost.tsx';
 import { Cpu } from './rows/Cpu.tsx';
@@ -28,11 +28,7 @@ const HOST_OPTIONS = HOSTS.map(host => {
 });
 
 function Page() {
-  const { host, mount, card, at, set } = useHost();
-  const alerts = alertRules(host, at);
-  const firingDisk = alerts.some(
-    rule => rule.id === 'disk' && rule.state === 'firing'
-  );
+  const { host, rules, mount, card, set } = useHost();
   return (
     <DashFrame
       name="Signalmere"
@@ -40,9 +36,9 @@ function Page() {
       rows={ROWS.map(row => ({
         ...row,
         panels: [...row.panels],
-        firing: row.id === 'disk' && firingDisk ? 1 : undefined,
+        firing: firingIn(rules, row.id),
       }))}
-      alerts={alerts.flatMap(rule =>
+      alerts={rules.flatMap(rule =>
         rule.state === 'firing' || rule.state === 'pending'
           ? [
               {
@@ -74,7 +70,9 @@ function Page() {
             label: 'Environment',
             value: host.environment,
             // A host is in one environment, so the choice opens on the new one's first.
-            onChange: env => set({ env, host: '' }),
+            onChange: env => {
+              if (env !== host.environment) set({ env, host: '' });
+            },
             options: [{ value: 'production' }, { value: 'staging' }],
           },
           {

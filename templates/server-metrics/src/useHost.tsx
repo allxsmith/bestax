@@ -11,10 +11,20 @@ import {
 } from 'react';
 import { useVariables } from './blocks/dashboard-frame';
 import { useMoments, type Moments } from './blocks/dashboard-shell';
-import { HOSTS, type Host, type Mount } from './data/hosts.ts';
+import type { AlertRule } from './blocks/dashboard-panels';
+import { HOSTS, type Mount } from './data/hosts.ts';
+import {
+  alertRules,
+  hostAt,
+  type HostThen,
+  type Watched,
+} from './data/metrics.ts';
 
 interface Shown {
-  host: Host;
+  /** The host as it stood at `at`. */
+  host: HostThen;
+  /** Its alert rules, with their states at `at`. */
+  rules: (AlertRule & { row: Watched })[];
   /** The mount the disk panels follow. */
   mount: Mount;
   /** The interface the network panels follow. */
@@ -49,31 +59,32 @@ export function HostProvider({ children }: { children: ReactNode }) {
   // The address can hold anything, so each choice falls back to one there is.
   const near = HOSTS.filter(other => other.environment === values.env);
   const hosts = near.length > 0 ? near : HOSTS;
-  const host = hosts.find(other => other.id === values.host) ?? hosts[0];
-  const mount =
-    host.mounts.find(other => other.path === values.disk) ?? host.mounts[0];
+  const chosen = hosts.find(other => other.id === values.host) ?? hosts[0];
   const card =
-    host.interfaces.find(other => other.name === values.card)?.name ??
-    host.interfaces[0].name;
+    chosen.interfaces.find(other => other.name === values.card)?.name ??
+    chosen.interfaces[0].name;
 
   const [loaded, setLoaded] = useState<string | null>(null);
   useEffect(() => {
-    const timer = window.setTimeout(() => setLoaded(host.id), DELAY);
+    const timer = window.setTimeout(() => setLoaded(chosen.id), DELAY);
     return () => window.clearTimeout(timer);
-  }, [host.id]);
+  }, [chosen.id]);
 
   const moments = useMoments();
-  const shown = useMemo(
-    () => ({
+  const disk = values.disk;
+  const shown = useMemo(() => {
+    const at = moments.times[moments.times.length - 1];
+    const host = hostAt(chosen, at);
+    return {
       host,
-      mount,
+      rules: alertRules(host, at),
+      mount: host.mounts.find(other => other.path === disk) ?? host.mounts[0],
       card,
       set,
       moments,
-      at: moments.times[moments.times.length - 1],
-      loading: loaded !== host.id,
-    }),
-    [host, mount, card, set, moments, loaded]
-  );
+      at,
+      loading: loaded !== chosen.id,
+    };
+  }, [chosen, disk, card, set, moments, loaded]);
   return <HostContext.Provider value={shown}>{children}</HostContext.Provider>;
 }

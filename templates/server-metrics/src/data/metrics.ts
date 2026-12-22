@@ -8,6 +8,44 @@ import type { Host, Mount } from './hosts.ts';
 
 const one = (value: number) => Math.round(value * 10) / 10;
 
+const MINUTE = 60_000;
+const DAY = 86_400_000;
+
+/** When hosts.ts was true: its disks and days up are counted from here. */
+const OPENED = Date.now();
+
+/** Every host restarts for its updates about this often. */
+const RESTART_EVERY = 90 * DAY;
+
+export interface HostThen extends Host {
+  /** When it last started, in milliseconds. */
+  startedAt: number;
+}
+
+/** A host as it stood at a moment: how full its disks were and how long it had been up. */
+export function hostAt(host: Host, at: number): HostThen {
+  const last = OPENED - host.upDays * DAY;
+  const startedAt =
+    last - Math.max(0, Math.ceil((last - at) / RESTART_EVERY)) * RESTART_EVERY;
+  return {
+    ...host,
+    startedAt,
+    upDays: Math.floor((at - startedAt) / DAY),
+    mounts: host.mounts.map(mount => ({
+      ...mount,
+      used: one(
+        Math.min(
+          mount.size,
+          Math.max(
+            mount.size * 0.05,
+            mount.used + ((at - OPENED) / DAY) * mount.perDay
+          )
+        )
+      ),
+    })),
+  };
+}
+
 // ---------------------------------------------------------------- CPU
 
 /** Where the processors' time goes, in percent. */
@@ -123,7 +161,6 @@ export const mountPercent = (mount: Mount) =>
 export const daysLeft = (mount: Mount) =>
   one((mount.size - mount.used) / mount.perDay);
 
-const DAY = 86_400_000;
 const dayName = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',
@@ -138,7 +175,12 @@ const dayName = new Intl.DateTimeFormat('en-US', {
 export function spaceRows(mount: Mount, at: number) {
   return Array.from({ length: 22 }, (_, k) => {
     const days = k - 14;
-    const pace = one(Math.min(mount.size, mount.used + days * mount.perDay));
+    const pace = one(
+      Math.min(
+        mount.size,
+        Math.max(mount.size * 0.05, mount.used + days * mount.perDay)
+      )
+    );
     const row: Record<string, string | number> = {
       time: dayName.format(at + days * DAY),
     };
@@ -150,7 +192,8 @@ export function spaceRows(mount: Mount, at: number) {
 
 /** Reads and writes, in megabytes a second. */
 export function diskRates(host: Host, mount: Mount) {
-  const seed = host.seed + mount.path.length * 7;
+  const index = host.mounts.findIndex(other => other.path === mount.path);
+  const seed = host.seed + index * 2;
   const share = mount.path === '/' ? 1 : 0.55;
   return {
     read: signal(seed + 30, { base: 62 * share, spread: 48 * share }),
@@ -258,11 +301,11 @@ export function processes(host: Host, at: number): Process[] {
       cpu,
       memory: Math.round(used * program.memory * 100) / 100,
       state: cpu >= 1 ? 'Running' : 'Sleeping',
-      // The image worker restarts when the disk it writes to fills up.
+      // The image worker keeps restarting while the disk it writes to is full.
       age:
         rootFull && program.name === 'image-worker'
-          ? 14
-          : host.upDays * 1440 - k,
+          ? Math.floor(at / MINUTE) % 47
+          : host.upDays * 1440 + 60 - k,
     };
   });
 }
@@ -400,56 +443,94 @@ export function eventMarks({ times, labels }: Moments) {
     });
 }
 
+/** How far back a rule looks for when its state began, in minutes. */
+const LOOK_BACK = 180;
+
+/**
+ * A rule's state from the figure it watches: pending once the figure is over
+ * its limit, and firing once it has stayed there for `hold` minutes.
+ */
+function watch(
+  figure: (time: number) => number,
+  limit: number,
+  hold: number,
+  at: number
+): Pick<AlertRule, 'state' | 'since' | 'value'> {
+  const over = figure(at) > limit;
+  let minutes = 1;
+  while (minutes < LOOK_BACK && figure(at - minutes * MINUTE) > limit === over)
+    minutes += 1;
+  return {
+    state: !over ? 'ok' : minutes >= hold ? 'firing' : 'pending',
+    value: `${one(figure(at))}%`,
+    since:
+      minutes === LOOK_BACK
+        ? `over ${formatAge(LOOK_BACK)}`
+        : formatAge(minutes),
+  };
+}
+
+/** The rows of the dashboard whose figures the rules watch. */
+export type Watched = 'cpu' | 'memory' | 'disk' | 'host';
+
 /** Every alert rule that watches the host, with its state. */
-export function alertRules(host: Host, at: number): AlertRule[] {
+export function alertRules(
+  host: Host,
+  at: number
+): (AlertRule & { row: Watched })[] {
   if (host.silentFor !== undefined)
     return [
       {
         id: 'reporting',
+        row: 'host',
         name: `${host.id} stopped reporting`,
         state: 'firing',
         summary: 'No figures for more than 5 minutes',
         since: `${host.silentFor} min`,
       },
     ];
-  const root = mountPercent(host.mounts[0]);
-  const stolen = host.steal > 5;
-  const busy = host.cpu > 60;
+  const root = host.mounts[0];
   return [
     {
       id: 'disk',
+      row: 'disk',
       name: 'Root disk almost full',
-      state: root >= 90 ? 'firing' : 'ok',
       summary: '/ above 90% for 10 minutes',
-      value: `${root}%`,
-      since: root >= 90 ? '14 min' : '12 d',
+      ...watch(
+        time =>
+          mountPercent({
+            ...root,
+            used: root.used + ((time - at) / DAY) * root.perDay,
+          }),
+        90,
+        10,
+        at
+      ),
     },
     {
       id: 'steal',
-      name: 'CPU steal above 3%',
-      state: stolen ? 'pending' : 'ok',
-      summary: 'Has to hold for 5 minutes',
-      value: `${one(cpuModes(host).steal(at))}%`,
-      since: stolen ? '3 min' : '6 d',
+      row: 'cpu',
+      name: 'CPU steal above 6%',
+      summary: 'Has to hold for 2 hours',
+      ...watch(cpuModes(host).steal, 6, 120, at),
     },
     {
       id: 'busy',
-      name: 'CPU above 50%',
-      state: busy ? 'pending' : 'ok',
+      row: 'cpu',
+      name: 'CPU above 75%',
       summary: 'Has to hold for 15 minutes',
-      value: `${cpuBusy(host)(at)}%`,
-      since: busy ? '8 min' : '2 h',
+      ...watch(cpuBusy(host), 75, 15, at),
     },
     {
       id: 'memory',
+      row: 'memory',
       name: 'Memory above 90%',
-      state: 'ok',
       summary: 'What programs hold, not the cache',
-      value: `${memoryPercent(host)(at)}%`,
-      since: '2 h',
+      ...watch(memoryPercent(host), 90, 15, at),
     },
     {
       id: 'clock',
+      row: 'host',
       name: 'Clock drift over 100 ms',
       state: 'silenced',
       summary: 'Silenced by Rosa Iqbal until 18:00',
@@ -457,3 +538,9 @@ export function alertRules(host: Host, at: number): AlertRule[] {
     },
   ];
 }
+
+/** How many of a row's alerts are firing. */
+export const firingIn = (
+  rules: { row: string; state: string }[],
+  row: string
+) => rules.filter(rule => rule.row === row && rule.state === 'firing').length;

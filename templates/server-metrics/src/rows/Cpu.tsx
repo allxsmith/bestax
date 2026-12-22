@@ -14,6 +14,7 @@ import {
   cpuModes,
   cpuRows,
   eventMarks,
+  firingIn,
   loadAverages,
   loadRows,
 } from '../data/metrics.ts';
@@ -39,7 +40,8 @@ const LOADS: TimeSeriesLine[] = [
 ];
 
 export function Cpu({ id }: { id: RowId }) {
-  const { host, moments, at } = useHost();
+  const { host, rules, moments, at } = useHost();
+  const steal = rules.find(rule => rule.id === 'steal')?.state;
   // The heat map's cells need fewer moments than a line does.
   const cells = coreCells(host, useMoments(25));
   const modes = cpuRows(host, moments);
@@ -47,6 +49,7 @@ export function Cpu({ id }: { id: RowId }) {
   return (
     <DashRow
       {...rowProps(id)}
+      firing={firingIn(rules, id)}
       summary={
         host.silentFor === undefined && (
           <>
@@ -62,7 +65,7 @@ export function Cpu({ id }: { id: RowId }) {
           id="cpu-modes"
           title="CPU by mode"
           info="Where the processors' time goes. Time the hypervisor steals went to another machine on the same hardware."
-          status={host.steal > 5 ? 'pending' : undefined}
+          status={steal === 'firing' || steal === 'pending' ? steal : undefined}
           hasLegend
           data={seriesData(modes, MODES)}
         >
