@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link as RouterLink, useNavigate } from 'react-router';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
 import { Button, Icon, Input, Link, Paragraph } from '@allxsmith/bestax-bulma';
 import { ErrorPage } from '../blocks/error-page';
 import { ErrorNav } from '../composites/ErrorNav';
@@ -30,6 +30,8 @@ const PLACES = [
 
 export function NotFound() {
   const navigate = useNavigate();
+  // The key of the first page a tab opens, which has nothing to go back to.
+  const first = useLocation().key === 'default';
   const [query, setQuery] = useState('');
   const asked = query.trim().toLowerCase();
   const found = PLACES.filter(place =>
@@ -50,10 +52,12 @@ export function NotFound() {
             <Icon name="house" />
             <span>Go to the status page</span>
           </Button>
-          <Button size="medium" onClick={() => void navigate(-1)}>
-            <Icon name="arrow-left" />
-            <span>Go back</span>
-          </Button>
+          {!first && (
+            <Button size="medium" onClick={() => void navigate(-1)}>
+              <Icon name="arrow-left" />
+              <span>Go back</span>
+            </Button>
+          )}
         </>
       }
       foot={
@@ -74,7 +78,7 @@ export function NotFound() {
         value={query}
         onChange={event => setQuery(event.target.value)}
       />
-      {found.length ? (
+      {found.length > 0 && (
         <LinkRows
           label="Places that are there"
           rows={found.map(place => ({
@@ -86,11 +90,10 @@ export function NotFound() {
             ),
           }))}
         />
-      ) : (
-        <Paragraph role="status">
-          Nothing here matches “{query.trim()}”.
-        </Paragraph>
       )}
+      <Paragraph role="status">
+        {found.length === 0 && `Nothing here matches “${query.trim()}”.`}
+      </Paragraph>
     </ErrorPage>
   );
 }

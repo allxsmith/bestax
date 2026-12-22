@@ -87,6 +87,11 @@ export async function run({
       await page.goBack();
       await dialog.waitFor({ state: 'hidden' });
       record('Back closes it', !page.url().includes('subscribe'), page.url());
+      await page
+        .getByRole('navigation', { name: 'Status' })
+        .getByRole('link', { name: 'Subscribe' })
+        .click();
+      record('and it opens on the form again', await shows(send));
       await page.goto(`${base}?subscribe=rss`);
       record(
         'the address opens the tab it names',
@@ -121,6 +126,10 @@ export async function run({
         await shows(
           page.getByRole('heading', { name: 'This page drifted out of range' })
         )
+      );
+      record(
+        'with no way back offered to a tab that opened on it',
+        (await page.getByRole('button', { name: 'Go back' }).count()) === 0
       );
       await page.getByLabel('Search these pages').fill('history');
       const lost = await open('incidents/none');

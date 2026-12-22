@@ -35,7 +35,10 @@ export interface System {
   info?: string;
   level: Level;
   uptime: string;
-  /** The days of the last 90 that weren't operational, 89 being today. */
+  /**
+   * The days of the last 90 that weren't operational, 89 being today, 16
+   * December. They match HISTORY's dates.
+   */
   days: Partial<Record<number, Level>>;
   children?: System[];
 }
@@ -50,43 +53,43 @@ export const systems = (live: boolean): System[] => {
       info: 'app.driftwire.example',
       level: 'ok',
       uptime: '100%',
-      days: { 78: 'maint' },
+      days: { 52: 'maint' },
     },
     {
       id: 'api',
       name: 'REST API',
       info: 'api.driftwire.example',
       level: 'ok',
-      uptime: '99.98%',
-      days: { 41: 'warn', 87: 'bad' },
+      uptime: '99.97%',
+      days: { 87: 'bad' },
     },
     {
       id: 'webhooks',
       name: 'Webhook delivery',
       level: today,
-      uptime: '99.91%',
-      days: { 12: 'warn', 89: today },
+      uptime: live ? '99.97%' : '99.99%',
+      days: { 5: 'warn', 85: 'maint', 89: today },
       children: [
         {
           id: 'us-east',
           name: 'US East',
           level: 'ok',
-          uptime: '99.99%',
-          days: { 12: 'warn' },
+          uptime: '99.96%',
+          days: { 5: 'warn', 85: 'maint' },
         },
         {
           id: 'eu-west',
           name: 'EU West',
           level: today,
-          uptime: '99.82%',
-          days: { 33: 'warn', 89: today },
+          uptime: live ? '99.95%' : '100%',
+          days: { 85: 'maint', 89: today },
         },
         {
           id: 'asia-pacific',
           name: 'Asia Pacific',
           level: 'ok',
-          uptime: '99.97%',
-          days: { 60: 'warn' },
+          uptime: '100%',
+          days: { 85: 'maint' },
         },
       ],
     },
@@ -94,15 +97,15 @@ export const systems = (live: boolean): System[] => {
       id: 'streams',
       name: 'Event streams',
       level: 'ok',
-      uptime: '99.99%',
-      days: { 52: 'warn' },
+      uptime: '100%',
+      days: {},
     },
     {
       id: 'sso',
       name: 'Sign-in and SSO',
       level: 'ok',
-      uptime: '100%',
-      days: {},
+      uptime: '99.94%',
+      days: { 70: 'warn' },
     },
     {
       id: 'docs',
@@ -291,7 +294,7 @@ export const MAINTENANCE = {
   title: 'Database upgrade',
   when: 'Sunday 20 December, 02:00–03:00 UTC',
   window: '02:00–03:00 UTC',
-  text: 'The dashboard goes read-only. The API and webhooks keep running.',
+  text: 'The dashboard and the API will be off. Events are queued, and webhooks go out once we’re back.',
 };
 
 /** The last five days, for the status page: an incident, or nothing. */

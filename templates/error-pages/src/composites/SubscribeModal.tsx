@@ -49,9 +49,14 @@ export function SubscribeModal() {
   const [problem, setProblem] = useState('');
   const [done, setDone] = useState('');
 
-  const close = () => {
-    setProblem('');
+  // Back closes the dialog by changing the address, so the answer is cleared
+  // here, however it closed, and it opens on the form the next time.
+  if (asked === null && (done || problem)) {
     setDone('');
+    setProblem('');
+  }
+
+  const close = () => {
     setParams(
       all => {
         all.delete('subscribe');
@@ -109,11 +114,15 @@ export function SubscribeModal() {
         )
       }
     >
-      {done ? (
-        <Notification color="success" isLight role="status" mb="0">
-          {done}
-        </Notification>
-      ) : (
+      {/* Here before its words are, so they are announced. */}
+      <Block role="status" mb="0">
+        {done && (
+          <Notification color="success" isLight mb="0">
+            {done}
+          </Notification>
+        )}
+      </Block>
+      {!done && (
         <>
           <Tabs value={way} onChange={show} mb="5">
             <Tabs.List>

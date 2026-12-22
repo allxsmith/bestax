@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link as RouterLink } from 'react-router';
 import {
   Avatar,
+  Block,
   Box,
   Button,
   Flex,
@@ -61,12 +62,17 @@ export function Forbidden() {
             <Strong>Nadia</Strong> and <Strong>Theo</Strong> own this workspace
           </span>
         </Flex>
-        {asked ? (
-          <Notification color="success" isLight role="status" mb="0">
-            Nadia and Theo have your request{note.trim() && ', with your note'}.
-            We’ll email you when one of them answers.
-          </Notification>
-        ) : (
+        {/* Here before its words are, so they are announced. */}
+        <Block role="status" mb="0">
+          {asked && (
+            <Notification color="success" isLight mb="0">
+              Nadia and Theo have your request
+              {note.trim() && ', with your note'}. We’ll email you when one of
+              them answers.
+            </Notification>
+          )}
+        </Block>
+        {!asked && (
           <TextArea
             label="Add a note (optional)"
             rows={2}
