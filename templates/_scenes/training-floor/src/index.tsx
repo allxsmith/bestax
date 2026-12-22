@@ -12,7 +12,6 @@
  */
 import {
   Field,
-  Glow,
   Linear,
   Radial,
   SceneFrame,
@@ -211,7 +210,6 @@ export function TrainingFloor(props: SceneProps) {
             [1, shade(wood, -0.2)],
           ]}
         />
-        <Glow id={ids.id('glow')} blur={6} strength={1.5} />
         {WINDOWS.map((x, i) => (
           <clipPath key={x} id={ids.id(`win${i}`)}>
             <path d={arch(x, 8)} />
@@ -274,14 +272,15 @@ export function TrainingFloor(props: SceneProps) {
                   rx={10}
                   fill={shade(iron, -0.2)}
                 />
-                <circle
-                  cx={x + 85.5}
-                  cy={WIN.y + 136}
-                  r={9}
-                  fill={p.warm}
-                  filter={ids.url('glow')}
-                  className="training-floor-signal"
-                />
+                <g className="training-floor-signal">
+                  <circle
+                    cx={x + 85.5}
+                    cy={WIN.y + 136}
+                    r={26}
+                    fill={ids.url('lamp')}
+                  />
+                  <circle cx={x + 85.5} cy={WIN.y + 136} r={9} fill={p.warm} />
+                </g>
                 <circle
                   cx={x + 85.5}
                   cy={WIN.y + 160}
@@ -316,10 +315,6 @@ export function TrainingFloor(props: SceneProps) {
             rx={3}
             fill={shade(iron, p.dark ? 0.2 : -0.1)}
           />
-          <path
-            d={`M${x + 8} ${FLOOR}H${x + WIN.width - 8}L${x + WIN.width - 70} ${H}H${x - 110}Z`}
-            fill={ids.url('shaft')}
-          />
         </g>
       ))}
 
@@ -336,8 +331,7 @@ export function TrainingFloor(props: SceneProps) {
         <path
           key={x}
           d={`M${x + 8} ${FLOOR}H${x + WIN.width - 8}L${x + WIN.width - 70} ${H}H${x - 110}Z`}
-          fill={p.glow}
-          opacity={p.dark ? 0.07 : 0.1}
+          fill={ids.url('shaft')}
         />
       ))}
       <path
@@ -366,14 +360,8 @@ export function TrainingFloor(props: SceneProps) {
         fill={p.dark ? shade(p.body[2], -0.2) : p.body[2]}
         {...rim(p.pale, 1.5, 0.3)}
       />
-      <ellipse
-        cx={BELL.x}
-        cy={168}
-        rx={46}
-        ry={7}
-        fill={p.warm}
-        filter={ids.url('glow')}
-      />
+      <ellipse cx={BELL.x} cy={168} rx={84} ry={32} fill={ids.url('lamp')} />
+      <ellipse cx={BELL.x} cy={168} rx={46} ry={7} fill={p.warm} />
 
       {/* The rack, with the bar across it. */}
       {[RACK.left, RACK.right].map(x => (

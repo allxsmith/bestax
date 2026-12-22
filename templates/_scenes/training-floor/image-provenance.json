@@ -3,9 +3,9 @@
   "images": [
     {
       "path": "test/training-floor.svg",
-      "sha256": "2b4db2e74d561b559d9e8260705c05cdeacc21a0b190b9fd17b7390990a8dfa0",
+      "sha256": "0d22b0ad51545db891154cf4c4ca9ad67436be374fd6d08064913c8102dec53e",
       "origin": "original",
-      "made": "2026-12-21",
+      "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/training-floor/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "A gym floor in an old rail shed: a kettlebell on a wooden box under a hanging lamp, a barbell on its rack, dumbbells and a coiled rope, below arched windows.",
