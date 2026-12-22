@@ -93,7 +93,7 @@ export function TodayBox() {
                       to={`/timetable?class=${session.id}`}
                       size="small"
                       color={full || spot ? undefined : 'primary'}
-                      isLight={!full && !spot}
+                      isOutlined={!full && !spot}
                       ml="auto"
                       aria-label={`${spot ? 'See' : full ? 'Join the waitlist for' : 'Book'} ${session.name}, ${formatTime(session.time)}`}
                     >

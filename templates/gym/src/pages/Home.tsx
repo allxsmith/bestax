@@ -138,7 +138,7 @@ export function Home() {
           ))}
         </Grid>
         <Buttons isCentered mt="6">
-          <Button as={RouterLink} to="/classes" color="primary" isLight>
+          <Button as={RouterLink} to="/classes" color="primary" isOutlined>
             <span>Explore every class</span>
             <Icon name="arrow-right" />
           </Button>

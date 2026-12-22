@@ -295,7 +295,7 @@ export function ClassDialog({
           </div>
           <Facts session={session} taken />
           <Button
-            isLight
+            isOutlined
             color="danger"
             size="small"
             onClick={() => {
@@ -361,7 +361,7 @@ export function ClassDialog({
                     key={other.id}
                     size="small"
                     color="primary"
-                    isLight
+                    isOutlined
                     onClick={() => {
                       setMoved(other.id);
                       onPick(other);

@@ -194,7 +194,7 @@ export function Joined() {
                             to={`/timetable?class=${session.id}`}
                             size="small"
                             color="primary"
-                            isLight
+                            isOutlined
                             aria-label={`Book ${session.name}, ${shortDay(session.start)}`}
                           >
                             Book

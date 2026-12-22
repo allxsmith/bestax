@@ -29,7 +29,7 @@ export function Coaches() {
                   to={`/timetable?coach=${coach.id}`}
                   size="small"
                   color="primary"
-                  isLight
+                  isOutlined
                 >
                   <Icon name="calendar-week" />
                   <span>{coach.short}’s classes</span>

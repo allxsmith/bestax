@@ -57,7 +57,7 @@ export function NotFound() {
                 to={to}
                 size="small"
                 color="primary"
-                isLight
+                isOutlined
                 aria-label={`Go to ${place.title}`}
               >
                 <span>Go there</span>

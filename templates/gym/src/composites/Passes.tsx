@@ -40,7 +40,7 @@ export function Passes() {
               <Paragraph flexGrow="1" mt="3" mb="5">
                 {pass.line}
               </Paragraph>
-              <Button as={Link} to={pass.to} color="primary" isLight>
+              <Button as={Link} to={pass.to} color="primary" isOutlined>
                 {pass.action}
               </Button>
             </Card.Content>

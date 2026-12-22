@@ -88,7 +88,7 @@ export function Classes() {
                       to={`/timetable?type=${type}`}
                       size="small"
                       color="primary"
-                      isLight
+                      isOutlined
                       aria-label={`See times for ${TYPES[type].name}`}
                     >
                       <span>See times</span>

@@ -2,8 +2,8 @@
  * Drives Switchyard's pages in a browser: a class booked and given up, a full
  * class's waitlist, the timetable's filters and weeks, links to classes that
  * can't be booked and pages gone back to, a membership joined from its
- * mistakes to the welcome, a message to the desk, and every page's width on a
- * phone. The clock stands at a Wednesday morning, so the week is the same on
+ * mistakes to the welcome, a message to the desk, the week's classes in the
+ * dark scheme, and every page's width on a phone. The clock stands at a Wednesday morning, so the week is the same on
  * every run.
  * `pnpm --filter @allxsmith/bestax-docs browser-test gym` runs it against a
  * build of the template's project.
@@ -20,6 +20,7 @@ const SCENARIOS = [
   'join',
   'visit',
   'menu',
+  'dark',
   'widths',
 ];
 
@@ -549,6 +550,72 @@ export async function run({
         );
         await page.close();
       }
+    }
+
+    if (scenarios.includes('dark')) {
+      const record = recorder('dark');
+      const page = await open('timetable');
+      for (const scheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.waitForTimeout(600);
+        // Each tile's own fill, and the contrast of each piece of text in it.
+        const tiles = await page.locator('.yard-tile').evaluateAll(all => {
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 1;
+          const paint = canvas.getContext('2d', { willReadFrequently: true });
+          const luminance = color => {
+            paint.clearRect(0, 0, 1, 1);
+            paint.fillStyle = color;
+            paint.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...paint.getImageData(0, 0, 1, 1).data].map(
+              v => {
+                const part = v / 255;
+                return part <= 0.03928
+                  ? part / 12.92
+                  : ((part + 0.055) / 1.055) ** 2.4;
+              }
+            );
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          return all.map(tile => {
+            const fill = luminance(getComputedStyle(tile).backgroundColor);
+            const ratios = [...tile.querySelectorAll('*')]
+              .filter(el =>
+                [...el.childNodes].some(
+                  node => node.nodeType === 3 && node.textContent.trim()
+                )
+              )
+              .map(el => {
+                const tag = el.closest('.tag');
+                const ground = tag
+                  ? luminance(getComputedStyle(tag).backgroundColor)
+                  : fill;
+                const text = luminance(getComputedStyle(el).color);
+                return (
+                  (Math.max(text, ground) + 0.05) /
+                  (Math.min(text, ground) + 0.05)
+                );
+              });
+            return { fill, least: Math.min(...ratios) };
+          });
+        });
+        const least = Math.min(...tiles.map(tile => tile.least));
+        const fills = tiles.map(tile => tile.fill);
+        record(
+          `the open classes sit on ${scheme} tiles in the ${scheme} scheme`,
+          tiles.length > 0 &&
+            (scheme === 'dark'
+              ? Math.max(...fills) < 0.2
+              : Math.min(...fills) > 0.5),
+          `${tiles.length} tiles`
+        );
+        record(
+          `their words read at 4.5:1 in the ${scheme} scheme`,
+          least >= 4.5,
+          least.toFixed(2)
+        );
+      }
+      await page.close();
     }
 
     if (scenarios.includes('widths')) {

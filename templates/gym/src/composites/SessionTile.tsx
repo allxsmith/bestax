@@ -70,8 +70,10 @@ export function SessionTile({ session, spot, onOpen }: SessionProps) {
     );
   return (
     <Button
-      color={color}
-      isLight
+      bgColor={color}
+      backgroundColorShade="soft"
+      textColor={color}
+      colorShade="bold"
       isFullwidth
       className="yard-tile"
       aria-haspopup="dialog"
@@ -124,7 +126,7 @@ export function SessionRow({ session, spot, onOpen }: SessionProps) {
             <Button
               size="small"
               color={full || spot ? undefined : 'primary'}
-              isLight={!full && !spot}
+              isOutlined={!full && !spot}
               aria-haspopup="dialog"
               aria-label={`${spot ? 'See' : full ? 'Join the waitlist for' : 'Book'} ${name}, ${formatTime(time)}`}
               onClick={() => onOpen(session)}

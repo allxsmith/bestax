@@ -14,7 +14,7 @@ export function Plans() {
           as={Link}
           to={`/join?plan=${planKey(plan.name)}${period === 'yearly' ? '&pay=yearly' : ''}`}
           color={plan.popular ? 'white' : 'primary'}
-          isLight={!plan.popular}
+          isOutlined={!plan.popular}
           isFullwidth
         >
           <span>Join on {plan.name}</span>
