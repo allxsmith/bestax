@@ -163,6 +163,12 @@ const ADDONS = [
     desc: 'What a list or a search shows when there is nothing in it, with a real heading and a way forward.',
   },
   {
+    name: 'EventCalendar',
+    icon: 'eventcalendar',
+    link: '/docs/api/components/eventcalendar',
+    desc: 'Events on a month, a week or a day, with a time grid, all-day bars and a line at the current time.',
+  },
+  {
     name: 'Fieldset',
     icon: 'fieldset',
     link: '/docs/api/form/fieldset',
@@ -251,6 +257,12 @@ const ADDONS = [
     icon: 'tableofcontents',
     link: '/docs/api/components/tableofcontents',
     desc: 'A long page’s sections as real links in Bulma’s menu look, marking the one being read.',
+  },
+  {
+    name: 'TimeGrid',
+    icon: 'timegrid',
+    link: '/docs/api/form/datetime/timegrid',
+    desc: 'A grid of time slots where one is picked, for a booking flow’s free times, with the booked ones shown disabled.',
   },
   {
     name: 'Timeline',

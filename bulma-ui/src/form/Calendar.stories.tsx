@@ -52,8 +52,9 @@ const meta: Meta<CalendarSingleProps> = {
     },
     granularity: {
       control: 'inline-radio',
-      options: ['day', 'month', 'year'],
-      description: 'Picks a day, a month or a year (one-day mode only)',
+      options: ['day', 'week', 'month', 'quarter', 'year'],
+      description:
+        'Picks a day, a week, a month, a quarter or a year, or a range of them',
     },
     month: {
       control: false,
@@ -119,6 +120,10 @@ const meta: Meta<CalendarSingleProps> = {
       control: 'boolean',
       description: 'Shows the nearby months’ days, dimmed',
     },
+    weekNumbers: {
+      control: 'boolean',
+      description: 'Adds a column of week numbers before the days',
+    },
     color: {
       control: 'select',
       options: [
@@ -183,7 +188,6 @@ export const Range: Story = {
     value: _value,
     defaultValue: _defaultValue,
     onChange: _onChange,
-    granularity: _granularity,
     ...args
   }) {
     const [stay, setStay] = useState<DateRangeValue>([null, null]);
@@ -204,6 +208,42 @@ export const Range: Story = {
     );
   },
   argTypes: { selectionMode: { control: false } },
+};
+
+export const MonthRange: Story = {
+  parameters: {
+    // An axe exemption, with its reason in src/__tests__/stories-a11y.test.ts.
+    a11y: {
+      config: {
+        rules: [{ id: 'label-content-name-mismatch', enabled: false }],
+      },
+    },
+  },
+  render: function MonthRangeExample() {
+    const [period, setPeriod] = useState<DateRangeValue>([
+      new Date(2026, 5, 1),
+      new Date(2026, 7, 1),
+    ]);
+    return (
+      <>
+        <Calendar
+          aria-label="Report period"
+          selectionMode="range"
+          granularity="month"
+          value={period}
+          onChange={setPeriod}
+        />
+        <Paragraph mt="3">
+          Each end is the first day of its month:{' '}
+          {period.map(d => d?.toDateString()).join(' and ')}
+        </Paragraph>
+      </>
+    );
+  },
+  argTypes: {
+    selectionMode: { control: false },
+    granularity: { control: false },
+  },
 };
 
 export const SeveralMonths: Story = {
@@ -346,6 +386,34 @@ export const MonthAndYear: Story = {
         </Column>
         <Column>
           <Calendar {...args} aria-label="Pick a year" granularity="year" />
+        </Column>
+      </Columns>
+    );
+  },
+  argTypes: { granularity: { control: false } },
+};
+
+export const WeekAndQuarter: Story = {
+  render: function WeekAndQuarterExample(args) {
+    return (
+      <Columns>
+        <Column>
+          <Calendar
+            {...args}
+            aria-label="Pick a week"
+            granularity="week"
+            firstDayOfWeek={1}
+            weekNumbers
+            defaultValue={new Date(2026, 10, 16)}
+          />
+        </Column>
+        <Column>
+          <Calendar
+            {...args}
+            aria-label="Pick a quarter"
+            granularity="quarter"
+            defaultValue={new Date(2026, 6, 1)}
+          />
         </Column>
       </Columns>
     );

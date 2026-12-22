@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -23,6 +24,8 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createElement, isValidElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 
 import { main as drawMain } from './draw-scenes.mjs';
@@ -212,6 +215,22 @@ function kindsFixture() {
   return root;
 }
 
+/** Calls the component `type` twice, as StrictMode does, and draws the second. */
+function Twice({ type, given }) {
+  type(given);
+  return twice(type(given));
+}
+
+/** The tree `node` with every component in it called twice. */
+function twice(node) {
+  if (Array.isArray(node)) return node.map(twice);
+  if (!isValidElement(node)) return node;
+  const { type, props, key } = node;
+  return typeof type === 'function'
+    ? createElement(Twice, { type, given: props, key })
+    : createElement(type, { ...props, key, children: twice(props.children) });
+}
+
 /**
  * Holds one picture of the scene `name` in the checkout at `root`, whose
  * scenes are `parts`, to what every scene's picture is held to. `picture` is
@@ -244,6 +263,14 @@ function holdsPicture(root, parts, name, { path, depicts, kind, props }) {
       await draw({ label: 'Our clinic' }),
       /^<svg [^>]*aria-label="Our clinic"/
     );
+    // No label given is the default, not decoration.
+    assert.equal(await draw({ label: undefined }), await draw());
+  });
+
+  it('is hidden from screen readers when its label is empty, as decoration', async () => {
+    const tag = /^<svg [^>]*>/.exec(await draw({ label: '' }))[0];
+    assert.match(tag, /\saria-hidden="true"/);
+    assert.doesNotMatch(tag, /\s(?:role|aria-label)=/);
   });
 
   it('describes what it shows in words true in every palette', () => {
@@ -254,6 +281,16 @@ function holdsPicture(root, parts, name, { path, depicts, kind, props }) {
     const once = await draw({ seed: 7 });
     assert.equal(await draw({ seed: 7 }), once);
     assert.notEqual(await draw({ seed: 8 }), once);
+  });
+
+  it('draws the same bytes when React calls its components twice, as StrictMode does', async () => {
+    const scene = await loadScene(root, name);
+    const given = { idPrefix: name, ...props };
+    assert.equal(
+      renderToStaticMarkup(twice(createElement(scene, given))),
+      await draw(),
+      'a component draws from a random stream made outside it; give it a seed and its own stream'
+    );
   });
 
   it('holds still: its motion stops under reduced motion, and `still` leaves it out', async () => {
@@ -398,7 +435,161 @@ describe('the scene library', () => {
     assert.deepEqual(sourceProblems(REPO), []);
   });
 
+  // The gallery's picture of a scene is its preview at `#card`, which the
+  // preview the reader writes answers. One written by hand has to as well.
+  it('has previews that show one picture at #card', () => {
+    for (const name of SCENES) {
+      const path = join(REPO, SCENES_DIR, name, 'preview/App.tsx');
+      if (!existsSync(path)) continue;
+      assert.match(
+        readFileSync(path, 'utf8'),
+        /['"]#card['"]/,
+        `${name}'s preview shows the scene alone at #card`
+      );
+    }
+  });
+
   for (const name of SCENES) holdsScene(REPO, PARTS, name);
+});
+
+describe('a wild place drawn mirrored', () => {
+  const place = props =>
+    renderScene(REPO, 'wild-places', {
+      kind: 'sea-stacks',
+      palette: 'night',
+      ...props,
+    });
+
+  it('reverses the whole picture, and only when asked', async () => {
+    const flip = 'transform="translate(1200 0) scale(-1 1)"';
+    assert.ok((await place({ mirrored: true })).includes(flip));
+    assert.ok(!(await place()).includes(flip));
+    assert.equal(await place({ mirrored: false }), await place());
+  });
+
+  it('leaves the moon its own face', async () => {
+    // The disc, then the marks on it, as offsets from its middle.
+    const marks = svg => {
+      const [, x, rest] =
+        /<circle cx="([\d.]+)" cy="[\d.]+" r="\d+" fill="#[^"]+"><\/circle><g fill="[^"]+" fill-opacity="0.14">(.*?)<\/g>/.exec(
+          svg
+        );
+      return [...rest.matchAll(/cx="([\d.]+)"/g)].map(([, cx]) =>
+        Math.round(cx - x)
+      );
+    };
+    const plain = marks(await place());
+    assert.equal(plain.length, 3);
+    // Turned back inside the reversed drawing, they read as they did.
+    assert.deepEqual(
+      marks(await place({ mirrored: true })).map(dx => -dx),
+      plain
+    );
+  });
+});
+
+describe("a book cover's lettering", () => {
+  const texts = svg =>
+    [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(([, text]) =>
+      decodeXml(text)
+    );
+
+  it('draws the bare cover, with no words, until it is given a title', async () => {
+    assert.deepEqual(texts(await renderScene(REPO, 'book-cover')), []);
+  });
+
+  it("sets the title's lines and the author in the drawing, and says both", async () => {
+    const svg = await renderScene(REPO, 'book-cover', {
+      kind: 'kite',
+      title: ['How to', 'Mend a Kite'],
+      author: 'Cyprian Oduya',
+      titleFont: 'Literata, serif',
+    });
+    assert.deepEqual(texts(svg), ['How to', 'Mend a Kite', 'CYPRIAN ODUYA']);
+    assert.match(
+      svg,
+      /^<svg [^>]*aria-label="The cover of How to Mend a Kite, by Cyprian Oduya\."/
+    );
+    assert.match(svg, /<text [^>]*font-family="Literata, serif"[^>]*>How to</);
+    // A template's own label still wins.
+    assert.match(
+      await renderScene(REPO, 'book-cover', {
+        title: ['Comet', 'Season'],
+        label: 'This month’s read',
+      }),
+      /^<svg [^>]*aria-label="This month’s read"/
+    );
+  });
+
+  it('sets a title smaller when a line runs long or its lines run deep', async () => {
+    const size = async title =>
+      /<text [^>]*font-size="(\d+)"/.exec(
+        await renderScene(REPO, 'book-cover', { title })
+      )[1];
+    assert.equal(await size(['Comet', 'Season']), '25');
+    assert.equal(await size(['The', 'Cartographer']), '21');
+    assert.equal(await size(['of Small Rains', 'and more']), '21');
+    assert.equal(await size(['Marguerite Oyelaran']), '16');
+    // Long enough to run off the cover at any of the three sizes.
+    assert.equal(await size(['A Very Long Line of a Title Indeed']), '9');
+    // Five lines end above the motif.
+    assert.equal(await size(['One', 'Two', 'Three', 'Four', 'Five']), '11');
+  });
+
+  it('keeps the drawing off the words', async () => {
+    const cover = kind => renderScene(REPO, 'book-cover', { kind });
+    // A title of three lines ends above 112, and the author's line stands
+    // between 268 and 288.
+    const [, bee, height] = /<ellipse [^>]*cy="(\d+)" rx="6" ry="(\d+)"/.exec(
+      await cover('hexes')
+    );
+    assert.ok(bee - height >= 112, `the bee flies at ${bee}`);
+    const [, mouth] = /<path d="M112 204[^"]* (\d+)"/.exec(
+      await cover('river')
+    );
+    assert.ok(mouth <= 268, `the river runs to ${mouth}`);
+    const blades = [
+      ...(await cover('bell')).matchAll(/<path d="M\d+ (\d+)q2 /g),
+    ];
+    assert.equal(blades.length, 14);
+    for (const [, foot] of blades)
+      assert.ok(foot <= 268, `the grass grows from ${foot}`);
+    // Nor does a speck land on the rule under the title, whatever the seed.
+    for (const kind of ['snow', 'comet', 'boat'])
+      for (let seed = 1; seed <= 12; seed++) {
+        const svg = await renderScene(REPO, 'book-cover', { kind, seed });
+        for (const [, x, y] of svg.matchAll(
+          /<circle cx="([\d.]+)" cy="([\d.]+)"/g
+        ))
+          assert.ok(x >= 54 || y >= 130, `${kind}, seed ${seed}: ${x}, ${y}`);
+      }
+  });
+
+  it("letters a cover in the color that reads on a book's own paper", async () => {
+    const paper = {
+      field: ['#f6e7cf', '#f1dcbd', '#ecd2ac'],
+      glow: '#c0602a',
+      warm: '#c0602a',
+      pale: '#ffffff',
+      body: ['#c0602a', '#c0602a', '#c0602a'],
+      ink: '#3b2414',
+      dark: false,
+    };
+    const light = await renderScene(REPO, 'book-cover', {
+      title: ['A Year of', 'Slow Bread'],
+      palette: paper,
+    });
+    assert.match(light, /<text [^>]*fill="#3b2414"/);
+    const dark = await renderScene(REPO, 'book-cover', {
+      title: ['A Year of', 'Slow Bread'],
+      palette: {
+        ...paper,
+        field: ['#16324a', '#11273b', '#0c1c2c'],
+        dark: true,
+      },
+    });
+    assert.match(dark, /<text [^>]*fill="#ffffff"/);
+  });
 });
 
 describe('a scene with kinds', () => {
@@ -981,5 +1172,96 @@ describe('the medal, held still', () => {
       still,
       /bxs-twinkle|animation-delay|class="medal-(?:sway|disc|glint|burst)"/
     );
+  });
+});
+
+describe('the card, whatever is on it', () => {
+  // A star beside the digits reads as a dot, and one on a letter as a flaw.
+  // Every star is a small circle or a small sparkle, drawn from the seed.
+  const stars = markup => [
+    ...[...markup.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)]
+      .map(([, x, y, r]) => [Number(x), Number(y), Number(r)])
+      .filter(([, , r]) => r < 5),
+    ...[
+      ...markup.matchAll(
+        /<path transform="translate\(([\d.]+) ([\d.]+)\)" d="M0 -([\d.]+)Q/g
+      ),
+    ]
+      .map(([, x, y, r]) => [Number(x), Number(y), Number(r)])
+      .filter(([, , r]) => r < 5),
+  ];
+  // The print as the card sets it, from 8 left of it and to its end at about
+  // the width of its letters, with the chip and the contactless mark.
+  const printed = markup => [
+    ...[
+      ...markup.matchAll(
+        /<text x="26" y="(\d+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]+)</g
+      ),
+    ].map(([, y, size, words]) => ({
+      right: 26 + words.length * Number(size) * 0.62,
+      top: Number(y) - Number(size),
+      bottom: Number(y) + 4,
+    })),
+    ...(/x="26" y="78"/.test(markup)
+      ? [{ right: 106, top: 76, bottom: 112 }]
+      : []),
+  ];
+
+  it('says which design it is where the design is all that differs', async () => {
+    const names = await Promise.all(
+      ['night', 'fern'].map(async design => {
+        const markup = await renderScene(REPO, 'card-art', { design });
+        return markup.match(/aria-label="([^"]+)"/)?.[1];
+      })
+    );
+    assert.deepEqual(names, [
+      'Demo Bank Everyday card, Night sky design, ending 0001',
+      'Demo Bank Everyday card, Fern design, ending 0001',
+    ]);
+  });
+
+  it('keeps its stars off the print and the chip', async () => {
+    const states = [
+      {},
+      { virtual: true },
+      { frozen: true },
+      { virtual: true, number: '0000 0000 0000 0002' },
+      { issuer: 'Thistlebrook and Daughters', holder: 'IMANI CASTELLANOS' },
+    ];
+    const designs = [
+      'night',
+      'dawn',
+      'fern',
+      'glacier',
+      'graphite',
+      'aurora',
+      'grove',
+    ];
+    for (const state of states) {
+      // A star's place comes from the seed and the print, not the design, so
+      // each design takes its turn rather than every seed.
+      for (let seed = 1; seed <= designs.length; seed++) {
+        const design = designs[seed - 1];
+        const markup = await renderScene(REPO, 'card-art', {
+          design,
+          seed,
+          ...state,
+        });
+        const found = stars(markup);
+        const boxes = printed(markup);
+        assert.ok(found.length >= 8, 'the card still has stars');
+        assert.ok(boxes.length >= 4, 'the print was found');
+        for (const [x, y, r] of found) {
+          const on = boxes.find(
+            ({ right, top, bottom }) =>
+              x - r < right && y + r > top && y - r < bottom
+          );
+          assert.ok(
+            !on,
+            `${design}, seed ${seed}, ${JSON.stringify(state)}: a star at ${x}, ${y} is on the print`
+          );
+        }
+      }
+    }
   });
 });

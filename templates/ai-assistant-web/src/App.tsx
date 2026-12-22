@@ -1,4 +1,9 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import {
+  createBrowserRouter,
+  Outlet,
+  ScrollRestoration,
+  type Location,
+} from 'react-router';
 import { ConfigProvider, Theme } from '@allxsmith/bestax-bulma';
 import {
   PageTitle,
@@ -6,8 +11,10 @@ import {
   authRoot,
   authRoutes,
   errorRoutes,
+  requireRole,
   requireSignedIn,
   useSession,
+  type Role,
 } from './blocks/auth-kit';
 import { prismHighlighter } from './blocks/code-highlight';
 import { useColorMode } from './blocks/color-scheme';
@@ -16,6 +23,8 @@ import { ChatLayout } from './ChatLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { PROJECTS, seedChats } from './chat/seed.ts';
 import { ChatStoreProvider } from './chat/store.tsx';
+import { OwnPlan } from './composites/SetupFrame.tsx';
+import { AccountPages } from './composites/app/Page.tsx';
 import { Shared } from './pages/Shared.tsx';
 import { Checkout } from './pages/account/Checkout.tsx';
 import { CheckoutDone } from './pages/account/CheckoutDone.tsx';
@@ -28,7 +37,7 @@ import { Project } from './pages/app/Project.tsx';
 import { SettingsBilling } from './pages/app/SettingsBilling.tsx';
 import { SettingsGeneral } from './pages/app/SettingsGeneral.tsx';
 import { SettingsMemory } from './pages/app/SettingsMemory.tsx';
-import { SettingsTeam } from './pages/app/SettingsTeam.tsx';
+import { SettingsTeam, teamLoader } from './pages/app/SettingsTeam.tsx';
 import { SettingsUsage } from './pages/app/SettingsUsage.tsx';
 import { Changelog } from './pages/site/Changelog.tsx';
 import { Developers } from './pages/site/Developers.tsx';
@@ -41,6 +50,16 @@ import { Pricing } from './pages/site/Pricing.tsx';
 import { Security } from './pages/site/Security.tsx';
 import { DEFAULTS, SettingsProvider, useSettings } from './settings.tsx';
 import { VisitProvider } from './visit.tsx';
+
+/** What a page's scroll place is kept under, for Back and Forward. */
+function placeOf({ key, pathname, search, hash }: Location) {
+  // Picking another way to confirm a sign-in changes the address, and the
+  // page stays where it is.
+  if (pathname === '/sign-in/two-factor') return pathname;
+  // The router gives the page a tab opened at, and one a plain `#` link made,
+  // the same key, so those go by their address.
+  return key === 'default' ? pathname + search + hash : key;
+}
 
 // Every page sits in the color mode the header's switch sets, held by the
 // color-scheme block, in the accent Settings holds, with one highlighter for
@@ -76,6 +95,9 @@ function Themed() {
           </VisitProvider>
         </ChatStoreProvider>
       </ConfigProvider>
+      {/* Here and not in a layout, since it forgets where each page was
+          scrolled to when it leaves the page. */}
+      <ScrollRestoration getKey={placeOf} />
     </Theme>
   );
 }
@@ -137,6 +159,12 @@ function luminance(h: number, s: number, l: number) {
 // list them; a chat started in the visit opens at chats/:id.
 const SEEDED = seedChats().map(chat => ({ id: chat.id, title: chat.title }));
 
+/** An app page only some roles may open, which the page viewer marks. */
+const rolePage = (title: string, role: Role[]) => {
+  const { handle } = page(title, 'App');
+  return { handle: { ...handle, access: { role } } };
+};
+
 // Skimstone is its routes: the public site, the auth kit's account pages,
 // choosing and paying for a plan, a shared chat's page, and the signed-in
 // app under /app. main.tsx hands this to the kit's startApp.
@@ -188,6 +216,7 @@ export function createAppRouter() {
         {
           // Choosing a plan and paying for it, once signed in.
           middleware: [requireSignedIn],
+          Component: OwnPlan,
           handle: { access: 'signed-in' },
           children: [
             {
@@ -244,13 +273,16 @@ export function createAppRouter() {
             },
             {
               path: 'settings/billing',
+              middleware: [requireRole('owner')],
               Component: SettingsBilling,
-              ...page('Settings: billing', 'App'),
+              ...rolePage('Settings: billing', ['owner']),
             },
             {
               path: 'settings/team',
+              middleware: [requireRole('owner', 'admin')],
+              loader: teamLoader,
               Component: SettingsTeam,
-              ...page('Settings: team', 'App'),
+              ...rolePage('Settings: team', ['owner', 'admin']),
             },
             {
               path: 'loading',
@@ -259,7 +291,7 @@ export function createAppRouter() {
             },
             // The account's own pages: security, passkeys and two-step
             // sign-in, from the auth kit, inside the app's frame.
-            ...accountRoutes,
+            { Component: AccountPages, children: accountRoutes },
           ],
         },
         ...errorRoutes,

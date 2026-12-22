@@ -8,13 +8,15 @@ import {
   Group,
   Icon,
   Media,
+  Notification,
   Paragraph,
   SegmentedControl,
   Span,
   Stack,
   Strong,
 } from '@allxsmith/bestax-bulma';
-import type { DemoMessage } from './demo.ts';
+import { demoApi, type DemoMessage } from './demo.ts';
+import { ResetBox } from './ResetBox.tsx';
 
 // How long ago, in words, as an inbox says it.
 function ago(sentAt: number, now = Date.now()) {
@@ -114,11 +116,62 @@ function Message({
   );
 }
 
+// The reset on a demo with no accounts, whose tab holds it otherwise.
+function InboxReset({ onReset }: { onReset(): void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function reset() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await demoApi.reset();
+      onReset();
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : String(failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      {error && (
+        <Notification color="danger" isLight role="alert" mb="0">
+          {error}
+        </Notification>
+      )}
+      <ResetBox busy={busy} onReset={() => void reset()} />
+    </>
+  );
+}
+
 export function InboxTab({
   messages,
+  hasAccounts,
+  onOpen,
+  onReset,
+}: {
+  messages: DemoMessage[];
+  // Without any, the words here speak of none, and the reset is here.
+  hasAccounts: boolean;
+  onOpen(path: string): void;
+  // After a reset from here.
+  onReset(): void;
+}) {
+  return (
+    <Stack gap="4">
+      <Messages messages={messages} hasAccounts={hasAccounts} onOpen={onOpen} />
+      {!hasAccounts && <InboxReset onReset={onReset} />}
+    </Stack>
+  );
+}
+
+function Messages({
+  messages,
+  hasAccounts,
   onOpen,
 }: {
   messages: DemoMessage[];
+  hasAccounts: boolean;
   onOpen(path: string): void;
 }) {
   const [show, setShow] = useState('all');
@@ -128,7 +181,11 @@ export function InboxTab({
         icon="inbox"
         title="Nothing sent yet"
         titleAs="h3"
-        description="The demo sends no real email or text. Sign up, or ask for a sign-in link, and the message lands here."
+        description={
+          hasAccounts
+            ? 'The demo sends no real email or text. Sign up, or ask for a sign-in link, and the message lands here.'
+            : 'The demo sends no real email or text. What it would have sent lands here.'
+        }
         py="6"
         data-testid="inbox-empty"
       />

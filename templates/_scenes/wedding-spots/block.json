@@ -1,0 +1,16 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Wedding spots",
+  "description": "A wedding plan on a clipboard, its list ticked and sealed with a heart, with a pen and two rings beside it, on a soft glow among sparkles.",
+  "scenes": ["scene-kit"],
+  "kinds": {
+    "plan": "A wedding plan on a clipboard, its list ticked and sealed with a heart, with a pen and two rings beside it, on a soft glow among sparkles.",
+    "gown": "A wedding gown on a hanger with a veil draped beside it and a pair of shoes at its hem, on a soft glow among sparkles.",
+    "album": "An open photo album with pictures on both pages and a pressed flower laid across them, on a soft glow among sparkles.",
+    "toast": "Two glasses meeting in a toast under a string of bunting, with bubbles rising in them, on a soft glow among sparkles.",
+    "cake": "A three-tier wedding cake on a stand, with flowers cascading down its tiers and two hearts on top, on a soft glow among sparkles.",
+    "rings": "Two rings standing in an open ring box, one set with a stone, on a soft glow among sparkles.",
+    "bouquet": "A bouquet of flowers among leaves, its stems tied with a ribbon bow, on a soft glow among sparkles.",
+    "mailbox": "A mailbox on a post with its flag up and its door open on two sealed letters, and flowers at its foot, on a soft glow among sparkles."
+  }
+}

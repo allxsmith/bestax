@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.90.1"
+    "version": "5.91.0"
   },
   "packages": [
     {
@@ -113,6 +113,7 @@
         "Dialog",
         "Dropdown",
         "EmptyState",
+        "EventCalendar",
         "FloatButton",
         "FloatButtons",
         "HoverCard",
@@ -208,6 +209,7 @@
         "Switch",
         "Taginput",
         "TextArea",
+        "TimeGrid",
         "TimeInput",
         "TreeSelect"
       ]
@@ -428,8 +430,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Calendar } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 30,
-      "exampleCount": 12
+      "propCount": 31,
+      "exampleCount": 14
     },
     {
       "name": "CandlestickChart",
@@ -836,8 +838,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 53,
-      "exampleCount": 43
+      "propCount": 54,
+      "exampleCount": 47
     },
     {
       "name": "DateRangeInput",
@@ -848,8 +850,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 60,
-      "exampleCount": 11
+      "propCount": 62,
+      "exampleCount": 14
     },
     {
       "name": "DateTimeInput",
@@ -860,8 +862,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 62,
-      "exampleCount": 41
+      "propCount": 63,
+      "exampleCount": 42
     },
     {
       "name": "Delete",
@@ -957,6 +959,18 @@
       "import": "import { EmptyState } from '@allxsmith/bestax-bulma';",
       "compound": true,
       "propCount": 33,
+      "exampleCount": 10
+    },
+    {
+      "name": "EventCalendar",
+      "kind": "component",
+      "category": "components",
+      "purpose": "The `EventCalendar` component draws events on a month, a week or a day, with a header that moves between periods and switches the view.",
+      "slug": "components/eventcalendar",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { EventCalendar } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 26,
       "exampleCount": 10
     },
     {
@@ -1424,8 +1438,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 26,
-      "exampleCount": 13
+      "propCount": 27,
+      "exampleCount": 14
     },
     {
       "name": "OrderedList",
@@ -2002,6 +2016,18 @@
       "compound": false,
       "propCount": 14,
       "exampleCount": 12
+    },
+    {
+      "name": "TimeGrid",
+      "kind": "component",
+      "category": "form",
+      "purpose": "The `TimeGrid` component renders a grid of time slots as buttons where one can be picked, the way a booking flow offers its free times.",
+      "slug": "form/datetime/timegrid",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { TimeGrid, getTimeSlots } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 33,
+      "exampleCount": 10
     },
     {
       "name": "TimeInput",
@@ -2977,6 +3003,43 @@
     "--bulma-empty-state-indicator-size": ["EmptyState"],
     "--bulma-empty-state-padding": ["EmptyState"],
     "--bulma-empty-state-title-size": ["EmptyState"],
+    "--bulma-event-calendar-background-color": ["EventCalendar"],
+    "--bulma-event-calendar-border-color": ["EventCalendar"],
+    "--bulma-event-calendar-border-width": ["EventCalendar"],
+    "--bulma-event-calendar-day-min-height": ["EventCalendar"],
+    "--bulma-event-calendar-day-number-size": ["EventCalendar"],
+    "--bulma-event-calendar-event-inset": ["EventCalendar"],
+    "--bulma-event-calendar-event-radius": ["EventCalendar"],
+    "--bulma-event-calendar-event-size": ["EventCalendar"],
+    "--bulma-event-calendar-event-stripe-width": ["EventCalendar"],
+    "--bulma-event-calendar-event-time-color": ["EventCalendar"],
+    "--bulma-event-calendar-gutter-color": ["EventCalendar"],
+    "--bulma-event-calendar-gutter-size": ["EventCalendar"],
+    "--bulma-event-calendar-gutter-width": ["EventCalendar"],
+    "--bulma-event-calendar-h": ["EventCalendar"],
+    "--bulma-event-calendar-header-gap": ["EventCalendar"],
+    "--bulma-event-calendar-header-padding": ["EventCalendar"],
+    "--bulma-event-calendar-hour-line-color": ["EventCalendar"],
+    "--bulma-event-calendar-invert-l": ["EventCalendar"],
+    "--bulma-event-calendar-l": ["EventCalendar"],
+    "--bulma-event-calendar-lane-gap": ["EventCalendar"],
+    "--bulma-event-calendar-lane-height": ["EventCalendar"],
+    "--bulma-event-calendar-loading-opacity": ["EventCalendar"],
+    "--bulma-event-calendar-more-color": ["EventCalendar"],
+    "--bulma-event-calendar-now-color": ["EventCalendar"],
+    "--bulma-event-calendar-now-width": ["EventCalendar"],
+    "--bulma-event-calendar-on-scheme-l": ["EventCalendar"],
+    "--bulma-event-calendar-outside-color": ["EventCalendar"],
+    "--bulma-event-calendar-radius": ["EventCalendar"],
+    "--bulma-event-calendar-s": ["EventCalendar"],
+    "--bulma-event-calendar-slot-height": ["EventCalendar"],
+    "--bulma-event-calendar-slot-hover-background": ["EventCalendar"],
+    "--bulma-event-calendar-slot-line-color": ["EventCalendar"],
+    "--bulma-event-calendar-title-color": ["EventCalendar"],
+    "--bulma-event-calendar-title-size": ["EventCalendar"],
+    "--bulma-event-calendar-title-weight": ["EventCalendar"],
+    "--bulma-event-calendar-weekday-color": ["EventCalendar"],
+    "--bulma-event-calendar-weekday-size": ["EventCalendar"],
     "--bulma-field-block-spacing": ["Field"],
     "--bulma-fieldset-background": ["Fieldset"],
     "--bulma-fieldset-border-color": ["Fieldset"],
@@ -4075,6 +4138,15 @@
     "--bulma-thinking-mark-size-small": ["ThinkingMark"],
     "--bulma-thinking-mark-squish-amount": ["ThinkingMark"],
     "--bulma-thinking-mark-turn-angle": ["ThinkingMark"],
+    "--bulma-time-grid-columns": ["TimeGrid"],
+    "--bulma-time-grid-columns-desktop": ["TimeGrid"],
+    "--bulma-time-grid-columns-fullhd": ["TimeGrid"],
+    "--bulma-time-grid-columns-in-view": ["TimeGrid"],
+    "--bulma-time-grid-columns-mobile": ["TimeGrid"],
+    "--bulma-time-grid-columns-tablet": ["TimeGrid"],
+    "--bulma-time-grid-columns-widescreen": ["TimeGrid"],
+    "--bulma-time-grid-gap": ["TimeGrid"],
+    "--bulma-time-grid-slot-min-width": ["TimeGrid"],
     "--bulma-timeinput-footer-padding": ["TimeInput", "DateTimeInput"],
     "--bulma-timeinput-separator-color": ["TimeInput", "DateTimeInput"],
     "--bulma-timeinput-separator-size": ["TimeInput", "DateTimeInput"],
@@ -4932,6 +5004,11 @@
       "component": "Dialog",
       "purpose": "For showing dialogs from anywhere in your app, use the programmatic API.",
       "section": "Programmatic API"
+    },
+    "getTimeSlots": {
+      "component": "TimeGrid",
+      "purpose": "`data` is the list of slots, in the order you write them, as `'HH:mm'` strings or `Date`s.",
+      "section": "Your Own Slots"
     },
     "mergeRefs": {
       "component": "useMergedRef",

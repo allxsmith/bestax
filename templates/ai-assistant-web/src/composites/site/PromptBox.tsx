@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Box,
@@ -7,30 +7,53 @@ import {
   Flex,
   Icon,
   IconButton,
-  Span,
   TextArea,
 } from '@allxsmith/bestax-bulma';
+import { useChats } from '../../chat/store.tsx';
+import { useSettings } from '../../settings.tsx';
 import { PROMPTS } from '../../site/content.ts';
+import { ModelPicker } from '../ModelPicker.tsx';
 
 /** Where the question waits until the app's new chat page takes it. */
 export const DRAFT_KEY = 'skimstone-draft';
+/** And the model picked for it. */
+export const DRAFT_MODEL_KEY = 'skimstone-draft-model';
 
 /**
- * The home page's message box. It takes a question and hands the visitor to
- * the app, which is where the answer happens.
+ * The home page's message box. It takes a question and a model and hands the
+ * visitor to the app, which is where the answer happens.
  */
 export function PromptBox() {
   const [draft, setDraft] = useState('');
+  // The model picked here, or the one the app is on while none is.
+  const { modelId } = useChats();
+  const [picked, setPicked] = useState<string | null>(null);
+  const { settings } = useSettings();
   const navigate = useNavigate();
   // Kept for the visit, since a signed-out visitor goes by the sign-in
   // page first and a link's state doesn't make that trip.
   const open = (text: string) => {
     if (text.trim()) sessionStorage.setItem(DRAFT_KEY, text);
+    if (picked) sessionStorage.setItem(DRAFT_MODEL_KEY, picked);
+    else sessionStorage.removeItem(DRAFT_MODEL_KEY);
     navigate('/app');
   };
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent | KeyboardEvent) => {
     event.preventDefault();
     open(draft);
+  };
+  // The same keys as the app's own message box, as Settings has them.
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    const sends =
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !event.altKey &&
+      // Enter that ends a word typed with an input method isn't a send.
+      // Safari reports it late, by its key code.
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229 &&
+      (settings.sendWithEnter || event.ctrlKey || event.metaKey);
+    if (sends && draft.trim()) submit(event);
   };
   return (
     <>
@@ -43,12 +66,15 @@ export function PromptBox() {
             hasFixedSize
             value={draft}
             onChange={event => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
             style={{ border: 0, boxShadow: 'none', background: 'transparent' }}
           />
           <Flex alignItems="center" justifyContent="space-between" mt="2">
-            <Span textSize="7" textColor="grey">
-              <Icon name="water" size="small" /> Current
-            </Span>
+            <ModelPicker
+              modelId={picked ?? modelId}
+              onPick={setPicked}
+              showsCaps={false}
+            />
             <IconButton
               type="submit"
               icon="arrow-up"

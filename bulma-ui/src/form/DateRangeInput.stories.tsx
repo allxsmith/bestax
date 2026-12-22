@@ -46,6 +46,16 @@ const meta: Meta<typeof DateRangeInput> = {
       control: 'boolean',
       description: 'Render the calendar on the page, with no inputs.',
     },
+    granularity: {
+      control: 'inline-radio',
+      options: ['day', 'week', 'month', 'quarter', 'year'],
+      description:
+        'What each end is: a day, a week, a month, a quarter or a year. Each end of the value is the first day of its period.',
+    },
+    weekNumbers: {
+      control: 'boolean',
+      description: 'Add a column of week numbers before the days.',
+    },
     monthsToShow: {
       control: { type: 'number', min: 1, max: 3 },
       description:
@@ -174,6 +184,58 @@ export const SeveralMonths: Story = {
       },
     },
   },
+};
+
+export const Months: Story = {
+  render: function MonthsExample() {
+    const [range, setRange] = useState<DateRangeValue>([
+      new Date(2026, 5, 1),
+      new Date(2026, 7, 1),
+    ]);
+    const [start, end] = range;
+    return (
+      <Block>
+        <DateRangeInput
+          label="Report period"
+          granularity="month"
+          value={range}
+          onChange={setRange}
+        />
+        <Paragraph>
+          {start && end
+            ? `First day of each month: ${start.toDateString()} and ${end.toDateString()}`
+            : 'Pick two months.'}
+        </Paragraph>
+      </Block>
+    );
+  },
+};
+
+export const WeeksQuartersAndYears: Story = {
+  render: () => (
+    <Block>
+      <DateRangeInput
+        label="Sprints"
+        inline
+        granularity="week"
+        firstDayOfWeek={1}
+        weekNumbers
+        defaultValue={[new Date(2026, 5, 8), new Date(2026, 5, 15)]}
+      />
+      <DateRangeInput
+        label="Quarters"
+        inline
+        granularity="quarter"
+        defaultValue={[new Date(2026, 3, 1), new Date(2026, 9, 1)]}
+      />
+      <DateRangeInput
+        label="Years"
+        inline
+        granularity="year"
+        defaultValue={[new Date(2024, 0, 1), new Date(2027, 0, 1)]}
+      />
+    </Block>
+  ),
 };
 
 export const MinMax: Story = {

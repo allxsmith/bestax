@@ -16,12 +16,8 @@ import {
   text,
 } from '../http.ts';
 import { rpID } from '../rp.ts';
-import {
-  checkedFresh,
-  ownerCount,
-  signedOut,
-  stepUpFirst,
-} from './security.ts';
+import { checkedFresh, signedOut, stepUpFirst } from '../freshCheck.ts';
+import { ownerCount } from './security.ts';
 
 // The team, and leaving it. The mock keeps no team record: every account is
 // on the one team, and its role says what it may do there. The team always
@@ -37,7 +33,7 @@ const lastOwner = () =>
   fail(
     409,
     'last_owner',
-    'You’re the team’s only owner. Make someone else an owner first.'
+    'You’re the team’s only owner, and a team always keeps one.'
   );
 
 export const teamHandlers = [
@@ -136,7 +132,11 @@ export const teamHandlers = [
       asking.credentialsVersion !== (stored.credentialsVersion ?? 0)
     )
       refused = 'signed_out';
-    else if (stored.role === 'owner' && (await ownerCount(users)) <= 1)
+    else if (
+      !authConfig.personalAccounts &&
+      stored.role === 'owner' &&
+      (await ownerCount(users)) <= 1
+    )
       refused = 'last_owner';
     else {
       await users.delete(user.id);
