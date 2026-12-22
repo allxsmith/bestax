@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   Block,
@@ -23,6 +24,44 @@ const PER_PAGE = 5;
 type Sort = 'newest' | 'oldest' | 'most-heard';
 
 /**
+ * The search's own field. The address follows it a moment behind, so the
+ * field holds what is typed, and takes the address's query when that changes
+ * some other way, such as the browser's Back.
+ */
+function SearchField({
+  query,
+  onQuery,
+}: {
+  query: string;
+  onQuery: (query: string) => void;
+}) {
+  const [typed, setTyped] = useState(query);
+  const [sent, setSent] = useState(query);
+  const [seen, setSeen] = useState(query);
+  if (query !== seen) {
+    setSeen(query);
+    if (query !== sent) {
+      setTyped(query);
+      setSent(query);
+    }
+  }
+  return (
+    <Input
+      type="search"
+      aria-label="Search episodes, guests and songs"
+      placeholder="Search episodes, guests and songs"
+      iconLeftName="magnifying-glass"
+      value={typed}
+      onChange={event => {
+        setTyped(event.target.value);
+        setSent(event.target.value);
+        onQuery(event.target.value);
+      }}
+    />
+  );
+}
+
+/**
  * Every episode, a page at a time. The search, the season, the order and
  * the page all live in the address, so a list can be linked to.
  */
@@ -39,7 +78,12 @@ export function Episodes() {
     if (value && value !== rest) next.set(key, value);
     else next.delete(key);
     if (key !== 'page') next.delete('page');
-    setParams(next, { replace: key === 'q' });
+    // A new page of the list starts at its top. Anything else keeps the page
+    // where it is, under the field being typed in.
+    setParams(next, {
+      replace: key === 'q',
+      preventScrollReset: key !== 'page',
+    });
   };
 
   const words = query.trim().toLowerCase();
@@ -84,14 +128,7 @@ export function Episodes() {
           </Paragraph>
           <Columns>
             <Column>
-              <Input
-                type="search"
-                aria-label="Search episodes, guests and songs"
-                placeholder="Search episodes, guests and songs"
-                iconLeftName="magnifying-glass"
-                value={query}
-                onChange={event => set('q', event.target.value)}
-              />
+              <SearchField query={query} onQuery={next => set('q', next)} />
             </Column>
             <Column isNarrow>
               <Select

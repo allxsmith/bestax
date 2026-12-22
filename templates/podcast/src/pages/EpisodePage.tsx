@@ -10,9 +10,9 @@ import {
   Columns,
   Container,
   Content,
+  CopyButton,
   Flex,
   Icon,
-  IconButton,
   Input,
   Level,
   Link,
@@ -35,6 +35,7 @@ import {
   usePlayer,
 } from '../blocks/audio-player';
 import { ChartPanel } from '../blocks/chart-panel';
+import { saveFile } from '../blocks/file-save';
 import { EpisodeTile } from '../composites/EpisodeTile';
 import { trackOf } from '../composites/track';
 import { useTitle } from '../composites/useTitle';
@@ -87,6 +88,13 @@ function Notes({ episode }: { episode: Episode }) {
 }
 
 /**
+ * How long the last line is said for, in seconds. Every other line ends at
+ * the next one's start, and the transcript is a stretch of the episode, not
+ * all of it.
+ */
+const LAST_LINE = 10;
+
+/**
  * The transcript, with a box that narrows it to the lines holding a word,
  * a download of it as a text file, and the line being said marked while
  * the episode plays.
@@ -100,17 +108,22 @@ function Transcript({ episode }: { episode: Episode }) {
     line => !words || `${line.who} ${line.words}`.toLowerCase().includes(words)
   );
   const mine = player.track?.id === trackOf(episode).id;
-  const saying = mine
-    ? lines.reduce(
-        (found, line, index) => (line.at <= player.position ? index : found),
-        -1
-      )
-    : -1;
-  const file = `data:text/plain;charset=utf-8,${encodeURIComponent(
-    lines
-      .map(line => `[${formatTime(line.at)}] ${line.who}: ${line.words}`)
-      .join('\n')
-  )}`;
+  const over = lines[lines.length - 1].at + LAST_LINE;
+  const saying =
+    mine && player.position < over
+      ? lines.reduce(
+          (found, line, index) => (line.at <= player.position ? index : found),
+          -1
+        )
+      : -1;
+  const save = () =>
+    saveFile(
+      `the-long-fade-episode-${episode.n}.txt`,
+      lines
+        .map(line => `[${formatTime(line.at)}] ${line.who}: ${line.words}`)
+        .join('\n'),
+      'text/plain;charset=utf-8'
+    );
   return (
     <>
       <Level>
@@ -125,12 +138,7 @@ function Transcript({ episode }: { episode: Episode }) {
           />
         </Level.Left>
         <Level.Right>
-          <Button
-            as="a"
-            href={file}
-            download={`the-long-fade-episode-${episode.n}.txt`}
-            size="small"
-          >
+          <Button size="small" onClick={save}>
             <Icon name="download" />
             <span>Download</span>
           </Button>
@@ -194,13 +202,24 @@ export function EpisodePage() {
   useTitle(episode?.title);
   // A shared link names a time (?t=seconds): the episode is loaded there,
   // paused, since a browser won't start sound nobody asked for.
-  const [params] = useSearchParams();
+  // The time then leaves the address, so coming back to the page doesn't
+  // stop what is playing by then.
+  const [params, setParams] = useSearchParams();
   const at = Number(params.get('t'));
   useEffect(() => {
-    if (!episode || !(at > 0) || at >= episode.minutes * 60) return;
-    load(trackOf(episode));
-    seek(at);
-  }, [episode, at]);
+    if (!episode || !(at > 0)) return;
+    if (at < episode.minutes * 60) {
+      load(trackOf(episode));
+      seek(at);
+    }
+    setParams(
+      before => {
+        before.delete('t');
+        return before;
+      },
+      { replace: true, preventScrollReset: true }
+    );
+  }, [episode, at, setParams]);
   if (!episode) return <NotFound />;
   const week = firstWeekOf(episode);
   return (
@@ -363,24 +382,15 @@ export function EpisodePage() {
 
 /** Copies a link to the episode at the time it has reached. */
 function Share({ episode }: { episode: Episode }) {
-  const [copied, setCopied] = useState(false);
   const { track, position } = usePlayer();
   const at = track?.id === trackOf(episode).id ? Math.floor(position) : 0;
-  const copy = () => {
-    const link = `${window.location.origin}/episodes/${episode.n}${at ? `?t=${at}` : ''}`;
-    void navigator.clipboard
-      ?.writeText(link)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
-  };
   return (
-    <IconButton
-      icon={<Icon name={copied ? 'check' : 'share-nodes'} />}
-      aria-label={copied ? 'Link copied' : 'Copy a link to this time'}
+    <CopyButton
+      value={`${window.location.origin}/episodes/${episode.n}${at ? `?t=${at}` : ''}`}
+      showLabel={false}
+      labels={{ copy: 'Copy a link to this time' }}
       color="ghost"
       textColor="inherit"
-      size="small"
-      onClick={copy}
     />
   );
 }

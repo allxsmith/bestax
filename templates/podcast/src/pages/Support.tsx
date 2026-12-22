@@ -15,6 +15,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { PricingPlans } from '../blocks/pricing';
+import { focusOnArrival } from '../composites/focusOnArrival';
 import { PLANS } from '../content';
 import type { Frame } from '../Layout';
 
@@ -41,17 +42,19 @@ function Join({ plan, onClose }: { plan: Plan; onClose: () => void }) {
   if (sent)
     return (
       <Modal active type="card" onClose={onClose} modalCardTitle="Thank you">
-        <EmptyState
-          icon={<Icon name="heart" />}
-          title={`You’re in the ${plan.name.toLowerCase()} plan`}
-          description={`Your private feed and this month’s bonus episode are on their way to ${email.trim()}.`}
-        >
-          <EmptyState.Actions>
-            <Button color="primary" onClick={onClose}>
-              Done
-            </Button>
-          </EmptyState.Actions>
-        </EmptyState>
+        <div ref={focusOnArrival} tabIndex={-1}>
+          <EmptyState
+            icon={<Icon name="heart" />}
+            title={`You’re in the ${plan.name.toLowerCase()} plan`}
+            description={`Your private feed and this month’s bonus episode are on their way to ${email.trim()}.`}
+          >
+            <EmptyState.Actions>
+              <Button color="primary" onClick={onClose}>
+                Done
+              </Button>
+            </EmptyState.Actions>
+          </EmptyState>
+        </div>
       </Modal>
     );
   return (

@@ -20,6 +20,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { toggle, usePlayer } from '../blocks/audio-player';
+import { focusOnArrival } from '../composites/focusOnArrival';
 import { trackOf } from '../composites/track';
 import { latest } from '../content';
 
@@ -99,24 +100,26 @@ export function Pitch() {
           <Columns isCentered>
             <Column sizeTablet="8" sizeDesktop="6">
               <Box>
-                <EmptyState
-                  color="success"
-                  icon={<Icon name="check" />}
-                  title="Thanks, we’ve got your pitch"
-                  titleAs="h1"
-                  description={`We read every one. If “${pitch.song.trim()}” fits a future episode, we’ll write to ${pitch.email.trim()} within a month.`}
-                >
-                  <EmptyState.Actions>
-                    <Button color="primary" onClick={() => toggle(track)}>
-                      <Icon name={playing ? 'pause' : 'play'} />
-                      <span>
-                        {playing
-                          ? 'Pause the latest episode'
-                          : 'Listen while you wait'}
-                      </span>
-                    </Button>
-                  </EmptyState.Actions>
-                </EmptyState>
+                <div ref={focusOnArrival} tabIndex={-1}>
+                  <EmptyState
+                    color="success"
+                    icon={<Icon name="check" />}
+                    title="Thanks, we’ve got your pitch"
+                    titleAs="h1"
+                    description={`We read every one. If “${pitch.song.trim()}” fits a future episode, we’ll write to ${pitch.email.trim()} within a month.`}
+                  >
+                    <EmptyState.Actions>
+                      <Button color="primary" onClick={() => toggle(track)}>
+                        <Icon name={playing ? 'pause' : 'play'} />
+                        <span>
+                          {playing
+                            ? 'Pause the latest episode'
+                            : 'Listen while you wait'}
+                        </span>
+                      </Button>
+                    </EmptyState.Actions>
+                  </EmptyState>
+                </div>
                 <Box bgColor="scheme-main-bis" shadow="shadowless" mb="0">
                   <Content size="small">
                     <p>

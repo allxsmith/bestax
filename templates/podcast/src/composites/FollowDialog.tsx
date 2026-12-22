@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import {
   Button,
   Control,
+  CopyButton,
   Divider,
   Field,
   Icon,
@@ -11,6 +12,7 @@ import {
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { SHOW } from '../content';
+import { focusOnArrival } from './focusOnArrival';
 
 const EMAIL = /^\S+@\S+\.\S+$/;
 
@@ -19,17 +21,10 @@ const EMAIL = /^\S+@\S+\.\S+$/;
  * an email. Nothing leaves the page: hand the address to your mailing list.
  */
 export function FollowDialog({ onClose }: { onClose: () => void }) {
-  const [copied, setCopied] = useState(false);
   const [email, setEmail] = useState('');
   const [problem, setProblem] = useState('');
   const [sent, setSent] = useState(false);
 
-  const copy = () => {
-    void navigator.clipboard
-      ?.writeText(SHOW.feed)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
-  };
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (!EMAIL.test(email.trim())) {
@@ -59,10 +54,7 @@ export function FollowDialog({ onClose }: { onClose: () => void }) {
           <Input readOnly aria-label="The show’s feed" value={SHOW.feed} />
         </Control>
         <Control>
-          <Button color="primary" onClick={copy}>
-            <Icon name={copied ? 'check' : 'copy'} />
-            <span role="status">{copied ? 'Copied' : 'Copy'}</span>
-          </Button>
+          <CopyButton value={SHOW.feed} color="primary" />
         </Control>
       </Field>
       <Divider />
@@ -73,10 +65,12 @@ export function FollowDialog({ onClose }: { onClose: () => void }) {
         One email when an episode comes out, and nothing else.
       </Paragraph>
       {sent ? (
-        <Paragraph role="status" textColor="success" colorShade="on-scheme">
-          <Icon name="circle-check" /> You’re signed up. The next episode comes
-          to {email.trim()}.
-        </Paragraph>
+        <div ref={focusOnArrival} tabIndex={-1}>
+          <Paragraph textColor="success" colorShade="on-scheme">
+            <Icon name="circle-check" /> You’re signed up. The next episode
+            comes to {email.trim()}.
+          </Paragraph>
+        </div>
       ) : (
         <form noValidate onSubmit={submit}>
           <Field hasAddons mb="1">

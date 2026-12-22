@@ -27,7 +27,8 @@
     "pricing",
     "faq",
     "call-to-action",
-    "site-footer"
+    "site-footer",
+    "file-save"
   ],
   "scenes": ["night-studio"],
   "dependencies": {
