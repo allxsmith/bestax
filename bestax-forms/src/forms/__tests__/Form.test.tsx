@@ -379,6 +379,23 @@ describe('Form, on a reset', () => {
     expect(order.getValues()).toMatchObject({ note: 'Leave it', size: 'l' });
   });
 
+  it("goes to the values a caller's onReset resets the form to", async () => {
+    const mine = { note: 'Mine', gift: true, size: 'l' };
+    render(<OrderForm onReset={() => order.reset(mine)} />);
+    await change();
+    await startOver();
+    const expectMine = () => {
+      expect(screen.getByLabelText('Note')).toHaveValue('Mine');
+      expect(screen.getByLabelText('Gift wrap')).toBeChecked();
+      expect(screen.getByLabelText('Size')).toHaveValue('l');
+      expect(order.getValues()).toMatchObject(mine);
+    };
+    expectMine();
+    // And stays there when nothing has changed since.
+    await startOver();
+    expectMine();
+  });
+
   it("still resets when the caller's onReset leads to a setValue", async () => {
     function Stamped() {
       const [resets, setResets] = React.useState(0);

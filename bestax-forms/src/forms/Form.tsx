@@ -81,6 +81,10 @@ export interface FormProps<
    * while the form kept its value, so a box could look empty and still
    * submit `true`.
    *
+   * To reset to values of your own, call `form.reset(values)` in it. They
+   * become the defaults, and the fields show them once the browser's
+   * reset has run.
+   *
    * It hears this `<form>`'s own reset only, not the reset of a form in a
    * `Modal` written inside this one.
    *
