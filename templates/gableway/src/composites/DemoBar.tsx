@@ -2,8 +2,7 @@ import { Icon, Paragraph, Section, Strong } from '@allxsmith/bestax-bulma';
 import { SITE } from '../data/homes';
 
 /**
- * The band over every page that says the agency is invented. It stands in
- * for the gallery's notice-bar block until that lands.
+ * The band over every page that says the agency is invented.
  */
 export function DemoBar() {
   return (

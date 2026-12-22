@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Gableway",
-  "description": "A small estate agency: homes to buy and rent beside a map, a page for each, tours to book, saved homes to compare, and free valuations.",
+  "description": "A small real estate agency: homes to buy and rent beside a map, a page for each, tours to book, saved homes to compare, and free valuations.",
   "kind": "listings/real-estate",
   "industries": ["real-estate/agents"],
   "style": ["corporate"],
