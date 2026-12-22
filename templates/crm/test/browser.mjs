@@ -94,7 +94,7 @@ const SCENARIOS = {
     await page
       .getByRole('button', { name: 'Actions for Warehouse network review' })
       .click();
-    await page.getByRole('button', { name: 'Signed', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Move to Signed' }).click();
     expect(
       'a deal moves to Signed from its menu',
       await shows(
