@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import {
   AppFrame,
@@ -204,7 +204,7 @@ function NavColumn({
  * The column's links to the rows of the page, under their heading, and its
  * footer while the column is open, as `NavColumn` keeps it. Each is a plain
  * in-page link, so the browser scrolls the row under the header, where
- * AppFrame pads the scroll, and moves focus there.
+ * AppFrame pads the scroll, and the next Tab goes on from there.
  */
 function RowColumn({
   rows,
@@ -217,6 +217,19 @@ function RowColumn({
 }) {
   const frame = useAppFrame();
   const rail = Boolean(frame?.navCollapsed && !frame.isDrawer);
+  // A drawer hands focus back to the burger as it closes, so a link followed
+  // in one takes it on to its row. The frame gives focus back in an effect's
+  // cleanup, which React runs before this effect.
+  const followedRef = useRef<string | null>(null);
+  const drawerOpen = Boolean(frame?.isDrawer && frame.navOpen);
+  useEffect(() => {
+    if (drawerOpen || followedRef.current === null) return;
+    const row = document.getElementById(followedRef.current);
+    followedRef.current = null;
+    if (!row) return;
+    if (!row.hasAttribute('tabindex')) row.setAttribute('tabindex', '-1');
+    row.focus({ preventScroll: true });
+  }, [drawerOpen]);
   // The library's scroll spy names the row being read: the last one at or
   // above the line under the header, the last of all at the page's foot, and
   // the one a link jumped to until the reader scrolls on. Above the first
@@ -243,6 +256,16 @@ function RowColumn({
               <Menu.Item
                 key={row.id}
                 href={`#${row.id}`}
+                onClick={event => {
+                  // A click that opens a new tab leaves the drawer open.
+                  const plain = !(
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  );
+                  if (drawerOpen && plain) followedRef.current = row.id;
+                }}
                 icon={
                   flagged ? (
                     <Badge dot color="danger" overlap="square">

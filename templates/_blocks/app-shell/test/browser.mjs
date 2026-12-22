@@ -309,6 +309,35 @@ export async function run({
             (await nav.locator('.badge').count()) === 1
         );
 
+        // The rail names a link in a tooltip: the label, then its count or
+        // alert, on one line with room between them.
+        for (const id of ['disk', 'cpu']) {
+          await nav.locator(`a[href="#${id}"]`).hover();
+          const tip = page
+            .locator('.tooltip-content')
+            .filter({ visible: true });
+          await tip.locator('.tag').waitFor();
+          const { gap, off } = await tip.evaluate(node => {
+            const walker = document.createTreeWalker(node, 4);
+            const range = document.createRange();
+            range.selectNodeContents(walker.nextNode());
+            const label = range.getBoundingClientRect();
+            const tag = node.querySelector('.tag').getBoundingClientRect();
+            return {
+              gap: tag.left - label.right,
+              off: tag.top + tag.height / 2 - (label.top + label.height / 2),
+            };
+          });
+          record(
+            'rows',
+            `the rail's tooltip for #${id} lines its tag up with its label, apart from it`,
+            gap >= 6 && gap <= 12 && Math.abs(off) <= 1,
+            `gap ${gap.toFixed(1)}, off by ${off.toFixed(1)}`
+          );
+          await page.mouse.move(900, 600);
+          await tip.waitFor({ state: 'hidden' });
+        }
+
         await nav.locator('a[href="#disk"]').click();
         await page.waitForFunction(
           () =>
@@ -375,6 +404,13 @@ export async function run({
           'on a phone a link closes the drawer and lands its row under the header',
           Math.abs(phoneRow.y - phoneHeader.height) <= 2,
           `row at ${phoneRow.y}, header ${phoneHeader.height}`
+        );
+        const focused = await phone.evaluate(() => document.activeElement?.id);
+        record(
+          'rows',
+          'and focus goes to the row, not back to the burger',
+          focused === 'network',
+          focused
         );
         await phone.close();
       });
