@@ -71,6 +71,7 @@ const CLIMB = [
 const MOTION = [
   '.bxs-stepping-stones .stepping-stones-wave{transform-box:fill-box;transform-origin:left center;animation:stepping-stones-wave 3.4s ease-in-out infinite}',
   '@keyframes stepping-stones-wave{0%,100%{transform:skewY(0deg)}50%{transform:skewY(-7deg)}}',
+  // The last light, the flag's, starts at 0.84s, so the run ends inside the button's 1.4s.
   '[data-trick] .bxs-stepping-stones .stepping-stones-flash{animation:stepping-stones-flash .55s ease-out both}',
   '@keyframes stepping-stones-flash{0%{opacity:0}30%{opacity:1}100%{opacity:0}}',
 ].join('');
@@ -82,8 +83,13 @@ export function SteppingStones(props: SceneProps) {
   } = props;
   const ids = useSceneIds('stepping-stones', props.idPrefix);
   const p = paletteFor(props, 'dusk');
+  // Stars of the body color on a light sky, where pale ones would not show.
+  const sky = p.dark ? p : { ...p, pale: p.body[0] };
   const land = mix(p.field[1], p.ink, p.dark ? 0.5 : 0.35);
   const rock = mix(p.body[2], p.ink, p.dark ? 0.35 : 0.2);
+  // The trick's light and the flag's pole, which a light field would hide in the pale color.
+  const flash = p.dark ? p.pale : p.warm;
+  const pole = p.dark ? p.pale : mix(p.body[2], p.ink, 0.3);
   const lit = (i: number) => 0.2 + (0.8 * i) / (STONES.length - 1);
 
   const water = random(subSeed(seed, 1));
@@ -149,14 +155,14 @@ export function SteppingStones(props: SceneProps) {
         seed={subSeed(seed, 3)}
         count={36}
         box={{ x: 0, y: 0, width: W, height: 300 }}
-        palette={p}
+        palette={sky}
         options={{ r: [0.6, 1.6], spacing: 34 }}
       />
       <Sparkle
         x={1064}
         y={128}
         size={11}
-        color={p.pale}
+        color={flash}
         className="bxs-twinkle"
       />
 
@@ -188,25 +194,28 @@ export function SteppingStones(props: SceneProps) {
       </g>
 
       {/* The footpath up the hill, and the flag. */}
-      {CLIMB.map(([x, y], i) => (
-        <g key={x}>
+      <g filter={ids.url('soft')}>
+        {CLIMB.map(([x, y], i) => (
           <circle
+            key={x}
             cx={x}
             cy={y}
             r={n(4.4 - i * 0.3)}
             fill={mix(p.glow, p.pale, 0.3 + i * 0.08)}
-            filter={ids.url('soft')}
           />
-          <circle
-            className="stepping-stones-flash"
-            style={{ animationDelay: `${n(0.78 + i * 0.05)}s` }}
-            cx={x}
-            cy={y}
-            r={n(8 - i * 0.4)}
-            fill={p.pale}
-            opacity={0}
-          />
-        </g>
+        ))}
+      </g>
+      {CLIMB.map(([x, y], i) => (
+        <circle
+          key={x}
+          className="stepping-stones-flash"
+          style={{ animationDelay: `${n(0.6 + i * 0.03)}s` }}
+          cx={x}
+          cy={y}
+          r={n(8 - i * 0.4)}
+          fill={flash}
+          opacity={0}
+        />
       ))}
       <rect
         x={FLAG.x - 2}
@@ -214,7 +223,7 @@ export function SteppingStones(props: SceneProps) {
         width={4}
         height={FLAG.foot - FLAG.top}
         rx={2}
-        fill={p.pale}
+        fill={pole}
       />
       <circle cx={FLAG.x} cy={FLAG.top - 2} r={4} fill={p.warm} />
       <path
@@ -225,7 +234,7 @@ export function SteppingStones(props: SceneProps) {
       />
       <g
         className="stepping-stones-flash"
-        style={{ animationDelay: '1.05s' }}
+        style={{ animationDelay: '0.84s' }}
         opacity={0}
       >
         <circle
@@ -234,9 +243,9 @@ export function SteppingStones(props: SceneProps) {
           r={60}
           fill={ids.url('beacon')}
         />
-        <Sparkle x={FLAG.x + 62} y={FLAG.top - 12} size={12} color={p.pale} />
+        <Sparkle x={FLAG.x + 62} y={FLAG.top - 12} size={12} color={flash} />
         <Sparkle x={FLAG.x - 30} y={FLAG.top + 6} size={9} color={p.warm} />
-        <Sparkle x={FLAG.x + 40} y={FLAG.top + 56} size={8} color={p.pale} />
+        <Sparkle x={FLAG.x + 40} y={FLAG.top + 56} size={8} color={flash} />
       </g>
 
       {/* The near bank, with its reeds. */}
@@ -269,7 +278,7 @@ export function SteppingStones(props: SceneProps) {
                 rx={n(stone.r * 1.7)}
                 ry={n(ry * 1.7)}
                 fill={ids.url('halo')}
-                opacity={n(lit(i))}
+                fillOpacity={n(lit(i))}
               />
               <ellipse
                 cx={stone.x}
@@ -303,12 +312,12 @@ export function SteppingStones(props: SceneProps) {
               />
               <ellipse
                 className="stepping-stones-flash"
-                style={{ animationDelay: `${n(i * 0.13)}s` }}
+                style={{ animationDelay: `${n(i * 0.1)}s` }}
                 cx={stone.x}
                 cy={stone.y}
                 rx={n(stone.r * 1.2)}
                 ry={n(ry * 1.3)}
-                fill={mix(p.pale, p.glow, 0.25)}
+                fill={flash}
                 opacity={0}
                 filter={ids.url('glow')}
               />
