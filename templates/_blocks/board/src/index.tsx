@@ -68,7 +68,10 @@ export interface BoardProps<T> {
    * Called to move a card to another column. The page changes its `columns`,
    * and the board says the move aloud once it has. Return `false`, or a
    * promise of it, for a move that's turned down, so it isn't said later.
-   * Without `onMove` nothing moves.
+   * A move that takes time, such as a save, has to return its promise:
+   * without one the board takes the move as made at once, and a column that
+   * shows only some of its cards is judged by its count. Without `onMove`
+   * nothing moves.
    */
   onMove?: (item: T, to: string) => void | boolean | Promise<void | boolean>;
   /** More for a card's menu, as `Dropdown.Item`s. */
