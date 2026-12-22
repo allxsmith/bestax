@@ -18,8 +18,18 @@ configureAuth({
   // One person's account, with no team to leave without an owner.
   personalAccounts: true,
   tagline: 'Shares in invented companies. A demo, with no real money.',
-  // The signed-out pages' panel is dark in both color modes.
-  art: <SaplingOnAChart palette="night" />,
+  // The signed-out pages' panel is dark in both color modes. The scene stops
+  // above the panel's words, which would sit on its coins, and fades into the
+  // sky there. The phone's band has no words, so the scene fills it.
+  art: (
+    <SaplingOnAChart
+      palette="night"
+      style={{
+        height: 'max(100% - 21rem, min(100%, 24rem))',
+        maskImage: 'linear-gradient(black calc(100% - 4rem), transparent)',
+      }}
+    />
+  ),
   artFit: 'cover',
   brand: { icon: <Icon name="seedling" /> },
 });

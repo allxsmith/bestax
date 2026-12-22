@@ -276,7 +276,7 @@ const SCENARIOS = {
   },
 
   async 'the-sign-in-art-fills-its-panel'({ browser, app, expect }) {
-    for (const width of [390, 1280]) {
+    for (const width of [390, 769, 1280]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await open(page, app, '/sign-in');
       const [art, panel] = await page.evaluate(() => {
@@ -288,6 +288,18 @@ const SCENARIOS = {
         );
       });
       expect(`at ${width}px`, Math.abs(art - panel) < 2, [art, panel]);
+      // The coins at the scene's foot are bright, so no words sit on them.
+      const over = await page.evaluate(() => {
+        const svg = [...document.querySelectorAll('svg.bxs')].find(
+          one => one.getBoundingClientRect().width > 0
+        );
+        const words = svg.closest('.hero').querySelector('.hero-foot');
+        return words
+          ? svg.getBoundingClientRect().bottom -
+              words.querySelector('.title').getBoundingClientRect().top
+          : 0;
+      });
+      expect(`clear of its words at ${width}px`, over <= 0, over);
       await page.close();
     }
   },
