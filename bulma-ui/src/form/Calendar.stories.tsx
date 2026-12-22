@@ -251,8 +251,12 @@ export const Multiple: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('gridcell', { name: /20, 2026/ }));
-    await userEvent.click(canvas.getByRole('gridcell', { name: /10, 2026/ }));
+    await userEvent.click(
+      canvas.getByRole('gridcell', { name: /November 20, 2026/ })
+    );
+    await userEvent.click(
+      canvas.getByRole('gridcell', { name: /November 10, 2026/ })
+    );
     await expect(canvas.getByText(/^2 of 4 shifts/)).toHaveTextContent(
       '2 of 4 shifts: Thu Nov 12 2026, Fri Nov 20 2026'
     );
@@ -267,7 +271,7 @@ export const Multiple: Story = {
   },
 };
 
-export const MultipleWeeksAndMonths: Story = {
+export const MultipleWeeksAndQuarters: Story = {
   render: () => (
     <Columns isMultiline>
       <Column isNarrow>
@@ -281,10 +285,10 @@ export const MultipleWeeksAndMonths: Story = {
       </Column>
       <Column isNarrow>
         <Calendar
-          aria-label="Billing months"
+          aria-label="Reporting quarters"
           selectionMode="multiple"
-          granularity="month"
-          defaultValue={[new Date(2026, 1, 1), new Date(2026, 7, 1)]}
+          granularity="quarter"
+          defaultValue={[new Date(2026, 0, 1), new Date(2026, 6, 1)]}
         />
       </Column>
     </Columns>

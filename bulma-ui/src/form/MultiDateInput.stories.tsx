@@ -122,8 +122,9 @@ export const Controlled: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole('combobox'));
-    await userEvent.click(canvas.getByRole('gridcell', { name: /17, 2026/ }));
-    await userEvent.click(canvas.getByRole('gridcell', { name: /12, 2026/ }));
+    // The grid shows 12 December too, after 12 November.
+    await userEvent.click(canvas.getByRole('gridcell', { name: '17' }));
+    await userEvent.click(canvas.getAllByRole('gridcell', { name: '12' })[0]);
     await expect(canvas.getByRole('combobox')).toHaveValue(
       '2026-11-10, 2026-11-17, 2026-11-20'
     );

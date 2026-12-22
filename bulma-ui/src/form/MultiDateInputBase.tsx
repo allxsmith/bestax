@@ -101,7 +101,9 @@ export interface MultiDateInputBaseProps extends Omit<
   /**
    * How many dates can be picked. Once that many are, the others show
    * disabled and can't be picked, though the keys still move through them,
-   * until one is taken out. A `value` with more keeps them all.
+   * until one is taken out. A `value` with more keeps them all. A picked
+   * date that `min`, `max` or a disabled-date prop rules out counts too, and
+   * can't be taken out here, so leave room for any your `value` starts with.
    */
   maxSelected?: number;
   /**
@@ -283,14 +285,24 @@ export const MultiDateInputBase = forwardRef<
     .map(d => formatDate(d, resolvedFormat, locale, quarterLetter))
     .join(t.dateSeparator);
 
+  // The day the keys move from, with no time of day, which would put the last
+  // day of `max` past it.
+  const reachable = (d: Date) =>
+    startOfDay(clampFocus(d, min, max, granularity, firstDayOfWeek));
+  // It starts on the first date itself rather than its period's first day,
+  // which for a week can be in the month before.
   const [focusedDate, setFocusedDate] = useState<Date>(() =>
-    clampFocus(dates[0] ?? new Date(), min, max, granularity, firstDayOfWeek)
+    reachable(pickedPeriods(held)[0] ?? new Date())
   );
   // Bounds that change after mount pull the focused date back inside them.
+  // A date already inside them stays the same Date, so bounds written inline
+  // cost no extra render.
   useEffect(() => {
-    setFocusedDate(prev =>
-      clampFocus(prev, min, max, granularity, firstDayOfWeek)
-    );
+    setFocusedDate(prev => {
+      const next = reachable(prev);
+      return next.getTime() === prev.getTime() ? prev : next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `reachable` reads these
   }, [min, max, granularity, firstDayOfWeek]);
 
   const [open, setOpenState] = useState(false);

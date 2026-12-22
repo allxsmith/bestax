@@ -287,7 +287,9 @@ export interface CalendarMultipleProps extends CalendarBaseProps {
    * With `selectionMode="multiple"`, how many days can be picked. Once that
    * many are, the others show disabled and can't be picked, though the keys
    * still move through them, until one is taken out. A `value` with more
-   * keeps them all.
+   * keeps them all. A picked day that `min`, `max` or a disabled-day prop
+   * rules out counts too, and can't be taken out here, so leave room for any
+   * your `value` starts with.
    */
   maxSelected?: number;
   /** What a pick takes: the first day of each picked period goes in the list. */
@@ -466,9 +468,16 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
           : NO_DATES,
       [isMultiple, held, granularity, firstDayOfWeek]
     );
+    // The day itself rather than its period's first, which for a week can be
+    // in the month before.
+    const firstPicked = useMemo(
+      () =>
+        isMultiple && Array.isArray(held) ? pickedPeriods(held)[0] : undefined,
+      [isMultiple, held]
+    );
     const valueStart = isRange
       ? (range[0] ?? range[1])
-      : (single ?? picked[0] ?? null);
+      : (single ?? firstPicked ?? null);
 
     // Nothing before year 1 is in range, as in HTML's date inputs.
     const lowerBound = useMemo(() => floorMin(min), [min]);
@@ -492,11 +501,15 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     // as the nearest day of them. The year list has no month on show, and
     // opens on the year of `month` before the value's. A new granularity
     // starts the grid over, so focus starts over too.
+    // It has no time of day, which the keys would carry from day to day, and
+    // which would put the last day of `max` past it.
     const startingFocus = () =>
-      clampDate(
-        !isRange && granularity === 'year' ? month : (valueStart ?? month),
-        lowerBound,
-        max
+      startOfDay(
+        clampDate(
+          !isRange && granularity === 'year' ? month : (valueStart ?? month),
+          lowerBound,
+          max
+        )
       );
     const [focusedDate, setFocusedDate] = useState<Date>(startingFocus);
     const [focusGranularity, setFocusGranularity] = useState(granularity);
@@ -509,7 +522,9 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     // cost no extra render.
     useEffect(() => {
       setFocusedDate(prev => {
-        const next = clampFocus(prev, min, max, granularity, firstDayOfWeek);
+        const next = startOfDay(
+          clampFocus(prev, min, max, granularity, firstDayOfWeek)
+        );
         return next.getTime() === prev.getTime() ? prev : next;
       });
     }, [min, max, granularity, firstDayOfWeek]);

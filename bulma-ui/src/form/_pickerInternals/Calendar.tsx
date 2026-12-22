@@ -969,9 +969,21 @@ export const Calendar: React.FC<CalendarProps> = ({
     [min, max, isDateUnselectable, changeFocus]
   );
 
+  // A held key's repeats, where a pick is a toggle: they would add and take
+  // out the date in turn for as long as the key is down.
+  const isRepeatedToggle = useCallback(
+    (e: React.KeyboardEvent) =>
+      multiple && e.repeat && (e.key === 'Enter' || e.key === ' '),
+    [multiple]
+  );
+
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (isPopoverToggleKey(e)) return;
+      if (isRepeatedToggle(e)) {
+        e.preventDefault();
+        return;
+      }
       // A key takes the range preview back from the pointer.
       setHoverDate(null);
       switch (e.key) {
@@ -1039,6 +1051,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       }
     },
     [
+      isRepeatedToggle,
       focusedDate,
       firstDayOfWeek,
       isDateUnselectable,
@@ -1082,7 +1095,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       if (isPopoverToggleKey(e)) return;
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        if (!isMonthUnselectable(focusedDate)) {
+        if (!isRepeatedToggle(e) && !isMonthUnselectable(focusedDate)) {
           onSelect(startOfPeriod(focusedDate, cellGranularity));
         }
         return;
@@ -1098,6 +1111,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       moveMonthFocus(addMonths(focusedDate, step[0]), step[1]);
     },
     [
+      isRepeatedToggle,
       focusedDate,
       focusedCell,
       cellsPerRow,
@@ -1363,6 +1377,8 @@ export const Calendar: React.FC<CalendarProps> = ({
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       if (isPopoverToggleKey(e)) return;
       if (isYearGranularity) {
+        // A year's button clicks itself on Enter, and on each repeat of it.
+        if (isRepeatedToggle(e)) e.preventDefault();
         const step = yearStep(e.key, focusedYear, yearList);
         if (!step) return;
         e.preventDefault();
@@ -1395,7 +1411,14 @@ export const Calendar: React.FC<CalendarProps> = ({
       // from the first. A step past either end finds no option.
       options[step[0] - yearList[0]]?.focus();
     },
-    [isYearGranularity, closeYearList, focusedYear, yearList, moveYearFocus]
+    [
+      isRepeatedToggle,
+      isYearGranularity,
+      closeYearList,
+      focusedYear,
+      yearList,
+      moveYearFocus,
+    ]
   );
 
   // The day or month grid takes focus as the popover opens on it, or comes

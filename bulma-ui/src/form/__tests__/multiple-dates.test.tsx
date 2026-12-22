@@ -238,6 +238,63 @@ describe('Calendar selectionMode="multiple"', () => {
   });
 });
 
+// What both share, whichever holds the value.
+describe.each([
+  ['Calendar', (p: object) => <Calendar selectionMode="multiple" {...p} />],
+  ['MultiDateInput', (p: object) => <MultiDateInput inline {...p} />],
+])('the keys of %s', (_name, el) => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('opens a week on the month of the day given, not of its first day', () => {
+    render(el({ granularity: 'week', defaultValue: [new Date(2026, 9, 1)] }));
+    // The week starts on 27 September.
+    expect(grid()).toHaveAccessibleName('October 2026');
+  });
+
+  it('reaches the last day of max, whatever the time is', () => {
+    vi.useFakeTimers({ now: june(10, 16), toFake: ['Date'] });
+    const onChange = vi.fn();
+    render(el({ max: june(12), onChange }));
+    for (let i = 0; i < 12; i++) {
+      fireEvent.keyDown(grid(), { key: 'ArrowRight' });
+    }
+    fireEvent.keyDown(grid(), { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith([june(12)]);
+  });
+
+  it('picks no day a min with a time of day rules out', () => {
+    vi.useFakeTimers({ now: june(10, 16), toFake: ['Date'] });
+    const onChange = vi.fn();
+    render(el({ min: june(9, 12), onChange }));
+    expect(day(9)).toBeDisabled();
+    fireEvent.keyDown(grid(), { key: 'ArrowLeft' });
+    fireEvent.keyDown(grid(), { key: 'Enter' });
+    for (const [dates] of onChange.mock.calls) {
+      expect(dates).not.toContainEqual(june(9));
+    }
+  });
+
+  it.each(['day', 'month'])('toggles a %s once for a held key', granularity => {
+    const onChange = vi.fn();
+    render(el({ granularity, defaultValue: [june(3)], onChange }));
+    fireEvent.keyDown(grid(), { key: 'Enter' });
+    fireEvent.keyDown(grid(), { key: 'Enter', repeat: true });
+    fireEvent.keyDown(grid(), { key: 'Enter', repeat: true });
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith([]);
+  });
+
+  it('keeps a held Enter from clicking a year again', () => {
+    render(el({ granularity: 'year', defaultValue: [june(3)] }));
+    const year = screen.getByRole('option', { name: '2024' });
+    // `fireEvent` gives false once a handler stops the button's own click.
+    expect(fireEvent.keyDown(year, { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(year, { key: 'Enter', repeat: true })).toBe(false);
+  });
+});
+
 describe('maxSelected', () => {
   it('stops another pick until one is taken out', () => {
     const onChange = vi.fn();
