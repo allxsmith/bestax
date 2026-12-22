@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useRef } from 'react';
 import { ColorPicker, type ColorPickerProps } from '@allxsmith/bestax-bulma';
 import type { FieldValues } from 'react-hook-form';
 import {
@@ -30,8 +30,9 @@ export interface FormColorPickerProps<
  * holds as `undefined`, `null` or `""` shows black, but the form holds no
  * color until one is picked, so a required color then fails while the picker
  * looks answered. Give the field a default value, or bind a `ColorInput`,
- * which can be empty. The string is written in the control's `format`,
- * `hsl()` unless you pass another. `ColorPicker` has no `color`, so an error
+ * which can be empty. A pick is written in the control's `format`, `hsl()`
+ * unless you pass another, and a value you give the form stays as you wrote
+ * it, so write defaults in that format too. `ColorPicker` has no `color`, so an error
  * draws only its message in red.
  *
  * @function
@@ -54,16 +55,22 @@ export const FormColorPicker = forwardRef(function FormColorPicker(
   // The error's `color` stays out: ColorPicker takes none, and would read it
   // as the text color helper.
   const { color: _color, value, ...field } = useBoundControl(props, ref, '');
+  const reported = useRef(false);
   return (
     <ColorPicker
       {...field}
       // `||`, since the picker can't read `""` and keeps the last color for it.
       value={value || '#000'}
+      onChange={color => {
+        reported.current = true;
+        field.onChange(color);
+      }}
       onChangeEnd={color => {
-        field.onChangeEnd?.(color);
         // Picking the black an empty field shows is no change to the picker,
         // so it calls no `onChange`.
-        if (!value) field.onChange(color);
+        if (!value && !reported.current) field.onChange(color);
+        reported.current = false;
+        field.onChangeEnd?.(color);
       }}
     />
   );

@@ -83,4 +83,27 @@ describe('FormDropzone', () => {
     expect(input()).toHaveFocus();
     expect(input()).toHaveAccessibleDescription('Choose a file');
   });
+
+  it('keeps its default files on reset(values) beside a registered input', async () => {
+    let made!: UseFormReturn<{ title: string; files: File[] }>;
+    function Mixed() {
+      made = useForm({ defaultValues: { title: '', files: [cv] } });
+      return (
+        <Form form={made} onSubmit={() => {}}>
+          <input {...made.register('title')} />
+          <FormDropzone name="files" label="Files" multiple />
+        </Form>
+      );
+    }
+    render(<Mixed />);
+    // Dropzone empties its list a task after a native reset.
+    const settle = () =>
+      act(() => new Promise<void>(resolve => setTimeout(resolve, 10)));
+    act(() => made.reset({ title: '', files: [cv] }));
+    await settle();
+    expect(made.getValues('files')).toEqual([cv]);
+    act(() => made.reset());
+    await settle();
+    expect(made.getValues('files')).toEqual([]);
+  });
 });

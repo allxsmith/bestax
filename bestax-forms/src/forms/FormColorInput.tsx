@@ -28,7 +28,8 @@ export interface FormColorInputProps<
  *
  * The string is written in the control's `format`, `hsl()` unless you pass
  * another, so a schema that checks for a hex color goes with
- * `format="hex"`. Empty is `""`, and a field the form holds as `undefined`
+ * `format="hex"`. A value you give the form stays as you wrote it, so write
+ * defaults in that format too. Empty is `""`, and a field the form holds as `undefined`
  * or `null` shows as empty.
  *
  * @function

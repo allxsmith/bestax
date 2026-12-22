@@ -75,4 +75,32 @@ describe('FormColorPicker', () => {
     expect(onChangeEnd).toHaveBeenCalledWith('#000000');
     expect(onSubmit.mock.calls[0]?.[0]).toEqual({ accent: '#000000' });
   });
+
+  it("calls the caller's onChange once for a first pick, before onChangeEnd", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    function Probe() {
+      const form = useForm({ defaultValues: { accent: '' } });
+      return (
+        <Form form={form} onSubmit={() => {}}>
+          <FormColorPicker
+            name="accent"
+            label="Accent"
+            format="hex"
+            onChange={color => calls.push(`change ${color}`)}
+            onChangeEnd={color =>
+              calls.push(`end ${color}, form ${form.getValues('accent')}`)
+            }
+          />
+        </Form>
+      );
+    }
+    render(<Probe />);
+    const text = within(
+      screen.getByRole('group', { name: 'Accent' })
+    ).getByRole('textbox');
+    await user.clear(text);
+    await user.type(text, '#ff0000{Enter}');
+    expect(calls).toEqual(['change #ff0000', 'end #ff0000, form #ff0000']);
+  });
 });
