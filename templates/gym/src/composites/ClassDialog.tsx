@@ -180,6 +180,8 @@ export function ClassDialog({
 
   const close = () => {
     setProblems({});
+    // Or the next class to open would say it again.
+    setSaid([]);
     setFresh(null);
     setMoved(null);
     setSays(null);

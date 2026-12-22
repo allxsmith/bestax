@@ -21,6 +21,7 @@ const SCENARIOS = [
   'visit',
   'menu',
   'dark',
+  'spoken',
   'lost',
   'widths',
 ];
@@ -643,6 +644,32 @@ export async function run({
           least.toFixed(2)
         );
       }
+      await page.close();
+    }
+
+    if (scenarios.includes('spoken')) {
+      const record = recorder('spoken');
+      const page = await open('timetable');
+      const dialog = page.getByRole('dialog');
+      const refusal = dialog
+        .getByRole('status')
+        .filter({ hasText: 'Enter your name' });
+      await tiles(page).filter({ hasText: 'Boxing Basics' }).click();
+      await dialog.getByLabel('Name').press('Enter');
+      record('a refused booking is said aloud', await shows(refusal));
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await dialog.waitFor({ state: 'hidden' });
+      // The page keeps the dialog, so words left in it would be read again a
+      // moment after the next class opens.
+      await tiles(page).filter({ hasText: 'Full, 3 waiting' }).click();
+      await dialog.getByLabel('Name').waitFor();
+      record(
+        'the next class to open says nothing of it',
+        await refusal.waitFor({ state: 'attached', timeout: 1500 }).then(
+          () => false,
+          () => true
+        )
+      );
       await page.close();
     }
 
