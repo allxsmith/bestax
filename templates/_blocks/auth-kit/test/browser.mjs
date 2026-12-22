@@ -4155,7 +4155,7 @@ async function viewerWithoutAccounts(scenario, { browser, app, record }) {
     const real = window.fetch;
     window.fetch = (input, init) => {
       const path = new URL(input.url ?? String(input), location.href).pathname;
-      return path === '/api/demo/accounts'
+      return path === '/api/demo/accounts' && !window.accountsAreBack
         ? Promise.resolve(Response.json({ accounts: [] }))
         : real.call(window, input, init);
     };
@@ -4210,6 +4210,19 @@ async function viewerWithoutAccounts(scenario, { browser, app, record }) {
       'the reset clears the inbox, whose empty words speak of none either',
       !about.test(await empty.textContent()),
       await empty.textContent()
+    );
+    await page.evaluate(() => {
+      window.accountsAreBack = true;
+    });
+    await reset.getByRole('button', { name: 'Reset the demo' }).click();
+    await dialog.getByRole('button', { name: 'Reset the demo' }).click();
+    await panel.getByRole('tab', { name: /Accounts/ }).waitFor();
+    record(
+      scenario,
+      'accounts that come back leave the inbox showing',
+      (await panel
+        .getByRole('tab', { name: /Inbox/ })
+        .getAttribute('aria-selected')) === 'true' && (await empty.isVisible())
     );
   } finally {
     await context.close();
