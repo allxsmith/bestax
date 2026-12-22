@@ -10,7 +10,6 @@ import {
   Flex,
   Grid,
   Icon,
-  IconText,
   Link,
   Paragraph,
   Progress,
@@ -245,10 +244,15 @@ export function Tickets() {
                   href="mailto:tickets@glasspier.example"
                   textWeight="medium"
                 >
-                  <IconText mt="3">
+                  <Span
+                    display="inline-flex"
+                    alignItems="center"
+                    gap="1"
+                    mt="3"
+                  >
                     <span>{cta}</span>
                     <Icon name="arrow-right" size="small" />
-                  </IconText>
+                  </Span>
                 </Link>
               </Box>
             </Cell>

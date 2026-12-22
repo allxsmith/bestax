@@ -3,7 +3,6 @@ import {
   Avatar,
   Box,
   Flex,
-  Icon,
   IconText,
   Link,
   Span,
@@ -60,16 +59,24 @@ export function SessionCard({ talk, room }: { talk: Talk; room?: boolean }) {
           </Span>
         )}
         {room && (
-          <IconText textColor="grey">
-            <Icon name="location-dot" size="small" />
-            <span>{roomLabel(talk.room)}</span>
+          <IconText
+            flexWrap="nowrap"
+            textColor="grey"
+            gap="1"
+            iconProps={{ name: 'location-dot', size: 'small' }}
+          >
+            {roomLabel(talk.room)}
           </IconText>
         )}
         <Span textColor="grey">{talk.mins} min</Span>
         {talk.note && (
-          <IconText textColor="grey">
-            <Icon name="laptop" size="small" />
-            <span>{talk.note}</span>
+          <IconText
+            flexWrap="nowrap"
+            textColor="grey"
+            gap="1"
+            iconProps={{ name: 'laptop', size: 'small' }}
+          >
+            {talk.note}
           </IconText>
         )}
       </Flex>

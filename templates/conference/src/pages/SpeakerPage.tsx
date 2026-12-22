@@ -66,9 +66,12 @@ export function SpeakerPage() {
         text={
           <>
             {person.role}, {person.company} ·{' '}
-            <IconText>
-              <Icon name="location-dot" textColor="grey" />
-              <span>{person.city}</span>
+            <IconText
+              flexWrap="nowrap"
+              gap="1"
+              iconProps={{ name: 'location-dot', textColor: 'grey' }}
+            >
+              {person.city}
             </IconText>
           </>
         }
@@ -85,9 +88,13 @@ export function SpeakerPage() {
               </Paragraph>
             ))}
             {person.site && (
-              <IconText textColor="grey">
-                <Icon name="globe" />
-                <span>{person.site}</span>
+              <IconText
+                flexWrap="nowrap"
+                textColor="grey"
+                gap="1"
+                iconProps={{ name: 'globe' }}
+              >
+                {person.site}
               </IconText>
             )}
             <Title as="h2" textSize="5" textWeight="semibold" mt="6">

@@ -8,7 +8,6 @@ import {
   DescriptionList,
   Flex,
   Grid,
-  Icon,
   IconText,
   Paragraph,
   Span,
@@ -159,13 +158,16 @@ export function Venue() {
                     p="4"
                     fullHeight
                   >
-                    <IconText>
-                      <Icon
-                        name={icon}
-                        textColor="success"
-                        colorShade="on-scheme"
-                      />
-                      <span>{text}</span>
+                    <IconText
+                      flexWrap="nowrap"
+                      gap="1"
+                      iconProps={{
+                        name: icon,
+                        textColor: 'success',
+                        colorShade: 'on-scheme',
+                      }}
+                    >
+                      {text}
                     </IconText>
                   </Box>
                 </Cell>
@@ -194,9 +196,16 @@ export function Venue() {
                       <Title as="h3" textSize="5" textWeight="semibold" mb="1">
                         {name}
                       </Title>
-                      <IconText textSize="7">
-                        <Icon name="person-walking" textColor="grey" />
-                        <span>{distance}</span>
+                      <IconText
+                        flexWrap="nowrap"
+                        textSize="7"
+                        gap="1"
+                        iconProps={{
+                          name: 'person-walking',
+                          textColor: 'grey',
+                        }}
+                      >
+                        {distance}
                       </IconText>
                     </span>
                     <Span textAlign="right">

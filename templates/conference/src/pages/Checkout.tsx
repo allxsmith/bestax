@@ -505,9 +505,14 @@ export function Checkout() {
                     <Icon name="lock" />
                     <span>Pay {money(total)}</span>
                   </Button>
-                  <IconText textSize="7" textColor="grey">
-                    <Icon name="shield-halved" />
-                    <span>Demo only: nothing is charged</span>
+                  <IconText
+                    flexWrap="nowrap"
+                    textSize="7"
+                    textColor="grey"
+                    gap="1"
+                    iconProps={{ name: 'shield-halved' }}
+                  >
+                    Demo only: nothing is charged
                   </IconText>
                 </Flex>
               </Numbered>

@@ -76,9 +76,16 @@ export function Home() {
           </>
         }
         footnote={
-          <IconText>
-            <Icon name="clock" textColor="warning" colorShade="on-scheme" />
-            <span>Early bird tickets save $170 until 31 January.</span>
+          <IconText
+            flexWrap="nowrap"
+            gap="1"
+            iconProps={{
+              name: 'clock',
+              textColor: 'warning',
+              colorShade: 'on-scheme',
+            }}
+          >
+            Early bird tickets save $170 until 31 January.
           </IconText>
         }
         art={
@@ -156,10 +163,10 @@ export function Home() {
                     textWeight="medium"
                     mt="4"
                   >
-                    <IconText>
+                    <Span display="inline-flex" alignItems="center" gap="1">
                       <span>{talks} talks</span>
                       <Icon name="arrow-right" size="small" />
-                    </IconText>
+                    </Span>
                   </Link>
                 </Card.Content>
               </Card>
@@ -250,9 +257,13 @@ export function Home() {
                             <span>{talk.who}</span>
                           </Span>
                         )}
-                        <IconText textColor="grey">
-                          <Icon name="location-dot" size="small" />
-                          <span>{roomLabel(talk.room)}</span>
+                        <IconText
+                          flexWrap="nowrap"
+                          textColor="grey"
+                          gap="1"
+                          iconProps={{ name: 'location-dot', size: 'small' }}
+                        >
+                          {roomLabel(talk.room)}
                         </IconText>
                         <TrackTag track={talk.track} />
                       </Flex>

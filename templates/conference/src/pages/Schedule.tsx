@@ -184,9 +184,14 @@ export function Schedule() {
                 display="flex"
                 alignItems="center"
               >
-                <IconText textColor="grey" textSize="7">
-                  <Icon name="tv" size="small" />
-                  <span>{item.stream}</span>
+                <IconText
+                  flexWrap="nowrap"
+                  textColor="grey"
+                  textSize="7"
+                  gap="1"
+                  iconProps={{ name: 'tv', size: 'small' }}
+                >
+                  {item.stream}
                 </IconText>
               </Box>
             )

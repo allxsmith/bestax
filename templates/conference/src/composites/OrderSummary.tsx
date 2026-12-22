@@ -4,7 +4,6 @@ import {
   Box,
   Divider,
   Flex,
-  Icon,
   IconText,
   Paragraph,
   Span,
@@ -97,13 +96,22 @@ export function OrderSummary({
         <Row label="Total" value={money(total)} strong />
       </dl>
       <Block mt="5" mb="0" textSize="7">
-        <IconText display="flex" mb="2">
-          <Icon name="envelope-open-text" textColor="grey" />
-          <span>Tickets arrive by email straight away</span>
+        <IconText
+          flexWrap="nowrap"
+          display="flex"
+          mb="2"
+          gap="1"
+          iconProps={{ name: 'envelope-open-text', textColor: 'grey' }}
+        >
+          Tickets arrive by email straight away
         </IconText>
-        <IconText display="flex">
-          <Icon name="right-left" textColor="grey" />
-          <span>Free name changes until 10 June</span>
+        <IconText
+          flexWrap="nowrap"
+          display="flex"
+          gap="1"
+          iconProps={{ name: 'right-left', textColor: 'grey' }}
+        >
+          Free name changes until 10 June
         </IconText>
       </Block>
     </Box>

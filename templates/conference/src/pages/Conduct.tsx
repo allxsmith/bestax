@@ -64,19 +64,23 @@ export function Conduct() {
               >
                 Conduct team
               </Paragraph>
-              <IconText display="flex" mb="3">
+              <IconText flexWrap="nowrap" display="flex" mb="3">
                 <Icon name="phone" textColor="grey" />
                 <Link href="tel:+15550142">+1 555 0142</Link>
               </IconText>
-              <IconText display="flex" mb="3">
+              <IconText flexWrap="nowrap" display="flex" mb="3">
                 <Icon name="envelope" textColor="grey" />
                 <Link href="mailto:conduct@glasspier.example">
                   conduct@glasspier.example
                 </Link>
               </IconText>
-              <IconText display="flex">
-                <Icon name="location-dot" textColor="grey" />
-                <span>Help desk, by the main doors</span>
+              <IconText
+                flexWrap="nowrap"
+                display="flex"
+                gap="1"
+                iconProps={{ name: 'location-dot', textColor: 'grey' }}
+              >
+                Help desk, by the main doors
               </IconText>
             </Box>
           </Column>

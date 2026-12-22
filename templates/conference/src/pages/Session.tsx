@@ -84,9 +84,13 @@ export function Session() {
                 ['closed-captioning', 'Live captions'],
               ] as const
             ).map(([icon, words]) => (
-              <IconText key={icon}>
-                <Icon name={icon} textColor="grey" />
-                <span>{words}</span>
+              <IconText
+                flexWrap="nowrap"
+                key={icon}
+                gap="1"
+                iconProps={{ name: icon, textColor: 'grey' }}
+              >
+                {words}
               </IconText>
             ))}
           </Span>
@@ -139,9 +143,13 @@ export function Session() {
                   shadow="shadowless"
                   fullHeight
                 >
-                  <IconText>
-                    <Icon name="film" textColor="grey" />
-                    <Strong>Slides and recording</Strong>
+                  <IconText
+                    flexWrap="nowrap"
+                    gap="1"
+                    textWeight="semibold"
+                    iconProps={{ name: 'film', textColor: 'grey' }}
+                  >
+                    Slides and recording
                   </IconText>
                   <Paragraph mt="1">
                     They’ll appear here a week after the talk.
@@ -154,9 +162,13 @@ export function Session() {
                   shadow="shadowless"
                   fullHeight
                 >
-                  <IconText>
-                    <Icon name="star-half-stroke" textColor="grey" />
-                    <Strong>Rate this talk</Strong>
+                  <IconText
+                    flexWrap="nowrap"
+                    gap="1"
+                    textWeight="semibold"
+                    iconProps={{ name: 'star-half-stroke', textColor: 'grey' }}
+                  >
+                    Rate this talk
                   </IconText>
                   <Block mt="2" mb="1">
                     <Rate
