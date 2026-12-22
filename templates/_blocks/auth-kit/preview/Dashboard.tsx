@@ -122,7 +122,7 @@ export function Dashboard() {
         {result && 'done' in result ? (
           <Code data-testid="export-key">{result.done.key}</Code>
         ) : (
-          <Form method="post" preventScrollReset>
+          <Form method="post">
             <Button type="submit" isLoading={busy && !stepUp}>
               <Icon name="eye" />
               <span>Show the export key</span>

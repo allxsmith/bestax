@@ -1,12 +1,5 @@
 import { useState } from 'react';
-import {
-  Form,
-  Link,
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-  useNavigation,
-} from 'react-router';
+import { Form, Link, Outlet, useLocation, useNavigation } from 'react-router';
 import {
   Avatar,
   Button,
@@ -101,7 +94,6 @@ export function AppLayout() {
         <Hero.Body display="flex" alignItems="flex-start">
           <Container breakpoint="desktop" isMax>
             <Outlet />
-            <ScrollRestoration />
           </Container>
         </Hero.Body>
       </Hero>

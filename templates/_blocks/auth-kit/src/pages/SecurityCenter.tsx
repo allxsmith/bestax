@@ -1,8 +1,6 @@
 import {
   cloneElement,
-  useEffect,
   useId,
-  useRef,
   useState,
   type ReactElement,
   type ReactNode,
@@ -341,14 +339,6 @@ export function SecurityCenter() {
     !DIALOG_INTENTS.has(result.intent)
       ? result.error
       : '';
-  const notice = result && 'notice' in result ? result.notice : undefined;
-  // The forms here leave the page scrolled where it is, for the dialogs over
-  // it. How a change went shows at the top, so it's brought into view.
-  const outcomeRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (error || notice)
-      outcomeRef.current?.scrollIntoView({ block: 'nearest' });
-  }, [result, error, notice]);
   // The email dialog's step, from the answer it last had.
   const emailAnswer =
     answer && !stepUp && DIALOG_INTENTS.has(answer.intent ?? '')
@@ -364,20 +354,17 @@ export function SecurityCenter() {
   const openChecked = (kind: 'email' | 'delete', intent: string) =>
     (state.steppedUpUntil ?? 0) > Date.now()
       ? setDialog({ kind })
-      : submit(
-          { intent: 'check-first', for: intent },
-          { method: 'post', preventScrollReset: true }
-        );
+      : submit({ intent: 'check-first', for: intent }, { method: 'post' });
 
   return (
     <>
       <PageHeading icon="shield-halved" title="Security">
         How you sign in, where you're signed in, and what happened lately.
       </PageHeading>
-      <div ref={outcomeRef}>
-        <FormError error={error || undefined} />
-        <FormNotice notice={notice} />
-      </div>
+      <FormError error={error || undefined} />
+      <FormNotice
+        notice={result && 'notice' in result ? result.notice : undefined}
+      />
 
       <Card
         mb="5"
@@ -386,7 +373,7 @@ export function SecurityCenter() {
             icon="fingerprint"
             action={
               !state.organization && (
-                <Form method="post" preventScrollReset>
+                <Form method="post">
                   <Button
                     type="submit"
                     name="intent"
@@ -568,7 +555,7 @@ export function SecurityCenter() {
                     ? setDialog({ kind: 'password' })
                     : submit(
                         { intent: 'check-first', for: 'change-password' },
-                        { method: 'post', preventScrollReset: true }
+                        { method: 'post' }
                       )
                 }
               >
@@ -589,7 +576,7 @@ export function SecurityCenter() {
             icon="laptop"
             action={
               state.sessions.length > 1 && (
-                <Form method="post" preventScrollReset>
+                <Form method="post">
                   <Button
                     type="submit"
                     name="intent"
@@ -1010,14 +997,14 @@ function EmailChangeDialog({
         }
       >
         <FormError error={answer?.codeError} />
-        <Form method="post" id={codeId} preventScrollReset>
+        <Form method="post" id={codeId}>
           <input type="hidden" name="intent" value="email-confirm" />
           <input type="hidden" name="change" value={change.change} />
           <input type="hidden" name="email" value={change.email} />
           <PinInput label="Code" name="code" length={6} required />
         </Form>
         <Group gap="2" mt="2" mb="4" flexWrap="wrap">
-          <Form method="post" preventScrollReset>
+          <Form method="post">
             <input type="hidden" name="intent" value="email-start" />
             <input type="hidden" name="email" value={change.email} />
             <input type="hidden" name="change" value={change.change} />
@@ -1068,7 +1055,7 @@ function EmailChangeDialog({
           (answer?.intent === 'email-start' ? answer.error : undefined)
         }
       />
-      <Form method="post" id={startId} preventScrollReset>
+      <Form method="post" id={startId}>
         <input type="hidden" name="intent" value="email-start" />
         <Input
           label="Current email"
@@ -1125,7 +1112,7 @@ function DeleteAccountDialog({
         </DialogActions>
       }
     >
-      <Form method="post" id={id} onSubmit={onClose} preventScrollReset>
+      <Form method="post" id={id} onSubmit={onClose}>
         <input type="hidden" name="intent" value="delete-account" />
         <input type="hidden" name="email" value={email} />
         <Input
@@ -1174,7 +1161,7 @@ function FormDialog({
         </DialogActions>
       }
     >
-      <Form method="post" id={id} onSubmit={onClose} preventScrollReset>
+      <Form method="post" id={id} onSubmit={onClose}>
         {children}
       </Form>
     </AccountDialog>

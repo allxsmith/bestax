@@ -1385,38 +1385,6 @@ async function securityFlows(
   );
   await forgetFreshCheck();
 
-  // The page behind the check stays scrolled where it was: as the check
-  // opens, through a try that fails, and once the change is made. The app
-  // restores scroll, which takes any other submission to the top.
-  await go('/app');
-  const keyButton = frame.getByRole('button', { name: 'Show the export key' });
-  await keyButton.waitFor();
-  const scrolledTo = () => frame.evaluate(() => Math.round(window.scrollY));
-  await frame.evaluate(() => {
-    document.body.style.minHeight = '3000px';
-    window.scrollTo(0, 120);
-  });
-  const startedAt = await scrolledTo();
-  await keyButton.click();
-  await checkDialog.waitFor();
-  const openedAt = await scrolledTo();
-  await stepUpWithPassword('not it');
-  await checkDialog.getByTestId('error').waitFor();
-  const failedAt = await scrolledTo();
-  await stepUpWithPassword(changed);
-  await frame.getByTestId('export-key').waitFor();
-  await checkDialog.waitFor({ state: 'hidden' });
-  const doneAt = await scrolledTo();
-  record(
-    scenario,
-    'the page behind the check keeps its scroll',
-    startedAt > 0 && [openedAt, failedAt, doneAt].every(at => at === startedAt),
-    `${startedAt}: ${openedAt} opened, ${failedAt} failed, ${doneAt} done`
-  );
-  await forgetFreshCheck();
-  await go('/app/account/security');
-  await frame.getByRole('heading', { name: 'Security' }).waitFor();
-
   if (!passkeys) return;
   // A passkey: added after a fresh check, named, then removed.
   await frame.getByRole('button', { name: 'Add a passkey' }).click();
@@ -1617,30 +1585,13 @@ async function securityFlows(
     String(waitsForContinue)
   );
   await frame.getByRole('button', { name: 'Cancel' }).click();
-  // Scrolled past the top, where the page says how a change went, to see
-  // that it comes into view.
-  await frame.getByTestId('passkeys').evaluate(table => {
-    document.body.style.minHeight = '3000px';
-    table.scrollIntoView({ block: 'start' });
-  });
   await frame.getByRole('button', { name: 'Actions for Test key' }).click();
   await frame.getByRole('menuitem', { name: 'Remove' }).click();
   await frame.getByRole('button', { name: 'Remove passkey' }).click();
-  const removedNotice = frame
+  await frame
     .getByTestId('notice')
-    .filter({ hasText: 'Passkey removed' });
-  await removedNotice.waitFor();
-  await frame.waitForTimeout(500);
-  const noticeAt = await removedNotice.evaluate(notice => {
-    const { top, bottom } = notice.getBoundingClientRect();
-    return { top, bottom, height: window.innerHeight, y: window.scrollY };
-  });
-  record(
-    scenario,
-    'a change made from further down brings its notice into view',
-    noticeAt.top >= 0 && noticeAt.bottom <= noticeAt.height && noticeAt.y > 0,
-    JSON.stringify(noticeAt)
-  );
+    .filter({ hasText: 'Passkey removed' })
+    .waitFor();
   // The activity list names it, so only the passkeys table is read, as
   // it settles.
   const listed = () =>
