@@ -155,6 +155,14 @@ hr.rounded {
 }
 
 /*
+ * A blush behind each card's picture: the cake, the rings and the bouquet have
+ * no background of their own, and the white arrows need one to show against.
+ */
+#gallery .image {
+  background-color: #fdf1f5;
+}
+
+/*
  * bulma-carousel's `is-covered`: a photo put in a card fills its 16:9 frame,
  * cropped rather than stretched. The scenes the cards draw cover it already.
  */
