@@ -231,7 +231,8 @@ export function AppShell({
             <Navbar.Item as={Link} to={home} className="app-shell-brand">
               {brand}
             </Navbar.Item>
-            <AppFrame.Burger ml="0" />
+            {/* One name, open or shut: aria-expanded says which. */}
+            <AppFrame.Burger ml="0" aria-label="Navigation" />
             <Flex alignItems="center" flexGrow="1" className="app-shell-search">
               {search}
             </Flex>
