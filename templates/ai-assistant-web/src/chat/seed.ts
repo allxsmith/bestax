@@ -96,7 +96,6 @@ export const PERSON = {
   name: 'Avery Okonjo',
   first: 'Avery',
   initials: 'AO',
-  plan: 'Plus',
   team: 'Halyard Studio',
 };
 

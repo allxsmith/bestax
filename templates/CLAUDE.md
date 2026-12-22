@@ -235,7 +235,8 @@ in every template that uses the piece, in one change.
     with the words its manifest gives. At `#card` the same page shows the scene alone, at its
     first seed and its default kind with no words, across the window, which is the picture the
     gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering the
-    window. The kit itself, which draws nothing, has no project.
+    window. A scene whose props draw more than its seeds show, such as `card-art`'s designs, can
+    have a `preview/` of its own, which answers `#card` too. The kit itself, which draws nothing, has no project.
   - `test/` for its tests, `CLAUDE.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
