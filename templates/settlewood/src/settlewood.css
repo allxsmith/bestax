@@ -1,0 +1,45 @@
+/* The pictures' corners, which the drawings don't round themselves. */
+.picture {
+  border-radius: var(--bulma-radius-large);
+  overflow: hidden;
+}
+
+/* The brand's mark: a tile around the couch icon. */
+.brand {
+  gap: 0.5rem;
+}
+
+.brand-mark {
+  align-items: center;
+  border-radius: var(--bulma-radius);
+  display: inline-flex;
+  height: 2rem;
+  justify-content: center;
+  width: 2rem;
+}
+
+/* The fabric rows' names share one width, so their swatches line up. */
+.weave-name {
+  flex: 0 0 6.5rem;
+}
+
+/* The section links stay at the top while the sections go by. */
+.section-links {
+  background-color: var(--bulma-scheme-main);
+  padding-inline: 0.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+html {
+  scroll-padding-top: 4rem;
+}
+
+/* The pictures stay in view beside the options, which run longer. */
+@media screen and (min-width: 769px) {
+  .gallery {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
