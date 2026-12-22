@@ -37,8 +37,11 @@ export interface UseSegmentedEntryParams {
    * to free-form entry.
    */
   skipKinds?: readonly SegmentKind[];
-  /** Whether the format's `Q` is the quarter segment, as a quarter picker's is. */
-  quarter?: boolean;
+  /**
+   * The letter a quarter picker writes its quarters with, which makes the
+   * format's `Q` the quarter segment.
+   */
+  quarter?: string;
   /** Current canonical value (controlled or internal). */
   value: Date | null;
   /** Commit a new Date through the host's onChange / internal pipeline. */
@@ -137,7 +140,7 @@ export function useSegmentedEntry(
   const {
     format,
     skipKinds,
-    quarter = false,
+    quarter,
     value,
     commitValue,
     formatFn,

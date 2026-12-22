@@ -65,20 +65,21 @@ function formatToken(d: Date, token: string): string {
       return d.getHours() < 12 ? 'AM' : 'PM';
     case 'a':
       return d.getHours() < 12 ? 'am' : 'pm';
-    case 'Q':
-      // The quarter with its letter, `Q3`, so `'YYYY-Q'` reads `2026-Q3`.
-      return `Q${Math.floor(d.getMonth() / 3) + 1}`;
     default:
       return token;
   }
 }
 
-// `Q` is a token only for a quarter picker. Anywhere else it stays the
-// letter it has always been in a format.
-function formatTokenString(d: Date, fmt: string, quarter = false): string {
-  return fmt.replace(TOKEN_RE, t =>
-    t === 'Q' && !quarter ? t : formatToken(d, t)
-  );
+// `Q` is a token only for a quarter picker, which passes the letter its
+// quarters are written with: `'YYYY-Q'` then reads `2026-Q3`. Anywhere else
+// it stays the letter it has always been in a format.
+function formatTokenString(d: Date, fmt: string, quarter?: string): string {
+  return fmt.replace(TOKEN_RE, t => {
+    if (t !== 'Q') return formatToken(d, t);
+    return quarter === undefined
+      ? t
+      : `${quarter}${Math.floor(d.getMonth() / 3) + 1}`;
+  });
 }
 
 function formatWithIntl(
@@ -90,14 +91,14 @@ function formatWithIntl(
 }
 
 /**
- * @param quarter whether `Q` in a token format is the quarter, `Q3`, as a
- * quarter picker reads it, and not the letter.
+ * @param quarter the letter a quarter picker writes its quarters with, which
+ * makes `Q` in a token format the quarter, `Q3`, and not the letter.
  */
 export function formatDate(
   d: Date,
   fmt: DateFormatOption | undefined,
   locale?: string,
-  quarter = false
+  quarter?: string
 ): string {
   const f = fmt ?? DEFAULT_DATE_FORMAT;
   if (typeof f === 'string') return formatTokenString(d, f, quarter);
@@ -209,8 +210,8 @@ export function parseDate(
   fmt?: string,
   // locale arg accepted for symmetry; locale-aware parsing is not supported.
   _locale?: string,
-  // Whether `Q` is the quarter token, as in `formatDate`.
-  quarter = false
+  // The quarters' letter, which makes `Q` their token, as in `formatDate`.
+  quarter?: string
 ): Date | null {
   if (!s) return null;
   const format = fmt ?? DEFAULT_DATE_FORMAT;
@@ -270,7 +271,7 @@ function escapeRegExp(s: string): string {
 function parseTokens(
   input: string,
   fmt: string,
-  quarter = false
+  quarter?: string
 ): ParsedParts | null {
   const tokenOrder: string[] = [];
   let regex = '';
@@ -300,7 +301,7 @@ function parseTokens(
       one === 's' ||
       one === 'A' ||
       one === 'a' ||
-      (quarter && one === 'Q')
+      (quarter !== undefined && one === 'Q')
     )
       token = one;
 
@@ -336,7 +337,8 @@ function parseTokens(
           regex += '(am|pm)';
           break;
         case 'Q':
-          regex += 'Q([1-4])';
+          // Only a quarter picker's `Q` is a token, so the letter is set.
+          regex += `${escapeRegExp(String(quarter))}([1-4])`;
           break;
       }
       i += token.length;

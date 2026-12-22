@@ -382,10 +382,6 @@ export interface DateInputBaseProps
  * @param {DateInputBaseProps} props
  * @returns {JSX.Element}
  */
-// A quarter picker's formatter, where `Q` is the quarter token.
-const formatQuarterDate: typeof formatDate = (d, fmt, locale) =>
-  formatDate(d, fmt, locale, true);
-
 export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
   (props, ref) => {
     const {
@@ -461,8 +457,13 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const t = mergeLabels(labels);
     const isDayGranularity = granularity === 'day';
     const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
-    const formatValue =
-      granularity === 'quarter' ? formatQuarterDate : formatDate;
+    // A quarter picker reads `Q` in its format as the quarter, written with
+    // the letter its grid shows.
+    const quarterLetter = granularity === 'quarter' ? t.quarter : undefined;
+    const formatValue = useCallback<typeof formatDate>(
+      (d, fmt, formatLocale) => formatDate(d, fmt, formatLocale, quarterLetter),
+      [quarterLetter]
+    );
 
     const [ownValue, setOwnValue] = useControlled<Date | null>(
       controlledValue,
@@ -667,10 +668,10 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
               trimmed,
               fmt ?? DEFAULT_FORMATS[granularity],
               locale,
-              granularity === 'quarter'
+              quarterLetter
             );
       },
-      [parse, format, locale, granularity]
+      [parse, format, locale, granularity, quarterLetter]
     );
 
     // The Date the user edits when starting without a current value (today at
@@ -742,7 +743,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const { inputHandlers } = useSegmentedEntry({
       format: resolvedFormat,
       skipKinds: SKIPPED_SEGMENTS[granularity],
-      quarter: granularity === 'quarter',
+      quarter: quarterLetter,
       value,
       commitValue: commitTyped,
       formatFn: formatValue,
