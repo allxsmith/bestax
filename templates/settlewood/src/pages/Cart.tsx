@@ -29,12 +29,14 @@ export function Cart() {
           Your cart
         </Title>
         <Box>
-          <EmptyState
-            icon="couch"
-            titleAs="h2"
-            title="Nothing in your cart yet"
-            description="Build your sofa: pick a size, a fabric and legs, and it lands here. Or feel the fabrics first, free."
-          >
+          <EmptyState icon="couch">
+            <EmptyState.Title id="cart-empty">
+              Nothing in your cart yet
+            </EmptyState.Title>
+            <EmptyState.Description>
+              Build your sofa: pick a size, a fabric and legs, and it lands
+              here. Or feel the fabrics first, free.
+            </EmptyState.Description>
             <EmptyState.Actions>
               <Button as={Link} to="/" color="primary">
                 Build your sofa
@@ -57,6 +59,7 @@ export function Cart() {
           <Box>
             <CartItems
               store={cart}
+              focusWhenEmpty="cart-empty"
               picture={line => <LinePicture line={line} />}
               note={line =>
                 line.productId === 'sofa' && (

@@ -222,6 +222,34 @@ const SCENARIOS = {
       .click();
     await page.getByText('Nothing in your cart yet').waitFor();
     expect('no sofa, so nothing to take one away', true);
+    expect(
+      'the focus goes to the empty cart’s heading',
+      await page.evaluate(() => document.activeElement?.id === 'cart-empty')
+    );
+    await page.context().close();
+  },
+  async 'the-focus-outlives-a-filter'({ browser, url, expect }) {
+    const page = await open(browser, url, '/reviews');
+    const at = () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.id ||
+          document.activeElement?.getAttribute('aria-label')
+      );
+    await page.locator('#stars-5').click();
+    await page.getByRole('button', { name: 'Remove 5 stars' }).click();
+    expect('a star’s tag hands it to its button', (await at()) === 'stars-5');
+    await page.getByPlaceholder(/Search reviews/).fill('zzz');
+    await page.getByRole('button', { name: 'Show every review' }).click();
+    expect('clearing hands it to the reviews', (await at()) === 'Reviews');
+    await page.context().close();
+  },
+  async 'the-delivery-table-fits-a-phone'({ browser, url, expect }) {
+    const page = await open(browser, url, '/delivery', 320);
+    const over = await page
+      .locator('.table-container')
+      .evaluate(node => node.scrollWidth - node.clientWidth);
+    expect('no column is cut off at 320', over <= 0, over);
     await page.context().close();
   },
   async 'swatches-can-be-sent-again'({ browser, url, expect }) {

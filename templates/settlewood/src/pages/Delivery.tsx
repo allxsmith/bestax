@@ -110,7 +110,7 @@ export function Delivery() {
         <Title as="h2" id="where-title" textSize="3" mb="5">
           Where we deliver
         </Title>
-        <Table isFullwidth isResponsive>
+        <Table isFullwidth isNarrow isResponsive>
           <thead>
             <tr>
               <th scope="col">Region</th>

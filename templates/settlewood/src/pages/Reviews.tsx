@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   Box,
@@ -43,6 +43,7 @@ export function Reviews() {
   const [stars, setStars] = useState<number[]>([]);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<ReviewSort>('helpful');
+  const listRef = useRef<HTMLDivElement>(null);
   const found = filterReviews(REVIEWS, { stars, query, sort });
   return (
     <Band>
@@ -81,7 +82,12 @@ export function Reviews() {
           <ReviewToolbar
             count={found.length}
             stars={stars}
-            onStarsChange={setStars}
+            onStarsChange={left => {
+              // The tag pressed goes, so the focus moves to that star's button.
+              const off = stars.find(star => !left.includes(star));
+              setStars(left);
+              document.getElementById(`stars-${off}`)?.focus();
+            }}
             sort={sort}
             onSortChange={setSort}
             query={query}
@@ -92,6 +98,7 @@ export function Reviews() {
             {[5, 4, 3].map(star => (
               <Button
                 key={star}
+                id={`stars-${star}`}
                 size="small"
                 isRounded
                 color={stars.includes(star) ? 'primary' : undefined}
@@ -108,34 +115,38 @@ export function Reviews() {
               </Button>
             ))}
           </Flex>
-          <Box>
-            {found.length === 0 ? (
-              <EmptyState
-                icon="magnifying-glass"
-                titleAs="h2"
-                title="No review says that"
-                description="Try another word, or take the stars off."
-              >
-                <Button
-                  onClick={() => {
-                    setStars([]);
-                    setQuery('');
-                  }}
+          <div ref={listRef} tabIndex={-1} role="group" aria-label="Reviews">
+            <Box>
+              {found.length === 0 ? (
+                <EmptyState
+                  icon="magnifying-glass"
+                  titleAs="h2"
+                  title="No review says that"
+                  description="Try another word, or take the stars off."
                 >
-                  Show every review
-                </Button>
-              </EmptyState>
-            ) : (
-              found.map(review => (
-                <ReviewItem
-                  key={review.id}
-                  review={review}
-                  brand={STORE.name}
-                  headingAs="h3"
-                />
-              ))
-            )}
-          </Box>
+                  <Button
+                    onClick={() => {
+                      setStars([]);
+                      setQuery('');
+                      // This button goes with the empty state.
+                      listRef.current?.focus();
+                    }}
+                  >
+                    Show every review
+                  </Button>
+                </EmptyState>
+              ) : (
+                found.map(review => (
+                  <ReviewItem
+                    key={review.id}
+                    review={review}
+                    brand={STORE.name}
+                    headingAs="h3"
+                  />
+                ))
+              )}
+            </Box>
+          </div>
         </Column>
       </Columns>
       <WriteReview
