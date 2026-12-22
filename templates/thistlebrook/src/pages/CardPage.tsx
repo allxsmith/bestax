@@ -17,7 +17,6 @@ import {
   SegmentedControl,
   Span,
   Table,
-  Tag,
   Tbody,
   Td,
   Th,
@@ -26,7 +25,7 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { AskUs, Faq } from '../blocks/faq';
-import { Figure, dollars } from '../blocks/fintech-kit';
+import { StatusTag, Figure, dollars } from '../blocks/fintech-kit';
 import { Band, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { SectionBox } from '../blocks/section-box';
 import { CARD_DESIGN_NAMES, type CardDesign } from '../scenes/card-art';
@@ -172,10 +171,9 @@ export function CardPage() {
               title="Rates and fees"
               level="h3"
               actions={
-                <Tag color="warning" isLight>
-                  <Icon name="flask" size="small" />
-                  <Span>Demo terms</Span>
-                </Tag>
+                <StatusTag color="warning" icon="flask">
+                  Demo terms
+                </StatusTag>
               }
               style={{ height: '100%' }}
             >

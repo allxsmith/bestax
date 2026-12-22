@@ -13,13 +13,13 @@ import {
   SegmentedControl,
   Span,
   Strong,
-  Tag,
   Timeline,
 } from '@allxsmith/bestax-bulma';
 import { AreaChart, Heatmap } from '@allxsmith/bestax-charts';
 import { useSession } from '../blocks/auth-kit';
 import { ChartPanel, Sparkline } from '../blocks/chart-panel';
 import {
+  StatusTag,
   PageHeader,
   PaymentRow,
   dollars,
@@ -191,12 +191,9 @@ export function Dashboard() {
                 >
                   <Flex alignItems="center" gap="2">
                     <Strong>{money(next.amount, { sign: true })}</Strong>
-                    <Tag
-                      color={next.amount > 0 ? 'success' : undefined}
-                      isLight
-                    >
+                    <StatusTag color={next.amount > 0 ? 'success' : undefined}>
                       {next.tag}
-                    </Tag>
+                    </StatusTag>
                   </Flex>
                 </Timeline.Item>
               ))}
