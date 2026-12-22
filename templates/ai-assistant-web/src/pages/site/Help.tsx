@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react';
+import { useSearchParams } from 'react-router';
 import {
   Autocomplete,
   Badge,
@@ -69,10 +70,10 @@ function Article({
             </LinkButton>
           </li>
         )}
-        <li className="is-active">
-          <a href="#article" aria-current="page">
+        <li>
+          <Span px="3" textColor="grey" aria-current="page">
             {article.title}
-          </a>
+          </Span>
         </li>
       </Breadcrumb>
       <Content>
@@ -107,7 +108,11 @@ function countOf(topic: string) {
 }
 
 export function Help() {
-  const [topic, setTopic] = useState<string | null>(null);
+  // A link can open the page at a topic, as the API page's docs button does.
+  const [params] = useSearchParams();
+  const [topic, setTopic] = useState(
+    () => HELP_TOPICS.find(each => each.id === params.get('topic'))?.id ?? null
+  );
   const [open, setOpen] = useState<HelpArticle | null>(null);
   const listed = HELP_ARTICLES.filter(
     article => topic === null || article.topic === topic
@@ -231,12 +236,16 @@ export function Help() {
               backgroundColorShade="soft"
               hasShadow={false}
             >
-              <IconText mb="2">
-                <Icon
-                  name="headset"
-                  textColor="primary"
-                  colorShade="on-scheme"
-                />
+              <IconText
+                mb="2"
+                iconProps={{
+                  name: 'headset',
+                  textColor: 'primary',
+                  colorShade: 'on-scheme',
+                }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
                 <Strong>Still stuck?</Strong>
               </IconText>
               <Paragraph mb="4">

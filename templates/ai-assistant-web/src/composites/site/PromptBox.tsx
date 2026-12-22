@@ -7,25 +7,33 @@ import {
   Flex,
   Icon,
   IconButton,
-  Span,
   TextArea,
 } from '@allxsmith/bestax-bulma';
+import { useChats } from '../../chat/store.tsx';
 import { PROMPTS } from '../../site/content.ts';
+import { ModelPicker } from '../ModelPicker.tsx';
 
 /** Where the question waits until the app's new chat page takes it. */
 export const DRAFT_KEY = 'skimstone-draft';
+/** And the model picked for it. */
+export const DRAFT_MODEL_KEY = 'skimstone-draft-model';
 
 /**
- * The home page's message box. It takes a question and hands the visitor to
- * the app, which is where the answer happens.
+ * The home page's message box. It takes a question and a model and hands the
+ * visitor to the app, which is where the answer happens.
  */
 export function PromptBox() {
   const [draft, setDraft] = useState('');
+  // The model picked here, or the one the app is on while none is.
+  const { modelId } = useChats();
+  const [picked, setPicked] = useState<string | null>(null);
   const navigate = useNavigate();
   // Kept for the visit, since a signed-out visitor goes by the sign-in
   // page first and a link's state doesn't make that trip.
   const open = (text: string) => {
     if (text.trim()) sessionStorage.setItem(DRAFT_KEY, text);
+    if (picked) sessionStorage.setItem(DRAFT_MODEL_KEY, picked);
+    else sessionStorage.removeItem(DRAFT_MODEL_KEY);
     navigate('/app');
   };
   const submit = (event: FormEvent) => {
@@ -46,9 +54,11 @@ export function PromptBox() {
             style={{ border: 0, boxShadow: 'none', background: 'transparent' }}
           />
           <Flex alignItems="center" justifyContent="space-between" mt="2">
-            <Span textSize="7" textColor="grey">
-              <Icon name="water" size="small" /> Current
-            </Span>
+            <ModelPicker
+              modelId={picked ?? modelId}
+              onPick={setPicked}
+              showsCaps={false}
+            />
             <IconButton
               type="submit"
               icon="arrow-up"
