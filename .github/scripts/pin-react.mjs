@@ -16,6 +16,7 @@ const manifests = [
   'create-bestax/package.json',
   'bestax-charts/package.json',
   'bestax-ai/package.json',
+  'bestax-forms/package.json',
 ];
 // Only rewrite direct version pins, never bulma-ui's peerDependencies range
 // (that range intentionally spans the supported React majors, 18–19). We pin only the runtime

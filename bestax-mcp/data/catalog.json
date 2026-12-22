@@ -42,6 +42,19 @@
         { "name": "react", "range": "^18.0.0 || ^19.0.0" },
         { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
       ]
+    },
+    {
+      "name": "@allxsmith/bestax-forms",
+      "homepage": "https://bestax.io/docs/api/forms/form",
+      "install": [
+        { "name": "@allxsmith/bestax-forms" },
+        { "name": "react-hook-form", "range": "^7.55.0" }
+      ],
+      "needs": [
+        { "name": "@allxsmith/bestax-bulma", "range": "^5.90.1" },
+        { "name": "react", "range": "^18.0.0 || ^19.0.0" },
+        { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
+      ]
     }
   ],
   "docsBase": "https://bestax.io/docs",
@@ -210,6 +223,17 @@
         "TextArea",
         "TimeInput",
         "TreeSelect"
+      ]
+    },
+    {
+      "id": "forms",
+      "label": "Forms",
+      "components": [
+        "Form",
+        "FormField",
+        "FormSubmit",
+        "useForm",
+        "useFormField"
       ]
     },
     {
@@ -1066,6 +1090,42 @@
       "compound": false,
       "propCount": 6,
       "exampleCount": 1
+    },
+    {
+      "name": "Form",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values, and provides the form…",
+      "slug": "forms/form",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { Form } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 9,
+      "exampleCount": 5
+    },
+    {
+      "name": "FormField",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them.",
+      "slug": "forms/formfield",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormField } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 7,
+      "exampleCount": 8
+    },
+    {
+      "name": "FormSubmit",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormSubmit` component is a `Button` that submits its form and shows as loading while the form submits.",
+      "slug": "forms/formsubmit",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormSubmit } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 20,
+      "exampleCount": 4
     },
     {
       "name": "FunnelChart",
@@ -2278,6 +2338,30 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 3
+    },
+    {
+      "name": "useForm",
+      "kind": "helper",
+      "category": "forms",
+      "purpose": "useForm is React Hook Form's useForm with one more option, schema, which validates the form with zod or any Standard Schema validator and types its values from…",
+      "slug": "forms/useform",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { useForm } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 6
+    },
+    {
+      "name": "useFormField",
+      "kind": "helper",
+      "category": "forms",
+      "purpose": "useFormField binds one field of a form to a bestax form control and merges the field's error into the control's props.",
+      "slug": "forms/useformfield",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { useFormField } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 4
     },
     {
       "name": "useMergedRef",

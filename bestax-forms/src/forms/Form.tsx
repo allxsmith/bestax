@@ -4,6 +4,7 @@ import {
   mergeBulmaStyles,
   useBulmaClasses,
   type BulmaClassesProps,
+  type validColors,
 } from '@allxsmith/bestax-bulma';
 import {
   FormProvider,
@@ -26,10 +27,10 @@ export interface FormProps<
 >
   extends
     Omit<
-      React.ComponentPropsWithoutRef<'form'>,
+      React.FormHTMLAttributes<HTMLFormElement>,
       'onSubmit' | 'onInvalid' | 'color'
     >,
-    BulmaClassesProps {
+    Omit<BulmaClassesProps, 'color' | 'backgroundColor'> {
   /**
    * The form, as `useForm` returns it. Everything inside reads it from
    * context, so a `FormField`, a `FormSubmit` or React Hook Form's own
@@ -60,42 +61,11 @@ export interface FormProps<
    * @defaultValue true
    */
   noValidate?: boolean;
+  /** Text color helper. */
+  textColor?: (typeof validColors)[number] | 'inherit' | 'current';
+  /** Background color helper. */
+  bgColor?: (typeof validColors)[number] | 'inherit' | 'current';
 }
-
-const FormInner = <
-  TFieldValues extends FieldValues,
-  TContext,
-  TTransformedValues,
->(
-  {
-    form,
-    onSubmit,
-    onInvalid,
-    noValidate = true,
-    className,
-    style,
-    children,
-    ...props
-  }: FormProps<TFieldValues, TContext, TTransformedValues>,
-  ref: React.ForwardedRef<HTMLFormElement>
-) => {
-  const { bulmaHelperClasses, bulmaHelperStyles, rest } =
-    useBulmaClasses(props);
-  return (
-    <FormProvider {...form}>
-      <form
-        ref={ref}
-        noValidate={noValidate}
-        className={classNames(bulmaHelperClasses, className) || undefined}
-        style={mergeBulmaStyles(bulmaHelperStyles, style)}
-        {...rest}
-        onSubmit={form.handleSubmit(onSubmit, onInvalid)}
-      >
-        {children}
-      </form>
-    </FormProvider>
-  );
-};
 
 /**
  * The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values, and provides the form to every field inside.
@@ -119,7 +89,45 @@ const FormInner = <
  *   <FormSubmit>Sign up</FormSubmit>
  * </Form>
  */
-export const Form = forwardRef(FormInner) as <
+export const Form = forwardRef(function Form<
+  TFieldValues extends FieldValues,
+  TContext,
+  TTransformedValues,
+>(
+  {
+    form,
+    onSubmit,
+    onInvalid,
+    noValidate = true,
+    className,
+    textColor,
+    bgColor,
+    style,
+    children,
+    ...props
+  }: FormProps<TFieldValues, TContext, TTransformedValues>,
+  ref: React.ForwardedRef<HTMLFormElement>
+) {
+  const { bulmaHelperClasses, bulmaHelperStyles, rest } = useBulmaClasses({
+    color: textColor,
+    backgroundColor: bgColor,
+    ...props,
+  });
+  return (
+    <FormProvider {...form}>
+      <form
+        ref={ref}
+        noValidate={noValidate}
+        className={classNames(bulmaHelperClasses, className) || undefined}
+        style={mergeBulmaStyles(bulmaHelperStyles, style)}
+        {...rest}
+        onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+      >
+        {children}
+      </form>
+    </FormProvider>
+  );
+}) as <
   TFieldValues extends FieldValues = FieldValues,
   TContext = unknown,
   TTransformedValues = TFieldValues,

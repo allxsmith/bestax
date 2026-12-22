@@ -1,6 +1,6 @@
 ---
 name: bestax-form
-description: Build forms with @allxsmith/bestax-bulma — Field/Control/Label/Help composition, inputs, selects, checkboxes, radios, switches, and advanced controls (Autocomplete, Combobox, TreeSelect, Cascader, Slider, Numberinput, PinInput, Rate, Taginput, File, date/time, Calendar). There is no form/validation library; this skill shows the components and the validate-it-yourself error pattern. Use when building a form, wiring inputs to state, or showing validation/error state.
+description: Build forms with @allxsmith/bestax-bulma — Field/Control/Label/Help composition, inputs, selects, checkboxes, radios, switches, and advanced controls (Autocomplete, Combobox, TreeSelect, Cascader, Slider, Numberinput, PinInput, Rate, Taginput, File, date/time, Calendar). bestax-bulma itself ships no form or validation library; this skill shows the components, the validate-it-yourself error pattern, and where @allxsmith/bestax-forms, the React Hook Form binding, fits. Use when building a form, wiring inputs to state, or showing validation/error state.
 license: MIT
 ---
 
@@ -8,10 +8,14 @@ license: MIT
 
 This skill covers the form components in `@allxsmith/bestax-bulma` and how to compose them.
 
-**Important:** bestax-bulma ships **no form/validation library** — there is no integration with
-formik, react-hook-form, yup, or zod, and no `useForm`-style hook. You own your form state with
-plain React (`useState` / `useReducer` or any library you choose) and feed validation results
-back via each input's own `color`, `message` and `messageColor` props on the convenience inputs
+**Important:** bestax-bulma itself ships **no form/validation library**, and no `useForm`-style
+hook: nothing in `@allxsmith/bestax-bulma` depends on formik, react-hook-form, yup or zod. The
+binding is a package of its own, **`@allxsmith/bestax-forms`**, which connects React Hook Form to
+these controls and validates with zod or any Standard Schema validator (see **With
+bestax-forms** below). Use it when the project has it installed or the user asks for React Hook
+Form, zod or schema validation; don't add it to a project unasked. Without it you own your form
+state with plain React (`useState` / `useReducer` or any library you choose) and feed validation
+results back via each input's own `color`, `message` and `messageColor` props on the convenience inputs
 (`Input`, `Select`, `TextArea`, …), and `aria-invalid` where it reaches the input (see below). Always put validation state on the **input**: `Field` has no
 `message`/`messageColor`, and although `FieldProps` types a `color`, `Field` discards it — it
 renders no class, so setting it looks right and does nothing. (`FieldLabel`/`FieldBody` do honor
@@ -350,10 +354,67 @@ Rules of thumb:
   no `message` of its own, in text tied to it with `aria-describedby`: either is read when the
   field takes focus. A load that starts while the user is in the field, such as a search as they
   type, isn't reliably heard without a live region, such as a `role="status"` element.
-- Want a different validation library? Wire it up yourself — pass its `value`/`onChange`/error
-  string into these props. bestax does not prescribe one.
+- Want a form or validation library? `@allxsmith/bestax-forms` binds React Hook Form (next
+  section). Any other one you wire up yourself: pass its `value`/`onChange`/error string into
+  these props. bestax-bulma does not prescribe one.
 - For grouped controls, render the `<p class="help">` via the `message` prop of the convenience
   component, or add it manually inside the `Field` when composing.
+
+## With bestax-forms
+
+`@allxsmith/bestax-forms` is a separate package: `npm install @allxsmith/bestax-forms
+react-hook-form zod` (React Hook Form is a peer; zod can be any Standard Schema validator, such as
+valibot). It doesn't change the controls. It holds the values, validates them, and hands each
+control its error through the same `color`, `aria-invalid` and `message` props as above.
+
+```tsx
+import { z } from 'zod';
+import { Input, Numberinput } from '@allxsmith/bestax-bulma';
+import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
+
+const schema = z.object({
+  email: z.email('Enter an email address'),
+  seats: z.number().min(1, 'Book at least one seat'),
+});
+
+export function Booking() {
+  const form = useForm({ schema, defaultValues: { email: '', seats: 1 } });
+
+  return (
+    <Form form={form} onSubmit={values => console.log(values)}>
+      <FormField
+        name="email"
+        control={form.control}
+        render={({ field }) => (
+          <Input label="Email" type="email" autoComplete="email" {...field} />
+        )}
+      />
+      <FormField
+        name="seats"
+        control={form.control}
+        render={({ field }) => <Numberinput label="Seats" {...field} />}
+      />
+      <FormSubmit color="primary">Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+- `useForm` is React Hook Form's `useForm` plus `schema`. It returns React Hook Form's own object,
+  so `setError`, `reset`, `watch`, `useWatch` and `useFieldArray` work as documented there.
+- Spread `field` **last** on the control. It carries `name`, `value`, `onChange`, `onBlur`, `ref`
+  and `disabled`, and, while the field has an error, `color="danger"`, `aria-invalid`, `message`
+  and `messageColor="danger"`. A help `message` of your own shows until there's an error.
+- `field.onChange` takes an event or a value, so `Input` and `Numberinput` bind the same way. A
+  `Checkbox` or `Switch` holds a boolean: take `value` out of `field` and pass it as `checked`.
+- Pass `control={form.control}` to have TypeScript check `name` and type `field.value`. Without
+  it the field still finds the form from `Form`, but any string is accepted as a name.
+- `FormSubmit` is a `Button` with `type="submit"` that shows as loading while the promise
+  `onSubmit` returned is pending. Show a server's error with `form.setError('root.server', …)` and
+  render it in a `role="alert"` element.
+- A file that calls `useForm` or passes `render` is a client component (`'use client'` in the
+  Next.js App Router).
+- The API pages have the rest: <https://bestax.io/docs/api/forms/form>.
 
 See `references/api.md` for per-component props and `references/patterns.md` for a full
 multi-field form plus the advanced inputs.
@@ -408,7 +469,8 @@ for the expected classes/states, and say plainly that the visual pass is still o
 - [ ] Error state shows via `color="danger"` + `message` + `messageColor="danger"`, and
       `aria-invalid` marks the control.
 - [ ] Grouped/addon layouts use explicit `Field` + `Control` composition.
-- [ ] No assumption of a built-in validation/form library — state is owned by the app.
+- [ ] No assumption that bestax-bulma has a built-in validation/form library: state is owned by
+      the app, or by React Hook Form through `@allxsmith/bestax-forms` when the project uses it.
 - [ ] Submit feedback is a `Toast` and any "are you sure?" is a `Dialog` — not a hand-placed
       `Notification` or a `Modal` you filled in yourself.
 - [ ] **Rendered and visually inspected in a browser** — layout and the error/validation states

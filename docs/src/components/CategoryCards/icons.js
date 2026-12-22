@@ -108,6 +108,18 @@ function AiIcon() {
   );
 }
 
+// A field with a tick beside it — the forms package, which validates
+function FormsIcon() {
+  return (
+    <svg {...iconProps}>
+      <rect x="3" y="5" width="18" height="6" rx="1.5" />
+      <path d="M6.5 8h5" />
+      <rect x="3" y="14" width="11" height="6" rx="1.5" />
+      <path d="m16.5 17.2 1.8 1.8 3.2-3.6" />
+    </svg>
+  );
+}
+
 const CATEGORY_ICONS = {
   elements: ElementsIcon,
   components: ComponentsIcon,
@@ -118,6 +130,7 @@ const CATEGORY_ICONS = {
   helpers: HelpersIcon,
   charts: ChartsIcon,
   ai: AiIcon,
+  forms: FormsIcon,
 };
 
 export default CATEGORY_ICONS;

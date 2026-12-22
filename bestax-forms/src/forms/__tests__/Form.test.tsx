@@ -97,6 +97,14 @@ describe('Form', () => {
     expect(screen.getByRole('form')).toHaveClass('bx-m-4');
   });
 
+  it('takes textColor and bgColor as the color helpers', () => {
+    render(<Signup textColor="primary" bgColor="light" />);
+    expect(screen.getByRole('form')).toHaveClass(
+      'has-text-primary',
+      'has-background-light'
+    );
+  });
+
   it('calls onSubmit with the valid values and the event', async () => {
     const onSubmit = vi.fn();
     const onInvalid = vi.fn();

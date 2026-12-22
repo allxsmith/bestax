@@ -15,6 +15,8 @@ React component library for **Bulma v1** in TypeScript. pnpm monorepo orchestrat
   data table screen readers read (has its own CLAUDE.md)
 - `bestax-ai/`: `@allxsmith/bestax-ai`, the AI interface kit (chat, streaming markdown, agent views)
   on bestax-bulma, with no runtime dependencies (has its own CLAUDE.md)
+- `bestax-forms/`: `@allxsmith/bestax-forms`, React Hook Form bound to the form controls, validated
+  with a Standard Schema validator such as zod (has its own CLAUDE.md)
 - `skills/` — Agent Skills, a **shipped product** bundled into create-bestax (has its own CLAUDE.md)
 - `templates/`: Bulma templates rebuilt with bestax, each a create-bestax project the docs
   Templates page lists, published to a mirror StackBlitz opens; **not** workspace packages (has
@@ -78,7 +80,7 @@ pnpm exec turbo run test --filter=@allxsmith/bestax-bulma   # scope any task to 
 Enforced by CI (`.github/workflows/ci.yml`):
 
 - Coverage thresholds from each package's `vitest.config.ts`: **bulma-ui 99%** (all
-  metrics); bestax-charts and bestax-ai 95% (all metrics); every other published package 95%
+  metrics); bestax-charts, bestax-ai and bestax-forms 95% (all metrics); every other published package 95%
   (78% branches). `docs` has none.
 - The root `scripts/` suite has a coverage floor per file in `scripts/coverage-floors.json`,
   checked by `pnpm test:scripts` (which `pnpm test` and `pnpm all` run). Per file because a
@@ -236,7 +238,7 @@ Conventional Commits, enforced by commitlint (husky `commit-msg` hook) and consu
 semantic-release. Two repo-specific rules:
 
 - Commits of type `feat|fix|perf|refactor|style|revert` **must** use a scope of `bulma-ui`, `docs`,
-  `create-bestax`, `bestax-migrate`, `bestax-mcp`, `eslint-plugin`, `bestax-charts`, or `bestax-ai` — an unscoped commit of any of these
+  `create-bestax`, `bestax-migrate`, `bestax-mcp`, `eslint-plugin`, `bestax-charts`, `bestax-ai`, or `bestax-forms` — an unscoped commit of any of these
   scope-gated types is rejected
   (`RELEASE_SCOPES` in `commitlint.config.js` is the source of truth). One exception worth
   knowing: commitlint's default ignores skip git's own `Revert "…"` messages, so the hook cannot
@@ -249,7 +251,8 @@ semantic-release. Two repo-specific rules:
   `create-bestax`. The exception is bestax-mcp, which also cuts a patch with every
   `@allxsmith/bestax-bulma` and `@allxsmith/bestax-charts` release because its index documents
   them (VERSIONING.md, "bestax-mcp releases with the packages it documents"). It documents
-  `@allxsmith/bestax-ai` too, but a bestax-ai release doesn't patch it. The `releaseRules` in each
+  `@allxsmith/bestax-ai` and `@allxsmith/bestax-forms` too, but a release of either doesn't patch
+  it. The `releaseRules` in each
   package's `release.config.js` are the source of truth.
 - **A change to two packages needs a commit for each,** with that package's scope. A release reads
   the scope of each commit, so a bestax-migrate change inside a `fix(bulma-ui)` commit releases

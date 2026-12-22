@@ -1,5 +1,10 @@
 import type React from 'react';
-import type { FieldPath, FieldValues } from 'react-hook-form';
+import type {
+  Control,
+  FieldPath,
+  FieldPathValue,
+  FieldValues,
+} from 'react-hook-form';
 import {
   useFormField,
   type FormFieldCallerProps,
@@ -10,12 +15,51 @@ import {
 /**
  * Props for the FormField component: `render`, and React Hook Form's
  * `useController` options.
+ *
+ * It isn't named `FormFieldProps` because `@allxsmith/bestax-bulma` exports a
+ * type of that name, the label and message props its form controls share.
  */
-export type FormFieldProps<
+export interface FormFieldComponentProps<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>,
   TTransformedValues = TFieldValues,
-> = UseFormFieldOptions<TFieldValues, TName, TTransformedValues> & {
+> {
+  /**
+   * The field's name in the form's values, dotted for a nested one
+   * (`address.city`). It's checked against the form's fields when `control`
+   * is passed, or the type arguments are. With neither, any string is taken
+   * and `field.value` is `any`.
+   */
+  name: TName;
+  /**
+   * The form's `control`, as `useForm` returns it. Inside a `Form` it's
+   * optional, and passing it is what types `name` and `field.value`.
+   * Outside a `Form` it's required.
+   */
+  // React Hook Form types a control's context as `any` here too.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  control?: Control<TFieldValues, any, TTransformedValues>;
+  /**
+   * React Hook Form's validation rules for this field (`required`, `min`,
+   * `pattern`, `validate` and the rest), for a form with no `schema`. A
+   * form with a `schema` validates with that and doesn't read them.
+   */
+  rules?: UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules'];
+  /**
+   * The field's default value, when the form's `defaultValues` gives it
+   * none. Prefer `defaultValues` on `useForm`, which `reset` goes back to.
+   */
+  defaultValue?: FieldPathValue<TFieldValues, TName>;
+  /**
+   * Drops the field's value from the form when the control unmounts.
+   * @defaultValue false
+   */
+  shouldUnregister?: boolean;
+  /**
+   * Disables the control, through `field.disabled`. As in React Hook Form,
+   * a disabled field's value is `undefined` in the submitted values.
+   */
+  disabled?: boolean;
   /**
    * Renders the control. `field` is ready to spread on a bestax form
    * control: `name`, `value`, `onChange`, `onBlur`, `ref` and `disabled`,
@@ -28,7 +72,7 @@ export type FormFieldProps<
   render: (
     props: UseFormFieldReturn<TFieldValues, TName, FormFieldCallerProps>
   ) => React.ReactElement;
-};
+}
 
 /**
  * The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them.
@@ -39,7 +83,7 @@ export type FormFieldProps<
  * one it takes the form's `control`.
  *
  * @function
- * @param {FormFieldProps} props - Props for FormField.
+ * @param {FormFieldComponentProps} props - Props for FormField.
  * @returns {JSX.Element} What `render` returns.
  *
  * @example
@@ -55,7 +99,7 @@ export const FormField = <
 >({
   render,
   ...options
-}: FormFieldProps<
+}: FormFieldComponentProps<
   TFieldValues,
   TName,
   TTransformedValues

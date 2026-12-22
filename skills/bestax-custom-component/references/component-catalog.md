@@ -4,7 +4,7 @@
 # Component catalog
 
 Every **documented** component of
-`@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai`, so you
+`@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts`, `@allxsmith/bestax-ai` and `@allxsmith/bestax-forms`, so you
 **don't reinvent one that already exists**. Import each from its package's root:
 `@allxsmith/bestax-bulma`, unless its section names another package. Scan this
 list first; if a component fits, use it instead of hand-writing markup.
@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-171 documented components. Generated from the API docs — every exported
+176 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -198,6 +198,16 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [TextArea](https://bestax.io/docs/api/form/textarea) — The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states…
 - [TimeInput](https://bestax.io/docs/api/form/datetime/timeinput) — The `TimeInput` component is a form input that opens a popover spinner for time-of-day selection.
 - [TreeSelect](https://bestax.io/docs/api/form/treeselect) — The `TreeSelect` component is a form field whose options are a tree, such as categories, places or teams: it opens a panel holding a real `TreeView`…
+
+## Forms
+
+From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.90.1, and import from `@allxsmith/bestax-forms`.
+
+- [Form](https://bestax.io/docs/api/forms/form) — The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values…
+- [FormField](https://bestax.io/docs/api/forms/formfield) — The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them.
+- [FormSubmit](https://bestax.io/docs/api/forms/formsubmit) — The `FormSubmit` component is a `Button` that submits its form and shows as loading while the form submits.
+- [useForm](https://bestax.io/docs/api/forms/useform) — `useForm` is React Hook Form's `useForm` with one more option, `schema`…
+- [useFormField](https://bestax.io/docs/api/forms/useformfield) — `useFormField` binds one field of a form to a bestax form control, and returns the control's props with the field's value, handlers and error merged in.
 
 ## Columns
 
