@@ -314,6 +314,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
   the kit's `SceneProps` and imports the kit as `../scene-kit`. Its `test/<name>.svg` is its
   reference picture, the component's markup at its default props, and its `image-provenance.json`
   records that picture, and the picture of each other kind of a scene with kinds (below).
+  A scene may take props of its own beside the kit's, for words a template sets in the drawing, as
+  `book-cover` takes a book's `title` and `author`. Each is optional, and the reference picture
+  is the scene without them.
 - **Its description** in `block.json` is one plain sentence of what the picture shows, and the
   scene's default label says the same sentence, so a screen reader, the gallery, a template's
   `CLAUDE.md` and the provenance record all describe it alike. It names objects, never colors or
