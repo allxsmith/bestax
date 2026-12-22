@@ -158,7 +158,8 @@
         {
           "id": "product-page",
           "label": "Product page",
-          "description": "One product in detail: pictures, options, reviews and an add-to-cart button."
+          "description": "One product in detail: pictures, options, reviews and an add-to-cart button.",
+          "intro": "One product, shown well enough to buy it: what it looks like, what it comes in, what it costs and what other buyers say. A Carousel holds the pictures, RadioCards and ColorSwatches pick the options, a DescriptionList gives the measurements, and the price and the button that adds it to the cart stay close to both."
         },
         {
           "id": "cart-checkout",
@@ -635,7 +636,8 @@
         {
           "id": "furniture",
           "label": "Furniture",
-          "description": "Furniture and things for the home."
+          "description": "Furniture and things for the home.",
+          "intro": "Furniture and things for the home. People can't sit on a page, so a furniture store's site gives the measurements in full, says what the materials feel like, shows every fabric and finish, and is plain about delivery and returns."
         }
       ]
     },
