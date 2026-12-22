@@ -266,9 +266,9 @@ Notes:
   `picker-popover` too.
 - `TimeRangeInput` needs `timerangeinput` for its panel, `daterangeinput` for its field and
   `timeinput` for its wheels, and `picker-popover` too.
-`timegrid`, `datetimeinput`, `daterangeinput`, `timerangeinput`, `datetimerangeinput`, `file`,
-`fieldset`, `field`, `dropzone`, `colorpicker`, `colorinput`, `passwordinput`, `treeselect`,
-`cascader`, `select`, `input-textarea`
+  `timegrid`, `datetimeinput`, `daterangeinput`, `timerangeinput`, `datetimerangeinput`, `file`,
+  `fieldset`, `field`, `dropzone`, `colorpicker`, `colorinput`, `passwordinput`, `treeselect`,
+  `cascader`, `select`, `input-textarea`
 - `CheckboxCard` and `RadioCard` are Bulma cards, so an app using them needs
   `bulma/sass/components/card` next to `scss/form/checkboxcard` or `scss/form/radiocard`, and
   `bulma/sass/form/checkbox-radio` for the `Checkboxes` and `Radios` groups around them.
