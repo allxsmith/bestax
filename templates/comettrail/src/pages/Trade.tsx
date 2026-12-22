@@ -18,7 +18,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Heatmap } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
-import { Callout, Figure, useChange } from '../blocks/fintech-kit';
+import { Callout, Figure, typedAmount, useChange } from '../blocks/fintech-kit';
 import { useLive } from '../blocks/live-data';
 import {
   Change,
@@ -35,7 +35,15 @@ import { SectionBox } from '../blocks/section-box';
 import { exchangeApi, type ExchangeState, type Side } from '../api';
 import { CoinMark } from '../composites/CoinMark';
 import { OrdersTable } from '../composites/OrdersTable';
-import { COINS, FEE, coinOf, type Coin } from '../data/coins';
+import {
+  COINS,
+  FEE,
+  coinOf,
+  onStep,
+  wholeCoins,
+  writeCoins,
+  type Coin,
+} from '../data/coins';
 import { freeCash, freeCoins } from '../data/funds';
 
 export async function tradeLoader({ params }: LoaderFunctionArgs) {
@@ -51,11 +59,19 @@ const RANGES = [
   { id: '1D', label: '1D', count: 60, minutes: 1440 },
 ];
 
-/** One coin's market. Another coin is another market, with a new ticket. */
+/**
+ * One coin's market. Another coin is another market, with a new ticket; the
+ * header stays, so the list that picked it keeps the focus.
+ */
 export function Trade() {
   const { symbol, account } = useLoaderData<typeof tradeLoader>();
   const coin = coinOf(symbol)!;
-  return <Market key={symbol} coin={coin} account={account} />;
+  return (
+    <>
+      <Header coin={coin} account={account} />
+      <Market key={symbol} coin={coin} account={account} />
+    </>
+  );
 }
 
 function Market({ coin, account }: { coin: Coin; account: ExchangeState }) {
@@ -69,7 +85,6 @@ function Market({ coin, account }: { coin: Coin; account: ExchangeState }) {
   const mine = account.orders.filter(({ status }) => status === 'open');
   return (
     <>
-      <Header coin={coin} account={account} spread={write(book.spread)} />
       <Columns>
         <Column sizeWidescreen="8" sizeDesktop="7">
           <PriceHistory
@@ -86,6 +101,12 @@ function Market({ coin, account }: { coin: Coin; account: ExchangeState }) {
                 y: price,
                 label: side === 'buy' ? 'Buy' : 'Sell',
                 color: side === 'buy' ? 'success' : 'danger',
+                // In reach, the chart makes room for it. One far away would
+                // flatten the candles, and the table below has it.
+                ifOverflow:
+                  Math.abs(price / quote.price - 1) < 0.1
+                    ? 'extendDomain'
+                    : 'discard',
               }))}
             height={430}
             style={{ height: '100%' }}
@@ -135,17 +156,10 @@ function Market({ coin, account }: { coin: Coin; account: ExchangeState }) {
   );
 }
 
-function Header({
-  coin,
-  account,
-  spread,
-}: {
-  coin: Coin;
-  account: ExchangeState;
-  spread: string;
-}) {
+function Header({ coin, account }: { coin: Coin; account: ExchangeState }) {
   const navigate = useNavigate();
   const quote = useQuote(coin);
+  const { spread } = useBook(coin);
   const { busy, error, run } = useChange();
   const watched = account.watched.includes(coin.symbol);
   return (
@@ -181,7 +195,7 @@ function Header({
           label="24h volume"
           value={`${quote.volume.toLocaleString('en-US')} ${coin.symbol}`}
         />
-        <Figure label="Spread" value={spread} />
+        <Figure label="Spread" value={formatPrice(coin, spread)} />
         <IconButton
           icon={watched ? 'fas fa-star' : 'far fa-star'}
           color={watched ? 'warning' : undefined}
@@ -204,10 +218,6 @@ function Header({
   );
 }
 
-/** A typed number, or NaN for words. */
-const typed = (text: string) =>
-  text.trim() ? Number(text.replace(/,/g, '')) : NaN;
-
 function Ticket({
   coin,
   account,
@@ -221,14 +231,20 @@ function Ticket({
   limit: string;
   onLimit: (price: string) => void;
 }) {
-  const { run } = useChange();
+  const { error, run } = useChange();
   const [side, setSide] = useState<Side>('buy');
   const [type, setType] = useState('Limit');
-  const [amount, setAmount] = useState('');
+  const [written, setWritten] = useState('');
+  // Max stays the most there is while the price moves.
+  const [isMost, setIsMost] = useState(false);
   const [checked, setChecked] = useState(false);
   const [said, setSaid] = useState('');
-  const price = type === 'Limit' ? typed(limit) : market;
-  const badPrice = !(price > 0);
+  const price = type === 'Limit' ? typedAmount(limit) : market;
+  const badPrice = !(price > 0)
+    ? 'Enter a price over zero.'
+    : type === 'Limit' && !onStep(coin, price)
+      ? `Use ${coin.decimals} decimals at most.`
+      : undefined;
   const free =
     side === 'buy' ? freeCash(account) : freeCoins(account, coin.symbol);
   // The most of the coin the free balance covers, fee included.
@@ -240,15 +256,21 @@ function Ticket({
         : free / (Math.max(price, 0) * (1 + FEE));
   // Four decimals, rounded down so a whole share never comes to more.
   const part = (share: number) =>
-    String(Math.max(0, Math.floor(((most * share) / 100) * 1e4) / 1e4));
-  const count = typed(amount);
+    String(Math.max(0, Math.floor(((most * share) / 100) * 1e4 + 1e-6) / 1e4));
+  const amount = isMost ? part(100) : written;
+  const count = wholeCoins(typedAmount(amount));
   const total = count > 0 && !badPrice ? count * price : 0;
   const fee = total * FEE;
   const problem = !(count > 0)
     ? 'Enter an amount over zero.'
-    : count > most + 1e-9
+    : count > most
       ? `The most you can ${side} is ${part(100)} ${coin.symbol}.`
       : undefined;
+  const setAmount = (next: string) => {
+    setWritten(next);
+    setIsMost(next !== '' && next === part(100));
+    reset();
+  };
   const reset = () => {
     setChecked(false);
     setSaid('');
@@ -266,7 +288,7 @@ function Ticket({
         side={side}
         onSide={next => {
           setSide(next as Side);
-          reset();
+          setAmount('');
         }}
         types={['Limit', 'Market']}
         type={type}
@@ -277,13 +299,10 @@ function Ticket({
         balance={
           side === 'buy'
             ? `Free ${ddlr(free)}`
-            : `Free ${free.toLocaleString('en-US')} ${coin.symbol}`
+            : `Free ${writeCoins(free)} ${coin.symbol}`
         }
         amount={amount}
-        onAmount={next => {
-          setAmount(next);
-          reset();
-        }}
+        onAmount={setAmount}
         problem={checked ? problem : undefined}
         suffix={coin.symbol}
         quick={[
@@ -297,10 +316,7 @@ function Ticket({
             ? Math.min(100, Math.round((count / most) * 100))
             : 0
         }
-        onShare={share => {
-          setAmount(part(share));
-          reset();
-        }}
+        onShare={share => setAmount(part(share))}
         summary={[
           {
             label: 'Price',
@@ -313,10 +329,11 @@ function Ticket({
             strong: true,
           },
         ]}
-        submit={`${word} ${count > 0 ? amount.trim() : ''} ${coin.symbol}`.replace(
+        submit={`${word} ${count > 0 ? writeCoins(count) : ''} ${coin.symbol}`.replace(
           /\s+/g,
           ' '
         )}
+        failure={error}
         submitColor={side === 'buy' ? 'success' : 'danger'}
         onSubmit={async () => {
           setChecked(true);
@@ -339,9 +356,8 @@ function Ticket({
           });
           // The ticket says so in its own words when a promise rejects.
           if (!placed) throw new Error('not placed');
-          setSaid(words);
           setAmount('');
-          setChecked(false);
+          setSaid(words);
         }}
         notice="Orders fill against the demo's own prices, and the coins are invented."
       >
@@ -352,9 +368,7 @@ function Ticket({
             autoComplete="off"
             value={limit}
             color={checked && badPrice ? 'danger' : undefined}
-            message={
-              checked && badPrice ? 'Enter a price over zero.' : undefined
-            }
+            message={checked ? badPrice : undefined}
             onChange={event => {
               onLimit(event.target.value);
               reset();

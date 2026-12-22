@@ -1,5 +1,7 @@
 // What Comettrail's demo starts from: one invented customer's coins, orders
 // and card, on the demo's own "today", December 16, 2026.
+export const TODAY = 'Dec 16';
+
 export type Side = 'buy' | 'sell';
 
 export interface Order {
@@ -50,7 +52,7 @@ export const seedState = (): ExchangeState => ({
       price: 4.31,
       amount: 250,
       status: 'open',
-      when: 'Dec 16',
+      when: TODAY,
     },
     {
       id: 'o5',

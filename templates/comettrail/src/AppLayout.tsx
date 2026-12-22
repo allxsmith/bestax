@@ -14,7 +14,8 @@ import { LiveToggle } from './blocks/live-data';
 import { exchangeApi } from './api';
 import { AppBrand } from './composites/Brand';
 import { useFills } from './composites/useFills';
-import { COINS } from './data/coins';
+import { COINS, writeCoins } from './data/coins';
+import { TODAY } from './data/seed';
 
 // The signed-in frame: the app shell with the exchange's nav, its search
 // over coins and pages, the clock's switch, the bell, and the account.
@@ -114,9 +115,9 @@ export function AppLayout() {
                 id,
                 icon: side === 'buy' ? 'arrow-down' : 'arrow-up',
                 color: side === 'buy' ? 'success' : 'info',
-                text: `${side === 'buy' ? 'Bought' : 'Sold'} ${amount.toLocaleString('en-US')} ${symbol} at ${price} DDLR.`,
+                text: `${side === 'buy' ? 'Bought' : 'Sold'} ${writeCoins(amount)} ${symbol} at ${price} DDLR.`,
                 when,
-                unread: when === 'Dec 16',
+                unread: when === TODAY,
               }))}
           />
           <Block mb="0" displayMobile="none">

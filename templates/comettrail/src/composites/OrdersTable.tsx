@@ -1,5 +1,7 @@
 // Orders as a table: the open ones with a button that cancels each.
+import { useRef, useState } from 'react';
 import {
+  Block,
   IconButton,
   Paragraph,
   Table,
@@ -12,7 +14,7 @@ import {
 import { Callout, StatusTag, useChange } from '../blocks/fintech-kit';
 import { formatPrice } from '../blocks/market-data';
 import { exchangeApi, type Order } from '../api';
-import { coinOf } from '../data/coins';
+import { coinOf, writeCoins } from '../data/coins';
 
 const STATUS = {
   open: { label: 'Open', color: 'info' },
@@ -34,15 +36,26 @@ export function OrdersTable({
   history?: boolean;
 }) {
   const { busy, error, run } = useChange();
-  if (!orders.length) {
-    return (
-      <Paragraph px="5" pb="5" textColor="grey">
-        {empty}
-      </Paragraph>
-    );
-  }
+  const [said, setSaid] = useState('');
+  const boxRef = useRef<HTMLDivElement>(null);
+  const cancel = async ({ id, side, amount, symbol }: Order) => {
+    // Left enabled while it saves, so the focus stays on it.
+    if (busy) return;
+    setSaid('');
+    if (!(await run(() => exchangeApi.cancel(id)))) return;
+    setSaid(`Cancelled the order to ${side} ${writeCoins(amount)} ${symbol}.`);
+    // Its button is gone, so the focus goes to the orders that are left.
+    boxRef.current?.focus();
+  };
   return (
-    <>
+    <Block ref={boxRef} role="group" aria-label={label} tabIndex={-1} mb="0">
+      <Block role="status" mb="0">
+        {said && (
+          <Paragraph px="5" pb="3" textSize="7">
+            {said}
+          </Paragraph>
+        )}
+      </Block>
       {error && (
         <Callout
           color="danger"
@@ -51,72 +64,73 @@ export function OrdersTable({
           role="alert"
         />
       )}
-      <Table isResponsive isFullwidth aria-label={label} mb="0">
-        <Thead>
-          <Tr>
-            {history && <Th scope="col">Day</Th>}
-            <Th scope="col">Pair</Th>
-            <Th scope="col">Side</Th>
-            {history && <Th scope="col">Type</Th>}
-            <Th scope="col" textAlign="right">
-              Price
-            </Th>
-            <Th scope="col" textAlign="right">
-              Amount
-            </Th>
-            {history && <Th scope="col">Status</Th>}
-            <Th scope="col">Cancel</Th>
-          </Tr>
-        </Thead>
-        <Tbody>
-          {orders.map(order => {
-            const coin = coinOf(order.symbol);
-            const { label: status, color } = STATUS[order.status];
-            return (
-              <Tr key={order.id}>
-                {history && (
-                  <Td style={{ whiteSpace: 'nowrap' }}>{order.when}</Td>
-                )}
-                <Th scope="row" style={{ whiteSpace: 'nowrap' }}>
-                  {order.symbol} / DDLR
-                </Th>
-                <Td>
-                  <StatusTag
-                    color={order.side === 'buy' ? 'success' : 'danger'}
-                  >
-                    {order.side === 'buy' ? 'Buy' : 'Sell'}
-                  </StatusTag>
-                </Td>
-                {history && <Td>{order.type}</Td>}
-                <Td textAlign="right">
-                  {coin ? formatPrice(coin, order.price) : order.price}
-                </Td>
-                <Td textAlign="right">
-                  {order.amount.toLocaleString('en-US')}
-                </Td>
-                {history && (
-                  <Td>
-                    <StatusTag color={color}>{status}</StatusTag>
-                  </Td>
-                )}
-                <Td>
-                  {order.status === 'open' && (
-                    <IconButton
-                      icon="xmark"
-                      size="small"
-                      disabled={busy}
-                      aria-label={`Cancel the order to ${order.side} ${order.amount.toLocaleString('en-US')} ${order.symbol}`}
-                      onClick={() =>
-                        void run(() => exchangeApi.cancel(order.id))
-                      }
-                    />
+      {orders.length ? (
+        <Table isResponsive isFullwidth aria-label={label} mb="0">
+          <Thead>
+            <Tr>
+              {history && <Th scope="col">Day</Th>}
+              <Th scope="col">Pair</Th>
+              <Th scope="col">Side</Th>
+              {history && <Th scope="col">Type</Th>}
+              <Th scope="col" textAlign="right">
+                Price
+              </Th>
+              <Th scope="col" textAlign="right">
+                Amount
+              </Th>
+              {history && <Th scope="col">Status</Th>}
+              <Th scope="col">Cancel</Th>
+            </Tr>
+          </Thead>
+          <Tbody>
+            {orders.map(order => {
+              const coin = coinOf(order.symbol);
+              const { label: status, color } = STATUS[order.status];
+              return (
+                <Tr key={order.id}>
+                  {history && (
+                    <Td style={{ whiteSpace: 'nowrap' }}>{order.when}</Td>
                   )}
-                </Td>
-              </Tr>
-            );
-          })}
-        </Tbody>
-      </Table>
-    </>
+                  <Th scope="row" style={{ whiteSpace: 'nowrap' }}>
+                    {order.symbol} / DDLR
+                  </Th>
+                  <Td>
+                    <StatusTag
+                      color={order.side === 'buy' ? 'success' : 'danger'}
+                    >
+                      {order.side === 'buy' ? 'Buy' : 'Sell'}
+                    </StatusTag>
+                  </Td>
+                  {history && <Td>{order.type}</Td>}
+                  <Td textAlign="right">
+                    {coin ? formatPrice(coin, order.price) : order.price}
+                  </Td>
+                  <Td textAlign="right">{writeCoins(order.amount)}</Td>
+                  {history && (
+                    <Td>
+                      <StatusTag color={color}>{status}</StatusTag>
+                    </Td>
+                  )}
+                  <Td>
+                    {order.status === 'open' && (
+                      <IconButton
+                        icon="xmark"
+                        size="small"
+                        aria-label={`Cancel the order to ${order.side} ${writeCoins(order.amount)} ${order.symbol}`}
+                        onClick={() => void cancel(order)}
+                      />
+                    )}
+                  </Td>
+                </Tr>
+              );
+            })}
+          </Tbody>
+        </Table>
+      ) : (
+        <Paragraph px="5" pb="5" textColor="grey">
+          {empty}
+        </Paragraph>
+      )}
+    </Block>
   );
 }

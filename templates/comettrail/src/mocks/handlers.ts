@@ -5,11 +5,12 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
 import { demoStore } from '../blocks/fintech-kit';
-import { FEE, coinOf } from '../data/coins';
+import { FEE, coinOf, onStep, wholeCoins } from '../data/coins';
 import { freeCash, freeCoins } from '../data/funds';
 import {
   CARD,
   CASHBACK,
+  TODAY,
   seedState,
   type ExchangeState,
   type Order,
@@ -40,7 +41,10 @@ function settled(
   const way = side === 'buy' ? 1 : -1;
   return {
     cash: cash - way * comes - comes * FEE,
-    coins: { ...coins, [symbol]: (coins[symbol] ?? 0) + way * amount },
+    coins: {
+      ...coins,
+      [symbol]: wholeCoins((coins[symbol] ?? 0) + way * amount),
+    },
   };
 }
 
@@ -49,12 +53,16 @@ export const exchangeHandlers = [
 
   http.post('/api/exchange/orders', async ({ request }) => {
     const asked = await body<OrderRequest>(request);
-    const { amount, price, market } = asked;
+    const { price, market } = asked;
+    const amount = positive(asked.amount) ? wholeCoins(asked.amount) : 0;
     const coin = coinOf(asked.symbol);
     if (!coin) return fail(400, "That coin isn't listed here.");
-    if (!positive(amount)) return fail(400, 'Give an amount over zero.');
+    if (!amount) return fail(400, 'Give an amount over zero.');
     if (!positive(price) || !positive(market)) {
       return fail(400, 'Give a price over zero.');
+    }
+    if (!onStep(coin, price)) {
+      return fail(400, `A price has ${coin.decimals} decimals at most.`);
     }
     const side = asked.side === 'sell' ? 'sell' : 'buy';
     const type = asked.type === 'Limit' ? 'Limit' : 'Market';
@@ -72,7 +80,7 @@ export const exchangeHandlers = [
         price: now ? market : price,
         amount,
         status: now ? 'filled' : 'open',
-        when: 'Dec 16',
+        when: TODAY,
       };
       const short =
         side === 'buy'

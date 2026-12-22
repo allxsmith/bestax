@@ -107,6 +107,70 @@ const SCENARIOS = {
     );
   },
 
+  // Max follows the price, a comma for the decimals is no number, a limit is a
+  // whole number of price steps, and what an order holds comes off exactly.
+  async 'the-ticket-reads-what-it-is-given'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/FNNL');
+    await page.getByRole('radio', { name: 'Sell' }).click();
+    const place = page.getByRole('button', { name: /^Sell .*FNNL$/ });
+    const limit = page.getByLabel('Limit price, in DDLR');
+    await limit.fill('2,000');
+    await amount(page).fill('1,05');
+    await place.click();
+    await page.getByText('Enter an amount over zero.').waitFor();
+    await limit.fill('2000.001');
+    await amount(page).fill('1.05');
+    await place.click();
+    await page.getByText('Use 2 decimals at most.').waitFor();
+    await limit.fill('2,000');
+    await place.click();
+    await page.getByText(/^Waiting for/).waitFor();
+    await page.getByText('Free 0.2 FNNL').waitFor();
+    await page.getByLabel('Order type').selectOption('Market');
+    await page.getByRole('button', { name: 'Max', exact: true }).click();
+    await place.click();
+    await page.getByText(/^Filled at/).waitFor();
+    const { coins } = await account(page);
+    expect('only what the order holds is left', coins.FNNL === 1.05, coins);
+  },
+
+  async 'the-most-holds-while-prices-move'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    await page.getByLabel('Order type').selectOption('Market');
+    await page.getByRole('button', { name: 'Max', exact: true }).click();
+    const first = await amount(page).inputValue();
+    expect(
+      'the most moves with the price',
+      await settles(async () => (await amount(page).inputValue()) !== first)
+    );
+    await submit(page, 'Buy').click();
+    await page.getByText(/^Filled at/).waitFor();
+  },
+
+  async 'the-keyboard-keeps-its-place'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    const coins = page.getByLabel('Coin', { exact: true });
+    await coins.focus();
+    await coins.selectOption('FNNL');
+    await page.getByRole('heading', { name: 'FNNL / DDLR' }).waitFor();
+    expect(
+      'the list that picked the coin keeps the focus',
+      await coins.evaluate(list => list === document.activeElement)
+    );
+    await open(page, app, '/app/orders');
+    await page
+      .getByRole('button', { name: /^Cancel the order to buy 250/ })
+      .press('Enter');
+    await page.getByText('Cancelled the order to buy 250 BMTH.').waitFor();
+    const at = await page.evaluate(() =>
+      document.activeElement.getAttribute('aria-label')
+    );
+    expect('the focus goes to the orders left', at === 'Every order', at);
+  },
+
   async 'an-order-over-the-balance-is-refused'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/trade/BMTH');

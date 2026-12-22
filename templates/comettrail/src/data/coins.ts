@@ -72,5 +72,16 @@ export const COINS: Coin[] = [
 export const coinOf = (symbol: string | undefined) =>
   COINS.find(coin => coin.symbol === symbol);
 
+/** Coins are kept to eight decimals, so sums of them don't drift. */
+export const wholeCoins = (amount: number) => Math.round(amount * 1e8) / 1e8;
+
+/** An amount of a coin, with all the decimals it's kept to. */
+export const writeCoins = (amount: number) =>
+  amount.toLocaleString('en-US', { maximumFractionDigits: 8 });
+
+/** Whether a price is a whole number of the coin's price steps. */
+export const onStep = (coin: Coin, price: number) =>
+  Number(price.toFixed(coin.decimals)) === price;
+
 /** The exchange's fee, as a share of what an order comes to. */
 export const FEE = 0.001;

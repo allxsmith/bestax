@@ -23,8 +23,8 @@ import { SectionBox } from '../blocks/section-box';
 import { exchangeApi } from '../api';
 import { CoinName } from '../composites/CoinMark';
 import { OrdersTable } from '../composites/OrdersTable';
-import { COINS } from '../data/coins';
-import { freeCash } from '../data/funds';
+import { COINS, writeCoins } from '../data/coins';
+import { boughtToday, freeCash, spentToday } from '../data/funds';
 
 export async function dashboardLoader() {
   return exchangeApi.account();
@@ -37,7 +37,7 @@ const COLORS = ['primary', 'info', 'success', 'warning', 'danger', 'grey'];
 export function Dashboard() {
   const account = useLoaderData<typeof dashboardLoader>();
   const { tick } = useLive();
-  const held = COINS.map((coin, at) => {
+  const coins = COINS.map((coin, at) => {
     const quote = quoteAt(coin, tick);
     const amount = account.coins[coin.symbol] ?? 0;
     return {
@@ -46,11 +46,16 @@ export function Dashboard() {
       amount,
       color: COLORS[at],
       worth: amount * quote.price,
-      opened: amount * quote.open,
     };
-  }).filter(({ amount }) => amount > 0);
+  });
+  const held = coins.filter(({ amount }) => amount > 0);
   const inCoins = held.reduce((sum, { worth }) => sum + worth, 0);
-  const opened = held.reduce((sum, row) => sum + row.opened, 0);
+  // The coins the day began with, at the prices it began at.
+  const opened = coins.reduce(
+    (sum, { coin, quote, amount }) =>
+      sum + (amount - boughtToday(account, coin.symbol)) * quote.open,
+    0
+  );
   const free = freeCash(account);
   const open = account.orders.filter(({ status }) => status === 'open');
   const slices: ChartSlice[] = [
@@ -84,7 +89,7 @@ export function Dashboard() {
             value={account.cash + inCoins}
             format={CENTS}
             locale="en-US"
-            change={inCoins - opened}
+            change={inCoins - opened - spentToday(account)}
             changeFormat={CENTS}
             description="today"
             icon="wallet"
@@ -158,7 +163,7 @@ export function Dashboard() {
                         </Link>
                       </Th>
                       <Td textAlign="right" isVcentered>
-                        {amount.toLocaleString('en-US')}
+                        {writeCoins(amount)}
                       </Td>
                       <Td textAlign="right" isVcentered>
                         <Paragraph>{formatPrice(coin, quote.price)}</Paragraph>
