@@ -8,7 +8,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, getComputedStyle, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const SIGNED_IN = [
