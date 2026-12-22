@@ -193,7 +193,8 @@ export function PaletteCover({
       colorShade={words}
     >
       <Span className="work-cover-wordmark" textSize="5" textWeight="bold">
-        <Icon name={icon} mr="1" />
+        {/* A margin that follows the reading direction, as no helper's does. */}
+        <Icon name={icon} style={{ marginInlineEnd: '0.25rem' }} />
         {wordmark}
       </Span>
       <Span

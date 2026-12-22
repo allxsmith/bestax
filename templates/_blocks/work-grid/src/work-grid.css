@@ -29,7 +29,7 @@
 /* A corner mark on a narrow cover, a centerpiece on a wide one. */
 .work-cover-mark {
   top: 1.5rem;
-  right: 1.5rem;
+  inset-inline-end: 1.5rem;
   font-size: var(--work-cover-mark-size);
   line-height: 1;
 }
@@ -58,7 +58,7 @@
 
   .work-cover-mark {
     top: 16%;
-    right: 8%;
+    inset-inline-end: 8%;
   }
 
   .is-hero > .work-cover-mark,
