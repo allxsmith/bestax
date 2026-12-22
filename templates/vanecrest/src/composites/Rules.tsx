@@ -59,7 +59,7 @@ export function Rules({ market }: { market: Market }) {
               value="The Vanecrest market desk"
             />
             <DescriptionList.Item
-              label="If cancelled"
+              label="If canceled"
               value="Every share is refunded at what it cost"
             />
           </DescriptionList>

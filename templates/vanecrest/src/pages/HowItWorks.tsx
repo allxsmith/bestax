@@ -90,7 +90,7 @@ const QUESTIONS: Question[] = [
       'Nobody. The demo makes up their names, their trades and their comments, and moves the prices itself.',
   },
   {
-    question: 'What happens if a market is cancelled?',
+    question: 'What happens if a market is canceled?',
     answer: 'Every share in it is refunded at what it cost.',
   },
   {
