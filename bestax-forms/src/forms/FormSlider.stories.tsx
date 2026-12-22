@@ -78,7 +78,6 @@ function DisplayForm(props: { disabled?: boolean }) {
         control={form.control}
         label="Brightness"
         message="How bright the screen is"
-        showOutput
         disabled={props.disabled}
       />
       <FormSubmit>Save</FormSubmit>
@@ -112,13 +111,13 @@ export const ErrorAfterSubmit: Story = {
 const priceSchema = z.object({
   price: z
     .tuple([z.number(), z.number()])
-    .refine(([low, high]) => high - low >= 50, 'Leave at least $50 between'),
+    .refine(([low, high]) => high - low >= 100, 'Leave at least $100 between'),
 });
 
 function PriceForm() {
   const form = useForm({
     schema: priceSchema,
-    defaultValues: { price: [120, 150] },
+    defaultValues: { price: [100, 180] },
   });
   return (
     <Form form={form} aria-label="Filter hotels" onSubmit={() => {}}>
@@ -147,7 +146,9 @@ export const Range: Story = {
     const low = canvas.getByRole('slider', {
       name: 'Price a night Minimum value',
     });
-    await expect(low).toHaveAccessibleDescription('Leave at least $50 between');
+    await expect(low).toHaveAccessibleDescription(
+      'Leave at least $100 between'
+    );
     await expect(low).toHaveFocus();
   },
 };
