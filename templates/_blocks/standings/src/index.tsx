@@ -1,8 +1,8 @@
 // A league table: the teams in order, each with its place, its mark and
 // name, the columns its sport counts, and its last results, with a line
 // under the places that go on to the playoffs. It sits flush in a section
-// box. On a phone it keeps the columns marked for one, and the last results
-// wait for a desktop.
+// box. On a phone it keeps the columns marked for one and a long name wraps
+// onto a second line, and the last results wait for a desktop.
 import { Fragment, type ReactNode } from 'react';
 import {
   Flex,

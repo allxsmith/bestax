@@ -17,5 +17,6 @@ section box.
 - `label` names the table to a screen reader, and names the box it scrolls in when a narrow
   screen can't fit it.
 - `start` numbers a table that carries on from another, and `empty` is what shows with no rows.
-- A name too long for its cell is cut short with an ellipsis. That, the lined-up digits and the
-  dashed cut line are the rules in `standings.css`.
+- On a phone a team's name wraps, so it is always whole, and only the line under it is cut short.
+  From a tablet up a name too long for its cell ends in an ellipsis. That, the closer columns on a
+  phone, the lined-up digits and the dashed cut line are the rules in `standings.css`.
