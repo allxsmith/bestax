@@ -92,7 +92,7 @@ guide's Option C shows a short example and links here for the full list:
 **Form** (`@allxsmith/bestax-bulma/scss/form/<name>`):
 `checkbox`, `checkboxcard`, `radio`, `radiocard`, `switch`, `slider`, `numberinput`, `pininput`,
 `rate`, `autocomplete`, `combobox`, `taginput`, `picker-popover`, `dateinput`, `timeinput`,
-`datetimeinput`, `daterangeinput`, `file`, `fieldset`, `field`, `dropzone`, `colorpicker`,
+`datetimeinput`, `daterangeinput`, `timerangeinput`, `file`, `fieldset`, `field`, `dropzone`, `colorpicker`,
 `colorinput`, `passwordinput`, `treeselect`, `cascader`, `select`, `input-textarea`
 
 **Elements** (`@allxsmith/bestax-bulma/scss/elements/<name>`): `box`, `button`, `colorswatch`,
@@ -263,6 +263,8 @@ Notes:
   and its months too, and no `picker-popover`.
 - `DateRangeInput` needs `daterangeinput` for its field and `dateinput` for its calendar, and
   `picker-popover` too.
+- `TimeRangeInput` needs `timerangeinput` for its panel, `daterangeinput` for its field and
+  `timeinput` for its wheels, and `picker-popover` too.
 - `CheckboxCard` and `RadioCard` are Bulma cards, so an app using them needs
   `bulma/sass/components/card` next to `scss/form/checkboxcard` or `scss/form/radiocard`, and
   `bulma/sass/form/checkbox-radio` for the `Checkboxes` and `Radios` groups around them.

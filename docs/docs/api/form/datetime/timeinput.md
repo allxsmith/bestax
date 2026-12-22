@@ -997,6 +997,7 @@ function TimeInputFormDemo() {
 - An `inline` picker has no input for its `label` to name, so its root is a `role="group"` the `label` names through `aria-labelledby` and its `message` describes. A labeled `Field` around it names it the same way, unless the `Field` is `grouped` or `hasAddons`, or a label is wired by hand with `labelProps.htmlFor`. An `aria-label` or `aria-labelledby` you give it names it instead. With no name it stays a plain `div`, and its wheels inside keep their own names.
 - Each spinner column has `role="spinbutton"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and `aria-valuetext`, whose text is the number as the column shows it, in the picker's locale's digits when it has a locale. The values drawn above and below are click targets hidden from assistive technology, which reads the value from the spinbutton.
 - In a 12-hour picker, AM/PM is one of those spinbutton columns rather than a toggle button. Its `aria-valuetext` is `AM` or `PM`, or the picker's locale's words for them when it has a locale, and it widens to fit a longer word; `↑`, `PageUp` and `End` move it to PM, and `↓`, `PageDown` and `Home` move it to AM. It stops at either end instead of wrapping around. Its accessible name is `AM/PM` unless `labels.ampm` sets another.
+- A wheel turned to a time the picker can't take, one `unselectableTimes` blocks with no free time to skip to or one outside `min` and `max`, goes back to the value, so its `aria-valuetext` says the time the field holds. In a 12-hour picker the AM or PM that is blocked is dimmed like any other blocked value.
 - A `readOnly` inline picker puts `aria-readonly="true"` on each spinbutton and keeps them in the tab order.
 - A `disabled` inline picker puts `aria-disabled="true"` on each spinbutton and takes them out of the tab order.
 - In forced colors (Windows' contrast themes), the band behind the picked values is replaced, so bestax's styles draw it in the system's highlight color there, and the focus ring inside it in the color made to read on it. The values keep the system's text color, so each reads on the band and off it as the wheel turns. When the picker is disabled, the band and the values take the system's color for a disabled control, at full opacity, as a value the picker blocks does.
@@ -1102,7 +1103,7 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
 
 **Types:**
 
-- `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
+- `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`
   - `prevYear`: `string` — Month grid header: steps back a year.
@@ -1127,6 +1128,9 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
   - `decreaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `toggleAmPm`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `chooseTime`: `string`
+  - `timeRangeStart`: `string` — Time range picking: names the start input and the start's wheels.
+  - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
+  - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
   - `now`: `string`
   - `today`: `string`

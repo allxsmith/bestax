@@ -145,6 +145,7 @@ const BESTAX = {
   DateRangeInput: 'form/datetime/daterangeinput',
   DateTimeInput: 'form/datetime/datetimeinput',
   TimeInput: 'form/datetime/timeinput',
+  TimeRangeInput: 'form/datetime/timerangeinput',
   Column: 'columns/column',
   Columns: 'columns', // columns.md is the folder-index doc → /docs/api/columns
   Cell: 'grid/cell',
@@ -1252,6 +1253,17 @@ export const categories = [
         '~DateInput',
         '~Input',
         'TimePicker',
+      ],
+      [
+        'Time range picker',
+        'TimeRangeInput',
+        0,
+        0,
+        'TimeRangePicker',
+        0,
+        0,
+        0,
+        'TimePicker.RangePicker',
       ],
       [
         'Calendar (inline)',

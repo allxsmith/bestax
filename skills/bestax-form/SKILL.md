@@ -136,6 +136,7 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `ColorInput` (+ `ColorInputBase`) / `ColorPicker`       | A color as a CSS string, HSL by default: a field with a popover / a panel. |
 | `DateInput` / `TimeInput` / `DateTimeInput` (+ `*Base`) | Date / time / datetime pickers; month or year via `granularity`.           |
 | `DateRangeInput` (+ `*Base`)                            | Start and end date: `[Date \| null, Date \| null]`, one calendar.          |
+| `TimeRangeInput` (+ `*Base`)                            | Start and end time: `[Date \| null, Date \| null]`, wheels for each end.   |
 | `Calendar`                                              | Months on the page that pick a day or a range, with content in each day.   |
 
 (`NumberInput` and `TagInput` also exist as deprecated aliases of `Numberinput`/`Taginput` —
@@ -220,7 +221,7 @@ built from parts, put them on `Combobox.Input`, since on the `Combobox` they lan
 input `mobileNative` renders: name the field with `label` (or a labeled `Field` around a `*Base`, or
 an `id` and your own `<label htmlFor>`) and describe it with the wrapper's `message`, since a
 `*Base` on its own can't describe its field. The group inputs (`Checkboxes`,
-`Radios`, `Rate`, `DateRangeInput`) name their
+`Radios`, `Rate`, `DateRangeInput`, `TimeRangeInput`) name their
 `role="group"`/`"radiogroup"` wrapper through `aria-labelledby` instead. `Checkboxes` and `Radios`
 also take `as="fieldset"`, which renders their own `Field` as a native `<fieldset>` with the `label`
 as its `<legend>` (the label column when `horizontal`), named by the legend with no ids. Inside a

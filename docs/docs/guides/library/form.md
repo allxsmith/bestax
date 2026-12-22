@@ -502,6 +502,39 @@ function DateRangeInputExample() {
 
 ---
 
+### TimeRangeInput
+
+A start and end time in one field: two segmented inputs and one popover with a set of wheels for each end. The end stays at or after the start unless `allowOvernight` lets the range run over midnight, `min`, `max` and `unselectableTimes` apply to both ends, and the range submits with a form as two times.
+
+```tsx live
+import type { TimeRangeValue } from '@allxsmith/bestax-bulma';
+
+function TimeRangeInputExample() {
+  const [range, setRange] = React.useState<TimeRangeValue>([null, null]);
+  const [start, end] = range;
+  const clock = (d: Date | null) =>
+    d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+  return (
+    <div>
+      <TimeRangeInput
+        label="Opening hours"
+        placeholder="HH:MM"
+        incrementMinutes={15}
+        value={range}
+        onChange={setRange}
+      />
+      <p className="mt-2">
+        {clock(start)} to {clock(end)}
+      </p>
+    </div>
+  );
+}
+```
+
+[View full documentation.](../../api/form/datetime/timerangeinput)
+
+---
+
 ### Calendar
 
 Months on the page, not behind an input. A click picks a day or a range, `dayTemplate` draws what's on each day, with `getDayLabel` saying it to a screen reader, and `month` with `onMonthChange` lets an app load each month's data as it comes up. It posts nothing with a form: use `DateInput inline` for that.

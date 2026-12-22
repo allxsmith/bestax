@@ -1860,6 +1860,17 @@ export const EXTRA_VAR_ROOTS = {
   DateRangeInputBase: ['dateinput', 'picker-popover', 'input'],
   TimeInput: ['timeinput', 'picker-popover'],
   TimeInputBase: ['timeinput', 'picker-popover'],
+  // The time range picker's own `timerangeinput` root is found by name. Its
+  // field is the range pickers', registered on the `daterangeinput` class its
+  // root carries too, its wheels are TimeInput's, and the field is a Bulma
+  // `.input` holding the two inputs.
+  TimeRangeInput: ['daterangeinput', 'timeinput', 'picker-popover', 'input'],
+  TimeRangeInputBase: [
+    'daterangeinput',
+    'timeinput',
+    'picker-popover',
+    'input',
+  ],
   // DateTimeInputBase renders both the calendar grid AND the time wheels
   // (the "time card" that slides over the calendar), plus its own
   // `datetimeinput` panel class — the latter would resolve on its own via
