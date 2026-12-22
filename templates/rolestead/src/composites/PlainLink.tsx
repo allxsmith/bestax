@@ -1,7 +1,7 @@
 import { Link as RouterLink, type LinkProps } from 'react-router';
 import { Link } from '@allxsmith/bestax-bulma';
 
-/** A link in the color of the words round it, for a card's title. */
+/** A link in the color of the words around it, for a card's title. */
 export function PlainLink({
   to,
   children,

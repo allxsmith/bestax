@@ -139,7 +139,7 @@ export interface Application {
 const DAY = 24 * 60 * 60 * 1000;
 
 const dayOf = (date: Date, weekday?: 'long') =>
-  date.toLocaleDateString('en-GB', { weekday, day: 'numeric', month: 'long' });
+  date.toLocaleDateString('en-US', { weekday, day: 'numeric', month: 'long' });
 
 /** The day an application was sent, in words. */
 export function sentOn({ sentAt }: Application) {

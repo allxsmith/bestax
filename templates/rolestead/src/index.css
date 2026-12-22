@@ -1,4 +1,4 @@
-/* A list's card has a hairline round it in place of Box's shadow. No helper
+/* A list's card has a hairline around it in place of Box's shadow. No helper
    draws a border. */
 .box.is-outlined {
   border: 1px solid var(--bulma-border);
