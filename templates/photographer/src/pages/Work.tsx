@@ -9,7 +9,7 @@ import {
 import { PhotoWall } from '../composites/PhotoWall';
 import { useTitle } from '../composites/useTitle';
 import { PageHead } from '../composites/Words';
-import { PHOTOS, SERIES, photosIn, seriesAt } from '../content';
+import { PHOTOS, SERIES, photosIn, seriesAt, yearsOf } from '../content';
 
 const CHOICES = [
   { slug: undefined, name: 'All', count: PHOTOS.length },
@@ -29,8 +29,8 @@ export function Work() {
     <>
       <PageHead
         over="Work"
-        title="Photographs, 2024 to 2026"
-        text="My favorites from five series. Pick one to see it large, with where and how it was made."
+        title={`Photographs, ${yearsOf(PHOTOS)}`}
+        text="My favorites from every series. Pick one to see it large, with where and how it was made."
       >
         <Buttons role="group" aria-label="Series" mt="5">
           {CHOICES.map(({ slug, name, count }) => {

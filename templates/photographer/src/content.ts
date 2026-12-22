@@ -326,14 +326,17 @@ export const seriesAt = (slug: string | null | undefined) =>
 export const photosIn = (slug: string) =>
   PHOTOS.filter(photo => photo.series === slug);
 
-/** "4 photographs, 2025 to 2026", or one year when that's all there is. */
-export function seriesLine(slug: string) {
-  const photos = photosIn(slug);
+/** "2025 to 2026", or one year when that's all there is. */
+export function yearsOf(photos: Photo[]) {
   const years = photos.map(yearOf).sort();
   const [first, last] = [years[0], years[years.length - 1]];
-  return `${photos.length} photographs, ${
-    first === last ? first : `${first} to ${last}`
-  }`;
+  return first === last ? first : `${first} to ${last}`;
+}
+
+/** "4 photographs, 2025 to 2026". */
+export function seriesLine(slug: string) {
+  const photos = photosIn(slug);
+  return `${photos.length} photographs, ${yearsOf(photos)}`;
 }
 
 export const SIZES = [
