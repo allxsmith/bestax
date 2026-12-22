@@ -103,4 +103,25 @@ describe('FormColorPicker', () => {
     await user.type(text, '#ff0000{Enter}');
     expect(calls).toEqual(['change #ff0000', 'end #ff0000, form #ff0000']);
   });
+
+  it("keeps the error's color off the picker, which would color its text", async () => {
+    const user = userEvent.setup();
+    function Probe() {
+      const form = useForm({ defaultValues: { accent: '' } });
+      return (
+        <Form form={form} onSubmit={() => {}}>
+          <FormColorPicker
+            name="accent"
+            label="Accent"
+            rules={{ required: 'Pick a color' }}
+          />
+          <button type="submit">Send</button>
+        </Form>
+      );
+    }
+    const { container } = render(<Probe />);
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(screen.getByText('Pick a color')).toHaveClass('is-danger');
+    expect(container.querySelector('.has-text-danger')).toBeNull();
+  });
 });
