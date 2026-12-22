@@ -396,6 +396,38 @@ describe('Form, on a reset', () => {
     expectMine();
   });
 
+  it.each([
+    ['with a registered input', true],
+    ['with bound fields alone', false],
+  ])(
+    "goes to a caller's values when onReset prevents the reset and sets them, %s",
+    async (_, registered) => {
+      const mine = { note: 'Mine', gift: true, size: 'l' };
+      render(
+        <OrderForm
+          registered={registered}
+          onReset={event => {
+            event.preventDefault();
+            order.reset(mine);
+          }}
+        />
+      );
+      const expectMine = () => {
+        expect(screen.getByLabelText('Note')).toHaveValue('Mine');
+        expect(screen.getByLabelText('Gift wrap')).toBeChecked();
+        expect(screen.getByLabelText('Size')).toHaveValue('l');
+        expect(order.getValues()).toMatchObject(mine);
+      };
+      await startOver();
+      expectMine();
+      // They're the defaults now: a later reset from code goes to them.
+      await userEvent.clear(screen.getByLabelText('Note'));
+      act(() => order.reset());
+      await settle();
+      expectMine();
+    }
+  );
+
   it("still resets when the caller's onReset leads to a setValue", async () => {
     function Stamped() {
       const [resets, setResets] = React.useState(0);
