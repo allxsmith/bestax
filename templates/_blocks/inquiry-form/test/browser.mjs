@@ -112,6 +112,13 @@ export async function run({
       const steps = await card.getByRole('listitem').count();
       record('it lists what happens next', steps === 3, `${steps}`);
       record('the form is gone', (await send(page).count()) === 0);
+      await card.getByRole('button', { name: 'Send another' }).click();
+      record(
+        'Send another brings the form back, with focus in its first field',
+        await page
+          .getByLabel('Your name')
+          .evaluate(node => node === document.activeElement)
+      );
       await page.close();
       const own = await browser.newPage();
       await own.goto(`${url}#sent`);

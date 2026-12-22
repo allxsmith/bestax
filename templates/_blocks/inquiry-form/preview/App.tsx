@@ -23,6 +23,8 @@ export default function App() {
   const [email, setEmail] = useState('');
   const [problems, setProblems] = useState<FormProblem[]>([]);
   const [sent, setSent] = useState(OPENED_SENT);
+  // Send another puts focus back in the form that returns.
+  const [again, setAgain] = useState(false);
   const send = (event: FormEvent) => {
     event.preventDefault();
     const found: FormProblem[] = [];
@@ -60,7 +62,13 @@ export default function App() {
               },
             ]}
             actions={
-              <Button color="primary" onClick={() => setSent(false)}>
+              <Button
+                color="primary"
+                onClick={() => {
+                  setSent(false);
+                  setAgain(true);
+                }}
+              >
                 Send another
               </Button>
             }
@@ -76,6 +84,7 @@ export default function App() {
             <ErrorSummary problems={problems} />
             <Input
               id="name"
+              autoFocus={again}
               label="Your name"
               value={name}
               onChange={event => setName(event.target.value)}

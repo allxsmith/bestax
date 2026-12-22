@@ -12,4 +12,5 @@ side by side and a button, in a `form` with the `search` role.
   (tabs for Buy and Rent, say) and `foot` under them. The default, `band`, lies over the results
   and names its controls for a screen reader only.
 - A band with a `summary`, what was searched for and a line under it, folds to one button on a
-  phone, which opens the fields in a dialog.
+  phone, which opens the fields in a dialog. Write it from the values `onSearch` last handed over,
+  not from the fields, which a visitor can change and then close without searching.

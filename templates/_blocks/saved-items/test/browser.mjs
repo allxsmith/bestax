@@ -166,6 +166,24 @@ export async function run({
         .click();
       const left = await page.getByRole('checkbox').count();
       record('remove takes the search off', left === 1, `${left}`);
+      const focused = () =>
+        page.evaluate(() => {
+          const node = document.activeElement;
+          return node?.getAttribute('aria-label') ?? node?.id ?? '';
+        });
+      record(
+        'focus goes to the button of the search beside it',
+        (await focused()) === 'Remove the search Designer near Sablewater',
+        await focused()
+      );
+      await page
+        .getByRole('button', { name: /^Remove the search Designer/ })
+        .click();
+      record(
+        'and to the heading once the last is gone',
+        (await focused()) === 'searches',
+        await focused()
+      );
       await page.close();
     }
     if (scenarios.includes('fits')) {
