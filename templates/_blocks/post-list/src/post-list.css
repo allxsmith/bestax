@@ -1,0 +1,12 @@
+/*
+ * What no component or helper sets: a quote cover's words take their size
+ * from the cover's own width, whatever number of columns the page picks.
+ */
+.tint-cover {
+  container-type: inline-size;
+}
+
+.tint-cover-quote {
+  font-size: clamp(0.75rem, 5.5cqi, 1.25rem);
+  line-height: 1.4;
+}

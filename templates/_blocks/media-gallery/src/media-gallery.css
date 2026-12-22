@@ -1,0 +1,99 @@
+/*
+ * The gallery's layout, which no helper prop gives: the thumbnails beside
+ * the picture or under it, and the badge, the count and the full-screen
+ * button laid over the picture's corners. The classes are unprefixed, as in
+ * the stylesheet every template loads. 769px is Bulma's tablet breakpoint.
+ */
+.media-gallery {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.media-gallery-stage {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: var(--bulma-radius-large);
+}
+
+/* The Carousel's arrows over a picture: round, in the page's own color. */
+.media-gallery-stage .carousel {
+  --bulma-carousel-arrow-radius: var(--bulma-radius-rounded);
+  --bulma-carousel-overlay-arrow-background: var(--bulma-scheme-main);
+  --bulma-carousel-overlay-arrow-background-hover: var(--bulma-scheme-main-ter);
+  --bulma-carousel-overlay-arrow-color: var(--bulma-text-strong);
+}
+
+.media-gallery-badge,
+.media-gallery-count,
+.media-gallery-zoom {
+  position: absolute;
+  z-index: 1;
+}
+
+.media-gallery-badge {
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+}
+
+.media-gallery-zoom {
+  inset-block-start: 0.75rem;
+  inset-inline-end: 0.75rem;
+}
+
+.media-gallery-count {
+  inset-block-end: 0.75rem;
+  inset-inline-start: 0.75rem;
+}
+
+.media-gallery-thumbs {
+  display: grid;
+  grid-template-columns: repeat(var(--media-gallery-columns), minmax(0, 1fr));
+  gap: 0.75rem;
+  align-content: start;
+}
+
+/* A Button that is all picture: no padding, no border, as tall as it draws. */
+.media-gallery-thumb {
+  display: block;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border-width: 0;
+  border-radius: var(--bulma-radius);
+  opacity: 0.8;
+}
+
+.media-gallery-thumb:hover,
+.media-gallery-thumb[aria-current='true'] {
+  opacity: 1;
+}
+
+/* The one on show is ringed, clear of the picture by a ring of the page. */
+.media-gallery-thumb[aria-current='true']:not(:focus-visible) {
+  box-shadow:
+    0 0 0 2px var(--bulma-scheme-main),
+    0 0 0 4px var(--bulma-primary);
+}
+
+@media screen and (min-width: 769px) {
+  .media-gallery.is-side {
+    grid-template-columns: 4.75rem minmax(0, 1fr);
+  }
+
+  .media-gallery.is-side .media-gallery-thumbs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Beside its thumbnails the picture needs no dots. */
+  .media-gallery.is-side .carousel-indicator {
+    display: none;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  /* On a phone the Carousel's dots and a swipe stand in for the column. */
+  .media-gallery.is-side .media-gallery-thumbs {
+    display: none;
+  }
+}

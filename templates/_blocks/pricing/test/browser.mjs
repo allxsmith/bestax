@@ -215,11 +215,16 @@ const SCENARIOS = {
       (await page.getByRole('radiogroup', { name: 'Billing' }).count()) === 1
     );
     const before = await Promise.all(
-      ['A reading', 'Supper and a reading', 'A writing class'].map(name =>
+      ['A reading', 'Supper and a reading', 'The whole shop'].map(name =>
         card(page, name)
       )
     );
     expect('$8 a seat', before[0].includes('$8 a seat'), before[0]);
+    expect(
+      'a price past $1,000 has its comma',
+      before[2].includes('$1,250 an evening'),
+      before[2]
+    );
     expect(
       'the note in place of a billing line',
       before[0].includes('Shelf members come free') &&
@@ -239,7 +244,7 @@ const SCENARIOS = {
     );
     await page.getByRole('radio', { name: 'Yearly' }).click();
     const after = await Promise.all(
-      ['A reading', 'Supper and a reading', 'A writing class'].map(name =>
+      ['A reading', 'Supper and a reading', 'The whole shop'].map(name =>
         card(page, name)
       )
     );

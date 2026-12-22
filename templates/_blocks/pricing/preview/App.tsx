@@ -69,14 +69,15 @@ const EVENINGS: Plan[] = [
     ],
   },
   {
-    name: 'A writing class',
-    icon: 'pen-nib',
-    price: 60,
-    blurb: 'An afternoon writing with the author.',
+    name: 'The whole shop',
+    icon: 'key',
+    price: 1250,
+    unit: 'an evening',
+    blurb: 'The author, the shop and your guests.',
     features: [
-      'Three hours, twelve seats',
-      'Notes on your own pages',
-      'A signed copy of the book',
+      'Up to forty guests',
+      'Supper at the long table',
+      'A signed copy for everyone',
     ],
   },
 ];
