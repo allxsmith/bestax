@@ -339,8 +339,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
   ends in `-kit` is a kit. It gives:
   - `SceneFrame`, the root every scene renders: the `<svg>` with `role="img"` and its label, sized
     to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
-    template sets. It carries the motion rules, scoped to `.bxs`, since a `<style>` inside an
-    inline SVG reaches the whole page.
+    template sets. `label=""` marks a scene as decoration, which hides it from screen readers. It
+    carries the motion rules, scoped to `.bxs`, since a `<style>` inside an inline SVG reaches the
+    whole page.
   - `kindOf(kinds, kind)`, the kind a scene with kinds draws: the one asked for, or its first.
   - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
     to paint with it. Each copy of a scene on a page gets ids of its own.
