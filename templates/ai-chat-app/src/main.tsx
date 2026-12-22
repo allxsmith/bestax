@@ -21,7 +21,7 @@ configureAuth({
 
 const router = await startApp(createAppRouter);
 
-// The page viewer, the bestax template gallery's button in the corner
+// The page viewer, the bestax template gallery's button on the right edge
 // that lists every page. Delete this line to turn it off.
 void import('./blocks/page-viewer').then(viewer =>
   viewer.showPageViewer({ router })
