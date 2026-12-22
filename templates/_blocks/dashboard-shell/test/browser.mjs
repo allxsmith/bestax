@@ -135,6 +135,23 @@ export async function run({
           (await page.getByText('A range of your own').count()) >= 1
       );
       await page.context().close();
+
+      const off = await open(undefined, '?refresh=0');
+      await off.waitForTimeout(500);
+      const opened = await off.locator('[data-ticks]').innerText();
+      const toggle = off.getByRole('button', { name: 'Live', exact: true });
+      record(
+        'a refresh of 0 opens it paused',
+        opened === '0' &&
+          (await toggle.getAttribute('aria-pressed')) === 'false',
+        `${opened} ticks`
+      );
+      await toggle.click();
+      record(
+        'and starting it takes up an interval',
+        await off.getByRole('button', { name: /Every 10s/ }).isVisible()
+      );
+      await off.context().close();
     },
 
     async rows() {
@@ -326,6 +343,12 @@ export async function run({
         (await page.locator('#cpu [data-legend]').count()) === 0
       );
 
+      // The region has to be there before its text, or it may not be read out.
+      const region = await page
+        .locator('#cpu [role="status"]')
+        .elementHandle({ timeout: 2000 })
+        .catch(() => null);
+      const before = await region?.textContent();
       await page.getByRole('button', { name: 'CPU busy menu' }).click();
       await page
         .getByRole('menuitem', { name: 'Copy a link to this panel' })
@@ -336,6 +359,11 @@ export async function run({
         copied.endsWith('#overview/cpu') &&
           (await page.locator('#cpu').getByText('Link copied').count()) === 1,
         copied
+      );
+      record(
+        'in a status region that was there before',
+        before === '' &&
+          (await region.textContent()) === 'Link to CPU busy copied'
       );
 
       await page.getByRole('button', { name: 'CPU busy menu' }).click();

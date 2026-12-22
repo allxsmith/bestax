@@ -312,7 +312,7 @@ export interface DashboardProps {
    */
   defaultRange?: string;
   /**
-   * Seconds between refreshes when it opens.
+   * Seconds between refreshes when it opens, or 0 to open it paused.
    * @defaultValue 10
    */
   defaultRefresh?: number;
@@ -333,9 +333,11 @@ export function Dashboard({
   defaultPaused = false,
   children,
 }: DashboardProps) {
-  const [refresh, setRefresh] = useState(defaultRefresh);
+  const off = defaultRefresh <= 0;
+  // The interval the clock takes up once it's started, so never 0.
+  const [refresh, setRefresh] = useState(off ? 10 : defaultRefresh);
   return (
-    <LiveProvider every={refresh * 1000} defaultPaused={defaultPaused}>
+    <LiveProvider every={refresh * 1000} defaultPaused={defaultPaused || off}>
       <Inner
         id={id}
         defaultRange={defaultRange}
