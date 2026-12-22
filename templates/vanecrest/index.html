@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Vanecrest: an invented prediction market with live mock prices, order books, limit orders and a play-money portfolio, built with bestax. A demo, with no real money."
+    />
+    <title>Vanecrest</title>
+    <script>
+      // Bulma's scheme before the first paint: the saved mode, or no
+      // attribute, so Bulma follows the OS. The color-scheme block saves
+      // under the same key.
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {
+          // Storage is blocked, so Bulma follows the OS.
+        }
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

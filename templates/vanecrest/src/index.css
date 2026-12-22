@@ -1,0 +1,48 @@
+/* What no bestax helper sets. */
+
+/*
+ * The ticket stays beside the page it trades on, in a window tall enough to
+ * show all of it, under the demo band.
+ */
+@media screen and (min-width: 1024px) and (min-height: 820px) {
+  .ticket-rail {
+    position: sticky;
+    top: 3.5rem;
+    z-index: 1;
+  }
+}
+
+/*
+ * The demo band stays at the top of the window, so no price is ever on the
+ * screen without it. It sits over the navbar's open menus (z-index 30).
+ */
+.demo-band {
+  position: sticky;
+  top: 0;
+  z-index: 31;
+}
+
+/* Its words and its two buttons are one line of text, so they line up. */
+.demo-band .button,
+.demo-band p > * {
+  vertical-align: middle;
+}
+
+/* A jump to a heading stops clear of the band. */
+:target {
+  scroll-margin-top: 4rem;
+}
+
+/* A phone's two prices, along the foot of the window. */
+.phone-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+}
+
+/* And the room they need at the foot of the page. */
+@media screen and (max-width: 1023px) {
+  body:has(.phone-bar) {
+    padding-bottom: 5rem;
+  }
+}

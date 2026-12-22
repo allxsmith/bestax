@@ -1,0 +1,93 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Vanecrest",
+  "description": "An invented prediction market on live mock prices: charts, an order book, a Yes or No ticket, limit orders, a leaderboard and a play-money portfolio.",
+  "kind": "dashboard/markets",
+  "industries": ["finance/markets"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Markets"
+    },
+    {
+      "path": "/markets/fenwhistle-cup",
+      "title": "A market"
+    },
+    {
+      "path": "/activity",
+      "title": "Activity"
+    },
+    {
+      "path": "/leaderboard",
+      "title": "Leaderboard"
+    },
+    {
+      "path": "/how-it-works",
+      "title": "How it works"
+    },
+    {
+      "path": "/portfolio",
+      "title": "Portfolio"
+    },
+    {
+      "path": "/sign-in",
+      "title": "Sign in"
+    },
+    {
+      "path": "/sign-up",
+      "title": "Sign up"
+    },
+    {
+      "path": "/account/security",
+      "title": "Security"
+    }
+  ],
+  "card": "/",
+  "blocks": [
+    "activity-feed",
+    "auth-kit",
+    "call-to-action",
+    "chart-panel",
+    "color-scheme",
+    "faq",
+    "file-save",
+    "fintech-kit",
+    "hero",
+    "kpi-tile",
+    "leaderboard",
+    "live-data",
+    "market-data",
+    "marketing-kit",
+    "order-book",
+    "order-ticket",
+    "section-box",
+    "site-footer"
+  ],
+  "scenes": ["weathervane"],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "prediction-market",
+    "trading",
+    "order-book",
+    "portfolio",
+    "leaderboard",
+    "live-prices",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-22"
+}

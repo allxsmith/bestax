@@ -1,0 +1,15 @@
+{
+  "template": "vanecrest",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "7103568e76a1605eef4d4ff8a6448543700549617fff093c9f9484e432478ebf",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and three curling lines, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Vanecrest's mark: the wind on a rounded square.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
