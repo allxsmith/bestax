@@ -21,6 +21,7 @@ import {
   OrderLines,
   OrderProgress,
   OrderThanks,
+  amountDue,
   orderFacts,
   orderSummaryRows,
 } from '../blocks/checkout';
@@ -92,7 +93,7 @@ export function OrderPage() {
               title={progress.delivered ? 'What you bought' : 'What is coming'}
               lines={<OrderLines lines={order.lines} picture={linePicture} />}
               rows={orderSummaryRows(order.totals, undefined, 'Tax')}
-              total={formatMoney(order.totals.total, { cents: 'always' })}
+              total={formatMoney(amountDue(order.totals), { cents: 'always' })}
             />
           </Column>
           <Column>
