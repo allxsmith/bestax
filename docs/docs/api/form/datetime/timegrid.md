@@ -377,14 +377,18 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
 
 **Types:**
 
-- `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
+- `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`
   - `prevYear`: `string` — Month grid header: steps back a year.
   - `nextYear`: `string` — Month grid header: steps forward a year.
   - `chooseDate`: `string`
+  - `chooseWeek`: `string` — Launcher and popover name when the picker selects a week.
   - `chooseMonth`: `string` — Launcher and popover name when the picker selects a month.
+  - `chooseQuarter`: `string` — Launcher and popover name when the picker selects a quarter.
   - `chooseYear`: `string` — Launcher, popover and year list name when the picker selects a year.
+  - `week`: `string` — Names the week-number column `weekNumbers` adds, and with its number each week in it: "Week 51". Default `'Week'`.
+  - `quarter`: `string` — What a quarter is written with before its number, "Q3": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token. Default `'Q'`.
   - `rangeStart`: `string` — Range picking: names the start of a range, in the calendar and the field.
   - `rangeEnd`: `string` — Range picking: names the end of a range, in the calendar and the field.
   - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.
@@ -402,6 +406,9 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
   - `decreaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `toggleAmPm`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `chooseTime`: `string`
+  - `timeRangeStart`: `string` — Time range picking: names the start input and the start's wheels.
+  - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
+  - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
   - `now`: `string`
   - `today`: `string`
