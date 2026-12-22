@@ -133,6 +133,7 @@ export function DashRow({
   const rows = useContext(RowsContext);
   const open = !(folds[id] ?? !defaultOpen);
   const place = rows ? rows.order.indexOf(id) : -1;
+  const movable = editing && rows !== null;
 
   // A link to the row, `#disk`, or to a panel in it, `#disk/space`, opens the
   // row if it's folded. The browser finds the row by itself, and a panel is
@@ -168,7 +169,7 @@ export function DashRow({
   };
 
   return (
-    <Flex as="section" id={id} aria-label={title} alignItems="flex-start">
+    <Flex as="section" id={id} aria-label={title} pos="relative">
       {/* The trigger is a button, so the row's heading is one a screen reader
           alone gets, between the page's title and its panels'. */}
       <Title as="h2" visibility="sr-only">
@@ -182,7 +183,13 @@ export function DashRow({
         animation={false}
         className="dashboard-row"
         trigger={
-          <Flex alignItems="center" gap="2" py="2">
+          <Flex
+            alignItems="center"
+            gap="2"
+            py="2"
+            // Room for the buttons that move the row, which sit over its end.
+            style={movable ? { paddingInlineEnd: '4.5rem' } : undefined}
+          >
             <Icon
               name={open ? 'chevron-down' : 'chevron-right'}
               size="small"
@@ -211,8 +218,14 @@ export function DashRow({
       >
         <RowContext.Provider value={id}>{open && children}</RowContext.Provider>
       </Collapse>
-      {editing && rows && (
-        <Flex pt="1" pl="2">
+      {movable && (
+        // On the heading's line and out of the row's own layout, so its
+        // panels are as wide while they're resized as they are after.
+        <Flex
+          pos="absolute"
+          pt="1"
+          style={{ insetBlockStart: 0, insetInlineEnd: 0 }}
+        >
           <IconButton
             icon="arrow-up"
             aria-label={`Move ${title} up`}
