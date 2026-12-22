@@ -506,7 +506,7 @@ jobs:
           # turbo samples, which is precisely the intermittent that reddens a
           # block job weeks after a flip. Denied, not allow-listed (#578).
           TURBO_TELEMETRY_DISABLED: '1'
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           # Fix/refute as the bestaxbot machine account (Stage 2): its
           # refutation replies come from a real *user*, so CodeRabbit engages
@@ -927,7 +927,7 @@ jobs:
           # turbo samples, which is precisely the intermittent that reddens a
           # block job weeks after a flip. Denied, not allow-listed (#578).
           TURBO_TELEMETRY_DISABLED: '1'
-        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Same list as fix; the rationale is on fix's entry.

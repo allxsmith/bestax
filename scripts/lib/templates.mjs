@@ -130,6 +130,13 @@ export const TEMPLATES_DIR = 'templates';
 /** A template's manifest, at the top of its folder. */
 export const MANIFEST = 'template.json';
 
+/**
+ * A template's own tests, at the top of its folder, as a part keeps its
+ * own: they test the template here, and stay out of the project a visitor
+ * gets, as its manifest does.
+ */
+export const TEMPLATE_TESTS = 'test/';
+
 /** The manifest's JSON Schema, which each manifest's `$schema` names. */
 export const MANIFEST_SCHEMA = 'templates/template.schema.json';
 
@@ -391,7 +398,8 @@ export class TemplateError extends Error {
   }
 }
 
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** A template's or a part's folder name: lowercase words joined by hyphens. */
+export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 const nonEmpty = value => typeof value === 'string' && value.trim() !== '';
 const isObject = value =>
@@ -1296,6 +1304,68 @@ function rootFileProblem(at, path) {
 }
 
 /**
+ * Problems with the fields of a manifest, `value`, at `file`, that only a
+ * scene takes, for the part `name` of `kind`: a mascot's words, and the
+ * kinds of a scene that draws a family of pictures. A scene's kinds are two
+ * or more, since one picture is what `description` already says, and the
+ * first is its default, so its sentence is `description`.
+ */
+function sceneFieldProblems(file, kind, name, value) {
+  const problems = [];
+  for (const field of ['mascot', 'kinds']) {
+    if (kind !== 'scene' && value[field]) {
+      problems.push(
+        `${file}: \`${field}\` is a scene's, and ${name} is a ${kind}; ` +
+          'drop it, or make the picture a scene'
+      );
+    }
+  }
+  if (kind !== 'scene' || !value.kinds) return problems;
+  const kinds = Object.entries(value.kinds);
+  if (kinds.length < 2) {
+    problems.push(
+      `${file}: \`kinds\` needs two or more; a scene that draws one ` +
+        'picture says what it shows in `description` alone'
+    );
+  } else if (kinds[0][1] !== value.description) {
+    problems.push(
+      `${file}: "${kinds[0][0]}", the first of \`kinds\`, is the scene's ` +
+        "default, so its sentence is `description`'s, word for word"
+    );
+  }
+  return problems;
+}
+
+/**
+ * The pictures a scene draws, each `{ kind, path, depicts, props }`: the
+ * kind (undefined for a scene without kinds), its reference picture's path
+ * in the scene's folder, the sentence that says what it shows, and the props
+ * that draw it. A scene without kinds draws one, `test/<name>.svg` at its
+ * default props, described by its `description`. A scene with `kinds` draws
+ * one for each: the first, its default, is `test/<name>.svg` at its default
+ * props too, and each other `test/<name>-<kind>.svg`, drawn with `kind`.
+ */
+export function scenePictures(part) {
+  const kinds = Object.entries(part.kinds ?? {});
+  if (kinds.length === 0) {
+    return [
+      {
+        kind: undefined,
+        path: `test/${part.name}.svg`,
+        depicts: part.description,
+        props: {},
+      },
+    ];
+  }
+  return kinds.map(([kind, depicts], i) => ({
+    kind,
+    path: i === 0 ? `test/${part.name}.svg` : `test/${part.name}-${kind}.svg`,
+    depicts,
+    props: i === 0 ? {} : { kind },
+  }));
+}
+
+/**
  * Every block and scene, read and checked: `{ parts, broken, problems }`.
  * `parts` holds the record of each part whose folder and manifest pass, by
  * part name, and `broken` the names of the parts whose folders are there
@@ -1368,13 +1438,13 @@ export function readParts(root, { tracked = trackedTemplates(root) } = {}) {
           p => `${file}: ${p}`
         );
         own.push(...shape);
-        if (shape.length === 0) own.push(...bannedProblems(file, read.value));
-        if (shape.length === 0 && kind !== 'scene' && read.value.mascot) {
+        if (shape.length === 0) {
           own.push(
-            `${file}: \`mascot\` is a scene's, and ${name} is a ${kind}; ` +
-              'drop it, or make the picture a scene'
+            ...bannedProblems(file, read.value),
+            ...sceneFieldProblems(file, kind, name, read.value)
           );
-        } else if (shape.length === 0) manifest = read.value;
+          manifest = read.value;
+        }
       }
     }
     problems.push(...own);
@@ -1909,6 +1979,17 @@ function textOf(root, source) {
 const partFolder = part => `${PART_KINDS[part.kind].into}/${part.name}/`;
 
 /**
+ * What a project's CLAUDE.md adds to the line of a scene with kinds: the
+ * names its `kind` prop takes, the default first. Empty for any other part.
+ */
+const kindsNote = part => {
+  const [first, ...others] = Object.keys(part.kinds ?? {});
+  if (!first) return '';
+  const names = others.map(kind => `, \`${kind}\``).join('');
+  return ` Its \`kind\` prop picks the picture: \`${first}\` (the default)${names}.`;
+};
+
+/**
  * A project's CLAUDE.md, from the guide at `source` (PROJECT_GUIDE, the
  * base's or the template's own): `{ text, problems }`. Each region in
  * GUIDE_REGIONS is written from the manifest, the parts the project holds
@@ -1962,7 +2043,10 @@ export function projectGuide(root, source, { manifest, parts, paths }) {
     layout: [
       '- `src/`: its own code. `src/main.tsx` starts it and `src/App.tsx` ' +
         'draws it.',
-      ...parts.map(part => `- \`${partFolder(part)}\`: ${part.description}`),
+      ...parts.map(
+        part =>
+          `- \`${partFolder(part)}\`: ${part.description}${kindsNote(part)}`
+      ),
       ...(paths.some(path => path.startsWith('public/'))
         ? [
             `- \`public/\`: its images, each drawn for it, and how in ` +
@@ -1994,13 +2078,26 @@ export function projectGuide(root, source, { manifest, parts, paths }) {
 }
 
 /**
+ * What the code of a scene with kinds draws, as its entry in a template's
+ * record says it: every kind, by the name its `kind` prop takes, with the
+ * sentence that says what that picture shows, the default first.
+ */
+export const kindsDepicted = pictures =>
+  [
+    "Its kind prop picks one of these pictures, the first when it's given none.",
+    ...pictures.map(({ kind, depicts }) => `${kind}: ${depicts}`),
+  ].join(' ');
+
+/**
  * The record of the images a template ships, with an entry for each scene
  * it holds that has one: `{ text, problems }`, `text` undefined when no
  * scene adds an entry and the template's own record, `own` (the planned
  * file, or undefined), ships as it is. A scene draws inline, so its entry
  * names the file that draws it, `src/scenes/<name>/index.tsx`, with that
  * file's hash, and takes the rest from the entry of its own record for its
- * reference drawing, `test/<name>.svg`.
+ * reference drawing, `test/<name>.svg`. One file draws every kind of a scene
+ * with kinds, so its one entry says what each kind shows (kindsDepicted),
+ * dated when the newest of their pictures was made.
  */
 export function sceneRecord(root, slug, own, parts) {
   const problems = [];
@@ -2015,26 +2112,41 @@ export function sceneRecord(root, slug, own, parts) {
       // Not JSON: the image check names it.
       continue;
     }
-    const drawing = `test/${part.name}.svg`;
-    const entry = (Array.isArray(record?.images) ? record.images : []).find(
-      image => image?.path === drawing
-    );
-    const code = part.files.find(file => /^src\/index\.tsx?$/.test(file));
-    if (!entry) {
+    const images = Array.isArray(record?.images) ? record.images : [];
+    const pictures = scenePictures(part).map(picture => ({
+      ...picture,
+      entry: images.find(image => image?.path === picture.path),
+    }));
+    const missing = pictures.filter(picture => !picture.entry);
+    for (const { path } of missing) {
       problems.push(
-        `${at} has no entry for ${drawing}, the drawing ${part.name}'s ` +
+        `${at} has no entry for ${path}, the drawing ${part.name}'s ` +
           'test holds it to, which the record of each template that draws ' +
           'it is written from'
       );
-      continue;
     }
+    if (missing.length) continue;
+    const code = part.files.find(file => /^src\/index\.tsx?$/.test(file));
     const bytes = readFileSync(join(root, part.dir, code));
-    // Every field the drawing's entry has, such as a third-party image's
-    // credit, with the file that draws it in the project and its hash.
+    // Every field the default drawing's entry has, such as a third-party
+    // image's credit, with the file that draws it in the project and its
+    // hash. That file draws every kind of a scene with kinds, so the entry
+    // names them all, and dates the newest.
+    const [first] = pictures;
     entries.push({
-      ...entry,
+      ...first.entry,
       path: `${partFolder(part)}${code.slice('src/'.length)}`,
       sha256: createHash('sha256').update(bytes).digest('hex'),
+      ...(first.kind === undefined
+        ? {}
+        : {
+            made: pictures
+              .map(p => p.entry.made)
+              .filter(Boolean)
+              .sort()
+              .at(-1),
+            depicts: kindsDepicted(pictures),
+          }),
     });
   }
   if (entries.length === 0) return { text: undefined, problems };
@@ -2130,8 +2242,8 @@ export const pascalName = name =>
 /**
  * The App.tsx of the project of a scene with no preview of its own: the
  * base's ScenePreview, handed the scene, which exports a component named
- * after its folder (pascalName), and a mascot's words with the scene kit's
- * SceneButton.
+ * after its folder (pascalName), the names of its kinds when it has them,
+ * and a mascot's words with the scene kit's SceneButton.
  */
 export function scenePreviewApp(part) {
   const scene = pascalName(part.name);
@@ -2156,6 +2268,9 @@ export function scenePreviewApp(part) {
     '    <ScenePreview',
     `      title={${JSON.stringify(part.title)}}`,
     '      scene={Scene}',
+    ...(part.kinds
+      ? [`      kinds={${JSON.stringify(Object.keys(part.kinds))}}`]
+      : []),
     ...mascot,
     '    />',
     '  );',
@@ -2228,7 +2343,8 @@ export function pageViewerInfo(
  *
  * A project stacks layers: the base's files, then a part's project's shell
  * (BASE_SHELL), then each part it uses, then the template's own files less
- * its manifest, or the part's preview/ as src/. A part's root/ may replace
+ * its manifest and its tests (TEMPLATE_TESTS), or the part's preview/ as
+ * src/. A part's root/ may replace
  * a base file, its preview a shell file, and a template's own guide
  * (PROJECT_GUIDE) the base's; any other path two layers both write is
  * refused, naming both, so no template keeps a copy of a part or of the
@@ -2332,6 +2448,7 @@ export function composeProject(root, target, shared, manifest) {
         problems.push(guide);
         continue;
       }
+      if (path.startsWith(TEMPLATE_TESTS)) continue;
       if (path === PACKAGE_FILE) {
         problems.push(
           `${label}/${PACKAGE_FILE}: a template's package.json is written ` +
