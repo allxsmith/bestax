@@ -26,12 +26,18 @@ import {
   paidFor,
   returnable,
   returns,
+  splitRefund,
   type Return,
   type ReturnLine,
 } from '../aftercare';
 import { api } from '../api';
 import { OrderSummary } from '../blocks/cart';
-import { CheckoutSection, OrderProgress, type Order } from '../blocks/checkout';
+import {
+  CheckoutSection,
+  OrderProgress,
+  amountDue,
+  type Order,
+} from '../blocks/checkout';
 import { formatMoney, type CartLine } from '../blocks/store-kit';
 import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
@@ -73,10 +79,13 @@ function Trail({ order, here }: { order: Order; here: string }) {
 function ReturnPiece({
   line,
   value,
+  held,
   onChange,
 }: {
   line: CartLine;
   value?: ReturnLine;
+  /** How many of a line the order's other swaps take. */
+  held: (swap: string) => number;
   onChange: (next?: ReturnLine) => void;
 }) {
   const stock = useStock();
@@ -86,7 +95,8 @@ function ReturnPiece({
       .filter(
         size =>
           piece !== undefined &&
-          stock(piece, name, size) >= line.quantity &&
+          stock(piece, name, size) - held(lineId(piece.id, name, size)) >=
+            line.quantity &&
           lineId(piece.id, name, size) !== line.id
       )
       .map(size => ({ id: lineId(line.productId, name, size), name, size }))
@@ -163,9 +173,12 @@ function ReturnPiece({
 
 function StartReturn({ order, until }: { order: Order; until: string }) {
   const [picked, setPicked] = useState<ReturnLine[]>([]);
-  const [refundTo, setRefundTo] = useState<Return['refundTo']>('card');
+  const [refundTo, setRefundTo] = useState<Return['refundTo']>(
+    amountDue(order.totals) > 0 ? 'card' : 'credit'
+  );
   const [send, setSend] = useState<Return['send']>('label');
-  const [problem, setProblem] = useState(false);
+  const [problem, setProblem] = useState('');
+  const stock = useStock();
   const lines = returnable(order);
   const back = picked.flatMap(each => {
     const line = lines.find(({ id }) => id === each.line);
@@ -175,14 +188,36 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
   const goods = refunded.reduce((sum, each) => sum + each.paid.goods, 0);
   const tax = refunded.reduce((sum, each) => sum + each.paid.tax, 0);
 
+  /** How many of a line the other pieces' swaps take. */
+  const held = (swap: string, except: CartLine) =>
+    back
+      .filter(each => each.swap === swap && each.line.id !== except.id)
+      .reduce((sum, each) => sum + each.line.quantity, 0);
+  const split = splitRefund(order, goods + tax, refundTo);
+
   const start = () => {
     if (picked.length === 0) {
-      setProblem(true);
+      setProblem('Pick what is coming back first.');
       return;
     }
-    const held = returns.get();
+    // Another tab may have sold one since it was picked.
+    const gone = back.find(({ swap, line }) => {
+      const piece = findPiece(line.productId);
+      const [, color = '', size = ''] = swap?.split(':') ?? [];
+      return (
+        swap &&
+        (!piece || stock(piece, color, size) < line.quantity + held(swap, line))
+      );
+    });
+    if (gone) {
+      setProblem(
+        `The swap for the ${gone.line.name} has sold out. Pick another one.`
+      );
+      return;
+    }
+    const others = returns.get();
     const made: Return = {
-      id: nextId('R', 5082, held),
+      id: nextId('R', 5082, others),
       order: order.id,
       startedAt: new Date().toISOString(),
       lines: picked,
@@ -191,7 +226,7 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
       send,
     };
     for (const { swap, line } of back) if (swap) holdStock(swap, line.quantity);
-    returns.set([made, ...held]);
+    returns.set([made, ...others]);
     window.scrollTo(0, 0);
     // The return stands without its email, as it would in a real store.
     void api
@@ -223,8 +258,9 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
                     key={line.id}
                     line={line}
                     value={picked.find(each => each.line === line.id)}
+                    held={swap => held(swap, line)}
                     onChange={next => {
-                      setProblem(false);
+                      setProblem('');
                       setPicked(now => [
                         ...now.filter(each => each.line !== line.id),
                         ...(next ? [next] : []),
@@ -243,19 +279,22 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
                 onChange={next => setRefundTo(next as Return['refundTo'])}
               >
                 <Columns gap="3" flexGrow="1">
-                  <Column>
-                    <RadioCard
-                      value="card"
-                      hasIndicator
-                      color="primary"
-                      title="Back to your card"
-                      description={
-                        order.payment.lastFour
-                          ? `Test card ending ${order.payment.lastFour}, in 3 to 5 days`
-                          : 'The way you paid, in 3 to 5 days'
-                      }
-                    />
-                  </Column>
+                  {/* An order a gift card paid for in full has no card to refund. */}
+                  {amountDue(order.totals) > 0 && (
+                    <Column>
+                      <RadioCard
+                        value="card"
+                        hasIndicator
+                        color="primary"
+                        title="Back to your card"
+                        description={
+                          order.payment.lastFour
+                            ? `Test card ending ${order.payment.lastFour}, in 3 to 5 days`
+                            : 'The way you paid, in 3 to 5 days'
+                        }
+                      />
+                    </Column>
+                  )}
                   <Column>
                     <RadioCard
                       value="credit"
@@ -317,10 +356,16 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
                 { label: 'Return shipping', value: 'Free' },
               ]}
             >
+              {refundTo === 'card' && split.credit > 0 && (
+                <Paragraph textSize="7" mt="3">
+                  {money(split.card)} goes to your card, which is what it paid,
+                  and {money(split.credit)} comes back as store credit.
+                </Paragraph>
+              )}
               <div role="alert">
                 {problem && (
                   <Message color="danger" mt="4">
-                    Pick what is coming back first.
+                    {problem}
                   </Message>
                 )}
               </div>
@@ -355,6 +400,7 @@ function ReturnStarted({
   until: string;
 }) {
   const swapped = made.lines.filter(each => each.swap);
+  const split = splitRefund(order, made.refund, made.refundTo);
   const cancel = () => {
     for (const each of swapped) {
       const line = order.lines.find(({ id }) => id === each.line);
@@ -386,14 +432,11 @@ function ReturnStarted({
           ...(swapped.length
             ? [{ label: 'Your swap is sent', when: 'Same day' }]
             : []),
-          ...(made.refund
-            ? [
-                {
-                  label:
-                    made.refundTo === 'credit' ? 'Store credit' : 'Refunded',
-                  when: money(made.refund),
-                },
-              ]
+          ...(split.card
+            ? [{ label: 'Refunded', when: money(split.card) }]
+            : []),
+          ...(split.credit
+            ? [{ label: 'Store credit', when: money(split.credit) }]
             : []),
         ]}
       />

@@ -79,13 +79,16 @@ export const standardArrival = (from: Date) =>
     .join(' to ');
 
 /** The ways to ship an order placed now. */
-export function shippingOptions(from = new Date()): ShippingOption[] {
+export function shippingOptions(
+  freeOver = FREE_SHIPPING_OVER,
+  from = new Date()
+): ShippingOption[] {
   return [
     {
       id: 'standard',
       label: 'Standard',
       price: 800,
-      freeOver: FREE_SHIPPING_OVER,
+      freeOver,
       arrives: standardArrival(from),
     },
     {

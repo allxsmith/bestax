@@ -33,18 +33,26 @@ import {
   EMPTY_ADDRESS,
   useCheckout,
 } from '../blocks/checkout';
-import { formatMoney, useCart, type CartLine } from '../blocks/store-kit';
+import { formatMoney, useCart } from '../blocks/store-kit';
 import { GiftOptions, NO_GIFT } from '../composites/GiftOptions';
 import { focusOn } from '../composites/focus';
 import { linePicture } from '../composites/Pictures';
 import {
+  FREE_SHIPPING_OVER,
   GIFT_WRAP,
   PROMOS,
   SHOP,
   TAX_RATE,
   shippingOptions,
 } from '../data/store';
-import { asCode, cardInUse, giftCards, isGiftCard } from '../gifts';
+import {
+  asCode,
+  cardInUse,
+  giftCards,
+  giftsIn,
+  isGiftCard,
+  promosFor,
+} from '../gifts';
 import { useKept } from '../list';
 import { bag, ordersOf, placeOrder } from '../stores';
 
@@ -55,21 +63,19 @@ const BY_EMAIL = [
   { id: 'email', label: 'By email', price: 0, arrives: 'on the day you chose' },
 ];
 
-const giftsIn = (lines: CartLine[]) =>
-  lines
-    .filter(isGiftCard)
-    .reduce((sum, line) => sum + line.price * line.quantity, 0);
-
 /** The checkout: who, where, how fast and a test card, with the bag beside it. */
 export function CheckoutPage() {
   const navigate = useNavigate();
   const user = useSession()?.user;
   const { lines } = useCart(bag);
-  // Gift cards go by email, so a bag of nothing else ships for free.
+  // Gift cards go by email, so a bag of nothing else ships for free, and one
+  // among pieces doesn't count toward their free shipping.
+  const gifts = giftsIn(lines);
+  const promos = promosFor(lines);
   const onlyCards = lines.length > 0 && lines.every(isGiftCard);
   const shipping = useMemo(
-    () => (onlyCards ? BY_EMAIL : shippingOptions()),
-    [onlyCards]
+    () => (onlyCards ? BY_EMAIL : shippingOptions(FREE_SHIPPING_OVER + gifts)),
+    [onlyCards, gifts]
   );
   const saved = addressesOf(useKept(addressBook), user?.email ?? '');
   const [picked, setPicked] = useState(saved[0]?.id ?? ELSEWHERE);
@@ -93,7 +99,7 @@ export function CheckoutPage() {
   const checkout = useCheckout({
     cart: bag,
     shippingOptions: shipping,
-    promos: PROMOS,
+    promos,
     extras: wraps
       ? [{ id: 'gift-wrap', label: 'Gift wrap', amount: GIFT_WRAP }]
       : undefined,
@@ -101,7 +107,7 @@ export function CheckoutPage() {
     // A gift card is taxed when it is spent, not when it is bought.
     tax: ({ subtotal, discount, extras }) => {
       const kept = subtotal ? 1 - discount / subtotal : 1;
-      return ((subtotal - giftsIn(lines)) * kept + extras) * TAX_RATE;
+      return ((subtotal - gifts) * kept + extras) * TAX_RATE;
     },
     data: {
       ...(credit > 0 ? { giftCard: code } : {}),
@@ -127,6 +133,8 @@ export function CheckoutPage() {
     onApply: (typed: string) => {
       const entered = asCode(typed);
       if (entered in PROMOS) {
+        if (!(entered in promos))
+          return 'A code can’t be used on an order with a gift card in it.';
         bag.setPromo(entered);
         return;
       }

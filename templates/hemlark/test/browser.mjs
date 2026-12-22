@@ -419,7 +419,17 @@ const SCENARIOS = {
     await page.getByLabel('Their email').fill('odette@example.com');
     await page.getByRole('button', { name: /^Add to bag/ }).click();
     await page.waitForURL(/\/bag/);
+    const said = await page.locator('main').innerText();
+    expect(
+      'the bag says nothing of sizes or free shipping for a gift card',
+      !/left in this size|from free shipping/.test(said),
+      { said: said.slice(0, 200) }
+    );
     await open(page, app, '/checkout');
+    const promo = page.getByPlaceholder('Promo or gift card').last();
+    await promo.fill('WORNIN10');
+    await promo.press('Enter');
+    await page.getByText('A code can’t be used on an order').last().waitFor();
     await fillCheckout(page);
     await fillCard(page, '0000 0000 0000 0000');
     await page.getByRole('button', { name: /^Place order/ }).click();
@@ -458,6 +468,50 @@ const SCENARIOS = {
     expect(
       'the card is spent',
       (await kept('hemlark-gift-cards'))['HEM-7Q4M-DEMO'] === 0,
+      {}
+    );
+    // The same order once it has arrived, sent back.
+    const arrived = changes =>
+      page.evaluate(more => {
+        const [first, ...rest] = JSON.parse(
+          localStorage.getItem('hemlark-orders')
+        );
+        const placedAt = new Date(Date.now() - 12 * 86400000).toISOString();
+        localStorage.setItem(
+          'hemlark-orders',
+          JSON.stringify([{ ...first, placedAt, ...more }, ...rest])
+        );
+      }, changes);
+    await arrived({});
+    await open(page, app, `/order/${order.id}/return`);
+    await page.locator('.return-piece label').first().click();
+    const paid = order.totals.total - credit;
+    const back = page.getByText('goes to your card, which is what it paid');
+    await back.waitFor();
+    expect(
+      'no more goes back to the card than it paid',
+      (await back.innerText()).startsWith(`$${(paid / 100).toFixed(2)} `),
+      { paid, back: await back.innerText() }
+    );
+    // Two skirts to swap, with one left of the size both could be.
+    const skirt = size => ({
+      ...order.lines[0],
+      id: `pleated-midi-skirt:Sky:${size}`,
+      productId: 'pleated-midi-skirt',
+      name: 'Pleated Midi Skirt',
+      details: [`Sky · ${size}`],
+      data: { color: 'Sky', size },
+    });
+    await arrived({ lines: [skirt('S'), skirt('L')] });
+    await open(page, app, `/order/${order.id}/return`);
+    const pieces = page.locator('.return-piece');
+    await pieces.nth(0).locator('label').first().click();
+    await pieces.nth(1).locator('label').first().click();
+    const last = 'pleated-midi-skirt:Sky:M';
+    await pieces.nth(0).getByLabel('Swap it for').selectOption(last);
+    expect(
+      'the last of a size is offered to one swap',
+      (await pieces.nth(1).locator(`option[value="${last}"]`).count()) === 0,
       {}
     );
     await page.close();

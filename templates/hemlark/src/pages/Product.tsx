@@ -39,6 +39,7 @@ import { StockAlert } from '../composites/StockAlert';
 import { findPiece, pieces, ratings, type Piece } from '../data/products';
 import { sizeChart } from '../data/sizes';
 import { FREE_SHIPPING_OVER, standardArrival } from '../data/store';
+import { giftsIn } from '../gifts';
 import { useShopping } from '../shopping';
 import { bag, savedPieces } from '../stores';
 import { NotFound } from './NotFound';
@@ -116,7 +117,7 @@ function ProductView({ piece }: { piece: Piece }) {
   const pick = usePick(piece, PICKER, color);
   const { add } = useShopping();
   const saved = useSaved(savedPieces);
-  const { subtotal } = useCart(bag);
+  const { subtotal, lines } = useCart(bag);
   const [guide, setGuide] = useState(false);
   const chart = sizeChart(piece);
   const pairings = pieces(piece.with);
@@ -147,7 +148,7 @@ function ProductView({ piece }: { piece: Piece }) {
       picture: <PiecePicture piece={worn} />,
     },
   ];
-  const free = subtotal + piece.price >= FREE_SHIPPING_OVER;
+  const free = subtotal - giftsIn(lines) + piece.price >= FREE_SHIPPING_OVER;
 
   return (
     <>

@@ -1,8 +1,8 @@
 // What happens to a piece after it arrives: the returns and the repairs
 // started here, kept in this browser. A real store keeps them on its server.
-import type { Order } from './blocks/checkout';
+import { amountDue, type Order } from './blocks/checkout';
 import type { CartLine } from './blocks/store-kit';
-import { TAX_RATE } from './data/store';
+import { TAX_RATE, daysFrom } from './data/store';
 import { isGiftCard } from './gifts';
 import { createKept } from './list';
 
@@ -51,9 +51,24 @@ export const returns = createKept(
   'hemlark-returns',
   listOf<Return>('id', 'order', 'startedAt', 'lines')
 );
-export const repairs = createKept(
-  'hemlark-repairs',
-  listOf<Repair>('id', 'bookedAt', 'email', 'piece')
+/** The demo account's repair, booked yesterday. */
+const BOOKED: Repair[] = [
+  {
+    id: 'M-3106',
+    bookedAt: daysFrom(new Date(), -1).toISOString(),
+    email: 'demo@example.com',
+    piece: 'Everyday Heavy Tee, Ink · M',
+    what: 'Seam',
+    text: 'The left side seam has opened. About 4 cm.',
+    look: 'hide',
+    address: '48 Tanner Street, Apt 3B, Juniper Flats, OR 97488',
+  },
+];
+
+export const repairs = createKept<Repair[]>('hemlark-repairs', held =>
+  Array.isArray(held)
+    ? listOf<Repair>('id', 'bookedAt', 'email', 'piece')(held)
+    : BOOKED
 );
 
 /** The next number after the ones there are: `R-5082`, then `R-5083`. */
@@ -79,4 +94,15 @@ export function paidFor(order: Order, line: CartLine) {
   const { subtotal, discount } = order.totals;
   const goods = Math.round(full * (subtotal ? 1 - discount / subtotal : 1));
   return { goods, tax: Math.round(goods * TAX_RATE) };
+}
+
+/** Where a refund goes: no more to the card than it paid, and the rest as store credit. */
+export function splitRefund(
+  order: Order,
+  refund: number,
+  refundTo: Return['refundTo']
+) {
+  const card =
+    refundTo === 'card' ? Math.min(refund, amountDue(order.totals)) : 0;
+  return { card, credit: refund - card };
 }

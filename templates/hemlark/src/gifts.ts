@@ -2,12 +2,25 @@
 // browser. They are for the demo only and buy nothing. A real store keeps
 // them on its server, where a shopper can't change what is left.
 import type { CartLine } from './blocks/store-kit';
+import { PROMOS } from './data/store';
 import { createKept } from './list';
 
 /** What a gift card is in the bag, where every other line names a piece. */
 export const GIFT_CARD = 'gift-card';
 
 export const isGiftCard = (line: CartLine) => line.productId === GIFT_CARD;
+
+/** What the gift cards among these lines come to, in cents. */
+export const giftsIn = (lines: readonly CartLine[]) =>
+  lines
+    .filter(isGiftCard)
+    .reduce((sum, line) => sum + line.price * line.quantity, 0);
+
+const NONE: typeof PROMOS = {};
+
+/** The codes a bag can use. None with a gift card in it, which would sell money for less. */
+export const promosFor = (lines: readonly CartLine[]) =>
+  lines.some(isGiftCard) ? NONE : PROMOS;
 
 /** One with something left on it, for trying the balance and the checkout. */
 export const DEMO_CARD = 'HEM-7Q4M-DEMO';

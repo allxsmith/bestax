@@ -23,6 +23,7 @@
     { "path": "/gift-cards", "title": "Gift cards" },
     { "path": "/repairs", "title": "Repairs" },
     { "path": "/repairs/book", "title": "Book a repair" },
+    { "path": "/repairs/M-3106", "title": "Repair" },
     { "path": "/track", "title": "Track an order" },
     { "path": "/help", "title": "Help" },
     { "path": "/about", "title": "About" },

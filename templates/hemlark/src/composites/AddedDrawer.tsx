@@ -10,6 +10,7 @@ import {
 import { useCart } from '../blocks/store-kit';
 import { FREE_SHIPPING_OVER } from '../data/store';
 import { findPiece, pieces } from '../data/products';
+import { giftsIn } from '../gifts';
 import { useShopping } from '../shopping';
 import { bag, useInStock } from '../stores';
 import { focusOn } from './focus';
@@ -51,6 +52,8 @@ export function AddedDrawer({
     onClose();
     void navigate(to);
   };
+  // Gift cards go by email, so they don't count toward free shipping.
+  const inPieces = cart.subtotal - giftsIn(cart.lines);
   return (
     <CartDrawer
       open={open}
@@ -74,9 +77,11 @@ export function AddedDrawer({
           : undefined
       }
     >
-      <Block mb="4">
-        <FreeShippingBar subtotal={cart.subtotal} over={FREE_SHIPPING_OVER} />
-      </Block>
+      {inPieces > 0 && (
+        <Block mb="4">
+          <FreeShippingBar subtotal={inPieces} over={FREE_SHIPPING_OVER} />
+        </Block>
+      )}
       <Block id={LINES} tabIndex={-1} role="group" aria-label="Your bag" mb="0">
         <CartItems
           store={bag}

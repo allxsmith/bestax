@@ -45,7 +45,8 @@ export function RepairBooking() {
     .flatMap(order =>
       returnable(order).map(line => ({ key: `${order.id}/${line.id}`, line }))
     )
-    .slice(0, 5);
+    // All of one order, or the latest of everything they own.
+    .slice(0, from ? undefined : 5);
   const home =
     from?.address ??
     addressesOf(addressBook.get(), user?.email ?? '')[0]?.address;
