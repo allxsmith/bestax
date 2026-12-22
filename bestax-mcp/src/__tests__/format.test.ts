@@ -663,7 +663,12 @@ describe('a component from a package beside the library', () => {
         '(`npm install @allxsmith/bestax-ai`)'
     );
     expect(out).toContain('## elements\n- **');
-    expect(out.match(/^From `/gm)).toHaveLength(2);
+    // And the forms package's, with the peer an app adds beside it.
+    expect(out).toContain(
+      '## forms\nFrom `@allxsmith/bestax-forms`, a package of its own ' +
+        '(`npm install @allxsmith/bestax-forms react-hook-form`)'
+    );
+    expect(out.match(/^From `/gm)).toHaveLength(3);
     // Without the packages, as before there was a second one.
     expect(renderCatalog(catalog.components)).not.toContain('From `');
     // A category mixing packages names neither.

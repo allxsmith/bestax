@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Fieldset } from '@allxsmith/bestax-bulma';
+import { z } from 'zod';
 import { Form } from '../../forms/Form';
 import { FormInput } from '../../forms/FormInput';
 import { useForm } from '../../forms/useForm';
@@ -61,5 +62,37 @@ describe('useBoundControl, in a disabled Fieldset', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     // The form still holds the field to its rules.
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  // React Hook Form skips a disabled field's `rules`. A schema still checks
+  // the whole form, the disabled field included, and the submitted values
+  // leave the field out.
+  it('leaves a schema to accept a disabled field as it stands', async () => {
+    const user = userEvent.setup();
+    const strict = z.object({ vat: z.string().min(1, 'Enter it') });
+    const loose = z.object({ vat: z.string().optional() });
+    function WithSchema({ optional }: { optional: boolean }) {
+      const form = useForm({
+        schema: optional ? loose : strict,
+        defaultValues: { vat: '' },
+      });
+      return (
+        <Form form={form} onSubmit={values => onSubmit(values)}>
+          <Fieldset legend="Company" disabled>
+            <FormInput name="vat" label="VAT number" />
+          </Fieldset>
+          <button type="submit">Save</button>
+        </Form>
+      );
+    }
+    const { unmount } = render(<WithSchema optional={false} />);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).not.toHaveBeenCalled();
+    unmount();
+
+    render(<WithSchema optional />);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0]).toEqual({});
   });
 });

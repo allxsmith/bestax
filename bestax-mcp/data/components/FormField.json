@@ -22,6 +22,14 @@
       "code": "import { z } from 'zod';\n\nfunction Terms() {\n  const schema = z.object({\n    terms: z.boolean().refine(agreed => agreed, 'Accept the terms to go on'),\n  });\n  const form = useForm({ schema, defaultValues: { terms: false } });\n  const [done, setDone] = useState(false);\n\n  return (\n    <Form form={form} aria-label=\"Terms\" onSubmit={() => setDone(true)}>\n      <FormField\n        name=\"terms\"\n        render={({ field: { value, message, messageColor, ...field } }) => (\n          <Field>\n            <Checkbox\n              checked={value}\n              aria-describedby={message ? 'terms-error' : undefined}\n              {...field}\n            >\n              I accept the terms\n            </Checkbox>\n            {message && (\n              <Paragraph id=\"terms-error\" textColor={messageColor}>\n                {message}\n              </Paragraph>\n            )}\n          </Field>\n        )}\n      />\n      <FormSubmit>Continue</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {done && 'Thanks.'}\n      </Paragraph>\n    </Form>\n  );\n}"
     },
     {
+      "title": "Files and Multiple Selects",
+      "code": "<FormField\n  name=\"avatar\"\n  render={({ field: { value, onChange, ...field } }) => (\n    <File\n      label=\"Avatar\"\n      accept=\"image/*\"\n      {...field}\n      onChange={event => onChange(event.target.files)}\n    />\n  )}\n/>"
+    },
+    {
+      "title": "Files and Multiple Selects",
+      "code": "<FormField\n  name=\"toppings\"\n  render={({ field: { onChange, ...field } }) => (\n    <Select\n      label=\"Toppings\"\n      multiple\n      {...field}\n      onChange={event =>\n        onChange(\n          Array.from(event.target.selectedOptions, option => option.value)\n        )\n      }\n    >\n      <option value=\"olives\">Olives</option>\n      <option value=\"capers\">Capers</option>\n    </Select>\n  )}\n/>"
+    },
+    {
       "title": "Typing the Name",
       "code": "const form = useForm({ schema, defaultValues: { email: '', age: 18 } });\n\n<FormField\n  name=\"email\" // checked against the schema's fields\n  control={form.control}\n  render={({ field }) => <Input label=\"Email\" {...field} />} // field.value is a string\n/>;"
     },

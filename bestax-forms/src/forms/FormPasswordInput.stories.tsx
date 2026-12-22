@@ -73,10 +73,11 @@ const schema = z
     path: ['confirm'],
   });
 
-function PasswordForm(props: { disabled?: boolean }) {
+function PasswordForm(props: { disabled?: boolean; password?: string }) {
+  const { password = '' } = props;
   const form = useForm({
     schema,
-    defaultValues: { password: '', confirm: '' },
+    defaultValues: { password, confirm: password },
   });
   return (
     <Form form={form} aria-label="Change password" onSubmit={() => {}}>
@@ -139,7 +140,7 @@ export const Mismatch: Story = {
   },
 };
 
-/** `disabled` disables the inputs and leaves the fields out of the submitted values. */
+/** `disabled` disables the inputs and leaves the fields out of the submitted values. A schema still checks the values they hold. */
 export const Disabled: Story = {
-  render: () => <PasswordForm disabled />,
+  render: () => <PasswordForm disabled password="correct horse" />,
 };

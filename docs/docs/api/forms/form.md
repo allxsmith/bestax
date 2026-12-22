@@ -253,6 +253,28 @@ function Greeting() {
 }
 ```
 
+### A Form Inside a Form's Modal
+
+HTML has no nested forms, but React lets one happen by accident: a `Modal` or a `Dialog` written
+inside a `Form` renders elsewhere in the page through a portal, and React still bubbles its events
+to the components around it in your JSX. So a `Form` in that modal, when it submits, also submits
+the `Form` it's written in. Write the modal outside the outer `Form`, or stop the event on a
+wrapper around the inner one.
+
+```tsx
+<>
+  <Form form={pageForm} onSubmit={savePage}>
+    {/* The page's fields. */}
+  </Form>
+  {/* Outside the page's form, so its submit stays its own. */}
+  <Modal isActive={adding} onClose={close}>
+    <Form form={tagForm} onSubmit={addTag}>
+      {/* The tag's fields. */}
+    </Form>
+  </Modal>
+</>
+```
+
 ### When You Don't Need It
 
 A search box, a single toggle, or a form whose only rule is "not empty" is fine in plain React

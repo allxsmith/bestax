@@ -7,6 +7,7 @@ import {
   Menu,
   Paragraph,
   Popover,
+  type PopoverPosition,
   Span,
   Strong,
   Tag,
@@ -37,7 +38,7 @@ function ModelItem({
       onClick={onPick}
       aria-current={picked ? 'true' : undefined}
     >
-      <Flex alignItems="center" gap="3">
+      <Flex alignItems="center" gap="2">
         <Icon
           name={model.icon}
           size="medium"
@@ -51,7 +52,7 @@ function ModelItem({
           flexGrow="1"
           style={{ minWidth: 0 }}
         >
-          <Flex alignItems="center" gap="2">
+          <Flex alignItems="center" gap="1">
             <Strong textColor="inherit">{model.name}</Strong>
             {model.tag && (
               <Tag size="normal" mb="0">
@@ -93,7 +94,6 @@ export function ModelPicker({
       onOpenChange={setOpen}
       position="top-left"
       ariaLabel="Model"
-      contentClassName="model-picker"
       trigger={
         <Button size="small" color="ghost" aria-label={`Model: ${picked.name}`}>
           <Icon name={picked.icon} />
@@ -102,42 +102,44 @@ export function ModelPicker({
         </Button>
       }
     >
-      <Menu>
-        <Menu.Label>Model</Menu.Label>
-        <Menu.List>
-          {MODELS.map(model => (
+      <Popover.Body>
+        <Menu>
+          <Menu.Label>Model</Menu.Label>
+          <Menu.List>
+            {MODELS.map(model => (
+              <ModelItem
+                key={model.id}
+                model={model}
+                picked={model.id === picked.id}
+                onPick={() => pick(model.id)}
+              />
+            ))}
+          </Menu.List>
+          <Menu.Label>Your endpoints</Menu.Label>
+          <Menu.List>
             <ModelItem
-              key={model.id}
-              model={model}
-              picked={model.id === picked.id}
-              onPick={() => pick(model.id)}
+              model={ENDPOINT}
+              picked={ENDPOINT.id === picked.id}
+              onPick={() => pick(ENDPOINT.id)}
             />
-          ))}
-        </Menu.List>
-        <Menu.Label>Your endpoints</Menu.Label>
-        <Menu.List>
-          <ModelItem
-            model={ENDPOINT}
-            picked={ENDPOINT.id === picked.id}
-            onPick={() => pick(ENDPOINT.id)}
-          />
-        </Menu.List>
-      </Menu>
-      <Divider my="2" />
-      <Paragraph textSize="7" textColor="grey" mb="2">
-        In this demo every model answers from a script.
-      </Paragraph>
-      <Button
-        size="small"
-        color="ghost"
-        onClick={() => {
-          setOpen(false);
-          onManage();
-        }}
-      >
-        <Icon name="sliders" />
-        <span>Manage models in Settings</span>
-      </Button>
+          </Menu.List>
+        </Menu>
+        <Divider my="2" />
+        <Paragraph textSize="7" textColor="grey" mb="2">
+          In this demo every model answers from a script.
+        </Paragraph>
+        <Button
+          size="small"
+          color="ghost"
+          onClick={() => {
+            setOpen(false);
+            onManage();
+          }}
+        >
+          <Icon name="sliders" />
+          <span>Manage models in Settings</span>
+        </Button>
+      </Popover.Body>
     </Popover>
   );
 }
@@ -149,9 +151,12 @@ export function ModelPicker({
 export function ProjectPicker({
   projectId,
   onPick,
+  position = 'top-left',
 }: {
   projectId: ProjectId;
   onPick?: (id: ProjectId) => void;
+  /** Where the projects open: over the button, as the composer needs. */
+  position?: PopoverPosition;
 }) {
   const [open, setOpen] = useState(false);
   const project = PROJECTS.find(p => p.id === projectId) ?? PROJECTS[0];
@@ -172,7 +177,7 @@ export function ProjectPicker({
     <Popover
       open={open}
       onOpenChange={setOpen}
-      position="top-left"
+      position={position}
       ariaLabel="Project"
       trigger={
         <Button
@@ -186,26 +191,28 @@ export function ProjectPicker({
         </Button>
       }
     >
-      <Menu>
-        <Menu.Label>Project</Menu.Label>
-        <Menu.List>
-          {PROJECTS.map(p => (
-            <Menu.Item
-              key={p.id}
-              as="button"
-              icon={<ProjectIcon project={p} />}
-              active={p.id === project.id}
-              aria-current={p.id === project.id ? 'true' : undefined}
-              onClick={() => {
-                onPick(p.id);
-                setOpen(false);
-              }}
-            >
-              {p.name}
-            </Menu.Item>
-          ))}
-        </Menu.List>
-      </Menu>
+      <Popover.Body>
+        <Menu>
+          <Menu.Label>Project</Menu.Label>
+          <Menu.List>
+            {PROJECTS.map(p => (
+              <Menu.Item
+                key={p.id}
+                as="button"
+                icon={<ProjectIcon project={p} />}
+                active={p.id === project.id}
+                aria-current={p.id === project.id ? 'true' : undefined}
+                onClick={() => {
+                  onPick(p.id);
+                  setOpen(false);
+                }}
+              >
+                {p.name}
+              </Menu.Item>
+            ))}
+          </Menu.List>
+        </Menu>
+      </Popover.Body>
     </Popover>
   );
 }
