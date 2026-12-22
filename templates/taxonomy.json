@@ -830,6 +830,12 @@
           "label": "Recreation",
           "description": "Local leagues and pickup games played for fun.",
           "intro": "A local league played for fun, on a weeknight, by people with day jobs. The site keeps the standings, the schedule and each night's scores, tells a new team what a season costs and what to bring, and takes its sign-up, in a voice as friendly as the league is."
+        },
+        {
+          "id": "youth-sports",
+          "label": "Youth sports",
+          "description": "Leagues and clubs for children.",
+          "intro": "A league or a club for children, read by their parents. The site says where to be and when, how to get to each rink or field, and how to sign a child up, and it says as little as it can about the children: a first name and a number, no photos, and no scores for the youngest."
         }
       ]
     }
