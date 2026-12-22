@@ -385,7 +385,10 @@ const SCENARIOS = {
     const before = await account(page);
     await amount(page).fill('50');
     await place(page, 'Buy No for $50.00');
-    await page.getByText(/^Bought [\d.]+ No at/).waitFor();
+    await page
+      .getByText(/^Bought [\d.]+ No at/)
+      .first()
+      .waitFor();
     const after = await account(page);
     const entry = after.entries.at(-1);
     expect(
@@ -423,7 +426,10 @@ const SCENARIOS = {
       (await amount(page).inputValue()) === '150'
     );
     await place(page, 'Sell 150 Yes');
-    await page.getByText(/^Sold 150 Yes at/).waitFor();
+    await page
+      .getByText(/^Sold 150 Yes at/)
+      .first()
+      .waitFor();
     const { entries } = await account(page);
     expect(
       'the shares go',
@@ -457,7 +463,10 @@ const SCENARIOS = {
     await limit.fill('20');
     await amount(page).fill('10');
     await place(page, 'Buy Yes for $10.00');
-    await page.getByText(/^Your order for Yes waits at 20¢/).waitFor();
+    await page
+      .getByText(/^Your order for Yes waits at 20¢/)
+      .first()
+      .waitFor();
     const waiting = await account(page);
     expect(
       'the order waits, with its money set aside',
@@ -645,17 +654,62 @@ const SCENARIOS = {
     await context.close();
   },
 
+  // A screen reader hears a refusal each time Enter is pressed, and an order
+  // that fills, from a region that was there before it said anything.
+  async 'the-ticket-says-what-happened'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, SNOW);
+    await page.evaluate(() => {
+      const heard = (window.heard = []);
+      const there = new Set(document.querySelectorAll('[role="status"]'));
+      new window.MutationObserver(changes => {
+        for (const { target, addedNodes } of changes)
+          if (there.has(target))
+            for (const node of addedNodes) heard.push(node.textContent);
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const hears = (words, times) =>
+      settles(
+        async () =>
+          (await page.evaluate(() => window.heard)).filter(line =>
+            line.startsWith(words)
+          ).length === times
+      );
+    for (const [typed, words] of [
+      ['', 'Enter an amount'],
+      ['9999', "That's more than your play balance"],
+    ]) {
+      await amount(page).fill(typed);
+      for (const time of [1, 2]) {
+        await amount(page).press('Enter');
+        expect(`${words}: Enter ${time} says it`, await hears(words, time));
+      }
+    }
+    await amount(page).fill('10');
+    await amount(page).press('Enter');
+    await confirm(page)
+      .getByRole('button', { name: /^Confirm and/ })
+      .click();
+    expect('an order that fills is said once', await hears('Bought', 1));
+    await page.close();
+  },
+
   async 'an-order-over-the-balance-is-refused'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, SNOW);
     const before = await account(page);
     await amount(page).fill('9999');
     expect(
-      'the ticket will not send it',
+      'the ticket says why',
       await ticket(page)
-        .getByRole('button', { name: /^Buy/ })
-        .last()
-        .isDisabled()
+        .getByText(/^That's more than your play balance/)
+        .first()
+        .isVisible()
+    );
+    await ticket(page).getByRole('button', { name: /^Buy/ }).last().click();
+    expect(
+      'and asks nobody to confirm it',
+      (await confirm(page).count()) === 0
     );
     const order = {
       action: 'buy',
@@ -918,7 +972,10 @@ const SCENARIOS = {
       await page.locator('.phone-bar').getByRole('button').nth(1).click();
       await sheet.getByRole('button', { name: /^Buy No for/ }).click();
       await page.getByRole('button', { name: 'Confirm and buy' }).click();
-      await page.getByText(/^Bought [\d.]+ No at/).waitFor();
+      await page
+        .getByText(/^Bought [\d.]+ No at/)
+        .first()
+        .waitFor();
       expect(
         `a No is bought at ${width}px`,
         (await account(page)).entries.at(-1).side === 'no'

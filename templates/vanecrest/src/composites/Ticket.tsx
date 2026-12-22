@@ -166,6 +166,8 @@ export function Ticket({
   const signUp = useSignIn('sign-up');
   const [say, said] = useSay();
   const [asked, setAsked] = useState<Asked>();
+  // Whether the amount was sent empty, which isn't wrong until then.
+  const [sentEmpty, setSentEmpty] = useState(false);
   const { action, type, side, outcome, amount, limit } = draft;
   const chosen = market.outcomes[outcome];
   const group = outcomeName(market, chosen.id);
@@ -188,9 +190,11 @@ export function Ticket({
   const cash = account ? cashOf(account) : 0;
   const most = buying ? cash / 100 : free;
 
-  // An empty field is not wrong yet: the button waits for it.
+  const missing = buying ? 'Enter an amount.' : 'Enter a number of shares.';
   const problem = !amount.trim()
-    ? undefined
+    ? sentEmpty
+      ? missing
+      : undefined
     : Number.isNaN(typed)
       ? buying
         ? 'Write dollars as 25 or 25.50.'
@@ -237,7 +241,10 @@ export function Ticket({
           )
         }
         amount={amount}
-        onAmount={value => set({ amount: value })}
+        onAmount={value => {
+          setSentEmpty(false);
+          set({ amount: value });
+        }}
         problem={problem}
         prefix={buying ? '$' : undefined}
         quick={quick}
@@ -253,10 +260,14 @@ export function Ticket({
                 : `Sell ${count(order.amount)} ${sideName(side)}`
               : `${verb} ${sideName(side)}`
         }
-        disabled={Boolean(account) && !ready}
-        onSubmit={() =>
-          account ? setAsked({ order, quote: quoted }) : void navigate(signUp)
-        }
+        // It isn't disabled while there's something to fix: Enter would then do
+        // nothing, without a word to a screen reader.
+        onSubmit={() => {
+          if (!account) return void navigate(signUp);
+          if (ready) return setAsked({ order, quote: quoted });
+          setSentEmpty(!amount.trim());
+          say(badPrice ?? problem ?? missing);
+        }}
         notice="Orders spend your play balance and fill against the demo's own book."
       >
         <Block mb="4">

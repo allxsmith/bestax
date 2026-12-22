@@ -41,6 +41,7 @@ import { LineChance, MarketLine } from '../composites/MarketCard.tsx';
 import { PositionCard, ResultCard } from '../composites/Holding.tsx';
 import { Rules } from '../composites/Rules.tsx';
 import { Talk } from '../composites/Talk.tsx';
+import { useSay } from '../composites/useSay.tsx';
 import {
   Ticket,
   useDraft,
@@ -419,6 +420,7 @@ function Trading({ market }: { market: Market }) {
     }),
   });
   const [filled, setFilled] = useState<string>();
+  const [say, said] = useSay();
   const [toast, setToast] = useState<{ key: number; text: string }>();
   // A phone has no room for the ticket beside the page, so it opens over it.
   const [open, setOpen] = useState(false);
@@ -441,6 +443,7 @@ function Trading({ market }: { market: Market }) {
         setOpen(false);
         setFilled(entry && `${entry.market}/${entry.outcome}/${entry.side}`);
         setToast(was => ({ key: (was?.key ?? 0) + 1, text }));
+        say(text);
       }}
     />
   );
@@ -509,8 +512,13 @@ function Trading({ market }: { market: Market }) {
           {ticket}
         </Modal>
       )}
+      {said}
       {toast && (
         <Toast
+          // The region above says it: one that comes with its words may not be
+          // read.
+          role="group"
+          aria-live="off"
           key={toast.key}
           message={toast.text}
           type="success"
