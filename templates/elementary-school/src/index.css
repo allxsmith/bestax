@@ -3,12 +3,13 @@
  * variables, so it follows the color scheme.
  */
 
-/*
- * Titles in Lexend. Bulma sets a title's family on .title itself, so Theme
- * doesn't reach it. A block that sets a family on its title uses a helper
- * class, which only !important outranks.
- */
+/* Titles in Lexend. Theme sets one family for all of the text. */
 .title {
+  font-family: 'Lexend Variable', sans-serif;
+}
+
+/* A story's title, which the article block sets with a helper class, itself !important. */
+.title.is-family-primary {
   font-family: 'Lexend Variable', sans-serif !important;
 }
 
