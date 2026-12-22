@@ -5,15 +5,15 @@
  *   table    the table is named, its rows count places from `start`, each
  *            team heads its row, the sorted column says so, and the cut line
  *            sits under the place it's given
- *   phone    a phone keeps only the columns marked for it, cuts a long name
- *            short, and the page doesn't pan sideways; a narrower one
+ *   phone    a phone keeps only the columns marked for it, shows every name
+ *            whole on two lines at most, and the page doesn't pan sideways; a narrower one
  *            scrolls the table before a name is lost
  *   states   a league's names link, and an empty table shows what it's given
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
 export const SCENARIOS = ['table', 'phone', 'states'];
 
@@ -137,13 +137,36 @@ export async function run({
         shown.map(text => text.split('\n')[0]).join(' ') === '# Team W L +/-',
         shown.map(text => text.split('\n')[0]).join(' ')
       );
-      const clipped = await small
-        .locator('.league-name-words > *')
-        .evaluateAll(
-          lines =>
-            lines.filter(line => line.scrollWidth > line.clientWidth).length
+      for (const name of ['Millwheel Division', 'Under 12']) {
+        const names = await phone
+          .getByRole('table', { name: `${name} standings` })
+          .locator('.league-name-words > :first-child')
+          .evaluateAll(all =>
+            all.map(node => {
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              const words = range.getBoundingClientRect();
+              const cell = node.closest('th').getBoundingClientRect();
+              return {
+                name: node.textContent,
+                whole:
+                  node.scrollWidth <= node.clientWidth &&
+                  words.right <= cell.right,
+                lines: Math.round(
+                  words.height / parseFloat(getComputedStyle(node).lineHeight)
+                ),
+              };
+            })
+          );
+        record(
+          `${name}: every team's name is whole, on two lines at most`,
+          names.length > 0 &&
+            names.every(({ whole, lines }) => whole && lines <= 2),
+          names
+            .map(one => `${one.name} ${one.whole ? one.lines : 'cut'}`)
+            .join(', ')
         );
-      record('a long name is cut short', clipped > 0, `${clipped} lines cut`);
+      }
       const pans = await phone.evaluate(
         () =>
           document.documentElement.scrollWidth -
