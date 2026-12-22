@@ -1,0 +1,15 @@
+/* A chart over time is as tall as it asks for, and takes the room left in a
+   panel that the one beside it makes taller. The drawing is laid over the
+   figure rather than in it, so its own height never holds the panel open. */
+
+.dashboard-series {
+  position: relative;
+  flex: 1 0 var(--dashboard-series-height);
+  min-height: var(--dashboard-series-height);
+}
+
+/* Matched by its end, so it holds with a class prefix too. */
+.dashboard-series > [class$='chart-plot'] {
+  position: absolute;
+  inset: 0;
+}

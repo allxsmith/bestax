@@ -38,6 +38,41 @@ export async function run({
       );
     };
 
+  /** Whether each time axis's labels stand apart, and its last one is whole. */
+  const axes = async (page, record) => {
+    const cut = [];
+    const close = [];
+    for (const panel of ['#cpu', '#flows', '#cores']) {
+      const { boxes, edge } = await page.locator(panel).evaluate(node => ({
+        boxes: [
+          ...node.querySelectorAll(
+            '.recharts-xAxis-tick-labels text, .recharts-xAxis text'
+          ),
+        ]
+          .map(text => text.getBoundingClientRect())
+          .map(({ left, right }) => ({ left, right }))
+          .sort((a, b) => a.left - b.left),
+        edge: node.querySelector('svg.recharts-surface').getBoundingClientRect()
+          .right,
+      }));
+      // Clear of the edge, since a browser's own font can run a little wider.
+      if (boxes.length < 2 || boxes[boxes.length - 1].right > edge - 3)
+        cut.push(panel);
+      if (boxes.some((box, k) => k > 0 && box.left - boxes[k - 1].right < 20))
+        close.push(panel);
+    }
+    record(
+      'the last time on the axis is whole',
+      cut.length === 0,
+      cut.join(' ')
+    );
+    record(
+      'the times on the axis stand apart',
+      close.length === 0,
+      close.join(' ')
+    );
+  };
+
   const all = {
     async panels() {
       const record = recorder('panels');
@@ -84,6 +119,27 @@ export async function run({
         ticks.length > 2 && ticks.every(tick => !/[-\u2212]/.test(tick)),
         ticks.join(' ')
       );
+      await axes(page, record);
+      const tall = () =>
+        flows
+          .locator('svg.recharts-surface')
+          .first()
+          .evaluate(svg => svg.getBoundingClientRect().height);
+      const before = await tall();
+      const set = async height => {
+        await flows.evaluate((node, value) => {
+          node.style.minHeight = value;
+        }, height);
+        await page.waitForTimeout(400);
+      };
+      await set('700px');
+      const after = await tall();
+      await set('');
+      record(
+        "a chart takes a taller panel's room, and gives it back",
+        after > before + 100 && (await tall()) === before,
+        `${before}, ${after}, ${await tall()}`
+      );
       const small = await cpu
         .locator('svg.recharts-surface')
         .first()
@@ -128,6 +184,13 @@ export async function run({
         rules[0].includes('Firing') && rules[rules.length - 1].includes('OK')
       );
       record(
+        'each alert says how long it has been in its state',
+        ['firing for', 'pending for', 'OK for'].every(words =>
+          rules.some(rule => new RegExp(`${words} \\w`).test(rule))
+        ),
+        rules.map(rule => rule.replace(/\s+/g, ' ')).join(' | ')
+      );
+      record(
         'a gauge is a meter with its value',
         (await page.locator('#busy').getByRole('meter').count()) === 1
       );
@@ -146,6 +209,7 @@ export async function run({
             document.documentElement.clientWidth
         )
       );
+      await axes(page, record);
       await page.close();
     },
   };
