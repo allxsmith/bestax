@@ -139,7 +139,7 @@ export default function App() {
   return (
     <Section>
       <Container>
-        <Title as="h1" size="4">
+        <Title as="h1" textSize="4">
           Repairs at the bike shop
         </Title>
         <Block mb="6">
@@ -166,7 +166,7 @@ export default function App() {
             )}
           />
         </Block>
-        <Title as="h2" size="4">
+        <Title as="h2" textSize="4">
           The weekend’s rides
         </Title>
         <Board
