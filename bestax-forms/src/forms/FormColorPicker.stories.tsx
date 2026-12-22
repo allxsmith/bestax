@@ -92,7 +92,7 @@ export const Default: Story = {
   render: () => <ThemeForm accent="#00d1b2" />,
 };
 
-/** A failed submit shows the error in place of the help text. */
+/** A failed submit shows the error in place of the help text, and moves focus into the picker. */
 export const ErrorAfterSubmit: Story = {
   render: () => <ThemeForm accent="#ffffff" />,
   play: async ({ canvasElement }) => {
@@ -103,6 +103,9 @@ export const ErrorAfterSubmit: Story = {
     await expect(picker).toHaveAttribute('aria-invalid', 'true');
     await expect(picker).toHaveAccessibleDescription(
       'White text needs a darker color than white'
+    );
+    await expect(picker).toContainElement(
+      document.activeElement as HTMLElement
     );
   },
 };
