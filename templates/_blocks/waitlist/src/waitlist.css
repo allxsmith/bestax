@@ -1,0 +1,30 @@
+/*
+ * What no helper prop gives the waitlist. The classes are unprefixed, as in
+ * the stylesheet every template loads.
+ */
+
+/* The email and its button share a row, and stack on a phone. */
+.waitlist-join {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* The Input's own field has a margin under it, which the gap stands in for. */
+.waitlist-join > .field:not(:last-child) {
+  flex: 1 1 auto;
+  margin-bottom: 0;
+}
+
+@media screen and (max-width: 768px) {
+  .waitlist-join {
+    flex-direction: column;
+  }
+}
+
+/* Text on a soft color is at full strength, which plain text isn't. */
+.waitlist-note {
+  --bulma-text: var(--bulma-text-strong);
+
+  color: var(--bulma-text);
+  overflow-wrap: anywhere;
+}
