@@ -1,0 +1,88 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Nonprofit",
+  "description": "A nonprofit's site, with a campaign and its progress, a donation form and receipt, volunteer days to sign up for, and a year's impact in charts.",
+  "kind": "marketing-site",
+  "industries": ["community/nonprofit"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/work",
+      "title": "Our work"
+    },
+    {
+      "path": "/impact",
+      "title": "Impact"
+    },
+    {
+      "path": "/volunteer",
+      "title": "Volunteer"
+    },
+    {
+      "path": "/about",
+      "title": "About"
+    },
+    {
+      "path": "/donate",
+      "title": "Donate"
+    },
+    {
+      "path": "/donate/thanks",
+      "title": "Thank you"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "campaign-progress",
+    "stats-band",
+    "event-list",
+    "donation-form",
+    "booking-form",
+    "file-save",
+    "chart-panel",
+    "feature-grid",
+    "team-grid",
+    "contact-form",
+    "faq",
+    "logo-row",
+    "call-to-action",
+    "site-footer"
+  ],
+  "scenes": ["creek-grove"],
+  "dependencies": {
+    "@allxsmith/bestax-charts": "^1.10.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "nonprofit",
+    "charity",
+    "donation-form",
+    "campaign",
+    "volunteer",
+    "event-sign-up",
+    "impact-report",
+    "receipt",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-22"
+}

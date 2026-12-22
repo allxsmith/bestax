@@ -19,13 +19,22 @@ import {
   Tag,
 } from '@allxsmith/bestax-bulma';
 import { authApi } from '../api/auth.ts';
-import { AuthLayout, FormError, OrDivider } from '../components/AuthLayout.tsx';
+import { ApiError } from '../api/client.ts';
+import {
+  AuthLayout,
+  Callout,
+  FormError,
+  OrDivider,
+} from '../components/AuthLayout.tsx';
 import { authConfig } from '../config.ts';
 import { errorMessage } from '../errors.ts';
 import { signUpWithPasskey } from '../passkeys.ts';
+import { A_ROLE } from '../roles.ts';
+import { rememberInviter } from './Invitation.tsx';
 
 // Step three of three: a passkey, or a password. Either one makes the
-// account and signs it in.
+// account and signs it in. A sign-up an invitation started comes straight
+// here, its address proved by the link, and joins the team as it finishes.
 export async function finishSignUpLoader() {
   const pending = await authApi.pendingSignUp();
   if (!pending) throw redirect('/sign-up');
@@ -44,7 +53,17 @@ export async function finishSignUpAction({ request }: ActionFunctionArgs) {
       );
     }
   } catch (error) {
+    // The invitation was revoked, sent again or used while this page was
+    // open: its own page says so.
+    if (error instanceof ApiError && error.code === 'invitation')
+      return redirect('/invitation');
     return { error: errorMessage(error) };
+  }
+  // An invited sign-up lands on the page that says it joined the team, and
+  // names whoever sent the invitation.
+  if (form.has('invited')) {
+    rememberInviter(String(form.get('invited')));
+    return redirect('/invitation/joined');
   }
   return redirect(authConfig.signedInPath);
 }
@@ -53,12 +72,33 @@ export function FinishSignUp() {
   const { pending } = useLoaderData<typeof finishSignUpLoader>();
   const result = useActionData<typeof finishSignUpAction>();
   const intent = useNavigation().formData?.get('intent');
+  const invitation = pending.invitation;
+  const team = invitation?.team ?? 'the team';
+  const invited = invitation && (
+    <input type="hidden" name="invited" value={invitation.invitedBy} />
+  );
   return (
     <AuthLayout
       icon="wand-magic-sparkles"
       title="Choose how you sign in"
-      intro={`Your email is verified, ${pending.name}.`}
+      intro={
+        invitation
+          ? `Last step, ${pending.name}, and you're on ${team}.`
+          : `Your email is verified, ${pending.name}.`
+      }
     >
+      {invitation && (
+        <Callout
+          icon="users"
+          tone="info"
+          title={`Joining ${team} as ${A_ROLE[invitation.role]}`}
+          mb="4"
+          data-testid="joining"
+        >
+          Your invitation confirmed {pending.email}, so there's no code to
+          enter.
+        </Callout>
+      )}
       <FormError error={result?.error} />
       <Box
         hasShadow={false}
@@ -90,6 +130,7 @@ export function FinishSignUp() {
           </Media.Content>
         </Media>
         <Form method="post">
+          {invited}
           <Button
             type="submit"
             name="intent"
@@ -107,6 +148,7 @@ export function FinishSignUp() {
       </Box>
       <OrDivider>Or set a password</OrDivider>
       <Form method="post">
+        {invited}
         {/* The email, for a password manager saving the new password. */}
         <input
           type="email"
