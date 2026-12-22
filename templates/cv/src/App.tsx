@@ -3,6 +3,7 @@ import { Column, Columns, Theme } from '@allxsmith/bestax-bulma';
 import Intro from './Intro.tsx';
 import SocialLinks from './SocialLinks.tsx';
 import ThemeToggle from './ThemeToggle.tsx';
+import { DraftingCompass } from './scenes/drafting-compass';
 import {
   initialColorMode,
   saveColorMode,
@@ -32,8 +33,12 @@ function App() {
             <Intro />
             <SocialLinks />
           </Column>
-          {/* The portrait, a background image from src/index.css. */}
-          <Column size="6" className="right" />
+          {/* The art half: the drafting-compass scene, filling the column
+              as the original's portrait did. It is decoration, so screen
+              readers pass over it. */}
+          <Column size="6" className="right" p="0" aria-hidden>
+            <DraftingCompass fit="cover" />
+          </Column>
         </Columns>
       </main>
     </Theme>
