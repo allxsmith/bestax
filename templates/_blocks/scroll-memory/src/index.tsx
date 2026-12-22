@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { ScrollRestoration, type Location } from 'react-router';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
+import { ScrollRestoration, useLocation, type Location } from 'react-router';
 
 /**
  * The plain link to a section, such as `<a href="#main">`, the visitor is
@@ -61,15 +61,20 @@ let opening = performance
 
 let unused = 0;
 
-/** The name a page's place is kept under. */
-function placeOf({ key, pathname, search, hash }: Location) {
-  // A name with no place, so the router goes to the section or the top, even
-  // of a page the visitor has been to.
-  if (opening || (arrived() && hash === window.location.hash))
-    return `none-${performance.timeOrigin}-${(unused += 1)}`;
+/** A page's own name. */
+function nameOf({ key, pathname, search, hash }: Location) {
   // The router gives the page a tab opened at, and each one a plain link to a
   // section reached, the same key, so those go by their address.
   return key === 'default' ? pathname + search + hash : key;
+}
+
+/** The name the place a page opens at is looked up under. */
+function placeOf(location: Location) {
+  // A name with no place, so the router goes to the section or the top, even
+  // of a page the visitor has been to.
+  if (opening || (arrived() && location.hash === window.location.hash))
+    return `none-${performance.timeOrigin}-${(unused += 1)}`;
+  return nameOf(location);
 }
 
 /**
@@ -83,11 +88,93 @@ export function ScrollMemory() {
     // The router's own listener runs between these two.
     window.addEventListener('popstate', beforeRouter, true);
     window.addEventListener('popstate', afterRouter);
+    window.addEventListener('pagehide', keepForReload);
     return () => {
       window.removeEventListener('click', onClick);
       window.removeEventListener('popstate', beforeRouter, true);
       window.removeEventListener('popstate', afterRouter);
+      window.removeEventListener('pagehide', keepForReload);
     };
   }, []);
   return <ScrollRestoration getKey={placeOf} />;
+}
+
+const STORE = 'scroll-memory';
+
+/** Where each page's own scrolling element was left, by the page's name. */
+let panels: Record<string, number> | undefined;
+
+function places() {
+  if (!panels) {
+    try {
+      panels = JSON.parse(sessionStorage.getItem(STORE) ?? '{}');
+    } catch {
+      // No storage, so the places last until the page is loaded again.
+    }
+  }
+  return (panels ??= {});
+}
+
+function keepForReload() {
+  try {
+    sessionStorage.setItem(STORE, JSON.stringify(places()));
+  } catch {
+    // As above.
+  }
+}
+
+/** What tells the history entry the browser is on from another. */
+const entryOnShow = () =>
+  `${window.history.state?.key} ${window.location.href}`;
+
+/** The element that scrolls: the one given, or the first one in it that does. */
+function scrollerIn(root: HTMLElement) {
+  const scrolls = (element: Element) =>
+    /auto|scroll/.test(getComputedStyle(element).overflowY);
+  if (scrolls(root)) return root;
+  return [...root.querySelectorAll('*')].find(scrolls) ?? root;
+}
+
+/**
+ * Keeps the place of a page that scrolls in an element of its own, not the
+ * window, as ScrollMemory keeps the window's. Give the ref to that element, or
+ * to a ChatThread. One to a page, in the page itself or a layout round it, on
+ * a site that renders ScrollMemory.
+ */
+export function useScrollPlace<
+  T extends HTMLElement = HTMLDivElement,
+>(): RefObject<T | null> {
+  const ref = useRef<T>(null);
+  const location = useLocation();
+  const shown = useRef<{ element: Element; pathname: string } | null>(null);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    const element = scrollerIn(ref.current);
+    const place = places()[placeOf(location)];
+    // Before this effect the page is where it opens: at its top, or at a
+    // chat's end. An element that stays while the page in it changes keeps
+    // the last one's place, so that starts again at the top.
+    if (place !== undefined)
+      element.scrollTo({ top: place, behavior: 'instant' });
+    else if (
+      shown.current?.element === element &&
+      shown.current.pathname !== location.pathname
+    )
+      element.scrollTo({ top: 0, behavior: 'instant' });
+    shown.current = { element, pathname: location.pathname };
+
+    // Kept as it scrolls, since by the time the page goes, its content or the
+    // browser going to a section may have moved it.
+    const name = nameOf(location);
+    const entry = entryOnShow();
+    const keep = () => {
+      // Once the browser is on another entry, this page may still be up for a
+      // moment, already scrolled to a section of the next.
+      if (entryOnShow() === entry) places()[name] = element.scrollTop;
+    };
+    keep();
+    element.addEventListener('scroll', keep, { passive: true });
+    return () => element.removeEventListener('scroll', keep);
+  }, [location]);
+  return ref;
 }

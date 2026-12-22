@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import {
   createBrowserRouter,
   Link,
@@ -12,9 +13,10 @@ import {
   Content,
   Paragraph,
   Section,
+  Stack,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { ScrollMemory } from './blocks/scroll-memory';
+import { ScrollMemory, useScrollPlace } from './blocks/scroll-memory';
 
 const SECTIONS = [
   { id: 'plan', title: 'Plan the bed' },
@@ -39,6 +41,15 @@ function PageLinks({ label }: { label: string }) {
         </Button>
         <Button as={Link} to="/settings">
           Settings
+        </Button>
+        <Button as={Link} to="/notes/soil">
+          Soil notes
+        </Button>
+        <Button as={Link} to="/notes/seeds">
+          Seed notes
+        </Button>
+        <Button as={Link} to="/chat">
+          Chat
         </Button>
       </Buttons>
     </nav>
@@ -128,12 +139,78 @@ function Settings() {
   );
 }
 
+const SCROLLS = { height: '20rem', overflowY: 'auto' } as const;
+
+// Two pages in one element that scrolls and stays as they change, as an app's
+// frame does.
+function Notes() {
+  const place = useScrollPlace();
+  return (
+    <Stack ref={place} id="notes" style={SCROLLS}>
+      <Outlet />
+    </Stack>
+  );
+}
+
+function Note({ title }: { title: string }) {
+  return (
+    <>
+      <Title as="h1">{title}</Title>
+      <Paragraph>
+        <a href="#spring">Go to spring</a>
+      </Paragraph>
+      <Paragraph style={{ minHeight: '50rem' }}>
+        This page scrolls in its box, and Back returns to its place too.
+      </Paragraph>
+      <Title as="h2" size="4" id="spring">
+        Spring
+      </Title>
+      <Paragraph style={{ minHeight: '50rem' }}>Dig it over once.</Paragraph>
+    </>
+  );
+}
+
+/** A thread that goes to its end as it opens, as ChatThread does. */
+function Thread() {
+  const thread = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    thread.current?.scrollTo(0, thread.current.scrollHeight);
+  }, []);
+  return (
+    <Stack ref={thread} id="thread" style={SCROLLS}>
+      <Paragraph style={{ minHeight: '80rem' }}>When do I sow?</Paragraph>
+      <Paragraph>Now is fine.</Paragraph>
+    </Stack>
+  );
+}
+
+function Chat() {
+  const place = useScrollPlace();
+  return (
+    <>
+      <Title as="h1">Chat</Title>
+      <div ref={place}>
+        <Thread />
+      </div>
+    </>
+  );
+}
+
 const router = createBrowserRouter([
   {
     Component: Layout,
     children: [
       { path: '/guide', element: <Sections title="Growing salad" /> },
       { path: '/settings', Component: Settings },
+      {
+        path: '/notes',
+        Component: Notes,
+        children: [
+          { path: 'soil', element: <Note title="Soil" /> },
+          { path: 'seeds', element: <Note title="Seeds" /> },
+        ],
+      },
+      { path: '/chat', Component: Chat },
       { path: '*', element: <Sections title="A small garden" /> },
     ],
   },

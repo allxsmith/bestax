@@ -10,8 +10,11 @@ Router's `ScrollRestoration`, which mixes up the page a tab opened at with the o
   to the page's content still moves the keyboard's focus.
 - Render it once, in the layout every page shares, and don't render `ScrollRestoration` as well.
   In a layout that some pages leave, it forgets every place when it goes.
-- It keeps the window's place. A panel that scrolls on its own keeps its own only while it stays
-  on the page.
+- It keeps the window's place. A page that scrolls in an element of its own, as one that fills an
+  app's frame does, also takes `useScrollPlace()`: give the ref it returns to that element (a
+  `Stack`, `Flex` or `ScrollArea` takes one, a `Block` or `Box` doesn't) or to a `ChatThread`. A chat still opens at its end, and only Back, Forward and a reload return to
+  where it was read. Use it once on a page. Any other panel keeps its place only while it stays on
+  the page.
 - To stay put when a choice on the page changes its address, such as a filter, use the router's own
   `preventScrollReset` on that link or navigation.
 - A link to the top is `#top`. A bare `#` isn't a section, and may open the page at an old place.
