@@ -121,9 +121,12 @@ refused file stays through a `form.reset()`, since the form never knew of that f
 at the next pick or drop.
 
 ```tsx live
+import { z } from 'zod';
+
 function AttachForm() {
-  const form = useForm({ defaultValues: { files: [] } });
-  const note = () => new File(['Call Ada back'], 'note.txt');
+  const schema = z.object({ files: z.array(z.file()) });
+  const form = useForm({ schema, defaultValues: { files: [] } });
+  const note = () => new window.File(['Call Ada back'], 'note.txt');
 
   return (
     <Form form={form} aria-label="Attachments" onSubmit={() => {}}>

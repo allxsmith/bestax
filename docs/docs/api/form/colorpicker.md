@@ -212,30 +212,6 @@ the numbers it says are written in that locale; `labels` translates the words.
 </LocaleProvider>
 ```
 
-### Compound (dot-notation) usage
-
-The parts make a layout of your own: `ColorPicker.Area`, `ColorPicker.HueSlider`,
-`ColorPicker.AlphaSlider`, `ColorPicker.Swatches` and `ColorPicker.Input`, with anything else
-between them. They share the color of the `ColorPicker` around them, and each is also exported on
-its own, as `ColorPickerArea` and so on. Keep `ColorPicker.Input` in unless the value is shown as
-text some other way.
-
-```tsx live
-<ColorPicker
-  aria-label="Accent"
-  format="hex"
-  defaultValue="#00d1b2"
-  swatches={['#1e6b99', '#00d1b2', '#ff6685', '#ffdd57']}
->
-  <ColorPicker.Swatches />
-  <ColorPickerArea />
-  <ColorPicker.HueSlider />
-  <ColorPicker.Input />
-</ColorPicker>
-```
-
----
-
 ### With bestax-forms
 
 [`FormColorPicker`](../forms/formcolorpicker.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the color, validates it with a schema, and shows the field's error as the picker's `message`.
@@ -258,6 +234,28 @@ function ThemeForm() {
     </Form>
   );
 }
+```
+
+### Compound (dot-notation) usage
+
+The parts make a layout of your own: `ColorPicker.Area`, `ColorPicker.HueSlider`,
+`ColorPicker.AlphaSlider`, `ColorPicker.Swatches` and `ColorPicker.Input`, with anything else
+between them. They share the color of the `ColorPicker` around them, and each is also exported on
+its own, as `ColorPickerArea` and so on. Keep `ColorPicker.Input` in unless the value is shown as
+text some other way.
+
+```tsx live
+<ColorPicker
+  aria-label="Accent"
+  format="hex"
+  defaultValue="#00d1b2"
+  swatches={['#1e6b99', '#00d1b2', '#ff6685', '#ffdd57']}
+>
+  <ColorPicker.Swatches />
+  <ColorPickerArea />
+  <ColorPicker.HueSlider />
+  <ColorPicker.Input />
+</ColorPicker>
 ```
 
 ---
