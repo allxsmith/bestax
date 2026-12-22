@@ -42,7 +42,7 @@ export interface AuthConfig {
   idleTimeoutMinutes: number | false;
   // Where the app's team page is, for the team's only owner to make someone
   // else an owner before deleting their account. Left out, the security
-  // center says why without a link.
+  // center says only that a team always keeps an owner.
   teamPath?: string;
 }
 

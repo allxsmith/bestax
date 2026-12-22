@@ -2,6 +2,7 @@
 // change gives. They are the app's own, built here and imported: the preview
 // never renders code a model wrote. In a real app, register your own
 // components here, or run a model's code on a sandboxed origin of its own.
+import { useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -15,69 +16,97 @@ import {
   Tags,
 } from '@allxsmith/bestax-bulma';
 
+/**
+ * The drafted card, as its code in chat/code.ts has it. Add seats adds five,
+ * so the card shows both of its states.
+ */
 function Seats({
   plan,
   billing,
   used,
-  seats,
+  seats: atFirst,
 }: {
   plan: string;
   billing: string;
   used: number;
   seats: number;
 }) {
+  const [seats, setSeats] = useState(atFirst);
   const share = Math.round((used / seats) * 100);
   const tight = share >= 90;
+  // Add seats goes once there's room, so the focus moves to the new count.
+  const countRef = useRef<HTMLDivElement>(null);
   return (
-    <Box mb="0" style={{ width: '100%', maxWidth: '22rem' }}>
-      <Flex justifyContent="space-between" alignItems="flex-start" gap="3">
-        <Span>
-          <Span
-            display="block"
-            textSize="7"
-            textWeight="semibold"
-            textColor="grey"
-          >
-            SEATS
+    <Flex
+      flexDirection="column"
+      gap="2"
+      style={{ width: '100%', maxWidth: '22rem' }}
+    >
+      <Span textSize="7" textWeight="semibold" textColor="grey">
+        {tight ? 'Over 90%' : 'Under 90%'}
+      </Span>
+      <Box mb="0">
+        <Flex justifyContent="space-between" alignItems="flex-start" gap="3">
+          <Span>
+            <Span
+              display="block"
+              textSize="7"
+              textWeight="semibold"
+              textColor="grey"
+            >
+              SEATS
+            </Span>
+            <Strong textSize="5">{plan}</Strong>
           </Span>
-          <Strong textSize="5">{plan}</Strong>
-        </Span>
-        <Tag mb="0">{billing}</Tag>
-      </Flex>
-      <Flex justifyContent="space-between" textSize="7" mt="4" mb="2">
-        <Span>
-          <Strong>{used}</Strong> of {seats} seats used
-        </Span>
-        <Span textColor="grey">{share}%</Span>
-      </Flex>
-      <Progress
-        value={share}
-        max={100}
-        color={tight ? 'warning' : 'primary'}
-        size="small"
-        mb="4"
-      />
-      <Flex justifyContent="space-between" alignItems="center" gap="2">
-        {tight ? (
-          <Tag color="warning" isLight mb="0">
-            <Icon name="triangle-exclamation" size="small" />
-            <span>{seats - used} seats left</span>
-          </Tag>
-        ) : (
-          <Span textSize="7" textColor="grey">
-            {seats - used} seats left
+          <Tag mb="0">{billing}</Tag>
+        </Flex>
+        <Flex
+          ref={countRef}
+          tabIndex={-1}
+          justifyContent="space-between"
+          textSize="7"
+          mt="4"
+          mb="2"
+        >
+          <Span>
+            <Strong>{used}</Strong> of {seats} seats used
           </Span>
-        )}
-        {tight ? (
-          <Button size="small" color="primary">
-            <Icon name="plus" />
-            <span>Add seats</span>
-          </Button>
-        ) : (
-          <Button size="small">Manage</Button>
-        )}
-      </Flex>
-    </Box>
+          <Span textColor="grey">{share}%</Span>
+        </Flex>
+        <Progress
+          value={share}
+          max={100}
+          color={tight ? 'warning' : 'primary'}
+          size="small"
+          mb="4"
+        />
+        <Flex justifyContent="space-between" alignItems="center" gap="2">
+          {tight ? (
+            <Tag color="warning" isLight mb="0">
+              <Icon name="triangle-exclamation" size="small" />
+              <span>{seats - used} seats left</span>
+            </Tag>
+          ) : (
+            <Span textSize="7" textColor="grey">
+              {seats - used} seats left
+            </Span>
+          )}
+          {tight && (
+            <Button
+              size="small"
+              color="primary"
+              onClick={() => {
+                setSeats(seats + 5);
+                countRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              <Icon name="plus" />
+              <span>Add seats</span>
+            </Button>
+          )}
+        </Flex>
+      </Box>
+    </Flex>
   );
 }
 
@@ -85,26 +114,8 @@ function Seats({
 function UsageMeterPreview() {
   return (
     <>
-      <Flex
-        flexDirection="column"
-        gap="2"
-        style={{ width: '100%', maxWidth: '22rem' }}
-      >
-        <Span textSize="7" textWeight="semibold" textColor="grey">
-          Over 90%
-        </Span>
-        <Seats plan="Team plan" billing="Billed yearly" used={18} seats={20} />
-      </Flex>
-      <Flex
-        flexDirection="column"
-        gap="2"
-        style={{ width: '100%', maxWidth: '22rem' }}
-      >
-        <Span textSize="7" textWeight="semibold" textColor="grey">
-          Under 90%
-        </Span>
-        <Seats plan="Starter plan" billing="Monthly" used={4} seats={10} />
-      </Flex>
+      <Seats plan="Team plan" billing="Billed yearly" used={18} seats={20} />
+      <Seats plan="Starter plan" billing="Monthly" used={4} seats={10} />
     </>
   );
 }
