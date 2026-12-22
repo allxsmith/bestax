@@ -222,9 +222,14 @@ function Results({ onChange }: { onChange: () => void }) {
           </Box>
         );
       })}
-      <IconText textSize="7" textColor="grey">
-        <Icon name="scale-balanced" />
-        <span>A tie goes to the book nominated first.</span>
+      <IconText
+        iconProps={{ name: 'scale-balanced' }}
+        display="inline-flex"
+        flexWrap="nowrap"
+        textSize="7"
+        textColor="grey"
+      >
+        A tie goes to the book nominated first.
       </IconText>
     </>
   );
@@ -251,9 +256,17 @@ function Aside() {
               'Books that lose stay on the list for next time.',
             ],
           ].map(([icon, text]) => (
-            <IconText key={text}>
-              <Icon name={icon} textColor="primary" colorShade="on-scheme" />
-              <span>{text}</span>
+            <IconText
+              iconProps={{
+                name: icon,
+                textColor: 'primary',
+                colorShade: 'on-scheme',
+              }}
+              display="inline-flex"
+              flexWrap="nowrap"
+              key={text}
+            >
+              {text}
             </IconText>
           ))}
         </Flex>

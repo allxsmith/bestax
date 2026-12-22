@@ -22,8 +22,6 @@ const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
  */
 const PENDING = [
   'templates/_blocks/pricing/src/index.tsx', // #3058
-  'templates/saas-launch/src/composites/FeatureVisuals.tsx', // #2986
-  'templates/saas-launch/src/composites/ProductPreview.tsx', // #2986
 ];
 
 /** The line of each IconText in `source` whose first child is an Icon. */

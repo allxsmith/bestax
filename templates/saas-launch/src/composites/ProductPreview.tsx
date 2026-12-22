@@ -44,9 +44,14 @@ function TopList({
   const top = rows[0][1];
   return (
     <Box shadow="shadowless" p="0" mb="0" bgColor="inherit">
-      <IconText textWeight="semibold" mb="3">
-        <Icon name={icon} textColor="grey" />
-        <span>{title}</span>
+      <IconText
+        iconProps={{ name: icon, textColor: 'grey' }}
+        display="inline-flex"
+        flexWrap="nowrap"
+        textWeight="semibold"
+        mb="3"
+      >
+        {title}
       </IconText>
       {rows.map(([label, count]) => (
         <Box key={label} shadow="shadowless" p="0" mb="3" bgColor="inherit">

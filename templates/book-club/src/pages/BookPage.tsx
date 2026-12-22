@@ -768,9 +768,13 @@ function Aside() {
             ['headphones', 'Audiobook through the library app'],
             ['arrows-rotate', 'Maren lends her copy after the meeting'],
           ].map(([icon, text]) => (
-            <IconText key={text}>
-              <Icon name={icon} textColor="grey" />
-              <span>{text}</span>
+            <IconText
+              iconProps={{ name: icon, textColor: 'grey' }}
+              display="inline-flex"
+              flexWrap="nowrap"
+              key={text}
+            >
+              {text}
             </IconText>
           ))}
         </Flex>
