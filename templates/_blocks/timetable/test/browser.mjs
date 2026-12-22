@@ -68,8 +68,23 @@ export async function run({
       const times = await texts(rooms.locator('tbody th[scope="row"]'));
       record(
         'a row header for each time',
-        times.join() === '08:30,09:30,10:30,11:10,11:40',
+        times.join() === '8:30 AM,9:30 AM,10:30 AM,11:10 AM,11:40 AM',
         times.join()
+      );
+      const spare = await rooms.locator('.timetable-time').evaluateAll(cells =>
+        cells.map(cell => {
+          const words = document.createRange();
+          words.selectNodeContents(cell);
+          return (
+            cell.getBoundingClientRect().right -
+            words.getBoundingClientRect().right
+          );
+        })
+      );
+      record(
+        'the longest time, with its AM, stays clear of the first column',
+        Math.min(...spare) >= 6,
+        `${Math.min(...spare)}px`
       );
       const cell = rooms.getByRole('cell', { name: 'Coffee break' });
       record(
@@ -216,7 +231,7 @@ export async function run({
       const times = await texts(rooms.getByRole('heading', { level: 3 }));
       record(
         'a heading for each time, in order',
-        times.join() === '08:30,09:30,10:30,11:10,11:40',
+        times.join() === '8:30 AM,9:30 AM,10:30 AM,11:10 AM,11:40 AM',
         times.join()
       );
       const coffee = await rooms
@@ -225,7 +240,7 @@ export async function run({
         .evaluate(section => section.textContent);
       record(
         'a span is an entry of its own',
-        coffee === '11:10Coffee break',
+        coffee === '11:10 AMCoffee break',
         coffee
       );
       const slot = await texts(rooms.locator('section').nth(4).locator('li'));
@@ -257,7 +272,7 @@ export async function run({
         .evaluateAll(all => all.map(li => li.textContent));
       record(
         "its items alone, without the column's label, a spanning one once",
-        lessons.join() === 'Maths,Music,Early release',
+        lessons.join() === 'Math,Music,Early release',
         lessons.join()
       );
       const pans = await page.evaluate(
