@@ -1,7 +1,8 @@
 # Independent Versioning Strategy
 
 `@allxsmith/bestax-bulma`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
-`@allxsmith/eslint-plugin-bestax`, `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai` are
+`@allxsmith/eslint-plugin-bestax`, `@allxsmith/bestax-charts`, `@allxsmith/bestax-ai` and
+`@allxsmith/bestax-forms` are
 versioned and released **independently**. Each package releases when a commit is scoped to it, except that
 bestax-mcp also releases with bestax-bulma and bestax-charts
 ([below](#bestax-mcp-releases-with-the-packages-it-documents)). The version numbers are unrelated
@@ -13,8 +14,9 @@ The source of truth is the `releaseRules` in each package's semantic-release con
 [`bestax-migrate/release.config.js`](./bestax-migrate/release.config.js),
 [`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js),
 [`eslint-plugin/release.config.js`](./eslint-plugin/release.config.js),
-[`bestax-charts/release.config.js`](./bestax-charts/release.config.js), and
-[`bestax-ai/release.config.js`](./bestax-ai/release.config.js).
+[`bestax-charts/release.config.js`](./bestax-charts/release.config.js),
+[`bestax-ai/release.config.js`](./bestax-ai/release.config.js), and
+[`bestax-forms/release.config.js`](./bestax-forms/release.config.js).
 
 ## Release Rules
 
@@ -24,21 +26,22 @@ follows every bestax-bulma and bestax-charts release
 examples follow, and the same `feat`/`fix`/`perf`/`refactor`/`style` and `BREAKING CHANGE:` rules
 apply to every package through its own scope:
 
-| Commit                                           | bestax-bulma | create-bestax | bestax-migrate | bestax-mcp | eslint-plugin | bestax-charts | bestax-ai |
-| ------------------------------------------------ | ------------ | ------------- | -------------- | ---------- | ------------- | ------------- | --------- |
-| `feat(bulma-ui): …`                              | minor        | —             | —              | patch      | —             | —             | —         |
-| `fix(bulma-ui): …`                               | patch        | —             | —              | patch      | —             | —             | —         |
-| `perf/refactor/style(bulma-ui): …`               | patch        | —             | —              | patch      | —             | —             | —         |
-| `feat(create-bestax): …`                         | —            | minor         | —              | —          | —             | —             | —         |
-| `fix(bestax-migrate): …`                         | —            | —             | patch          | —          | —             | —             | —         |
-| `feat(bestax-mcp): …`                            | —            | —             | —              | minor      | —             | —             | —         |
-| `feat(eslint-plugin): …`                         | —            | —             | —              | —          | minor         | —             | —         |
-| `fix(bestax-charts): …`                          | —            | —             | —              | patch      | —             | patch         | —         |
-| `feat(bestax-ai): …`                             | —            | —             | —              | —          | —             | —             | minor     |
-| `feat(bulma-ui): …` + `BREAKING CHANGE:` footer  | major        | —             | —              | patch      | —             | —             | —         |
-| `feat(bulma-ui)!: …`, with or without the footer | major        | —             | —              | patch      | —             | —             | —         |
-| `feat: …`, with no scope                         | —            | —             | —              | —          | —             | —             | —         |
-| git's `Revert "…"`                               | —            | —             | —              | —          | —             | —             | —         |
+| Commit                                           | bestax-bulma | create-bestax | bestax-migrate | bestax-mcp | eslint-plugin | bestax-charts | bestax-ai | bestax-forms |
+| ------------------------------------------------ | ------------ | ------------- | -------------- | ---------- | ------------- | ------------- | --------- | ------------ |
+| `feat(bulma-ui): …`                              | minor        | —             | —              | patch      | —             | —             | —         | —            |
+| `fix(bulma-ui): …`                               | patch        | —             | —              | patch      | —             | —             | —         | —            |
+| `perf/refactor/style(bulma-ui): …`               | patch        | —             | —              | patch      | —             | —             | —         | —            |
+| `feat(create-bestax): …`                         | —            | minor         | —              | —          | —             | —             | —         | —            |
+| `fix(bestax-migrate): …`                         | —            | —             | patch          | —          | —             | —             | —         | —            |
+| `feat(bestax-mcp): …`                            | —            | —             | —              | minor      | —             | —             | —         | —            |
+| `feat(eslint-plugin): …`                         | —            | —             | —              | —          | minor         | —             | —         | —            |
+| `fix(bestax-charts): …`                          | —            | —             | —              | patch      | —             | patch         | —         | —            |
+| `feat(bestax-ai): …`                             | —            | —             | —              | —          | —             | —             | minor     | —            |
+| `fix(bestax-forms): …`                           | —            | —             | —              | —          | —             | —             | —         | patch        |
+| `feat(bulma-ui): …` + `BREAKING CHANGE:` footer  | major        | —             | —              | patch      | —             | —             | —         | —            |
+| `feat(bulma-ui)!: …`, with or without the footer | major        | —             | —              | patch      | —             | —             | —         | —            |
+| `feat: …`, with no scope                         | —            | —             | —              | —          | —             | —             | —         | —            |
+| git's `Revert "…"`                               | —            | —             | —              | —          | —             | —             | —         | —            |
 
 A — means the commit cuts no release of that package. Whatever it changes in the package still
 ships, with the package's next release.
@@ -54,7 +57,7 @@ Notes:
   too, and the `BREAKING-CHANGE:` footer Conventional Commits also allows.
 - Commits of a scope-gated type (`feat`, `fix`, `perf`, `refactor`, `style`, `revert`) **must**
   carry a scope of `bulma-ui`, `docs`, `create-bestax`, `bestax-migrate`, `bestax-mcp`,
-  `eslint-plugin`, `bestax-charts`, or `bestax-ai`, enforced by commitlint
+  `eslint-plugin`, `bestax-charts`, `bestax-ai`, or `bestax-forms`, enforced by commitlint
   ([`commitlint.config.js`](./commitlint.config.js)) via the husky `commit-msg` hook. An unscoped
   one releases nothing, so the hook is what stops a change landing without the release it was
   meant to cut.
@@ -85,13 +88,13 @@ them and what they do to bestax-mcp's changelog are in
 [`bestax-mcp/release.config.js`](./bestax-mcp/release.config.js), and
 `scripts/release-rules.test.mjs` holds them to bulma-ui's and bestax-charts'. A bestax-ai release
 doesn't release bestax-mcp, so the AI kit's records reach npm with bestax-mcp's next release
-(#2605).
+(#2605). The same goes for a bestax-forms release and the forms package's records.
 
 The job releases bestax-bulma and bestax-charts before it regenerates the index, so a failed
 publish of either stops the job before bestax-mcp publishes an index that documents it. bestax-ai
 releases after bestax-mcp, so a run that releases both publishes an index that documents the AI
 kit's change before npm serves it, and a failed bestax-ai publish leaves it that way until the
-next. The index is stamped with bestax-bulma's version only, and names the charts' and the AI
+next. bestax-forms releases after bestax-mcp too, with the same result. The index is stamped with bestax-bulma's version only, and names the charts' and the AI
 kit's packages and peers rather than a release of theirs (`bestax-mcp/CLAUDE.md` has the
 reason).
 
@@ -107,6 +110,7 @@ Each package tags and logs its own releases:
   `eslint-plugin/CHANGELOG.md`
 - `@allxsmith/bestax-charts@X.Y.Z` tags, changelog at `bestax-charts/CHANGELOG.md`
 - `@allxsmith/bestax-ai@X.Y.Z` tags, changelog at `bestax-ai/CHANGELOG.md`
+- `@allxsmith/bestax-forms@X.Y.Z` tags, changelog at `bestax-forms/CHANGELOG.md`
 
 A release's notes, which its GitHub release and its changelog carry, list only the commits scoped to
 that package, and bestax-mcp's also those scoped to `bulma-ui` and `bestax-charts`, which it releases
