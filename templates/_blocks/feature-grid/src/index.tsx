@@ -20,7 +20,11 @@ export interface Feature {
   icon: string;
   title: string;
   text: ReactNode;
-  /** A row along the card's foot, such as a price beside a link. */
+  /**
+   * A row along the card's foot, such as a price beside a link. What doesn't
+   * fit beside the rest wraps to a line under it. A `Flex` lays the row out
+   * and spaces its pieces, so they need no margins of their own.
+   */
   footer?: ReactNode;
   /** A tag at the card's top right, beside the icon, such as "New". */
   aside?: ReactNode;
@@ -69,13 +73,18 @@ export function FeatureGrid({
               <Paragraph>{feature.text}</Paragraph>
             </Card.Content>
             {feature.footer && (
-              <Card.Content
-                pt="0"
-                display="flex"
-                justifyContent="space-between"
-                alignItems="center"
-              >
-                {feature.footer}
+              <Card.Content pt="0">
+                {/* What no longer fits beside the rest wraps to a line under
+                    it, rather than shrinking beside it, so a price that fits
+                    the card on a line of its own stays whole. */}
+                <Flex
+                  justifyContent="space-between"
+                  alignItems="center"
+                  flexWrap="wrap"
+                  gap="2"
+                >
+                  {feature.footer}
+                </Flex>
               </Card.Content>
             )}
           </Card>

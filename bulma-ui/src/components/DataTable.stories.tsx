@@ -130,6 +130,11 @@ const meta: Meta<typeof DataTable> = {
       control: 'number',
       description: 'Rows per page; set, the table pages through Pagination',
     },
+    paginationProps: {
+      control: 'object',
+      description:
+        "Props of your own for the table's Pagination, such as siblingCount or size; the table's own win",
+    },
     hasSearch: {
       control: 'boolean',
       description: 'Shows a search field over every filterable column',
@@ -226,6 +231,20 @@ export const Selection: Story = {
 
 export const Paging: Story = {
   args: { pageSize: 5 },
+};
+
+// Fewer page numbers around the current one, and a smaller pager, as a
+// narrow screen wants: the props reach the table's Pagination.
+export const FewerPages: Story = {
+  args: { pageSize: 2, paginationProps: { siblingCount: 0, size: 'small' } },
+  play: async ({ canvasElement }) => {
+    const pager = within(canvasElement).getByRole('navigation', {
+      name: 'Users pages',
+    });
+    await expect(
+      within(pager).getAllByRole('button', { name: /^Page/ })
+    ).toHaveLength(4);
+  },
 };
 
 export const SearchAndFilters: Story = {
