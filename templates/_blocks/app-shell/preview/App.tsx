@@ -214,6 +214,7 @@ function FillShell() {
       navContent={<OwnColumn />}
       navLabel="Chats"
       fill
+      resizable
       search={
         // A chat's title, as a chat app gives the header. It asks for no
         // width of its own and takes what the header has left, so it ends in
