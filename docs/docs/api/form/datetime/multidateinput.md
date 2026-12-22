@@ -129,6 +129,39 @@ function Weekdays() {
 
 ---
 
+### Presets
+
+`presets` lists ready-made sets of dates beside the calendar, above it on a narrow screen. A click takes the place of what's picked rather than adding to it, and `[]` clears the field. One with a date that can't be picked, or with more dates than `maxSelected`, is disabled.
+
+Give `value` a function for dates that move. It runs again on the click.
+
+```tsx live
+function Shifts() {
+  const thisMonth = weekday => () => {
+    const now = new Date();
+    const days = [];
+    const day = new Date(now.getFullYear(), now.getMonth(), 1);
+    while (day.getMonth() === now.getMonth()) {
+      if (day.getDay() === weekday) days.push(new Date(day));
+      day.setDate(day.getDate() + 1);
+    }
+    return days;
+  };
+  return (
+    <MultiDateInput
+      label="Shifts"
+      presets={[
+        { label: 'Mondays this month', value: thisMonth(1) },
+        { label: 'Fridays this month', value: thisMonth(5) },
+        { label: 'None', value: [] },
+      ]}
+    />
+  );
+}
+```
+
+---
+
 ### Format and Locale
 
 `format` writes each date, as a token string or `Intl.DateTimeFormat` options, and `locale`, or a [`LocaleProvider`](../../helpers/localeprovider.md) around it, sets the language and the first day of the week. `labels.dateSeparator` goes between the dates, so change it for a format with commas of its own. `labels.chooseDates` names the launcher and the popover, and `labels.selectedDates` goes before the count a screen reader hears.
@@ -257,6 +290,7 @@ function DaysFormDemo() {
 - In forced colors (Windows' contrast themes), bestax's styles draw the picked days in the system's highlight colors, and the disabled ones in the system's color for a disabled control.
 - The `message` describes the field through `aria-describedby`, or the group when `inline`.
 - Everything else is the calendar [`DateInput`](./dateinput.md#accessibility) uses.
+- `presets` are a list named "Presets" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order, though opening the popover still puts focus on the calendar. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.
 
 ---
 

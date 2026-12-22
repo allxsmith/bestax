@@ -325,6 +325,38 @@ function example() {
 
 ---
 
+### Presets
+
+`presets` lists ready-made dates beside the calendar, above it on a narrow screen. A click picks as a click on the calendar does, through `onChange` and with `closeOnSelect`, and `null` clears the field. One that `min`, `max` or a disabled day rules out is disabled.
+
+Give `value` a function for a date that moves. It runs again on the click, so "Today" is still right on a page left open overnight.
+
+```tsx live
+function DueDate() {
+  const daysFromNow = days => () => {
+    const day = new Date();
+    day.setDate(day.getDate() + days);
+    return day;
+  };
+  return (
+    <DateInput
+      label="Due date"
+      mobileNative={false}
+      presets={[
+        { label: 'Today', value: daysFromNow(0) },
+        { label: 'Tomorrow', value: daysFromNow(1) },
+        { label: 'In a week', value: daysFromNow(7) },
+        { label: 'No date', value: null },
+      ]}
+    />
+  );
+}
+```
+
+The presets belong to the calendar, so a phone's native input doesn't show them, and neither does a field with `popover={false}`. Pass `mobileNative={false}`, as above, to have them on a phone too.
+
+---
+
 ### Custom Format
 
 Use an alternative token format. Supported tokens: `YYYY YY MM M DD D HH H hh h mm m ss s A a`.
@@ -1100,6 +1132,7 @@ function DateInputFormDemo() {
 - `aria-invalid` and `aria-errormessage` go on the input, while the other attributes you pass go on the container, so a screen reader hears the input is invalid when it takes focus. An `inline` picker has no input, and they stay on its container.
 - The input takes its name from `label`, from a labeled `Field` that isn't `grouped` or `hasAddons` around a `DateInputBase` with no `id` of its own, or from a `<label htmlFor>` of your own pointing at the `id` you give it. `aria-label` and `aria-labelledby` go on the container with the other attributes you pass, so they don't name the input, except on the native input `mobileNative` renders, which takes them itself. An `inline` picker has no input to name.
 - A date of birth takes `autoComplete="bday"`, which goes on the field, so the browser and assistive technology know what it asks for (WCAG 1.3.5). Without a token the text field turns autocomplete off, since the browser's own suggestions would cover the calendar. A date that autofill writes commits when it reads in the token `format` (the default one when `format` is `Intl` options) or through your `parse`. One it can't read, or that `min`, `max` or a blocked day rules out, isn't committed, as with typing: the field shows it as written, and submits it under a `name`, until focus next leaves the field.
+- `presets` are a list named "Presets" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order, though opening the popover still puts focus on the calendar. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.
 
 ---
 

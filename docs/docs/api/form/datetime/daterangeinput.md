@@ -152,6 +152,37 @@ function Weekdays() {
 
 ---
 
+### Presets
+
+`presets` lists ready-made ranges beside the calendar, above it on a narrow screen. Each is a `[start, end]` pair, start first, and a click picks both ends in one `onChange` call and closes the popover, unless `closeOnSelect` is off. `[null, null]` clears the field. A range the calendar couldn't pick, by `min`, `max` or a disabled day in it, is disabled.
+
+Give `value` a function for a range that moves with the day. It runs again on the click.
+
+```tsx live
+function ReportDates() {
+  const lastDays = count => () => {
+    const start = new Date();
+    start.setDate(start.getDate() - count + 1);
+    return [start, new Date()];
+  };
+  return (
+    <DateRangeInput
+      label="Report dates"
+      mobileNative={false}
+      presets={[
+        { label: 'Last 7 days', value: lastDays(7) },
+        { label: 'Last 30 days', value: lastDays(30) },
+        { label: 'Any time', value: [null, null] },
+      ]}
+    />
+  );
+}
+```
+
+A phone's native inputs don't show the presets. Pass `mobileNative={false}`, as above, to have them there too.
+
+---
+
 ### Typing the Dates
 
 Each input has the segmented entry `DateInput` has. With `openOnFocus={false}` the inputs are for typing, `Tab` moves from the start input to the end input, and the launcher or `Alt+↓` opens the calendar; `Alt+↑` closes it. An empty end starts from the start date, so you only type what differs.
@@ -310,6 +341,7 @@ function RangeFormDemo() {
   field mid-row, keeps its corner and moves sideways just far enough to fit, or, wider than
   the screen, to the edge its text starts from.
 - The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it.
+- `presets` are a list named "Presets" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order, though opening the popover still puts focus on the calendar. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.
 
 ---
 

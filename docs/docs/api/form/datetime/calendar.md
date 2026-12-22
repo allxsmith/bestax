@@ -138,6 +138,25 @@ For the same thing behind a form field, use [`MultiDateInput`](./multidateinput.
 
 ---
 
+### Presets
+
+`presets` lists ready-made values beside the calendar, above it on a narrow screen. Each holds what the Calendar's `value` does: a day or `null`, a `[start, end]` pair with `selectionMode="range"`, or a list with `"multiple"`, which takes the place of what's picked. A click goes through `onChange` and turns to the month it's in, through `onMonthChange` when you hold the `month`. One the calendar can't pick is disabled.
+
+Give `value` a function for a day that moves. It runs again on the click, so "Today" is still right on a page left open overnight.
+
+```tsx live
+<Calendar
+  aria-label="Pick a day"
+  presets={[
+    { label: 'Today', value: () => new Date() },
+    { label: 'New Year’s Day', value: new Date(2027, 0, 1) },
+    { label: 'None', value: null },
+  ]}
+/>
+```
+
+---
+
 ### Content in a Day
 
 `dayTemplate` draws under a day's number, inside its button: a dot, a count, a price. Keep it to a short line of text or an icon, with nothing in it to click, since a day is a button. A line too long for a compact day is cut short, and `isFullwidth` makes room.
@@ -420,6 +439,7 @@ The month grid and the year list take the keys of [`DateInput`'s](./dateinput.md
 - A roving `tabindex` keeps one day focusable in the whole Calendar, whatever `monthsToShow` is. When the focused day is disabled, the tab stop moves to the nearest enabled day of the months on show.
 - Closing the year list, with a pick or `Escape`, puts focus back on the grid's tab stop.
 - On a right-to-left page the previous-month chevron points right.
+- `presets` are a list named "Presets" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.
 
 ---
 

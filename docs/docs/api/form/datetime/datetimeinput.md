@@ -409,6 +409,43 @@ function example() {
 
 ---
 
+### Presets
+
+`presets` lists ready-made dates and times beside the calendar, above it on a narrow screen. Each is picked with its own time of day, as you give it, through `onChange`. The popover stays open for a change to either half unless you set `closeOnSelect`, and `null` clears the field. One that `min`, `max`, a disabled day or `unselectableTimes` rules out is disabled.
+
+Give `value` a function for a time that moves. It runs again on the click.
+
+```tsx live
+function Reminder() {
+  return (
+    <DateTimeInput
+      label="Remind me"
+      mobileNative={false}
+      presets={[
+        {
+          label: 'In an hour',
+          value: () => new Date(Date.now() + 60 * 60 * 1000),
+        },
+        {
+          label: 'Tomorrow at 9',
+          value: () => {
+            const day = new Date();
+            day.setDate(day.getDate() + 1);
+            day.setHours(9, 0, 0, 0);
+            return day;
+          },
+        },
+        { label: 'Never', value: null },
+      ]}
+    />
+  );
+}
+```
+
+A phone's native input doesn't show the presets. Pass `mobileNative={false}`, as above, to have them there too.
+
+---
+
 ### Inline
 
 ```tsx live
@@ -886,6 +923,7 @@ function DateTimeInputFormDemo() {
 - `aria-invalid` and `aria-errormessage` go on the input, while the other attributes you pass go on the container, so a screen reader hears the input is invalid when it takes focus. An `inline` picker has no input, and they stay on its container.
 - The input takes its name from `label`, from a labeled `Field` that isn't `grouped` or `hasAddons` around a `DateTimeInputBase` with no `id` of its own, or from a `<label htmlFor>` of your own pointing at the `id` you give it. `aria-label` and `aria-labelledby` go on the container with the other attributes you pass, so they don't name the input, except on the native input `mobileNative` renders, which takes them itself. An `inline` picker has no input to name.
 - An `autoComplete` you give goes on the field. Without one the text field turns autocomplete off, since the browser's own suggestions would cover the panel. A date and time that autofill writes commits when it reads in the token `format` (the default one when `format` is `Intl` options) or through your `parse`. One it can't read, or that `min`, `max` or a blocked day or time rules out, isn't committed, as with typing: the field shows it as written, and submits it under a `name`, until focus next leaves the field.
+- `presets` are a list named "Presets" (`labels.presets`), each one a `button`, so a screen reader says how many there are. The list comes before the calendar in the tab order, though opening the popover still puts focus on the calendar. A preset that can't be picked is `disabled`, and in forced colors it draws in the system's color for a disabled control.
 
 ---
 
