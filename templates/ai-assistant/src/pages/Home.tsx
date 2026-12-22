@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { Button, Icon } from '@allxsmith/bestax-bulma';
+import { Button, Icon, Paragraph } from '@allxsmith/bestax-bulma';
 import { Band, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { SplitHero } from '../blocks/hero';
 import { ChatDemo } from '../blocks/chat-demo';
@@ -8,8 +8,7 @@ import { FeatureGrid } from '../blocks/feature-grid';
 import { Steps } from '../blocks/steps';
 import { StatsBand } from '../blocks/stats-band';
 import { Testimonials } from '../blocks/testimonials';
-import { Faq } from '../blocks/faq';
-import { AskUsAside } from '../composites/AskUsAside';
+import { AskUs, Faq } from '../blocks/faq';
 import { LighthouseArt } from '../composites/LighthouseArt';
 import { Rating } from '../composites/Rating';
 import { SignUp } from '../composites/SignUp';
@@ -22,6 +21,7 @@ import {
   FEATURES,
   FIGURES,
   LOGOS,
+  PRODUCT,
   QUESTIONS,
   QUOTES,
   SIGN_UP,
@@ -129,7 +129,13 @@ export function Home() {
               align="left"
             />
           }
-          aside={<AskUsAside />}
+          aside={
+            <AskUs icon="comments" title="Still curious?" email={PRODUCT.email}>
+              <Paragraph>
+                Ask the demo, or write to us. A person answers within a day.
+              </Paragraph>
+            </AskUs>
+          }
         />
       </Band>
 

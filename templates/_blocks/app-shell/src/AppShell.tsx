@@ -1,7 +1,8 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import {
   AppFrame,
+  Badge,
   Container,
   Flex,
   Icon,
@@ -11,6 +12,7 @@ import {
   Tag,
   useAppFrame,
   useControlled,
+  useScrollSpy,
 } from '@allxsmith/bestax-bulma';
 import { ResizableNav } from './ResizableNav.tsx';
 
@@ -39,6 +41,26 @@ export interface NavGroup {
   items: NavItem[];
 }
 
+/**
+ * A link to a row of the page, for a page that is one long view in rows,
+ * such as a dashboard's rows of panels.
+ */
+export interface RowLink {
+  /** The `id` of the row's element on the page, which the link goes to. */
+  id: string;
+  label: string;
+  /** A Font Awesome name: the icon the rail keeps when the column collapses. */
+  icon: string;
+  /** A count beside the label, such as how many panels the row holds. */
+  count?: ReactNode;
+  /**
+   * What the row has to flag, such as "1 firing". It takes the count's place
+   * beside the label, in the danger color, and marks the row's icon with a
+   * dot, which the rail keeps.
+   */
+  alert?: ReactNode;
+}
+
 export interface AppShellProps {
   /**
    * The app's mark and name, linking home, at the start of the header. On a
@@ -49,8 +71,21 @@ export interface AppShellProps {
   brand: ReactNode;
   /** Where the brand links. */
   home?: string;
-  /** The nav column's links, in groups. Leave it out when `navContent` fills the column. */
+  /** The nav column's links, in groups. Leave it out when `rows` or `navContent` fills the column. */
   nav?: NavGroup[];
+  /**
+   * The nav column links to the rows of the page in place of `nav`'s pages,
+   * for an app that is one long page: each link goes to the element whose
+   * `id` it names, and the current one is the row at the top of the window.
+   * It follows the document's scroll, so not a `fill` page, whose parts
+   * scroll inside it.
+   */
+  rows?: RowLink[];
+  /**
+   * The heading over the row links.
+   * @defaultValue "On this page"
+   */
+  rowsLabel?: string;
   /**
    * What the nav column holds in place of `nav`'s links, such as a chat app's
    * list of conversations. It draws its own rail: while the column is folded
@@ -134,6 +169,9 @@ function NavColumn({
 }) {
   const frame = useAppFrame();
   const rail = Boolean(frame?.navCollapsed && !frame.isDrawer);
+  // Beside the label: at the column's far edge while it's open. The rail
+  // shows the label in a tooltip, where a float would sit over its words.
+  const beside = rail ? ({ ml: '2' } as const) : ({ float: 'right' } as const);
   return (
     <Flex flexDirection="column" p={rail ? '0' : '2'}>
       <Menu>
@@ -154,7 +192,7 @@ function NavColumn({
                   >
                     {item.label}
                     {item.count !== undefined && (
-                      <Tag isRounded float="right">
+                      <Tag isRounded {...beside}>
                         {item.count}
                       </Tag>
                     )}
@@ -171,18 +209,120 @@ function NavColumn({
 }
 
 /**
+ * The column's links to the rows of the page, under their heading, and its
+ * footer while the column is open, as `NavColumn` keeps it. Each is a plain
+ * in-page link, so the browser scrolls the row under the header, where
+ * AppFrame pads the scroll, and the next Tab goes on from there.
+ */
+function RowColumn({
+  rows,
+  label,
+  footer,
+}: {
+  rows: RowLink[];
+  label: string;
+  footer: ReactNode;
+}) {
+  const frame = useAppFrame();
+  const rail = Boolean(frame?.navCollapsed && !frame.isDrawer);
+  // A drawer hands focus back to the burger as it closes, so a link followed
+  // in one takes it on to its row. The frame gives focus back in an effect's
+  // cleanup, which React runs before this effect.
+  const followedRef = useRef<string | null>(null);
+  const drawerOpen = Boolean(frame?.isDrawer && frame.navOpen);
+  useEffect(() => {
+    if (drawerOpen || followedRef.current === null) return;
+    const row = document.getElementById(followedRef.current);
+    followedRef.current = null;
+    if (!row) return;
+    if (!row.hasAttribute('tabindex')) row.setAttribute('tabindex', '-1');
+    row.focus({ preventScroll: true });
+  }, [drawerOpen]);
+  // The library's scroll spy names the row being read: the last one at or
+  // above the line under the header, the last of all at the page's foot, and
+  // the one a link jumped to until the reader scrolls on. Above the first
+  // row, the first one is current.
+  const current = useScrollSpy({ ids: rows.map(row => row.id) }) ?? rows[0]?.id;
+  // Beside the label: at the column's far edge while it's open. The rail
+  // shows the label in a tooltip, where a float would sit over its words.
+  const beside = rail ? ({ ml: '2' } as const) : ({ float: 'right' } as const);
+  return (
+    <Flex flexDirection="column" p={rail ? '0' : '2'}>
+      <Menu>
+        <Menu.Label>{label}</Menu.Label>
+        <Menu.List>
+          {rows.map(row => {
+            const active = row.id === current;
+            // `alert` is often `firing > 0 && '1 firing'`, so nothing given
+            // is anything React draws nothing for.
+            const flagged =
+              row.alert !== undefined &&
+              row.alert !== null &&
+              row.alert !== false &&
+              row.alert !== '';
+            return (
+              <Menu.Item
+                key={row.id}
+                href={`#${row.id}`}
+                onClick={event => {
+                  // A click that opens a new tab leaves the drawer open.
+                  const plain = !(
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  );
+                  if (drawerOpen && plain) followedRef.current = row.id;
+                }}
+                icon={
+                  flagged ? (
+                    <Badge dot color="danger" overlap="square">
+                      <Icon name={row.icon} />
+                    </Badge>
+                  ) : (
+                    <Icon name={row.icon} />
+                  )
+                }
+                active={active}
+                aria-current={active ? 'location' : undefined}
+              >
+                {row.label}
+                {flagged ? (
+                  <Tag color="danger" isLight isRounded {...beside}>
+                    {row.alert}
+                  </Tag>
+                ) : (
+                  row.count !== undefined && (
+                    <Tag isRounded {...beside}>
+                      {row.count}
+                    </Tag>
+                  )
+                )}
+              </Menu.Item>
+            );
+          })}
+        </Menu.List>
+      </Menu>
+      {!rail && footer}
+    </Flex>
+  );
+}
+
+/**
  * The frame every signed-in page of an admin sits in: AppFrame's header
  * across the top with the brand, the burger, a search and the account, the
  * nav column of links in groups down the side, which collapses to a rail of
  * icons on a wide screen and is a drawer on a phone, and the page. An app
  * whose column holds something else, such as a chat's conversations, gives
- * it as `navContent`, and one whose page lays itself out takes `fill` and an
- * `aside` beside it.
+ * it as `navContent`, one that is a single long page gives its `rows`, and
+ * one whose page lays itself out takes `fill` and an `aside` beside it.
  */
 export function AppShell({
   brand,
   home = '/',
   nav = [],
+  rows,
+  rowsLabel = 'On this page',
   navContent,
   navLabel,
   navFooter,
@@ -243,9 +383,12 @@ export function AppShell({
         </Navbar>
       </AppFrame.Header>
       <Nav rail aria-label={navLabel}>
-        {navContent ?? (
-          <NavColumn nav={nav} current={current} footer={navFooter} />
-        )}
+        {navContent ??
+          (rows ? (
+            <RowColumn rows={rows} label={rowsLabel} footer={navFooter} />
+          ) : (
+            <NavColumn nav={nav} current={current} footer={navFooter} />
+          ))}
       </Nav>
       {fill ? (
         // The page is the window less the header, so its own parts scroll
