@@ -196,7 +196,7 @@ function example() {
 
 The field writes a week as its first day, in the day `format`, and `format` has no token for a week's number. Typing works as free text here, with no segments: type a date, and on `Enter` or as you leave the field the picker takes the week holding it.
 
-A quarter reads `2026-Q3` by default. In a quarter picker's `format` the `Q` token writes the quarter with its letter, and the field types like the month picker's: the year, then a digit from 1 to 4. At any other granularity `Q` is the letter.
+A quarter reads `2026-Q3` by default. In a quarter picker's `format` the `Q` token writes the quarter with its letter, and the field types like the month picker's: the year, then a digit from 1 to 4. It writes the `quarter` label, so `labels={{ quarter: 'T' }}` gives `2026-T3` in the field and `T3` in the grid. At any other granularity `Q` is the letter.
 
 ```tsx live
 function example() {
@@ -1088,8 +1088,8 @@ function DateInputFormDemo() {
 - The month grid is a `role="grid"` of `role="row"`s, labelled by the year in its header. Each month cell carries the full month name as its accessible name, `aria-current="date"` for this month and `aria-disabled` for a month with no selectable day.
 - The year list is a `role="listbox"`, named by the `chooseYear` label where it is the selection surface and by the heading that opens it otherwise. As the selection surface its options take `aria-selected` from the value's year rather than from focus, which roves through the list. When the focused year is disabled, the nearest enabled year takes the tab stop, so `Tab` still reaches the list.
 - The launcher and popover are named "Choose week", "Choose month", "Choose quarter" or "Choose year" to match the granularity; override them, and the month and quarter grids' "Previous year" / "Next year" buttons, through `labels` (`chooseWeek`, `chooseMonth`, `chooseQuarter`, `chooseYear`, `prevYear`, `nextYear`).
-- At `granularity="week"` the grid stays a grid of days. Every day of the picked week has `aria-selected="true"`, and a day is `aria-disabled` only when no day of its week can be picked. The week's row takes the hover fill and, around the focused day's own ring, the focus ring, where the browser supports `:has()`.
-- The quarter grid is a `role="grid"` with one `role="row"`, labelled by the year in its header. Each quarter is named by the text it shows ("Q3"), whose letter comes from the `quarter` label, with `aria-current="date"` for this quarter and `aria-disabled` for a quarter with no selectable day.
+- At `granularity="week"` the grid stays a grid of days. Every day of the picked week has `aria-selected="true"`, so the grid is `aria-multiselectable`, and a day is `aria-disabled` only when no day of its week can be picked. The week's row takes the hover fill and, around the focused day's own ring, the focus ring, where the browser supports `:has()`.
+- The quarter grid is a `role="grid"` with one `role="row"`, labelled by the year in its header. Each quarter is named by the text it shows ("Q3"), whose letter comes from the `quarter` label and is the one the field writes, with `aria-current="date"` for this quarter and `aria-disabled` for a quarter with no selectable day.
 - With `weekNumbers`, each week's row starts with a `role="rowheader"` named by the `week` label and its number ("Week 51"), and the column has a `role="columnheader"` named by that label. The numbers aren't buttons and take no focus. A week with no day on show has no number.
 - Honors `prefers-reduced-motion` (skip popover fade-in).
 - On a right-to-left page the launcher sits at the end of the line and the calendar icon at the start, and the previous-month chevron points right. The month names follow the page.
@@ -1202,7 +1202,7 @@ Use `inline` instead of the popover when you have vertical room to spare — boo
   - `chooseQuarter`: `string` — Launcher and popover name when the picker selects a quarter.
   - `chooseYear`: `string` — Launcher, popover and year list name when the picker selects a year.
   - `week`: `string` — Names the week-number column `weekNumbers` adds, and with its number each week in it: "Week 51". Default `'Week'`.
-  - `quarter`: `string` — Quarter grid: what a quarter's cell writes before its number, "Q3", which is the cell's accessible name too. Default `'Q'`.
+  - `quarter`: `string` — What a quarter is written with before its number, "Q3": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token. Default `'Q'`.
   - `rangeStart`: `string` — Range picking: names the start of a range, in the calendar and the field.
   - `rangeEnd`: `string` — Range picking: names the end of a range, in the calendar and the field.
   - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.

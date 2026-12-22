@@ -534,6 +534,17 @@ describe('MultiDateInput', () => {
     expect(screen.getByRole('button', { name: 'Pick days' })).toBeEnabled();
   });
 
+  it('writes its quarters with the letter the grid shows', () => {
+    render(
+      <MultiDateInput
+        granularity="quarter"
+        labels={{ quarter: 'T' }}
+        value={[june(3)]}
+      />
+    );
+    expect(field()).toHaveValue('2024-T2');
+  });
+
   it('caps the list with maxSelected', () => {
     const onChange = vi.fn();
     render(

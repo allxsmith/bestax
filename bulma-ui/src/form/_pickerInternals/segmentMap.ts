@@ -51,8 +51,12 @@ export interface SegmentMap {
 const TOKEN_REGEX = /YYYY|YYY|YY|Y|MM|M|DD|D|HH|hh|mm|ss|H|h|m|s|A|a|Q/g;
 
 // Fixed-width tokens render the same number of chars on every value. All are 2
-// wide except the 4-digit year: `Q` is its letter and a digit.
-const tokenWidth = (token: string): number => (token === 'YYYY' ? 4 : 2);
+// wide except the 4-digit year, and `Q`, which is the quarters' letter and a
+// digit.
+const tokenWidth = (token: string, quarter = 'Q'): number => {
+  if (token === 'Q') return quarter.length + 1;
+  return token === 'YYYY' ? 4 : 2;
+};
 
 const KIND_BY_TOKEN: Record<string, SegmentKind> = {
   YYYY: 'year',
@@ -76,7 +80,7 @@ const KIND_BY_TOKEN: Record<string, SegmentKind> = {
  */
 export function buildSegmentMap(
   format: string,
-  quarter = false
+  quarter?: string
 ): SegmentMap | null {
   const segments: Segment[] = [];
   let cursor = 0;
@@ -87,7 +91,7 @@ export function buildSegmentMap(
   while ((match = TOKEN_REGEX.exec(format)) !== null) {
     const token = match[0];
     // `Q` is a segment only for a quarter picker, and a literal otherwise.
-    if (token === 'Q' && !quarter) continue;
+    if (token === 'Q' && quarter === undefined) continue;
 
     // Reject variable / odd-width tokens — they render an unpredictable number
     // of characters, which would break fixed segment boundaries.
@@ -117,7 +121,7 @@ export function buildSegmentMap(
     }
 
     const kind = KIND_BY_TOKEN[token];
-    const width = tokenWidth(token);
+    const width = tokenWidth(token, quarter);
     const seg: Segment = {
       kind,
       token,

@@ -1593,7 +1593,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       }}
       role="grid"
       aria-labelledby={labelIdFor(i)}
-      aria-multiselectable={rangeMode || multiple || undefined}
+      aria-multiselectable={showsBand || multiple || undefined}
       aria-describedby={gridDescribedBy}
       aria-disabled={calendarDisabled || undefined}
       aria-readonly={readOnly || undefined}

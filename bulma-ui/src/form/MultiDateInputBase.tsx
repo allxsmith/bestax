@@ -118,7 +118,7 @@ export interface MultiDateInputBaseProps extends Omit<
    * `Intl.DateTimeFormat` options. Defaults to `'YYYY-MM-DD'`, or to
    * `'YYYY-MM'` / `'YYYY-Q'` / `'YYYY'` when `granularity` is `'month'` /
    * `'quarter'` / `'year'`, where `Q` writes the quarter with its letter,
-   * `Q3`. `labels.dateSeparator` goes between the dates, so change that too
+   * `Q3`, from `labels.quarter`. `labels.dateSeparator` goes between the dates, so change that too
    * for a format that has commas of its own.
    * @defaultValue 'YYYY-MM-DD'
    */
@@ -276,8 +276,11 @@ export const MultiDateInputBase = forwardRef<
     () => pickedPeriods(held, granularity, firstDayOfWeek),
     [held, granularity, firstDayOfWeek]
   );
+  // A quarter picker reads `Q` in its format as the quarter, written with the
+  // letter its grid shows.
+  const quarterLetter = granularity === 'quarter' ? t.quarter : undefined;
   const text = dates
-    .map(d => formatDate(d, resolvedFormat, locale, granularity === 'quarter'))
+    .map(d => formatDate(d, resolvedFormat, locale, quarterLetter))
     .join(t.dateSeparator);
 
   const [focusedDate, setFocusedDate] = useState<Date>(() =>

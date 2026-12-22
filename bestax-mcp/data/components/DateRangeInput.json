@@ -727,7 +727,7 @@
               "name": "quarter",
               "type": "string",
               "default": "'Q'",
-              "description": "Quarter grid: what a quarter's cell writes before its number, \"Q3\", which is the cell's accessible name too.",
+              "description": "What a quarter is written with before its number, \"Q3\": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token.",
               "required": false
             },
             {
@@ -1452,7 +1452,7 @@
               "name": "quarter",
               "type": "string",
               "default": "'Q'",
-              "description": "Quarter grid: what a quarter's cell writes before its number, \"Q3\", which is the cell's accessible name too.",
+              "description": "What a quarter is written with before its number, \"Q3\": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token.",
               "required": false
             },
             {

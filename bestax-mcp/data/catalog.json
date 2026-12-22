@@ -4446,7 +4446,7 @@
     "DateInputBase": {
       "component": "DateInput",
       "path": "DateInputBase",
-      "purpose": "",
+      "purpose": "Raw DateInput — input + popover calendar without Field/Control wrapping.",
       "standalone": "base"
     },
     "DateRangeInputBase": {
