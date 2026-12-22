@@ -1,0 +1,209 @@
+/**
+ * Drives Driftwire's pages in a browser: the subscribe dialog the address
+ * opens, the history's filter, the error pages' own help, and every page's
+ * width on a phone. `pnpm --filter @allxsmith/bestax-docs browser-test
+ * error-pages` runs it against a build of the template's project.
+ */
+const SCENARIOS = ['subscribe', 'history', 'errors', 'phone'];
+
+const PAGES = [
+  '',
+  'all-clear',
+  '?subscribe=webhook',
+  'incidents/7Q2K',
+  'history',
+  'errors/404',
+  'errors/403',
+  'errors/500',
+  'errors/maintenance',
+  'errors/offline',
+];
+
+export async function run({
+  playwright,
+  url,
+  scenarios = SCENARIOS,
+  log = console.log,
+}) {
+  const results = [];
+  const recorder =
+    scenario =>
+    (step, ok, detail = '') => {
+      results.push({ scenario, step, ok, detail });
+      log(
+        `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
+      );
+    };
+  const base = url.endsWith('/') ? url : `${url}/`;
+  const browser = await playwright.chromium.launch();
+  const open = async (path, { width = 1280, clock = false } = {}) => {
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    if (clock) await page.clock.install();
+    await page.goto(base + path);
+    await page.locator('main').first().waitFor();
+    return page;
+  };
+  // Whether an element comes to match, rather than whether it does already.
+  const shows = locator =>
+    locator
+      .first()
+      .waitFor({ timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
+
+  try {
+    if (scenarios.includes('subscribe')) {
+      const record = recorder('subscribe');
+      const page = await open('');
+      await page
+        .getByRole('navigation', { name: 'Status' })
+        .getByRole('link', { name: 'Subscribe' })
+        .click();
+      const dialog = page.getByRole('dialog');
+      record('the link opens the dialog', await shows(dialog));
+      const send = dialog.getByRole('button', { name: 'Subscribe' });
+      await send.click();
+      record(
+        'an empty address is refused in words',
+        await shows(dialog.getByText('Enter an email address'))
+      );
+      await dialog.getByLabel('Email').fill('sam@pinecove.example');
+      await dialog.getByText('Only the ones I pick').click();
+      for (const system of ['Dashboard', 'REST API', 'Webhook delivery'])
+        await dialog.getByText(system, { exact: true }).click();
+      await send.click();
+      record(
+        'so is picking no system at all',
+        await shows(dialog.getByText('Pick at least one system'))
+      );
+      await dialog.getByText('Docs', { exact: true }).click();
+      await send.click();
+      record(
+        'a good answer is confirmed',
+        await shows(dialog.getByText('sent a link to sam@pinecove.example'))
+      );
+      await page.goBack();
+      await dialog.waitFor({ state: 'hidden' });
+      record('Back closes it', !page.url().includes('subscribe'), page.url());
+      await page.goto(`${base}?subscribe=rss`);
+      record(
+        'the address opens the tab it names',
+        await shows(dialog.getByRole('button', { name: 'Copy feed address' }))
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('history')) {
+      const record = recorder('history');
+      const page = await open('history');
+      const slow = page.getByText('Slow sign-in through SSO for some teams');
+      record('every month is listed', await shows(slow));
+      await page.getByLabel('System').selectOption('api');
+      await slow.waitFor({ state: 'detached' });
+      record(
+        'the filter keeps the picked system alone',
+        await shows(page.getByText('Errors on some REST API requests'))
+      );
+      record(
+        'and says so in a month with nothing for it',
+        await shows(page.getByText('Nothing for this system this month.'))
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('errors')) {
+      const record = recorder('errors');
+      let page = await open('no/such/page');
+      record(
+        'an address no route knows gets the 404 page',
+        await shows(
+          page.getByRole('heading', { name: 'This page drifted out of range' })
+        )
+      );
+      await page.getByLabel('Search these pages').fill('history');
+      await page
+        .getByRole('link', { name: 'Planned maintenance' })
+        .waitFor({ state: 'detached' });
+      record(
+        'its search narrows the places',
+        await shows(page.getByRole('link', { name: 'Incident history' }))
+      );
+      await page.close();
+
+      page = await open('errors/403');
+      await page.getByRole('button', { name: 'Request access' }).click();
+      record(
+        'a request for access is confirmed',
+        await shows(page.getByText('Nadia and Theo have your request'))
+      );
+      await page.close();
+
+      page = await open('errors/500');
+      await page.getByRole('button', { name: 'Try again' }).click();
+      record(
+        'a retry says it failed again',
+        await shows(page.getByText('Still failing after one more try'))
+      );
+      await page.close();
+
+      page = await open('errors/maintenance', { clock: true });
+      const timer = page.getByRole('timer');
+      const before = await timer.innerText();
+      await page.clock.runFor(2000);
+      record(
+        'the countdown ticks',
+        (await timer.innerText()) !== before,
+        before.replace(/\s+/g, ' ')
+      );
+      await page.clock.fastForward('40:00');
+      record(
+        'and gives way to words once its time is up',
+        await shows(page.getByText('Any moment now'))
+      );
+      await page.close();
+
+      page = await open('errors/offline', { clock: true });
+      for (let second = 0; second < 12; second++) await page.clock.runFor(1000);
+      record(
+        'the offline page tries on its own when its wait is up',
+        await shows(page.getByRole('status').getByText('Trying now'))
+      );
+      await page.clock.runFor(1500);
+      record(
+        'then waits again',
+        await shows(page.getByText('Still offline. Trying again'))
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('phone')) {
+      const record = recorder('phone');
+      for (const path of PAGES) {
+        const page = await open(path, { width: 390 });
+        const [scroll, client] = await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ]);
+        record(
+          `/${path} does not pan sideways`,
+          scroll <= client,
+          `${scroll} / ${client}`
+        );
+        await page.close();
+      }
+    }
+  } catch (error) {
+    results.push({
+      scenario: 'run',
+      step: 'a step threw',
+      ok: false,
+      detail: String(error?.message ?? error),
+    });
+    log(`FAIL a step threw :: ${error?.message ?? error}`);
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

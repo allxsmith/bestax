@@ -18,6 +18,7 @@ import {
   Paragraph,
   Radio,
   Radios,
+  Stack,
   Tabs,
 } from '@allxsmith/bestax-bulma';
 import { SITE, SUBSCRIBABLE } from '../content';
@@ -98,7 +99,7 @@ export function SubscribeModal() {
         done || rss ? (
           <Button onClick={close}>Close</Button>
         ) : (
-          <Buttons isRight fullWidth>
+          <Buttons isRight flexGrow="1">
             <Button onClick={close}>Cancel</Button>
             <Button color="primary" type="submit" form="subscribe">
               <Icon name="bell" />
@@ -164,12 +165,10 @@ export function SubscribeModal() {
                 />
               )}
               <Radios label="Tell me about" value={scope} onChange={setScope}>
-                <Block mb="0" fullWidth>
+                <Stack gap="1">
                   <Radio value="all"> Every system</Radio>
-                </Block>
-                <Block mb="0" fullWidth>
                   <Radio value="some"> Only the ones I pick</Radio>
-                </Block>
+                </Stack>
               </Radios>
               {scope === 'some' && (
                 <Box bgColor="scheme-main-bis" shadow="shadowless">
