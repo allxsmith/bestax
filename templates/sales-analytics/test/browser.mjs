@@ -483,6 +483,22 @@ const SCENARIOS = {
     expect('the next year over it is read', next === '01/20/2027', next);
     const leap = await type('02/29/2028');
     expect('a leap day is read', leap === '02/29/2028', leap);
+    // The other order is read as well, but only for a day there is.
+    const iso = await type('2027-01-20', '01/20/2027');
+    expect('a year first is read', iso === '01/20/2027', iso);
+    for (const typed of ['2027-13-01', '2027-02-30']) {
+      await close.fill(typed);
+      await page.getByLabel('Company').focus();
+      const named = await modal
+        .getByText('Use MM/DD/YYYY')
+        .waitFor({ timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        );
+      expect(`${typed} is no day`, named, await close.inputValue());
+      await type('01/20/2027');
+    }
     // Seven digits could be January 15 or November 5.
     await close.fill('1152027');
     const moved = await pressAndMeasure(

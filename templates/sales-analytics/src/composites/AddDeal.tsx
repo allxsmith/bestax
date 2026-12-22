@@ -27,9 +27,10 @@ const isoOf = (day: Date) =>
 // A day from what's typed, `01/15/2027` or `01152027`, or a phone's own field
 // holds, `2027-01-15`. Null when it's none of them, or no such day.
 const parseDay = (typed: string) => {
-  if (/^\d{4}-\d{2}-\d{2}$/.test(typed)) return dayOf(typed);
+  // The year goes last, so one check covers both orders.
+  const words = typed.trim().replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3/$1');
   const parts = /^(?=\d{8}$|\d+\/\d+\/)(\d{1,2})\/?(\d{1,2})\/?(\d{4})$/.exec(
-    typed.trim()
+    words
   );
   if (!parts) return null;
   const [month, date, year] = parts.slice(1).map(Number);
