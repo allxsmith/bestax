@@ -156,7 +156,7 @@ function Sent({ letter }: { letter: Letter }) {
               as={RouterLink}
               to={
                 letter.about === 'refund'
-                  ? '/articles/refund-cancelled-flight'
+                  ? '/articles/refund-canceled-flight'
                   : '/flights'
               }
             >

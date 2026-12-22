@@ -27,7 +27,7 @@ export function SearchForm({ initial = '' }: { initial?: string }) {
             type="search"
             size="medium"
             aria-label="Search help"
-            placeholder="Search help, like “carry-on size”"
+            placeholder="Search help"
             iconLeftName="magnifying-glass"
             value={query}
             onChange={event => setQuery(event.target.value)}

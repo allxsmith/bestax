@@ -25,7 +25,7 @@ const COLORS = {
   Boarding: 'info',
   Landed: undefined,
   Delayed: 'warning',
-  Cancelled: 'danger',
+  Canceled: 'danger',
 } as const satisfies Record<Flight['status'], string | undefined>;
 
 /** Today's flights, narrowed by a number or a city, and how the weeks went. */

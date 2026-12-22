@@ -125,7 +125,7 @@ export const TOPICS: Topic[] = [
       {
         question: 'Is a credit worth more than a refund?',
         answer:
-          'If we cancelled the flight, yes: a credit is worth 10% more than you paid.',
+          'If we canceled the flight, yes: a credit is worth 10% more than you paid.',
       },
       {
         question: 'Can I give my credit to someone else?',
@@ -492,7 +492,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'list',
             items: [
-              'Flex and Business fares can be cancelled for a refund up to 24 hours before departure.',
+              'Flex and Business fares can be canceled for a refund up to 24 hours before departure.',
               'Standard fares turn into a travel credit.',
               'Lite fares get their taxes back.',
             ],
@@ -533,16 +533,16 @@ export const ARTICLES: Article[] = [
     ],
   },
   {
-    slug: 'refund-cancelled-flight',
+    slug: 'refund-canceled-flight',
     topic: 'refunds',
     shelf: 'Refunds',
-    title: 'How do I get a refund for a cancelled flight?',
+    title: 'How do I get a refund for a canceled flight?',
     short: [
       'If we cancel, choose a full refund to your card or a travel credit worth 10% more.',
     ],
     updated: 'December 14, 2026',
     minutes: 3,
-    keywords: ['money back', 'cancelled', 'cancellation'],
+    keywords: ['money back', 'canceled', 'cancelled', 'cancellation'],
     parts: [
       {
         id: 'ask',
@@ -551,7 +551,7 @@ export const ARTICLES: Article[] = [
           {
             kind: 'steps',
             items: [
-              'Open the link in the email that says your flight is cancelled.',
+              'Open the link in the email that says your flight is canceled.',
               'Choose a refund, a credit or another flight.',
               'We confirm it by email, usually within the hour.',
             ],
@@ -704,7 +704,7 @@ export const articlesIn = (topic: string): Article[] =>
 /** The answers most people come for, on the front page. */
 export const POPULAR = [
   'carry-on-size',
-  'refund-cancelled-flight',
+  'refund-canceled-flight',
   'change-a-name',
   'check-in-times',
   'delayed-bag',
@@ -759,7 +759,7 @@ export interface Flight {
   departs: string;
   arrives: string;
   gate: string;
-  status: 'On time' | 'Boarding' | 'Delayed' | 'Cancelled' | 'Landed';
+  status: 'On time' | 'Boarding' | 'Delayed' | 'Canceled' | 'Landed';
   note?: string;
 }
 
@@ -791,7 +791,7 @@ export const FLIGHTS: Flight[] = [
     departs: '10:05',
     arrives: '12:35',
     gate: 'C2',
-    status: 'Cancelled',
+    status: 'Canceled',
     note: 'Choose a refund or another flight from your email.',
   },
   {

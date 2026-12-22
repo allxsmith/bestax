@@ -8,7 +8,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, getComputedStyle, window */
 
 const PAGES = [
   '/',
@@ -75,6 +75,35 @@ const SCENARIOS = {
         (await page.locator('main mark').count()) > 0
       );
       await page.close();
+    }
+  },
+
+  async 'the-search-hint-fits-its-field'({ browser, url, expect }) {
+    for (const width of [390, 360, 320]) {
+      for (const path of ['/', '/search']) {
+        const page = await open(browser, url, path, width);
+        const field = page
+          .locator('main')
+          .getByRole('searchbox', { name: 'Search help' });
+        const size = await field.evaluate(node => {
+          const style = getComputedStyle(node);
+          const pen = document.createElement('canvas').getContext('2d');
+          pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          return {
+            hint: pen.measureText(node.placeholder).width,
+            room:
+              node.clientWidth -
+              parseFloat(style.paddingLeft) -
+              parseFloat(style.paddingRight),
+          };
+        });
+        expect(
+          `it shows whole on ${path} at ${width}px`,
+          size.hint > 0 && size.hint <= size.room,
+          size
+        );
+        await page.close();
+      }
     }
   },
 
