@@ -56,8 +56,9 @@ export interface FormProps<
   onSubmit: SubmitHandler<TTransformedValues>;
   /**
    * Called with the form's errors when a submit finds the values invalid,
-   * and with the submit event. By then React Hook Form has moved focus to
-   * the first field with an error.
+   * and with the submit event. React Hook Form moves focus to the first
+   * field with an error once this has run, and waits for a promise it
+   * returns, so don't move focus yourself in it.
    */
   onInvalid?: SubmitErrorHandler<TFieldValues>;
   /**
@@ -174,8 +175,10 @@ export const Form = forwardRef(function Form<
     let isFormsOwn = false;
     const unsubscribe = form.subscribe({
       formState: { values: true },
-      callback: () => {
-        isFormsOwn = true;
+      // A reset names no field. A `setValue` names the one it set, as a
+      // caller's effect after `onReset` might, and isn't taken for one.
+      callback: ({ name }) => {
+        if (name === undefined) isFormsOwn = true;
       },
     });
     setTimeout(() => {
