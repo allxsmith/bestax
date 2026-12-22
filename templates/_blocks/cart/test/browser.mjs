@@ -9,7 +9,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, requestAnimationFrame */
 
 const WIDTHS = [320, 390, 768, 1280];
 
@@ -183,6 +183,94 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  // The Remove pressed goes with its line, so the focus has to go somewhere.
+  async 'the-focus-stays-near-a-removed-line'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const focused = () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.getAttribute('aria-label') ??
+          document.activeElement?.textContent
+      );
+    const fill = async () => {
+      for (const tea of ['Harbor Smoke', 'Meadow Green', 'Dusk Chamomile']) {
+        await add(page, tea);
+        await closeDrawer(page);
+      }
+    };
+    const remove = async (within, name) => {
+      const button = within.getByRole('button', { name: `Remove ${name}` });
+      await button.focus();
+      await page.keyboard.press('Enter');
+      await button.waitFor({ state: 'detached' });
+      // The block moves the focus in the frame after the line goes.
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+    };
+    await fill();
+    await remove(lines(page), 'Meadow Green');
+    expect(
+      'a line in the middle hands it to the next',
+      (await focused()) === 'Remove Dusk Chamomile',
+      await focused()
+    );
+    await remove(lines(page), 'Dusk Chamomile');
+    expect(
+      'the last one hands it back',
+      (await focused()) === 'Remove Harbor Smoke',
+      await focused()
+    );
+    await remove(lines(page), 'Harbor Smoke');
+    expect(
+      'an empty cart hands it to the page’s empty heading',
+      (await focused()) === 'Nothing in the basket yet',
+      await focused()
+    );
+    await add(page, 'Harbor Smoke');
+    await closeDrawer(page);
+    await add(page, 'Meadow Green');
+    const inDrawer = drawer(page);
+    await remove(inDrawer, 'Harbor Smoke');
+    expect(
+      'the drawer’s lines do the same',
+      (await focused()) === 'Remove Meadow Green' &&
+        (await inDrawer.evaluate(node =>
+          node.contains(document.activeElement)
+        )),
+      await focused()
+    );
+    await remove(inDrawer, 'Meadow Green');
+    expect(
+      'and an empty drawer hands it to its title',
+      (await focused()) === 'Added to your basket',
+      await focused()
+    );
+    await page.context().close();
+  },
+
+  // At one, the button that took it there is off, and still holds its place.
+  async 'the-stepper-keeps-its-place-at-one'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await add(page, 'Harbor Smoke');
+    await closeDrawer(page);
+    const line = lines(page).getByRole('listitem');
+    await line.getByRole('button', { name: 'One more' }).click();
+    const fewer = line.getByRole('button', { name: 'One fewer' });
+    await fewer.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    expect(
+      'Tab goes on from the stepper, not from the top of the page',
+      await line.evaluate(node => node.contains(document.activeElement)),
+      await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 90))
+    );
+    await page.context().close();
+  },
+
   async 'the-cart-outlives-a-reload'({ browser, url, expect }) {
     const page = await open(browser, url);
     await add(page, 'Dusk Chamomile');
@@ -244,6 +332,10 @@ const SCENARIOS = {
       'and its tag takes it off',
       (await summary(page).getByText('$24.00').count()) === 1 &&
         (await summary(page).getByText('Promo TEATIME').count()) === 0
+    );
+    expect(
+      'the focus goes to the code field',
+      await field.evaluate(node => node === document.activeElement)
     );
     await page.context().close();
   },
