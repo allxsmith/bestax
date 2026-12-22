@@ -24,7 +24,10 @@ export function Rating() {
       </Paragraph>
       <Divider my="5" />
       <Flex alignItems="center" gap="3">
-        <Avatars size={36} spacing="sm">
+        {/* A 2px overlap, so each face's initials stay clear of the next
+            face, with room for a wider font: at the smallest preset, the
+            next face's ring covered the second letter. */}
+        <Avatars size={36} spacing={2}>
           {REVIEWERS.map(({ name, color }) => (
             <Avatar key={name} name={name} color={color} />
           ))}
