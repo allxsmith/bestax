@@ -233,7 +233,7 @@
           "name": "readOnly",
           "type": "boolean",
           "default": "false",
-          "description": "Shows the value and lets nothing change it: no typing, and the buttons are disabled and the arrow keys do nothing. The field still takes focus and its value still posts with a form. To stop only typing and keep the buttons, use `editable={false}`. An explicit `readOnly={false}` beside `editable={false}` lets the input be typed in.",
+          "description": "Shows the value and lets nothing change it: no typing, and the buttons are disabled and the arrow keys do nothing. The field still takes focus and its value still posts with a form. To stop only typing and keep the buttons, use `editable={false}`. Beside `editable={false}`, `readOnly` stops the buttons too, and an explicit `readOnly={false}` lets the input be typed in.",
           "required": false,
           "inherited": false,
           "deprecated": false
