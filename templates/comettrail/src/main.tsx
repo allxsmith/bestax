@@ -15,6 +15,8 @@ configureAuth({
   appId: 'comettrail',
   appName: 'Comettrail',
   signedInPath: '/app',
+  // One person's account, with no team to leave without an owner.
+  personalAccounts: true,
   tagline: 'Invented coins on a working exchange. A demo, with no real money.',
   art: <CometCoin />,
   brand: { icon: <Icon name="meteor" /> },
