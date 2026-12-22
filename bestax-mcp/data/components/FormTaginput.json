@@ -81,7 +81,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "description": "Disables the control. As in React Hook Form, a disabled field isn't validated and its value is `undefined` in the submitted values. A disabled `Fieldset` around the control does the same, unless this is `false`.",
           "required": false,
           "inherited": true,
           "deprecated": false
