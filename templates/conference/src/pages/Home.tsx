@@ -77,6 +77,7 @@ export function Home() {
         }
         footnote={
           <IconText
+            display="inline-flex"
             flexWrap="nowrap"
             gap="1"
             iconProps={{
@@ -258,6 +259,7 @@ export function Home() {
                           </Span>
                         )}
                         <IconText
+                          display="inline-flex"
                           flexWrap="nowrap"
                           textColor="grey"
                           gap="1"

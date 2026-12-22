@@ -510,6 +510,7 @@ export function Checkout() {
                     <span>Pay {money(total)}</span>
                   </Button>
                   <IconText
+                    display="inline-flex"
                     flexWrap="nowrap"
                     textSize="7"
                     textColor="grey"

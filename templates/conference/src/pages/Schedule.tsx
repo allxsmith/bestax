@@ -188,6 +188,7 @@ export function Schedule() {
                 alignItems="center"
               >
                 <IconText
+                  display="inline-flex"
                   flexWrap="nowrap"
                   textColor="grey"
                   textSize="7"

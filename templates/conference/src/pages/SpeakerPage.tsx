@@ -67,6 +67,7 @@ export function SpeakerPage() {
           <>
             {person.role}, {person.company} ·{' '}
             <IconText
+              display="inline-flex"
               flexWrap="nowrap"
               gap="1"
               iconProps={{ name: 'location-dot', textColor: 'grey' }}
@@ -89,6 +90,7 @@ export function SpeakerPage() {
             ))}
             {person.site && (
               <IconText
+                display="inline-flex"
                 flexWrap="nowrap"
                 textColor="grey"
                 gap="1"

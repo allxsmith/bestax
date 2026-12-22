@@ -5,6 +5,7 @@
  * `pnpm --filter @allxsmith/bestax-docs browser-test conference` runs it
  * against a build of the template's project.
  */
+/* global document, window */
 import { readFile } from 'node:fs/promises';
 
 const SCENARIOS = [

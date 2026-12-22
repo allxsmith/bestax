@@ -85,6 +85,7 @@ export function Session() {
               ] as const
             ).map(([icon, words]) => (
               <IconText
+                display="inline-flex"
                 flexWrap="nowrap"
                 key={icon}
                 gap="1"
@@ -144,6 +145,7 @@ export function Session() {
                   fullHeight
                 >
                   <IconText
+                    display="inline-flex"
                     flexWrap="nowrap"
                     gap="1"
                     textWeight="semibold"
@@ -163,6 +165,7 @@ export function Session() {
                   fullHeight
                 >
                   <IconText
+                    display="inline-flex"
                     flexWrap="nowrap"
                     gap="1"
                     textWeight="semibold"

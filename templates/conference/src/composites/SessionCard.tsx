@@ -60,6 +60,7 @@ export function SessionCard({ talk, room }: { talk: Talk; room?: boolean }) {
         )}
         {room && (
           <IconText
+            display="inline-flex"
             flexWrap="nowrap"
             textColor="grey"
             gap="1"
@@ -71,6 +72,7 @@ export function SessionCard({ talk, room }: { talk: Talk; room?: boolean }) {
         <Span textColor="grey">{talk.mins} min</Span>
         {talk.note && (
           <IconText
+            display="inline-flex"
             flexWrap="nowrap"
             textColor="grey"
             gap="1"

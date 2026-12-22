@@ -159,6 +159,7 @@ export function Venue() {
                     fullHeight
                   >
                     <IconText
+                      display="inline-flex"
                       flexWrap="nowrap"
                       gap="1"
                       iconProps={{
@@ -197,6 +198,7 @@ export function Venue() {
                         {name}
                       </Title>
                       <IconText
+                        display="inline-flex"
                         flexWrap="nowrap"
                         textSize="7"
                         gap="1"
