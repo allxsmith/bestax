@@ -18,3 +18,6 @@ thumbnails that pick it, and a `Lightbox` that opens it full screen.
   nothing in a file.
 - `value` and `onChange` hold the picture on show from outside, so picking an option elsewhere
   on the page can turn the gallery to its picture.
+- A page with a layout of its own, such as a wall of pictures, takes the viewer alone:
+  `useDrawnViewer(items)` gives `openAt(index)` and the props its `Lightbox` takes. Focus the
+  pressed button before `openAt`, so closing the viewer lands back on it in Safari too.

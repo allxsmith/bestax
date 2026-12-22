@@ -17,6 +17,7 @@ import { useSession } from '../blocks/auth-kit';
 import { useSaved } from '../blocks/saved-items';
 import { formatMoney } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { focusOn, useFocusAfterRemoval } from '../composites/focus';
 import { PieceGrid } from '../composites/PieceGrid';
 import { isOneSize, pieces, type Piece } from '../data/products';
 import { useShopping } from '../shopping';
@@ -100,6 +101,7 @@ export function Saved() {
   const shared = params.get('list');
   const list = pieces(shared === null ? saved.ids : shared.split(','));
   const count = list.length === 1 ? '1 piece' : `${String(list.length)} pieces`;
+  useFocusAfterRemoval(list.length, 'saved-title');
   const missing = list.filter(piece => !saved.has(piece.id));
   return (
     <Section>
@@ -112,7 +114,13 @@ export function Saved() {
           mb="5"
         >
           <div>
-            <DisplayTitle as="h1" textSize="1" mb="2">
+            <DisplayTitle
+              id="saved-title"
+              tabIndex={-1}
+              as="h1"
+              textSize="1"
+              mb="2"
+            >
               {shared === null ? 'Saved' : 'A list for you'}
             </DisplayTitle>
             <Paragraph>
@@ -135,7 +143,10 @@ export function Saved() {
             : missing.length > 0 && (
                 <Button
                   color="primary"
-                  onClick={() => missing.forEach(({ id }) => saved.toggle(id))}
+                  onClick={() => {
+                    missing.forEach(({ id }) => saved.toggle(id));
+                    focusOn('saved-title');
+                  }}
                 >
                   <Icon name="heart" />
                   <span>Save them all</span>

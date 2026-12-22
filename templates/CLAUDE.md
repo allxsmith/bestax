@@ -225,7 +225,8 @@ in every template that uses the piece, in one change.
   - `src/`, what ships, with `src/index.ts` or `src/index.tsx` as its entry. A block's lands in a
     project at `src/blocks/<name>/` and a scene's at `src/scenes/<name>/`.
   - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
-    that needs a Vite plugin brings its own `vite.config.ts`.
+    that needs a Vite plugin brings its own `vite.config.ts`, which keeps the base's
+    `rolldownOptions` (**Bulma's stylesheet first**).
   - `preview/`, the part shown on its own, as the `src/` of a project of its own: an `App.tsx`,
     and a `main.tsx` when the part has to start something before it renders. A scene needs none:
     without one it gets `_base/scene-preview/`'s `ScenePreview`, three of its seeds on a light
@@ -247,7 +248,7 @@ in every template that uses the piece, in one change.
   the parts they use too. Its code imports them by plain relative paths, written as they resolve
   in the project: `./blocks/hero` from `src/App.tsx`, `../page-viewer` from one block to
   another, `../../scenes/key-shield` from a block to a scene.
-- **The page viewer is in every template** (#2726): the button in the corner that lists every
+- **The page viewer is in every template** (#2726): the button on the right edge that lists every
   page, the demo accounts and the messages the template would have sent. No template's manifest
   names it, and the reader refuses one that does. A part that uses it, as the auth kit does,
   names it in its `blocks` like any other part. The template's own code starts it, in the line
@@ -302,6 +303,23 @@ in every template that uses the piece, in one change.
   needs takes it again. The gallery's Blocks page (`/templates/blocks`) shows each capture, with
   the templates that hold the part.
 
+### Bulma's stylesheet first
+
+A block's rule and Bulma's often have the same specificity, and then the one that loads last wins,
+so Bulma's has to load first. Two things see to it, and `scripts/template-blocks.test.mjs` holds
+every project to both:
+
+- `src/main.tsx` imports `@allxsmith/bestax-bulma/bestax.css` ahead of any other stylesheet and of
+  the project's own code, since a block's code brings the block's styles with it.
+- `vite.config.ts` puts a build's CSS in one file (`rolldownOptions`, in `_base/vite.config.ts`),
+  in the order the code imports it. Without that, a build that splits the app into parts, as the
+  page viewer's `import()` makes it, can load a part's styles ahead of Bulma's. The dev server
+  never shows this, so look at a build too.
+
+`src/index.css` loads where `src/main.tsx` imports it, which is before the blocks' styles when it
+comes before the app. So a rule there that changes how a block looks needs a more specific selector
+than the block's, never `!important`.
+
 ## The scene library
 
 The scenes in `_scenes/` are the pictures new templates use, drawn as React components in the
@@ -314,6 +332,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
   the kit's `SceneProps` and imports the kit as `../scene-kit`. Its `test/<name>.svg` is its
   reference picture, the component's markup at its default props, and its `image-provenance.json`
   records that picture, and the picture of each other kind of a scene with kinds (below).
+  A scene may take props of its own beside the kit's, for words a template sets in the drawing, as
+  `book-cover` takes a book's `title` and `author`. Each is optional, and the reference picture
+  is the scene without them.
 - **Its description** in `block.json` is one plain sentence of what the picture shows, and the
   scene's default label says the same sentence, so a screen reader, the gallery, a template's
   `CLAUDE.md` and the provenance record all describe it alike. It names objects, never colors or
@@ -619,6 +640,8 @@ its own stylesheet:
   scripts run, since StackBlitz installs from it alone. It refuses Tailwind CSS and shadcn in any
   manifest or stylesheet (**Built from bestax-bulma**), and names a template whose code never
   starts the page viewer.
+  It also names a project that can load its own styles ahead of Bulma's (**Bulma's stylesheet
+  first**).
 - **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
   against its schema and the folder it holds, the merge of their packages, each project composed
   from them and each part's own, and the gate the gallery's second phase set: a change to one

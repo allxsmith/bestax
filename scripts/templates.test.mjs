@@ -782,6 +782,8 @@ describe("the repo's templates on the base", () => {
   // The ports shipped create-bestax's vite-ts scaffold's configs, byte for
   // byte, before the base took them over, and a template is still that
   // scaffold: so the base's are the scaffold's, and every port ships them.
+  // The Vite config is the one that differs, by the option a template needs
+  // to keep Bulma's stylesheet first (STYLES_GROUP).
   const SCAFFOLD = join(REPO, 'create-bestax', 'templates', 'vite-ts');
   const CONFIGS = {
     '.gitignore': '_gitignore',
@@ -791,8 +793,9 @@ describe("the repo's templates on the base", () => {
     'vite.config.ts': 'vite.config.ts',
   };
 
-  it("holds the base's configs to the vite-ts scaffold's", () => {
+  it("holds the base's configs to the vite-ts scaffold's, less Vite's", () => {
     for (const [file, scaffold] of Object.entries(CONFIGS)) {
+      if (file === 'vite.config.ts') continue;
       assert.ok(
         readFileSync(join(REPO, BASE_DIR, file)).equals(
           readFileSync(join(SCAFFOLD, scaffold))

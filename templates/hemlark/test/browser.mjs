@@ -11,6 +11,7 @@
  *             afterwards, with its receipt in the outbox
  *   account   the demo account sees its orders, and a repair starts from one
  *   keeps     a review and a saved piece are there after a reload
+ *   focus     a button that goes once it's pressed hands the keyboard on
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -203,6 +204,92 @@ const SCENARIOS = {
     expect('a repair opens with its order', /^HL-\d+$/.test(number), {
       number,
     });
+    await page.close();
+  },
+
+  async focus({ browser, app, expect }) {
+    const page = await laptop(browser);
+    const main = page.locator('main');
+    const press = async name => {
+      const button = main.getByRole('button', { name }).first();
+      await button.focus();
+      await page.keyboard.press('Enter');
+    };
+    // Where the keyboard is: `body` when the button took it along.
+    const lands = async (step, selector) => {
+      const landed = await page
+        .waitForFunction(
+          target => document.activeElement?.matches(target),
+          selector,
+          { timeout: 3000 }
+        )
+        .then(() => true)
+        .catch(() => false);
+      expect(step, landed, {
+        focus: await page.evaluate(() =>
+          document.activeElement?.outerHTML.slice(0, 120)
+        ),
+      });
+    };
+    await open(page, app, '/help');
+    await main.getByRole('searchbox').first().fill('zeppelin');
+    await press('Show every question');
+    await lands('help: to the search box', 'input[type="search"]');
+    const none = '/shop?size=XXL&color=Plum&material=Linen';
+    await open(page, app, none);
+    await press('Clear filters');
+    await lands('shop: clearing the filters, to the results', '#results');
+    await open(page, app, none);
+    await press('Remove “Linen”');
+    await lands('shop: taking one filter off, to the results', '#results');
+    await open(page, app, '/shop');
+    await press('Show more');
+    await lands('shop: showing more, to a card', '#pieces [role="listitem"]');
+    // Down again with no up between is what a held key sends.
+    await open(page, app, '/shop');
+    await main.getByRole('button', { name: 'Show more' }).focus();
+    for (let held = 0; held < 4; held += 1) {
+      await page.keyboard.down('Enter');
+      await page.waitForTimeout(150);
+    }
+    await page.keyboard.up('Enter');
+    expect(
+      'shop: a held Enter shows more and opens nothing',
+      new URL(page.url()).pathname === '/shop',
+      { url: page.url() }
+    );
+    await open(page, app, '/saved?list=linen-day-dress,cobble-low-trainer');
+    await press('Save them all');
+    await lands('saved: saving a list, to the title', 'h1');
+    await open(page, app, '/saved');
+    await press('Save Brackenrib Crew Knit');
+    await lands('saved: taking a piece off, to the title', 'h1');
+    // With these in the bag, the beanie is the tote's pairing and has none
+    // of its own left, so its button goes for good.
+    for (const piece of [
+      'brackenrib-crew-knit',
+      'longmere-wool-coat',
+      'fieldwork-overshirt',
+      'linen-day-dress',
+    ])
+      await add(page, app, `/products/${piece}`, 'M');
+    await open(page, app, '/products/market-canvas-tote');
+    await main.getByRole('button', { name: /^Add to bag/ }).click();
+    const pair = page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Add Fisherman Beanie' });
+    await pair.focus();
+    await page.keyboard.press('Enter');
+    await pair.waitFor({ state: 'detached' });
+    await lands(
+      'drawer: adding the last pairing, to its lines',
+      '#added-lines'
+    );
+    await page.evaluate(() => localStorage.removeItem('hemlark-bag'));
+    await add(page, app, PIECE, 'M');
+    await open(page, app, '/bag');
+    await press(/^Remove/);
+    await lands('bag: taking the last piece out, to the title', 'h1');
     await page.close();
   },
 

@@ -23,6 +23,7 @@ import {
 import { useSaved } from '../blocks/saved-items';
 import { cartTotals, formatMoney, useCart } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { useFocusAfterRemoval } from '../composites/focus';
 import { PieceGrid } from '../composites/PieceGrid';
 import { linePicture } from '../composites/Pictures';
 import { pieces } from '../data/products';
@@ -44,6 +45,7 @@ const IDEAS = [
 export function Bag() {
   const cart = useCart(bag);
   const saved = useSaved(savedPieces);
+  useFocusAfterRemoval(cart.lines.length, 'bag-title');
   const totals = cartTotals(cart, {
     shipping: cart.lines.every(isGiftCard) ? 0 : 800,
     freeShippingOver: FREE_SHIPPING_OVER,
@@ -55,7 +57,7 @@ export function Bag() {
   return (
     <Section>
       <Container>
-        <DisplayTitle as="h1" textSize="1" mb="4">
+        <DisplayTitle id="bag-title" tabIndex={-1} as="h1" textSize="1" mb="4">
           Your bag
         </DisplayTitle>
         {cart.count === 0 ? (
