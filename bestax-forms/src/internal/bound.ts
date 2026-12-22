@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useFieldsetDisabled } from '@allxsmith/bestax-bulma';
 import type {
   Control,
   FieldPath,
@@ -59,8 +60,10 @@ export interface FormBindingProps<
    */
   shouldUnregister?: boolean;
   /**
-   * Disables the control. As in React Hook Form, a disabled field's value
-   * is `undefined` in the submitted values.
+   * Disables the control. As in React Hook Form, a disabled field isn't
+   * validated and its value is `undefined` in the submitted values. A
+   * disabled `Fieldset` around the control does the same, unless this is
+   * `false`.
    */
   disabled?: boolean;
 }
@@ -111,6 +114,9 @@ export type BoundField<TProps> = Omit<
  * takes those: `null` throws in some, and `undefined` leaves the old text
  * in a native input. `empty` is the control's own empty value, which the
  * returned `value` is whenever the form's is `undefined` or `null`.
+ *
+ * A disabled `Fieldset` around the control disables the field in the form
+ * as well, as the control's own `disabled` does.
  */
 export function useBoundControl<
   TProps extends FormBindingProps & FormFieldCallerProps,
@@ -129,8 +135,18 @@ export function useBoundControl<
     disabled,
     ...rest
   } = props;
+  // The control disables itself inside a disabled `Fieldset`, so the form
+  // has to hear of it too, or it validates a field nobody can edit.
+  const inFieldset = useFieldsetDisabled(undefined);
   const { field } = useFormField(
-    { name, control, rules, defaultValue, shouldUnregister, disabled },
+    {
+      name,
+      control,
+      rules,
+      defaultValue,
+      shouldUnregister,
+      disabled: disabled ?? (inFieldset || undefined),
+    },
     { ...rest, ref }
   );
   // The body can't see through `TProps`, as in `useFormField`.
