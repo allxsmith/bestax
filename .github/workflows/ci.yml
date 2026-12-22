@@ -336,6 +336,7 @@ jobs:
             eslint-plugin/coverage
             bestax-charts/coverage
             bestax-ai/coverage
+            bestax-forms/coverage
           retention-days: 7
 
   storybook:
@@ -418,7 +419,7 @@ jobs:
 
   react-compat:
     # bestax-bulma supports React 18 and 19 (see peerDependencies), and so
-    # do bestax-charts and bestax-ai. Each leg re-resolves its major to the
+    # do bestax-charts, bestax-ai and bestax-forms. Each leg re-resolves its major to the
     # newest release the cooldown admits and runs each package's tests on it,
     # so a change that depends on a React-19-only API, breaks React 18, or
     # meets a new minor that breaks one of them fails here, before Dependabot
@@ -522,6 +523,26 @@ jobs:
 
       - name: Test bestax-ai
         run: pnpm exec turbo run test --filter=@allxsmith/bestax-ai
+
+      # The same check for the forms package, which renders through React,
+      # bestax-bulma and React Hook Form. Through turbo for the same reason
+      # as the charts.
+      - name: Verify bestax-forms' React major
+        run: |
+          pnpm --filter @allxsmith/bestax-forms exec node -e "
+            const major = process.argv[1];
+            for (const name of ['react', 'react-dom']) {
+              const { version } = require(name + '/package.json');
+              console.log(name, version);
+              if (version.split('.')[0] !== major) {
+                console.log('::error::bestax-forms resolves ' + name + ' ' + version + ', not ' + major + '.x');
+                process.exitCode = 1;
+              }
+            }
+          " ${{ matrix.react }}
+
+      - name: Test bestax-forms
+        run: pnpm exec turbo run test --filter=@allxsmith/bestax-forms
 
   publish:
     name: Publish to npm
@@ -768,6 +789,20 @@ jobs:
       # that can do that rather than a new way for it to happen.
       - name: Semantic Release (eslint-plugin)
         working-directory: eslint-plugin
+        env:
+          GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
+          GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          git log -1 --show-signature
+          pnpm exec semantic-release
+
+      # bestax-forms declares @allxsmith/bestax-bulma as a peer with a written
+      # range, as bestax-ai does, so its place after the bulma-ui step is not
+      # load-bearing either. It precedes the bestax-ai step, which stays the
+      # last release for the reason its comment gives.
+      - name: Semantic Release (bestax-forms)
+        working-directory: bestax-forms
         env:
           GIT_COMMITTER_EMAIL: ${{ secrets.GIT_COMMITTER_EMAIL }}
           GIT_COMMITTER_NAME: ${{ secrets.GIT_COMMITTER_NAME }}

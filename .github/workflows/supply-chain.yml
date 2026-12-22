@@ -143,6 +143,8 @@ jobs:
             slug: allxsmith-bestax-charts
           - package: '@allxsmith/bestax-ai'
             slug: allxsmith-bestax-ai
+          - package: '@allxsmith/bestax-forms'
+            slug: allxsmith-bestax-forms
 
     steps:
       # Rule 10: a new job ships at `block`. The jobs in this file that carry
@@ -1120,7 +1122,7 @@ jobs:
           npm install --ignore-scripts \
             @allxsmith/bestax-bulma create-bestax bestax-migrate bestax-mcp \
             @allxsmith/eslint-plugin-bestax @allxsmith/bestax-charts \
-            @allxsmith/bestax-ai
+            @allxsmith/bestax-ai @allxsmith/bestax-forms
 
           SPEC=$(node "$GITHUB_WORKSPACE/scripts/verify-attestation.mjs" \
             --dir "$RUNNER_TEMP/verify" --event "$EVENT" \
