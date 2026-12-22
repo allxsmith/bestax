@@ -6,14 +6,7 @@
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './media-gallery.css';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Block,
   Button,
@@ -23,31 +16,13 @@ import {
   Lightbox,
   Span,
   Tag,
-  type LightboxItem,
 } from '@allxsmith/bestax-bulma';
-import { pictureUrl } from './pictureUrl';
+import type { MediaItem } from './types';
+import { useDrawnViewer } from './useDrawnViewer';
 
 export { pictureUrl } from './pictureUrl';
-
-export interface MediaItem {
-  /**
-   * What the picture shows. It names the picture's thumbnail, and the
-   * viewer reads it out.
-   */
-  alt: string;
-  /** The picture as the page draws it: a scene, or an Image. */
-  picture: ReactNode;
-  /** The thumbnail's own drawing, such as a closer crop. Left out, it's `picture`. */
-  thumb?: ReactNode;
-  /**
-   * The address of the image the viewer shows. Left out, the viewer shows
-   * `picture` itself, which then has to be one `<svg>` that carries its own
-   * colors, as a scene is (`pictureUrl`).
-   */
-  src?: string;
-  /** A line under the picture in the viewer. */
-  caption?: ReactNode;
-}
+export type { MediaItem } from './types';
+export { useDrawnViewer } from './useDrawnViewer';
 
 /** The words the gallery writes, for another language. */
 export interface MediaGalleryLabels {
@@ -112,44 +87,10 @@ export function MediaGallery({
     onChange?.(next);
   };
 
-  // The viewer's images, drawn when it opens, so they show the pictures as
-  // they are then. A drawn picture's file stays in memory until it's let go.
-  const [viewer, setViewer] = useState<LightboxItem[]>([]);
-  const [open, setOpen] = useState(false);
-  const filesRef = useRef<string[]>([]);
-  const drawingRef = useRef(false);
-  const mountedRef = useRef(true);
-  const release = useCallback(() => {
-    filesRef.current.forEach(file => URL.revokeObjectURL(file));
-    filesRef.current = [];
-  }, []);
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      release();
-    };
-  }, [release]);
-
-  const openViewer = async () => {
-    if (drawingRef.current) return;
-    drawingRef.current = true;
-    const drawn = await Promise.all(
-      items.map(async ({ src, picture, alt, caption }) => {
-        if (src !== undefined) return { src, alt, caption, made: false };
-        // A picture that can't be drawn shows as an image that didn't
-        // load, and the rest of the viewer still opens.
-        const file = await pictureUrl(picture).catch(() => '');
-        return { src: file, alt, caption, made: file !== '' };
-      })
-    );
-    drawingRef.current = false;
-    release();
-    filesRef.current = drawn.filter(({ made }) => made).map(({ src }) => src);
-    if (!mountedRef.current) return release();
-    setViewer(drawn.map(({ src, alt, caption }) => ({ src, alt, caption })));
-    setOpen(true);
-  };
+  const { openAt, viewer } = useDrawnViewer(items, {
+    value: index,
+    onChange: show,
+  });
 
   // One picture has nothing to pick from, so it gets the whole width.
   const many = items.length > 1;
@@ -212,20 +153,13 @@ export function MediaGallery({
               // Safari leaves a clicked button without the focus, which the
               // viewer gives back to whatever had it.
               event.currentTarget.focus({ preventScroll: true });
-              void openViewer();
+              void openAt(index);
             }}
           />
         ) : null}
       </Block>
       {thumbs === 'below' && strip}
-      <Lightbox
-        items={viewer}
-        open={open}
-        onOpenChange={setOpen}
-        value={index}
-        onChange={show}
-        ariaLabel={ariaLabel}
-      />
+      <Lightbox {...viewer} ariaLabel={ariaLabel} />
     </Block>
   );
 }
