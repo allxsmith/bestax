@@ -137,6 +137,25 @@ const SCENARIOS = {
         () => document.activeElement?.getAttribute('role') === 'radio'
       )
     );
+    expect(
+      'the segments say they are invalid',
+      (await page
+        .getByRole('radiogroup', { name: 'Rough budget' })
+        .getAttribute('aria-invalid')) === 'true'
+    );
+    const need = page.getByRole('checkbox', { name: 'Brand identity' });
+    const describedBy = await need.evaluate(
+      node =>
+        document.getElementById(node.getAttribute('aria-describedby') ?? '')
+          ?.textContent
+    );
+    expect(
+      'a need is marked invalid and keeps its own description',
+      (await need.getAttribute('aria-invalid')) === 'true' &&
+        !!describedBy &&
+        !describedBy.includes('Pick'),
+      describedBy
+    );
     await page.getByLabel('Email').fill('');
     expect(
       "a field's message follows what is wrong with it",

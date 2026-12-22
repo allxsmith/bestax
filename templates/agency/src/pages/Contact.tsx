@@ -304,10 +304,9 @@ function BriefForm() {
                   title={service.title}
                   description={service.deliverables.slice(0, 2).join(', ')}
                   checked={draft.needs.includes(service.title)}
+                  // No aria-describedby for the problem: it would take the
+                  // place of the card's own description. The summary says it.
                   aria-invalid={problems.needs ? true : undefined}
-                  aria-describedby={
-                    problems.needs ? 'brief-needs-problem' : undefined
-                  }
                   onChange={event =>
                     set({
                       needs: event.target.checked
@@ -321,7 +320,6 @@ function BriefForm() {
           </Columns>
           {problems.needs && (
             <Paragraph
-              id="brief-needs-problem"
               textSize="7"
               textColor="danger"
               colorShade="on-scheme"
@@ -343,6 +341,7 @@ function BriefForm() {
               aria-describedby={
                 problems.budget ? 'brief-budget-problem' : undefined
               }
+              aria-invalid={problems.budget ? true : undefined}
               color="primary"
               value={draft.budget || null}
               onChange={budget => set({ budget })}
