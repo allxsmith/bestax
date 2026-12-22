@@ -46,6 +46,8 @@ import { OrderMissing } from '../composites/OrderMissing';
 import { linePicture } from '../composites/Pictures';
 import { PostLabel } from '../composites/PostLabel';
 import { soft } from '../composites/soft';
+import { RETURN_DAYS } from '../data/store';
+import { useSay } from '../composites/useSay';
 import { findPiece } from '../data/products';
 import { useKept } from '../list';
 import { orderState } from '../orders';
@@ -179,6 +181,11 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
   );
   const [send, setSend] = useState<Return['send']>('label');
   const [problem, setProblem] = useState('');
+  const [say, said] = useSay();
+  const refuse = (why: string) => {
+    setProblem(why);
+    say(why);
+  };
   const stock = useStock();
   const lines = returnable(order);
   const back = picked.flatMap(each => {
@@ -198,7 +205,7 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
 
   const start = () => {
     if (picked.length === 0) {
-      setProblem('Pick what is coming back first.');
+      refuse('Pick what is coming back first.');
       return;
     }
     // Another tab may have sold one since it was picked.
@@ -211,7 +218,7 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
       );
     });
     if (gone) {
-      setProblem(
+      refuse(
         `The swap for the ${gone.line.name} has sold out. Pick another one.`
       );
       return;
@@ -363,13 +370,12 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
                   and {money(split.credit)} comes back as store credit.
                 </Paragraph>
               )}
-              <div role="alert">
-                {problem && (
-                  <Message color="danger" mt="4">
-                    {problem}
-                  </Message>
-                )}
-              </div>
+              {said}
+              {problem && (
+                <Message color="danger" mt="4">
+                  {problem}
+                </Message>
+              )}
               <Button
                 color="primary"
                 size="medium"
@@ -473,14 +479,14 @@ export function ReturnPage() {
             color="primary"
             title={
               delivered
-                ? 'The 30 days for this one are over'
+                ? `The ${String(RETURN_DAYS)} days for this one are over`
                 : 'Returns open once it arrives'
             }
             titleAs="h1"
             description={
               delivered
                 ? 'We can still mend it, free, for as long as you own it.'
-                : 'You have 30 days from the day it lands.'
+                : `You have ${String(RETURN_DAYS)} days from the day it lands.`
             }
           >
             <Button as={Link} to={`/order/${order.id}`} color="primary">

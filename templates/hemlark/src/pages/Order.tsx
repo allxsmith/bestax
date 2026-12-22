@@ -32,7 +32,7 @@ import { formatMoney } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { OrderMissing } from '../composites/OrderMissing';
 import { linePicture } from '../composites/Pictures';
-import { SHOP, dayWords } from '../data/store';
+import { RETURN_DAYS, SHOP, dayWords } from '../data/store';
 import { orderState, parcelStops } from '../orders';
 import { bag, buyAgain, findOrder } from '../stores';
 
@@ -149,8 +149,8 @@ export function OrderPage() {
               <Box shadow="shadowless" bgColor="scheme-main-bis">
                 <Strong display="block">Something not right?</Strong>
                 <Paragraph mb="3">
-                  Returns open once it arrives, for 30 days. Repairs stay open
-                  for good.
+                  Returns open once it arrives, for {RETURN_DAYS} days. Repairs
+                  stay open for good.
                 </Paragraph>
                 <Buttons mb="0">
                   <Button

@@ -35,6 +35,7 @@ import { AccountShell } from '../composites/AccountShell';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { focusOn, useFocusAfterRemoval } from '../composites/focus';
 import { SoftTag } from '../composites/SoftTag';
+import { useSay } from '../composites/useSay';
 import { useKept } from '../list';
 
 const FORM = 'address-form';
@@ -58,6 +59,7 @@ function AddressDialog({
   const [address, setAddress] = useState(saved.address);
   const [asDefault, setAsDefault] = useState(isDefault);
   const [problems, setProblems] = useState<Record<string, string>>({});
+  const [say, said] = useSay();
 
   const save = (event: FormEvent) => {
     event.preventDefault();
@@ -72,8 +74,10 @@ function AddressDialog({
     const first = ['name', ...Object.keys(EMPTY_ADDRESS)].find(
       each => each in found
     );
-    if (first) document.getElementById(`address-${first}`)?.focus();
-    else onSave({ ...saved, name: name.trim(), address }, asDefault);
+    if (first) {
+      say(found[first]);
+      focusOn(`address-${first}`);
+    } else onSave({ ...saved, name: name.trim(), address }, asDefault);
   };
   const wrong = (key: string) => ({
     id: `address-${key}`,
@@ -110,6 +114,7 @@ function AddressDialog({
       }
     >
       <form id={FORM} noValidate onSubmit={save}>
+        {said}
         <Columns isMultiline gap="3">
           <Column size="full">
             <Input

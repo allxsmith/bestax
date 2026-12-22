@@ -16,6 +16,10 @@ import { useSession } from '../blocks/auth-kit';
 import type { Piece } from '../data/products';
 import { isEmail } from '../forms';
 import { lineId, useStock } from '../stores';
+import { focusOn } from './focus';
+import { useSay } from './useSay';
+
+const FIELD = 'alert-email';
 
 /** For a size that has sold out: an email when it is back, and a color that has it now. */
 export function StockAlert({
@@ -36,6 +40,16 @@ export function StockAlert({
   const [problem, setProblem] = useState<string>();
   const [sending, setSending] = useState(false);
   const [told, setTold] = useState('');
+  const [say, said] = useSay();
+  const refuse = (why: string) => {
+    setProblem(why);
+    say(why);
+    focusOn(FIELD);
+  };
+  const tell = (what: string) => {
+    setTold(what);
+    say(what);
+  };
   if (gone.length === 0) return null;
 
   const size = picked !== undefined && gone.includes(picked) ? picked : gone[0];
@@ -47,12 +61,12 @@ export function StockAlert({
     event.preventDefault();
     const to = email.trim();
     if (!isEmail(to)) {
-      setProblem('Enter an email like name@example.com.');
+      refuse('Enter an email like name@example.com.');
       return;
     }
     const alert = `${lineId(piece.id, color, size)} ${to.toLowerCase()}`;
     if (alerts.get().includes(alert)) {
-      setTold(`You’re already on the list for the ${what}.`);
+      tell(`You’re already on the list for the ${what}.`);
       return;
     }
     setSending(true);
@@ -64,9 +78,9 @@ export function StockAlert({
         link: `/products/${piece.id}?color=${encodeURIComponent(color)}`,
       });
       alerts.set([...alerts.get(), alert]);
-      setTold(`You’re on the list for the ${what}.`);
+      tell(`You’re on the list for the ${what}.`);
     } catch {
-      setProblem('That didn’t send. Try again in a moment.');
+      refuse('That didn’t send. Try again in a moment.');
     } finally {
       setSending(false);
     }
@@ -102,6 +116,7 @@ export function StockAlert({
             </Column>
             <Column>
               <Input
+                id={FIELD}
                 type="email"
                 aria-label="Email"
                 autoComplete="email"
@@ -115,6 +130,7 @@ export function StockAlert({
                 }}
                 color={problem ? 'danger' : undefined}
                 message={problem}
+                aria-invalid={problem ? true : undefined}
                 messageColor="danger"
               />
             </Column>
@@ -130,13 +146,12 @@ export function StockAlert({
             </Column>
           </Columns>
         </form>
-        <div role="status">
-          {told && (
-            <Paragraph mt="3">
-              <Icon name="circle-check" size="small" /> {told}
-            </Paragraph>
-          )}
-        </div>
+        {said}
+        {told && (
+          <Paragraph mt="3">
+            <Icon name="circle-check" size="small" /> {told}
+          </Paragraph>
+        )}
       </Box>
       {other && (
         <Paragraph mb="5">

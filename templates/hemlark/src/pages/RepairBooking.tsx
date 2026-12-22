@@ -62,6 +62,7 @@ export function RepairBooking() {
     home ? `${home.street}, ${home.city}, ${home.region} ${home.postal}` : ''
   );
   const [problems, setProblems] = useState<FormProblem[]>([]);
+  const [booking, setBooking] = useState(false);
   const wrong = (id: string) => {
     const message = problems.find(each => each.field === id)?.message;
     return {
@@ -100,6 +101,7 @@ export function RepairBooking() {
       });
     setProblems(found);
     if (found.length > 0) return;
+    setBooking(true);
     const held = repairs.get();
     const made: Repair = {
       id: nextId('M', 3107, held),
@@ -285,6 +287,7 @@ export function RepairBooking() {
                     color="primary"
                     size="medium"
                     isFullwidth
+                    isLoading={booking}
                     mt="4"
                   >
                     Book it

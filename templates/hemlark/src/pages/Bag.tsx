@@ -22,7 +22,6 @@ import {
 import { useSaved } from '../blocks/saved-items';
 import { cartTotals, formatMoney, useCart } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
-import { useFocusAfterRemoval } from '../composites/focus';
 import { PieceGrid } from '../composites/PieceGrid';
 import { linePicture } from '../composites/Pictures';
 import { SoftTag } from '../composites/SoftTag';
@@ -49,7 +48,6 @@ const IDEAS = [
 export function Bag() {
   const cart = useCart(bag);
   const saved = useSaved(savedPieces);
-  useFocusAfterRemoval(cart.lines.length, 'bag-title');
   // Gift cards go by email, so they don't count toward free shipping.
   const gifts = giftsIn(cart.lines);
   const onlyCards = cart.lines.every(isGiftCard);
@@ -107,6 +105,7 @@ export function Bag() {
                 store={bag}
                 picture={linePicture}
                 ariaLabel="In your bag"
+                focusWhenEmpty="bag-title"
                 note={line =>
                   !isGiftCard(line) &&
                   line.max !== undefined &&

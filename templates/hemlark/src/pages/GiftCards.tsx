@@ -23,6 +23,8 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { formatMoney } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { focusOn } from '../composites/focus';
+import { useSay } from '../composites/useSay';
 import { PiecePicture } from '../composites/Pictures';
 import { findPiece } from '../data/products';
 import { SHOP, dayWords } from '../data/store';
@@ -46,17 +48,19 @@ const startOfToday = () => {
 function Balance() {
   const [typed, setTyped] = useState('');
   const [answer, setAnswer] = useState<{ ok: boolean; text: string }>();
+  const [say, said] = useSay();
   const check = (event: FormEvent) => {
     event.preventDefault();
     const left = giftCards.get()[asCode(typed)];
-    setAnswer(
+    const next =
       left === undefined
         ? { ok: false, text: `We don’t know that code. Try ${DEMO_CARD}.` }
         : {
             ok: true,
             text: `${formatMoney(left, { cents: 'always' })} left. It never expires.`,
-          }
-    );
+          };
+    setAnswer(next);
+    say(next.text);
   };
   return (
     <Box shadow="shadowless" bgColor="scheme-main-bis">
@@ -83,22 +87,20 @@ function Balance() {
           </Control>
         </Field>
       </form>
-      <Paragraph
-        role="status"
-        mt={answer ? '3' : undefined}
-        textColor={answer?.ok ? 'success' : 'danger'}
-        colorShade="on-scheme"
-      >
-        {answer && (
-          <>
-            <Icon
-              name={answer.ok ? 'circle-check' : 'circle-xmark'}
-              size="small"
-            />{' '}
-            {answer.text}
-          </>
-        )}
-      </Paragraph>
+      {said}
+      {answer && (
+        <Paragraph
+          mt="3"
+          textColor={answer.ok ? 'success' : 'danger'}
+          colorShade="on-scheme"
+        >
+          <Icon
+            name={answer.ok ? 'circle-check' : 'circle-xmark'}
+            size="small"
+          />{' '}
+          {answer.text}
+        </Paragraph>
+      )}
     </Box>
   );
 }
@@ -114,6 +116,8 @@ export function GiftCards() {
   const today = startOfToday();
   const [on, setOn] = useState<Date | null>(today);
   const [problems, setProblems] = useState<Record<string, string>>({});
+  const [adding, setAdding] = useState(false);
+  const [say, said] = useSay();
   const dollars = Number(amount === OTHER ? other : amount);
   const priced =
     Number.isInteger(dollars) && dollars >= LEAST && dollars <= MOST;
@@ -137,9 +141,11 @@ export function GiftCards() {
     setProblems(found);
     const first = Object.keys(found)[0];
     if (first || !on) {
-      document.getElementById(`gift-${first}`)?.focus();
+      say(found[first]);
+      focusOn(`gift-${first}`);
       return;
     }
+    setAdding(true);
     const words = dayWords(on, { year: true });
     bag.add({
       id: `${GIFT_CARD}:${crypto.randomUUID()}`,
@@ -194,6 +200,7 @@ export function GiftCards() {
             </Block>
           </div>
           <form className="gift-form" noValidate onSubmit={add}>
+            {said}
             <Radios
               name="gift-amount"
               label="Amount"
@@ -264,7 +271,13 @@ export function GiftCards() {
               This is a demo. The card buys nothing real, and the checkout takes
               test cards only.
             </Message>
-            <Button type="submit" color="primary" size="medium" isFullwidth>
+            <Button
+              type="submit"
+              color="primary"
+              size="medium"
+              isFullwidth
+              isLoading={adding}
+            >
               <Icon name="bag-shopping" />
               <span>
                 Add to bag{priced && ` · ${formatMoney(dollars * 100)}`}

@@ -16,7 +16,12 @@ import {
 import { repairs } from '../aftercare';
 import { useSession } from '../blocks/auth-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { focusOn } from '../composites/focus';
+import { useSay } from '../composites/useSay';
 import { orderFor } from '../stores';
+
+const MISSED =
+  'We can’t find that pair. Check the number on your receipt, and that this is the email it came to.';
 
 /** Finds an order by its number and the email it was placed with, for a shopper with no account. */
 export function Track() {
@@ -25,6 +30,7 @@ export function Track() {
   const [number, setNumber] = useState('');
   const [email, setEmail] = useState('');
   const [missed, setMissed] = useState(false);
+  const [say, said] = useSay();
 
   const find = (event: FormEvent) => {
     event.preventDefault();
@@ -41,7 +47,8 @@ export function Track() {
     else if (order) void navigate(`/order/${order.id}`);
     else {
       setMissed(true);
-      document.getElementById('track-number')?.focus();
+      say(MISSED);
+      focusOn('track-number');
     }
   };
 
@@ -66,15 +73,12 @@ export function Track() {
           </Column>
           <Column>
             <Box>
-              {/* The region is there before it speaks, so it is read out. */}
-              <div role="alert">
-                {missed && (
-                  <Message color="danger" mb="4">
-                    We can’t find that pair. Check the number on your receipt,
-                    and that this is the email it came to.
-                  </Message>
-                )}
-              </div>
+              {said}
+              {missed && (
+                <Message color="danger" mb="4">
+                  {MISSED}
+                </Message>
+              )}
               <form noValidate onSubmit={find}>
                 <Input
                   id="track-number"

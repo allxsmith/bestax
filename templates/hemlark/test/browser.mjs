@@ -415,6 +415,24 @@ const SCENARIOS = {
       ),
       { focus: await page.evaluate(() => document.activeElement?.tagName) }
     );
+    // Sent twice from the keyboard, each of these is refused both times.
+    const twice = async (path, name, words) => {
+      await open(page, app, path);
+      const box = page.getByLabel(name, { exact: true }).last();
+      const aloud = page.getByRole('status').getByText(words);
+      for (const time of ['first', 'second']) {
+        await box.press('Enter');
+        const heard = await aloud
+          .waitFor({ state: 'attached', timeout: 3000 })
+          .then(() => true)
+          .catch(() => false);
+        expect(`${path} says why the ${time} time`, heard, {});
+        if (heard) await aloud.waitFor({ state: 'detached' });
+      }
+    };
+    await twice('/track', 'Order number', 'We can’t find that pair.');
+    await twice('/gift-cards', 'Their name', 'Say who it is for.');
+    await twice('/gift-cards', 'Gift card code', 'We don’t know that code.');
     await open(page, app, '/saved');
     await page
       .getByRole('button', { name: 'Add the Brackenrib Crew Knit to your bag' })
@@ -466,7 +484,7 @@ const SCENARIOS = {
       page.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
     await open(page, app, '/gift-cards');
     await page.getByRole('button', { name: /^Add to bag/ }).click();
-    await page.getByText('Say who it is for.').waitFor();
+    await page.getByText('Say who it is for.').first().waitFor();
     expect(
       'a gift card with nobody on it goes to the name',
       await page.evaluate(() => document.activeElement?.id === 'gift-name'),
@@ -481,8 +499,10 @@ const SCENARIOS = {
     await page.keyboard.press('Alt+ArrowDown');
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('Enter');
-    await page.getByRole('button', { name: /^Add to bag/ }).click();
+    await page.getByRole('button', { name: /^Add to bag/ }).dblclick();
     await page.waitForURL(/\/bag/);
+    const held = (await kept('hemlark-bag')).lines.length;
+    expect('pressing it twice adds one gift card', held === 1, { held });
     const said = await page.locator('main').innerText();
     expect(
       'the bag says nothing of sizes or free shipping for a gift card',
@@ -634,15 +654,26 @@ const SCENARIOS = {
     await page.getByLabel('Where, and how big?').fill('Left cuff, an inch');
     await page.getByLabel('Address').fill('12 Fuller Lane, Juniper Flats');
     await page.getByLabel('Email, for the label').fill('wren@example.com');
-    await book.click();
+    const booked = () =>
+      page.evaluate(
+        () => JSON.parse(localStorage.getItem('hemlark-repairs') ?? '[]').length
+      );
+    const before = await booked();
+    await book.dblclick();
     await page.waitForURL(/\/repairs\/M-\d+/);
+    const after = await booked();
+    // The first booking saves the demo's own repair beside it.
+    expect('pressing it twice books once', before === 0 && after === 2, {
+      before,
+      after,
+    });
     const number = new URL(page.url()).pathname.split('/').pop();
     await open(page, app, '/track');
     const find = page.getByRole('button', { name: 'Find my order' });
     await page.getByLabel('Order number').fill(number);
     await page.getByLabel('Email').first().fill('someone@example.com');
     await find.click();
-    await page.getByText('We can’t find that pair.').waitFor();
+    await page.getByText('We can’t find that pair.').first().waitFor();
     expect(
       'a miss goes back to the number',
       await page.evaluate(() => document.activeElement?.id === 'track-number'),
@@ -749,12 +780,15 @@ const SCENARIOS = {
     const email = page.locator('main form').getByLabel('Email').first();
     await email.fill('wren');
     await tell.click();
-    await page.getByText('Enter an email like name@example.com.').waitFor();
+    await page
+      .getByText('Enter an email like name@example.com.')
+      .first()
+      .waitFor();
     await email.fill('wren@example.com');
     await tell.click();
-    await page.getByText('You’re on the list for').waitFor();
+    await page.getByText('You’re on the list for').first().waitFor();
     await tell.click();
-    await page.getByText('You’re already on the list').waitFor();
+    await page.getByText('You’re already on the list').first().waitFor();
     const outbox = await page.evaluate(async () =>
       (await fetch('/api/demo/outbox')).text()
     );
