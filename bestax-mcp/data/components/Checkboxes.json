@@ -137,7 +137,7 @@
           "name": "onBlur",
           "type": "React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement>",
           "default": null,
-          "description": "Fires when focus leaves the group as a whole, once, and not as it moves from one box to the next. The event's `target` is the box that lost focus.",
+          "description": "Fires when focus leaves the group as a whole, once, and not as it moves from one box to the next. The event's `target` is the box that lost focus. While this or `onFocus` is set, the group cancels the mouse press on a box's label, which would otherwise take focus off the group before the click puts it on that box, so a click from one box to the next fires neither. A drag can't start a text selection on a label then.",
           "required": false,
           "inherited": false,
           "deprecated": false
