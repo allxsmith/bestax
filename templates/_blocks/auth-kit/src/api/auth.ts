@@ -50,8 +50,6 @@ export interface PasskeyState {
 export interface SignedIn {
   user: User;
   passkeys?: PasskeyState;
-  // A sign-up an invitation started: the name of whoever sent it.
-  invitedBy?: string;
 }
 
 // A sign-in that went by way of an email or an identity provider, which
@@ -77,9 +75,9 @@ export interface PendingSignUp {
   email: string;
   name: string;
   verified: boolean;
-  // A sign-up an invitation started: the role it gives, and the team's
-  // name, if it has one.
-  invitation?: { role: Role; team: string | null };
+  // A sign-up an invitation started: the role it gives, who sent it, and
+  // the team's name, if it has one.
+  invitation?: { role: Role; invitedBy: string; team: string | null };
 }
 
 // What an invitation's link is for: who invited which address to what, and

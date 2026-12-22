@@ -167,7 +167,7 @@ async function finish(
     cookie(SESSION_COOKIE, session.id, SESSION_TTL_MS)
   );
   headers.append('Set-Cookie', clearCookie(SIGN_UP_COOKIE));
-  return { user, headers, invitedBy };
+  return { user, headers };
 }
 
 export const signUpHandlers = [
@@ -222,7 +222,11 @@ export const signUpHandlers = [
       verified: Boolean(record.verifiedAt),
       invitation:
         invitation && invitation.tokenHash === record.invitation?.tokenHash
-          ? { role: invitation.role, team: authConfig.teamName ?? null }
+          ? {
+              role: invitation.role,
+              invitedBy: invitation.invitedByName,
+              team: authConfig.teamName ?? null,
+            }
           : undefined,
     });
   }),
@@ -328,7 +332,6 @@ export const signUpHandlers = [
       {
         user: publicUser(done.user),
         passkeys: await passkeyState(done.user, rpID()),
-        invitedBy: done.invitedBy,
       },
       { headers: done.headers }
     );
@@ -349,7 +352,7 @@ export const signUpHandlers = [
     });
     if (done.problem) return done.problem;
     return HttpResponse.json(
-      { user: publicUser(done.user), invitedBy: done.invitedBy },
+      { user: publicUser(done.user) },
       { headers: done.headers }
     );
   }),

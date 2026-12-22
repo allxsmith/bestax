@@ -360,7 +360,7 @@ const JOINED_KEY = 'joined-by';
 
 // Who sent the invitation, kept for this tab so the page after the last
 // step can name them. Without storage, the page leaves the name out.
-export function rememberInviter(name: string | undefined) {
+export function rememberInviter(name: string) {
   try {
     if (name) sessionStorage.setItem(JOINED_KEY, name);
     else sessionStorage.removeItem(JOINED_KEY);

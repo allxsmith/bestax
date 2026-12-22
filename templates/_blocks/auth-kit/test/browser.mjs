@@ -5429,6 +5429,9 @@ async function invitationFlows(scenario, { browser, app, record }) {
     await frame.getByTestId('sign-up-password').click();
     await waitForPath(frame, u => u.pathname === '/invitation/joined');
     await heading(`You've joined ${TEAM}`).waitFor();
+    const names = await frame
+      .getByText('Avery Okonjo can see you on the team')
+      .count();
     const joined = (await api(frame, '/api/session')).body.user;
     const mail = await frame.evaluate(
       async email =>
@@ -5438,6 +5441,11 @@ async function invitationFlows(scenario, { browser, app, record }) {
           )
         ).messages,
       noor
+    );
+    record(
+      scenario,
+      'the page after joining names whoever sent the invitation',
+      names === 1
     );
     record(
       scenario,

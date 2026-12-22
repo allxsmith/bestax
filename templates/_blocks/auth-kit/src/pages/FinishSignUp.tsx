@@ -18,7 +18,7 @@ import {
   Strong,
   Tag,
 } from '@allxsmith/bestax-bulma';
-import { authApi, type SignedIn } from '../api/auth.ts';
+import { authApi } from '../api/auth.ts';
 import { ApiError } from '../api/client.ts';
 import {
   AuthLayout,
@@ -44,12 +44,11 @@ export async function finishSignUpLoader() {
 
 export async function finishSignUpAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
-  let done: SignedIn;
   try {
     if (form.get('intent') === 'passkey') {
-      done = await signUpWithPasskey();
+      await signUpWithPasskey();
     } else {
-      done = await authApi.finishSignUpWithPassword(
+      await authApi.finishSignUpWithPassword(
         String(form.get('password') ?? '')
       );
     }
@@ -60,9 +59,10 @@ export async function finishSignUpAction({ request }: ActionFunctionArgs) {
       return redirect('/invitation');
     return { error: errorMessage(error) };
   }
-  // An invited sign-up lands on the page that says it joined the team.
-  if (form.get('invited')) {
-    rememberInviter(done.invitedBy);
+  // An invited sign-up lands on the page that says it joined the team, and
+  // names whoever sent the invitation.
+  if (form.has('invited')) {
+    rememberInviter(String(form.get('invited')));
     return redirect('/invitation/joined');
   }
   return redirect(authConfig.signedInPath);
@@ -75,7 +75,7 @@ export function FinishSignUp() {
   const invitation = pending.invitation;
   const team = invitation?.team ?? 'the team';
   const invited = invitation && (
-    <input type="hidden" name="invited" value="1" />
+    <input type="hidden" name="invited" value={invitation.invitedBy} />
   );
   return (
     <AuthLayout
