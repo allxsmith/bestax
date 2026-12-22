@@ -230,6 +230,66 @@ async function agreeToTerms(frame) {
   if (!(await box.isChecked())) throw new Error('the terms box did not tick');
 }
 
+// Holds back the page's answers from one path until released, and counts
+// what the page sends: `window.held`, until restored or the page reloads.
+const holdAnswer = (frame, path) =>
+  frame.evaluate(path => {
+    const reach = window.fetch;
+    let release;
+    const released = new Promise(resolve => (release = resolve));
+    window.held = {
+      release,
+      sent: [],
+      waiting: false,
+      restore: () => (window.fetch = reach),
+    };
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : input;
+      const { pathname } = new URL(url, location.href);
+      window.held.sent.push(pathname);
+      const answer = await reach(input, init);
+      if (pathname === path) {
+        window.held.waiting = true;
+        await released;
+      }
+      return answer;
+    };
+  }, path);
+
+const requestsTo = (frame, path) =>
+  frame.evaluate(
+    path => window.held.sent.filter(sent => sent === path).length,
+    path
+  );
+
+// The API fails when asked which ways the account can confirm it's them.
+const failOptions = frame =>
+  frame.evaluate(() => {
+    const reach = window.fetch;
+    window.fetch = (input, init) =>
+      String(input instanceof Request ? input.url : input).includes(
+        '/api/account/step-up/options'
+      )
+        ? Promise.resolve(
+            Response.json(
+              { error: { code: 'down', message: 'There are no options.' } },
+              { status: 500 }
+            )
+          )
+        : reach(input, init);
+  });
+
+// The error a page or a dialog shows, or '' when none comes.
+const errorIn = place =>
+  place
+    .getByTestId('error')
+    .first()
+    .textContent({ timeout: 10000 })
+    .then(
+      text => text.trim(),
+      () => ''
+    );
+
 async function errorText(frame) {
   const error = frame.getByTestId('error');
   return (await error.count()) ? (await error.textContent()).trim() : '';
@@ -1418,6 +1478,96 @@ async function securityFlows(
   );
   await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
   await checkingDialog.waitFor({ state: 'hidden' });
+  // Cancel after the prompt, while the API's answer is on its way, stops the
+  // change as well, on an app's own page and on the security page.
+  await go('/app');
+  await holdAnswer(frame, '/api/account/step-up');
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  await checkingDialog.waitFor();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
+  await frame.evaluate(() => window.held.release());
+  const appLate = await errorIn(checkingDialog);
+  const keyRequests = await requestsTo(frame, '/api/workspace/export-key');
+  await frame.evaluate(() => window.held.restore());
+  record(
+    scenario,
+    "Cancel while the check is being answered stops an app's own change",
+    /cancelled/.test(appLate) &&
+      keyRequests === 1 &&
+      (await frame.getByTestId('export-key').count()) === 0,
+    `${appLate || 'no error in the dialog'}, ${keyRequests} request for the key`
+  );
+  // Once the check has passed the change is on its way, so the dialog offers
+  // no Cancel that couldn't stop it.
+  await forgetFreshCheck();
+  await go('/app');
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  await checkingDialog.waitFor();
+  await holdAnswer(frame, '/api/workspace/export-key');
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  const offered = await checkingDialog
+    .getByRole('button', { name: 'Cancel' })
+    .count();
+  await frame.evaluate(() => window.held.release());
+  await frame.getByTestId('export-key').waitFor();
+  await frame.evaluate(() => window.held.restore());
+  record(
+    scenario,
+    'no Cancel is offered once the change is on its way',
+    offered === 0,
+    `${offered} offered`
+  );
+  // When the API can't say which ways the account has, the page says so
+  // rather than failing.
+  await forgetFreshCheck();
+  await go('/app');
+  await failOptions(frame);
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  const appFailure = await errorIn(frame);
+  await go('/app/account/security');
+  await failOptions(frame);
+  await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+  await frame.getByRole('menuitem', { name: 'Remove' }).click();
+  await frame.getByRole('button', { name: 'Remove passkey' }).click();
+  const securityFailure = await errorIn(frame);
+  record(
+    scenario,
+    "a check the API can't offer says so on the page",
+    /no options/.test(appFailure) && /no options/.test(securityFailure),
+    `${appFailure || 'nothing'}; ${securityFailure || 'nothing'}`
+  );
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  await holdAnswer(frame, '/api/account/step-up');
+  await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+  await frame.getByRole('menuitem', { name: 'Remove' }).click();
+  await frame.getByRole('button', { name: 'Remove passkey' }).click();
+  await checkingDialog.waitFor();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
+  await frame.evaluate(() => window.held.release());
+  const late = await errorIn(checkingDialog);
+  const removals = await requestsTo(frame, '/api/account/passkeys/remove');
+  await frame.evaluate(() => window.held.restore());
+  const keptLate = await frame.evaluate(async () =>
+    (await fetch('/api/account/security').then(r => r.json())).passkeys.some(
+      passkey => passkey.name === 'Test key'
+    )
+  );
+  record(
+    scenario,
+    "Cancel while the passkey's check is being answered stops the change",
+    /cancelled/.test(late) && keptLate,
+    `${late || 'no error in the dialog'}, ${removals} removals sent`
+  );
+  // The API took that check, which would cover the next change.
+  await forgetFreshCheck();
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
   await frame.getByRole('button', { name: 'Add a passkey' }).click();
   await frame.getByRole('button', { name: 'Use your passkey' }).click();
   const waitsForContinue = await frame
