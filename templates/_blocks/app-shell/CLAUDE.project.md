@@ -19,6 +19,8 @@ column is a drawer.
   avatar alone, which leaves the brand room for its mark and a short name: hide anything more
   there with `displayMobile="none"`, as a tag beside the name. A brand too long for what's left is
   cut at its end. `app-shell.css` holds the rules for this that no helper prop gives.
+  A page's title in `search` keeps its own width on a phone, so one that may run long asks for
+  none and grows: `flexGrow="1"` with a `width` and `minWidth` of 0, and its line clipped.
 - A page renders its content straight into the frame, which pads it and centers it in a
   `Container`.
 - An app that is one long page, such as a dashboard's rows of panels, gives `rows` in place of
