@@ -78,6 +78,17 @@ const SCENARIOS = {
     }
   },
 
+  async 'the-account-is-one-persons'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/account/security');
+    await page.getByRole('button', { name: 'Delete account' }).waitFor();
+    expect(
+      'no notice about a team and its owner',
+      (await page.getByText(/only owner|\bteam\b/i).count()) === 0
+    );
+    await page.close();
+  },
+
   async 'a-trade-in-dollars-fills'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/stocks/HRWG');

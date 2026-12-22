@@ -15,6 +15,8 @@ configureAuth({
   appId: 'oakfurrow',
   appName: 'Oakfurrow',
   signedInPath: '/app',
+  // One person's account, with no team to leave without an owner.
+  personalAccounts: true,
   tagline: 'Shares in invented companies. A demo, with no real money.',
   art: <SaplingOnAChart />,
   brand: { icon: <Icon name="seedling" /> },
