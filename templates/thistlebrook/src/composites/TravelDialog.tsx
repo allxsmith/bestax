@@ -37,6 +37,29 @@ const isoDay = (date: Date) =>
     String(date.getDate()).padStart(2, '0'),
   ].join('-');
 
+/** The `format` that shows a day as MM/DD/YYYY. */
+const DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  month: '2-digit',
+  day: '2-digit',
+  year: 'numeric',
+};
+
+/**
+ * A day from what's typed, `01/15/2027` or `01152027`, or from a phone's own
+ * field, `2027-01-15`. Null when it's none of them, or no such day.
+ */
+const parseDay = (typed: string) => {
+  // The year goes last, so one check covers both orders.
+  const words = typed.trim().replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3/$1');
+  const parts = /^(?=\d{8}$|\d+\/\d+\/)(\d{1,2})\/?(\d{1,2})\/?(\d{4})$/.exec(
+    words
+  );
+  if (!parts) return null;
+  const [month, date, year] = parts.slice(1).map(Number);
+  const day = new Date(year, month - 1, date);
+  return day.getMonth() === month - 1 && day.getDate() === date ? day : null;
+};
+
 export function TravelDialog({
   onClose,
   onSaved,
@@ -92,7 +115,24 @@ export function TravelDialog({
           value={countries}
           onChange={tags => setCountries(tags.map(String))}
         />
-        <DateRangeInput label="When" value={[from, to]} onChange={setDays} />
+        {/* An Intl format makes each end plain text, read whole. The calendar
+            opens from its button, since one that opened with the field would
+            take the focus from anyone typing. A phone gets the same field,
+            since its own two dates don't fit side by side, and with no icon
+            on the left both days fit on the narrowest one. */}
+        <DateRangeInput
+          label="When"
+          format={DAY_FORMAT}
+          locale="en-US"
+          parse={parseDay}
+          iconLeftName=""
+          triggerIconName="calendar-day"
+          openOnFocus={false}
+          mobileNative={false}
+          value={[from, to]}
+          onChange={setDays}
+          message="The first and last day, as MM/DD/YYYY"
+        />
         <Paragraph textSize="7" textColor="grey">
           It covers the Everyday card and the virtual one.
         </Paragraph>

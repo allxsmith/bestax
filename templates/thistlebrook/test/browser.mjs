@@ -20,13 +20,16 @@ const SIGNED_IN = [
   '/app/statements',
 ];
 
-async function newPage(browser, width = 1280) {
-  return browser.newPage({ viewport: { width, height: 900 } });
+async function newPage(browser, width = 1280, phone = false) {
+  return browser.newPage({
+    viewport: { width, height: 900 },
+    ...(phone ? { isMobile: true, hasTouch: true } : {}),
+  });
 }
 
 /** A page signed in as the demo's first account, and that account's password. */
-async function signedIn(browser, app, width) {
-  const page = await newPage(browser, width);
+async function signedIn(browser, app, width, phone) {
+  const page = await newPage(browser, width, phone);
   await page.goto(`${app}/`);
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
   const password = await page.evaluate(async () => {
@@ -188,6 +191,64 @@ const SCENARIOS = {
     await button(page, 'See the decision').click();
     await page.getByText('We need a closer look').waitFor();
     expect('a changed income is decided again', true);
+    await page.close();
+  },
+
+  // The days away are typed as MM/DD/YYYY, by keyboard alone, and saved as
+  // they were typed.
+  async 'a-trip-is-typed-month-first'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    await trip.getByRole('combobox').first().fill('Japan');
+    await page.keyboard.press('Enter');
+    const start = trip.getByLabel('Start date');
+    const end = trip.getByLabel('End date');
+    await start.focus();
+    await page.keyboard.type('01/15/2027');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('01/22/2027');
+    const typed = [await start.inputValue(), await end.inputValue()];
+    expect(
+      'both days stay as typed',
+      typed.join() === '01/15/2027,01/22/2027',
+      typed
+    );
+    await button(trip, 'Save the notice').click();
+    expect(
+      'and the card lists the same days',
+      await settles(
+        async () => (await page.getByText(/Jan 15 to Jan 22/).count()) === 1
+      )
+    );
+    await page.close();
+  },
+
+  // A phone gets the same two fields, and the narrowest shows both days whole.
+  async 'a-trip-fits-a-phone'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app, 320, true);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    for (const [name, day] of [
+      ['Start date', '12/28/2027'],
+      ['End date', '12/30/2027'],
+    ]) {
+      const field = trip.getByLabel(name);
+      await field.waitFor();
+      const type = await field.getAttribute('type');
+      if (type === 'text') await field.fill(day);
+      const [text, room] = await field.evaluate(input => [
+        input.scrollWidth,
+        input.clientWidth,
+      ]);
+      expect(
+        `${name} shows its whole day at 320px`,
+        type === 'text' && text <= room,
+        { type, text, room }
+      );
+    }
     await page.close();
   },
 
