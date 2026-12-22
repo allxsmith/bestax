@@ -5,8 +5,10 @@ import {
   Column,
   Columns,
   Icon,
+  Link,
   Panel,
   Paragraph,
+  Reveal,
   Table,
 } from '@allxsmith/bestax-bulma';
 
@@ -66,22 +68,24 @@ function ParticipationForm() {
   };
 
   return (
-    <form id="participation-form" onSubmit={confirm}>
-      <Columns isVCentered>
+    <Reveal as="form" duration={500} id="participation-form" onSubmit={confirm}>
+      <Columns isVCentered className="event-columns">
         <Column sizeMobile="full">
-          <Panel as="section" aria-labelledby="program-heading">
+          <Panel
+            as="section"
+            className="event-program"
+            aria-labelledby="program-heading"
+          >
             <Panel.Heading id="program-heading" role="heading" aria-level={2}>
               Program
             </Panel.Heading>
             <Panel.Block as="div">
-              <Table isFullwidth>
+              <Table isFullwidth isHoverable>
                 <Table.Thead>
                   <Table.Tr>
                     <Table.Th scope="col">Time</Table.Th>
                     <Table.Th scope="col">Talk</Table.Th>
-                    <Table.Th scope="col" textAlign="centered">
-                      Select
-                    </Table.Th>
+                    <Table.Th scope="col">Select</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
                 <Table.Tbody>
@@ -89,7 +93,7 @@ function ParticipationForm() {
                     <Table.Tr key={talk.id}>
                       <Table.Td>{talk.time}</Table.Td>
                       <Table.Td>{talk.title}</Table.Td>
-                      <Table.Td className="is-icon">
+                      <Table.Td>
                         <Checkbox
                           id={talk.id}
                           name={talk.id}
@@ -104,8 +108,8 @@ function ParticipationForm() {
                   ))}
                   <Table.Tr>
                     <Table.Td />
-                    <Table.Td textAlign="right">Select All</Table.Td>
-                    <Table.Td className="is-icon">
+                    <Table.Td>Select All</Table.Td>
+                    <Table.Td>
                       <Checkbox
                         id="select-all"
                         name="select-all"
@@ -123,27 +127,27 @@ function ParticipationForm() {
         </Column>
       </Columns>
       <Column textAlign="centered">
-        <p>
+        <Paragraph>
           <Button
             size="medium"
-            color="info"
-            isOutlined
+            textWeight="bold"
+            className="event-confirm"
             type="submit"
             value="Submit"
           >
             <Icon name="paper-plane" />
             <span>Confirm Participation</span>
           </Button>
-        </p>
+        </Paragraph>
         <Paragraph mt="2">
           If you cannot attend our event, click{' '}
-          <a
+          <Link
             href="https://github.com/aldi"
             target="_blank"
             rel="noopener noreferrer"
           >
             <strong>HERE</strong>
-          </a>
+          </Link>
           .
         </Paragraph>
         <Paragraph
@@ -157,7 +161,7 @@ function ParticipationForm() {
           {feedback?.text}
         </Paragraph>
       </Column>
-    </form>
+    </Reveal>
   );
 }
 
