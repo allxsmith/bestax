@@ -1,0 +1,380 @@
+{
+  "name": "FormSlider",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formslider",
+  "docsUrl": "https://bestax.io/docs/api/forms/formslider",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Display() {\n  const schema = z.object({\n    brightness: z.number().min(20, 'Too dark to read below 20'),\n  });\n  const form = useForm({ schema, defaultValues: { brightness: 10 } });\n  const [saved, setSaved] = useState(0);\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Display\"\n      onSubmit={values => setSaved(values.brightness)}\n    >\n      <FormSlider name=\"brightness\" label=\"Brightness\" showOutput />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved > 0 && `Brightness is ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "A Range",
+      "code": "import { z } from 'zod';\n\nfunction Hotels() {\n  const schema = z.object({\n    price: z\n      .tuple([z.number(), z.number()])\n      .refine(([low, high]) => high - low >= 50, 'Leave at least $50 between'),\n  });\n  const form = useForm({ schema, defaultValues: { price: [120, 150] } });\n\n  return (\n    <Form form={form} aria-label=\"Filter hotels\" onSubmit={() => {}}>\n      <FormSlider\n        name=\"price\"\n        label=\"Price a night\"\n        range\n        max={400}\n        step={10}\n        showOutput\n        formatOutput={value => `$${value}`}\n      />\n      <FormSubmit>Filter</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Give It a Default Value",
+      "code": "// Shows 0, and fails with \"expected number\" until the thumb moves.\nconst form = useForm({ schema: z.object({ volume: z.number() }) });\n\n// Shows 0, and submits 0.\nconst form = useForm({\n  schema: z.object({ volume: z.number() }),\n  defaultValues: { volume: 0 },\n});"
+    },
+    {
+      "title": "Showing the Value",
+      "code": "function Tip() {\n  const form = useForm({ defaultValues: { tip: 15 } });\n  const tip = form.watch('tip');\n\n  return (\n    <Form form={form} aria-label=\"Tip\" onSubmit={() => {}}>\n      <FormSlider name=\"tip\" label=\"Tip\" max={30} step={5} ticks />\n      <Paragraph>\n        {tip}% of $80 is ${(80 * tip) / 100}\n      </Paragraph>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the slider's description.** `Slider` ties its `message` to its `<input>` with\n  `aria-describedby`, both thumbs' in a range, so a screen reader reads the error when a thumb\n  takes focus.\n- **`aria-invalid` is set on the input while the field has an error.** In a range it's on the low\n  thumb only ([#2930](https://github.com/allxsmith/bestax/issues/2930)). The high one still reads\n  the message.\n- **A failed submit moves focus to the thumb,** the low one in a range, when it's the first field\n  with an error.\n- **In a range, leaving from the low thumb is what counts as a blur**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)). A form with `mode: 'onBlur'` checks\n  the pair on the way from the low thumb to the high one, and not on the way out of the high one.\n  `mode: 'onChange'`, or the default, which checks on submit, doesn't depend on it.\n- Everything on the [`Slider` page](https://bestax.io/docs/api/form/slider#accessibility) applies.",
+  "related": [
+    "Form",
+    "FormField",
+    "FormNumberinput",
+    "FormRate",
+    "Slider",
+    "useForm"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formslider--default",
+  "summary": "The `FormSlider` component is a `Slider` bound to a field of a form: the form holds a number, or with `range` a `[low, high]` pair, and the field's error shows as its own `color` and `message`. A slider has no empty value: a thumb is always somewhere. A field the form holds as `undefined` or `null` shows at `min`, and in a range at `min` and `max`, but the form still holds nothing until a thumb moves, so a required number then fails while the slider looks answered. Give the field a default value.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormSlider } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormSlider.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormSlider",
+      "summary": "The `FormSlider` component is a `Slider` bound to a field of a form: the form holds a number, or with `range` a `[low, high]` pair, and the field's error shows as its own `color` and `message`. A slider has no empty value: a thumb is always somewhere. A field the form holds as `undefined` or `null` shows at `min`, and in a range at `min` and `max`, but the form still holds nothing until a thumb moves, so a required number then fails while the slider looks answered. Give the field a default value.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "range",
+          "type": "boolean",
+          "default": "false",
+          "description": "Enables range mode with two thumbs.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: number) => void | (value: [number, number]) => void",
+          "default": null,
+          "description": "Callback when value changes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "ariaLabel",
+          "type": "string | [string, string]",
+          "default": null,
+          "description": "ARIA label(s) for the slider thumb(s), which win over a label, the Slider's own or a surrounding `Field`'s. In range mode each entry is that thumb's whole name, and a thumb without one is named \"Minimum value\" or \"Maximum value\", after whatever names the Slider: a label, or in its place an `aria-label` or `aria-labelledby` given to the Slider, as in \"Budget Minimum value\" and \"Budget Maximum value\". An `aria-labelledby` set to `undefined` keeps every label out of both names, and a development build then warns that a thumb has only its own name.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "minDistance",
+          "type": "number",
+          "default": "0",
+          "description": "Minimum distance between thumbs in range mode. A thumb moved toward the other stops on the nearest step at least this far from it, so when this isn't a whole number of steps, the thumbs end up a little further apart. Where there isn't that much room, a thumb stops at the slider's end.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "nameLow",
+          "type": "string",
+          "default": null,
+          "description": "Form field name for the low thumb. Use this in range mode so each thumb submits with its own name.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "nameHigh",
+          "type": "string",
+          "default": null,
+          "description": "Form field name for the high thumb.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label. Automatically associated with the slider input via `htmlFor` — uses your `id` when provided, otherwise a generated one. In range mode the `htmlFor` targets the low (minimum) thumb, and the label also starts each thumb's name through `aria-labelledby`, as in \"Price Minimum value\" and \"Price Maximum value\", unless an `aria-label` or `aria-labelledby` on the Slider takes its place there. Dropped inside an outer `Field`, whose own label associates instead when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`) and you set no `id` here, naming a range Slider's thumbs the same way. A `Field` label you wire by hand to the low thumb with `labelProps.htmlFor` names the thumbs too when you also give it an `id` there, since the `Field` generates none for it. A development build warns about a Slider nothing names, and about a range one that leaves a thumb named only \"Minimum value\" or \"Maximum value\".",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `htmlFor` here overrides the automatic association (no id is generated then). In range mode an `id` here is the one the thumbs' `aria-labelledby` points at, in place of a generated one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "default": "0",
+          "description": "Minimum value.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": "100",
+          "description": "Maximum value.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "default": null,
+          "description": "Step increment (default: 1). The thumb sits on the steps counted from `min`, so when `max` falls between two, the highest value the slider holds is the last step below it, and End takes the thumb there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Color variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isRounded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Use rounded track ends.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isCircle",
+          "type": "boolean",
+          "default": "false",
+          "description": "Use circular thumb.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showOutput",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show current value tooltip. The tooltip doesn't announce its changes: a thumb announces its value as it's moved.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "tooltip",
+          "type": "'auto' | 'always' | 'hidden'",
+          "default": null,
+          "description": "Controls tooltip visibility on the thumb. The tooltip doesn't announce its changes: a thumb announces its value as it's moved.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "ticks",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows tick marks along the track.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "marks",
+          "type": "{ value: number; label?: React.ReactNode }[]",
+          "default": null,
+          "description": "Custom labeled marks along the track. Each mark has `{ value: number; label?: ReactNode }`. A mark's label sits inside its tick, so outside forced colors `--bulma-slider-tick-opacity` dims the label along with the tick's line, whatever `--bulma-slider-tick-label-color` is. On a horizontal Slider the labels at `min` and `max` align inward from the track's ends, so they stay inside the Slider. On a vertical one the labels sit to the right of the track, and the Slider keeps margins for them: half a line above and below, and `--bulma-slider-vertical-label-room` (2rem) to the right, where they start. A longer label reaches past that room.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "orientation",
+          "type": "'horizontal' | 'vertical'",
+          "default": null,
+          "description": "Orientation of the slider.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "scale",
+          "type": "(value: number) => number",
+          "default": null,
+          "description": "Function to scale the displayed value. With it, and no `getAriaValueText`, the output's text is also the thumb's `aria-valuetext`, whether or not the output shows.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "getAriaValueText",
+          "type": "(value: number) => string",
+          "default": null,
+          "description": "Function to generate the `aria-valuetext` attribute. It wins over the text `formatOutput` and `scale` give the thumb, and it gets the value before `scale`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "formatOutput",
+          "type": "(value: number) => string",
+          "default": null,
+          "description": "Format function for output display. Without it, the output shows the value as it is, or inside a `LocaleProvider` with a `locale`, written the way that locale writes numbers, to at most three decimals. With it, and no `getAriaValueText`, its text is also the thumb's `aria-valuetext`, whether or not the output shows.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLInputElement>",
+          "default": null,
+          "description": "Ref forwarded to the `<input>`, the low thumb's in range mode.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <input> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the `.slider` wrapper `<div>`, with `className`. The other attributes go on the `<input>`, the low thumb's in range mode.",
+      "types": [],
+      "typeDefs": []
+    }
+  ],
+  "cssVars": []
+}

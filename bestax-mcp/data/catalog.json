@@ -233,8 +233,11 @@
         "FormAutocomplete",
         "FormField",
         "FormInput",
+        "FormNumberinput",
         "FormPasswordInput",
         "FormPinInput",
+        "FormRate",
+        "FormSlider",
         "FormSubmit",
         "FormTextArea",
         "useForm",
@@ -1145,6 +1148,18 @@
       "exampleCount": 7
     },
     {
+      "name": "FormNumberinput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormNumberinput` component is a `Numberinput` bound to a field of a form: the form holds a number, whether typed or stepped to, and the field's error…",
+      "slug": "forms/formnumberinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormNumberinput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 29,
+      "exampleCount": 4
+    },
+    {
       "name": "FormPasswordInput",
       "kind": "component",
       "category": "forms",
@@ -1167,6 +1182,30 @@
       "compound": false,
       "propCount": 22,
       "exampleCount": 3
+    },
+    {
+      "name": "FormRate",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormRate` component is a `Rate` bound to a field of a form: the form holds the rating as a number, and the field's error shows as its own `color` and…",
+      "slug": "forms/formrate",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormRate } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 31,
+      "exampleCount": 4
+    },
+    {
+      "name": "FormSlider",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormSlider` component is a `Slider` bound to a field of a form: the form holds a number, or with `range` a `[low, high]` pair, and the field's error shows…",
+      "slug": "forms/formslider",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormSlider } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 35,
+      "exampleCount": 4
     },
     {
       "name": "FormSubmit",
@@ -1550,7 +1589,7 @@
       "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 26,
-      "exampleCount": 13
+      "exampleCount": 14
     },
     {
       "name": "OrderedList",
@@ -1754,7 +1793,7 @@
       "import": "import { Rate } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 13
+      "exampleCount": 14
     },
     {
       "name": "Reveal",
@@ -1886,7 +1925,7 @@
       "import": "import { Slider } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 30,
-      "exampleCount": 13
+      "exampleCount": 14
     },
     {
       "name": "Span",

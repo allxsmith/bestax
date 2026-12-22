@@ -1,0 +1,395 @@
+{
+  "name": "FormRate",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formrate",
+  "docsUrl": "https://bestax.io/docs/api/forms/formrate",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Review() {\n  const schema = z.object({\n    stars: z.number().min(1, 'Pick a rating'),\n  });\n  const form = useForm({ schema, defaultValues: { stars: 0 } });\n  const [sent, setSent] = useState(0);\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Review\"\n      onSubmit={values => setSent(values.stars)}\n    >\n      <FormRate name=\"stars\" label=\"Rating\" />\n      <FormSubmit>Send</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {sent > 0 && `Rated ${sent} out of 5.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "A Rating That Has to Be Given",
+      "code": "function Quick() {\n  const form = useForm({ defaultValues: { stars: 0 } });\n\n  return (\n    <Form form={form} aria-label=\"Quick review\" onSubmit={() => {}}>\n      <FormRate\n        name=\"stars\"\n        label=\"Rating\"\n        rules={{ min: { value: 1, message: 'Pick a rating' } }}\n      />\n      <FormSubmit>Send</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "An Optional Rating",
+      "code": "import { z } from 'zod';\n\nfunction Feedback() {\n  const schema = z.object({\n    stars: z.number().transform(stars => stars || null),\n  });\n  const form = useForm({ schema, defaultValues: { stars: 3 } });\n  const [sent, setSent] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Feedback\"\n      onSubmit={values => setSent(JSON.stringify(values))}\n    >\n      <FormRate\n        name=\"stars\"\n        label=\"Rating\"\n        message=\"Pick the same star again to take it back\"\n      />\n      <FormSubmit>Send</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {sent && `Sent ${sent}`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Half Stars",
+      "code": "function Service() {\n  const form = useForm({ defaultValues: { service: 3.5 } });\n\n  return (\n    <Form form={form} aria-label=\"Service\" onSubmit={() => {}}>\n      <FormRate name=\"service\" label=\"Service\" precision={0.5} showScore />\n      <FormSubmit>Send</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the group's description.** `Rate` ties its `message` to its `radiogroup` with\n  `aria-describedby`, so a screen reader reads the error after the label when the stars take\n  focus.\n- **`aria-invalid` is set on that group while the field has an error,** and the stars turn red.\n- **A failed submit moves focus to the group** when it's the first field with an error, and the\n  arrow keys set the rating from there.\n- Everything on the [`Rate` page](https://bestax.io/docs/api/form/rate#accessibility) applies.",
+  "related": [
+    "Form",
+    "FormField",
+    "FormNumberinput",
+    "FormSlider",
+    "Rate",
+    "useForm"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formrate--default",
+  "summary": "The `FormRate` component is a `Rate` bound to a field of a form: the form holds the rating as a number, and the field's error shows as its own `color` and `message`. No stars is `0`, which is what picking the current star again sets, and a field the form holds as `undefined` or `null` shows no stars too. `0` is a number like any other to a validator, so a rating that has to be given is `z.number().min(1)`, or `rules={{ min: 1 }}` with no schema: `required` alone lets `0` through.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormRate } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormRate.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormRate",
+      "summary": "The `FormRate` component is a `Rate` bound to a field of a form: the form holds the rating as a number, and the field's error shows as its own `color` and `message`. No stars is `0`, which is what picking the current star again sets, and a field the form holds as `undefined` or `null` shows no stars too. `0` is a number like any other to a validator, so a rating that has to be given is `z.number().min(1)`, or `rules={{ min: 1 }}` with no schema: `required` alone lets `0` through.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label naming the rating group. Automatically associated via `aria-labelledby` on the `role=\"radiogroup\"` container — uses your `labelProps.id` when provided, otherwise a generated one; it also replaces the fallback `aria-label` (`labels.group`, \"Rating\" by default). Dropped inside an outer `Field`, whose own label names the group instead through `aria-labelledby` when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`), and replaces that fallback too. An `aria-label` or `aria-labelledby` you set on the group wins over either label, which still renders but no longer names it. An `aria-labelledby` key counts even when undefined, since it is spread over the group's own, and leaves the fallback.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `id` here is used as the `aria-labelledby` target instead of a generated one; any `htmlFor` is ignored (a group label names the group, never a single control).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "default": null,
+          "description": "Optional id of the form this hidden input belongs to (use when the input lives outside the form element).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": "5",
+          "description": "Maximum rating value.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showScore",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show the numeric score next to stars, written the way the `locale` of a `LocaleProvider` around it writes numbers.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showText",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show custom text based on value.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "texts",
+          "type": "string[]",
+          "default": null,
+          "description": "Array of text labels for each rating value.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: number) => void",
+          "default": null,
+          "description": "Callback when rating changes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "customIcon",
+          "type": "(props: RateIconProps) => React.ReactNode",
+          "default": null,
+          "description": "Custom icon renderer.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "spaced",
+          "type": "boolean",
+          "default": "false",
+          "description": "Add spacing between icons.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rtl",
+          "type": "boolean",
+          "default": "false",
+          "description": "Renders the stars in reverse order and adds `is-rtl`, whose style reverses them back. So on its own it changes nothing you see, only the order a screen reader meets the stars in, which it reverses. The stars follow the direction of the page, or of a wrapper's `dir`, with this prop or without: in a right-to-left one they run right to left, the built-in star or an `iconName` icon fills a half star from its right, and the pointer reads a star's fraction from its right edge. Set `dir=\"rtl\"` on the page or a wrapper for that, and leave this prop off.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconName",
+          "type": "string",
+          "default": null,
+          "description": "Custom icon name for the rating stars.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconLibrary",
+          "type": "'fa' | 'mdi' | 'ion' | 'material-icons' | 'material-symbols'",
+          "default": null,
+          "description": "Icon library to use (defaults to ConfigProvider value or 'fa').",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconVariant",
+          "type": "string",
+          "default": null,
+          "description": "Icon style variant (e.g., 'solid', 'outlined').",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconFeatures",
+          "type": "string | string[]",
+          "default": null,
+          "description": "Additional icon modifiers.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Color of the active rating icons.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "precision",
+          "type": "number",
+          "default": "1",
+          "description": "Rating precision (e.g., `0.5` for half stars).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "customText",
+          "type": "string",
+          "default": null,
+          "description": "Custom text displayed next to the rating.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ group?: string; star?: (value: number) => string }",
+          "default": null,
+          "description": "The names a screen reader hears, for another language: the group's fallback name and each star's. Unset, they're English, \"Rating\" and \"3 stars\". A `LocaleProvider` doesn't change them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the container element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "RateIconProps",
+          "kind": "interface",
+          "summary": "Props for individual rate icons.",
+          "fields": [
+            {
+              "name": "index",
+              "type": "number",
+              "default": null,
+              "description": "The index of this icon (0-based)",
+              "required": true
+            },
+            {
+              "name": "isActive",
+              "type": "boolean",
+              "default": null,
+              "description": "Whether this icon is currently active (filled)",
+              "required": true
+            },
+            {
+              "name": "isHovered",
+              "type": "boolean",
+              "default": null,
+              "description": "Whether this icon is currently hovered",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "number",
+              "default": null,
+              "description": "The current value",
+              "required": true
+            },
+            {
+              "name": "fillPercent",
+              "type": "number",
+              "default": null,
+              "description": "Fill percentage for partial icons (0-100). Used with precision < 1. On a right-to-left page the pointer reads a star's fraction from its right edge, so fill from the icon's inline start, for example with `inset-inline-start`, to fill the side the pointer is over.",
+              "required": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}

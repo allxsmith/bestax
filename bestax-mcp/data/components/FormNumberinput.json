@@ -1,0 +1,335 @@
+{
+  "name": "FormNumberinput",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formnumberinput",
+  "docsUrl": "https://bestax.io/docs/api/forms/formnumberinput",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Booking() {\n  const schema = z.object({\n    guests: z.number().min(2, 'Tables start at two'),\n  });\n  const form = useForm({ schema, defaultValues: { guests: 1 } });\n  const [booked, setBooked] = useState(0);\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Book a table\"\n      onSubmit={values => setBooked(values.guests)}\n    >\n      <FormNumberinput\n        name=\"guests\"\n        label=\"Guests\"\n        min={0}\n        max={12}\n        message=\"Up to twelve at one table\"\n      />\n      <FormSubmit>Book</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {booked > 0 && `Booked for ${booked}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Starting Empty",
+      "code": "import { z } from 'zod';\n\nfunction Print() {\n  const schema = z.object({\n    copies: z.number('Say how many copies'),\n  });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Print\" onSubmit={() => {}}>\n      <FormNumberinput name=\"copies\" label=\"Copies\" min={1} />\n      <FormSubmit>Print</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "An Optional Number",
+      "code": "import { z } from 'zod';\n\nfunction Budget() {\n  const schema = z.object({ budget: z.number().nullable() });\n  const form = useForm({ schema, defaultValues: { budget: null } });\n\n  return (\n    <Form form={form} aria-label=\"Budget\" onSubmit={() => {}}>\n      <FormNumberinput\n        name=\"budget\"\n        label=\"Budget\"\n        message=\"Leave it empty for no limit\"\n        min={0}\n        step={50}\n      />\n      <Buttons>\n        <FormSubmit>Save</FormSubmit>\n        <Button onClick={() => form.setValue('budget', null)}>No limit</Button>\n      </Buttons>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Stepper",
+      "code": "import { z } from 'zod';\n\nfunction Dose() {\n  const schema = z.object({\n    drops: z.number().max(10, 'No more than ten drops'),\n  });\n  const form = useForm({ schema, defaultValues: { drops: 12 } });\n\n  return (\n    <Form form={form} aria-label=\"Dose\" onSubmit={() => {}}>\n      <FormNumberinput name=\"drops\" label=\"Drops\" variant=\"stepper\" />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the input's description.** `Numberinput` ties its `message` to its `<input>` with\n  `aria-describedby`, so a screen reader reads the error after the label when the input takes\n  focus.\n- **`aria-invalid` is set on that input while the field has an error.**\n- **A failed submit moves focus to the input** when it's the first field with an error.\n- **Inside a `Field` of yours, plusminus controls show no message.** They join that `Field`'s row,\n  as a `Numberinput` does there, so the error marks the input but its text shows nowhere. Give\n  `FormNumberinput` its own `label` instead of wrapping it, or use `variant=\"stepper\"`, which keeps\n  its message.\n- Everything on the [`Numberinput` page](https://bestax.io/docs/api/form/numberinput#accessibility) applies.",
+  "related": [
+    "Form",
+    "FormField",
+    "FormInput",
+    "FormSlider",
+    "Numberinput",
+    "useForm"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formnumberinput--default",
+  "summary": "The `FormNumberinput` component is a `Numberinput` bound to a field of a form: the form holds a number, whether typed or stepped to, and the field's error shows as its own `color` and `message`. The form holds a number, so the schema is `z.number()` with nothing to coerce. A field the form holds as `undefined` or `null` shows as an empty input, so an optional number can start empty. The user can't empty it again, though: an input that's cleared and left shows its last number again, as `Numberinput` does (#2926). `form.setValue(name, null)` empties it from code. While there's an error the input itself turns red along with the buttons, in place of an `inputColor` of yours. Inside a `Field` of yours, plusminus controls render no `message`, as on `Numberinput`, so the error's text shows only if you render it there.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormNumberinput } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormNumberinput.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormNumberinput",
+      "summary": "The `FormNumberinput` component is a `Numberinput` bound to a field of a form: the form holds a number, whether typed or stepped to, and the field's error shows as its own `color` and `message`. The form holds a number, so the schema is `z.number()` with nothing to coerce. A field the form holds as `undefined` or `null` shows as an empty input, so an optional number can start empty. The user can't empty it again, though: an input that's cleared and left shows its last number again, as `Numberinput` does (#2926). `form.setValue(name, null)` empties it from code. While there's an error the input itself turns red along with the buttons, in place of an `inputColor` of yours. Inside a `Field` of yours, plusminus controls render no `message`, as on `Numberinput`, so the error's text shows only if you render it there.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label. Automatically associated with the number input via `htmlFor` — uses your `id` when provided, otherwise a generated one. Dropped inside an outer `Field`, whose own label associates instead when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`) and you set no `id` here. Not rendered either by a plusminus `bare` Numberinput outside a `Field`. A development build warns about a Numberinput nothing names.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `htmlFor` here overrides the automatic association (no id is generated then).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "default": null,
+          "description": "Minimum allowed value.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "default": null,
+          "description": "Maximum allowed value.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "default": "1",
+          "description": "Step increment (default: 1).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'light' | 'dark'",
+          "default": null,
+          "description": "Color variant for buttons.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "inputColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Color of the input field itself.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "controlsPosition",
+          "type": "'left' | 'right' | 'both'",
+          "default": "'both'",
+          "description": "Position of +/- buttons.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "controlsRounded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Use rounded buttons.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "compact",
+          "type": "boolean",
+          "default": "false",
+          "description": "Uses compact button spacing.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "bare",
+          "type": "boolean",
+          "default": "auto",
+          "description": "Renders the plusminus controls without a `.field` row of their own, so they join the row of a `Field` with `hasAddons` or `grouped` they sit in. On by default inside a `Field`, unless a `Control` is anywhere above it: a `Control` stacks its children, so there the controls keep their own row. Bare plusminus controls render no `message`, so put help text after that row yourself.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "variant",
+          "type": "'plusminus' | 'stepper'",
+          "default": "'plusminus'",
+          "description": "Style variant for the control buttons. A `\"stepper\"` stacks them, each half the input's height. At the default and small sizes each takes the rest of its 24px target from a transparent band out past the stepper, up from the increase button and down from the decrease one: 5px past a default stepper and 10px past a small one. So leave that room above and below it, and between two stacked steppers. A band takes presses from text or a plain link that close, while a Bulma control or button right below paints over the decrease band and keeps its own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ increase?: string; decrease?: string }",
+          "default": null,
+          "description": "The buttons' names, in your app's language, in both variants.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "editable",
+          "type": "boolean",
+          "default": "true",
+          "description": "Whether the input can be typed in. With `false` the input is `readOnly`, so nothing can be typed or pasted, but the arrow keys and the buttons still change the value, and a screen reader announces the field as read-only all the same. Say that the buttons set it in its label, or in its `message` where it renders one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isLoading",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a loading spinner on the input's control. Under `prefers-reduced-motion: reduce` the spinner stops and stays drawn (with bestax's CSS loaded). Use this rather than `isLoading` on a `Control` around the Numberinput: that spinner sits at the `Control`'s right edge, on top of whichever button is there, while this one stays inside the input. The spinner is only drawn, so a screen reader hears nothing of it. Say that the field is loading in its `message` as well, where it renders one, or in text you tie to the input with `aria-describedby`, which a screen reader reads when the input takes focus. A load that starts while the user is in the field, such as a search as they type, isn't reliably heard without a live region, such as a `role=\"status\"` element.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "exponential",
+          "type": "boolean",
+          "default": "false",
+          "description": "Enables exponential step increments when holding buttons.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: number) => void",
+          "default": null,
+          "description": "Called with the new value, within `min` and `max`. While the field is edited it isn't called for a number typed outside them, such as the `2` of `25` when `min` is 10: Enter or leaving the field clamps that number and calls it, and a step toward `min` and `max` calls it with the nearer one, while a step away from them does nothing. It isn't called either while the field is empty or holds text that isn't a number yet, such as a lone `-`: Enter or leaving the field puts the last value back, and a step starts from the last value.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLElement>",
+          "default": null,
+          "description": "Ref forwarded to the input element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <input> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the outer `.numberinput` `<div>`, with `className`. The other attributes go on the `<input>`.",
+      "types": [],
+      "typeDefs": []
+    }
+  ],
+  "cssVars": []
+}
