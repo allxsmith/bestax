@@ -13,7 +13,6 @@
  */
 import {
   Field,
-  Glow,
   Linear,
   SceneFrame,
   Stars,
@@ -181,7 +180,6 @@ export function ClothingRail(props: SceneProps) {
         {cloth('knit', CLOTH.oat)}
         {cloth('coat', CLOTH.sage)}
         {cloth('overshirt', CLOTH.clay)}
-        <Glow id={ids.id('soft')} blur={2} strength={1.2} />
         <clipPath id={ids.id('glass')}>
           <path d={GLASS} />
         </clipPath>
@@ -236,7 +234,7 @@ export function ClothingRail(props: SceneProps) {
           cy={m.y}
           r={m.r}
           fill={p.dark ? p.pale : '#ffffff'}
-          opacity={0.8}
+          fillOpacity={0.8}
         />
       ))}
 

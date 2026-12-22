@@ -3,9 +3,9 @@
   "images": [
     {
       "path": "test/clothing-rail.svg",
-      "sha256": "203f0ce66c42b9f84e65620dc5e1b6052d6aa94d3186c43f077b6b109233309a",
+      "sha256": "a5dc5b04ef5940fa269ed72e437287aed9ebc1a7c35542b051e46d018fbad185",
       "origin": "original",
-      "made": "2026-12-21",
+      "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/clothing-rail/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "A brass rail of garments on hangers by an arched window, with an overshirt at the front, folded knits on a bench and a plant in a pot.",
