@@ -103,6 +103,11 @@ export interface PickerLabels {
    * @defaultValue ', '
    */
   dateSeparator?: string;
+  /**
+   * Names the list of `presets` beside the calendar.
+   * @defaultValue 'Presets'
+   */
+  presets?: string;
   // Time spinner
   hours?: string;
   minutes?: string;
@@ -162,6 +167,7 @@ export const DEFAULT_PICKER_LABELS: Required<PickerLabels> = {
   chooseDates: 'Choose dates',
   selectedDates: 'Selected dates',
   dateSeparator: ', ',
+  presets: 'Presets',
   hours: 'hours',
   minutes: 'minutes',
   seconds: 'seconds',

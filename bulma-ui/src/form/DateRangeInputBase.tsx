@@ -39,8 +39,13 @@ import {
   pageHolding,
   pageMonthCount,
   startOfDay,
+  isPickRuledOut,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
+import {
+  PickerPresets,
+  type PickerPreset,
+} from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
@@ -186,6 +191,18 @@ export interface DateRangeInputBaseProps
    * marks the start, never closes it.
    */
   closeOnSelect?: boolean;
+  /**
+   * Ready-made ranges to pick from a list of buttons, such as "This week",
+   * each a `[start, end]` pair, start first. They sit in the popover, or
+   * beside an `inline` calendar, and above it on a narrow screen, so native
+   * inputs (`mobileNative`) have none. A click picks both ends at once: it
+   * goes through `onChange` and follows `closeOnSelect`. `[null, null]`
+   * clears the field. One the calendar can't pick, with an end outside `min`
+   * and `max` or a disabled day the range can't include, is disabled. Give
+   * `value` a function for a range that moves, so it's worked out on the
+   * click.
+   */
+  presets?: PickerPreset<DateRangeValue>[];
   /**
    * Where the popover opens against the field. Left out, it opens below and
    * lines up with the field's start edge, which is its right edge when the
@@ -366,6 +383,7 @@ export const DateRangeInputBase = forwardRef<
     popover = true,
     openOnFocus = true,
     closeOnSelect = true,
+    presets,
     position,
     appendToBody = false,
     color,
@@ -839,37 +857,65 @@ export const DateRangeInputBase = forwardRef<
     );
   }
 
+  // A preset is held to the rules the calendar's two picks are.
+  const isPresetRuledOut = ([from, to]: DateRangeValue) =>
+    [from, to].some(
+      d => d && isPickRuledOut(d, 'day', { min, max, ...constraints })
+    ) ||
+    (!!from &&
+      !!to &&
+      !canCloseRange(from, to, constraints, allowDisabledInRange));
+  const handlePreset = ([from, to]: DateRangeValue) => {
+    commitRange([from && startOfDay(from), to && startOfDay(to)]);
+    const shown = from ?? to;
+    if (shown) {
+      setFocusedDate(startOfDay(shown));
+      showTypedDay(shown, 'first');
+    }
+    // One with a single end leaves the other to pick, so it stays open.
+    if (closeOnSelect && !from === !to) setOpen(false);
+  };
+
   const calendar = (
-    <Calendar
-      range={range}
-      onRangeSelect={handleRangeSelect}
-      allowDisabledInRange={allowDisabledInRange}
-      focusedDate={focusedDate}
-      onFocusedDateChange={setFocusedDate}
-      min={min}
-      max={max}
-      shouldDisableDate={shouldDisableDate}
-      unselectableDates={unselectableDates}
-      firstDayOfWeek={firstDayOfWeek}
-      locale={locale}
-      dayNames={dayNames}
-      monthNames={monthNames}
-      nearbyMonthDays={nearbyMonthDays}
-      weekNumbers={weekNumbers}
-      // One month is the pickers' own calendar, which holds no month.
-      month={monthCount > 1 ? monthFromIndex(shownPage) : undefined}
-      monthsToShow={monthCount}
-      onMonthChange={handleMonthChange}
-      color={color}
+    <PickerPresets
+      presets={presets}
+      isRuledOut={isPresetRuledOut}
+      onPick={handlePreset}
+      disabled={disabled || readOnly}
+      label={t.presets}
       size={size}
-      // The popover panel takes `popoverId`, so the calendar inside it takes
-      // one of its own. Inline there is no panel.
-      id={inline ? popoverId : `${popoverId}-cal`}
-      autoFocusCell={open}
-      labels={labels}
-      disabled={disabled}
-      readOnly={readOnly}
-    />
+    >
+      <Calendar
+        range={range}
+        onRangeSelect={handleRangeSelect}
+        allowDisabledInRange={allowDisabledInRange}
+        focusedDate={focusedDate}
+        onFocusedDateChange={setFocusedDate}
+        min={min}
+        max={max}
+        shouldDisableDate={shouldDisableDate}
+        unselectableDates={unselectableDates}
+        firstDayOfWeek={firstDayOfWeek}
+        locale={locale}
+        dayNames={dayNames}
+        monthNames={monthNames}
+        nearbyMonthDays={nearbyMonthDays}
+        weekNumbers={weekNumbers}
+        // One month is the pickers' own calendar, which holds no month.
+        month={monthCount > 1 ? monthFromIndex(shownPage) : undefined}
+        monthsToShow={monthCount}
+        onMonthChange={handleMonthChange}
+        color={color}
+        size={size}
+        // The popover panel takes `popoverId`, so the calendar inside it takes
+        // one of its own. Inline there is no panel.
+        id={inline ? popoverId : `${popoverId}-cal`}
+        autoFocusCell={open}
+        labels={labels}
+        disabled={disabled}
+        readOnly={readOnly}
+      />
+    </PickerPresets>
   );
 
   if (inline) {

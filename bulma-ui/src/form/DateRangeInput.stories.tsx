@@ -23,6 +23,10 @@ const meta: Meta<typeof DateRangeInput> = {
   },
   tags: ['autodocs'],
   argTypes: {
+    presets: {
+      control: false,
+      description: 'Ready-made values in a list of buttons beside the calendar',
+    },
     color: {
       control: 'select',
       options: [
@@ -209,6 +213,49 @@ export const DisabledDates: Story = {
         shouldDisableDate={d => d.getDay() === 0 || d.getDay() === 6}
         allowDisabledInRange
         message="With allowDisabledInRange the range can cross a weekend, but can't start or end on one."
+      />
+    </Block>
+  ),
+};
+
+const daysFromNow = (days: number) => () => {
+  const day = new Date();
+  day.setDate(day.getDate() + days);
+  return day;
+};
+
+export const Presets: Story = {
+  render: () => (
+    <Block>
+      <DateRangeInput
+        label="Report dates"
+        presets={[
+          {
+            label: 'Last 7 days',
+            value: () => [daysFromNow(-6)(), daysFromNow(0)()],
+          },
+          {
+            label: 'Last 30 days',
+            value: () => [daysFromNow(-29)(), daysFromNow(0)()],
+          },
+          { label: 'Any time', value: [null, null] },
+        ]}
+      />
+      <DateRangeInput
+        label="Stay, on the page"
+        inline
+        monthsToShow={2}
+        defaultValue={[new Date(2026, 10, 10), new Date(2026, 10, 13)]}
+        presets={[
+          {
+            label: 'Long weekend',
+            value: [new Date(2026, 10, 13), new Date(2026, 10, 16)],
+          },
+          {
+            label: 'A week in December',
+            value: [new Date(2026, 11, 7), new Date(2026, 11, 13)],
+          },
+        ]}
       />
     </Block>
   ),

@@ -28,8 +28,13 @@ import {
   pickedPeriods,
   startOfDay,
   togglePicked,
+  isPickRuledOut,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
+import {
+  PickerPresets,
+  type PickerPreset,
+} from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
@@ -85,6 +90,7 @@ export interface MultiDateInputBaseProps extends Omit<
   | 'popover'
   | 'mobileNative'
   | 'autoComplete'
+  | 'presets'
 > {
   /**
    * The picked dates when you hold the state, in any order. `[]` is empty. A
@@ -157,6 +163,16 @@ export interface MultiDateInputBaseProps extends Omit<
    */
   closeOnSelect?: boolean;
   /**
+   * Ready-made lists of dates to pick from a list of buttons, such as "Every
+   * Monday this month". A click takes the place of what is picked rather than
+   * adding to it: it goes through `onChange` and follows `closeOnSelect`.
+   * `[]` clears the field. One with a date the calendar can't pick, or more
+   * dates than `maxSelected`, is disabled. They sit in the popover, or beside
+   * an `inline` calendar, and above it on a narrow screen. Give `value` a
+   * function for dates that move, so they're worked out on the click.
+   */
+  presets?: PickerPreset<Date[]>[];
+  /**
    * Bulma color modifier for the field, also carried by the calendar, where
    * it colors the picked dates. Forced colors (Windows' contrast themes)
    * replaces the fill, so there they are drawn in the system's highlight
@@ -222,6 +238,7 @@ export const MultiDateInputBase = forwardRef<
     inline = false,
     openOnFocus = true,
     closeOnSelect = false,
+    presets,
     position,
     appendToBody = false,
     color,
@@ -396,34 +413,63 @@ export const MultiDateInputBase = forwardRef<
   });
   const triggerClass = usePrefixedClassNames('dateinput-trigger');
 
+  // A preset is the whole list, each date judged as its cell is.
+  const isPresetRuledOut = (list: Date[]) =>
+    pickedPeriods(list, granularity, firstDayOfWeek).length >
+      (maxSelected ?? Infinity) ||
+    list.some(d =>
+      isPickRuledOut(
+        d,
+        granularity,
+        { min, max, shouldDisableDate, unselectableDates },
+        firstDayOfWeek
+      )
+    );
+  const handlePreset = (list: Date[]) => {
+    const next = pickedPeriods(list, granularity, firstDayOfWeek);
+    setHeld(next);
+    if (next.length) setFocusedDate(reachable(pickedPeriods(list)[0]));
+    onChange?.(next);
+    if (closeOnSelect) setOpen(false);
+  };
+
   const calendar = (
-    <Calendar
-      // A new granularity starts the calendar over on its own view.
-      key={granularity}
-      granularity={granularity}
-      values={dates}
-      maxSelected={maxSelected}
-      onSelect={handleSelect}
-      focusedDate={focusedDate}
-      onFocusedDateChange={setFocusedDate}
-      min={min}
-      max={max}
-      shouldDisableDate={shouldDisableDate}
-      unselectableDates={unselectableDates}
-      firstDayOfWeek={firstDayOfWeek}
-      locale={locale}
-      dayNames={dayNames}
-      monthNames={monthNames}
-      nearbyMonthDays={nearbyMonthDays}
-      weekNumbers={weekNumbers}
-      color={color}
+    <PickerPresets
+      presets={presets}
+      isRuledOut={isPresetRuledOut}
+      onPick={handlePreset}
+      disabled={disabled || readOnly}
+      label={t.presets}
       size={size}
-      id={`${popoverId}-cal`}
-      autoFocusCell={open}
-      labels={labels}
-      disabled={disabled}
-      readOnly={readOnly}
-    />
+    >
+      <Calendar
+        // A new granularity starts the calendar over on its own view.
+        key={granularity}
+        granularity={granularity}
+        values={dates}
+        maxSelected={maxSelected}
+        onSelect={handleSelect}
+        focusedDate={focusedDate}
+        onFocusedDateChange={setFocusedDate}
+        min={min}
+        max={max}
+        shouldDisableDate={shouldDisableDate}
+        unselectableDates={unselectableDates}
+        firstDayOfWeek={firstDayOfWeek}
+        locale={locale}
+        dayNames={dayNames}
+        monthNames={monthNames}
+        nearbyMonthDays={nearbyMonthDays}
+        weekNumbers={weekNumbers}
+        color={color}
+        size={size}
+        id={`${popoverId}-cal`}
+        autoFocusCell={open}
+        labels={labels}
+        disabled={disabled}
+        readOnly={readOnly}
+      />
+    </PickerPresets>
   );
 
   const hiddenInputs = (

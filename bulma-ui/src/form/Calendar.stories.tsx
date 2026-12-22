@@ -33,6 +33,10 @@ const meta: Meta<CalendarSingleProps> = {
     defaultMonth: new Date(2026, 10, 1),
   },
   argTypes: {
+    presets: {
+      control: false,
+      description: 'Ready-made values in a list of buttons beside the calendar',
+    },
     selectionMode: {
       control: 'inline-radio',
       options: ['single', 'multiple', 'range'],
@@ -190,6 +194,7 @@ export const Range: Story = {
     monthsToShow: 2,
   },
   render: function RangeExample({
+    presets: _presets,
     selectionMode: _mode,
     value: _value,
     defaultValue: _defaultValue,
@@ -222,6 +227,7 @@ export const Multiple: Story = {
     'aria-label': 'Pick up to four shifts',
   },
   render: function MultipleExample({
+    presets: _presets,
     selectionMode: _mode,
     value: _value,
     defaultValue: _defaultValue,
@@ -293,6 +299,47 @@ export const MultipleWeeksAndQuarters: Story = {
       </Column>
     </Columns>
   ),
+};
+
+export const Presets: Story = {
+  render: () => (
+    <Block display="flex" flexWrap="wrap">
+      <Block mr="4">
+        <Calendar
+          aria-label="Pick a day"
+          defaultValue={new Date(2026, 10, 10)}
+          presets={[
+            { label: 'Kick-off', value: new Date(2026, 10, 10) },
+            { label: 'Release', value: new Date(2026, 11, 1) },
+            { label: 'None', value: null },
+          ]}
+        />
+      </Block>
+      <Calendar
+        aria-label="Pick your dates"
+        selectionMode="range"
+        defaultMonth={new Date(2026, 10, 1)}
+        presets={[
+          {
+            label: 'First week',
+            value: [new Date(2026, 10, 2), new Date(2026, 10, 8)],
+          },
+          {
+            label: 'Whole month',
+            value: [new Date(2026, 10, 1), new Date(2026, 10, 30)],
+          },
+        ]}
+      />
+    </Block>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole('button', { name: 'Release' }));
+    await expect(
+      canvas.getByRole('grid', { name: 'December 2026' })
+    ).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: 'First week' }));
+  },
 };
 
 export const SeveralMonths: Story = {

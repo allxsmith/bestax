@@ -89,7 +89,9 @@ $picker-trigger-disabled-opacity: 0.5 !default;
   }
   // Several months take their own width rather than the field's, so they
   // sit side by side, up to the window's width, where they wrap to a column.
-  &:has(> .#{iv.$class-prefix}calendar-months) {
+  // So does a calendar with `presets` beside it.
+  &:has(> .#{iv.$class-prefix}calendar-months),
+  &:has(> .#{iv.$class-prefix}dateinput-with-presets) {
     width: max-content;
     max-width: cv.getVar('picker-popover-months-max-width');
   }

@@ -159,6 +159,7 @@ export { DateTimeInputBase } from './form/DateTimeInputBase';
 export type { DateTimeInputBaseProps } from './form/DateTimeInputBase';
 export { DateTimeInput } from './form/DateTimeInput';
 export type { DateTimeInputProps } from './form/DateTimeInput';
+export type { PickerPreset } from './form/_pickerInternals/PickerPresets';
 export { DateRangeInputBase } from './form/DateRangeInputBase';
 export type {
   DateRangeInputBaseProps,

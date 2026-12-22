@@ -1,5 +1,6 @@
 @use 'bulma/sass/utilities/initial-variables' as iv;
 @use 'bulma/sass/utilities/css-variables' as cv;
+@use '../mixins' as *;
 
 $dateinput-min-width: 16rem !default;
 $dateinput-cell-size: 2.25rem !default;
@@ -51,6 +52,15 @@ $dateinput-cell-content-size: cv.getVar('size-7') !default;
 // How far the day content fades while a Calendar is `loading`.
 $dateinput-cell-content-loading-opacity: 0.4 !default;
 
+// The `presets` a picker shows beside its calendar.
+$dateinput-presets-gap: 0.75rem !default;
+$dateinput-preset-color: cv.getVar('text') !default;
+$dateinput-preset-hover-bg: $dateinput-cell-hover-bg !default;
+$dateinput-preset-padding: 0.375em 0.75em !default;
+$dateinput-preset-radius: cv.getVar('radius-small') !default;
+$dateinput-preset-disabled-color: cv.getVar('text-weak') !default;
+$dateinput-preset-focus-ring-color: cv.getVar('primary-on-scheme') !default;
+
 // The Calendar: its months, side by side, in the frame an inline picker has.
 $calendar-months-gap: cv.getVar('block-spacing') !default;
 $calendar-padding: 0.75rem !default;
@@ -86,6 +96,21 @@ $calendar-radius: cv.getVar('radius') !default;
   );
 }
 
+.#{iv.$class-prefix}dateinput-with-presets {
+  @include cv.register-vars(
+    (
+      'dateinput-presets-gap': #{$dateinput-presets-gap},
+      'dateinput-preset-color': #{$dateinput-preset-color},
+      'dateinput-preset-hover-bg': #{$dateinput-preset-hover-bg},
+      'dateinput-preset-padding': #{$dateinput-preset-padding},
+      'dateinput-preset-radius': #{$dateinput-preset-radius},
+      'dateinput-preset-disabled-color': #{$dateinput-preset-disabled-color},
+      'dateinput-preset-focus-ring-color':
+        #{$dateinput-preset-focus-ring-color},
+    )
+  );
+}
+
 .#{iv.$class-prefix}calendar {
   @include cv.register-vars(
     (
@@ -111,7 +136,10 @@ $calendar-radius: cv.getVar('radius') !default;
 
 // A rule of its own, so a browser without `:has()` still applies the one
 // above.
-.#{iv.$class-prefix}picker-popover:has(> .#{iv.$class-prefix}calendar-months) {
+.#{iv.$class-prefix}picker-popover:has(> .#{iv.$class-prefix}calendar-months),
+.#{iv.$class-prefix}picker-popover:has(
+    > .#{iv.$class-prefix}dateinput-with-presets
+  ) {
   @include cv.register-vars(
     (
       'calendar-months-gap': #{$calendar-months-gap},
@@ -131,12 +159,85 @@ $calendar-radius: cv.getVar('radius') !default;
   text-overflow: ellipsis;
 }
 
+// The calendar with its `presets` beside it, above it on a narrow screen.
+.#{iv.$class-prefix}dateinput-with-presets {
+  display: flex;
+  align-items: flex-start;
+  gap: cv.getVar('dateinput-presets-gap');
+
+  > .#{iv.$class-prefix}calendar-months {
+    min-width: 0;
+  }
+
+  @include extras-mobile {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.#{iv.$class-prefix}dateinput-presets {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: cv.getVar('family-primary');
+  font-size: cv.getVar('size-small');
+
+  &.#{iv.$class-prefix}is-medium {
+    font-size: cv.getVar('size-normal');
+  }
+  &.#{iv.$class-prefix}is-large {
+    font-size: cv.getVar('size-medium');
+  }
+
+  @include extras-mobile {
+    // As wide as the calendar under it, and no wider for its own sake.
+    flex-flow: row wrap;
+    width: 0;
+    min-width: 100%;
+  }
+}
+
+.#{iv.$class-prefix}dateinput-preset {
+  width: 100%;
+  padding: cv.getVar('dateinput-preset-padding');
+  border: 0;
+  border-radius: cv.getVar('dateinput-preset-radius');
+  background: transparent;
+  color: cv.getVar('dateinput-preset-color');
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background-color: cv.getVar('dateinput-preset-hover-bg');
+  }
+  &:focus-visible {
+    outline: 2px solid cv.getVar('dateinput-preset-focus-ring-color');
+    outline-offset: -2px;
+  }
+  &:disabled {
+    color: cv.getVar('dateinput-preset-disabled-color');
+    cursor: not-allowed;
+    opacity: 0.55;
+
+    @media (forced-colors: active) {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
+}
+
 // Inline rendering: when the calendar is a direct child of the container
 // (no popover wrapper), give it a subtle frame so the grid doesn't look
 // orphaned on the page. Mirrors the popover's visual weight without the
 // drop-shadow / animation.
 .#{iv.$class-prefix}dateinput-container > .#{iv.$class-prefix}dateinput,
-.#{iv.$class-prefix}dateinput-container > .#{iv.$class-prefix}calendar-months {
+.#{iv.$class-prefix}dateinput-container > .#{iv.$class-prefix}calendar-months,
+.#{iv.$class-prefix}dateinput-container
+  > .#{iv.$class-prefix}dateinput-with-presets {
   background-color: cv.getVar('scheme-main');
   border: 1px solid cv.getVar('border');
   border-radius: cv.getVar('radius');
@@ -145,7 +246,9 @@ $calendar-radius: cv.getVar('radius') !default;
 
 // Several months inline share that one frame, as wide as their row, which
 // wraps to a column where the width runs out.
-.#{iv.$class-prefix}dateinput-container > .#{iv.$class-prefix}calendar-months {
+.#{iv.$class-prefix}dateinput-container > .#{iv.$class-prefix}calendar-months,
+.#{iv.$class-prefix}dateinput-container
+  > .#{iv.$class-prefix}dateinput-with-presets {
   display: inline-flex;
   max-width: 100%;
 }
@@ -719,6 +822,10 @@ $calendar-radius: cv.getVar('radius') !default;
 // Full width: the months share the row, and each day fills its column, at
 // every size, so this comes after the sizes.
 .#{iv.$class-prefix}calendar.#{iv.$class-prefix}is-fullwidth {
+  .#{iv.$class-prefix}dateinput-with-presets
+    > .#{iv.$class-prefix}calendar-months {
+    flex: 1;
+  }
   .#{iv.$class-prefix}calendar-months > .#{iv.$class-prefix}dateinput {
     flex: 1 1 cv.getVar('dateinput-min-width');
   }

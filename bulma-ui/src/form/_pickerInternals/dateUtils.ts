@@ -247,6 +247,25 @@ export function isPeriodUnselectable(
 }
 
 /**
+ * Whether a calendar can't pick the day, week, month, quarter or year that
+ * `d` falls in, as its cell shows: a day is judged at midnight, and any other
+ * period by {@link isPeriodUnselectable}. A value that isn't a date can't be
+ * picked either.
+ */
+export function isPickRuledOut(
+  d: Date,
+  granularity: DateGranularity,
+  c: DayConstraints,
+  firstDayOfWeek: DayOfWeek = 0
+): boolean {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return true;
+  const bounded = { ...c, min: floorMin(c.min) };
+  return granularity === 'day'
+    ? isDayUnselectable(startOfDay(d), bounded)
+    : isPeriodUnselectable(d, granularity, bounded, firstDayOfWeek);
+}
+
+/**
  * The most days {@link canCloseRange} walks between a range's ends, about
  * eleven years. A span it would have to walk further is refused, so the check
  * stays cheap enough to run on every pointer move over the calendar.
