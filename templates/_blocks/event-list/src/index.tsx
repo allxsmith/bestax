@@ -126,21 +126,21 @@ const isFull = ({ spots }: EventItem) =>
 function Spots({
   event,
   which,
-  waitlist,
+  roster,
 }: {
   event: EventItem;
   which: string;
-  waitlist: boolean;
+  roster: boolean;
 }) {
   if (!event.spots) return null;
   const { taken, cap } = event.spots;
   const left = Math.max(cap - taken, 0);
-  // Full is the end of it for a visitor, or the list of shifts done for the page.
+  // Full is bad news to a visitor, and good news on a list of shifts to fill.
   const words =
     left === 0
-      ? waitlist
-        ? 'Full'
-        : 'All filled'
+      ? roster
+        ? 'All filled'
+        : 'Full'
       : `${left} ${left === 1 ? 'spot' : 'spots'} left`;
   return (
     <Block className="event-list-spots" mb="0">
@@ -154,7 +154,7 @@ function Spots({
         value={taken}
         max={cap}
         size="small"
-        color={left > 0 ? 'primary' : waitlist ? 'danger' : 'success'}
+        color={left > 0 ? 'primary' : roster ? 'success' : 'danger'}
         aria-label={`Spots taken: ${which}`}
       />
     </Block>
@@ -192,7 +192,7 @@ function End({
       <Spots
         event={event}
         which={which}
-        waitlist={signUp?.whenFull !== undefined}
+        roster={signUp !== undefined && !signUp.whenFull}
       />
       {takes &&
         (button ? (

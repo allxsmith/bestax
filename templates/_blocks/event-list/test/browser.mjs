@@ -101,6 +101,30 @@ export async function run({
           /Full/.test(full) &&
           (await shifts.last().getByRole('button').count()) === 0
       );
+      const card = list(page, 'As cards').getByRole('listitem').last();
+      const bar = card.getByRole('progressbar');
+      record(
+        'a full event says Full on a list with no sign-up, in red',
+        /^Full$/m.test(await card.innerText()) &&
+          (await bar.evaluate(node => node.classList.contains('is-danger')))
+      );
+      const line = list(page, 'In short').getByRole('listitem').first();
+      const edges = await line.evaluate(node => {
+        const shown =
+          node.closest('.event-list-line') ??
+          node.querySelector('.event-list-line');
+        shown.classList.add('is-selected');
+        const edge = dir => {
+          document.documentElement.dir = dir;
+          return document.defaultView.getComputedStyle(shown).boxShadow;
+        };
+        return { ltr: edge('ltr'), rtl: edge('rtl') };
+      });
+      record(
+        'the selected line is marked where the line starts, either way it reads',
+        / 3px 0px/.test(edges.ltr) && / -3px 0px/.test(edges.rtl),
+        `${edges.ltr} / ${edges.rtl}`
+      );
     },
     async signup(page, record) {
       record(
