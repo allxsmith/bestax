@@ -40,7 +40,9 @@ export function TeamGrid() {
               <Title as="h3" textSize="5" textWeight="semibold" mt="4" mb="2">
                 {dentist.name}
               </Title>
-              <Flex alignItems="center" gap="2">
+              {/* The letters on a line of their own, so each specialty
+                  sits on the card's center line whatever their width. */}
+              <Flex flexDirection="column" alignItems="center" gap="1">
                 <Tag>{dentist.letters}</Tag>
                 <Span
                   textWeight="semibold"

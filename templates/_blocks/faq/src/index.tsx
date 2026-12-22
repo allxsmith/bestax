@@ -11,6 +11,7 @@ import {
   Collapses,
   Column,
   Columns,
+  CopyButton,
   Flex,
   Group,
   Icon,
@@ -77,17 +78,22 @@ export function Faq({
  * tablet up the tile sits beside the words; on a phone it sits above them,
  * so the words have the box's whole width. Lines wrap inside the box rather
  * than widening it, and a word too long for it, such as an address, breaks.
- * A row of its own that has to fit, such as an address beside a copy
- * button, says `flexWrap="wrap"`.
+ * An `email` sits under the words, with a button that copies it.
  */
 export function AskUs({
   icon,
   title,
   children,
+  email,
+  copyLabel = 'Copy the address',
 }: {
   icon: string;
   title: string;
   children: ReactNode;
+  /** The address to write to, drawn under the words with a copy button. */
+  email?: string;
+  /** The copy button's name, since it shows only an icon. */
+  copyLabel?: string;
 }) {
   return (
     <Box shadow="shadowless" bgColor="primary" backgroundColorShade="soft">
@@ -114,6 +120,19 @@ export function AskUs({
         <Block mb="0" style={{ overflowWrap: 'anywhere' }}>
           <Strong display="block">{title}</Strong>
           {children}
+          {email && (
+            <Flex alignItems="center" flexWrap="wrap" gap="2" mt="2">
+              <Strong textColor="primary" colorShade="on-scheme">
+                {email}
+              </Strong>
+              <CopyButton
+                value={email}
+                showLabel={false}
+                size="small"
+                labels={{ copy: copyLabel }}
+              />
+            </Flex>
+          )}
         </Block>
       </Group>
     </Box>
