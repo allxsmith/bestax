@@ -27,6 +27,8 @@ const CUP = '/markets/fenwhistle-cup';
 
 async function signIn(page, app) {
   await page.goto(`${app}/how-it-works`);
+  // The mock answers this page once the page is drawn, whoever it served before.
+  await page.locator('h1').first().waitFor();
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
   await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();

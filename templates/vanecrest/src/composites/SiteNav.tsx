@@ -183,6 +183,7 @@ function Bell() {
               <Button
                 color="text"
                 isFullwidth
+                display="flex"
                 justifyContent="flex-start"
                 style={{
                   whiteSpace: 'normal',
