@@ -1,6 +1,20 @@
 /* Skimstone's own touches, each in Bulma's registered variables, so no Bulma
    color changes anywhere else. */
 
+/* The browser's own parts, its scrollbars above all, follow the page's
+   scheme: the one picked, or the system's while none is. */
+:root {
+  color-scheme: light dark;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
 /* The thinking mark's motion: a skimming stone. It squashes flat as it
    touches the water, stretches as it lifts, leans out of true, and turns
    once a loop. Every step is a transform, so any mark can take it, and the
@@ -92,9 +106,11 @@
   --bulma-tree-view-item-selected-color-l: var(--bulma-bold-l);
 }
 
-/* The composer's model button reads as the text around it, in the text's
-   strongest color, where a ghost button takes the link's. */
-.composer .button {
+/* The model button, in the composer and in the home page's question box,
+   reads as the text around it, in the text's strongest color, where a ghost
+   button takes the link's. */
+.composer .button,
+.prompt-box .button {
   --bulma-button-ghost-color: var(--bulma-text-strong);
   --bulma-button-ghost-hover-color: var(--bulma-text-strong);
 }
@@ -132,9 +148,10 @@
   box-shadow: none;
 }
 
-/* A Menu in a page, the settings tabs, picks in the primary on a soft tint
-   too, as the nav column's does. */
-.app-frame-main .menu {
+/* A Menu in a page, the settings tabs, or in a popover picks in the primary
+   on a soft tint too, as the nav column's does. */
+.app-frame-main .menu,
+.popover-content .menu {
   --bulma-menu-item-selected-h: var(--bulma-primary-h);
   --bulma-menu-item-selected-s: var(--bulma-primary-s);
   --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
