@@ -114,8 +114,8 @@ function Username() {
 
 ### Numbers
 
-The form holds what's typed, as a string, whatever the `type`. With `type="number"` the field is
-still `"42"`, and an empty input is `""`. Turning that into a number is the schema's job:
+The form holds what's typed, as a string, for every `type` you type into. With `type="number"`
+the field is still `"42"`, and an empty input is `""`. Turning that into a number is the schema's job:
 `z.coerce.number()` does it, and `onSubmit` gets the number. The same goes for trimming, or for
 reading an empty string as "no value": write it in the schema, with `transform` or `preprocess`,
 so the rule lives in one place and the input stays a plain text field.
@@ -155,7 +155,8 @@ function Order() {
 ```
 
 For a number field with steppers, bind [`Numberinput`](../form/numberinput.md), which holds a
-number.
+number. `FormInput` isn't for `type="checkbox"`, `"radio"` or `"file"`, which hold no text: bind
+[`Checkbox`](../form/checkbox.md), [`Radios`](../form/radios.md) or [`File`](../form/file.md).
 
 ### Your Own Handlers
 
@@ -259,8 +260,9 @@ function Discount() {
   `mode: 'onChange'`, put the error in a live region of your own if it has to be heard at once.
 - **Give it a `label`,** as with any `Input`. Everything on the
   [`Input` page](../form/input.md#accessibility) applies.
-- **A disabled field is left out of the submitted values,** as a disabled input is left out of a
-  native form's.
+- **A disabled field is left out of the submitted values and isn't validated,** as a disabled
+  input is left out of a native form. A disabled [`Fieldset`](../form/fieldset.md) around it does
+  the same.
 
 ---
 
@@ -293,7 +295,7 @@ function Discount() {
 | `rules`            | `UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']`                                                            | —       | React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `defaultValue`     | `FieldPathValue<TFieldValues, TName>`                                                                                              | —       | The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `shouldUnregister` | `boolean`                                                                                                                          | `false` | Drops the field's value from the form when the control unmounts.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `disabled`         | `boolean`                                                                                                                          | `false` | Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `disabled`         | `boolean`                                                                                                                          | `false` | Disables the control. As in React Hook Form, a disabled field isn't validated and its value is `undefined` in the submitted values. A disabled `Fieldset` around the control does the same, unless this is `false`.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `label`            | `React.ReactNode`                                                                                                                  | —       | Field label. Automatically associated with the input via `htmlFor` — uses your `id` when provided, otherwise a generated one. Dropped inside an outer `Field`, whose own label associates instead when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`) and you set no `id` here.                                                                                                                                                                                                                                                                                                                                                |
 | `labelSize`        | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                                                                                 | —       | Size for the label.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `labelProps`       | `React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }`                                                        | —       | Props for the label element when the component renders its own `Field`; dropped inside an outer `Field` (use that `Field`'s `labelProps` instead). An explicit `htmlFor` key — even `undefined` — overrides the automatic association and no id is generated.                                                                                                                                                                                                                                                                                                                                                                                                                    |

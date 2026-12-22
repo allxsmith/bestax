@@ -2443,9 +2443,13 @@ export function extractComponent(
     // over the inherited one — first row for a name is kept.
     const queue = [...expand];
     const expandedDecls = [];
+    // The names each base still gives the table, after every `Omit` and
+    // `Pick` on the way to it.
+    const keptFrom = new Map();
     while (queue.length) {
       const { decl: base, filter } = queue.shift();
       expandedDecls.push(base);
+      keptFrom.set(base, filter);
       const baseAliases = localStringUnionAliases(ts, base.getSourceFile());
       const merged = new Map([...aliases, ...baseAliases]);
       // Defaults for inherited props are destructured by whoever implements the
@@ -2641,6 +2645,10 @@ export function extractComponent(
         );
         if (!m) continue;
         const name = m[2].replace(/^['"]|['"]$/g, '');
+        // A base's @extraProp is a prop of the base: one the type omits on
+        // the way is not a prop of this component. `FormPasswordInputProps`
+        // omits `value`, which `PasswordInputProps` documents this way.
+        if (keptFrom.has(owner) && !keptFrom.get(owner)(name)) continue;
         // A real row always wins. Without this a prop documented as an
         // @extraProp on a base AND declared on the interface appears twice.
         if (takenExtra.has(name)) continue;

@@ -72,7 +72,7 @@ function FeedbackForm(props: { disabled?: boolean; text?: string }) {
     defaultValues: { feedback: props.text ?? '' },
   });
   return (
-    <Form form={form} aria-label="Feedback" onSubmit={() => {}}>
+    <Form form={form} aria-label="Send feedback" onSubmit={() => {}}>
       <FormTextArea
         name="feedback"
         control={form.control}

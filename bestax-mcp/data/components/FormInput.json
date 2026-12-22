@@ -34,10 +34,10 @@
       "code": "function Discount() {\n  const form = useForm({ defaultValues: { code: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Discount\" onSubmit={() => {}}>\n      <FormInput\n        name=\"code\"\n        label=\"Discount code\"\n        rules={{\n          required: 'Enter the code',\n          pattern: { value: /^[A-Z]{4}\\d{2}$/, message: 'Like SAVE10' },\n        }}\n      />\n      <FormSubmit>Apply</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- **The error is the input's description.** `Input` ties its `message` to the `<input>` with\n  `aria-describedby`, so a screen reader reads the error after the label when the input takes\n  focus, which is where a failed submit puts it.\n- **`aria-invalid` is set while the field has an error,** and taken away when the error goes. The\n  red border is never the only signal.\n- **A failed submit moves focus to the first field with an error.**\n- **An error that appears while the user is still typing isn't announced on its own.** The\n  default, validating on submit and then as each field is fixed, avoids that. With\n  `mode: 'onChange'`, put the error in a live region of your own if it has to be heard at once.\n- **Give it a `label`,** as with any `Input`. Everything on the\n  [`Input` page](https://bestax.io/docs/api/form/input#accessibility) applies.\n- **A disabled field is left out of the submitted values,** as a disabled input is left out of a\n  native form's.",
+  "accessibility": "- **The error is the input's description.** `Input` ties its `message` to the `<input>` with\n  `aria-describedby`, so a screen reader reads the error after the label when the input takes\n  focus, which is where a failed submit puts it.\n- **`aria-invalid` is set while the field has an error,** and taken away when the error goes. The\n  red border is never the only signal.\n- **A failed submit moves focus to the first field with an error.**\n- **An error that appears while the user is still typing isn't announced on its own.** The\n  default, validating on submit and then as each field is fixed, avoids that. With\n  `mode: 'onChange'`, put the error in a live region of your own if it has to be heard at once.\n- **Give it a `label`,** as with any `Input`. Everything on the\n  [`Input` page](https://bestax.io/docs/api/form/input#accessibility) applies.\n- **A disabled field is left out of the submitted values and isn't validated,** as a disabled\n  input is left out of a native form. A disabled [`Fieldset`](https://bestax.io/docs/api/form/fieldset) around it does\n  the same.",
   "related": ["Form", "FormField", "FormPinInput", "Input", "useForm"],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-forminput--default",
-  "summary": "The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form, and shows the field's error as its own `color` and `message`. The form holds the text as a string, whatever the `type`: with `type=\"number\"` the field is still a string, such as `\"42\"`, and empty is `\"\"`. Turning it into a number is the schema's job (`z.coerce.number()`). A field the form holds as `undefined` or `null` shows as an empty input.",
+  "summary": "The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form, and shows the field's error as its own `color` and `message`. The form holds the text as a string for every `type` that is typed into: with `type=\"number\"` the field is still a string, such as `\"42\"`, and empty is `\"\"`. Turning it into a number is the schema's job (`z.coerce.number()`). A field the form holds as `undefined` or `null` shows as an empty input. It isn't for `type=\"checkbox\"`, `\"radio\"` or `\"file\"`, which hold no text: bind `Checkbox`, `Radios` or `File`.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormInput } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormInput.tsx",
@@ -45,7 +45,7 @@
   "parts": [
     {
       "path": "FormInput",
-      "summary": "The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form, and shows the field's error as its own `color` and `message`. The form holds the text as a string, whatever the `type`: with `type=\"number\"` the field is still a string, such as `\"42\"`, and empty is `\"\"`. Turning it into a number is the schema's job (`z.coerce.number()`). A field the form holds as `undefined` or `null` shows as an empty input.",
+      "summary": "The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form, and shows the field's error as its own `color` and `message`. The form holds the text as a string for every `type` that is typed into: with `type=\"number\"` the field is still a string, such as `\"42\"`, and empty is `\"\"`. Turning it into a number is the schema's job (`z.coerce.number()`). A field the form holds as `undefined` or `null` shows as an empty input. It isn't for `type=\"checkbox\"`, `\"radio\"` or `\"file\"`, which hold no text: bind `Checkbox`, `Radios` or `File`.",
       "component": null,
       "props": [
         {
@@ -97,7 +97,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "description": "Disables the control. As in React Hook Form, a disabled field isn't validated and its value is `undefined` in the submitted values. A disabled `Fieldset` around the control does the same, unless this is `false`.",
           "required": false,
           "inherited": true,
           "deprecated": false

@@ -79,7 +79,7 @@ function PasswordForm(props: { disabled?: boolean }) {
     defaultValues: { password: '', confirm: '' },
   });
   return (
-    <Form form={form} aria-label="New password" onSubmit={() => {}}>
+    <Form form={form} aria-label="Change password" onSubmit={() => {}}>
       <FormPasswordInput
         name="password"
         control={form.control}
