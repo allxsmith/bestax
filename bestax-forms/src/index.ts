@@ -5,13 +5,20 @@
 export * from './forms/Form';
 export * from './forms/FormField';
 export * from './forms/FormSubmit';
-export * from './forms/useForm';
-export {
-  useFormField,
-  type FormFieldCallerProps,
-  type FormFieldControlProps,
-  type FormFieldErrorProps,
-  type FormFieldName,
-  type UseFormFieldOptions,
-  type UseFormFieldReturn,
+export { useForm } from './forms/useForm';
+export type {
+  FormSchema,
+  FormSchemaInput,
+  FormSchemaOutput,
+  UseFormOptions,
+  UseFormSchemaOptions,
+} from './forms/useForm';
+export { useFormField } from './forms/useFormField';
+export type {
+  FormFieldCallerProps,
+  FormFieldControlProps,
+  FormFieldErrorProps,
+  FormFieldName,
+  UseFormFieldOptions,
+  UseFormFieldReturn,
 } from './forms/useFormField';
