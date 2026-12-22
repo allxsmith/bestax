@@ -324,6 +324,8 @@ const SCENARIOS = {
     const type = async (text, want = text) => {
       await birthday.fill('');
       await page.keyboard.type(text);
+      // Past the calendar's button, out of the field as a whole.
+      await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
       return settled(birthday, want);
     };
