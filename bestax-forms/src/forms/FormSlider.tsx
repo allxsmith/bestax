@@ -62,8 +62,9 @@ export type FormSliderProps = FormSliderSingleProps | FormSliderRangeProps;
  * A slider has no empty value: a thumb is always somewhere. A field the form
  * holds as `undefined` or `null` shows at `min`, and in a range at `min` and
  * `max`, but the form still holds nothing until a thumb moves, so a required
- * number then fails while the slider looks answered. Give the field a
- * default value.
+ * number then fails while the slider looks answered. In a range, moving one
+ * thumb gives the form the other's value too, and that's `max` even where
+ * `step` doesn't land on it. Give the field a default value.
  *
  * @function
  * @param {FormSliderProps} props - Props for FormSlider.
