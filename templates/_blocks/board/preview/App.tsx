@@ -154,14 +154,21 @@ export default function App() {
             getName={job => job.work}
             renderCard={job => <JobCard job={job} />}
             onMove={(job, to) => {
-              if (to === 'ready' && jobs.parts.includes(job)) {
-                setRefused(`“${job.work}” is still waiting on its parts.`);
-                return false;
-              }
+              const put = (bench: string) =>
+                setJobs(now => {
+                  const rest = without(now, job);
+                  return { ...rest, [bench]: [...rest[bench], job] };
+                });
               setRefused('');
-              setJobs(now => {
-                const rest = without(now, job);
-                return { ...rest, [to]: [...rest[to], job] };
+              put(to);
+              if (to !== 'ready' || !jobs.parts.includes(job)) return;
+              // The card moves at once, and goes back when the shop says no.
+              return new Promise(answer => {
+                setTimeout(() => {
+                  put('parts');
+                  setRefused(`“${job.work}” is still waiting on its parts.`);
+                  answer(false);
+                }, 400);
               });
             }}
             renderActions={job => (
