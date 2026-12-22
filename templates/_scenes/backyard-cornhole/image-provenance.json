@@ -1,0 +1,15 @@
+{
+  "scene": "backyard-cornhole",
+  "images": [
+    {
+      "path": "test/backyard-cornhole.svg",
+      "sha256": "4d26e5acf3f96339c582667ff06bb6bd1a89ab37001416acc685c4766bb52901",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/backyard-cornhole/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Two cornhole boards on a lawn under a sagging string of lights, a bag in the air headed for the near board's hole, by a fence and a house, with fireflies about.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
