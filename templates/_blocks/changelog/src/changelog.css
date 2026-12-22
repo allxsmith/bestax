@@ -1,0 +1,35 @@
+/*
+ * What no helper prop gives the changelog. The classes are unprefixed, as in
+ * the stylesheet every template loads.
+ */
+
+/* A change's words start at one place whatever its tag says, and a second
+   line keeps to it. The tag's column is as wide as the longest of the three. */
+.changelog-change {
+  display: grid;
+  grid-template-columns: 6.25rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.changelog-change + .changelog-change {
+  margin-top: 0.625rem;
+}
+
+/* The words sit in the middle of a tag as wide as its column. */
+.changelog-change > .tag {
+  justify-content: center;
+}
+
+/* Room between releases, and a rule on a phone, where the version of the
+   next one would otherwise sit close under this one's changes. */
+.changelog-release:not(:last-child) {
+  margin-bottom: 3rem;
+}
+
+@media screen and (max-width: 768px) {
+  .changelog-release:not(:last-child) {
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--bulma-border);
+  }
+}
