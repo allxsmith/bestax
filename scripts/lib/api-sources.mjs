@@ -382,6 +382,9 @@ export const SCSS_SOURCES = {
   Th: [],
   Thead: [],
   Theme: [],
+  ThinkingMark: [
+    { pkg: 'repo', path: 'bestax-ai/src/scss/ai/_thinkingmark.scss' },
+  ],
   TimeInput: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timeinput.scss' },
