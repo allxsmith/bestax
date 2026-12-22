@@ -330,7 +330,9 @@ describe('Form, on a reset', () => {
   it("resets from code, to the defaults or to the values it's given", async () => {
     render(<OrderForm />);
     await change();
-    act(() => order.reset());
+    await act(async () => {
+      order.reset();
+    });
     expectDefaults();
     act(() => order.reset({ note: 'New', gift: true, size: 's' }));
     expect(screen.getByLabelText('Note')).toHaveValue('New');
@@ -362,6 +364,50 @@ describe('Form, on a reset', () => {
     expect(order.getValues()).toMatchObject({ note: 'Leave it', size: 'l' });
   });
 
+  it('keeps what a reset from code is told to keep', async () => {
+    render(<OrderForm />);
+    const user = await change();
+    act(() => order.setError('note', { message: 'Too short' }));
+    await act(async () => {
+      order.reset(undefined, { keepErrors: true, keepTouched: true });
+    });
+    expectDefaults();
+    expect(order.getFieldState('note').error?.message).toBe('Too short');
+    expect(order.getFieldState('note').isTouched).toBe(true);
+    // A reset button after it clears them.
+    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    expect(order.getFieldState('note').error).toBeUndefined();
+    expect(order.getFieldState('note').isTouched).toBe(false);
+  });
+
+  it("can't stop a reset from code with onReset, only a reset button's", async () => {
+    const onReset = vi.fn((event: React.FormEvent<HTMLFormElement>) =>
+      event.preventDefault()
+    );
+    render(<OrderForm onReset={onReset} />);
+    await change();
+    await act(async () => {
+      order.reset();
+    });
+    expect(onReset).toHaveBeenCalledTimes(1);
+    expectDefaults();
+  });
+
+  it('goes back to defaults set a moment before, with no render between', async () => {
+    render(<OrderForm />);
+    await change();
+    await act(async () => {
+      order.reset({ note: 'New', gift: true, size: 's' });
+      document.querySelector('form')!.reset();
+    });
+    expect(order.getValues()).toMatchObject({
+      note: 'New',
+      gift: true,
+      size: 's',
+    });
+    expect(screen.getByLabelText('Size')).toHaveValue('s');
+  });
+
   it('resets once: one event for a reset button, and one for a reset from code', async () => {
     const onReset = vi.fn();
     const native = vi.spyOn(HTMLFormElement.prototype, 'reset');
@@ -378,7 +424,9 @@ describe('Form, on a reset', () => {
       await change();
       // With no values, React Hook Form resets the `<form>` itself. The
       // `Form` takes that event as it takes a reset button's, once.
-      act(() => order.reset());
+      await act(async () => {
+        order.reset();
+      });
       expect(native).toHaveBeenCalledTimes(3);
       expect(onReset).toHaveBeenCalledTimes(2);
       expectDefaults();
