@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import {
+  Block,
   Button,
   Column,
   Columns,
@@ -10,6 +11,7 @@ import {
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { SaveTheDate } from './scenes/save-the-date';
 
 /** The menu's items, each pointing at its section of the page. */
 const menu = [
@@ -27,7 +29,7 @@ const offers = [
   'Ante metus dictum at tempor commodo',
 ];
 
-/** The hero: the navbar, the opening lines and the wedding illustration. */
+/** The hero: the navbar, the opening lines and the save-the-date picture. */
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -38,7 +40,14 @@ function Header() {
           <Container>
             <Navbar.Brand>
               <Navbar.Item href="#">
-                <img src="/img/logo.svg" width={30} height={30} alt="Home" />
+                {/* From the site's base, so the logo still loads when the
+                    page is served under a path of its own. */}
+                <img
+                  src={`${import.meta.env.BASE_URL}img/logo.svg`}
+                  width={30}
+                  height={30}
+                  alt="Home"
+                />
               </Navbar.Item>
               <Navbar.Item>
                 <h3 className="is-size-4">Wedding Planner</h3>
@@ -104,7 +113,12 @@ function Header() {
               </Button>
             </Column>
             <Column>
-              <img src="/img/hero-invitation.svg" alt="" />
+              {/* The invitation the original showed here, now a scene. It is
+                  decoration, as the original's image was, so screen readers
+                  pass over it. */}
+              <Block mb="0" aria-hidden>
+                <SaveTheDate />
+              </Block>
             </Column>
           </Columns>
         </Container>

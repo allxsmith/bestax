@@ -42,7 +42,9 @@ export interface FormFieldComponentProps<
   /**
    * React Hook Form's validation rules for this field (`required`, `min`,
    * `pattern`, `validate` and the rest), for a form with no `schema`. A
-   * form with a `schema` validates with that and doesn't read them.
+   * form with a `schema` validates with that and reads only `deps` from
+   * them: the names of the fields to check again when this one changes,
+   * for an error that depends on both.
    */
   rules?: UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules'];
   /**
@@ -72,6 +74,11 @@ export interface FormFieldComponentProps<
    * the error takes the place of a help `message` of yours and the help
    * comes back once the error is gone. `fieldState` and `formState` are
    * React Hook Form's.
+   *
+   * A control with no `color` prop of its own, `Checkboxes` or `Radios`
+   * for example, reads `color` as the text color helper, so the error
+   * turns its options' text red. Take `color` out of `field` before the
+   * spread to keep the text as it is. The message is red either way.
    */
   render: (
     props: UseFormFieldReturn<TFieldValues, TName, FormFieldCallerProps>

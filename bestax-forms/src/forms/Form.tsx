@@ -56,8 +56,9 @@ export interface FormProps<
   onSubmit: SubmitHandler<TTransformedValues>;
   /**
    * Called with the form's errors when a submit finds the values invalid,
-   * and with the submit event. By then React Hook Form has moved focus to
-   * the first field with an error.
+   * and with the submit event. React Hook Form moves focus to the first
+   * field with an error once this has run, and waits for a promise it
+   * returns, so don't move focus yourself in it.
    */
   onInvalid?: SubmitErrorHandler<TFieldValues>;
   /**
@@ -79,6 +80,13 @@ export interface FormProps<
    * would put a checkbox, a radio or a select back to what it first showed
    * while the form kept its value, so a box could look empty and still
    * submit `true`.
+   *
+   * To set other values on a reset, call `preventDefault()` in it and
+   * then `form.reset(values)`. They become the defaults. Without the
+   * `preventDefault()`, `form.reset(values)` still works and the fields
+   * show its values once the browser's reset has run, but setting them
+   * another way doesn't: the `Form`'s own reset runs after this and puts
+   * a `form.setValues()` made here back to the defaults.
    *
    * It hears this `<form>`'s own reset only, not the reset of a form in a
    * `Modal` written inside this one.
@@ -176,6 +184,12 @@ export const Form = forwardRef(function Form<
       formState: { values: true },
       // A reset names no field. A `setValue` names the one it set, as a
       // caller's effect after `onReset` might, and isn't taken for one.
+      // `setValues()` names no field either. One made in `onReset` came
+      // before this subscription and is reset to the defaults with the
+      // rest. One made between here and the task, in a caller's effect
+      // for one, is taken for a reset and the form's own is skipped.
+      // That's a known limit. The `onReset` TSDoc gives the way that
+      // works: prevent the event and call `form.reset(values)`.
       callback: ({ name }) => {
         if (name === undefined) isFormsOwn = true;
       },

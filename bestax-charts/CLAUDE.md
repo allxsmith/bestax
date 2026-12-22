@@ -45,6 +45,12 @@ catalog list the chart from the same page and TSDoc. Both also read this package
   after the chart's own, and `children` draw inside the Recharts chart. A part the chart only
   uses for its own arithmetic, such as the hidden angle axis that scales a radial bar, takes
   none.
+- A chart with a Recharts series spreads `useSteadyAnimation`'s `animate`
+  (`src/internal/animation.tsx`) on it after the caller's props, so a parent that renders with
+  equal values doesn't animate it again and hide its labels, and draws the hook's `watch` inside
+  the Recharts chart. The hook has to be given every prop that places the series: a change to one
+  left out moves the marks without animating them. `ScatterChart` goes without, since Recharts'
+  `Scatter` never says its animation ended, which the hook waits for.
 - Names follow bulma-ui's "Naming and reuse" rules: `has*` for built-in parts, `show*` for
   showing text, `is*` for appearance, `x` / `defaultX` / `onXChange` for state, and a prop
   BarChart or `types.ts` already names is reused with the same meaning.

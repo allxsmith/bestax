@@ -4,8 +4,15 @@
  * is open, and some are already taken, picked from the date so the same day
  * always shows the same times. Swap this for a call to your booking system.
  */
-import type { TimeGroup } from './blocks/booking-form';
+import { formatTime, type TimeGroup } from './blocks/booking-form';
 import { HOURS } from './content';
+
+/**
+ * "8:45 AM" from `08:45`, with a no-break space before AM or PM, so a time
+ * never splits across two lines.
+ */
+export const clockTime = (time: string) =>
+  formatTime(time).replace(/\s/g, '\u00a0');
 
 const minutesOf = (time: string) => {
   const [h, m] = time.split(':').map(Number);
