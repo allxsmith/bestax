@@ -31,6 +31,12 @@ export type DateRangeValue = [Date | null, Date | null];
  */
 export type TimeRangeValue = [Date | null, Date | null];
 
+/**
+ * A range from one date and time to another, start first. Either end may be
+ * `null` while the range is half filled, and `[null, null]` is empty.
+ */
+export type DateTimeRangeValue = [Date | null, Date | null];
+
 /** What `Calendar`'s `dayTemplate` is told about the day it draws. */
 export interface CalendarDayState {
   /** It's today. Always `false` on the server and until the page hydrates. */
@@ -108,6 +114,8 @@ export interface PickerLabels {
   /** Time range picking: names the launcher and the popover. */
   chooseTimeRange?: string;
   chooseDateTime?: string;
+  /** Date and time range picking: names the launcher and the popover. */
+  chooseDateTimeRange?: string;
   // Footer buttons
   now?: string;
   today?: string;
@@ -151,6 +159,7 @@ export const DEFAULT_PICKER_LABELS: Required<PickerLabels> = {
   timeRangeEnd: 'End time',
   chooseTimeRange: 'Choose time range',
   chooseDateTime: 'Choose date and time',
+  chooseDateTimeRange: 'Choose date and time range',
   now: 'Now',
   today: 'Today',
   clear: 'Clear',

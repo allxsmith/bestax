@@ -38,6 +38,7 @@ import {
 import { TimeWheels, TimeWheelsValue } from './_pickerInternals/TimeWheels';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useHeldEnd } from './_pickerInternals/useHeldEnd';
 import { useRangeField } from './_pickerInternals/useRangeField';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
@@ -475,17 +476,11 @@ export const TimeRangeInputBase = forwardRef<
   // sees it before React renders. The callbacks fire here rather than in a
   // state updater, which StrictMode calls twice.
   const requestedOpenRef = useRef(false);
+  // Set below, once the range's rules are in hand.
+  const forgetHeldEndRef = useRef<() => void>(() => {});
   // Which input had focus last, and the one the popover opens on, below.
   const endFocusedRef = useRef(false);
   const [endFocusedLast, setEndFocusedLast] = useState(false);
-  // An end the start moved past, with the start that passed it. It comes
-  // back if that start returns to before it. Kept until the edit settles:
-  // the popover closes, focus leaves the start's input or wheels, the end is
-  // set, or the start changes from outside.
-  const heldEndRef = useRef<{ end: Date; start: Date } | null>(null);
-  const forgetHeldEnd = useCallback(() => {
-    heldEndRef.current = null;
-  }, []);
   const setOpen = useCallback(
     (next: boolean) => {
       if (requestedOpenRef.current === next) return;
@@ -495,7 +490,7 @@ export const TimeRangeInputBase = forwardRef<
         rangeAtOpenRef.current = range;
         onOpen?.();
       } else {
-        heldEndRef.current = null;
+        forgetHeldEndRef.current();
         // Focus that moved between the inputs while it was open counts now.
         setEndFocusedLast(endFocusedRef.current);
         onClose?.();
@@ -565,25 +560,14 @@ export const TimeRangeInputBase = forwardRef<
   );
 
   // A new start keeps the end only while the two still make a range, so a
-  // start moved past the end clears it. A wheel or a typed time passes
-  // through values on its way to where it stops, so the end it cleared is
-  // held, and a start that comes back to before it gets it back.
+  // start moved past the end clears it, and the end is held in case the
+  // start comes back to before it. Kept until the edit settles: the popover
+  // closes, focus leaves the start's input or wheels, or the end is set.
+  const { endFor, forgetHeldEnd } = useHeldEnd(start, end, closesRange);
+  forgetHeldEndRef.current = forgetHeldEnd;
   const commitStart = useCallback(
-    (next: Date | null) => {
-      if (!next) {
-        heldEndRef.current = null;
-        commitRange([null, end]);
-        return;
-      }
-      const held = heldEndRef.current;
-      const candidate =
-        end ??
-        (held && held.start.getTime() === start?.getTime() ? held.end : null);
-      const keepsEnd = !candidate || closesRange(next, candidate);
-      heldEndRef.current = keepsEnd ? null : { end: candidate, start: next };
-      commitRange([next, keepsEnd ? candidate : null]);
-    },
-    [start, end, closesRange, commitRange]
+    (next: Date | null) => commitRange([next, endFor(next)]),
+    [endFor, commitRange]
   );
   // Every digit typed into the start commits, so a start passes through
   // values on its way to the one being typed: the first digit of 18 is hour
@@ -595,10 +579,10 @@ export const TimeRangeInputBase = forwardRef<
   );
   const commitEnd = useCallback(
     (next: Date | null) => {
-      heldEndRef.current = null;
+      forgetHeldEnd();
       commitRange([start, next]);
     },
-    [start, commitRange]
+    [start, commitRange, forgetHeldEnd]
   );
 
   // The wheels of an empty end start from the start, on its date, and those

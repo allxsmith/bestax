@@ -23,6 +23,7 @@ import { Taginput } from '../form/Taginput';
 import { TextAreaBase } from '../form/TextAreaBase';
 import { TimeInput } from '../form/TimeInput';
 import { TimeRangeInput } from '../form/TimeRangeInput';
+import { DateTimeRangeInput } from '../form/DateTimeRangeInput';
 import { Splitter } from '../layout/Splitter';
 import { Command } from '../components/Command';
 import { Lightbox } from '../components/Lightbox';
@@ -137,6 +138,10 @@ const CASES: Record<string, Case> = {
   DateInput: { el: ref => <DateInput ref={ref} />, target: input() },
   DateRangeInput: { el: ref => <DateRangeInput ref={ref} />, target: input() },
   DateTimeInput: { el: ref => <DateTimeInput ref={ref} />, target: input() },
+  DateTimeRangeInput: {
+    el: ref => <DateTimeRangeInput ref={ref} />,
+    target: input(),
+  },
   Dropzone: {
     el: ref => <Dropzone ref={ref} />,
     target: input('input[type="file"]'),

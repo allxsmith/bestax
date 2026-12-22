@@ -172,6 +172,13 @@ export type {
 } from './form/TimeRangeInputBase';
 export { TimeRangeInput } from './form/TimeRangeInput';
 export type { TimeRangeInputProps } from './form/TimeRangeInput';
+export { DateTimeRangeInputBase } from './form/DateTimeRangeInputBase';
+export type {
+  DateTimeRangeInputBaseProps,
+  DateTimeRangeValue,
+} from './form/DateTimeRangeInputBase';
+export { DateTimeRangeInput } from './form/DateTimeRangeInput';
+export type { DateTimeRangeInputProps } from './form/DateTimeRangeInput';
 export { ColorInputBase } from './form/ColorInputBase';
 export type { ColorInputBaseProps } from './form/ColorInputBase';
 export { ColorInput } from './form/ColorInput';

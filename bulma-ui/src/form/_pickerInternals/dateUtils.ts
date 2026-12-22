@@ -340,6 +340,15 @@ export function timeOfDayCount(d: Date, withSeconds: boolean): number {
 }
 
 /**
+ * A date and time as a count of the smallest unit a picker shows, for
+ * ordering two of them: in seconds, or in minutes for a picker that shows
+ * none, so the seconds a `Date` carries unseen don't order two ends.
+ */
+export function momentCount(d: Date, withSeconds: boolean): number {
+  return Math.floor(d.getTime() / (withSeconds ? 1000 : 60000));
+}
+
+/**
  * A copy of `d` moved into `[min, max]`. When `min` is after `max` nothing is
  * in range and `min` wins, so clamping twice gives the same date and a
  * picker's focus stays off the years before 1 under a `max` before then.

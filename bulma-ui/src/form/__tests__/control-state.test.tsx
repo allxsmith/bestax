@@ -14,7 +14,9 @@ import { DateTimeInputBase } from '../DateTimeInputBase';
 import { DateRangeInput } from '../DateRangeInput';
 import { DateRangeInputBase } from '../DateRangeInputBase';
 import { TimeRangeInput } from '../TimeRangeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { TimeRangeInputBase } from '../TimeRangeInputBase';
+import { DateTimeRangeInputBase } from '../DateTimeRangeInputBase';
 import { ColorPicker } from '../ColorPicker';
 
 // #2002: these wrappers put the caller's other attributes on an element
@@ -173,6 +175,8 @@ describe.each([
   ['DateRangeInputBase', DateRangeInputBase],
   ['TimeRangeInput', TimeRangeInput],
   ['TimeRangeInputBase', TimeRangeInputBase],
+  ['DateTimeRangeInput', DateTimeRangeInput],
+  ['DateTimeRangeInputBase', DateTimeRangeInputBase],
 ] as const)('%s', (_name, Range) => {
   const inputs = () =>
     Array.from(

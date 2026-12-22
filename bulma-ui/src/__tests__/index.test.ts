@@ -83,6 +83,8 @@ const PUBLIC_EXPORTS = [
   'DateRangeInputBase',
   'DateTimeInput',
   'DateTimeInputBase',
+  'DateTimeRangeInput',
+  'DateTimeRangeInputBase',
   'Delete',
   'DescriptionList',
   'DescriptionListItem',

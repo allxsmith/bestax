@@ -29,6 +29,7 @@ import { TimeInput } from '../form/TimeInput';
 import { DateTimeInput } from '../form/DateTimeInput';
 import { DateRangeInput } from '../form/DateRangeInput';
 import { TimeRangeInput } from '../form/TimeRangeInput';
+import { DateTimeRangeInput } from '../form/DateTimeRangeInput';
 import { ColorInput } from '../form/ColorInput';
 import { TreeSelect } from '../form/TreeSelect';
 import { Cascader } from '../form/Cascader';
@@ -532,6 +533,12 @@ describe('date and time pickers', () => {
     fireEvent.click(screen.getByRole('combobox', { name: 'Start time' }));
     expect(target).toContainElement(screen.getByRole('dialog'));
   });
+
+  it('DateTimeRangeInput portals its appendToBody popover into the portalContainer', () => {
+    withDefault(<DateTimeRangeInput appendToBody mobileNative={false} />);
+    fireEvent.click(screen.getByRole('combobox', { name: 'Start date' }));
+    expect(target).toContainElement(screen.getByRole('dialog'));
+  });
 });
 
 describe('picker popovers inside a Modal', () => {
@@ -562,6 +569,15 @@ describe('picker popovers inside a Modal', () => {
       <TimeRangeInput
         key="tr"
         label="Hours"
+        appendToBody
+        mobileNative={false}
+      />,
+    ],
+    [
+      'DateTimeRangeInput',
+      <DateTimeRangeInput
+        key="dtr"
+        label="Booking"
         appendToBody
         mobileNative={false}
       />,
