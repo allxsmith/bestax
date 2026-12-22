@@ -203,6 +203,23 @@ export async function run({
           stacked.homeMark.right <= stacked.homeName.left,
         JSON.stringify(stacked.venue)
       );
+      // The list's own width decides, not the window's.
+      const list = desktop.locator('.league-fixtures', { has: quarters });
+      await list.evaluate(box => (box.style.width = '560px'));
+      const narrow = await boxes(quarters.getByRole('listitem').first());
+      const cut = await quarters
+        .locator('.league-fixture-name')
+        .evaluateAll(names =>
+          names
+            .filter(name => name.scrollWidth > name.clientWidth)
+            .map(name => name.textContent)
+        );
+      record(
+        'a list in a narrow column stacks on its own, its names whole',
+        narrow.venue.top >= narrow.away.bottom && !cut.length,
+        cut.join(', ')
+      );
+      await list.evaluate(box => (box.style.width = ''));
     }
 
     if (scenarios.includes('states')) {

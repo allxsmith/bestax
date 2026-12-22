@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   Autocomplete,
   Badge,
@@ -69,10 +70,10 @@ function Article({
             </LinkButton>
           </li>
         )}
-        <li className="is-active">
-          <a href="#article" aria-current="page">
+        <li>
+          <Span px="3" textColor="grey" aria-current="page">
             {article.title}
-          </a>
+          </Span>
         </li>
       </Breadcrumb>
       <Content>
@@ -100,6 +101,16 @@ function Article({
   );
 }
 
+/** The articles as the search has them: each title, and every word under it. */
+const SEARCHED = HELP_ARTICLES.map(article => ({
+  value: article.title,
+  words: [article.title, ...article.body, ...(article.steps ?? [])].join(' '),
+}));
+
+/** The title of what the search shows or picked. */
+const titleOf = (item: { value: string } | string | null) =>
+  typeof item === 'string' ? item : (item?.value ?? '');
+
 /** How many articles a topic holds, in words. */
 function countOf(topic: string) {
   const count = HELP_ARTICLES.filter(article => article.topic === topic).length;
@@ -107,18 +118,32 @@ function countOf(topic: string) {
 }
 
 export function Help() {
-  const [topic, setTopic] = useState<string | null>(null);
+  // The topic is in the address, so a link can open the page at one, as the
+  // API page's docs button does, and Back and the navbar's link agree with
+  // what is listed.
+  const [params, setParams] = useSearchParams();
+  const topic =
+    HELP_TOPICS.find(each => each.id === params.get('topic'))?.id ?? null;
   const [open, setOpen] = useState<HelpArticle | null>(null);
+  const [query, setQuery] = useState('');
   const listed = HELP_ARTICLES.filter(
     article => topic === null || article.topic === topic
   );
+  // An article closes when a link is followed, back to this page included.
+  const { key } = useLocation();
+  const [shownAt, setShownAt] = useState(key);
+  if (shownAt !== key) {
+    setShownAt(key);
+    setOpen(null);
+  }
   const read = (article: HelpArticle | null) => {
     setOpen(article);
     if (article) document.getElementById('answers')?.scrollIntoView();
   };
   const browse = (id: string | null) => {
-    setTopic(id);
     setOpen(null);
+    if (id !== topic)
+      setParams(id ? { topic: id } : {}, { preventScrollReset: true });
     document.getElementById('answers')?.scrollIntoView();
   };
   return (
@@ -133,16 +158,24 @@ export function Help() {
           <Autocomplete
             label="Search help"
             labelProps={{ className: 'is-sr-only' }}
-            data={HELP_ARTICLES.map(article => article.title)}
+            data={SEARCHED}
+            // What it matches is all an article says; what it shows is the
+            // title.
+            field="words"
+            itemTemplate={item => titleOf(item)}
+            value={query}
+            onInput={setQuery}
             placeholder="Search help, like “message cap”"
             openOnFocus
             clearable
-            empty="No article by that name. Write to support below."
-            onSelect={item =>
+            empty="Nothing about that yet. Write to support below."
+            onSelect={item => {
+              const title = titleOf(item);
+              setQuery(title);
               read(
-                HELP_ARTICLES.find(article => article.title === item) ?? null
-              )
-            }
+                HELP_ARTICLES.find(article => article.title === title) ?? null
+              );
+            }}
           />
         </Block>
       </PageHead>
@@ -231,12 +264,16 @@ export function Help() {
               backgroundColorShade="soft"
               hasShadow={false}
             >
-              <IconText mb="2">
-                <Icon
-                  name="headset"
-                  textColor="primary"
-                  colorShade="on-scheme"
-                />
+              <IconText
+                mb="2"
+                iconProps={{
+                  name: 'headset',
+                  textColor: 'primary',
+                  colorShade: 'on-scheme',
+                }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
                 <Strong>Still stuck?</Strong>
               </IconText>
               <Paragraph mb="4">

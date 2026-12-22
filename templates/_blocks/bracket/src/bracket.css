@@ -40,48 +40,50 @@
 /*
  * A round's matches share its height equally, each centered in its share.
  * A pair's two shares then meet level with the middle of the match the pair
- * feeds, which is what lets a straight line join them.
+ * feeds, which is what lets a straight line join them. Rows of one fraction
+ * are all as tall as the tallest, whatever is in the others.
  */
 .league-bracket-matches {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-auto-rows: 1fr;
 }
 
 .league-bracket-tie {
   position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
+  display: grid;
 }
 
 /*
- * A match's note sits over its card, out of the flow, so the card alone is
- * centered and the lines meet it at its middle. A long one wraps upward,
- * into the room between two cards.
+ * A match's note sits over its card, and the room under the card is always
+ * as tall as the room over it. The card is then in the middle, where the
+ * lines meet it, however many lines its note takes.
  */
-.league-bracket-match {
-  position: relative;
+.league-bracket-round .league-bracket-match {
+  display: grid;
+  grid-template-rows: minmax(1.5rem, 1fr) auto minmax(1.5rem, 1fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .league-bracket-round .league-bracket-note {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
+  align-self: end;
   padding-bottom: 0.25rem;
+}
+
+.league-bracket-round .league-bracket-card {
+  grid-row: 2;
 }
 
 /*
  * The joining lines, drawn with borders. Each match but the last round's
- * reaches right to the middle of the gap, then up or down to where its pair
+ * reaches on to the middle of the gap, then up or down to where its pair
  * meets: the first of a pair turns down, the second up.
  */
 .league-bracket-round:not(:last-of-type) .league-bracket-tie::after {
   position: absolute;
-  left: 100%;
+  inset-inline-start: 100%;
   width: calc(var(--league-bracket-gap) / 2);
   border: 0 solid var(--bulma-border);
-  border-right-width: 2px;
+  border-inline-end-width: 2px;
   content: '';
 }
 
@@ -99,11 +101,11 @@
   border-bottom-width: 2px;
 }
 
-/* Each match after the first round reaches left to meet that line. */
+/* Each match after the first round reaches back to meet that line. */
 .league-bracket-round:not(:first-of-type) .league-bracket-tie::before {
   position: absolute;
   top: calc(50% - 1px);
-  right: 100%;
+  inset-inline-end: 100%;
   width: calc(var(--league-bracket-gap) / 2);
   border-top: 2px solid var(--bulma-border);
   content: '';
@@ -138,6 +140,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* The winner's caret points at its name, right to left too. */
+[dir='rtl'] .league-bracket-caret {
+  transform: scaleX(-1);
 }
 
 /* A live match's dot. */

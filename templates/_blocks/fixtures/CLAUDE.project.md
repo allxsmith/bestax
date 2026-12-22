@@ -18,8 +18,8 @@ it is played. A schedule page is one `Fixtures` per day, and so is a results pag
 - Names link the way the `LeagueProvider` says. A `Link` there takes `textColor="inherit"`, so a
   loser's name stays grey. `renderScore(fixture, score)` makes a score a link to its game, and
   `renderVenue(fixture, name)` a venue a link. Left out, both are plain text.
-- From a desktop up a fixture is one row. On a tablet or a phone it stacks, and `stacked` stacks
-  it at every width, for a narrow column.
+- In a list about as wide as a desktop's page a fixture is one row. In a narrower one, on a phone,
+  a tablet or in a column, it stacks, and `stacked` stacks it at every width.
 - `empty` shows under the head on a day with no games. With neither, the head stands alone, for a
   day off whose `note` says why.
 - The block takes a `Box`'s other props, so `mt="5"` spaces one day from the next.

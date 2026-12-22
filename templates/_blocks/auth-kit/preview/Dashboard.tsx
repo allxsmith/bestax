@@ -1,11 +1,34 @@
+import { useState } from 'react';
 import {
+  Form,
+  useActionData,
+  useNavigation,
+  type ActionFunctionArgs,
+} from 'react-router';
+import {
+  Button,
   Card,
+  Code,
   DescriptionList,
   Group,
   Icon,
+  Paragraph,
   Tag,
 } from '@allxsmith/bestax-bulma';
-import { PageHeading, useSession } from './blocks/auth-kit';
+import {
+  FormError,
+  PageHeading,
+  post,
+  StepUpDialog,
+  useSession,
+  withStepUp,
+} from './blocks/auth-kit';
+
+// The export key sits behind a fresh check: the mock answers `step_up`
+// until the session has confirmed it's the owner (preview/mocks.ts), and
+// withStepUp turns that into the dialog's question, then asks again.
+export const dashboardAction = ({ request }: ActionFunctionArgs) =>
+  withStepUp(request, () => post<{ key: string }>('/api/workspace/export-key'));
 
 const METHODS: Record<string, string> = {
   password: 'A password',
@@ -29,6 +52,13 @@ function Labelled({ icon, children }: { icon: string; children: string }) {
 // The guard on /app has run, so there's a session.
 export function Dashboard() {
   const session = useSession()!;
+  const result = useActionData<typeof dashboardAction>();
+  const busy = useNavigation().state === 'submitting';
+  // The check's dialog shows until it's put away; the next answer opens it
+  // anew.
+  const [closed, setClosed] = useState<typeof result>(undefined);
+  const stepUp =
+    result && result !== closed && 'stepUp' in result ? result : undefined;
   return (
     <>
       <PageHeading
@@ -69,6 +99,45 @@ export function Dashboard() {
           />
         </DescriptionList>
       </Card>
+      <Card
+        mt="5"
+        header={
+          <Group gap="2" alignItems="center">
+            <Icon name="file-export" textColor="grey" />
+            <span>Export key</span>
+          </Group>
+        }
+      >
+        <Paragraph textColor="grey" mb="4">
+          An app's own page behind a fresh check: showing the key asks you to
+          confirm it's you, unless you did in the last five minutes.
+        </Paragraph>
+        <FormError
+          error={
+            result && !('stepUp' in result) && 'error' in result
+              ? result.error
+              : undefined
+          }
+        />
+        {result && 'done' in result ? (
+          <Code data-testid="export-key">{result.done.key}</Code>
+        ) : (
+          <Form method="post">
+            <Button type="submit" isLoading={busy && !stepUp}>
+              <Icon name="eye" />
+              <span>Show the export key</span>
+            </Button>
+          </Form>
+        )}
+      </Card>
+      {stepUp && (
+        <StepUpDialog
+          {...stepUp.stepUp}
+          what="Showing the export key"
+          error={stepUp.error}
+          onClose={() => setClosed(result)}
+        />
+      )}
     </>
   );
 }

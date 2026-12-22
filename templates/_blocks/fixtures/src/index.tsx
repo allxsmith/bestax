@@ -1,8 +1,9 @@
 // One day's games in a box: a tinted head with the day's title, a tag and a
 // note, then each fixture with its time, the two teams round the score or a
 // status, and where it is played. Once a game is played its winner is
-// semibold and its loser grey. Below a desktop each fixture stacks, and so
-// does a stacked list at any width.
+// semibold and its loser grey. In a list too narrow for one row, a phone's, a
+// tablet's or a column's, each fixture stacks, and so does a stacked list at
+// any width.
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import {
   Block,
@@ -63,7 +64,7 @@ export interface FixturesProps extends Omit<
   renderScore?: (fixture: Fixture, score: ReactNode) => ReactNode;
   /** The venue's name as it's shown, to make it a link. */
   renderVenue?: (fixture: Fixture, name: ReactNode) => ReactNode;
-  /** Stacks each fixture at every width, for a narrow column. */
+  /** Stacks each fixture at every width. A narrow list stacks on its own. */
   stacked?: boolean;
   /** What shows under the head with no fixtures, such as an `EmptyState`. */
   empty?: ReactNode;

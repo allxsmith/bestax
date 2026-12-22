@@ -146,6 +146,7 @@ function SlotRow({
       {won && (
         <>
           <Icon
+            className="league-bracket-caret"
             name="caret-left"
             size="small"
             textColor="success"
@@ -261,11 +262,7 @@ export function Bracket({
               </Block>
               <UnorderedList className="league-bracket-matches">
                 {round.matches.map(match => (
-                  <ListItem
-                    key={match.id}
-                    className="league-bracket-tie"
-                    py="5"
-                  >
+                  <ListItem key={match.id} className="league-bracket-tie">
                     <MatchCard match={match} {...shared} />
                   </ListItem>
                 ))}

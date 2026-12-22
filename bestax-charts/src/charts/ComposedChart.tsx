@@ -8,6 +8,7 @@ import {
   type BarProps,
   type LineProps,
 } from 'recharts';
+import { useSteadyAnimation } from '../internal/animation';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   cartesianParts,
@@ -253,6 +254,27 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
       barSize: barProps?.barSize ?? chartProps?.barSize,
     };
 
+    const animation = useSteadyAnimation(data, [
+      dataKey,
+      series,
+      hidden,
+      orientation,
+      width,
+      height,
+      hasXAxis,
+      hasYAxis,
+      xAxisProps,
+      yAxisProps,
+      hasRightYAxis,
+      rightYAxisProps,
+      chartProps,
+      curveType,
+      barProps,
+      lineProps,
+      areaProps,
+      referenceLines,
+    ]);
+
     return (
       <ChartFrame
         ref={ref}
@@ -332,6 +354,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                     fill={color}
                     stackId={item.stackId}
                     {...barProps}
+                    {...animation.animate(item.name, barProps)}
                   >
                     {showLabels ? (
                       // A stacked bar's label goes inside its own slice,
@@ -385,6 +408,7 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                     stackId={item.stackId}
                     dot={false}
                     {...areaProps}
+                    {...animation.animate(item.name, areaProps)}
                   >
                     {labels}
                   </Area>
@@ -397,11 +421,13 @@ export const ComposedChart = forwardRef<HTMLElement, ComposedChartProps>(
                   {...stroke}
                   dot={hasDots ? pointDot(color) : false}
                   {...lineProps}
+                  {...animation.animate(item.name, lineProps)}
                 >
                   {labels}
                 </Line>
               );
             })}
+            {animation.watch}
             {children}
           </RechartsComposedChart>
         )}

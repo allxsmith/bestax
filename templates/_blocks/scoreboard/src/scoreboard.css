@@ -3,8 +3,8 @@
  * the stylesheet every template loads.
  *
  * A side on a phone is its mark over its name, centered. From a tablet up
- * the mark sits beside the name, on the outside: the home team reads left
- * to right and the away team is its mirror. The flex helpers set one
+ * the mark sits beside the name, on the outside: the home team reads
+ * toward the score and the away team is its mirror. The flex helpers set one
  * direction for every width, so the turn is here, with the alignment that
  * follows it.
  */
@@ -20,7 +20,7 @@
 @media screen and (min-width: 769px) {
   .league-scoreboard-side {
     flex-direction: row;
-    text-align: left;
+    text-align: start;
   }
 
   .league-scoreboard-side .league-scoreboard-note {
@@ -29,7 +29,7 @@
 
   .league-scoreboard-side.is-away {
     flex-direction: row-reverse;
-    text-align: right;
+    text-align: end;
   }
 
   .league-scoreboard-side.is-away .league-scoreboard-note {
