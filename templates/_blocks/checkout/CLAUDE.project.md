@@ -28,7 +28,8 @@ test-card-field block's numbers and no others, so nothing here can charge anyone
   and look at `checkout.order` before showing an empty cart.
 - **The confirmation** is `OrderThanks`, `OrderProgress`, `OrderFacts` with `orderFacts(order)`, and
   the cart block's `OrderSummary` with `OrderLines` as its `lines` and `orderSummaryRows(totals)` as
-  its `rows`. An account's order page can use the same ones.
+  its `rows` and `amountDue(totals)` as its `total`, so what a gift card covered comes
+  off. An account's order page can use the same ones.
 - **The mock**: `createMockOrders` gives a `placeOrder` that declines the card that declines, keeps
   the orders in the browser beside the `seed` ones, and sends `orderReceipt(order, { store, link })`
   with the `send` it's given. In a store with no accounts, `send` is a `createDemoInbox(key)`'s,
@@ -36,5 +37,6 @@ test-card-field block's numbers and no others, so nothing here can charge anyone
   the orders and the cart, for the viewer's reset. With the auth kit, leave that out
   and send to the kit's own outbox from a mock handler. For a real store, replace `placeOrder` with a
   request.
-- The addresses are American: a state from `US_REGIONS`, or `regions` of your own, and a ZIP code,
+- The addresses are American: a state from `US_REGIONS`, or from the `regions` you give
+  `useCheckout`, and a ZIP code,
   which `useCheckout.ts` checks.

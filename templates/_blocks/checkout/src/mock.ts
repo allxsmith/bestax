@@ -6,7 +6,12 @@
  */
 import { formatMoney, type MoneyOptions } from '../store-kit';
 import { formatCardNumber, TEST_CARDS } from '../test-card-field';
-import type { CheckoutDraft, Order, PlaceOrder } from './types';
+import {
+  amountDue,
+  type CheckoutDraft,
+  type Order,
+  type PlaceOrder,
+} from './types';
 
 /** A message for the page viewer's inbox, before it's numbered and dated. */
 export interface OutgoingMessage {
@@ -94,7 +99,13 @@ export function orderReceipt(
     subject: `Your ${store} order ${order.id}`,
     text: [
       `Thank you, ${address.firstName}. Your order is in: ${lines.join('; ')}.`,
-      `Total ${write(totals.total)}${payment.lastFour ? `, test card ending ${payment.lastFour}` : ''}.`,
+      `Total ${write(totals.total)}.`,
+      ...(totals.credit ? [`Already covered: ${write(totals.credit)}.`] : []),
+      ...(payment.lastFour
+        ? [
+            `${write(amountDue(totals))} on the test card ending ${payment.lastFour}.`,
+          ]
+        : []),
       `Delivering to ${address.street}, ${address.city}, ${address.region} ${address.postal}.`,
       ...(note ? [note] : []),
       'This is a demo, so nothing was charged and nothing ships.',
@@ -240,7 +251,9 @@ export function createDemoInbox(
   return {
     send(message: OutgoingMessage) {
       const now = list.all();
-      const id = now.reduce((top, each) => Math.max(top, each.id), 0) + 1;
+      // From the clock, so ids keep rising after a reset empties the list:
+      // the viewer counts as new only what is past the last it saw.
+      const id = Math.max(Date.now(), (now[0]?.id ?? 0) + 1);
       list.write([{ ...message, id, sentAt: Date.now() }, ...now]);
     },
     start() {

@@ -32,7 +32,6 @@ import { OrderSummary, type SummaryPromo } from '../cart';
 import { formatMoney, type CartLine, type MoneyOptions } from '../store-kit';
 import { TestCardField } from '../test-card-field';
 import { OrderLines, orderSummaryRows } from './order';
-import { US_REGIONS, type Region } from './regions';
 import type { AddressKey } from './types';
 import type { Checkout } from './useCheckout';
 
@@ -281,11 +280,9 @@ export function CheckoutContact({
 function AddressFields({
   checkout,
   billing = false,
-  regions,
   phoneHint,
 }: PartProps & {
   billing?: boolean;
-  regions: Region[];
   phoneHint?: string;
 }) {
   const address = billing ? checkout.values.billing : checkout.values.address;
@@ -323,7 +320,7 @@ function AddressFields({
           {...props('region', 'address-level1')}
         >
           <option value="">Pick a state</option>
-          {regions.map(region => (
+          {checkout.regions.map(region => (
             <option key={region.value} value={region.value}>
               {region.label}
             </option>
@@ -355,24 +352,18 @@ export function CheckoutAddress({
   checkout,
   n = 2,
   title = 'Delivery address',
-  regions = US_REGIONS,
   phoneHint = 'Only used if the courier cannot find you.',
   children,
 }: PartProps & {
   n?: number;
   title?: string;
-  regions?: Region[];
   phoneHint?: string;
   /** Under the fields, such as a question about stairs. */
   children?: ReactNode;
 }) {
   return (
     <CheckoutSection n={n} title={title}>
-      <AddressFields
-        checkout={checkout}
-        regions={regions}
-        phoneHint={phoneHint}
-      />
+      <AddressFields checkout={checkout} phoneHint={phoneHint} />
       {children}
     </CheckoutSection>
   );
@@ -398,7 +389,7 @@ export function CheckoutShipping({
           value={shipping?.id ?? ''}
           onChange={picked => set({ shipping: picked })}
         >
-          <Columns isMultiline gap="3">
+          <Columns isMultiline gap="3" flexGrow="1">
             {shippingOptions.map(option => {
               const free =
                 option.price === 0 ||
@@ -460,12 +451,10 @@ export function CheckoutPayment({
   checkout,
   n = 4,
   title = 'Payment',
-  regions = US_REGIONS,
   children,
 }: PartProps & {
   n?: number;
   title?: string;
-  regions?: Region[];
   /** Over the card, such as another way to pay. */
   children?: ReactNode;
 }) {
@@ -536,7 +525,7 @@ export function CheckoutPayment({
           </Block>
           {values.sameBilling ? null : (
             <Block mt="4" mb="0" role="group" aria-label="Billing address">
-              <AddressFields checkout={checkout} billing regions={regions} />
+              <AddressFields checkout={checkout} billing />
             </Block>
           )}
         </>

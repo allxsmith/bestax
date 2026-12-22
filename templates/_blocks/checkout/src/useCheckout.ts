@@ -13,6 +13,7 @@ import {
   type CardValue,
   type TestCard,
 } from '../test-card-field';
+import { US_REGIONS, type Region } from './regions';
 import {
   EMPTY_ADDRESS,
   amountDue,
@@ -58,6 +59,8 @@ export interface CheckoutOptions {
    * may arrive late: it fills only what the buyer hasn't touched.
    */
   initial?: { email?: string; address?: Partial<Address>; shipping?: string };
+  /** The states an address can name, each a code and a label. `US_REGIONS` when left out. */
+  regions?: Region[];
   /** The test numbers it takes. `STORE_CARDS` when left out. */
   cards?: TestCard[];
   /** The template's own extras, copied into the draft. */
@@ -101,12 +104,19 @@ const MISSING: Record<AddressKey, string> = {
   phone: 'Enter a phone number the courier can call.',
 };
 
-function addressProblems(address: Address, billing = false): CheckoutProblem[] {
+function addressProblems(
+  address: Address,
+  regions: Region[],
+  billing = false
+): CheckoutProblem[] {
   const problems: CheckoutProblem[] = [];
   for (const key of Object.keys(MISSING) as AddressKey[]) {
     if (billing && key === 'phone') continue;
     const text = address[key].trim();
     let message = text ? '' : MISSING[key];
+    // One the form doesn't offer, as an account may hold, shows as unpicked.
+    if (key === 'region' && !regions.some(({ value }) => value === text))
+      message = MISSING.region;
     if (key === 'postal' && text && !/^\d{5}(-\d{4})?$/.test(text))
       message = 'Enter a ZIP code of five digits, such as 97488.';
     if (key === 'phone' && text && text.replace(/\D/g, '').length < 7)
@@ -121,6 +131,12 @@ function addressProblems(address: Address, billing = false): CheckoutProblem[] {
   }
   return problems;
 }
+
+/** What an account holds of an address: a key left undefined isn't an answer. */
+const given = (address: Partial<Address> = {}): Partial<Address> =>
+  Object.fromEntries(
+    Object.entries(address).filter(([, text]) => typeof text === 'string')
+  );
 
 /** The address without the spaces around what was typed. */
 const trimmed = (address: Address): Address => ({
@@ -165,6 +181,7 @@ export function useCheckout({
   tax,
   credit = 0,
   initial,
+  regions = US_REGIONS,
   cards = STORE_CARDS,
   data,
   check: checkOwn,
@@ -176,7 +193,7 @@ export function useCheckout({
   // Only what the buyer changed is kept, so an account that loads late still
   // fills the rest.
   const [typed, setTyped] = useState<Typed>({ address: {}, billing: {} });
-  const [problems, setProblems] = useState<CheckoutProblem[]>([]);
+  const [found, setProblems] = useState<CheckoutProblem[]>([]);
   // Counts the tries that found something, so the summary takes focus on each.
   const [tries, setTries] = useState(0);
   const [sending, setSending] = useState(false);
@@ -186,7 +203,11 @@ export function useCheckout({
   const values: CheckoutValues = {
     email: typed.email ?? initial?.email ?? '',
     letter: typed.letter ?? false,
-    address: { ...EMPTY_ADDRESS, ...initial?.address, ...typed.address },
+    address: {
+      ...EMPTY_ADDRESS,
+      ...given(initial?.address),
+      ...typed.address,
+    },
     sameBilling: typed.sameBilling ?? true,
     billing: { ...EMPTY_ADDRESS, ...typed.billing },
     card: typed.card ?? EMPTY_CARD,
@@ -221,6 +242,11 @@ export function useCheckout({
   const lines = order?.lines ?? held.lines;
   const totals = order?.totals ?? worked;
   const due = amountDue(totals);
+  // A field that has left the page takes its problem with it.
+  const problems = found.filter(({ field = '' }) => {
+    if (field.startsWith('billing-')) return due > 0 && !values.sameBilling;
+    return due > 0 || !(field in CARD_IDS);
+  });
 
   const clearProblems = (...fields: string[]) =>
     setProblems(now =>
@@ -239,30 +265,32 @@ export function useCheckout({
               message: 'Enter an email like name@example.com.',
             },
           ];
-    if (part === 'address') return addressProblems(values.address);
+    if (part === 'address') return addressProblems(values.address, regions);
     if (part === 'own') return checkOwn?.() ?? [];
     if (due === 0) return [];
-    const found = checkTestCard(values.card, cards).problems;
+    const wrong = checkTestCard(values.card, cards).problems;
     return [
       ...(['number', 'expiry', 'code'] as const).flatMap(key =>
-        found[key]
-          ? [{ field: CARD_FIELDS[key], message: `${found[key]}.` }]
+        wrong[key]
+          ? [{ field: CARD_FIELDS[key], message: `${wrong[key]}.` }]
           : []
       ),
-      ...(values.sameBilling ? [] : addressProblems(values.billing, true)),
+      ...(values.sameBilling
+        ? []
+        : addressProblems(values.billing, regions, true)),
     ];
   };
 
-  const show = (found: CheckoutProblem[]) => {
-    setProblems(found);
-    if (found.length) setTries(count => count + 1);
+  const show = (next: CheckoutProblem[]) => {
+    setProblems(next);
+    if (next.length) setTries(count => count + 1);
   };
 
   /** Checks some parts, or all of them, and shows what is wrong. True when nothing is. */
   const check = (...parts: CheckoutPart[]) => {
-    const found = (parts.length ? parts : PARTS).flatMap(find);
-    show(found);
-    return found.length === 0;
+    const next = (parts.length ? parts : PARTS).flatMap(find);
+    show(next);
+    return next.length === 0;
   };
 
   const submit = async (event?: FormEvent) => {
@@ -301,7 +329,13 @@ export function useCheckout({
     }
     setOrder(result.order);
     onPlaced?.(result.order);
-    cart.clear();
+    // Only what was ordered leaves the cart: another tab may have added to it
+    // while this one was sending.
+    for (const line of draft.lines) {
+      const now = cart.getState().lines.find(each => each.id === line.id);
+      if (now) cart.setQuantity(line.id, now.quantity - line.quantity);
+    }
+    cart.setPromo(undefined);
   };
 
   return {
@@ -329,6 +363,7 @@ export function useCheckout({
     due,
     shippingOptions,
     shipping,
+    regions,
     cards,
     problems,
     /** What a field's problem says. */
