@@ -56,7 +56,7 @@ const card = (page, name) =>
 /** The reading club's plans that bill, by name, so no unit's words pick them. */
 const BILLED = ['Shelf', 'Library'];
 
-/** The price each billed plan shows. */
+/** The price each billed plan shows, each under $1,000. */
 const prices = page =>
   Promise.all(
     BILLED.map(async name =>
@@ -167,14 +167,16 @@ const SCENARIOS = {
     const body = await page.textContent('body');
     expect(
       'each yearly bill is ten months',
-      monthly.every(p => body.includes(`$${p * 10} billed once a year`)),
+      monthly.every(p =>
+        body.includes(`$${(p * 10).toLocaleString('en-US')} billed once a year`)
+      ),
       monthly
     );
     // A billed plan with a note keeps its bill, with the note beneath it.
     const library = await card(page, 'Library');
     expect(
       'the bill and the note on a billed plan',
-      library.includes('$300 billed once a year') &&
+      library.includes('$1,200 billed once a year') &&
         library.includes('Ask us about school rates'),
       library
     );
