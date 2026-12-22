@@ -104,6 +104,24 @@ const SCENARIOS = {
         return box ? [box.scrollWidth, box.clientWidth] : [0, 0];
       });
     expect('the players table fits its box', table[0] <= table[1], { table });
+    // The Team column isn't shown, but its search and its file are the same.
+    await page.getByLabel('Search players').fill('corn fed');
+    await page.waitForFunction(
+      () => document.querySelectorAll('main tbody tr').length === 2
+    );
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'CSV' }).click();
+    const chunks = [];
+    for await (const chunk of await (await download).createReadStream())
+      chunks.push(chunk);
+    const lines = chunks.join('').trim().split(/\r?\n/);
+    expect(
+      "a phone's file has every column and the rows shown",
+      lines.length === 3 &&
+        /Player,Team,Frames,Pts\/frame,In %,On %,4-bag,Win %/.test(lines[0]) &&
+        lines.slice(1).every(line => line.split(',')[1] === 'Corn Fed'),
+      { lines }
+    );
     await open(page, app, '/teams/bag-dads');
     const cut = await page
       .locator('main .league-name-words > *')

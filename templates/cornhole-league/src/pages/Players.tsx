@@ -30,6 +30,9 @@ function makeColumns(narrow: boolean): DataTableColumn<PlayerLine>[] {
       sortable: true,
       isRowHeader: true,
       accessor: line => line.player.name,
+      // On a phone the team shows under the name, so the search finds it here.
+      format: (_name, line) =>
+        narrow ? `${line.player.name}, ${line.team.name}` : line.player.name,
       cell: line => (
         <Flex alignItems="center" gap="3">
           {!narrow && (
@@ -113,6 +116,9 @@ function makeColumns(narrow: boolean): DataTableColumn<PlayerLine>[] {
   return all.filter(column => !(narrow && column.wide));
 }
 
+/** Every column, for the file: a phone's table shows only some of them. */
+const ALL_COLUMNS = makeColumns(false);
+
 /** Every thrower's season in a table that sorts, searches, filters by team and division, pages, and saves as CSV. */
 export function Players() {
   const narrow = useNarrow();
@@ -135,6 +141,12 @@ export function Players() {
     getRowId: line => line.player.id,
     defaultSort: [{ id: 'ppf', direction: 'descending' }],
     pageSize,
+  });
+  // The rows the table shows, in its order, with every column at any width.
+  const file = useDataTable({
+    columns: ALL_COLUMNS,
+    data: table.getRows(),
+    getRowId: line => line.player.id,
   });
   return (
     <Page>
@@ -191,7 +203,7 @@ export function Players() {
         tools={
           <Button
             onClick={() =>
-              saveFile('clovermead-players.csv', table.toCSV(), 'text/csv')
+              saveFile('clovermead-players.csv', file.toCSV(), 'text/csv')
             }
           >
             <Icon name="download" />

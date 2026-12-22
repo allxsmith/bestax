@@ -1,5 +1,9 @@
 import { addDays, icsDay } from './dates';
 
+/** Words as a calendar file holds them, with what would end or split them escaped. */
+const text = (words: string) =>
+  words.replace(/[\\;,]/g, mark => `\\${mark}`).replace(/\r?\n/g, '\\n');
+
 /** An all-evening event as a calendar file's text, for the file-save block. */
 export function calendarFile(event: {
   id: string;
@@ -21,9 +25,9 @@ export function calendarFile(event: {
     `DTSTAMP:${stamp}`,
     `DTSTART:${icsDay(event.date)}T${event.from}`,
     `DTEND:${icsDay(event.date)}T${event.to}`,
-    `SUMMARY:${event.title}`,
-    `LOCATION:${event.place.replace(/,/g, '\\,')}`,
-    `DESCRIPTION:${event.notes.replace(/,/g, '\\,')}`,
+    `SUMMARY:${text(event.title)}`,
+    `LOCATION:${text(event.place)}`,
+    `DESCRIPTION:${text(event.notes)}`,
     'END:VEVENT',
     'END:VCALENDAR',
     '',
