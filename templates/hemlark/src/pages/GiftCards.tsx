@@ -177,7 +177,6 @@ export function GiftCards() {
               {coat && <PiecePicture piece={coat} color="Rust" fit="cover" />}
               <Flex
                 className="gift-label"
-                bgColor="scheme-main"
                 justifyContent="space-between"
                 alignItems="flex-end"
                 gap="3"

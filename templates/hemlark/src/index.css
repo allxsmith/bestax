@@ -231,8 +231,14 @@
 
 /* Whose card it is, across the foot of its picture. */
 .gift-label {
+  background-color: var(--bulma-scheme-main);
   bottom: 0;
   left: 0;
   position: absolute;
   right: 0;
+}
+
+/* The head of a collection's page, a shade off the page. */
+.collection-head {
+  background-color: var(--bulma-scheme-main-ter);
 }

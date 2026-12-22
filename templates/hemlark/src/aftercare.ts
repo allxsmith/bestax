@@ -42,7 +42,8 @@ const listOf =
   (held: unknown): T[] =>
     Array.isArray(held)
       ? (held as (T | null)[]).filter(
-          (each): each is T => each !== null && keys.every(key => each[key])
+          (each): each is T =>
+            each !== null && keys.every(key => Boolean(each?.[key]))
         )
       : [];
 

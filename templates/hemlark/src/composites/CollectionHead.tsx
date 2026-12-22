@@ -15,7 +15,7 @@ export function CollectionHead({
   text: string;
 }) {
   return (
-    <Block className="framed" bgColor="scheme-main-ter" mb="5">
+    <Block className="framed collection-head" mb="5">
       <Columns gap="0" mb="0">
         <Column p="6" alignSelf="center">
           <Crumbs

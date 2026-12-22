@@ -83,7 +83,7 @@ export function StockAlert({
         </Paragraph>
         <form noValidate onSubmit={event => void ask(event)}>
           <Columns gap="2" mb="0">
-            <Column sizeTablet="narrow">
+            <Column isNarrowTablet>
               <Select
                 aria-label="Size"
                 isFullwidth
@@ -118,7 +118,7 @@ export function StockAlert({
                 messageColor="danger"
               />
             </Column>
-            <Column sizeTablet="narrow">
+            <Column isNarrowTablet>
               <Button
                 type="submit"
                 color="primary"
