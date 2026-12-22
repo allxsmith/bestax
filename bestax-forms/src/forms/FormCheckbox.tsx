@@ -41,6 +41,9 @@ export interface FormCheckboxProps<
  * control in one. `value` is still `Checkbox`'s own: what a native post
  * sends for a checked box, which the form never reads.
  *
+ * Reset it with the form's `reset()`. A `<button type="reset">` changes what
+ * the browser shows and not what the form holds, so the two can differ.
+ *
  * @function
  * @param {FormCheckboxProps} props - Props for FormCheckbox.
  * @param {React.Ref<HTMLInputElement>} ref - Forwarded to the `<input>`, along with the form's own ref.

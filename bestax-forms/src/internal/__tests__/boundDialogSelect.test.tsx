@@ -91,6 +91,20 @@ describe.each(controls)('%s and a form reset', (_name, held, next, control) => {
     expect(ref.current).toBe(screen.getByRole('combobox', { name: 'Folder' }));
   });
 
+  it('keeps the default when a reset button calls reset() too', async () => {
+    const { form, onChange } = setup();
+    act(() => {
+      // What the button's onClick does, then what the browser does.
+      form().reset();
+      screen
+        .getByRole<HTMLButtonElement>('button', { name: 'Reset' })
+        .form!.reset();
+    });
+    await settle();
+    expect(form().getValues('folder')).toEqual(held);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('keeps its value through a reset button, and takes the next pick', async () => {
     const user = userEvent.setup();
     const { form, onChange } = setup();

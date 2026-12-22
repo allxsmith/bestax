@@ -122,4 +122,30 @@ describe('FormCombobox', () => {
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSubmit).toHaveBeenCalledWith({ countries: ['ca'] });
   });
+
+  it('reads `""` as nothing picked, through text typed and deleted', async () => {
+    const user = userEvent.setup();
+    const schema = z.object({ country: z.string().min(1, 'Pick a country') });
+    function Probe() {
+      const made = useForm({ schema, defaultValues: { country: '' } });
+      return (
+        <Form form={made} onSubmit={() => {}}>
+          <FormCombobox
+            name="country"
+            control={made.control}
+            label="Country"
+            data={data}
+            required
+          />
+          <button type="submit">Save</button>
+        </Form>
+      );
+    }
+    render(<Probe />);
+    expect(field('Country')).toBeRequired();
+    await user.type(field('Country'), 'x{Backspace}');
+    await user.tab();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(field('Country')).toHaveAccessibleDescription('Pick a country');
+  });
 });

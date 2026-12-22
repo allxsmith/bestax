@@ -93,8 +93,15 @@ export const FormCombobox = forwardRef(function FormCombobox(
     ref,
     props.multiple ? [] : null
   );
+  // Combobox takes `""` for a pick, so typing and deleting would clear it to
+  // `null`, and `required` would read the field as filled.
+  const value = field.value === '' ? null : field.value;
   // `field` is a union's props with `multiple` no longer tied to the value.
-  return <Combobox {...(field as ComboboxSingleDataProps)} />;
+  return (
+    <Combobox
+      {...({ ...field, value } as unknown as ComboboxSingleDataProps)}
+    />
+  );
 }) as BoundControl<
   string[] | null | undefined,
   ComboboxMultipleDataProps,

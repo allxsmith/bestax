@@ -38,6 +38,9 @@ export function useBoundDialogSelect<
     const onReset = (event: Event) => {
       if (event.target !== inputRef.current?.form) return;
       isResettingRef.current = true;
+      // A second reset in the same task has to outlast the control's second
+      // call, so the first one's timer doesn't clear the flag.
+      clearTimeout(timer);
       timer = setTimeout(() => {
         isResettingRef.current = false;
       });
