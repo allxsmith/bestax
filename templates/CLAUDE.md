@@ -123,6 +123,9 @@ and the fix.
   own patterns (`bulma-ui/src/scss/CLAUDE.md`): colors from Bulma's variables (`--bulma-*`, which
   follow the color scheme), never a hard-coded hex for the UI, Bulma's class prefix, and the
   library's shared mixins, such as its focus outline, for Sass.
+- **Write `backdrop-filter` alone,** and the build adds `-webkit-backdrop-filter`. With the prefixed
+  one written after it, as an original's CSS often has it, the build keeps only that one, and Chrome
+  and Firefox lose the blur. `scripts/template-blur.test.mjs` builds each stylesheet to check.
 - **Each custom piece is reviewed for whether it converts:** a composite, a CSS rule, or a
   hand-built control (a `<button>`, `<input>`, `<select>` or `<textarea>` written directly, or an
   `<a>` styled as a button). The PR that adds one says what it is and why no bestax component
