@@ -236,7 +236,7 @@ export function CardPage() {
             </Block>
           </Box>
         ))}
-        <Box p="0" mb="0" displayMobile="none">
+        <Box p="0" mb="0" overflow="hidden" displayMobile="none">
           <Table
             isResponsive
             aria-label="The cards compared"

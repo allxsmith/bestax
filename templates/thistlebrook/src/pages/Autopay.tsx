@@ -87,16 +87,27 @@ export function Autopay() {
   const [said, setSaid] = useState('');
   const [adding, setAdding] = useState(false);
   // When what's saved changes behind the form, as Reset the data does, the
-  // form takes it. A card just added is the one change that keeps the edits.
+  // form takes it. The form's own save and a card just added keep the edits
+  // made since.
   const [seen, setSeen] = useState<Plan>(saved);
+  const [sent, setSent] = useState<Plan>();
   if (!samePlan(seen, saved)) {
     setSeen(saved);
+    setSent(undefined);
+    const own = sent && samePlan(sent, saved);
     const added = debit && saved.from === 'debit' && plan.from === 'debit';
-    if (!added && !samePlan(plan, saved)) {
+    if (!own && !added && !samePlan(plan, saved)) {
       setPlan(saved);
       setSaid('');
     }
   }
+  // A reset can take the debit card away and leave the saved plan as it was.
+  const [hadDebit, setHadDebit] = useState(debit);
+  if (hadDebit !== debit) {
+    setHadDebit(debit);
+    if (!debit) setPlan(was => ({ ...was, from: 'checking' }));
+  }
+  const editedRef = useRef(false);
   const next = nextPayment(plan, data);
   const navigate = useNavigate();
   const submit = useSubmit();
@@ -118,12 +129,17 @@ export function Autopay() {
     void navigate('.', { replace: true, preventScrollReset: true });
   };
   const change = (more: Partial<Plan>) => {
+    editedRef.current = true;
     setSaid('');
     setPlan(was => ({ ...was, ...more }));
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    if (await run(() => bankApi.saveAutopay(plan)))
+    editedRef.current = false;
+    setSent(plan);
+    if (!(await run(() => bankApi.saveAutopay(plan)))) setSent(undefined);
+    // An edit made while it saved isn't saved yet.
+    else if (!editedRef.current)
       setSaid(plan.on ? 'Autopay saved.' : 'Autopay is off.');
   };
   return (
@@ -201,7 +217,7 @@ export function Autopay() {
                 <Numberinput
                   label="Set amount, in dollars"
                   min={35}
-                  max={7000}
+                  max={data.limit}
                   step={5}
                   value={plan.fixed}
                   onChange={fixed => change({ fixed })}

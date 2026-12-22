@@ -247,7 +247,7 @@ export const bankHandlers = [
         control.id === 'atm'
           ? {
               ...data.limits,
-              cashDay: on === true ? data.limits.cashDay || 200 : 0,
+              cashDay: on === true ? data.cashWhenOn : 0,
             }
           : data.limits,
     }));
@@ -275,6 +275,7 @@ export const bankHandlers = [
     const state = await store().update(data => ({
       ...data,
       limits: { monthly, perPurchase, cashDay, blocked },
+      cashWhenOn: cashDay || data.cashWhenOn,
       controls: { ...data.controls, atm: cashDay > 0 },
     }));
     return json({ card: cardOf(state) });
@@ -416,6 +417,7 @@ export const bankHandlers = [
     const state = await store().read();
     const data: AutopayData = {
       autopay: state.autopay,
+      limit: state.limit,
       ...owedOf(state),
       checking: {
         last4: ACCOUNTS[0].last4,
