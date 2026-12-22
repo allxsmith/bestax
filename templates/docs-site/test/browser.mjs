@@ -78,6 +78,8 @@ const SCENARIOS = {
     await card.click();
     await page.waitForURL('**/guides/retries');
     const contents = page.locator('.on-this-page nav').getByRole('link');
+    // The address changes before the guide has rendered.
+    await contents.nth(1).waitFor();
     const ids = await contents.evaluateAll(links =>
       links.map(link => link.getAttribute('href').slice(1))
     );
