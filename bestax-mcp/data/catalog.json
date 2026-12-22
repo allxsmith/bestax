@@ -1116,8 +1116,8 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { Form } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 9,
-      "exampleCount": 6
+      "propCount": 10,
+      "exampleCount": 7
     },
     {
       "name": "FormAutocomplete",

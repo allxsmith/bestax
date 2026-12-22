@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Rain garden",
+  "description": "A small rain cloud over a sprout in a pot on a windowsill, its drops falling into the pot, beside a watering can and a succulent, with seeds of light drifting.",
+  "scenes": ["scene-kit"]
+}
