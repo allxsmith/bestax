@@ -27,12 +27,15 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import './month-calendar.css';
 import {
   addMonths,
+  firstWeekday,
+  foldWeek,
   lanesOf,
   lastDay,
   sameMonth,
   toDate,
   toDay,
   weeksOf,
+  type Piece,
   type Segment,
 } from './layout';
 
@@ -63,7 +66,10 @@ export interface CalendarEvent {
   status?: 'final' | 'moved' | 'cancelled';
 }
 
-export type EventSpan = Omit<Segment<CalendarEvent>, 'event'>;
+export interface EventSpan extends Omit<Segment<CalendarEvent>, 'event'> {
+  /** Whether this piece carries the event's words: the first of its days in the week that shows. */
+  named: boolean;
+}
 
 export interface MonthCalendarProps {
   events: CalendarEvent[];
@@ -80,7 +86,7 @@ export interface MonthCalendarProps {
   head?: boolean;
   /** The month's heading level, under the page's own `h1`. */
   level?: 'h2' | 'h3';
-  /** 0 for Sunday, 1 for Monday. */
+  /** 0 for Sunday, 1 for Monday. Unset, a LocaleProvider's locale says, and without one it's Sunday. */
   weekStart?: number;
   /** A small mark beside a day's number, such as an early closing time. */
   dayMarker?: (day: string) => ReactNode;
@@ -129,21 +135,18 @@ const CHANGED = { moved: 'Moved', cancelled: 'Cancelled' } as const;
 function EventWords({ event }: { event: CalendarEvent }) {
   const title =
     event.status === 'cancelled' ? <s>{event.title}</s> : event.title;
-  return (
-    <>
-      {event.status && event.status !== 'final' && (
-        <Span visibility="sr-only">{CHANGED[event.status]}: </Span>
-      )}
-      {event.to ? (
-        <Link to={event.to} className="month-calendar-link">
-          {title}
-        </Link>
-      ) : (
-        title
-      )}
-    </>
+  return event.to ? (
+    <Link to={event.to} className="month-calendar-link">
+      {title}
+    </Link>
+  ) : (
+    title
   );
 }
+
+/** What changed about an event, for one that did. */
+const changeOf = ({ status }: CalendarEvent) =>
+  status && status !== 'final' ? CHANGED[status] : undefined;
 
 /** An event in the grid: its title on the first of its days in the week, and the bar alone after it. */
 function Pill({
@@ -156,62 +159,66 @@ function Pill({
   span: EventSpan;
 }) {
   const color = event.status === 'moved' ? 'warning' : kind.color;
-  const details = [event.time, event.place].filter(Boolean).join(', ');
+  const change = changeOf(event);
+  // The time a moved event is given is the one it no longer has.
+  const time =
+    event.time && event.status === 'moved' ? `was ${event.time}` : event.time;
+  const details = [time, event.place].filter(Boolean).join(', ');
+  const words = (
+    <>
+      {change && (
+        // A line through the title shows a cancelled one.
+        <Span visibility={event.status === 'cancelled' ? 'sr-only' : undefined}>
+          {change}:{' '}
+        </Span>
+      )}
+      {/* The link is on the piece with the words, so the rest only repeat them. */}
+      <EventWords event={span.named ? event : { ...event, to: undefined }} />
+    </>
+  );
   return (
     <Span
       className="month-calendar-event"
       textSize="7"
       textWeight="medium"
-      title={[event.title, details].filter(Boolean).join(', ')}
+      title={[change ? `${change}: ${event.title}` : event.title, details]
+        .filter(Boolean)
+        .join(', ')}
       {...softly(event.status === 'cancelled' ? 'grey' : color)}
     >
-      {span.rowStart ? (
-        <EventWords event={event} />
-      ) : (
-        <Span visibility="sr-only">
-          {/* The link is on the bar's first day, so the rest repeat only the words. */}
-          <EventWords event={{ ...event, to: undefined }} />
-        </Span>
-      )}
+      {span.named ? words : <Span visibility="sr-only">{words}</Span>}
       {details && <Span visibility="sr-only">, {details}</Span>}
     </Span>
   );
 }
 
-/** One day's events in the grid, by lane, and the way to the rest of them. */
+/** One day's events in the grid, by lane, and the way to the rest of the week's. */
 function Day({
   day,
   name,
-  segments,
+  pieces,
+  folded,
+  open,
+  onOpen,
   kinds,
-  maxPerDay,
   renderEvent,
 }: {
   day: string;
   name: string;
-  segments: (Segment<CalendarEvent> | undefined)[];
+  pieces: (Piece<CalendarEvent> | undefined)[];
+  /** How many of the day's events don't show while the week is closed. */
+  folded: number;
+  open: boolean;
+  onOpen: () => void;
   kinds: MonthCalendarProps['kinds'];
-  maxPerDay: number;
   renderEvent: MonthCalendarProps['renderEvent'];
 }) {
-  const [open, setOpen] = useState(false);
-  const shown = open ? segments : segments.slice(0, maxPerDay);
-  const more = segments.slice(maxPerDay).filter(Boolean).length;
   return (
     <>
       <ul className="month-calendar-events">
-        {shown.map((segment, lane) => {
-          if (!segment) return <li key={`gap-${lane}`} aria-hidden="true" />;
-          const { event, ...span } = segment;
-          const drawn = renderEvent ? (
-            renderEvent(event, { day, span })
-          ) : (
-            <Pill
-              event={event}
-              kind={kinds[event.kind] ?? FALLBACK}
-              span={span}
-            />
-          );
+        {pieces.map((piece, lane) => {
+          if (!piece) return <li key={`gap-${lane}`} aria-hidden="true" />;
+          const { event, ...span } = piece;
           const classes = [
             !span.rowStart && 'is-from-before',
             !span.rowEnd && 'is-to-after',
@@ -220,21 +227,29 @@ function Day({
           ].filter(Boolean);
           return (
             <li key={event.id} className={classes.join(' ') || undefined}>
-              {drawn}
+              {renderEvent ? (
+                renderEvent(event, { day, span })
+              ) : (
+                <Pill
+                  event={event}
+                  kind={kinds[event.kind] ?? FALLBACK}
+                  span={span}
+                />
+              )}
             </li>
           );
         })}
       </ul>
-      {more > 0 && (
+      {folded > 0 && (
         <Button
           color="ghost"
           size="small"
           px="2"
           aria-expanded={open}
-          aria-label={open ? `Fewer on ${name}` : `+${more} more on ${name}`}
-          onClick={() => setOpen(!open)}
+          aria-label={open ? `Fewer on ${name}` : `+${folded} more on ${name}`}
+          onClick={onOpen}
         >
-          {open ? 'Fewer' : `+${more} more`}
+          {open ? 'Fewer' : `+${folded} more`}
         </Button>
       )}
     </>
@@ -250,7 +265,7 @@ export function MonthCalendar({
   today = toDay(new Date()),
   head = true,
   level = 'h2',
-  weekStart = 0,
+  weekStart: weekStartProp,
   dayMarker,
   legend = true,
   selectedKinds,
@@ -264,10 +279,15 @@ export function MonthCalendar({
   onDayClick,
 }: MonthCalendarProps) {
   const [ownMonth, setOwnMonth] = useState(defaultMonth ?? today);
-  const [ownKinds, setOwnKinds] = useState(() => Object.keys(kinds));
+  // The kinds turned off, so one that arrives with the page's data shows.
+  const [hidden, setHidden] = useState<string[]>([]);
   const { locale } = useLocale();
+  const weekStart = weekStartProp ?? (locale ? firstWeekday(locale) : 0);
   const month = monthProp ?? ownMonth;
-  const selected = selectedKinds ?? ownKinds;
+  // The week whose folded events are open, by its first day.
+  const [openWeek, setOpenWeek] = useState<string>();
+  const selected =
+    selectedKinds ?? Object.keys(kinds).filter(kind => !hidden.includes(kind));
 
   const say = (day: string, options: Intl.DateTimeFormatOptions) =>
     toDate(day).toLocaleDateString(locale, options);
@@ -282,7 +302,7 @@ export function MonthCalendar({
     const next = pressed
       ? [...selected, kind]
       : selected.filter(one => one !== kind);
-    setOwnKinds(next);
+    setHidden(pressed ? hidden.filter(one => one !== kind) : [...hidden, kind]);
     onKindsChange?.(next);
   };
 
@@ -402,11 +422,19 @@ export function MonthCalendar({
           <Tbody>
             {weeks.map(week => {
               const lanes = lanesOf(week, listed);
+              const open = openWeek === week[0];
+              const { days, folded } = foldWeek(
+                lanes,
+                open ? Infinity : maxPerDay,
+                maxPerDay
+              );
               return (
                 <Tr key={week[0]}>
                   {week.map((day, k) => {
                     const weekday = toDate(day).getDay();
-                    const segments = lanes[k];
+                    const here = lanes[k].filter(
+                      segment => segment !== undefined
+                    );
                     const classes = [
                       'month-calendar-day',
                       !sameMonth(day, month) && 'is-outside',
@@ -450,9 +478,13 @@ export function MonthCalendar({
                           <Day
                             day={day}
                             name={say(day, { month: 'long', day: 'numeric' })}
-                            segments={segments}
+                            pieces={days[k]}
+                            folded={folded[k]}
+                            open={open}
+                            onOpen={() =>
+                              setOpenWeek(open ? undefined : week[0])
+                            }
                             kinds={kinds}
-                            maxPerDay={maxPerDay}
                             renderEvent={renderEvent}
                           />
                         </Block>
@@ -461,18 +493,19 @@ export function MonthCalendar({
                           visibilityTablet="hidden"
                           justifyContent="center"
                           gap="0.5"
-                          aria-hidden="true"
                         >
-                          {segments
-                            .filter(segment => segment !== undefined)
-                            .slice(0, 3)
-                            .map(({ event }) => (
-                              <Span
-                                key={event.id}
-                                className="month-calendar-dot"
-                                bgColor={(kinds[event.kind] ?? FALLBACK).color}
-                              />
-                            ))}
+                          {here.slice(0, 3).map(({ event }) => (
+                            <Span
+                              key={event.id}
+                              className="month-calendar-dot"
+                              bgColor={(kinds[event.kind] ?? FALLBACK).color}
+                            />
+                          ))}
+                          {here.length > 0 && (
+                            <Span visibility="sr-only">
+                              {here.map(({ event }) => event.title).join(', ')}
+                            </Span>
+                          )}
                         </Flex>
                       </Td>
                     );
@@ -500,10 +533,7 @@ export function MonthCalendar({
                   last === event.date
                     ? say(event.date, { weekday: 'long' })
                     : `Through ${say(last, { weekday: 'long', month: 'long', day: 'numeric' })}`;
-                const changed =
-                  event.status && event.status !== 'final'
-                    ? CHANGED[event.status]
-                    : undefined;
+                const changed = changeOf(event);
                 return (
                   <li key={event.id}>
                     <Box p="3" mb="3">
@@ -535,7 +565,10 @@ export function MonthCalendar({
                               <>
                                 {', '}
                                 {event.status === 'moved' ? (
-                                  <s>{event.time}</s>
+                                  <>
+                                    <Span visibility="sr-only">was </Span>
+                                    <s>{event.time}</s>
+                                  </>
                                 ) : (
                                   event.time
                                 )}

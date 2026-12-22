@@ -16,6 +16,7 @@ export const SCENARIOS = [
   'filter',
   'months',
   'more',
+  'week',
   'days',
   'phone',
 ];
@@ -82,7 +83,7 @@ export async function run({
       );
       record(
         'a moved and a cancelled event say so in words',
-        /Moved: Hand building/.test(
+        /Moved: Hand building, was 6:00 PM/.test(
           await day(page, '2026-12-16').textContent()
         ) &&
           /Cancelled: Throwing big bowls/.test(
@@ -173,6 +174,46 @@ export async function run({
         (await cell.locator('.month-calendar-event').count()) === 5
       );
     },
+    async week(page, record) {
+      await page.getByRole('button', { name: 'January', exact: true }).click();
+      const alone = day(page, '2027-01-06');
+      record(
+        "a day with room shows its event, whatever lane it's in",
+        (await alone.getByRole('button', { name: /more/ }).count()) === 0 &&
+          (await alone.locator('.month-calendar-event').count()) === 1
+      );
+      const visibly = date =>
+        page.evaluate(at => {
+          const cell = document
+            .querySelector(`time[datetime="${at}"]`)
+            .closest('td');
+          return [...cell.querySelectorAll('.month-calendar-event')].map(bar =>
+            [...bar.childNodes]
+              .filter(node => !node.classList?.contains('is-sr-only'))
+              .map(node => node.textContent)
+              .join('')
+          );
+        }, date);
+      record(
+        'with its name on the first piece that shows',
+        (await visibly('2027-01-06')).includes('Open studio') &&
+          !(await visibly('2027-01-07')).includes('Open studio')
+      );
+      await day(page, '2027-01-05')
+        .getByRole('button', { name: '+1 more on January 5' })
+        .click();
+      record(
+        'and on its first day once the week is open',
+        (await visibly('2027-01-05')).includes('Open studio') &&
+          !(await visibly('2027-01-06')).includes('Open studio')
+      );
+      await page.goto(`${url}?locale=de`);
+      record(
+        "the week starts on the locale's day",
+        (await page.locator('td time').first().getAttribute('datetime')) ===
+          '2026-11-30' && (await page.getByText('Dezember 2026').count()) > 0
+      );
+    },
     async days(page, record) {
       const number = day(page, '2026-12-09').getByRole('button', {
         name: 'December 9',
@@ -212,6 +253,14 @@ export async function run({
         () =>
           document.documentElement.scrollWidth -
           document.documentElement.clientWidth
+      );
+      record(
+        'a day names its events for a screen reader',
+        /Potter.s talk, .*Raku firing/.test(
+          await day(page, '2026-12-12')
+            .locator('.month-calendar-dots')
+            .textContent()
+        )
       );
       record('and nothing pans sideways', wide <= 0, `${wide}px`);
       record(

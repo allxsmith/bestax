@@ -110,3 +110,44 @@ export function lanesOf<E extends Dated>(week: string[], events: E[]) {
   // A lane skipped on a day is a hole in the array; make it a value.
   return lanes.map(day => Array.from(day));
 }
+
+/** A segment on show, and whether it carries its event's words. */
+export interface Piece<E extends Dated> extends Segment<E> {
+  /** The first of the event's days in the week that shows, so its bar is never blank. */
+  named: boolean;
+}
+
+/**
+ * What of a week shows, with room for `room` lanes a day. A day with no more
+ * events than `limit` shows them all, whatever lanes they're in. `folded` is
+ * how many of a day's events have no room when the week is closed.
+ */
+export function foldWeek<E extends Dated>(
+  lanes: (Segment<E> | undefined)[][],
+  room: number,
+  limit: number
+) {
+  const named = new Set<string>();
+  const folded: number[] = [];
+  const days = lanes.map(day => {
+    const fits = day.filter(Boolean).length <= limit;
+    folded.push(fits ? 0 : day.slice(limit).filter(Boolean).length);
+    return (fits ? day : day.slice(0, room)).map(segment => {
+      if (!segment) return undefined;
+      const first = !named.has(segment.event.id);
+      named.add(segment.event.id);
+      return { ...segment, named: first } satisfies Piece<E>;
+    });
+  });
+  return { days, folded };
+}
+
+/** The day a locale's week starts on, 0 for Sunday, where the browser knows it. */
+export function firstWeekday(locale: string) {
+  // Newer than TypeScript's own types, and a property in some browsers.
+  const info = new Intl.Locale(locale) as Intl.Locale & {
+    getWeekInfo?: () => { firstDay: number };
+    weekInfo?: { firstDay: number };
+  };
+  return ((info.getWeekInfo?.() ?? info.weekInfo)?.firstDay ?? 7) % 7;
+}

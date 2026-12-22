@@ -92,7 +92,9 @@
   color: var(--bulma-text-strong);
 }
 
+/* Positioned, so the words for a screen reader are clipped with the rest. */
 .month-calendar-event {
+  position: relative;
   display: block;
   overflow: hidden;
   height: 1.5rem;
@@ -162,5 +164,10 @@
   .month-calendar-event,
   .month-calendar-dot {
     border: 1px solid CanvasText;
+  }
+
+  .month-calendar-day.is-selected .month-calendar-number {
+    outline: 2px solid Highlight;
+    outline-offset: 1px;
   }
 }

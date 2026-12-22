@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
-import { Container, Section } from '@allxsmith/bestax-bulma';
+import { Container, LocaleProvider, Section } from '@allxsmith/bestax-bulma';
 import {
   MonthCalendar,
   type CalendarEvent,
@@ -97,25 +97,60 @@ const EVENTS: CalendarEvent[] = [
     title: 'Winter break',
     kind: 'closed',
   },
+  // A busy start to a week, whose fourth event has a day to itself.
+  {
+    id: 'fire',
+    date: '2027-01-04',
+    end: '2027-01-05',
+    title: 'Big firing',
+    kind: 'class',
+  },
+  {
+    id: 'glazes',
+    date: '2027-01-04',
+    end: '2027-01-05',
+    title: 'Mixing glazes',
+    kind: 'class',
+  },
+  {
+    id: 'clay',
+    date: '2027-01-04',
+    end: '2027-01-05',
+    title: 'Clay delivery',
+    kind: 'closed',
+  },
+  {
+    id: 'open',
+    date: '2027-01-05',
+    end: '2027-01-07',
+    title: 'Open studio',
+    kind: 'show',
+  },
 ];
+
+// `?locale=de` shows the month in another locale.
+const LOCALE =
+  new URLSearchParams(window.location.search).get('locale') ?? undefined;
 
 // The block on its own, as an invented pottery studio's month.
 export default function App() {
   const [day, setDay] = useState<string>();
   return (
-    <MemoryRouter>
-      <Section>
-        <Container>
-          <MonthCalendar
-            events={EVENTS}
-            kinds={KINDS}
-            today="2026-12-16"
-            defaultMonth="2026-12-01"
-            selectedDay={day}
-            onDayClick={setDay}
-          />
-        </Container>
-      </Section>
-    </MemoryRouter>
+    <LocaleProvider locale={LOCALE}>
+      <MemoryRouter>
+        <Section>
+          <Container>
+            <MonthCalendar
+              events={EVENTS}
+              kinds={KINDS}
+              today="2026-12-16"
+              defaultMonth="2026-12-01"
+              selectedDay={day}
+              onDayClick={setDay}
+            />
+          </Container>
+        </Section>
+      </MemoryRouter>
+    </LocaleProvider>
   );
 }
