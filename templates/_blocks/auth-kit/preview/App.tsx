@@ -9,7 +9,7 @@ import {
 } from './blocks/auth-kit';
 import { page } from './blocks/page-viewer';
 import { AppLayout } from './AppLayout.tsx';
-import { Dashboard } from './Dashboard.tsx';
+import { Dashboard, dashboardAction } from './Dashboard.tsx';
 import { Home } from './Home.tsx';
 import { Team, teamAction, teamLoader } from './Team.tsx';
 
@@ -27,7 +27,12 @@ export function createAppRouter() {
         // Who may open the pages under it, for the page viewer's locks.
         handle: { access: 'signed-in' },
         children: [
-          { index: true, Component: Dashboard, ...page('Dashboard', 'App') },
+          {
+            index: true,
+            Component: Dashboard,
+            action: dashboardAction,
+            ...page('Dashboard', 'App'),
+          },
           {
             path: 'team',
             middleware: [requireRole('owner', 'admin')],

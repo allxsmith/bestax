@@ -15,12 +15,17 @@ export const isPopoverToggleKey = (e: {
   key: string;
 }): boolean => e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp');
 
-/** The unit a date picker selects: a day, a month or a year. */
-export type DateGranularity = 'day' | 'month' | 'year';
+/**
+ * The unit a date picker selects: a day, a week, a month, a quarter or a
+ * year.
+ */
+export type DateGranularity = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
  * A range of days, start first. Either end may be `null` while the range is
- * half filled, and `[null, null]` is empty.
+ * half filled, and `[null, null]` is empty. A picker whose `granularity` is a
+ * week, month, quarter or year gives each end as the first day of its period,
+ * the end's too, so the range runs on to the end of that last period.
  */
 export type DateRangeValue = [Date | null, Date | null];
 
@@ -53,10 +58,27 @@ export interface PickerLabels {
   /** Month grid header: steps forward a year. */
   nextYear?: string;
   chooseDate?: string;
+  /** Launcher and popover name when the picker selects a week. */
+  chooseWeek?: string;
   /** Launcher and popover name when the picker selects a month. */
   chooseMonth?: string;
+  /** Launcher and popover name when the picker selects a quarter. */
+  chooseQuarter?: string;
   /** Launcher, popover and year list name when the picker selects a year. */
   chooseYear?: string;
+  /**
+   * Names the week-number column `weekNumbers` adds, and with its number each
+   * week in it: "Week 51".
+   * @defaultValue 'Week'
+   */
+  week?: string;
+  /**
+   * What a quarter is written with before its number, "Q3": in the quarter
+   * grid's cells, where it is the cell's accessible name too, and in a
+   * quarter picker's field, for the `Q` format token.
+   * @defaultValue 'Q'
+   */
+  quarter?: string;
   /** Range picking: names the start of a range, in the calendar and the field. */
   rangeStart?: string;
   /** Range picking: names the end of a range, in the calendar and the field. */
@@ -115,8 +137,12 @@ export const DEFAULT_PICKER_LABELS: Required<PickerLabels> = {
   prevYear: 'Previous year',
   nextYear: 'Next year',
   chooseDate: 'Choose date',
+  chooseWeek: 'Choose week',
   chooseMonth: 'Choose month',
+  chooseQuarter: 'Choose quarter',
   chooseYear: 'Choose year',
+  week: 'Week',
+  quarter: 'Q',
   rangeStart: 'Start date',
   rangeEnd: 'End date',
   rangePreviewEnd: 'Choose as end date',

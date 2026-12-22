@@ -230,6 +230,66 @@ async function agreeToTerms(frame) {
   if (!(await box.isChecked())) throw new Error('the terms box did not tick');
 }
 
+// Holds back the page's answers from one path until released, and counts
+// what the page sends: `window.held`, until restored or the page reloads.
+const holdAnswer = (frame, path) =>
+  frame.evaluate(path => {
+    const reach = window.fetch;
+    let release;
+    const released = new Promise(resolve => (release = resolve));
+    window.held = {
+      release,
+      sent: [],
+      waiting: false,
+      restore: () => (window.fetch = reach),
+    };
+    window.fetch = async (input, init) => {
+      const url = input instanceof Request ? input.url : input;
+      const { pathname } = new URL(url, location.href);
+      window.held.sent.push(pathname);
+      const answer = await reach(input, init);
+      if (pathname === path) {
+        window.held.waiting = true;
+        await released;
+      }
+      return answer;
+    };
+  }, path);
+
+const requestsTo = (frame, path) =>
+  frame.evaluate(
+    path => window.held.sent.filter(sent => sent === path).length,
+    path
+  );
+
+// The API fails when asked which ways the account can confirm it's them.
+const failOptions = frame =>
+  frame.evaluate(() => {
+    const reach = window.fetch;
+    window.fetch = (input, init) =>
+      String(input instanceof Request ? input.url : input).includes(
+        '/api/account/step-up/options'
+      )
+        ? Promise.resolve(
+            Response.json(
+              { error: { code: 'down', message: 'There are no options.' } },
+              { status: 500 }
+            )
+          )
+        : reach(input, init);
+  });
+
+// The error a page or a dialog shows, or '' when none comes.
+const errorIn = place =>
+  place
+    .getByTestId('error')
+    .first()
+    .textContent({ timeout: 10000 })
+    .then(
+      text => text.trim(),
+      () => ''
+    );
+
 async function errorText(frame) {
   const error = frame.getByTestId('error');
   return (await error.count()) ? (await error.textContent()).trim() : '';
@@ -455,7 +515,11 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     credentials,
   });
   await context.close();
-  if (scenario === 'top') await coverArt(scenario, { browser, app, record });
+  if (scenario === 'top') {
+    await coverArt(scenario, { browser, app, record });
+    await longAddresses(scenario, { browser, app, record });
+    await personalAccounts(scenario, { browser, app, record });
+  }
 }
 
 /**
@@ -658,6 +722,174 @@ async function coverArt(scenario, { browser, app, record }) {
     );
     await context.close();
   }
+}
+
+/**
+ * A long address stays inside its box, on a wide screen and a phone: the link
+ * an email carries, and an account's email in its row. Then the security
+ * center of an app that names no team page (the preview with ?team=off),
+ * whose only owner is told why the account stays and pointed nowhere.
+ */
+async function longAddresses(scenario, { browser, app, record }) {
+  const fits = element =>
+    element.evaluate(el => el.scrollWidth <= el.clientWidth);
+  for (const [size, viewport] of [
+    ['wide', { width: 1440, height: 900 }],
+    ['phone', { width: 390, height: 844 }],
+  ]) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    await page.goto(`${app}/sign-in/link`);
+    await page.getByLabel('Email').fill(MEMBER.email);
+    await page.getByRole('button', { name: 'Send the link' }).click();
+    const message = page.getByTestId('demo-message').first();
+    await message.waitFor();
+    record(
+      scenario,
+      `an emailed link keeps inside the demo inbox (${size})`,
+      /token=/.test(await message.textContent()) && (await fits(message)),
+      await message.evaluate(el => `${el.scrollWidth} in ${el.clientWidth}`)
+    );
+    const gap = await page
+      .getByRole('link', { name: 'Back to sign in' })
+      .evaluate(link => {
+        const words = document.createRange();
+        words.selectNodeContents(link.lastChild);
+        return (
+          words.getBoundingClientRect().left -
+          link.querySelector('i').getBoundingClientRect().right
+        );
+      });
+    record(
+      scenario,
+      `the back link's arrow stands off its words (${size})`,
+      gap >= 4,
+      `${gap}px`
+    );
+    await page.getByTestId('demo-link').first().click();
+    const row = page.getByTestId('account-row');
+    await row.waitFor();
+    const off = await row.evaluate(el => {
+      const middle = part => {
+        const box = part.getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      return Math.abs(
+        middle(el.querySelector('.media-content')) -
+          middle(el.querySelector('.media-left'))
+      );
+    });
+    record(
+      scenario,
+      `an account row with no name centers its email (${size})`,
+      off <= 1,
+      `${off}px off`
+    );
+    await page.goto(`${app}/sign-in/sso`);
+    await page.getByLabel('Work email').fill('sam.ortega@ashgrove.example');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.waitForURL('**/sso/authorize**');
+    await row.waitFor();
+    record(
+      scenario,
+      `an account row shows a long email whole (${size})`,
+      await fits(row.locator('.media-content')),
+      await row
+        .locator('.media-content')
+        .evaluate(el => `${el.scrollWidth} in ${el.clientWidth}`)
+    );
+    await context.close();
+  }
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', OWNER);
+  await page.goto(`${app}/app/account/security?team=off`);
+  const reason = page.getByTestId('last-owner');
+  await reason.waitFor();
+  record(
+    scenario,
+    'with no team page, the only owner is told why and pointed nowhere',
+    !/Team page|Make someone/.test(await reason.textContent()) &&
+      (await page.getByRole('link', { name: 'Go to Team' }).count()) === 0,
+    await reason.textContent()
+  );
+  await context.close();
+}
+
+/**
+ * Personal accounts (the preview with ?accounts=personal): the owner account
+ * the team's rule holds on to can go, by the same check and phrase, and the
+ * kit's pages speak of no team. Without the setting the rule stands.
+ */
+async function personalAccounts(scenario, { browser, app, record }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', OWNER);
+  const setting = '?accounts=personal';
+  const teamWords = /\bteam\b|\bowner|\bmember|workspace|\brole\b/i;
+  const button = page.getByRole('button', { name: 'Delete account' });
+
+  await page.goto(`${app}/app/account/security`);
+  await page.getByTestId('last-owner').waitFor();
+  const heldBack = (await button.count()) === 0;
+  await page.goto(`${app}/app/account/security${setting}`);
+  await button.waitFor();
+  record(
+    scenario,
+    "a personal account isn't held by the team's rule, and a team's is",
+    heldBack && (await page.getByTestId('last-owner').count()) === 0
+  );
+
+  // The demo's accounts, and the page for one the visitor can't open.
+  const { accounts } = (await api(page, '/api/demo/accounts')).body;
+  const said = accounts.map(({ role, about }) => `${role}: ${about}`);
+  await page.goto(`${app}/errors/403${setting}`);
+  const closed = page.getByText("this page isn't open to that account");
+  const refusal = await closed.textContent({ timeout: 10000 }).catch(() => '');
+  record(
+    scenario,
+    'nothing speaks of a team or a role to a personal account',
+    accounts.length > 0 &&
+      Boolean(refusal) &&
+      ![...said, refusal].some(words => teamWords.test(words)),
+    [...said, refusal].join(' | ')
+  );
+
+  // The same confirm steps: a fresh check, then the phrase.
+  await page.goto(`${app}/app/account/security${setting}`);
+  await button.waitFor();
+  const early = await api(page, '/api/account/delete', {
+    confirm: 'delete my account',
+  });
+  await button.click();
+  await page.getByRole('dialog', { name: "Confirm it's you" }).waitFor();
+  await page.getByLabel('Your password', { exact: true }).fill(OWNER.password);
+  await page
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+  const deleting = page.getByRole('dialog', { name: 'Delete your account?' });
+  await deleting.waitFor();
+  const last = deleting.getByRole('button', { name: 'Delete my account' });
+  const armedBefore = await last.isEnabled();
+  await deleting.getByRole('textbox').fill('delete my account');
+  await last.click();
+  const url = await waitForPath(page, u => u.pathname === '/account-deleted');
+  const again = await api(page, '/api/sign-in/password', OWNER);
+  record(
+    scenario,
+    'a personal account is deleted by the same steps',
+    early.body?.error?.code === 'step_up' &&
+      !armedBefore &&
+      url.pathname === '/account-deleted' &&
+      again.status >= 400,
+    `${early.status} ${url.pathname} ${again.status}`
+  );
+  await context.close();
 }
 
 /** The flows with no passkey in them, in any browser. */
@@ -963,6 +1195,74 @@ async function securityFlows(
     )
   );
 
+  // An app's own change behind the same fresh check: the preview's export
+  // key. Its handler refuses without the check, its page asks for it with
+  // the kit's dialog, and the check then covers it for the five minutes.
+  const exportKey = () =>
+    frame.evaluate(async () => {
+      const response = await fetch('/api/workspace/export-key', {
+        method: 'POST',
+      });
+      const answer = await response.json().catch(() => ({}));
+      return `${response.status} ${answer.error?.code ?? (answer.key ? 'key' : '')}`;
+    });
+  const unchecked = await exportKey();
+  record(
+    scenario,
+    "an app's own handler refuses without a fresh check",
+    unchecked === '403 step_up',
+    unchecked
+  );
+  await go('/app');
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  const appCheck = frame.getByRole('dialog', { name: "Confirm it's you" });
+  await appCheck.waitFor();
+  record(
+    scenario,
+    "an app's own page asks for the check, and says what it's for",
+    (await appCheck.textContent()).includes(
+      'Showing the export key needs a fresh check'
+    ) && (await frame.getByTestId('export-key').count()) === 0
+  );
+  await frame.getByLabel('Your password', { exact: true }).fill('not it');
+  await frame
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+  await appCheck.getByTestId('error').waitFor();
+  record(
+    scenario,
+    "a wrong password keeps the app's check open, and shows no key",
+    /check out/.test(await appCheck.getByTestId('error').textContent()) &&
+      (await frame.getByTestId('export-key').count()) === 0,
+    await appCheck.getByTestId('error').textContent()
+  );
+  await frame
+    .getByLabel('Your password', { exact: true })
+    .fill(account.password);
+  await frame
+    .getByRole('button', { name: 'Confirm with your password' })
+    .click();
+  await frame.getByTestId('export-key').waitFor();
+  const covered = await exportKey();
+  record(
+    scenario,
+    "the check makes the app's change, and covers the next one",
+    /^lark_demo_/.test(await frame.getByTestId('export-key').textContent()) &&
+      (await appCheck.count()) === 0 &&
+      covered === '200 key',
+    covered
+  );
+  await forgetFreshCheck();
+  const lapsed = await exportKey();
+  record(
+    scenario,
+    "the app's change asks again once the check has run out",
+    lapsed === '403 step_up',
+    lapsed
+  );
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+
   // A new password asks for the current one first, then signs the other
   // devices out and keeps this one.
   const stepUpWithPassword = async password => {
@@ -1252,6 +1552,96 @@ async function securityFlows(
   );
   await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
   await checkingDialog.waitFor({ state: 'hidden' });
+  // Cancel after the prompt, while the API's answer is on its way, stops the
+  // change as well, on an app's own page and on the security page.
+  await go('/app');
+  await holdAnswer(frame, '/api/account/step-up');
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  await checkingDialog.waitFor();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
+  await frame.evaluate(() => window.held.release());
+  const appLate = await errorIn(checkingDialog);
+  const keyRequests = await requestsTo(frame, '/api/workspace/export-key');
+  await frame.evaluate(() => window.held.restore());
+  record(
+    scenario,
+    "Cancel while the check is being answered stops an app's own change",
+    /cancelled/.test(appLate) &&
+      keyRequests === 1 &&
+      (await frame.getByTestId('export-key').count()) === 0,
+    `${appLate || 'no error in the dialog'}, ${keyRequests} request for the key`
+  );
+  // Once the check has passed the change is on its way, so the dialog offers
+  // no Cancel that couldn't stop it.
+  await forgetFreshCheck();
+  await go('/app');
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  await checkingDialog.waitFor();
+  await holdAnswer(frame, '/api/workspace/export-key');
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  const offered = await checkingDialog
+    .getByRole('button', { name: 'Cancel' })
+    .count();
+  await frame.evaluate(() => window.held.release());
+  await frame.getByTestId('export-key').waitFor();
+  await frame.evaluate(() => window.held.restore());
+  record(
+    scenario,
+    'no Cancel is offered once the change is on its way',
+    offered === 0,
+    `${offered} offered`
+  );
+  // When the API can't say which ways the account has, the page says so
+  // rather than failing.
+  await forgetFreshCheck();
+  await go('/app');
+  await failOptions(frame);
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  const appFailure = await errorIn(frame);
+  await go('/app/account/security');
+  await failOptions(frame);
+  await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+  await frame.getByRole('menuitem', { name: 'Remove' }).click();
+  await frame.getByRole('button', { name: 'Remove passkey' }).click();
+  const securityFailure = await errorIn(frame);
+  record(
+    scenario,
+    "a check the API can't offer says so on the page",
+    /no options/.test(appFailure) && /no options/.test(securityFailure),
+    `${appFailure || 'nothing'}; ${securityFailure || 'nothing'}`
+  );
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  await holdAnswer(frame, '/api/account/step-up');
+  await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+  await frame.getByRole('menuitem', { name: 'Remove' }).click();
+  await frame.getByRole('button', { name: 'Remove passkey' }).click();
+  await checkingDialog.waitFor();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
+  await frame.evaluate(() => window.held.release());
+  const late = await errorIn(checkingDialog);
+  const removals = await requestsTo(frame, '/api/account/passkeys/remove');
+  await frame.evaluate(() => window.held.restore());
+  const keptLate = await frame.evaluate(async () =>
+    (await fetch('/api/account/security').then(r => r.json())).passkeys.some(
+      passkey => passkey.name === 'Test key'
+    )
+  );
+  record(
+    scenario,
+    "Cancel while the passkey's check is being answered stops the change",
+    /cancelled/.test(late) && keptLate,
+    `${late || 'no error in the dialog'}, ${removals} removals sent`
+  );
+  // The API took that check, which would cover the next change.
+  await forgetFreshCheck();
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
   await frame.getByRole('button', { name: 'Add a passkey' }).click();
   await frame.getByRole('button', { name: 'Use your passkey' }).click();
   const waitsForContinue = await frame
@@ -2010,9 +2400,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     );
   await setSessionAge(20);
   await go('/app/account/two-factor');
-  await frame
-    .getByRole('button', { name: 'Set up an authenticator app' })
-    .click();
+  await frame.getByRole('button', { name: 'Add an authenticator' }).click();
   await frame.getByTestId('error').waitFor();
   record(
     scenario,
@@ -2025,9 +2413,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   // shows two-factor on rather than a form that can't pass. It's turned off
   // again for the setup after.
   await go('/app/account/two-factor');
-  await frame
-    .getByRole('button', { name: 'Set up an authenticator app' })
-    .click();
+  await frame.getByRole('button', { name: 'Add an authenticator' }).click();
   await frame.getByTestId('totp-secret').waitFor();
   // The QR code holds the otpauth link the page offers, with the key it
   // shows, so scanning it and typing the key add the same account.
@@ -2123,9 +2509,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     });
   });
   await go('/app/account/two-factor');
-  await frame
-    .getByRole('button', { name: 'Set up an authenticator app' })
-    .click();
+  await frame.getByRole('button', { name: 'Add an authenticator' }).click();
   await frame.getByTestId('totp-secret').waitFor();
   const setupCode = (await frame.getByTestId('demo-totp').textContent()).trim();
   await frame.getByLabel('Code from the app').fill(setupCode);
@@ -2367,6 +2751,11 @@ async function recoveryFlows(scenario, { frame, go, record }) {
   // With none under way, the page's question gets an answer rather than an
   // error, so a capture, which fails a page on any 4xx from its own origin,
   // takes the page (#2785).
+  // The sign-in page asks for passkey options as it loads. Leaving it while
+  // that is on its way can take the request from the mock to the static host,
+  // which has no such path, so a page that asks for nothing comes between.
+  await go('/legal/terms');
+  await frame.page().waitForLoadState('networkidle');
   const refused = [];
   const watch = response => {
     const { origin, pathname } = new URL(response.url());
@@ -4328,6 +4717,8 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await passwordFlows(scenario, { frame, go, record });
   await context.close();
   await coverArt(scenario, { browser, app, record });
+  await longAddresses(scenario, { browser, app, record });
+  await personalAccounts(scenario, { browser, app, record });
 }
 
 /** The page viewer over the kit: the demo accounts, the inbox, the reset. */

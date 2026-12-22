@@ -8,6 +8,7 @@ export * from './components/Breadcrumb';
 export * from './components/Card';
 export * from './components/Dropdown';
 export * from './components/EmptyState';
+export * from './components/EventCalendar';
 export * from './components/Menu';
 export * from './components/Message';
 export * from './components/Modal';
@@ -154,6 +155,12 @@ export { TimeInputBase } from './form/TimeInputBase';
 export type { TimeInputBaseProps } from './form/TimeInputBase';
 export { TimeInput } from './form/TimeInput';
 export type { TimeInputProps } from './form/TimeInput';
+export { TimeGrid, getTimeSlots } from './form/TimeGrid';
+export type {
+  TimeGridProps,
+  TimeSlot,
+  TimeSlotsOptions,
+} from './form/TimeGrid';
 export { DateTimeInputBase } from './form/DateTimeInputBase';
 export type { DateTimeInputBaseProps } from './form/DateTimeInputBase';
 export { DateTimeInput } from './form/DateTimeInput';

@@ -7,6 +7,7 @@ import {
   Icon,
   IconText,
   Paragraph,
+  Span,
   SubTitle,
   Tag,
   Title,
@@ -17,12 +18,19 @@ import { LogoRow } from '../blocks/logo-row';
 import { StatsBand } from '../blocks/stats-band';
 import { Testimonials } from '../blocks/testimonials';
 import { PricingPlans } from '../blocks/pricing';
-import { Faq } from '../blocks/faq';
-import { AskByEmail } from '../composites/AskByEmail';
+import { AskUs, Faq } from '../blocks/faq';
 import { EmailCta } from '../composites/EmailCta';
 import { NightHero } from '../composites/NightHero';
 import { ProductPreview } from '../composites/ProductPreview';
-import { FEATURES, FIGURES, LOGOS, PLANS, QUESTIONS, QUOTES } from '../content';
+import {
+  FEATURES,
+  FIGURES,
+  LOGOS,
+  PLANS,
+  PRODUCT,
+  QUESTIONS,
+  QUOTES,
+} from '../content';
 import { TrialButton, useTrial } from '../composites/Trial';
 
 export function Home() {
@@ -38,8 +46,15 @@ export function Home() {
                   <Icon name="star" size="small" />
                   <span>New</span>
                 </Tag>
-                <span>Funnels and goals are here</span>
-                <Icon name="arrow-right" />
+                {/* The arrow and the last word in one unit, so the arrow
+                    never wraps away from it. */}
+                <span>
+                  Funnels and goals are{' '}
+                  <Span display="inline-flex" alignItems="center" gap="0.5">
+                    here
+                    <Icon name="arrow-right" />
+                  </Span>
+                </span>
               </IconText>
             </Link>
             <Title
@@ -178,7 +193,11 @@ export function Home() {
               align="left"
             />
           }
-          aside={<AskByEmail />}
+          aside={
+            <AskUs icon="envelope" title="Still curious?" email={PRODUCT.email}>
+              <Paragraph>A person answers within a day.</Paragraph>
+            </AskUs>
+          }
         />
       </Band>
 

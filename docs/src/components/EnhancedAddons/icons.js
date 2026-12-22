@@ -209,6 +209,17 @@ function EmptyStateIcon() {
   );
 }
 
+// A calendar page with an event bar across it and a shorter one under it
+function EventCalendarIcon() {
+  return (
+    <svg {...iconProps}>
+      <rect x="3" y="5" width="18" height="16" rx="2" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+      <path d="M7 14h10M7 17.5h5" />
+    </svg>
+  );
+}
+
 // A dashed box with an arrow dropping into it
 function DropzoneIcon() {
   return (
@@ -482,6 +493,21 @@ function SplitterIcon() {
   );
 }
 
+// Two rows of three slots, one of them picked: time grid
+function TimeGridIcon() {
+  return (
+    <svg {...iconProps}>
+      <rect x="2" y="5.5" width="5.5" height="5" rx="1" />
+      <rect x="9.25" y="5.5" width="5.5" height="5" rx="1" />
+      <rect x="16.5" y="5.5" width="5.5" height="5" rx="1" />
+      <rect x="2" y="13.5" width="5.5" height="5" rx="1" />
+      <rect x="9.25" y="13.5" width="5.5" height="5" rx="1" />
+      <rect x="16.5" y="13.5" width="5.5" height="5" rx="1" />
+      <path d="M10.75 16l1 1 1.75-2" />
+    </svg>
+  );
+}
+
 // Dots on a line down the side, each with a line of text beside it
 function TimelineIcon() {
   return (
@@ -576,6 +602,7 @@ const ADDON_ICONS = {
   dialog: DialogIcon,
   dropzone: DropzoneIcon,
   emptystate: EmptyStateIcon,
+  eventcalendar: EventCalendarIcon,
   fieldset: FieldsetIcon,
   flex: FlexIcon,
   hovercard: HoverCardIcon,
@@ -595,6 +622,7 @@ const ADDON_ICONS = {
   stack: StackIcon,
   steps: StepsIcon,
   tableofcontents: TableOfContentsIcon,
+  timegrid: TimeGridIcon,
   timeline: TimelineIcon,
   toast: ToastIcon,
   tooltip: TooltipIcon,

@@ -525,3 +525,98 @@ describe('day text on the calendar backgrounds', () => {
     expect(color(first)).toBe('var(--bulma-dateinput-cell-disabled-color)');
   });
 });
+
+// Week and quarter picking (#2904).
+describe('week numbers, week rows and the quarter row', () => {
+  const columns = (el: Element | null) =>
+    getComputedStyle(el!).gridTemplateColumns;
+
+  it('gives the day names and each week an eighth column for the week numbers', () => {
+    const { container } = render(<DateInput inline weekNumbers />);
+    expect(columns(container.querySelector('.dateinput-week'))).toBe(
+      'repeat(8, 1fr)'
+    );
+    expect(columns(container.querySelector('.dateinput-day-names'))).toBe(
+      'repeat(8, 1fr)'
+    );
+    // Without the prop the rows keep their seven.
+    const plain = render(<DateInput inline />);
+    expect(columns(plain.container.querySelector('.dateinput-day-names'))).toBe(
+      'repeat(7, 1fr)'
+    );
+  });
+
+  it('draws a week number as the day names are drawn', () => {
+    const { container } = render(<DateInput inline weekNumbers />);
+    const number = getComputedStyle(
+      container.querySelector('[role="rowheader"]')!
+    );
+    expect(number.color).toBe('var(--bulma-dateinput-day-name-color)');
+    expect(number.fontSize).toBe('var(--bulma-dateinput-day-name-size)');
+  });
+
+  it('lays the quarters out four to a row, and the months three', () => {
+    const quarters = render(<DateInput inline granularity="quarter" />);
+    expect(
+      columns(quarters.container.querySelector('.dateinput-months-row'))
+    ).toBe('repeat(4, 1fr)');
+    const months = render(<DateInput inline granularity="month" />);
+    expect(
+      columns(months.container.querySelector('.dateinput-months-row'))
+    ).toBe('repeat(3, 1fr)');
+  });
+
+  describe.each([
+    ['no prefix', ''],
+    ['a class prefix', 'bestax-'],
+  ])('a week picker’s row, with %s', (_name, prefix) => {
+    const rules = () => {
+      const el = inject(compilePartial('form/dateinput', prefix));
+      return Array.from((el.sheet as CSSStyleSheet).cssRules).filter(
+        (r): r is CSSStyleRule =>
+          'selectorText' in r &&
+          (r as CSSStyleRule).selectorText.includes(
+            `.${prefix}is-week-granularity`
+          )
+      );
+    };
+
+    it('fills the days of the hovered week that aren’t picked', () => {
+      const hover = rules().find(r => r.selectorText.includes(':hover'))!;
+      expect(hover.selectorText).toBe(
+        `.${prefix}dateinput.${prefix}is-week-granularity .${prefix}dateinput-week:hover ` +
+          `.${prefix}dateinput-cell:not(:disabled):not(.${prefix}is-selected):not(.${prefix}is-in-range):not(.${prefix}is-preview)`
+      );
+      expect(hover.style.getPropertyValue('background-color')).toBe(
+        'var(--bulma-dateinput-cell-hover-bg)'
+      );
+    });
+
+    it('rings the week holding keyboard focus', () => {
+      const ring = rules().find(r => r.selectorText.includes(':has('))!;
+      expect(ring.selectorText).toBe(
+        `.${prefix}dateinput.${prefix}is-week-granularity ` +
+          `.${prefix}dateinput-week:has(.${prefix}dateinput-cell:focus-visible)`
+      );
+      expect(ring.style.getPropertyValue('outline')).toBe(
+        '2px solid var(--bulma-dateinput-focus-ring-color)'
+      );
+    });
+
+    it('applies to a week picker only', () => {
+      const week = render(
+        <ConfigProvider classPrefix={prefix}>
+          <DateInput inline granularity="week" />
+        </ConfigProvider>
+      );
+      const day = render(
+        <ConfigProvider classPrefix={prefix}>
+          <DateInput inline />
+        </ConfigProvider>
+      );
+      const marked = `.${prefix}dateinput.${prefix}is-week-granularity .${prefix}dateinput-week`;
+      expect(week.container.querySelector(marked)).not.toBeNull();
+      expect(day.container.querySelector(marked)).toBeNull();
+    });
+  });
+});

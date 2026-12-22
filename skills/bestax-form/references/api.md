@@ -186,7 +186,7 @@ them with no wiring.
 | `TreeSelect`   | `data` (nodes: `value`, `label`, `disabled`, `icon`, `children`, `hasChildren`, `isLoading`, `loadError`, `onRetry`), `selectionMode` (`'single'`, `'checkbox'`, `'checkbox-independent'`), `value`/`defaultValue`/`onChange` (`string \| null`, or `string[]` in the checkbox modes, shown as tags), `checkedStrategy` (`'child'` leaves, `'parent'` topmost, `'all'`), `parentsSelectable`, `closeOnSelect`, `searchable` with `query`/`defaultQuery`/`onQueryChange`, `filter(query, item, path)` and `empty`, `expanded`/`defaultExpanded`/`onExpandedChange` (fetch lazy branches here), `open`/`defaultOpen`/`onOpenChange`, `clearable`, `itemTemplate`, `labels` (`choose`, `search`, `clear`, `loading`, `retry`, `loadingAnnouncement`, `loadedAnnouncement`), `name`, `form`, `required`, `disabled`, `color`, `size`, `isRounded`, `position`, `appendToBody` and the Field props. The field is a read-only combobox that opens a dialog; the `ref` is the field's.                                                |
 | `Cascader`     | `data` (TreeSelect's nodes), `value`/`defaultValue`/`onChange` (the picked node's `value`, `string \| null`; the field shows its path from `data`, joined with `labels.separator`, `" / "` by default), `parentsSelectable` (leaves only without it), `closeOnSelect` (default `true`), `searchable` with `query`/`defaultQuery`/`onQueryChange`, `filter(query, item, path)` and `empty` (a flat list of matching paths replaces the columns), `expanded`/`defaultExpanded`/`onExpandedChange` (the open path; fetch lazy columns here), `open`/`defaultOpen`/`onOpenChange`, `clearable`, `itemTemplate`, `labels` (`choose`, `search`, `clear`, `separator`, `opens`, `loading`, `retry`, `loadingAnnouncement`, `loadedAnnouncement`), `name`, `form`, `required`, `disabled`, `color`, `size`, `isRounded`, `position`, `appendToBody` and the Field props. The field is a read-only combobox that opens a dialog of one listbox per level; a column opens on a click or Right, never on hover; the `ref` is the field's. |
 | `Slider`       | `min`, `max`, `step`, single or dual thumb (`value` number or `[number, number]`), `tooltip` (`'auto' \| 'always' \| 'hidden'`), vertical orientation, `color`, `size`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `Numberinput`  | `value`/`onChange`, `min`, `max`, `step`, increment/decrement buttons, stepper variant, `labels` (the buttons' names, `increase` and `decrease`, in the page's language), `color`, `size`, `isLoading` (set it here, not on a `Control` around it, whose spinner covers the right-hand button). A `variant="stepper"` at the default or small size takes its buttons' 24px targets from the room above and below it, 5px at the default size and 10px small, so leave that room, between two stacked steppers too.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `Numberinput`  | `value`/`onChange`, `min`, `max`, `step`, increment/decrement buttons, stepper variant, `labels` (the buttons' names, `increase` and `decrease`, in the page's language), `color`, `size`, `isLoading` (set it here, not on a `Control` around it, whose spinner covers the right-hand button). `readOnly` stops typing, the buttons and the arrow keys, and the value still posts; `editable={false}` stops only typing. A `variant="stepper"` at the default or small size takes its buttons' 24px targets from the room above and below it, 5px at the default size and 10px small, so leave that room, between two stacked steppers too.                                                                                                                                                                                                                                                                                                                                                                                   |
 | `PinInput`     | `length` (6), `value`/`defaultValue`/`onChange` (the code as a string), `onComplete(code)` once a change fills the last box, `type` (`'number'` or `'alphanumeric'`), `isMasked`, `name`, `color`, `size`, `isRounded`, `disabled` and the Field props. One input holds the code (`autoComplete="one-time-code"`); a paste replaces it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `Rate`         | `value`/`onChange`, `max`, `precision` (1 / 0.5 / 0.25), `customIcon` or `iconName`, `showScore`/`showText`/`texts`, `disabled`, `labels` (`group`, `star(value)`) for the names a screen reader hears, in your language.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `Taginput`     | `value` (array)/`onChange`, autocomplete suggestions, configurable confirm keys, closable tags, `color`, `size`; `labels.input` names the input in your language when no label does, and `labels.suggestions` the list when no label with an id does.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
@@ -255,6 +255,27 @@ separate picker. The value is still a `Date`: the first day of the month, or 1 J
 year. The default `format` becomes `'YYYY-MM'` or `'YYYY'`, and `min` / `max` /
 `shouldDisableDate` judge whole periods (a month is selectable while any day in it is).
 
+The same prop picks a week or a quarter: `granularity="week"` keeps the day grid and a click on
+any day picks its whole week, and `granularity="quarter"` shows the year's four quarters. The
+value is the first day of the week (by `firstDayOfWeek`) or of the quarter. A quarter's field
+reads `2026-Q3` (the `Q` format token), and a week's shows its first day and takes a typed date
+as free text. `weekNumbers` adds a week-number column to the day grid, on `DateInput`,
+`DateRangeInput`, `DateTimeInput` and `Calendar`: ISO 8601 numbers when the week starts on
+Monday, else counted from the week holding 1 January. Don't build either from a `Select` of
+weeks or quarters.
+
+```tsx
+<DateInput
+  label="Sprint week"
+  granularity="week"
+  firstDayOfWeek={1}
+  weekNumbers
+  value={week}
+  onChange={setWeek}
+/>
+<DateInput label="Reporting quarter" granularity="quarter" value={quarter} onChange={setQuarter} />
+```
+
 ```tsx
 <DateInput
   label="Card expiry"
@@ -277,6 +298,14 @@ rename them). `label` names the whole field as a group; the two inputs are named
 `labels.rangeStart` / `labels.rangeEnd`. `monthsToShow={2}` shows two months side by side, in
 the popover and `inline`, for ranges that often cross a month's end, such as stays.
 
+For a range of weeks, months, quarters or years (a report period, a contract term), set the
+same `granularity` as on `DateInput`. Each end is the first day of its period, **and so is the
+end's**: June to August 2026 is `[1 June, 1 August]`, not 31 August. So filter with
+`d >= start && d < firstDayAfter(end)`, where for months that day is
+`new Date(end.getFullYear(), end.getMonth() + 1, 1)`, and never with `d <= end`. The hidden
+inputs submit `YYYY-MM` at `"month"`, `YYYY` at `"year"`, and the first day at `"week"` and
+`"quarter"`.
+
 ```tsx
 const [stay, setStay] = useState<DateRangeValue>([null, null]);
 
@@ -295,8 +324,8 @@ For months on the page that say something about each day (free slots, fares, hol
 agenda), use `Calendar` rather than an `inline` picker with content drawn over it. It's the
 pickers' grid with no `Field`, label or hidden input, so a form that posts a date still uses
 `DateInput inline`. A click picks: `selectionMode` is `'single'` (`Date | null`, as on
-`DateInput`, with `granularity` for a month or a year) or `'range'` (`[start, end]`, as on
-`DateRangeInput`, reported once both ends are picked). `readOnly` reads days without picking
+`DateInput`) or `'range'` (`[start, end]`, as on `DateRangeInput`, reported once both ends are
+picked), and either takes `granularity` for weeks, months, quarters or years. `readOnly` reads days without picking
 them and `disabled` stops both. `dayTemplate(date, state)` draws short content under a day's
 number, and because a day's name is its full date, which a screen reader reads instead, pair it
 with `getDayLabel(date, label, shownNumber)` to say the same thing: `shownNumber` (the day's
@@ -327,6 +356,46 @@ const [day, setDay] = useState<Date | null>(null);
       ? `${shownNumber}, ${slotsLeft(date)} left, ${label}`
       : label
   }
+/>;
+```
+
+### TimeGrid — `form/TimeGrid.tsx`
+
+A grid of time slots as buttons where one is picked: the free times of a booking flow, where
+`TimeInput` is for any time at all. `value`/`defaultValue`/`onChange` take and report the `Date`
+`TimeInput` does. A pick is the slot's time on the date `value` holds, or on today's with nothing
+picked, so one `Date` in state serves a `Calendar` and the grid beside it.
+
+The slots come from `min`, `max` and `step` (minutes, default 30), or from `data`, a list of
+24-hour `'HH:mm'` strings or `Date`s shown in the order given. `getTimeSlots({ min, max, step })`
+builds such a list, to filter before passing it as `data`. `min` and `max` take an `'HH:mm'`
+string or a `Date` and read only the time of day. `unselectableTimes={d => boolean}` rules slots
+out, and with `data` so do `min` and `max`: those slots stay in the grid, disabled. `disabled`
+disables them all. `allowDeselect` lets a second click on the checked slot clear it, which
+reports `null`.
+
+`hourFormat="12"`, `enableSeconds`, `format` and `locale` write the slots as on `TimeInput`.
+`color` fills the checked slot (default `primary`), `size` sizes them all, and `columns` sets how
+many sit in a row, with `columnsMobile`, `columnsTablet`, `columnsDesktop`, `columnsWidescreen`
+and `columnsFullhd` per viewport; left out, the grid fits as many as there's room for. `name`
+sends the time with a form as `HH:mm`, as `TimeInput` does.
+
+It takes `label`, `message` and the other Field props, and is a radio group to a screen reader:
+one tab stop, and the arrow keys move to the next slot and pick it. The `label`, or a labeled
+`Field` around it, names the group, and so does an `aria-label`.
+
+```tsx
+const [when, setWhen] = useState<Date | null>(null);
+
+<TimeGrid
+  label="Pick a time"
+  min="09:00"
+  max="17:00"
+  step={30}
+  unselectableTimes={d => booked.includes(d.getHours())}
+  value={when}
+  onChange={setWhen}
+  name="time"
 />;
 ```
 

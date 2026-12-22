@@ -87,9 +87,13 @@ export function portedSlugs(root = REPO) {
     .sort();
 }
 
-/** The slugs that have a scene module. */
-export function sceneSlugs() {
-  return readdirSync(SCENES)
+/**
+ * The slugs that have a scene module. Git keeps no empty folder, so once the
+ * last port's module goes, so does the folder, and no slug has one.
+ */
+export function sceneSlugs(folder = SCENES) {
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder)
     .filter(f => f.endsWith('.mjs'))
     .map(f => f.slice(0, -4))
     .sort();

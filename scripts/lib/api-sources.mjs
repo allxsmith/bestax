@@ -233,6 +233,9 @@ export const SCSS_SOURCES = {
   EmptyState: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_emptystate.scss' },
   ],
+  EventCalendar: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/components/_eventcalendar.scss' },
+  ],
   Field: [{ pkg: 'bulma', path: 'sass/form/tools.scss' }],
   Fieldset: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_fieldset.scss' }],
   Figure: [],
@@ -385,6 +388,7 @@ export const SCSS_SOURCES = {
   ThinkingMark: [
     { pkg: 'repo', path: 'bestax-ai/src/scss/ai/_thinkingmark.scss' },
   ],
+  TimeGrid: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_timegrid.scss' }],
   TimeInput: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timeinput.scss' },
@@ -517,6 +521,7 @@ export const IMPORT_COMPANIONS = {
   Checkbox: ['Checkboxes', 'Checkbox'],
   Checkboxes: ['Checkboxes', 'Checkbox'],
   Control: ['Control', 'Input', 'Select', 'TextArea'],
+  TimeGrid: ['TimeGrid', 'getTimeSlots'],
   File: ['File', 'Icon'],
   Input: ['Input', 'Field', 'Control', 'Button', 'Select', 'Icon'],
   Radio: ['Radio', 'Radios', 'Control'],

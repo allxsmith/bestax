@@ -818,6 +818,38 @@ from Bulma's scheme tokens, so the circle follows dark mode with no override. Th
 `--bulma-empty-state-indicator-radius`, `--bulma-empty-state-indicator-size`,
 `--bulma-empty-state-padding`, `--bulma-empty-state-title-size`
 
+### EventCalendar
+
+Declared on the root, `.event-calendar`. The accent, which draws the events, today's mark and
+the focus ring, is the hue, saturation and lightness in `--bulma-event-calendar-h`, `-s` and
+`-l`, with `-invert-l` and `-on-scheme-l` for text on it, and each lightness an event draws at is
+one of Bulma's scheme tokens, so events follow dark mode with no override. The root's `color`
+class and an event's own set those from that Bulma color, so retheme a color through Bulma's
+(`--bulma-primary-h` and the rest) and not here. Sizes are in `em`, so `textSize` scales them.
+`--bulma-event-calendar-slot-height` is the height of one slot of the time grid, and with the
+number of slots it sets the grid's height. `--bulma-event-calendar-day-min-height` is a month
+view day's.
+
+`--bulma-event-calendar-background-color`, `--bulma-event-calendar-border-color`,
+`--bulma-event-calendar-border-width`, `--bulma-event-calendar-day-min-height`,
+`--bulma-event-calendar-day-number-size`, `--bulma-event-calendar-event-inset`,
+`--bulma-event-calendar-event-radius`, `--bulma-event-calendar-event-size`,
+`--bulma-event-calendar-event-stripe-width`, `--bulma-event-calendar-event-time-color`,
+`--bulma-event-calendar-gutter-color`, `--bulma-event-calendar-gutter-size`,
+`--bulma-event-calendar-gutter-width`, `--bulma-event-calendar-h`,
+`--bulma-event-calendar-header-gap`, `--bulma-event-calendar-header-padding`,
+`--bulma-event-calendar-hour-line-color`, `--bulma-event-calendar-invert-l`,
+`--bulma-event-calendar-l`, `--bulma-event-calendar-lane-gap`,
+`--bulma-event-calendar-lane-height`, `--bulma-event-calendar-loading-opacity`,
+`--bulma-event-calendar-more-color`, `--bulma-event-calendar-now-color`,
+`--bulma-event-calendar-now-width`, `--bulma-event-calendar-on-scheme-l`,
+`--bulma-event-calendar-outside-color`, `--bulma-event-calendar-radius`,
+`--bulma-event-calendar-s`, `--bulma-event-calendar-slot-height`,
+`--bulma-event-calendar-slot-hover-background`, `--bulma-event-calendar-slot-line-color`,
+`--bulma-event-calendar-title-color`, `--bulma-event-calendar-title-size`,
+`--bulma-event-calendar-title-weight`, `--bulma-event-calendar-weekday-color`,
+`--bulma-event-calendar-weekday-size`
+
 ### Fieldset
 
 Declared on the root, `.fieldset`. The surfaces and the border come from Bulma's scheme tokens, so
@@ -1324,6 +1356,22 @@ variable on such a tag through `style`. Bulma's own `--bulma-tag-*` variables se
 `--bulma-taginput-background`, `--bulma-taginput-border-color`, `--bulma-taginput-border-radius`,
 `--bulma-taginput-dropdown-max-height`, `--bulma-taginput-height`, `--bulma-taginput-min-height`,
 `--bulma-taginput-padding`, `--bulma-taginput-tag-gap`, `--bulma-taginput-transition-duration`
+
+### TimeGrid
+
+Declared on the grid, `.time-grid`, which is also Bulma's `.buttons` row. Each slot is a Bulma
+`.button`, so Bulma's `--bulma-button-*` variables color it. `--bulma-time-grid-columns` is how
+many slots sit in a row, a number or `auto-fill` (the default) for as many as fit at
+`--bulma-time-grid-slot-min-width` each. The `columns` props write it and its per-viewport
+variants on the grid's own element, and each variant falls back to the next narrower one.
+`--bulma-time-grid-columns-in-view` is the one the layout reads, set per breakpoint by the
+stylesheet, so set the others.
+
+`--bulma-time-grid-columns`, `--bulma-time-grid-columns-desktop`,
+`--bulma-time-grid-columns-fullhd`, `--bulma-time-grid-columns-in-view`,
+`--bulma-time-grid-columns-mobile`, `--bulma-time-grid-columns-tablet`,
+`--bulma-time-grid-columns-widescreen`, `--bulma-time-grid-gap`,
+`--bulma-time-grid-slot-min-width`
 
 ### TimeInput
 
