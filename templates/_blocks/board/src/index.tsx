@@ -250,7 +250,7 @@ export function Board<T>({
                       <Title
                         as={`h${level}` as 'h2' | 'h3' | 'h4'}
                         id={headingId}
-                        size="6"
+                        textSize="6"
                         mb="0"
                         className="board-title"
                       >
