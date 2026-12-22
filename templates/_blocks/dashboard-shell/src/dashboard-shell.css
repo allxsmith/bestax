@@ -79,6 +79,25 @@
   --bulma-modal-content-width: min(72rem, calc(100vw - 2.5rem));
 }
 
+/* The range's button gives way to a narrow window, so the steps beside it
+   stay on the page, and cuts a label longer than the room left. */
+.dashboard-range-picker {
+  max-width: 100%;
+}
+
+.dashboard-range-picker > .control:nth-child(2) {
+  min-width: 0;
+}
+
+.dashboard-range-picker > .control:nth-child(2) > .button {
+  max-width: 100%;
+}
+
+.dashboard-range-picker > .control:nth-child(2) > .button > span:not(.icon) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* The range picker's two columns need more room than a Popover gives
    itself. */
 .dashboard-range {
