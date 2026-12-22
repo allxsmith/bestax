@@ -41,7 +41,7 @@
 
 .table.timetable.is-open .timetable-time {
   padding-top: 1rem;
-  padding-left: 0;
+  padding-inline-start: 0;
 }
 
 .table.timetable.is-open .timetable-head {
@@ -90,16 +90,10 @@
   flex: 1 1 auto;
 }
 
-/* A filling item covers its cell to the edges. A percentage height can't
-   be trusted in a cell that spans rows, so it is placed against the cell. */
+/* A filling item covers its cell to the edges. It stays in the flow, so a
+   row it has to itself grows to hold its words. */
 .table.timetable td.is-fill {
-  position: relative;
   padding: 0;
-}
-
-.table.timetable td.is-fill .timetable-stack {
-  position: absolute;
-  inset: 0;
 }
 
 /* A row that says one thing across every column, and the same bar in the

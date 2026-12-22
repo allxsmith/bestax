@@ -20,7 +20,8 @@ filters and booking around a timetable, and every state of an item, stay in the 
   `renderItem` that writes the column inside the item. `phoneColumn` lists one column alone, for
   a column to a day where the visitor picks the day, and skips a time that column has nothing at.
 - `empty` shows in place of the rows while there are no items, such as when a filter matches
-  none. Filter the `items` you pass, never the rows.
+  none. Filter the `items` you pass, never the rows. With `phoneColumn` the list shows it too
+  while that column has nothing, so give it words for an empty day when no filter is set.
 - `ruled` draws a rule under each row and leaves the headers plain, `centered` centers them, and
   `stickyTop` is where the headers stick as the page scrolls, such as a fixed navbar's height.
 - An item's card fills its cell's height, so a row's cards end level. Leave the card's own

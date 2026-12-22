@@ -71,7 +71,7 @@ export async function run({
         times.join() === '8:30 AM,9:30 AM,10:30 AM,11:10 AM,11:40 AM',
         times.join()
       );
-      const spare = await rooms.locator('.timetable-time').evaluateAll(cells =>
+      const spare = await page.locator('.timetable-time').evaluateAll(cells =>
         cells.map(cell => {
           const words = document.createRange();
           words.selectNodeContents(cell);
@@ -82,7 +82,7 @@ export async function run({
         })
       );
       record(
-        'the longest time, with its AM, stays clear of the first column',
+        'the longest time, open or ruled, stays clear of the first column',
         Math.min(...spare) >= 6,
         `${Math.min(...spare)}px`
       );
@@ -121,7 +121,7 @@ export async function run({
         );
       record(
         'and the cells under it are left out',
-        counts.join() === '5,5,4,5,4',
+        counts.join() === '5,5,4,5,4,5',
         counts.join()
       );
       await page.close();
@@ -184,7 +184,7 @@ export async function run({
       });
       record(
         "today's column is shaded from its header down",
-        shade.cells.length === 4 &&
+        shade.cells.length === 5 &&
           shade.cells.every(fill => fill === shade.head) &&
           shade.head !== shade.plain,
         `${shade.head} against ${shade.plain}`
@@ -215,6 +215,31 @@ export async function run({
       record(
         'on a tablet it is still a table, and the page does not pan',
         (await tablet.getByRole('table').count()) === 3 && !pans
+      );
+      const lone = await tablet.locator('[data-item="h2"]').evaluate(item => {
+        const cell = item.closest('td').getBoundingClientRect();
+        return {
+          words: item.scrollHeight,
+          item: item.clientHeight,
+          cell: cell.height,
+        };
+      });
+      record(
+        'a filling item alone in its row holds its words, and still covers it',
+        lone.words <= lone.item && Math.abs(lone.cell - lone.item) <= 1.5,
+        JSON.stringify(lone)
+      );
+      const sides = await tablet.evaluate(() => {
+        document.documentElement.dir = 'rtl';
+        const style = getComputedStyle(
+          document.querySelector('.timetable.is-open .timetable-time')
+        );
+        return [style.paddingRight, style.paddingLeft];
+      });
+      record(
+        'right to left, the times keep their gap on the side of the columns',
+        sides[0] === '0px' && sides[1] !== '0px',
+        sides.join(' / ')
       );
       await tablet.close();
       await page.close();
@@ -264,7 +289,7 @@ export async function run({
       const days = await texts(week.getByRole('heading', { level: 3 }));
       record(
         'with phoneColumn, only the times that column has something at',
-        days.join() === '9:00,10:00,12:00',
+        days.join() === '9:00 AM,10:00 AM,12:00 PM',
         days.join()
       );
       const lessons = await week

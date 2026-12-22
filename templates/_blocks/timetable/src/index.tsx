@@ -99,7 +99,11 @@ export interface TimetableProps<Item extends TimetableItem = TimetableItem> {
    * that writes it inside the item.
    */
   hideColumnInList?: boolean;
-  /** Shown in place of the rows while `items` is empty. */
+  /**
+   * Shown in place of the rows while there are no items, and in the list
+   * also while `phoneColumn`'s column has none, so its words should suit
+   * both.
+   */
   empty?: ReactNode;
   /** Where the column headers stick as the page scrolls, such as a fixed navbar's height. */
   stickyTop?: string;
