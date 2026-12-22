@@ -117,8 +117,17 @@ function Beside({ area }: { area: Area }) {
   );
 }
 
+/** A length of time in words, such as "1 week". */
+const inWeeks = (weeks: number) => `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`;
+
 /** How long the area's work usually runs, for one that has a usual run. */
-function Timing({ timing }: { timing: NonNullable<Area['timing']> }) {
+function Timing({
+  area,
+  timing,
+}: {
+  area: Area;
+  timing: NonNullable<Area['timing']>;
+}) {
   return (
     <ChartPanel
       title="From first meeting to signing"
@@ -126,8 +135,8 @@ function Timing({ timing }: { timing: NonNullable<Area['timing']> }) {
       level="h2"
     >
       <BarChart
-        label="Weeks from the first meeting to each stage of an estate plan"
-        description="A first draft is ready one week after the first meeting, changes are in by week two, a will is signed in week three and a trust in week five."
+        label={`Weeks from the first meeting to each stage of ${area.short.toLowerCase()} work`}
+        description={`${timing.map(({ stage, weeks }) => `${stage}: ${inWeeks(weeks)}`).join(', ')}.`}
         data={timing}
         dataKey="stage"
         orientation="vertical"
@@ -135,7 +144,7 @@ function Timing({ timing }: { timing: NonNullable<Area['timing']> }) {
         hasXAxis={false}
         showLabels
         yAxisProps={{ width: 100 }}
-        valueFormatter={weeks => `${weeks} ${weeks === 1 ? 'week' : 'weeks'}`}
+        valueFormatter={inWeeks}
         series={[
           { name: 'weeks', label: 'Weeks after the meeting', color: 'primary' },
         ]}
@@ -199,7 +208,7 @@ export function AreaPage() {
                 <Paragraph mb="5">{area.feesNote}</Paragraph>
                 <Fees fees={area.fees} />
               </Block>
-              {area.timing && <Timing timing={area.timing} />}
+              {area.timing && <Timing area={area} timing={area.timing} />}
             </Column>
             <Column>
               <Beside area={area} />

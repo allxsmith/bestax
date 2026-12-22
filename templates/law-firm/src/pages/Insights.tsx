@@ -13,7 +13,7 @@ import {
   type Facet,
   type FilterValues,
 } from '../blocks/filter-panel';
-import { ResultsBar } from '../blocks/results-bar';
+import { ResultsBar, ResultsEmpty } from '../blocks/results-bar';
 import { ConsultCta } from '../composites/ConsultCta';
 import { InsightCard } from '../composites/InsightCard';
 import { PageBand } from '../composites/PageBand';
@@ -77,10 +77,20 @@ export function Insights() {
               noun={['article', 'articles']}
             />
           </Block>
+          {!first && (
+            <ResultsEmpty
+              boxed
+              icon="newspaper"
+              title="No articles here yet"
+              description="Pick another practice area, or All to see every article."
+            />
+          )}
           <Columns isMultiline>
-            <Column size="full">
-              <InsightCard insight={first} isLarge headingLevel="h2" />
-            </Column>
+            {first && (
+              <Column size="full">
+                <InsightCard insight={first} isLarge headingLevel="h2" />
+              </Column>
+            )}
             {rest.map(insight => (
               <Column
                 key={insight.slug}

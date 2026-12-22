@@ -123,6 +123,25 @@ const SCENARIOS = {
     await page.close();
   },
 
+  async 'the-timing-chart-is-named-for-its-area'({ browser, url, expect }) {
+    const page = await open(
+      browser,
+      url,
+      '/practice-areas/estate-planning',
+      DESKTOP
+    );
+    const html = await page.locator('main').innerHTML();
+    expect(
+      'its label names the area',
+      html.includes('each stage of estate planning work')
+    );
+    expect(
+      'its description gives the figures drawn',
+      html.includes('First draft: 1 week, Your changes: 2 weeks')
+    );
+    await page.close();
+  },
+
   async 'the-insights-narrow-by-area'({ browser, url, expect }) {
     const page = await open(browser, url, '/insights', DESKTOP);
     expect('every article shows first', await shows(page, ARTICLES, 7));
