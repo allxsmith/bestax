@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Comet coin",
+  "description": "A glowing coin with a ring round it like a planet, trailing a long tail of sparks across a sky hung with curtains of light.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Spin the coin",
+    "says": "The coin spins once on its edge and flashes"
+  }
+}

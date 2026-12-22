@@ -21,6 +21,7 @@ import {
   priceOf,
   readPick,
   savePick,
+  usePaid,
   whoOf,
   type Cycle,
   type PlanId,
@@ -45,9 +46,19 @@ export function Plan() {
   });
   const first = (session?.user.name ?? PERSON.name).split(' ')[0];
   const plan = SETUP_PLANS.find(p => p.id === pick.plan) ?? SETUP_PLANS[1];
+  const paid = usePaid();
+  // Choosing Free while a paid plan runs ends that plan.
+  const isLeaving = plan.monthly === 0 && paid.plan !== 'free';
   const go = () => {
+    const who = whoOf(session);
+    if (isLeaving) {
+      // What was paid for lasts to its end, and Billing says when.
+      savePick({ ...pick, paid: { ...paid, isEnding: true } }, who);
+      navigate('/app/settings/billing');
+      return;
+    }
     // The choice only: what was paid before stays as it was.
-    savePick(pick, whoOf(session));
+    savePick(pick, who);
     navigate(plan.monthly === 0 ? '/app' : '/checkout');
   };
   return (
@@ -155,9 +166,11 @@ export function Plan() {
           </Button>
           <Button color="primary" onClick={go}>
             <Span>
-              {plan.monthly === 0
-                ? 'Start on Free'
-                : `Continue with ${plan.name}`}
+              {isLeaving
+                ? 'Move to Free'
+                : plan.monthly === 0
+                  ? 'Start on Free'
+                  : `Continue with ${plan.name}`}
             </Span>
             <Icon name="arrow-right" />
           </Button>

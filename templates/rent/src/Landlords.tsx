@@ -1,12 +1,14 @@
 import {
+  Block,
   Button,
   Container,
   Hero,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { HomeStreet } from './scenes/home-street';
 
-/** The call to action for landlords, over the city at night. */
+/** The call to action for landlords, over a street of homes at dusk. */
 function Landlords() {
   return (
     <Hero size="medium" color="light">
@@ -26,11 +28,17 @@ function Landlords() {
             </Button>
           </p>
           <div className="m-t-60">
-            <img
+            {/* The hero's street, another seed of it, at dusk, at the size of
+                the original's picture. */}
+            <Block
               className="m-t-50"
-              src="/media/city-night.svg"
-              alt="Find rentals"
-            />
+              mx="auto"
+              radius="large"
+              overflow="hidden"
+              style={{ maxWidth: 660 }}
+            >
+              <HomeStreet palette="dusk" seed={2} label="Find rentals" />
+            </Block>
           </div>
         </Container>
       </Hero.Body>

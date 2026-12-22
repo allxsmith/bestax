@@ -18,6 +18,7 @@ import {
 import { ChartNote, ChartPanel } from '../../blocks/chart-panel';
 import { DAYS, STORAGE } from '../../app/data.ts';
 import { MODELS, REFILLS_AT } from '../../chat/seed.ts';
+import { usePaid } from '../../account/plans.ts';
 import { useChats } from '../../chat/store.tsx';
 import { Panel } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
@@ -27,7 +28,8 @@ const COLORS = {
   current: 'primary',
   headwater: 'warning',
 } as const;
-const VOICE = { used: 18, cap: 60 };
+/** Minutes of voice in the window. Free has none. */
+const VOICE = { used: 18, cap: { free: 0, plus: 60, pro: 300 } };
 const DISK = { used: 1.2, cap: 10 };
 const FIRST = new Date(2026, 11, 1);
 const LAST = new Date(2026, 11, DAYS.length);
@@ -89,6 +91,7 @@ function Meter({
  */
 export function SettingsUsage() {
   const store = useChats();
+  const { plan } = usePaid();
   const [picked, setPicked] = useState<Date | null>(LAST);
   const day = picked ? dayOf(picked) : undefined;
   const month = DAYS.reduce((sum, each) => sum + total(each), 0);
@@ -108,22 +111,24 @@ export function SettingsUsage() {
         title="This 5-hour window"
         note={`Every cap refills at ${REFILLS_AT}.`}
       >
-        {MODELS.map(model => (
+        {MODELS.filter(model => store.capOf(model.id) > 0).map(model => (
           <Meter
             key={model.id}
             icon={model.icon}
             name={model.name}
             used={store.used[model.id] ?? 0}
-            cap={model.cap}
+            cap={store.capOf(model.id)}
           />
         ))}
-        <Meter
-          icon="microphone"
-          name="Voice"
-          used={VOICE.used}
-          cap={VOICE.cap}
-          unit="minutes"
-        />
+        {VOICE.cap[plan] > 0 && (
+          <Meter
+            icon="microphone"
+            name="Voice"
+            used={VOICE.used}
+            cap={VOICE.cap[plan]}
+            unit="minutes"
+          />
+        )}
       </Panel>
 
       <ChartPanel
