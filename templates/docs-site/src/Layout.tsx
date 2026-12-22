@@ -1,9 +1,4 @@
-import {
-  Link as RouterLink,
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-} from 'react-router';
+import { Link as RouterLink, Outlet, useLocation } from 'react-router';
 import {
   AppFrame,
   Block,
@@ -21,6 +16,7 @@ import { prismHighlighter } from './blocks/code-highlight';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
 import { OnThisPage } from './blocks/doc-parts';
 import { DocsSidebar } from './blocks/docs-sidebar';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteSearch } from './blocks/site-search';
 import { Header, VersionMenu } from './composites/Header';
 import { ENTRIES, SITE, TOP, docAt, navFor, type Doc } from './content';
@@ -164,7 +160,7 @@ export function Layout() {
           </AppFrame>
         </SiteSearch>
       </ConfigProvider>
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

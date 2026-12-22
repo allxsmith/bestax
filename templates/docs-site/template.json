@@ -46,7 +46,8 @@
     "doc-parts",
     "hero",
     "marketing-kit",
-    "chart-panel"
+    "chart-panel",
+    "scroll-memory"
   ],
   "scenes": ["ferry-crossing"],
   "dependencies": {
