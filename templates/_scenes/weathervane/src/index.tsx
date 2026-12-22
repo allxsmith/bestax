@@ -72,7 +72,9 @@ export function Weathervane(props: SceneProps) {
   const moon = p.dark ? p.pale : mix(p.warm, p.pale, 0.55);
   const wind = p.dark ? p.pale : p.body[1];
 
-  // The wind: long lines that dip and rise across the frame, one curling at its end.
+  // The wind: long lines that dip and rise across the frame, every other one
+  // curling at its end. They are laid out left to right and drawn mirrored, so
+  // they blow toward the left and the arrow, which points right, meets them.
   const windNext = random(subSeed(seed, 1));
   const gusts = [116, 204, 300, 388].map((y, i) => {
     const start = between(windNext, -40, 60) + (i % 2) * 120;
@@ -193,20 +195,22 @@ export function Weathervane(props: SceneProps) {
       </g>
 
       {/* The wind. */}
-      {gusts.map((g, i) => (
-        <path
-          key={i}
-          className="weathervane-wind"
-          style={{ animationDelay: `${g.delay}s` }}
-          d={g.d}
-          fill="none"
-          stroke={wind}
-          strokeOpacity={p.dark ? 0.5 : 0.45}
-          strokeWidth={i % 2 ? 3 : 4}
-          strokeLinecap="round"
-          strokeDasharray="200 60"
-        />
-      ))}
+      <g transform={`translate(${W} 0) scale(-1 1)`}>
+        {gusts.map((g, i) => (
+          <path
+            key={i}
+            className="weathervane-wind"
+            style={{ animationDelay: `${g.delay}s` }}
+            d={g.d}
+            fill="none"
+            stroke={wind}
+            strokeOpacity={p.dark ? 0.5 : 0.45}
+            strokeWidth={i % 2 ? 3 : 4}
+            strokeLinecap="round"
+            strokeDasharray="200 60"
+          />
+        ))}
+      </g>
       {sparks.map((s, i) => (
         <g
           key={i}
