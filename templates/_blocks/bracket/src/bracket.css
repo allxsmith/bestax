@@ -6,32 +6,32 @@
  * The rounds sit side by side with a gap the joining lines cross. Each takes
  * an equal share and never less than a card needs, so a bracket too wide for
  * its box scrolls inside it, and never so much that a card of two short
- * names runs the width of the page.
+ * names runs the width of the page. The champion's column comes after them
+ * and keeps one width. `--league-bracket-count` is how many rounds there are.
  */
 .league-bracket-rounds {
   --league-bracket-gap: 2rem;
 
-  gap: var(--league-bracket-gap);
+  grid-template-columns: repeat(
+    var(--league-bracket-count),
+    minmax(13.5rem, 26rem)
+  );
+  grid-template-rows: auto 1fr;
+  grid-auto-columns: 13rem;
+  column-gap: var(--league-bracket-gap);
   font-variant-numeric: tabular-nums;
 }
 
-.league-bracket-round {
-  flex: 1 0 13.5rem;
-  min-width: 0;
-  max-width: 26rem;
-}
-
-/* The champion's column keeps one width, whatever the rounds share. */
-.league-bracket-champion {
-  flex: 0 0 13rem;
-}
-
 /*
- * A round's date keeps its line when it has none, so every column's matches
- * start level.
+ * Every column shares the two rows, its heading and its matches. The
+ * headings are then as tall as the tallest, and the matches start level even
+ * where one round's date takes two lines.
  */
-.league-bracket-when {
-  min-height: 1.5em;
+.league-bracket-round,
+.league-bracket-champion {
+  grid-row: 1 / 3;
+  grid-template-rows: subgrid;
+  min-width: 0;
 }
 
 /*
@@ -41,7 +41,6 @@
  */
 .league-bracket-matches {
   display: flex;
-  flex: 1;
   flex-direction: column;
 }
 
@@ -55,7 +54,8 @@
 
 /*
  * A match's note sits over its card, out of the flow, so the card alone is
- * centered and the lines meet it at its middle.
+ * centered and the lines meet it at its middle. A long one wraps upward,
+ * into the room between two cards.
  */
 .league-bracket-match {
   position: relative;
@@ -66,7 +66,6 @@
   bottom: 100%;
   left: 0;
   padding-bottom: 0.25rem;
-  white-space: nowrap;
 }
 
 /*
