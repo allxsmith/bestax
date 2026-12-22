@@ -188,8 +188,10 @@ export function CardCheck() {
 ```
 
 The check covers the security center's changes and the app's alike, for the same five minutes.
-Cancel in the dialog stops the change up to the moment the check passes. The API may have taken the
-check by then, and it would cover the next change.
+Cancel in the dialog stops the change up to the moment the check passes, and so does leaving the
+page. The API may have taken the check by then, and it would cover the next change. A change already
+sent when the visitor leaves finishes. An action that calls `confirmItsYou` itself passes it
+`request.signal`, which is how it hears that they left.
 A field named `password` isn't carried through the check, so a change that takes one asks for it
 after. The preview's Dashboard shows its export key this way.
 

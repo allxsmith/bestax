@@ -294,9 +294,11 @@ const errorIn = place =>
       () => ''
     );
 
+// The error on the page now, or ''. Read in one step: the address changes
+// before the last page goes, so its error can be there and gone a moment on.
 async function errorText(frame) {
-  const error = frame.getByTestId('error');
-  return (await error.count()) ? (await error.textContent()).trim() : '';
+  const [text = ''] = await frame.getByTestId('error').allTextContents();
+  return text.trim();
 }
 
 /** A Chromium scenario, with a virtual authenticator. */
@@ -1463,6 +1465,41 @@ async function securityFlows(
   );
   await forgetFreshCheck();
 
+  // Leaving the page while the check is being answered stops the change, as
+  // Cancel does. Both pages are reached by link, so Back stays in the app.
+  const follow = async (name, path) => {
+    await frame.getByRole('link', { name, exact: true }).first().click();
+    await waitForPath(frame, u => u.pathname === path);
+  };
+  // Goes back from a page that waits, lets the answer come, and gives what
+  // follows it the time to be sent.
+  const leave = async (path, back = 1) => {
+    await frame.evaluate(steps => window.history.go(-steps), back);
+    const left = await waitForPath(frame, u => u.pathname === path);
+    await frame.evaluate(() => window.held.release());
+    await frame.waitForTimeout(1000);
+    return left.pathname === path;
+  };
+  await go('/app/account/security');
+  await follow('Dashboard', '/app');
+  await holdAnswer(frame, '/api/account/step-up');
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  await stepUpWithPassword(changed);
+  await frame.waitForFunction(() => window.held.waiting);
+  // Its form posts to the index route, `/app?index`, which is an entry of its
+  // own in the history, so the page before is two back.
+  const leftApp = await leave('/app/account/security', 2);
+  const keysAsked = await requestsTo(frame, '/api/workspace/export-key');
+  record(
+    scenario,
+    "leaving an app's own page during the check stops the change",
+    leftApp && keysAsked === 1,
+    `${keysAsked} request for the key`
+  );
+  await forgetFreshCheck();
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+
   if (!passkeys) return;
   // A passkey: added after a fresh check, named, then removed.
   await frame.getByRole('button', { name: 'Add a passkey' }).click();
@@ -1642,7 +1679,81 @@ async function securityFlows(
     /cancelled/.test(late) && keptLate,
     `${late || 'no error in the dialog'}, ${removals} removals sent`
   );
-  // The API took that check, which would cover the next change.
+  // Leaving the security center during a passkey check stops its change too.
+  const removeTestKey = async () => {
+    await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+    await frame.getByRole('menuitem', { name: 'Remove' }).click();
+    await frame.getByRole('button', { name: 'Remove passkey' }).click();
+    await checkingDialog.waitFor();
+  };
+  await forgetFreshCheck();
+  await go('/app');
+  await follow('Security', '/app/account/security');
+  await holdAnswer(frame, '/api/account/step-up');
+  await removeTestKey();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  const leftAnswer = await leave('/app');
+  const removed = await requestsTo(frame, '/api/account/passkeys/remove');
+  record(
+    scenario,
+    "leaving while the passkey's check is being answered stops the change",
+    leftAnswer && removed === 1,
+    `${removed} removals sent`
+  );
+  // With the browser's prompt still open, leaving closes it: the request the
+  // page made of the browser is aborted.
+  const watchPrompts = () =>
+    frame.evaluate(() => {
+      window.prompts = [];
+      for (const name of ['get', 'create']) {
+        const ask = navigator.credentials[name].bind(navigator.credentials);
+        navigator.credentials[name] = options => {
+          window.prompts.push(options.signal);
+          return ask(options);
+        };
+      }
+    });
+  const promptOpens = () =>
+    frame.waitForFunction(() => window.prompts.length === 1);
+  const promptClosed = () => frame.evaluate(() => window.prompts[0].aborted);
+  await forgetFreshCheck();
+  await go('/app');
+  await follow('Security', '/app/account/security');
+  await holdAnswer(frame, '/api/account/step-up');
+  await removeTestKey();
+  await watchPrompts();
+  await presence(false);
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await promptOpens();
+  const leftPrompt = await leave('/app');
+  const checkClosed = await promptClosed();
+  const answered = await requestsTo(frame, '/api/account/step-up');
+  record(
+    scenario,
+    'leaving with the passkey prompt open closes it',
+    leftPrompt && checkClosed && answered === 0,
+    `closed ${checkClosed}, ${answered} checks sent`
+  );
+  // The same for the prompt that adds a passkey, after its check.
+  await go('/app');
+  await follow('Security', '/app/account/security');
+  await holdAnswer(frame, '/api/account/passkeys');
+  await watchPrompts();
+  await frame.getByRole('button', { name: 'Add a passkey' }).click();
+  await stepUpWithPassword(changed);
+  await promptOpens();
+  const leftAdding = await leave('/app');
+  const addClosed = await promptClosed();
+  const addsSent = await requestsTo(frame, '/api/account/passkeys');
+  await presence(true);
+  record(
+    scenario,
+    'leaving while a passkey is being added closes its prompt',
+    leftAdding && addClosed && addsSent === 0,
+    `closed ${addClosed}, ${addsSent} passkeys sent`
+  );
+  // The API took a check above, which would cover the next change.
   await forgetFreshCheck();
   await go('/app/account/security');
   await frame.getByRole('heading', { name: 'Security' }).waitFor();
