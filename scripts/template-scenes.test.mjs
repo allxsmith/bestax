@@ -429,6 +429,42 @@ describe('the scene library', () => {
   for (const name of SCENES) holdsScene(REPO, PARTS, name);
 });
 
+describe('a wild place drawn mirrored', () => {
+  const place = props =>
+    renderScene(REPO, 'wild-places', {
+      kind: 'sea-stacks',
+      palette: 'night',
+      ...props,
+    });
+
+  it('reverses the whole picture, and only when asked', async () => {
+    const flip = 'transform="translate(1200 0) scale(-1 1)"';
+    assert.ok((await place({ mirrored: true })).includes(flip));
+    assert.ok(!(await place()).includes(flip));
+    assert.equal(await place({ mirrored: false }), await place());
+  });
+
+  it('leaves the moon its own face', async () => {
+    // The disc, then the marks on it, as offsets from its middle.
+    const marks = svg => {
+      const [, x, rest] =
+        /<circle cx="([\d.]+)" cy="[\d.]+" r="\d+" fill="#[^"]+"><\/circle><g fill="[^"]+" fill-opacity="0.14">(.*?)<\/g>/.exec(
+          svg
+        );
+      return [...rest.matchAll(/cx="([\d.]+)"/g)].map(([, cx]) =>
+        Math.round(cx - x)
+      );
+    };
+    const plain = marks(await place());
+    assert.equal(plain.length, 3);
+    // Turned back inside the reversed drawing, they read as they did.
+    assert.deepEqual(
+      marks(await place({ mirrored: true })).map(dx => -dx),
+      plain
+    );
+  });
+});
+
 describe("a book cover's lettering", () => {
   const texts = svg =>
     [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(([, text]) =>
