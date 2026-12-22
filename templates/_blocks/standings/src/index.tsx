@@ -80,6 +80,10 @@ export function Standings({
   // results after it, that is their column from a desktop up.
   const edge = (c: number) =>
     c === columns.length - 1 && !hasForm ? '5' : undefined;
+  // On a phone the edge is the last column a phone keeps.
+  const lastOnPhone = columns.filter(column => column.onPhone).at(-1);
+  const phoneEdge = (column: StandingsColumn) =>
+    column === lastOnPhone ? 'league-standings-edge' : undefined;
   return (
     <Table
       className="league-standings"
@@ -101,6 +105,7 @@ export function Standings({
               key={column.key}
               isAligned="right"
               isNarrow
+              className={phoneEdge(column)}
               displayMobile={phone(column)}
               pr={edge(c)}
               aria-sort={column.key === sortedBy ? 'descending' : undefined}
@@ -149,6 +154,7 @@ export function Standings({
                   isVcentered
                   isAligned="right"
                   isNarrow
+                  className={phoneEdge(column)}
                   displayMobile={phone(column)}
                   pr={edge(c)}
                 >
