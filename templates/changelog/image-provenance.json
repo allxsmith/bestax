@@ -1,0 +1,15 @@
+{
+  "template": "changelog",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "67ecd6c08c2630712a848eae810209ca155fd8afd184aac262c40ef56f74a1d5",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, three ellipses and one path, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Three stepping stones leading up to a small yellow flag on a blue square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

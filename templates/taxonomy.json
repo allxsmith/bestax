@@ -120,6 +120,7 @@
       "id": "docs",
       "label": "Docs and knowledge",
       "description": "Sites people read to learn a product: guides, references and answers.",
+      "intro": "Sites people come to with a question and leave once it's answered. They live or die by how fast a page is found and how well it reads, so a Command search opens from anywhere, a Menu keeps the whole site in view, a TableOfContents tracks the page, and the words sit in a column of a comfortable width.",
       "children": [
         {
           "id": "documentation",
@@ -134,7 +135,8 @@
         {
           "id": "changelog",
           "label": "Changelog",
-          "description": "What changed in each release, newest first."
+          "description": "What changed in each release, newest first.",
+          "intro": "A product's own news, for people who already use it and want to know what moved. A Timeline runs the releases newest first with a Tag for each kind of change, SegmentedControl and Select narrow them, and each release gets a page of its own with its code in a CodeBlock."
         },
         {
           "id": "wiki",

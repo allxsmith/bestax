@@ -1,0 +1,56 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Changelog",
+  "description": "A product's changelog: releases on a timeline with filters, a page of notes for each, a roadmap people vote on, and updates by email or feed.",
+  "kind": "docs/changelog",
+  "industries": ["technology/saas"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Changelog"
+    },
+    {
+      "path": "/releases/4.12",
+      "title": "A release"
+    },
+    {
+      "path": "/roadmap",
+      "title": "Roadmap"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "code-highlight",
+    "site-navbar",
+    "site-footer",
+    "marketing-kit",
+    "doc-parts",
+    "chart-panel"
+  ],
+  "scenes": ["stepping-stones"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "changelog",
+    "release-notes",
+    "roadmap",
+    "timeline",
+    "product-updates",
+    "rss"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}
