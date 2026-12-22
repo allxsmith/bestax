@@ -379,6 +379,107 @@ describe('Form, on a reset', () => {
     expect(order.getValues()).toMatchObject({ note: 'Leave it', size: 'l' });
   });
 
+  it("goes to the values a caller's onReset resets the form to", async () => {
+    const mine = { note: 'Mine', gift: true, size: 'l' };
+    render(<OrderForm onReset={() => order.reset(mine)} />);
+    await change();
+    await startOver();
+    const expectMine = () => {
+      expect(screen.getByLabelText('Note')).toHaveValue('Mine');
+      expect(screen.getByLabelText('Gift wrap')).toBeChecked();
+      expect(screen.getByLabelText('Size')).toHaveValue('l');
+      expect(order.getValues()).toMatchObject(mine);
+    };
+    expectMine();
+    // And stays there when nothing has changed since.
+    await startOver();
+    expectMine();
+  });
+
+  it.each([
+    ['with a registered input', true],
+    ['with bound fields alone', false],
+  ])(
+    "goes to a caller's values when onReset prevents the reset and sets them, %s",
+    async (_, registered) => {
+      const mine = { note: 'Mine', gift: true, size: 'l' };
+      render(
+        <OrderForm
+          registered={registered}
+          onReset={event => {
+            event.preventDefault();
+            order.reset(mine);
+          }}
+        />
+      );
+      const expectMine = () => {
+        expect(screen.getByLabelText('Note')).toHaveValue('Mine');
+        expect(screen.getByLabelText('Gift wrap')).toBeChecked();
+        expect(screen.getByLabelText('Size')).toHaveValue('l');
+        expect(order.getValues()).toMatchObject(mine);
+      };
+      await startOver();
+      expectMine();
+      // They're the defaults now: a later reset from code goes to them.
+      await userEvent.clear(screen.getByLabelText('Note'));
+      act(() => order.reset());
+      await settle();
+      expectMine();
+    }
+  );
+
+  // The limit the `onReset` TSDoc names: without `preventDefault()`, the
+  // form's own reset follows and wins over values set another way.
+  it("puts a setValues() made in the caller's onReset back to the defaults", async () => {
+    render(
+      <OrderForm
+        onReset={() =>
+          order.setValues({ ...defaults, note: 'Mine', gift: true, size: 'l' })
+        }
+      />
+    );
+    await change();
+    await startOver();
+    expectDefaults();
+  });
+
+  it("still resets when the caller's onReset leads to a setValue", async () => {
+    function Stamped() {
+      const [resets, setResets] = React.useState(0);
+      const form = useForm<Order>({ defaultValues: defaults });
+      expose(form);
+      const { setValue } = form;
+      React.useEffect(() => {
+        if (resets) setValue('note', `Reset ${resets}`);
+      }, [resets, setValue]);
+      return (
+        <Form
+          form={form}
+          onSubmit={() => {}}
+          onReset={() => setResets(count => count + 1)}
+        >
+          <FormField
+            name="gift"
+            control={form.control}
+            render={({ field: { value, ...field } }) => (
+              <Checkbox {...field} checked={value}>
+                Gift wrap
+              </Checkbox>
+            )}
+          />
+          <button type="reset">Start over</button>
+        </Form>
+      );
+    }
+    render(<Stamped />);
+    await userEvent.click(screen.getByLabelText('Gift wrap'));
+    expect(order.getValues('gift')).toBe(true);
+    await startOver();
+    // The effect's setValue wasn't taken for the form's own reset.
+    expect(screen.getByLabelText('Gift wrap')).not.toBeChecked();
+    expect(order.getValues('gift')).toBe(false);
+  });
+
   it('keeps what a reset from code is told to keep', async () => {
     render(<OrderForm />);
     await change();

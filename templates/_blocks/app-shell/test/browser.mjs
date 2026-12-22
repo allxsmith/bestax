@@ -4,9 +4,12 @@
  * current nav item follows the address, the burger folds the column to its
  * rail, Ctrl+K opens the palette and its pick navigates, and on a phone the
  * burger opens the drawer. At /fill, an app's own column content, a page that
- * fills the frame, an aside beside it, and a fold the page holds.
+ * fills the frame, an aside beside it, and a fold the page holds. At /rows,
+ * the column links to the rows of one long page: the current link follows
+ * the scroll, a link lands its row under the header, a row's alert shows on
+ * the rail, and on a phone a link closes the drawer.
  *
- * `resize` is the same page's column, which a visitor resizes: a drag and
+ * `resize` is the column at /fill, which a visitor resizes: a drag and
  * the keys move its edge between its limits, the most it takes follows the
  * window, the width comes back on the next visit, and the rail and the
  * drawer keep their own. A shell that doesn't ask for it has no handle.
@@ -19,9 +22,9 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, window */
 
-export const SCENARIOS = ['desktop', 'phone', 'fill', 'resize'];
+export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows', 'resize'];
 
 export async function run({
   playwright,
@@ -307,6 +310,190 @@ export async function run({
           (await aside.count()) === 0
         );
         await page.close();
+      });
+    if (scenarios.includes('rows'))
+      await guarded('rows', async () => {
+        const page = await browser.newPage({
+          viewport: { width: 1280, height: 800 },
+        });
+        await page.goto(`${app}/rows`);
+        const nav = page.locator('nav.is-rail');
+        await nav.waitFor();
+        const currentRow = () =>
+          page
+            .locator('nav [aria-current="location"]')
+            .evaluateAll(links => links.map(link => link.getAttribute('href')));
+        record(
+          'rows',
+          'the column starts as the rail, with the first row current',
+          String(await currentRow()) === '#overview',
+          String(await currentRow())
+        );
+        record(
+          'rows',
+          "a row's alert puts a dot on its icon in the rail, and no other row has one",
+          (await nav.locator('a[href="#disk"] .badge').isVisible()) &&
+            (await nav.locator('.badge').count()) === 1
+        );
+
+        // The rail names a link in a tooltip: the label, then its count or
+        // alert, on one line with room between them.
+        for (const id of ['disk', 'cpu']) {
+          await nav.locator(`a[href="#${id}"]`).hover();
+          const tip = page
+            .locator('.tooltip-content')
+            .filter({ visible: true });
+          await tip.locator('.tag').waitFor();
+          const { gap, off } = await tip.evaluate(node => {
+            const walker = document.createTreeWalker(node, 4);
+            const range = document.createRange();
+            range.selectNodeContents(walker.nextNode());
+            const label = range.getBoundingClientRect();
+            const tag = node.querySelector('.tag').getBoundingClientRect();
+            return {
+              gap: tag.left - label.right,
+              off: tag.top + tag.height / 2 - (label.top + label.height / 2),
+            };
+          });
+          record(
+            'rows',
+            `the rail's tooltip for #${id} lines its tag up with its label, apart from it`,
+            gap >= 6 && gap <= 12 && Math.abs(off) <= 1,
+            `gap ${gap.toFixed(1)}, off by ${off.toFixed(1)}`
+          );
+          await page.mouse.move(900, 600);
+          await tip.waitFor({ state: 'hidden' });
+        }
+
+        await nav.locator('a[href="#disk"]').click();
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('nav [aria-current="location"]')
+              ?.getAttribute('href') === '#disk'
+        );
+        const header = await page.locator('header').first().boundingBox();
+        const row = await page.locator('#disk').boundingBox();
+        record(
+          'rows',
+          'a link lands its row under the header, makes it current and keeps it in the address',
+          Math.abs(row.y - header.height) <= 2 && page.url().endsWith('#disk'),
+          `row at ${row.y}, header ${header.height}, ${page.url()}`
+        );
+
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('nav [aria-current="location"]')
+              ?.getAttribute('href') === '#overview'
+        );
+        record('rows', 'scrolling back makes the first row current', true);
+        await page.evaluate(() =>
+          window.scrollTo(0, document.documentElement.scrollHeight)
+        );
+        await page.waitForFunction(
+          () =>
+            document
+              .querySelector('nav [aria-current="location"]')
+              ?.getAttribute('href') === '#logs'
+        );
+        record('rows', "at the page's foot the last row is current", true);
+
+        await page.locator('.navbar-burger').first().click();
+        await page.locator('nav.is-rail').waitFor({ state: 'detached' });
+        const open = page.getByRole('navigation').filter({
+          hasText: 'On this dashboard',
+        });
+        record(
+          'rows',
+          'opened, the column names its rows under their heading, with counts and the alert',
+          (await open.getByRole('link', { name: 'Overview 8' }).isVisible()) &&
+            (await open
+              .getByRole('link', { name: 'Disk 1 firing' })
+              .isVisible())
+        );
+        await page.close();
+
+        const phone = await browser.newPage({
+          viewport: { width: 390, height: 844 },
+        });
+        await phone.goto(`${app}/rows`);
+        await phone.locator('.navbar-burger').first().click();
+        const link = phone.getByRole('link', { name: /^Network/ });
+        await link.waitFor();
+        record(
+          'rows',
+          'resizable, the drawer has no handle',
+          !(await phone.getByRole('separator').isVisible())
+        );
+        await link.click();
+        await link.waitFor({ state: 'hidden' });
+        const phoneHeader = await phone.locator('header').first().boundingBox();
+        const phoneRow = await phone.locator('#network').boundingBox();
+        record(
+          'rows',
+          'on a phone a link closes the drawer and lands its row under the header',
+          Math.abs(phoneRow.y - phoneHeader.height) <= 2,
+          `row at ${phoneRow.y}, header ${phoneHeader.height}`
+        );
+        const focused = await phone.evaluate(() => document.activeElement?.id);
+        record(
+          'rows',
+          'and focus goes to the row, not back to the burger',
+          focused === 'network',
+          focused
+        );
+        await phone.close();
+
+        // The same column with a handle on its edge.
+        const wide = await browser.newPage({
+          viewport: { width: 1280, height: 800 },
+          reducedMotion: 'reduce',
+        });
+        await wide.goto(`${app}/rows`);
+        const rail = wide.locator('nav.is-rail');
+        await rail.waitFor();
+        const handle = wide.getByRole('separator');
+        const railWidth = Math.round((await rail.boundingBox()).width);
+        record(
+          'rows',
+          'resizable, the rail keeps its own width',
+          railWidth === 64,
+          `${railWidth}`
+        );
+        await wide.locator('.navbar-burger').first().click();
+        await handle.waitFor();
+        const edge = await handle.boundingBox();
+        await wide.mouse.move(edge.x + edge.width / 2, 400);
+        await wide.mouse.down();
+        await wide.mouse.move(340, 400, { steps: 4 });
+        await wide.mouse.move(360, 400);
+        await wide.mouse.up();
+        const column = wide
+          .getByRole('navigation')
+          .filter({ hasText: 'On this dashboard' });
+        const disk = column.getByRole('link', { name: 'Disk 1 firing' });
+        await wide.waitForTimeout(100);
+        const columnBox = await column.boundingBox();
+        const tagBox = await disk.locator('.tag').boundingBox();
+        const linkBox = await disk.boundingBox();
+        const inset = linkBox.x + linkBox.width - (tagBox.x + tagBox.width);
+        record(
+          'rows',
+          'dragged wide, a tag stays at the far edge of its link',
+          Math.round(columnBox.width) === 360 && inset > 0 && inset <= 16,
+          `column ${columnBox.width}, tag ${inset} from the edge`
+        );
+        await disk.click();
+        await wide.waitForFunction(
+          () =>
+            document
+              .querySelector('nav [aria-current="location"]')
+              ?.getAttribute('href') === '#disk'
+        );
+        record('rows', 'and its links still go to their rows', true);
+        await wide.close();
       });
     if (scenarios.includes('resize'))
       await guarded('resize', async () => {

@@ -15,7 +15,8 @@
   the store kit's `cartTotals`, and a page can add or write its own (`{ label, value, tone }`).
   `promo` adds the code field: `onApply(code)` returns a line saying why a code doesn't work, or
   nothing when it does (then call `store.setPromo(code)`), `applied` shows the code in force and
-  `onRemove` takes it off. Its children go under the total: the checkout button, the promises.
+  `onRemove` takes it off. `lines` shows what is being bought under
+  the title, as a checkout does. Its children go under the total: the checkout button, the promises.
   Leave `promo` out for a summary that only reads, as on a checkout's last step.
 - **`CartDrawer`** is the cart in a bestax `Sidebar` from the page's end. Open it when something
   is added. Its children are the body (a `FreeShippingBar`, `CartItems compact`, a
