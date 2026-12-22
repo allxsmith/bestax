@@ -84,7 +84,9 @@ function ApplyForm(props: { disabled?: boolean; cv?: File[] }) {
       />
       <Buttons>
         <FormSubmit>Apply</FormSubmit>
-        <Button onClick={() => form.reset()}>Start over</Button>
+        <Button type="button" onClick={() => form.reset()}>
+          Start over
+        </Button>
       </Buttons>
     </Form>
   );
