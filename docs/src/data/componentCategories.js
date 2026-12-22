@@ -181,6 +181,9 @@ const categories = [
       },
       { name: 'FormTimeInput', link: '/docs/api/forms/formtimeinput' },
       { name: 'FormDateTimeInput', link: '/docs/api/forms/formdatetimeinput' },
+      {
+        link: '/docs/api/forms/formdaterangeinput',
+      },
     ],
   },
 ];

@@ -48,7 +48,7 @@
       "homepage": "https://bestax.io/docs/api/forms/form",
       "install": [
         { "name": "@allxsmith/bestax-forms" },
-        { "name": "react-hook-form", "range": "^7.55.0" }
+        { "name": "react-hook-form", "range": "^7.88.0" }
       ],
       "needs": [
         { "name": "@allxsmith/bestax-bulma", "range": "^5.90.1" },
@@ -1110,7 +1110,7 @@
       "import": "import { Form } from '@allxsmith/bestax-forms';",
       "compound": false,
       "propCount": 9,
-      "exampleCount": 5
+      "exampleCount": 6
     },
     {
       "name": "FormAutocomplete",
@@ -1170,7 +1170,7 @@
       "import": "import { FormField } from '@allxsmith/bestax-forms';",
       "compound": false,
       "propCount": 7,
-      "exampleCount": 8
+      "exampleCount": 10
     },
     {
       "name": "FormInput",

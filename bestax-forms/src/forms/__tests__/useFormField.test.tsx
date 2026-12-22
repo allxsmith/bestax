@@ -184,5 +184,13 @@ describe('errorMessage', () => {
     ).toBeUndefined();
     // An element nested in a value is not walked either.
     expect(errorMessage({ nested: ref })).toBeUndefined();
+    // A value's own fields can be named `ref` or `types`: in a group of
+    // nested errors, which has no `type` of its own, they're read.
+    expect(
+      errorMessage({ ref: { type: 'too_small', message: 'Add a reference' } })
+    ).toBe('Add a reference');
+    expect(
+      errorMessage({ types: { type: 'custom', message: 'Pick a type' } })
+    ).toBe('Pick a type');
   });
 });

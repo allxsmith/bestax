@@ -24,13 +24,26 @@ describe('the @allxsmith/bestax-forms manifest', () => {
     );
   });
 
-  it('asks for the React Hook Form the resolver it installs asks for', () => {
+  it('asks for a React Hook Form the resolver it installs takes, and no older than 7.88', () => {
+    const floor = (range: string) =>
+      range.replace(/^\^/, '').split('.').map(Number);
+    const [major, minor] = floor(manifest.peerDependencies['react-hook-form']);
+    const [theirMajor, theirMinor] = floor(
+      resolvers.peerDependencies['react-hook-form']
+    );
     // The resolver is a dependency, so its peer range binds an app whatever
     // this package says. A lower floor here would promise a React Hook Form
     // the resolver refuses.
-    expect(manifest.peerDependencies['react-hook-form']).toBe(
-      resolvers.peerDependencies['react-hook-form']
+    expect(resolvers.peerDependencies['react-hook-form']).toMatch(
+      /^\^\d+\.\d+\.\d+$/
     );
+    expect(major).toBe(theirMajor);
+    expect(minor).toBeGreaterThanOrEqual(theirMinor);
+    // Before 7.88.0, `handleSubmit` dropped an error a resolver put on
+    // `root`, so a form whose only issue had no path submitted, with empty
+    // values. useForm.test.tsx holds the behavior; this holds the floor.
+    expect(major).toBe(7);
+    expect(minor).toBeGreaterThanOrEqual(88);
   });
 
   it('installs the resolver and the Standard Schema types, and no validator', () => {
