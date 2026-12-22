@@ -81,7 +81,7 @@ export interface AutocompleteLabels {
  * report the input's state and go on the input.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the input element.
- * @extraProp {React.FormEventHandler<HTMLDivElement>} [onChange] - The input's DOM `change` event as it bubbles to the wrapper `<div>`, so it fires on typing only and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.
+ * @extraProp {React.FormEventHandler<HTMLDivElement>} [onChange] - React's `change` event for the input as it bubbles to the wrapper `<div>`, so it fires on each keystroke, on typing only, and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.
  */
 export interface AutocompleteProps
   extends
