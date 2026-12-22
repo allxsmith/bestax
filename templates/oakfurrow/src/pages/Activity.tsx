@@ -3,14 +3,13 @@ import {
   Box,
   Paragraph,
   Table,
-  Tag,
   Tbody,
   Td,
   Th,
   Thead,
   Tr,
 } from '@allxsmith/bestax-bulma';
-import { PageHeader, money } from '../blocks/fintech-kit';
+import { StatusTag, PageHeader, money } from '../blocks/fintech-kit';
 import { brokerApi } from '../api';
 
 export async function activityLoader() {
@@ -48,12 +47,12 @@ export function Activity() {
             <Tbody>
               {trades.map(({ id, when, symbol, side, shares, price }) => (
                 <Tr key={id}>
-                  <Td>{when}</Td>
+                  <Td style={{ whiteSpace: 'nowrap' }}>{when}</Td>
                   <Th scope="row">{symbol}</Th>
                   <Td>
-                    <Tag isLight color={side === 'buy' ? 'success' : 'danger'}>
+                    <StatusTag color={side === 'buy' ? 'success' : 'danger'}>
                       {side === 'buy' ? 'Buy' : 'Sell'}
-                    </Tag>
+                    </StatusTag>
                   </Td>
                   <Td textAlign="right">{shares.toLocaleString('en-US')}</Td>
                   <Td textAlign="right">{money(price)}</Td>

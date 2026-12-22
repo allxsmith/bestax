@@ -88,7 +88,10 @@ export function AppLayout() {
           <Block mb="0" mr="2" displayMobile="none">
             <DemoTag />
           </Block>
-          <LiveToggle />
+          {/* A phone's header has no room for it, so it's over the page there. */}
+          <Block mb="0" displayMobile="none">
+            <LiveToggle />
+          </Block>
           <Notifications
             notices={trades
               .slice(0, 4)
@@ -129,6 +132,9 @@ export function AppLayout() {
         </>
       }
     >
+      <Block mb="4" displayTablet="none">
+        <LiveToggle />
+      </Block>
       <Outlet />
     </AppShell>
   );

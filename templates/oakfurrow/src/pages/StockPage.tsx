@@ -89,7 +89,7 @@ function Header({ stock, account }: { stock: Stock; account: BrokerState }) {
         mb="5"
       >
         <Block mb="0">
-          <Title as="h1" size="3" mb="1">
+          <Title as="h1" textSize="3" mb="1">
             {stock.name}
           </Title>
           <Paragraph textColor="grey">

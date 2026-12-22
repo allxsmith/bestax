@@ -209,7 +209,7 @@ export function Portfolio() {
           </Paragraph>
         )}
       </SectionBox>
-      <Title as="h2" size="5">
+      <Title as="h2" textSize="5">
         Watchlist
       </Title>
       <StocksTable

@@ -99,7 +99,7 @@ export function Home() {
           mb="5"
         >
           <Block mb="0">
-            <Title as="h2" id="stocks-title" size="3" mb="0">
+            <Title as="h2" id="stocks-title" textSize="3" mb="0">
               Today, on an invented market
             </Title>
           </Block>

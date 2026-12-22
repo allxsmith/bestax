@@ -45,7 +45,7 @@ export const STOCKS: Stock[] = [
   {
     symbol: 'SNML',
     name: 'Sunmill Energy',
-    seed: 9,
+    seed: 16,
     price: 46.08,
     decimals: 2,
     volatility: 0.004,
@@ -71,7 +71,7 @@ export const STOCKS: Stock[] = [
   {
     symbol: 'PLQF',
     name: 'Pell & Quarry Foods',
-    seed: 17,
+    seed: 24,
     price: 28.14,
     decimals: 2,
     volatility: 0.003,
@@ -97,7 +97,7 @@ export const STOCKS: Stock[] = [
   {
     symbol: 'TZBT',
     name: 'Teasel Biotech',
-    seed: 47,
+    seed: 10,
     price: 9.87,
     decimals: 2,
     volatility: 0.008,
