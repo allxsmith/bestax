@@ -16,6 +16,8 @@ import { useMergedRef } from '../helpers/mergeRefs';
 import { focusTabStopAfter } from '../helpers/useFocusTrap';
 import { useHoverDismiss } from '../helpers/useHoverDismiss';
 import { chain } from '../helpers/useHoverOpen';
+import { hasText, iconFromProp } from '../helpers/iconGlyph';
+import { warnOnce } from '../helpers/devWarnings';
 
 /**
  * Checks if code is running in a browser environment.
@@ -37,8 +39,27 @@ export interface DropdownProps
   extends
     Omit<React.HTMLAttributes<HTMLDivElement>, keyof BulmaClassesProps>,
     BulmaClassesProps {
-  /** The dropdown button/trigger content. */
+  /**
+   * The dropdown button/trigger content. With `icon`, it doesn't show: it
+   * names the trigger and the menu instead.
+   */
   label: React.ReactNode;
+  /**
+   * Draws the trigger as an icon-only button, the way `IconButton` draws one:
+   * the glyph alone, square, with no caret and no visible label, for a row's
+   * "more actions" menu. A string is an `Icon` name, drawn from the icon
+   * library `ConfigProvider` sets; an `<Icon>` or any other node is drawn as
+   * `IconButton`'s `icon` is. `label` then names the trigger and the menu
+   * without showing: it renders in a hidden element that both point at with
+   * `aria-labelledby`, so any node that has a name works, a translated one
+   * included. A missing `label` or a blank string warns in development. The
+   * trigger takes Bulma's default button look. Without `icon`, or with one
+   * that draws nothing, such as an empty string, the trigger shows `label`
+   * and a caret. Changing `icon` keeps the same trigger element, and focus
+   * on it, while `label` moves between the trigger and the hidden element,
+   * so a label with state of its own starts over.
+   */
+  icon?: React.ReactNode;
   /** Dropdown menu items and dividers. */
   children: React.ReactNode;
   /** Additional CSS classes for root. */
@@ -65,7 +86,9 @@ export interface DropdownProps
   /**
    * Root element ID. The trigger gets `<id>-trigger` and the menu `<id>-menu`,
    * which the trigger's `aria-controls` and the menu's `aria-labelledby` point
-   * at. Without one, both ids come from `useId`.
+   * at. With `icon`, the hidden label gets `<id>-label`, and the trigger's and
+   * the menu's `aria-labelledby` point at it instead. Without one, the ids
+   * come from `useId`.
    */
   id?: React.HTMLAttributes<HTMLElement>['id'];
 }
@@ -102,6 +125,7 @@ const DropdownComponent = forwardRef<HTMLDivElement, DropdownProps>(
   function DropdownComponent(
     {
       label,
+      icon,
       children,
       className,
       menuClassName,
@@ -135,6 +159,31 @@ const DropdownComponent = forwardRef<HTMLDivElement, DropdownProps>(
     const baseId = id || generatedId;
     const triggerId = `${baseId}-trigger`;
     const menuId = `${baseId}-menu`;
+    // An icon-only trigger shows no label, so the label waits in a hidden
+    // element the trigger and the menu are both named by. The menu points at
+    // it too, rather than at the trigger: a name reached through
+    // `aria-labelledby` doesn't follow a second one.
+    const glyph = iconFromProp(icon);
+    const iconOnly = glyph !== null;
+    const labelId = `${baseId}-label`;
+    // Only a label that can't hold a name: a node may get its text later, as
+    // a translation does, or name itself another way, as an image's `alt`.
+    const blankLabel =
+      iconOnly &&
+      (label === null ||
+        label === undefined ||
+        typeof label === 'boolean' ||
+        (typeof label === 'string' && !hasText(label)));
+
+    useEffect(() => {
+      if (!blankLabel) return;
+      warnOnce(
+        'Dropdown:icon-unnamed',
+        '[bestax-bulma] <Dropdown icon> has a blank label, so its trigger ' +
+          'and menu have no accessible name. Pass a label naming the menu ' +
+          '("More actions").'
+      );
+    }, [blankLabel]);
 
     const setRefs = useMergedRef(dropdownRef, ref);
 
@@ -150,6 +199,8 @@ const DropdownComponent = forwardRef<HTMLDivElement, DropdownProps>(
     });
 
     const buttonClass = usePrefixedClassNames('button');
+    const iconButtonClass = usePrefixedClassNames('icon-button');
+    const caretClass = usePrefixedClassNames('icon', 'is-small');
 
     // Controlled mode support: mirror the controlled `active` prop into local
     // state. This is an intentional external-prop sync (controlled/uncontrolled
@@ -347,26 +398,41 @@ const DropdownComponent = forwardRef<HTMLDivElement, DropdownProps>(
         onPointerLeave={chain(onPointerLeave, hover.onPointerLeave)}
       >
         <div className={usePrefixedClassNames('dropdown-trigger')}>
+          {/* One element for both looks, so changing `icon` keeps it, and
+              focus with it. The icon-only look is IconButton's: its class,
+              and the glyph alone as the button's one child, which Bulma
+              keeps square. */}
           <button
             ref={triggerRef}
             id={triggerId}
-            className={buttonClass}
+            className={
+              iconOnly ? classNames(buttonClass, iconButtonClass) : buttonClass
+            }
             aria-haspopup="true"
             aria-controls={menuId}
             aria-expanded={active}
+            aria-labelledby={iconOnly ? labelId : undefined}
             onClick={handleToggle}
             onKeyDown={handleTriggerKeyDown}
             disabled={disabled}
             type="button"
           >
-            <span>{label}</span>
-            <span
-              className={usePrefixedClassNames('icon', 'is-small')}
-              aria-hidden="true"
-            >
-              <i className="fas fa-angle-down" />
-            </span>
+            {iconOnly ? (
+              glyph
+            ) : (
+              <>
+                <span>{label}</span>
+                <span className={caretClass} aria-hidden="true">
+                  <i className="fas fa-angle-down" />
+                </span>
+              </>
+            )}
           </button>
+          {iconOnly && (
+            <span id={labelId} hidden>
+              {label}
+            </span>
+          )}
         </div>
         <div
           className={classNames(
@@ -376,7 +442,7 @@ const DropdownComponent = forwardRef<HTMLDivElement, DropdownProps>(
           id={menuId}
           ref={menuRef}
           role="menu"
-          aria-labelledby={triggerId}
+          aria-labelledby={iconOnly ? labelId : triggerId}
           data-testid="dropdown-menu"
           onKeyDown={handleMenuKeyDown}
           // The menu, not its content, takes focus from a click between items,

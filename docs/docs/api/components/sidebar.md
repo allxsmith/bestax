@@ -586,3 +586,5 @@ Use the Sidebar with a Menu component for building navigation drawers in mobile-
 ‡ declared on a constituent element: values set via `className`, the `style` prop, or an ancestor are only inherited and lose — target the declaring element in your CSS.
 
 <!-- /bestax:generated cssvars -->
+
+`--bulma-sidebar-shadow` shows while the sidebar is open. A closed one draws no shadow once its slide out is over, so none shows along the window's edge it slid out past. A `box-shadow` of your own on the sidebar still applies, open or closed.

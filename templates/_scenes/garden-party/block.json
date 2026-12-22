@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Garden party",
+  "description": "A long table laid with candles, glasses and flowers under strings of lights on a terrace by the water, with chairs drawn up along its far side.",
+  "scenes": ["scene-kit"]
+}
