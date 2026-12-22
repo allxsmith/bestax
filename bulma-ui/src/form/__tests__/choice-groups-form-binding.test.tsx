@@ -1,4 +1,5 @@
 import { createRef } from 'react';
+import type React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { Checkbox } from '../Checkbox';
 import { CheckboxCard } from '../CheckboxCard';

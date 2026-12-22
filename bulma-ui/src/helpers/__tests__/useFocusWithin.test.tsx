@@ -1,3 +1,4 @@
+import type React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { useFocusWithin } from '../useFocusWithin';
 
