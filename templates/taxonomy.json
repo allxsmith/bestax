@@ -759,11 +759,13 @@
       "id": "community",
       "label": "Community and public",
       "description": "Groups and institutions that serve people rather than sell to them.",
+      "intro": "Groups and institutions that serve people rather than sell to them. Visitors come to find out what is on, how to take part and who to ask, so the next dates, a sign-up and a clear way to write to someone matter more than a pitch.",
       "children": [
         {
           "id": "nonprofit",
           "label": "Nonprofit",
-          "description": "Charities and causes."
+          "description": "Charities and causes.",
+          "intro": "Charities and causes: what the work is and what it has done, what a gift of each size pays for, a donation form that asks for little, and a way to help in person. Charts from bestax-charts show where the money goes, and a Progress bar how far a campaign has come."
         },
         {
           "id": "church",

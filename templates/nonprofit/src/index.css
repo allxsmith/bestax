@@ -1,0 +1,77 @@
+/*
+ * The few rules the components can't set. Each takes its values from
+ * Bulma's own variables, so it follows the color scheme.
+ */
+
+/* The page you're on is underlined in the navbar. */
+.grove-nav a.navbar-item[aria-current='page'] {
+  box-shadow: inset 0 -3px 0 var(--bulma-primary-on-scheme);
+}
+
+/* A green band's words are at full strength, which plain text on it isn't. */
+.grove-band {
+  --bulma-text: var(--bulma-text-strong);
+
+  color: var(--bulma-text);
+}
+
+/* The trail home in the band's own green, which Bulma's link color isn't. */
+.grove-crumbs {
+  --bulma-breadcrumb-item-color: var(--bulma-success-bold);
+  --bulma-breadcrumb-item-hover-color: var(--bulma-success-bold);
+  --bulma-breadcrumb-item-active-color: var(--bulma-success-bold);
+  --bulma-breadcrumb-item-separator-color: var(--bulma-success-bold);
+}
+
+/* The campaign sits over the foot of the home page's band. */
+.grove-hero {
+  padding-bottom: 4rem;
+}
+
+.grove-lift {
+  position: relative;
+  z-index: 1;
+  margin-top: -4rem;
+}
+
+/* The gift most people pick has a ring round its card. */
+.grove-picked.card {
+  box-shadow: 0 0 0 2px var(--bulma-primary);
+}
+
+/* A rule over a card's figure, and over a quote on a tinted box. */
+.grove-ruled {
+  border-top: 1px solid var(--bulma-border);
+}
+
+.grove-ruled-tint {
+  border-top: 1px solid color-mix(in srgb, currentcolor 25%, transparent);
+}
+
+/* The steps draw their own numbers. */
+.grove-steps {
+  list-style: none;
+}
+
+/* An address too long for a phone's line breaks. */
+.grove-break {
+  overflow-wrap: anywhere;
+}
+
+/* The amounts share the box's width, which SegmentedControl can't ask for. */
+.grove-fill {
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.grove-fill > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Every other program has its figures on the left, from the desktop up. */
+@media (min-width: 1024px) {
+  .grove-flipped {
+    flex-direction: row-reverse;
+  }
+}
