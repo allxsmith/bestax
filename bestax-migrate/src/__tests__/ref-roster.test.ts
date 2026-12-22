@@ -142,6 +142,8 @@ const SUMMARISED_AS_FORM_CONTROLS = [
   'DateRangeInputBase',
   'DateTimeInput',
   'DateTimeInputBase',
+  'DateTimeRangeInput',
+  'DateTimeRangeInputBase',
   'Dropzone',
   'Fieldset',
   'File',
