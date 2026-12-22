@@ -271,6 +271,30 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // On a phone its button is in the burger's menu, which closes over it.
+  async 'the-follow-dialog-hands-the-keyboard-back'({ browser, url, expect }) {
+    for (const width of [1280, 390]) {
+      const page = await open(browser, url, '/about', width);
+      const nav = page.locator('nav.navbar');
+      const burger = nav.locator('.navbar-burger');
+      const small = await burger.isVisible();
+      if (small) await burger.click();
+      const follow = nav.getByRole('button', { name: 'Follow', exact: true });
+      await follow.click();
+      await page.getByRole('dialog').waitFor();
+      await page.keyboard.press('Escape');
+      await page.getByRole('dialog').waitFor({ state: 'hidden' });
+      await page.waitForTimeout(200);
+      expect(
+        `the ${small ? 'burger' : 'button'} has it at ${width}px`,
+        await (small ? burger : follow).evaluate(
+          node => node === document.activeElement
+        )
+      );
+      await page.close();
+    }
+  },
+
   async 'the-dialogs-check-and-thank'({ browser, url, expect }) {
     for (const [path, button, submit, thanks] of [
       ['/', 'Follow the show', 'Sign up', /You’re signed up/],
