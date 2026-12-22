@@ -4,7 +4,7 @@
   "description": "A DataTable in a section box, with view tabs and their counts, a search and filters, a bar for the selected rows and the range shown.",
   "blocks": ["section-box"],
   "dependencies": {
-    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@allxsmith/bestax-bulma": "^5.90.0",
     "@fortawesome/fontawesome-free": "^7.2.0"
   }
 }
