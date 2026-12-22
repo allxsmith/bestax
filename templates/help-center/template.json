@@ -42,7 +42,8 @@
     "docs-sidebar",
     "doc-parts",
     "site-search",
-    "chart-panel"
+    "chart-panel",
+    "scroll-memory"
   ],
   "scenes": ["jet-dawn"],
   "dependencies": {

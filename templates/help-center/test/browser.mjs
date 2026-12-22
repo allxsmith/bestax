@@ -82,14 +82,16 @@ const SCENARIOS = {
     const page = await open(browser, url, '/search?q=coat');
     await page.getByRole('link', { name: /Can I bring a coat/ }).click();
     await page.waitForURL('**/topics/baggage#*');
-    const answer = page.getByText('A coat, a small bag of food');
+    // The results have the same words, until the topic's page replaces them.
+    const answers = page.locator('.collapse');
+    const answer = answers.getByText('A coat, a small bag of food');
     await answer.waitFor();
     const box = await answer.boundingBox();
     expect('it is open and in view', box.y >= 0 && box.y < 900, box);
 
     await page.goto(new URL('/search?q=weigh', url).href);
     await page.getByRole('link', { name: /Do you weigh cabin bags/ }).click();
-    const second = page.getByText('Sometimes, at busy gates.');
+    const second = answers.getByText('Sometimes, at busy gates.');
     await second.waitFor();
     expect('and one further down the list opens too', await second.isVisible());
     await page.close();
@@ -139,7 +141,7 @@ const SCENARIOS = {
       .evaluate(box => box.scrollWidth - box.clientWidth);
     expect('the table fits its box on a desktop', past <= 0, past);
     await page.getByRole('searchbox', { name: 'Flight or city' }).fill('sf214');
-    const rows = page.getByRole('rowheader');
+    const rows = page.locator('.flights').getByRole('rowheader');
     expect(
       'a number with no space finds its flight',
       (await rows.count()) === 1 &&
@@ -157,7 +159,7 @@ const SCENARIOS = {
       'the keyboard is on the first problem',
       (await page.evaluate(() => document.activeElement.name)) === 'about'
     );
-    await page.getByText('Baggage', { exact: true }).last().click();
+    await page.keyboard.press('Space');
     await page.getByLabel('Last name').fill('Reyes');
     await page.getByLabel('Email').fill('reyes@example.com');
     await page.getByLabel('What do you need?').fill('My bag is late.');

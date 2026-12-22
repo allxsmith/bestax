@@ -1,4 +1,4 @@
-import { Link as RouterLink, Outlet, ScrollRestoration } from 'react-router';
+import { Link as RouterLink, Outlet } from 'react-router';
 import {
   Block,
   Button,
@@ -11,6 +11,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
 import { SiteFooter } from './blocks/site-footer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
 import { ALERT, SITE, TOPICS } from './content';
@@ -116,7 +117,7 @@ export function Layout() {
         ]}
         copyright="© 2026 Skyfern Air, an invented airline. Fares, bags and rules on this site are examples."
       />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }
