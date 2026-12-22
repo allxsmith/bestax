@@ -9,7 +9,10 @@
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './cart.css';
 import {
+  createContext,
+  useContext,
   useId,
+  useRef,
   useState,
   type FormEvent,
   type MouseEvent,
@@ -145,6 +148,7 @@ export function CartItem({
             type="button"
             variant="text"
             size="small"
+            className="cart-item-remove"
             aria-label={(labels?.removeName ?? (name => `Remove ${name}`))(
               line.name
             )}
@@ -159,6 +163,16 @@ export function CartItem({
   );
 }
 
+// The drawer's own title, for the lines in it to focus once they're all gone.
+const TitleIdContext = createContext<string | undefined>(undefined);
+
+/** Focuses an element, a heading included, which takes no focus on its own. */
+function focusOn(target: HTMLElement | null) {
+  if (!target) return;
+  if (target.tabIndex < 0) target.tabIndex = -1;
+  target.focus();
+}
+
 export interface CartItemsProps {
   /** The cart to show and to change. */
   store: CartStore;
@@ -169,6 +183,12 @@ export interface CartItemsProps {
   /** Where a line's product page is. */
   href?: (line: CartLine) => string | undefined;
   compact?: boolean;
+  /**
+   * The id of what takes the focus once the last line is removed, such as the
+   * heading the page shows then. It's looked up after the page has changed.
+   * Left out, it's the title of the `CartDrawer` the lines are in.
+   */
+  focusWhenEmpty?: string;
   /** The list's name for a screen reader. */
   ariaLabel?: string;
   money?: MoneyOptions;
@@ -182,14 +202,37 @@ export function CartItems({
   note,
   href,
   compact,
+  focusWhenEmpty,
   ariaLabel = 'In your cart',
   money,
   labels,
 }: CartItemsProps) {
   const { lines } = useCart(store);
+  const listRef = useRef<HTMLUListElement>(null);
+  const titleId = useContext(TitleIdContext);
   if (lines.length === 0) return null;
+
+  // The Remove that was pressed goes with its line, and the focus with it, so
+  // it moves on to the next line's, or to the one before the last.
+  const remove = (line: CartLine) => {
+    const at = lines.indexOf(line);
+    store.remove(line.id);
+    // By the next frame the page has drawn the cart as it is now.
+    requestAnimationFrame(() => {
+      const left =
+        listRef.current?.querySelectorAll<HTMLElement>('.cart-item-remove') ??
+        [];
+      if (left.length > 0) return left[Math.min(at, left.length - 1)].focus();
+      // A drawer that closes on an empty cart has given the focus back already.
+      const now = document.activeElement;
+      if (now && now !== document.body) return;
+      const empty = focusWhenEmpty ?? titleId;
+      if (empty) focusOn(document.getElementById(empty));
+    });
+  };
+
   return (
-    <ul className="cart-items" aria-label={ariaLabel}>
+    <ul ref={listRef} className="cart-items" aria-label={ariaLabel}>
       {lines.map(line => (
         <CartItem
           key={line.id}
@@ -201,7 +244,7 @@ export function CartItems({
           money={money}
           labels={labels}
           onQuantityChange={quantity => store.setQuantity(line.id, quantity)}
-          onRemove={() => store.remove(line.id)}
+          onRemove={() => remove(line)}
         />
       ))}
     </ul>
@@ -414,6 +457,7 @@ export function OrderSummary({
           <Field hasAddons mb="0">
             <Control isExpanded hasIconsLeft>
               <Input
+                id={`${id}-code`}
                 aria-label={promo.placeholder ?? 'Promo code'}
                 placeholder={promo.placeholder ?? 'Promo code'}
                 autoComplete="off"
@@ -453,7 +497,11 @@ export function OrderSummary({
                   <Delete
                     size="small"
                     ariaLabel={`${promo.remove ?? 'Remove'} ${promo.applied}`}
-                    onClick={promo.onRemove}
+                    onClick={() => {
+                      promo.onRemove?.();
+                      // This button goes with its tag.
+                      focusOn(document.getElementById(`${id}-code`));
+                    }}
                   />
                 ) : null}
               </Tag>
@@ -604,7 +652,9 @@ export function CartDrawer({
         </Sidebar.Title>
         <Sidebar.Close aria-label={closeLabel} onClick={onClose} />
       </Sidebar.Header>
-      <Sidebar.Body>{children}</Sidebar.Body>
+      <Sidebar.Body>
+        <TitleIdContext value={`${id}-title`}>{children}</TitleIdContext>
+      </Sidebar.Body>
       <Sidebar.Footer className="cart-drawer-foot">
         <Flex justifyContent="space-between" gap="3">
           <Strong>{subtotalLabel}</Strong>
