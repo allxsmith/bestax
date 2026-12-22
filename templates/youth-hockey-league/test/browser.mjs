@@ -112,7 +112,7 @@ const SCENARIOS = {
     await shot.click();
     expect(
       'a click takes the shot and says so',
-      (await page.getByText('The puck goes in').count()) === 1
+      (await page.getByText('The puck hits the mesh').count()) === 1
     );
     await page.setViewportSize({ width: 1280, height: 800 });
     expect('the button leaves a wider window', !(await shot.isVisible()));

@@ -19,7 +19,7 @@ export function HeroShot() {
   return (
     <SceneButton
       label="Take the shot"
-      says="The puck goes in and the goal lamp lights"
+      says="The puck hits the mesh and the goal lamp lights"
     >
       <HeroArt />
     </SceneButton>
