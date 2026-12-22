@@ -52,7 +52,7 @@ commits what `pnpm gen` rewrites there too.
   made there once.
 - **A disabled field is React Hook Form's to handle.** `useFormField` tells the form when a
   disabled `Fieldset` disables the control, so the field's `rules` are skipped and its value is
-  left out. A `schema` still checks the whole form with the value a disabled field holds. That's
+  left out. The Fieldset wins over the field's own `disabled={false}`, as it does in the browser. A `schema` still checks the whole form with the value a disabled field holds. That's
   React Hook Form's behavior and it's kept: the TSDoc and the useForm page say to let the schema
   accept such a field.
 - **`Form` owns the `<form>`'s reset event.** A reset button gets the browser's reset and then
