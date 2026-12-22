@@ -106,7 +106,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Called with the picked time: the slot's time of day on the date `value` holds, or on today's when nothing was picked before. The arrow keys, Home and End pick the slot they move to, so each of those calls it too: the check follows focus, as in a native radio group. With `allowDeselect`, picking the checked slot again calls it with `null`.",
+          "description": "Called with the picked time: the slot's time of day on the date `value` holds, or on today's when nothing was picked before. The arrow keys, Home and End pick the slot they move to, so each of those calls it too: the check follows focus, as in a native radio group. With `allowDeselect`, picking the checked slot again calls it with `null`, and the date goes with it: the next pick is on today's date unless `value` is given one again.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -160,7 +160,7 @@
           "name": "allowDeselect",
           "type": "boolean",
           "default": "false",
-          "description": "Lets the checked slot be picked again to clear it, by a click or by Space, which calls `onChange` with `null`. Without it one slot stays checked once one is, as in a radio group.",
+          "description": "Lets the checked slot be picked again to clear it, by a click or by Space, which calls `onChange` with `null`. A key that moves onto the checked slot doesn't clear it. Without it one slot stays checked once one is, as in a radio group.",
           "required": false,
           "inherited": false,
           "deprecated": false
