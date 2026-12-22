@@ -1,7 +1,7 @@
 // A form in a modal card, which closes once what it sends has gone through.
 // Each opening starts a fresh one.
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Buttons, Modal, Notification } from '@allxsmith/bestax-bulma';
+import { Button, Buttons, Modal, Box } from '@allxsmith/bestax-bulma';
 import { errorMessage } from '../blocks/auth-kit';
 import { usePortal } from './usePortal';
 
@@ -76,9 +76,17 @@ export function FormCard({
     >
       <form id={id} key={opening} onSubmit={submit}>
         {error && (
-          <Notification color="danger" isLight role="alert" mb="5">
+          <Box
+            shadow="shadowless"
+            bgColor="danger"
+            backgroundColorShade="soft"
+            textColor="danger"
+            colorShade="on-scheme"
+            role="alert"
+            mb="5"
+          >
             {error}
-          </Notification>
+          </Box>
         )}
         {children}
       </form>

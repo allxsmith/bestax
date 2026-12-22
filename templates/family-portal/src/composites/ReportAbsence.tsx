@@ -6,7 +6,7 @@ import {
   Column,
   Columns,
   Input,
-  Notification,
+  Box,
   Select,
 } from '@allxsmith/bestax-bulma';
 import { portalApi } from '../api';
@@ -62,10 +62,17 @@ export function ReportAbsence({
           </Select>
         </Column>
       </Columns>
-      <Notification color="info" isLight mb="0">
+      <Box
+        shadow="shadowless"
+        bgColor="info"
+        backgroundColorShade="soft"
+        textColor="info"
+        colorShade="on-scheme"
+        mb="0"
+      >
         Rather call? The attendance line is {SCHOOL.attendance}. If there’s more
         the school should know, tell the office on the phone.
-      </Notification>
+      </Box>
     </FormCard>
   );
 }

@@ -13,7 +13,6 @@ import {
   EmptyState,
   Flex,
   Icon,
-  Notification,
   Paragraph,
   Span,
   Steps,
@@ -37,10 +36,18 @@ function HandIn({ work, notes }: { work: Work; notes?: string[] }) {
   if (notes)
     return (
       <SectionBox icon="circle-check" title="Research notes" mb="5">
-        <Notification color="success" isLight mb="4" role="status">
+        <Box
+          shadow="shadowless"
+          bgColor="success"
+          backgroundColorShade="soft"
+          textColor="success"
+          colorShade="on-scheme"
+          mb="4"
+          role="status"
+        >
           Handed in today. {KIDS[work.kid].teacher} will see them in the
           morning.
-        </Notification>
+        </Box>
         <ul role="list" aria-label="Files handed in">
           {notes.map(name => (
             <li key={name} className="shrinks">
