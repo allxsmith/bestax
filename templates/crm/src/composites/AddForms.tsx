@@ -5,7 +5,7 @@ import {
   Buttons,
   Input,
   Modal,
-  Notification,
+  Box,
   Select,
 } from '@allxsmith/bestax-bulma';
 import { errorMessage } from '../blocks/auth-kit';
@@ -85,9 +85,17 @@ function FormCard({
     >
       <form id={id} key={opening} onSubmit={submit}>
         {error && (
-          <Notification color="danger" isLight role="alert" mb="5">
+          <Box
+            shadow="shadowless"
+            bgColor="danger"
+            backgroundColorShade="soft"
+            textColor="danger"
+            colorShade="on-scheme"
+            role="alert"
+            mb="5"
+          >
             {error}
-          </Notification>
+          </Box>
         )}
         {children}
       </form>

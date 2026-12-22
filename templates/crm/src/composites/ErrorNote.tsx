@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Notification } from '@allxsmith/bestax-bulma';
+import { Box } from '@allxsmith/bestax-bulma';
 
 /** What's wrong with a form, over its fields. Each failed try takes the focus here. */
 export function ErrorNote({
@@ -13,9 +13,16 @@ export function ErrorNote({
   useEffect(() => ref.current?.focus(), [tries]);
   return (
     <div ref={ref} tabIndex={-1} role="alert">
-      <Notification color="danger" isLight mb="5">
+      <Box
+        shadow="shadowless"
+        bgColor="danger"
+        backgroundColorShade="soft"
+        textColor="danger"
+        colorShade="on-scheme"
+        mb="5"
+      >
         {children}
-      </Notification>
+      </Box>
     </div>
   );
 }
