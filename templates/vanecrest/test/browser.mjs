@@ -276,7 +276,9 @@ const SCENARIOS = {
       ),
       names
     );
-    // Picking an answer's side turns the ticket and the book to it.
+    // Picking an answer's side turns the ticket and the book to it, to buy
+    // even when it was set to sell.
+    await ticket(page).getByRole('radio', { name: 'Sell' }).click();
     await answers.getByRole('button').nth(3).click();
     expect(
       'the ticket follows the answer picked',
@@ -286,7 +288,10 @@ const SCENARIOS = {
           .count()) === 1 &&
         (await ticket(page)
           .getByRole('button', { name: /^No at/ })
-          .getAttribute('aria-pressed')) === 'true'
+          .getAttribute('aria-pressed')) === 'true' &&
+        (await ticket(page)
+          .getByRole('button', { name: /^Buy No/ })
+          .count()) === 1
     );
   },
 
@@ -602,6 +607,29 @@ const SCENARIOS = {
       after.entries.at(-1).day === 3 && after.joined === joined + 3,
       [after.entries.at(-1), after.joined]
     );
+    // A tab still open since the first day writes, and then the later one.
+    const watch = { market: 'port-wrenna-snow', on: true };
+    const old = await context.newPage();
+    await signIn(old, app);
+    for (let round = 0; round < 2; round++) {
+      await post(old, '/api/markets/watched', watch);
+      await post(thursday, '/api/markets/watched', watch);
+    }
+    const both = await account(thursday);
+    expect(
+      'two tabs from two days leave the dates alone',
+      both.entries.at(-1).day === 3 && both.joined === joined + 3,
+      [both.entries.at(-1), both.joined]
+    );
+    const spring = await context.newPage();
+    await spring.clock.install({ time: Date.now() + 90 * 86_400_000 });
+    await signIn(spring, app);
+    const { entries } = await account(spring);
+    expect(
+      'no trade goes back past the day its market opened',
+      entries.at(-1).day === 38 && entries.every(({ day }) => day < 90),
+      entries.map(({ day }) => day)
+    );
     await context.close();
   },
 
@@ -845,6 +873,31 @@ const SCENARIOS = {
         `a price in the book opens the ticket at ${width}px`,
         await sheet.getByRole('textbox', { name: /^Limit price/ }).isVisible()
       );
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      const low = page.getByRole('button', { name: /^Bids, Price/ }).last();
+      const bid = number(await low.innerText());
+      await low.click();
+      await sheet.getByRole('button', { name: /^Sell 110 Yes/ }).waitFor();
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      await page.locator('.phone-bar').getByRole('button').first().click();
+      const limit = sheet.getByRole('textbox', { name: /^Limit price/ });
+      expect(
+        `the bar buys at its own price after a sale at ${width}px`,
+        (await sheet.getByRole('button', { name: /^Buy Yes for/ }).count()) ===
+          1 && Number(await limit.inputValue()) > bid,
+        [await limit.inputValue(), bid]
+      );
+      await page.setViewportSize({ width: 1280, height: 900 });
+      await sheet.waitFor({ state: 'detached' });
+      await page.setViewportSize({ width, height: 900 });
+      await page.locator('.phone-bar').waitFor();
+      expect(
+        `the ticket stays closed when the window narrows to ${width}px again`,
+        (await sheet.count()) === 0
+      );
+      await page.locator('.phone-bar').getByRole('button').first().click();
       await sheet.getByRole('combobox').selectOption('Market');
       await page.keyboard.press('Escape');
       await sheet.waitFor({ state: 'detached' });
@@ -870,6 +923,13 @@ const SCENARIOS = {
         await settles(
           async () => (await burger.getAttribute('aria-expanded')) === 'false'
         )
+      );
+      await page.goBack();
+      await page.waitForURL(/port-wrenna-snow/);
+      await page.getByRole('heading', { level: 1, name: /snow/ }).waitFor();
+      expect(
+        `and is still closed on the way back at ${width}px`,
+        (await burger.getAttribute('aria-expanded')) === 'false'
       );
       await page.close();
     }

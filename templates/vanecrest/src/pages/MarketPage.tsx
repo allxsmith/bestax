@@ -290,7 +290,7 @@ function Answers({
                   chance={chances[at]}
                   about={name}
                   picked={draft.outcome === at ? draft.side : undefined}
-                  onPick={side => set({ outcome: at, side })}
+                  onPick={side => set({ action: 'buy', outcome: at, side })}
                 />
               </Block>
             </Flex>
@@ -423,6 +423,8 @@ function Trading({ market }: { market: Market }) {
   // A phone has no room for the ticket beside the page, so it opens over it.
   const [open, setOpen] = useState(false);
   const touch = useTouch();
+  // A window that grows has the ticket beside the page again.
+  if (open && !touch) setOpen(false);
   // What the page's own buttons pick shows in the ticket, wherever that is.
   const pick: SetDraft = change => {
     set(change);
@@ -494,7 +496,7 @@ function Trading({ market }: { market: Market }) {
           onPick={next => pick({ action: 'buy', side: next })}
         />
       </PhoneBar>
-      {open && touch && (
+      {open && (
         <Modal
           active
           type="card"

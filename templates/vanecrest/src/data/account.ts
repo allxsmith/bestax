@@ -307,7 +307,11 @@ export const demoAccount = (): Account => ({
   comments: [],
 });
 
-/** An account as it is `days` later: all that happened is that much older. */
+/**
+ * An account as it is `days` later: all that happened is that much older. The
+ * markets are always as many days old as they were, so no trade goes back
+ * past the day its market opened.
+ */
 export const later = (account: Account, days: number): Account =>
   days <= 0
     ? account
@@ -316,7 +320,10 @@ export const later = (account: Account, days: number): Account =>
         joined: account.joined + days,
         entries: account.entries.map(entry => ({
           ...entry,
-          day: entry.day + days,
+          day: Math.min(
+            entry.day + days,
+            Math.max(entry.day, marketOf(entry.market)?.opened ?? Infinity)
+          ),
         })),
       };
 

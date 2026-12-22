@@ -90,7 +90,7 @@ export function useDraft(
       } else if (turned) {
         next.amount = '25';
       }
-      if (next.type === 'Limit' && (moved || was.type !== 'Limit')) {
+      if (next.type === 'Limit' && (turned || moved || was.type !== 'Limit')) {
         next.limit = String(costs(chances[next.outcome], next.side));
       }
       return { ...next, ...change };

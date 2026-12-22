@@ -260,9 +260,11 @@ function AccountMenu({ name }: { name: string }) {
 
 export function SiteNav() {
   const { pathname, key } = useLocation();
-  // The menu is open on one page, so going anywhere from it closes it.
+  // The menu is open on one page, so going anywhere from it closes it, and
+  // coming back finds it closed.
   const [openOn, setOpenOn] = useState<string>();
   const open = openOn === key;
+  if (openOn !== undefined && !open) setOpenOn(undefined);
   const session = useSession();
   const sums = useSummary();
   const pages = session

@@ -34,7 +34,11 @@ async function body<T>(request: Request): Promise<Partial<T>> {
 /** An account with the day it was saved, since what happened is dated by how long ago it was. */
 type Saved = Account & { saved: number };
 
-const saving = (account: Account): Saved => ({ ...account, saved: TODAY });
+// A tab left open since another day never turns the date back.
+const saving = (account: Account, saved = TODAY): Saved => ({
+  ...account,
+  saved: Math.max(TODAY, saved),
+});
 const agedNow = ({ saved, ...account }: Saved) => later(account, TODAY - saved);
 
 /** The signed-in person's account, or null. The first demo account is a month in. */
@@ -51,7 +55,7 @@ async function accountOf(cookies: Record<string, string>) {
   return {
     read: async () => agedNow(await store.read()),
     update: (change: (account: Account) => Account) =>
-      store.update(saved => saving(change(agedNow(saved)))),
+      store.update(kept => saving(change(agedNow(kept)), kept.saved)),
     reset: store.reset,
   };
 }
