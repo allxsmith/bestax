@@ -18,7 +18,8 @@ import { StepForm, type FormStep } from './blocks/step-form';
 // The block on its own: joining an invented tool library. The address picks
 // what the browser test needs: `?draft=session` or `?draft=local` keeps the
 // answers, all but the email unless `&omit=none`, `?review=off` ends on the
-// last step, and `?route=hash` keeps the step in the address.
+// last step, `?route=hash` keeps the step in the address, and `?guests=on`
+// asks a guest, whose email ends in guest.example, who brought them.
 const query = new URLSearchParams(window.location.search);
 const storage = query.get('draft');
 
@@ -160,6 +161,19 @@ const steps: FormStep<Answers>[] = [
   },
 ];
 
+// A step that comes and goes before the one that asks the library.
+const guest: FormStep<Answers> = {
+  id: 'guest',
+  label: 'Your host',
+  title: 'Who brought you?',
+  when: ({ email }) => email.endsWith('@guest.example'),
+  render: () => (
+    <Paragraph>Your host answers for the tool while you have it.</Paragraph>
+  ),
+};
+const asked =
+  query.get('guests') === 'on' ? [steps[0], guest, ...steps.slice(1)] : steps;
+
 const routed = query.get('route') === 'hash';
 const stepInAddress = () => window.location.hash.slice(1) || 'you';
 
@@ -176,7 +190,7 @@ export default function App() {
       <Container breakpoint="desktop" isMax>
         <Title as="h1">Join the tool library</Title>
         <StepForm
-          steps={steps}
+          steps={asked}
           initial={initial}
           review={
             query.get('review') === 'off'
