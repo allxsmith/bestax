@@ -32,9 +32,9 @@ and starts it.
   and bulma-carousel.
 - `src/index.css` names the original's colors once, at the top, sets back what Bulma 1 changed from
   the Bulma 0.9 the original was made for, and holds the rules that stay its own. What it sets back
-  is the turquoise primary, the font, the radius, the neutral
-  greys, the heading and button weights, and the navbar's colors. `src/scenes/` holds the pictures,
-  scenes from the bestax scene library, and `public/` the favicon (see [Images](#images)).
+  is the turquoise primary, the font, the radius, the neutral greys, the heading and button weights,
+  and the navbar's colors. `src/scenes/` holds the pictures, scenes from the bestax scene library,
+  and `public/` the favicon (see [Images](#images)).
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
   bestax's `Button` through `className`.
