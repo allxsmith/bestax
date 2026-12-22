@@ -69,20 +69,42 @@ const EVENINGS: Plan[] = [
     ],
   },
   {
-    name: 'A writing class',
-    icon: 'pen-nib',
-    price: 60,
-    blurb: 'An afternoon writing with the author.',
+    name: 'The whole shop',
+    icon: 'key',
+    price: 1250,
+    unit: 'an evening',
+    blurb: 'The author, the shop and your guests.',
     features: [
-      'Three hours, twelve seats',
-      'Notes on your own pages',
-      'A signed copy of the book',
+      'Up to forty guests',
+      'Supper at the long table',
+      'A signed copy for everyone',
     ],
   },
 ];
 
-// The block on its own, as an invented bookshop's reading club and its
-// author evenings.
+// Priced with cents, each with a yearly bill of its own.
+const AUDIO: Plan[] = [
+  {
+    name: 'One pair of ears',
+    icon: 'headphones',
+    price: 3.99,
+    yearly: 29.99,
+    blurb: 'For the walk to work.',
+    popular: true,
+    features: ['Ten hours a month', 'Keep your place on any phone'],
+  },
+  {
+    name: 'The whole house',
+    icon: 'house',
+    price: 5.99,
+    yearly: 44.99,
+    blurb: 'For up to six people.',
+    features: ['Thirty hours a month', 'A shelf for each person'],
+  },
+];
+
+// The block on its own, as an invented bookshop's reading club, its author
+// evenings and its audiobooks.
 export default function App() {
   return (
     <Section>
@@ -142,6 +164,19 @@ export default function App() {
             >
               <Icon name="ticket" />
               <span>Book a seat</span>
+            </Button>
+          )}
+        />
+        <Title as="h2" textSize="4" textAlign="centered" mt="6" mb="5">
+          Audiobooks
+        </Title>
+        <PricingPlans
+          plans={AUDIO}
+          popularInk="invert"
+          yearlyNote="Yearly saves 37%"
+          action={plan => (
+            <Button color={plan.popular ? 'white' : 'primary'} isFullwidth>
+              Listen as {plan.name.toLowerCase()}
             </Button>
           )}
         />
