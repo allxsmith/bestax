@@ -19,13 +19,8 @@ export function NoteTag({
       backgroundColorShade="soft"
       mb={mb}
     >
-      <Icon
-        name={icon}
-        size="small"
-        textColor="warning"
-        colorShade="on-scheme"
-      />
-      <Span textColor="warning" colorShade="on-scheme">
+      <Icon name={icon} size="small" textColor="warning" colorShade="bold" />
+      <Span textColor="warning" colorShade="bold">
         {children}
       </Span>
     </Tag>

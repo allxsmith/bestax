@@ -843,7 +843,7 @@ function Elsewhere({ book }: { book: Book }) {
     <Band>
       <Box bgColor="primary" backgroundColorShade="soft" hasShadow={false}>
         <Flex gap="3" alignItems="flex-start">
-          <Icon name="comments" textColor="primary" colorShade="on-scheme" />
+          <Icon name="comments" textColor="primary" colorShade="bold" />
           <div>
             <Strong>
               {role === 'past'

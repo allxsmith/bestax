@@ -362,11 +362,7 @@ function Aside() {
       </Box>
       <Box bgColor="primary" backgroundColorShade="soft" hasShadow={false}>
         <Flex gap="3">
-          <Icon
-            name="comment-dots"
-            textColor="primary"
-            colorShade="on-scheme"
-          />
+          <Icon name="comment-dots" textColor="primary" colorShade="bold" />
           <div>
             <Strong>Can’t make it?</Strong>
             <Paragraph textSize="7" mt="1">

@@ -494,7 +494,7 @@ function Sent() {
           bgColor="success"
           backgroundColorShade="soft"
           textColor="success"
-          colorShade="on-scheme"
+          colorShade="bold"
         />
         <Title as="h2" textSize="3" mt="3" mb="2">
           Welcome, {pending.name.split(' ')[0]}!
