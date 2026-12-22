@@ -46,7 +46,6 @@ import {
   componentName,
   drawReference,
   drawScene,
-  isKit,
   loadScene,
   method,
   paletteWords,
@@ -62,7 +61,7 @@ import {
   sourceProblems,
   stalePictures,
 } from './lib/template-scenes.mjs';
-import { scenePictures } from './lib/templates.mjs';
+import { isKit, scenePictures } from './lib/templates.mjs';
 import { mix, shade } from '../templates/_scenes/scene-kit/src/color.ts';
 import { kindOf } from '../templates/_scenes/scene-kit/src/frame.tsx';
 import { cos, n, sin } from '../templates/_scenes/scene-kit/src/numbers.ts';
@@ -423,10 +422,15 @@ describe('the scene library', () => {
     assert.ok(PARTS.has('scene-kit'));
     assert.ok(SCENES.length > 0);
     for (const name of SCENES) {
-      assert.deepEqual(
-        readScene(REPO, name, PARTS).scenes,
-        ['scene-kit'],
+      const drawnWith = readScene(REPO, name, PARTS).scenes;
+      assert.ok(
+        drawnWith.includes('scene-kit'),
         `${name} draws with the kit, so its block.json names it`
+      );
+      assert.deepEqual(
+        drawnWith.filter(part => SCENES.includes(part)),
+        [],
+        `${name} names only kits, not another picture`
       );
     }
   });

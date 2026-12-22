@@ -237,7 +237,8 @@ in every template that uses the piece, in one change.
     first seed and its default kind with no words, across the window, which is the picture the
     gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering the
     window. A scene whose props draw more than its seeds show, such as `card-art`'s designs, can
-    have a `preview/` of its own, which answers `#card` too. The kit itself, which draws nothing, has no project.
+    have a `preview/` of its own, which answers `#card` too. A kit, which draws nothing, has no
+    project.
   - `test/` for its tests, `CLAUDE.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
@@ -355,7 +356,8 @@ mascot or hero object per template, seeded scatters of small lights, still under
   picture is held to. The seed varies a kind's details, as it does a scene's. A scene without
   kinds ignores the prop.
 - **`scene-kit`** is what every scene draws with, and draws nothing itself; a folder whose name
-  ends in `-kit` is a kit. It gives:
+  ends in `-kit` is a kit. A kit's manifest says `internal`, and the reader refuses one that
+  doesn't, so a picture never takes such a name. It gives:
   - `SceneFrame`, the root every scene renders: the `<svg>` with `role="img"` and its label, sized
     to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
     template sets. `label=""` marks a scene as decoration, which hides it from screen readers. It
@@ -664,6 +666,11 @@ its own stylesheet:
   README, LICENSE) may link anywhere but shows no outside image, no SVG draws anything from
   outside its own file (each `href`, `src` and `url()` points at a `#fragment` of it), and a
   `data:image/` URI fails in any of them.
+- **`scripts/template-icons.test.mjs`**, in `pnpm test:scripts`: each icon a template, a part or
+  the base names in its code is one Font Awesome Free draws, in the style it asks for. A wrong name
+  draws nothing and fails nothing else. The names come from the installed package's stylesheet, and
+  the header of `scripts/lib/template-icons.mjs` lists what it reads. A name built at run time isn't
+  seen, so look at those on the page.
 - **`scripts/template-file-save.test.mjs`**, in `pnpm test:scripts`: the file-save block's
   `saveFile` clicks its link in the page and keeps the file's address a minute, and no other
   template or part sets a link's `download` in its code. So every file a template saves goes
