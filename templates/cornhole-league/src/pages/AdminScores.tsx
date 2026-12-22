@@ -449,7 +449,7 @@ export function AdminScores() {
                           game goes to {after.red}–{after.blue}
                         </Span>
                       </Flex>
-                      <Flex gap="2">
+                      <Flex gap="2" flexWrap="wrap">
                         {editing ? (
                           <Button onClick={() => startFrame(frames.length + 1)}>
                             Cancel

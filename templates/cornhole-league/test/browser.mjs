@@ -272,7 +272,7 @@ const SCENARIOS = {
     const last = await table.locator('tbody tr').last().innerText();
     expect(
       'a frame scores the difference, to the side with more',
-      (await rows()) === before + 1 && last.includes('Red +5'),
+      (await rows()) === before + 1 && /Red\s*\+5/.test(last),
       { before, last }
     );
     await page.reload();
