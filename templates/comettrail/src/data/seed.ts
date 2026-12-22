@@ -1,6 +1,7 @@
 // What Comettrail's demo starts from: one invented customer's coins, orders
-// and card, on the demo's own "today", December 16, 2026.
-export const TODAY = 'Dec 16';
+// and card, on the demo's own "today", the last day of
+// the market-data block's invented year, where its charts end.
+export const TODAY = 'Dec 31';
 
 export type Side = 'buy' | 'sell';
 
@@ -62,7 +63,7 @@ export const seedState = (): ExchangeState => ({
       price: 0.698,
       amount: 1500,
       status: 'open',
-      when: 'Dec 15',
+      when: 'Dec 30',
     },
     {
       id: 'o4',
@@ -72,7 +73,7 @@ export const seedState = (): ExchangeState => ({
       price: 37.85,
       amount: 18,
       status: 'filled',
-      when: 'Dec 12',
+      when: 'Dec 27',
     },
     {
       id: 'o3',
@@ -82,7 +83,7 @@ export const seedState = (): ExchangeState => ({
       price: 0.0412,
       amount: 9000,
       status: 'filled',
-      when: 'Dec 9',
+      when: 'Dec 24',
     },
     {
       id: 'o2',
@@ -92,7 +93,7 @@ export const seedState = (): ExchangeState => ({
       price: 1190,
       amount: 0.5,
       status: 'cancelled',
-      when: 'Dec 4',
+      when: 'Dec 19',
     },
     {
       id: 'o1',
@@ -102,7 +103,7 @@ export const seedState = (): ExchangeState => ({
       price: 4.105,
       amount: 840,
       status: 'filled',
-      when: 'Nov 28',
+      when: 'Dec 13',
     },
   ],
   watched: ['BMTH', 'SRRL'],
@@ -116,7 +117,7 @@ export const CASHBACK: Cashback[] = [
   {
     id: 'c1',
     title: 'Marrow & Vine Market',
-    when: 'Dec 15',
+    when: 'Dec 30',
     spent: 64.18,
     coins: 0.281,
     symbol: 'BMTH',
@@ -124,7 +125,7 @@ export const CASHBACK: Cashback[] = [
   {
     id: 'c2',
     title: 'Bellows Cinema',
-    when: 'Dec 13',
+    when: 'Dec 28',
     spent: 28,
     coins: 0.124,
     symbol: 'BMTH',
@@ -132,7 +133,7 @@ export const CASHBACK: Cashback[] = [
   {
     id: 'c3',
     title: 'Tinplate Coffee',
-    when: 'Dec 11',
+    when: 'Dec 26',
     spent: 5.4,
     coins: 0.0028,
     symbol: 'MPTL',
@@ -140,7 +141,7 @@ export const CASHBACK: Cashback[] = [
   {
     id: 'c4',
     title: 'Northwick Power & Light',
-    when: 'Dec 8',
+    when: 'Dec 23',
     spent: 92.6,
     coins: 2.77,
     symbol: 'SRRL',
