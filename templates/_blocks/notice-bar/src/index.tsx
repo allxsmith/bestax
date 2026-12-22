@@ -26,13 +26,10 @@ import {
 export type NoticeTone =
   'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
 
-export interface NoticeLink {
-  label: string;
-  /** A route of the template's, for the router. */
-  to?: string;
-  /** Any other address, in `to`'s place. */
-  href?: string;
-}
+/** A label with one address: `to`, a route of the template's for the router, or `href`, any other. */
+export type NoticeLink = { label: string } & (
+  { to: string; href?: never } | { href: string; to?: never }
+);
 
 /** The link takes the band's color, so its weight and underline mark it. */
 const linkLook = {
@@ -95,7 +92,7 @@ export function NoticeBar({
             )}
             {link && ' '}
             {link &&
-              (link.to ? (
+              (link.to !== undefined ? (
                 <Link as={RouterLink} to={link.to} {...linkLook}>
                   {link.label}
                 </Link>
