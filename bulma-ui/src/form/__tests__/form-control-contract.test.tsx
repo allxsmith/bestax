@@ -1,5 +1,6 @@
 import { readdirSync } from 'fs';
 import { join } from 'path';
+import { isDeepStrictEqual } from 'util';
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -212,14 +213,19 @@ const display = () => ({
 const same = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
-/** Whether a value is what a row expects: the value itself, or its test. */
+/**
+ * Whether a value is what a row expects: the value itself, or its test. Not
+ * by its JSON, where NaN and an invalid Date both read as null.
+ */
 const matches = (expected: unknown, actual: unknown) =>
   typeof expected === 'function'
     ? (expected as (value: unknown) => boolean)(actual)
-    : same(expected, actual);
+    : isDeepStrictEqual(expected, actual);
 
 const show = (value: unknown) =>
-  value instanceof Date ? value.toString() : JSON.stringify(value);
+  value instanceof Date || typeof value === 'number'
+    ? String(value)
+    : JSON.stringify(value);
 
 /** Lets a popover that opens or a reset that lands a task later settle. */
 const settle = () =>
@@ -1119,15 +1125,10 @@ const frame = (row: Row, props: Props) => (
 
 const mount = (row: Row, props: Props) => render(frame(row, props));
 
-/** What `onChange` got last, read out of the event when that's its shape. */
-const lastChange = (
-  row: Row,
-  onChange: ReturnType<typeof vi.fn>
-): { problem: string } | { value: unknown } => {
-  const { calls } = onChange.mock;
-  const call = calls[calls.length - 1];
-  if (!call) return { problem: "onChange wasn't called" };
-  const argument: unknown = call[0];
+type Change = { problem: string } | { value: unknown };
+
+/** What one `onChange` call got, read out of the event when that's its shape. */
+const readChange = (row: Row, argument: unknown): Change => {
   const isEvent =
     typeof argument === 'object' &&
     argument !== null &&
@@ -1141,6 +1142,20 @@ const lastChange = (
   if (!isEvent) return { problem: 'onChange got a value, not an event' };
   const event = argument as React.ChangeEvent<HTMLInputElement>;
   return { value: (row.change.read ?? (e => e.target.value))(event) };
+};
+
+/**
+ * An `onChange` that keeps what its last call got. It reads an event as it
+ * arrives: React puts a controlled field back once the handler returns.
+ */
+const watch = (row: Row) => {
+  let last: Change = { problem: "onChange wasn't called" };
+  return {
+    onChange: (argument: unknown) => {
+      last = readChange(row, argument);
+    },
+    last: () => last,
+  };
 };
 
 const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
@@ -1190,10 +1205,13 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
   },
 
   async change(row, user) {
-    const onChange = vi.fn();
-    mount(row, { ...startingFrom(row, initial(row)), onChange });
+    const change = watch(row);
+    mount(row, {
+      ...startingFrom(row, initial(row)),
+      onChange: change.onChange,
+    });
     await row.change.drive(user);
-    const last = lastChange(row, onChange);
+    const last = change.last();
     if ('problem' in last) return [last.problem];
     return matches(row.change.to, last.value)
       ? []
@@ -1202,10 +1220,10 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
 
   async empty(row, user) {
     if (!row.clear) throw new Error('the row has no way to empty it');
-    const onChange = vi.fn();
-    mount(row, { ...uncontrolled(row), onChange });
+    const change = watch(row);
+    mount(row, { ...uncontrolled(row), onChange: change.onChange });
     await row.clear.drive(user);
-    const last = lastChange(row, onChange);
+    const last = change.last();
     if ('problem' in last) return [last.problem];
     return matches(row.clear.to, last.value)
       ? []
@@ -1244,11 +1262,14 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
 
     // The way a form library holds it: no value yet, the user's change comes
     // back as `value`, then a reset sets the empty value.
-    const changed = vi.fn();
-    const fed = (value: unknown) => ({ ...held(value), onChange: changed });
+    const change = watch(row);
+    const fed = (value: unknown) => ({
+      ...held(value),
+      onChange: change.onChange,
+    });
     const flow = mount(row, fed(row.value.empty));
     await row.change.drive(user);
-    const last = lastChange(row, changed);
+    const last = change.last();
     if ('problem' in last) return problems;
     flow.rerender(frame(row, fed(last.value)));
     await user.click(one('[data-contract-after]'));
