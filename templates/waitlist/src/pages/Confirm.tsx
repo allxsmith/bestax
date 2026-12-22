@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, Navigate } from 'react-router';
 import {
   Box,
   Button,
@@ -14,15 +14,17 @@ import {
 import { Middle } from '../composites/Middle';
 import { PageTitle, focusTitle } from '../composites/PageTitle';
 import { Resend } from '../composites/Resend';
-import { ANA, DEMO_CODE, confirm, latestSpot, waveOf } from '../line';
+import { DEMO_CODE, confirm, demoSpot, hasOpened, waveOf } from '../line';
 
 const CODE_ID = 'code';
 
 export function Confirm() {
-  const [spot] = useState(() => latestSpot() ?? ANA);
+  const [spot] = useState(demoSpot);
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState('');
   const [status, setStatus] = useState<'open' | 'checking' | 'done'>('open');
+
+  if (!spot) return <Navigate to="/" replace />;
 
   const refuse = (words: string) => {
     setProblem(words);
@@ -38,7 +40,14 @@ export function Confirm() {
     }
     setProblem('');
     setStatus('checking');
-    const isRight = await confirm(spot, code);
+    let isRight: boolean;
+    try {
+      isRight = await confirm(spot, code);
+    } catch {
+      setStatus('open');
+      refuse('We couldn’t check that code. Try again in a minute.');
+      return;
+    }
     setStatus(isRight ? 'done' : 'open');
     if (isRight) focusTitle();
     else
@@ -56,8 +65,10 @@ export function Confirm() {
             color="success"
             title="Email confirmed"
           >
-            Spot <Strong fontFamily="monospace">#{spot.place}</Strong> is yours.
-            We’ll write when wave {waveOf(spot.place)} opens.
+            Spot <Strong fontFamily="monospace">#{spot.place}</Strong> is yours.{' '}
+            {hasOpened(waveOf(spot.place))
+              ? 'Your wave is open, so look for your invite.'
+              : `We’ll write when wave ${waveOf(spot.place)} opens.`}
           </PageTitle>
           <Button as={RouterLink} to={`/spot/${spot.key}`} color="primary">
             <span>See your spot</span>

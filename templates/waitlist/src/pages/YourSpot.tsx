@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link as RouterLink, Navigate, useParams } from 'react-router';
 import {
   Block,
@@ -20,6 +21,7 @@ import { moment } from '../dates';
 import {
   MOST_FRIENDS,
   PLACES_A_FRIEND,
+  hasOpened,
   opensOn,
   spotFor,
   waveOf,
@@ -29,9 +31,12 @@ import {
 export function YourSpot() {
   const { key = '' } = useParams();
   const spot = spotFor(key);
+  // Drawn again when the countdown on this page reaches zero.
+  const [, setIsReached] = useState(false);
   if (!spot) return <Navigate to="/spot" replace state={{ isOld: true }} />;
   const wave = waveOf(spot.place);
   const opens = opensOn(wave);
+  const isOpen = hasOpened(wave);
   return (
     <Middle isWide>
       <Block textAlign="centered" mb="3">
@@ -48,15 +53,13 @@ export function YourSpot() {
             label="Place"
             value={<Mono>#{spot.place.toLocaleString('en-US')}</Mono>}
             description={
-              spot.friends > 0
-                ? `up ${spot.friends * PLACES_A_FRIEND} since you joined`
-                : 'as you joined'
+              spot.friends > 0 ? 'moved up by friends' : 'as you joined'
             }
           />
           <Stat
             label="Wave"
             value={<Mono>{wave}</Mono>}
-            description={`opens ${moment(opens)}`}
+            description={`${isOpen ? 'opened' : 'opens'} ${moment(opens)}`}
           />
           <Stat
             label="Friends joined"
@@ -72,11 +75,12 @@ export function YourSpot() {
         <Countdown
           mono
           tiles="raised"
-          label={`Wave ${wave} opens in`}
+          label={isOpen ? `Wave ${wave} is open` : `Wave ${wave} opens in`}
           to={opens}
           units={['days', 'hours', 'minutes', 'seconds']}
           labels={{ minutes: 'min', seconds: 'sec' }}
           until={`until wave ${wave} opens`}
+          onReached={() => setIsReached(true)}
           reached={
             <Note
               icon="envelope-open-text"

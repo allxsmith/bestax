@@ -1,7 +1,7 @@
 /**
  * Drives Tapewright's pages in a browser: joining the line, the countdown and
  * the page once it reaches zero, confirming an email, checking a spot, the
- * invite, leaving, links to a section and Back from them, the menu, and every
+ * invite and joining by one, leaving, a server that fails, links to a section and Back from them, the menu, and every
  * page's width on a phone. `pnpm --filter @allxsmith/bestax-docs browser-test
  * waitlist` runs it against a build of the template's project.
  */
@@ -14,6 +14,7 @@ const SCENARIOS = [
   'spot',
   'invite',
   'leave',
+  'failures',
   'sections',
   'menu',
   'widths',
@@ -24,7 +25,8 @@ const PAGES = [
   'joined',
   'confirm',
   'spot',
-  'spot/ana-7f3a',
+  'spot/k7x2-9qmd-41vt',
+  'w/ana-7f3a',
   'build-log',
   'why',
   'leave',
@@ -89,6 +91,25 @@ export async function run({
     await page
       .getByRole('button', { name: 'Join the waitlist' })
       .first()
+      .click();
+  };
+
+  const leaveLine = async (page, email) => {
+    await page
+      .getByRole('link', { name: 'Leave the waitlist' })
+      .first()
+      .click();
+    await page.getByLabel('Email', { exact: true }).fill(email);
+    await page.getByRole('button', { name: 'Remove me from the list' }).click();
+    await titled(page, 'You’re off the list');
+  };
+  // Through the site's own links, since a load starts the line again.
+  const openSpot = async page => {
+    await page.getByRole('link', { name: 'Check your spot' }).first().click();
+    await page.getByLabel('Your email').fill('ana@example.com');
+    await page.getByRole('button', { name: 'Email me my spot' }).click();
+    await page
+      .getByRole('link', { name: 'Open a spot as its link would' })
       .click();
   };
 
@@ -172,6 +193,24 @@ export async function run({
       record(
         'and the page asks for the next wave',
         await shows(page.getByRole('heading', { name: 'Get in before wave 4' }))
+      );
+      // The other pages, reached without loading the site again.
+      const press = name => page.getByRole('link', { name }).first().click();
+      await press('Why');
+      record(
+        'and the other pages say it is open too',
+        await shows(page.getByText('is open. Join now for wave 4'))
+      );
+      await press('Check your spot');
+      await page.getByLabel('Your email').fill('ana@example.com');
+      await page.getByRole('button', { name: 'Email me my spot' }).click();
+      await page.clock.runFor(1000);
+      await press('Open a spot as its link would');
+      const main = page.locator('main');
+      record(
+        'a spot in that wave says so once',
+        (await shows(main.getByText('Your invite is on its way'))) &&
+          !(await main.innerText()).includes('opens')
       );
       await page.close();
       const still = await open('', 1280, { clock: NOON });
@@ -289,6 +328,37 @@ export async function run({
         'an invite copies in words, with the link',
         words !== link && words.endsWith(link)
       );
+      const card = page.locator('main');
+      record(
+        'nobody is offered the wave they are already in',
+        !(await card.innerText()).includes('friends put you in wave')
+      );
+      await page.goto(`${base}spot/${link.split('/').pop()}`);
+      record(
+        'the link shared doesn’t open the spot',
+        await titled(page, 'Check your spot')
+      );
+
+      // A friend joins by it, then leaves, so the demo shows Ana's spot again.
+      await page.goto(base + new URL(link).pathname.slice(1));
+      await titled(page, 'A friend saved you a link');
+      await join(page, 'ines@example.com');
+      record(
+        'a friend can join by the link',
+        await titled(page, 'You’re in line')
+      );
+      record(
+        'and is offered a sooner wave',
+        (await card.innerText()).includes('3 friends put you in wave 3')
+      );
+      await leaveLine(page, 'ines@example.com');
+      await openSpot(page);
+      record(
+        'which moves up whoever shared it',
+        (await shows(page.getByText('The spot for ana@'))) &&
+          (await shows(page.getByText('#52', { exact: true })))
+      );
+      await page.goto(`${base}joined`);
       record(
         'the steps say how many friends have joined',
         (await page.getByLabel('2 of 3 friends have joined').count()) === 1
@@ -325,12 +395,87 @@ export async function run({
         'the line is one shorter',
         await shows(page.getByText('411 developers'))
       );
+      await join(page, 'ines@example.com');
+      record(
+        'the next to join takes the place at the end',
+        (await shows(page.getByText('#412', { exact: true }))) &&
+          (await shows(page.getByText('of 412 developers')))
+      );
+      await leaveLine(page, 'ines@example.com');
+      await page.getByRole('link', { name: 'Check your spot' }).first().click();
+      await page.getByLabel('Your email').fill('ana@example.com');
+      await page.getByRole('button', { name: 'Email me my spot' }).click();
+      await shows(page.getByText('This demo sends no email'));
+      record(
+        'with nobody left to show, no spot is offered',
+        (await page.getByText('Open a spot as its link would').count()) === 0
+      );
+      await page.getByRole('link', { name: 'tapewright' }).first().click();
+      await titled(page, 'Replay real traffic');
       await join(page, 'ana@example.com');
       record(
         'and the address can join again',
         await titled(page, 'You’re in line')
       );
       await page.close();
+    }
+
+    if (scenarios.includes('failures')) {
+      const record = recorder('failures');
+      // The line answers after half a second, so a wait that throws stands in
+      // for a request that fails.
+      const failing = async path => {
+        const page = await open(path);
+        await page.evaluate(() => {
+          const wait = window.setTimeout;
+          window.setTimeout = (run, ms, ...rest) => {
+            if (ms === 500) throw new Error('offline');
+            return wait(run, ms, ...rest);
+          };
+        });
+        return page;
+      };
+      for (const [path, label, value, name, words] of [
+        [
+          '',
+          'Your email',
+          'ines@example.com',
+          'Join the waitlist',
+          'go through',
+        ],
+        [
+          'spot',
+          'Your email',
+          'ana@example.com',
+          'Email me my spot',
+          'go through',
+        ],
+        [
+          'leave',
+          'Email',
+          'ana@example.com',
+          'Remove me from the list',
+          'go through',
+        ],
+        [
+          'confirm',
+          'Confirmation code',
+          '246810',
+          'Confirm my email',
+          'check that code',
+        ],
+      ]) {
+        const page = await failing(path);
+        await page.getByLabel(label, { exact: true }).first().fill(value);
+        const button = page.getByRole('button', { name }).first();
+        await button.click();
+        record(
+          `/${path} says a request failed, and can try again`,
+          (await shows(page.getByText(words))) &&
+            !(await button.evaluate(el => el.classList.contains('is-loading')))
+        );
+        await page.close();
+      }
     }
 
     if (scenarios.includes('sections')) {

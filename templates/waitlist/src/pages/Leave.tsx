@@ -34,7 +34,14 @@ export function Leave() {
     }
     setEmail(address);
     setStatus('leaving');
-    await leave(address);
+    try {
+      await leave(address);
+    } catch {
+      setStatus('open');
+      setProblem('That didn’t go through. Try again in a minute.');
+      inputRef.current?.focus();
+      return;
+    }
     setLeft(address);
     setStatus('left');
     focusTitle();

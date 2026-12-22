@@ -29,7 +29,7 @@ import { ReplayOutput } from '../composites/ReplayOutput';
 import { WaveCard } from '../composites/WaveCard';
 import { COMMANDS, PEOPLE, PROMISES, QUESTIONS, RELEASES } from '../content';
 import { day } from '../dates';
-import { MOST_FRIENDS, OPENS, WAVE, inLine } from '../line';
+import { MOST_FRIENDS, WAVE, hasOpened, inLine } from '../line';
 import { TapeDeck } from '../scenes/tape-deck';
 
 const count = (value: number) => value.toLocaleString('en-US');
@@ -188,7 +188,7 @@ function Closing({ isOpen }: { isOpen: boolean }) {
 }
 
 export function Home() {
-  const [isOpen, setIsOpen] = useState(() => Date.now() >= OPENS.getTime());
+  const [isOpen, setIsOpen] = useState(() => hasOpened(WAVE.next));
   return (
     <>
       <Hero isOpen={isOpen} onOpen={() => setIsOpen(true)} />

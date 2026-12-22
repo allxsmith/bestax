@@ -17,7 +17,7 @@ import { Join } from '../composites/Join';
 import { Mono } from '../composites/Mono';
 import { BELIEFS, TEAM } from '../content';
 import { day } from '../dates';
-import { OPENS, WAVE } from '../line';
+import { OPENS, WAVE, hasOpened } from '../line';
 
 function Team() {
   return (
@@ -72,8 +72,10 @@ export function Why() {
                   Want in?
                 </Title>
                 <Paragraph mb="4">
-                  Wave {WAVE.next} opens {day(OPENS)}. Join and we’ll write when
-                  it’s your turn.
+                  Wave {WAVE.next}{' '}
+                  {hasOpened(WAVE.next)
+                    ? `is open. Join now for wave ${WAVE.next + 1}.`
+                    : `opens ${day(OPENS)}. Join and we’ll write when it’s your turn.`}
                 </Paragraph>
                 <Join />
               </Box>

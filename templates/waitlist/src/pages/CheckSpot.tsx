@@ -14,7 +14,7 @@ import { Middle } from '../composites/Middle';
 import { Mono } from '../composites/Mono';
 import { Note } from '../composites/Note';
 import { PageTitle } from '../composites/PageTitle';
-import { ANA, latestSpot, sendSpot } from '../line';
+import { demoSpot, sendSpot } from '../line';
 
 /** Emails a link to a spot, so nobody can look up another person's. */
 export function CheckSpot() {
@@ -24,6 +24,7 @@ export function CheckSpot() {
   const [problem, setProblem] = useState('');
   const [sentTo, setSentTo] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const demo = demoSpot();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const send = async (event: FormEvent) => {
@@ -38,9 +39,14 @@ export function CheckSpot() {
     }
     setProblem('');
     setIsSending(true);
-    await sendSpot();
+    try {
+      await sendSpot();
+      setSentTo(address);
+    } catch {
+      setProblem('That didn’t go through. Try again in a minute.');
+      inputRef.current?.focus();
+    }
     setIsSending(false);
-    setSentTo(address);
   };
 
   return (
@@ -113,10 +119,11 @@ export function CheckSpot() {
       {sentTo && (
         <Paragraph textAlign="centered" textSize="7" textColor="grey" mt="4">
           This demo sends no email.{' '}
-          <Link as={RouterLink} to={`/spot/${(latestSpot() ?? ANA).key}`}>
-            Open a spot as its link would
-          </Link>
-          .
+          {demo && (
+            <Link as={RouterLink} to={`/spot/${demo.key}`}>
+              Open a spot as its link would
+            </Link>
+          )}
         </Paragraph>
       )}
       <Paragraph textAlign="centered" mt="5">

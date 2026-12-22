@@ -5,6 +5,7 @@ import { BuildLog } from './pages/BuildLog';
 import { CheckSpot } from './pages/CheckSpot';
 import { Confirm } from './pages/Confirm';
 import { Home } from './pages/Home';
+import { Invited } from './pages/Invited';
 import { Joined } from './pages/Joined';
 import { Leave } from './pages/Leave';
 import { NotFound } from './pages/NotFound';
@@ -44,6 +45,11 @@ export const router = createBrowserRouter([
         path: 'spot/:key',
         Component: YourSpot,
         ...page('Your spot', 'Public'),
+      },
+      {
+        path: 'w/:invite',
+        Component: Invited,
+        ...page('Invited by a friend', 'Public'),
       },
       {
         path: 'leave',

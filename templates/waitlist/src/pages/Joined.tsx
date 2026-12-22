@@ -1,4 +1,4 @@
-import { Link as RouterLink } from 'react-router';
+import { Link as RouterLink, Navigate } from 'react-router';
 import {
   Block,
   Box,
@@ -18,7 +18,14 @@ import { Note } from '../composites/Note';
 import { PageTitle } from '../composites/PageTitle';
 import { Resend } from '../composites/Resend';
 import { day } from '../dates';
-import { ANA, daysUntil, inLine, latestSpot, opensOn, waveOf } from '../line';
+import {
+  daysUntil,
+  demoSpot,
+  hasOpened,
+  inLine,
+  opensOn,
+  waveOf,
+} from '../line';
 
 function Figure({
   label,
@@ -48,9 +55,11 @@ function Figure({
 
 /** Where joining leads. Opened on its own, it shows a sample spot. */
 export function Joined() {
-  const spot = latestSpot() ?? ANA;
+  const spot = demoSpot();
+  if (!spot) return <Navigate to="/" replace />;
   const wave = waveOf(spot.place);
   const opens = opensOn(wave);
+  const isOpen = hasOpened(wave);
   const days = daysUntil(opens);
   return (
     <Middle isWide>
@@ -67,14 +76,16 @@ export function Joined() {
           <Figure
             label="Your wave"
             value={String(wave)}
-            note={`opens ${day(opens)}`}
+            note={`${isOpen ? 'opened' : 'opens'} ${day(opens)}`}
           />
         </Columns>
       </Box>
       <Block>
         {spot.isConfirmed ? (
           <Note icon="circle-check" color="success" title="Email confirmed">
-            We’ll write to {spot.email} when wave {wave} opens.
+            {isOpen
+              ? `Wave ${wave} is open. Look for your invite at ${spot.email}.`
+              : `We’ll write to ${spot.email} when wave ${wave} opens.`}
           </Note>
         ) : (
           <Note
@@ -118,7 +129,9 @@ export function Joined() {
           },
           {
             title: `Wait for wave ${wave}`,
-            text: `About ${days} days, or sooner with friends.`,
+            text: isOpen
+              ? 'It’s open now, and invites are going out.'
+              : `About ${days} days, or sooner with friends.`,
           },
           {
             title: 'Get your invite',

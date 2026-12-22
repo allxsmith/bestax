@@ -23,8 +23,9 @@ blocks and scene, installs it and starts it.
 - `/joined`: your place and wave, a code to confirm your email, and a link that moves you up when a
   friend joins by it.
 - `/confirm`: the six-digit code. The demo sends no email, so the page shows the code it wants.
-- `/spot` and `/spot/ana-7f3a`: a link to your spot by email, and the spot it opens. A link nobody
+- `/spot` and `/spot/k7x2-9qmd-41vt`: a link to your spot by email, and the spot it opens. A link nobody
   has goes back to `/spot`, which says it has run out.
+- `/w/ana-7f3a`: where an invite link leads. Joining there moves the friend who shared it up the line.
 - `/build-log`: what changed in the beta each week. `/build-log#release-week-8` opens at one.
 - `/why`: why it's being built, what the team believes, and who they are.
 - `/leave`: your email and your place, deleted.
@@ -39,6 +40,7 @@ blocks and scene, installs it and starts it.
   keeps the line in memory until the page is loaded again, so swap each function for a request to
   your server. `OPENS` is when the next wave opens, twelve days from today so the demo always has
   time to count. Put your own date there.
+  An invite's code is public and a spot's key is private, so keep the two apart on your server too.
 - `src/dates.ts` writes the dates, in UTC.
 - `src/blocks/` holds the sections this template shares with others in the bestax template library,
   such as the waitlist's form and the countdown, and `src/composites/` the pieces only this site
