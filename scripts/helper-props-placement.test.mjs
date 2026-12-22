@@ -148,10 +148,14 @@ const UNRENDERED = new Map([
   // the bestax-bulma control it binds, measured above under its own name.
   ...[
     'FormAutocomplete',
+    'FormDateInput',
+    'FormDateRangeInput',
+    'FormDateTimeInput',
     'FormInput',
     'FormPasswordInput',
     'FormPinInput',
     'FormTextArea',
+    'FormTimeInput',
   ].map(bound => [
     bound,
     "it renders only inside a Form, or with a form's control, both from a hook",
