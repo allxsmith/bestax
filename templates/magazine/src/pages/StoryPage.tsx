@@ -2,14 +2,16 @@ import { useState } from 'react';
 import { Link as RouterLink, useParams } from 'react-router';
 import {
   Avatar,
+  Block,
   Button,
   Buttons,
+  Column,
+  Columns,
   Container,
   Icon,
   Link,
   Section,
   TableOfContents,
-  Tag,
 } from '@allxsmith/bestax-bulma';
 import { Article, ArticleTags, AuthorBox, PullQuote } from '../blocks/article';
 import { PostList } from '../blocks/post-list';
@@ -35,6 +37,31 @@ const readNext = (story: Story) =>
   ]
     .filter(other => other !== story)
     .slice(0, 3);
+
+/**
+ * A story's art over its words. A scene brings its own shape, and a line on
+ * a tint has none, so it gets a box to fill, about as wide as the words.
+ */
+function Cover({ story }: { story: Story }) {
+  if (!('quote' in story.art)) return <StoryArt story={story} />;
+  return (
+    <Columns isCentered>
+      <Column sizeDesktop="8">
+        <Block
+          relative
+          aspectRatio="2by1"
+          radius="large"
+          overflow="hidden"
+          mb="0"
+        >
+          <Block overlay>
+            <StoryArt story={story} />
+          </Block>
+        </Block>
+      </Column>
+    </Columns>
+  );
+}
 
 /** Listen, copy the link and save. Saving lasts as long as the page. */
 function Actions({ story }: { story: Story }) {
@@ -113,7 +140,7 @@ export function StoryPage() {
               ),
             }}
             actions={<Actions story={story} />}
-            cover={<StoryArt story={story} />}
+            cover={<Cover story={story} />}
             caption={story.caption}
             rail={
               headings.length > 2 ? (
@@ -129,13 +156,7 @@ export function StoryPage() {
             }
             footer={
               <>
-                <ArticleTags
-                  tags={story.topics.map(topic => (
-                    <Tag key={topic} isRounded>
-                      {topic}
-                    </Tag>
-                  ))}
-                />
+                <ArticleTags tags={story.topics} />
                 <AuthorBox
                   name={writer.name}
                   avatar={

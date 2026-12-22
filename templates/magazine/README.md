@@ -44,8 +44,8 @@ its blocks and scenes, installs it and starts it.
   pieces only this site has, each built from bestax components.
 - The charts are from `@allxsmith/bestax-charts`: ships seen by decade in the lighthouse story,
   stars counted by year in the night sky story, and how each of a writer’s pieces was read this week.
-- `src/index.css` holds the three rules the components can't set: the serif's family, the
-  current tab's and page's color, and the mark on a search match.
+- `src/index.css` holds the rules the components can't set: the serif's family, the current
+  tab's and page's color, the masthead on the narrowest phones, and the mark on a search match.
 - Titles and stories are set in Newsreader, from its Fontsource package, and icons are Font
   Awesome, from its npm package.
 - Nothing leaves the page: the letter's form, Follow, Save and the plans' buttons keep their

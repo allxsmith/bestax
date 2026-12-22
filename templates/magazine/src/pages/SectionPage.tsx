@@ -166,7 +166,7 @@ function SectionBody({ id }: { id: SectionId }) {
             />
           )}
           <Level isMobile mb="4">
-            <Level.Left>
+            <Level.Left flexShrink="1">
               <Paragraph textSize="7" textColor="grey" role="status">
                 <Strong>
                   {count} {count === 1 ? 'piece' : section.noun}

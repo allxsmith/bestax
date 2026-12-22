@@ -32,7 +32,8 @@ function useCurrentSection() {
  * wordmark in the middle, and search, the color scheme and Subscribe at the
  * right. Below it the wordmark moves left, and Subscribe and the rest of
  * the site fold into a menu. Under both, the sections as navigation tabs,
- * which scroll sideways where they don't fit.
+ * which scroll sideways where they don't fit. The narrowest phones leave the
+ * color scheme to the footer, which has it too.
  */
 export function Masthead() {
   const current = useCurrentSection();
@@ -41,7 +42,7 @@ export function Masthead() {
     <header>
       <Section py="4">
         <Container>
-          <Columns isMobile isVCentered>
+          <Columns isMobile isVCentered gap="2">
             <Column visibilityTouch="hidden">
               <Span textSize="7" textColor="grey">
                 {SITE.issueDate} · <Strong>{SITE.issue}</Strong>
@@ -69,7 +70,9 @@ export function Masthead() {
                   icon={<Icon name="magnifying-glass" />}
                   aria-label="Search"
                 />
-                <SchemeToggle />
+                <Span className="masthead-scheme">
+                  <SchemeToggle />
+                </Span>
                 <Button
                   as={RouterLink}
                   to="/subscribe"

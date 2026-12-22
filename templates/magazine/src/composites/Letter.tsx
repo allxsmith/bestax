@@ -6,9 +6,9 @@ import {
   Icon,
   Input,
   Paragraph,
-  Tag,
 } from '@allxsmith/bestax-bulma';
 import { CallToAction } from '../blocks/call-to-action';
+import { focusOnArrival } from './focusOnArrival';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -42,10 +42,12 @@ export function Letter() {
       text="One email a week: the best of what we published, a story we loved elsewhere, and a note from the editors."
       actions={
         sent ? (
-          <Tag isRounded size="medium" color="white" role="status">
-            <Icon name="circle-check" />
-            <span>You’re on the list. The next letter goes out Sunday.</span>
-          </Tag>
+          <div ref={focusOnArrival} tabIndex={-1}>
+            <Paragraph textColor="white" textWeight="semibold">
+              <Icon name="circle-check" /> You’re on the list. The next letter
+              goes out Sunday.
+            </Paragraph>
+          </div>
         ) : (
           <form noValidate onSubmit={submit}>
             <Field hasAddons>

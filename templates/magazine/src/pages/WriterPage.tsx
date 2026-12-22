@@ -47,15 +47,10 @@ export function WriterPage() {
   useTitle(writer?.name);
   if (!writer) return <NotFound />;
   const stories = storiesBy(writer.id);
-  // How each piece was read this week, most read first, under a short
-  // form of its title so the bars keep their room.
+  // How each piece was read this week, most read first.
   const reads = [...stories]
     .sort((a, b) => b.reads - a.reads)
-    .map(story => ({
-      piece:
-        story.title.length > 22 ? `${story.title.slice(0, 21)}…` : story.title,
-      reads: story.reads,
-    }));
+    .map(story => ({ piece: story.title, reads: story.reads }));
   return (
     <>
       <Section bgColor="scheme-main-bis">

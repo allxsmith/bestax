@@ -98,11 +98,11 @@ export function Search() {
         </Title>
         {/* The field starts over from the address when the query changes. */}
         <SearchForm
-          key={query}
+          key={`form-${query}`}
           query={query}
           onSearch={next => setParams(next ? { q: next } : {})}
         />
-        {query && <Results key={query} query={query} />}
+        {query && <Results key={`results-${query}`} query={query} />}
         <Paragraph textSize="7" textColor="grey" mt="6">
           Tip: press <Kbd>/</Kbd> anywhere to search.
         </Paragraph>

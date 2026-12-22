@@ -32,18 +32,29 @@ function usePageTitle() {
   }, [title]);
 }
 
-/** Pressing "/" anywhere but in a field opens the search page. */
+/**
+ * Pressing "/" anywhere but in a field opens the search page, or goes to its
+ * field when it's the page on show, which keeps the search that's there.
+ */
 function useSearchKey() {
   const navigate = useNavigate();
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      // The page viewer answers "/" itself while it's open.
+      if (event.defaultPrevented) return;
       if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey)
         return;
       const target = event.target as HTMLElement | null;
       if (target?.closest('input, textarea, select, [contenteditable="true"]'))
         return;
       event.preventDefault();
-      void navigate('/search');
+      const field = document.querySelector<HTMLInputElement>(
+        '#main input[type="search"]'
+      );
+      if (field) {
+        field.focus();
+        field.select();
+      } else void navigate('/search');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

@@ -1,5 +1,5 @@
 /*
- * Three rules the components can't set. Each takes its values from Bulma's
+ * The rules the components can't set. Each takes its values from Bulma's
  * own variables, so it follows the color scheme.
  */
 
@@ -29,6 +29,17 @@
   --bulma-pagination-selected-item-h: var(--bulma-primary-h);
   --bulma-pagination-selected-item-s: var(--bulma-primary-s);
   --bulma-pagination-selected-item-l: var(--bulma-primary-l);
+}
+
+/*
+ * On the narrowest phones the masthead has no room for the wordmark and all
+ * three buttons. The footer has the color scheme too, so its button goes. No
+ * helper hides something below a width this small.
+ */
+@media (max-width: 374px) {
+  .masthead-scheme {
+    display: none;
+  }
 }
 
 /*
