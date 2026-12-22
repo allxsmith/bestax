@@ -648,6 +648,22 @@ export function ChatSidebar({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [shortcut]);
+  // The open chat stays in view. One opened from a link or a search can sit
+  // below the list's fold, so when the open chat changes, or the column
+  // unfolds, the list scrolls it to the middle. Only the list moves, never
+  // the page, and a chat already in view stays where it is.
+  const listRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const list = listRef.current;
+    const open = list?.querySelector<HTMLElement>(
+      '[data-chat-item][aria-current="page"]'
+    );
+    if (!list || !open) return;
+    const box = list.getBoundingClientRect();
+    const item = open.getBoundingClientRect();
+    if (item.top >= box.top && item.bottom <= box.bottom) return;
+    list.scrollTop += item.top - box.top - (box.height - item.height) / 2;
+  }, [activeId, rail]);
   // The modifier the hint shows: ⌘ on a Mac, Ctrl everywhere else, as
   // app-shell's SearchButton shows it.
   const mac =
@@ -784,6 +800,7 @@ export function ChatSidebar({
         flexGrow="1"
         aria-label={labels.chats}
         style={{ minHeight: 0 }}
+        ref={listRef}
       >
         <Block
           pb="3"
@@ -905,7 +922,17 @@ export function ChatSidebar({
                           {label}
                         </Menu.Item>
                       ) : (
-                        <Menu.Item key={project.id} as="div" icon={icon}>
+                        // Bulma pads a menu list's links and buttons, not
+                        // another element, so a row with no link takes the
+                        // same padding to line up with the rest.
+                        <Menu.Item
+                          key={project.id}
+                          as="div"
+                          icon={icon}
+                          style={{
+                            padding: 'var(--bulma-menu-list-link-padding)',
+                          }}
+                        >
                           {label}
                         </Menu.Item>
                       );

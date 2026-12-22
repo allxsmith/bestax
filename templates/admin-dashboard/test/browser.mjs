@@ -1,0 +1,299 @@
+/**
+ * The admin dashboard's pages at a phone's width, and at a laptop's, in
+ * Chromium against a build of the project, by
+ * docs/scripts/part-browser-test.mjs (`browser-test admin-dashboard`),
+ * signed in as the demo's first account. Each page is no wider than the
+ * window, and each part that crowded a phone fits: the team page's tables
+ * and role tiles, the dashboard's newest workspaces, plan mix, revenue range,
+ * health tiles and rings, a customer's invoices and details, and the
+ * settings form's buttons and alerts (#2834).
+ *
+ * The header across the top is the app shell block's, whose own test holds
+ * it to the window, so each page is measured with it hidden.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, NodeFilter, window */
+
+const PHONES = [320, 360, 390, 768];
+const PAGES = [
+  '/app',
+  '/app/customers',
+  '/app/customers/cedar-analytics',
+  '/app/settings',
+  '/app/settings/team',
+];
+
+/** Within a pixel, for edges sub-pixel layout can round apart. */
+const near = (a, b) => Math.abs(a - b) <= 1;
+
+/**
+ * A signed-in page at `width`, with the mock API's worker in charge, and
+ * `window.linesOf(element)`: how many lines an element's text takes,
+ * counted from its text alone.
+ */
+async function signedIn(browser, app, width) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  await page.addInitScript(() => {
+    window.linesOf = element => {
+      const tops = new Set();
+      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects())
+          tops.add(Math.round(rect.top));
+      }
+      return tops.size;
+    };
+  });
+  await page.goto(`${app}/`);
+  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  const problem = await page.evaluate(async () => {
+    const listed = await fetch('/api/demo/accounts');
+    const [first] = listed.ok ? (await listed.json()).accounts : [];
+    if (!first) return 'the demo lists no account';
+    const signed = await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: first.email }),
+    });
+    return signed.ok ? null : `signing in answered ${signed.status}`;
+  });
+  if (problem) throw new Error(problem);
+  return page;
+}
+
+/** Opens `path` and waits for its page header, with the app's header hidden. */
+async function open(page, app, path) {
+  await page.goto(`${app}${path}`);
+  await page.locator('main h1').first().waitFor();
+  await page.evaluate(() => {
+    for (const header of document.querySelectorAll('header'))
+      header.style.display = 'none';
+  });
+}
+
+const SCENARIOS = {
+  // Every page is no wider than the window, at a phone's widths and at a
+  // laptop's, where the sidebar takes its share.
+  async 'pages-fit-the-window'({ browser, app, expect }) {
+    for (const width of [...PHONES, 1024]) {
+      const page = await signedIn(browser, app, width);
+      for (const path of PAGES) {
+        await open(page, app, path);
+        const [scroll, client] = await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ]);
+        expect(
+          `${path} is no wider than the window, ${width}`,
+          scroll <= client,
+          { scroll, client }
+        );
+      }
+      await page.close();
+    }
+  },
+
+  // The team's role tiles stay inside their card.
+  async 'role-tiles-fit-their-card'({ browser, app, expect }) {
+    for (const width of PHONES) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app/settings/team');
+      const { tiles, card } = await page.evaluate(() => {
+        const tiles = [...document.querySelectorAll('.cell > .box')];
+        const card = tiles[0].parentElement.closest('.box');
+        return {
+          tiles: tiles.map(tile => tile.getBoundingClientRect().right),
+          card: card.getBoundingClientRect().right,
+        };
+      });
+      expect(
+        `the role tiles end inside their card, ${width}`,
+        tiles.length > 0 && tiles.every(right => right <= card),
+        { tiles, card }
+      );
+      await page.close();
+    }
+  },
+
+  // The dashboard's panels fit their cards: the newest workspaces with each
+  // name on a line, the plan mix's table, the revenue range on one row, and
+  // the health tiles one height with their figures level where they sit
+  // side by side.
+  async 'dashboard-panels-fit'({ browser, app, expect }) {
+    for (const width of [...PHONES, 1024]) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app');
+      const found = await page.evaluate(() => {
+        const fits = label => {
+          const table = document.querySelector(`table[aria-label="${label}"]`);
+          const card = table.closest('.box');
+          return [
+            table.getBoundingClientRect().right,
+            card.getBoundingClientRect().right,
+          ];
+        };
+        const newest = document.querySelector(
+          'table[aria-label="Newest workspaces"]'
+        );
+        const range = [
+          ...document.querySelectorAll(
+            '[aria-label="Months shown"] [role=radio]'
+          ),
+        ].map(choice => Math.round(choice.getBoundingClientRect().top));
+        const tiles = [...document.querySelectorAll('.box .box')]
+          .filter(tile => /p95 latency|Errors/.test(tile.textContent))
+          .map(tile => ({
+            top: Math.round(tile.getBoundingClientRect().top),
+            height: tile.getBoundingClientRect().height,
+            figure: tile.querySelector('strong').getBoundingClientRect().top,
+          }));
+        return {
+          newest: fits('Newest workspaces'),
+          names: [...newest.querySelectorAll('tbody strong')].map(
+            window.linesOf
+          ),
+          plans: fits('Workspaces by plan'),
+          range,
+          tiles,
+        };
+      });
+      // On a phone the plan steps aside, so each name keeps to a line; with
+      // every column beside the sidebar, a two-word name may take two.
+      expect(
+        `the newest workspaces fit their card, ${width}`,
+        found.newest[0] <= found.newest[1] + 0.5 &&
+          (width > 768 || found.names.every(lines => lines === 1)),
+        found
+      );
+      expect(
+        `the plan mix's table fits its card, ${width}`,
+        found.plans[0] <= found.plans[1] + 0.5,
+        found.plans
+      );
+      expect(
+        `the revenue range is one row, ${width}`,
+        found.range.length === 3 && new Set(found.range).size === 1,
+        found.range
+      );
+      const [a, b] = found.tiles;
+      expect(
+        `the p95 and Errors tiles are one height, figures level side by side, ${width}`,
+        a &&
+          b &&
+          near(a.height, b.height) &&
+          (a.top !== b.top || near(a.figure, b.figure)),
+        found.tiles
+      );
+      await page.close();
+    }
+  },
+
+  // A customer's invoice numbers and dates keep whole, as do the details'
+  // values, which sit under their labels on a phone.
+  async 'a-customer-keeps-its-values-whole'({ browser, app, expect }) {
+    for (const width of PHONES) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app/customers/cedar-analytics');
+      const found = await page.evaluate(() => {
+        const invoices = document.querySelector('table[aria-label="Invoices"]');
+        const details = [...document.querySelectorAll('dl')].find(list =>
+          /Workspace ID/.test(list.textContent)
+        );
+        return {
+          cells: [...invoices.querySelectorAll('tbody tr')].flatMap(row =>
+            [...row.children].slice(0, 2).map(window.linesOf)
+          ),
+          values: [...details.querySelectorAll('dd')].map(window.linesOf),
+        };
+      });
+      expect(
+        `every invoice number and date is one line, ${width}`,
+        found.cells.length > 0 && found.cells.every(lines => lines === 1),
+        found.cells
+      );
+      expect(
+        `every detail's value is one line, ${width}`,
+        found.values.length > 0 && found.values.every(lines => lines === 1),
+        found.values
+      );
+      await page.close();
+    }
+  },
+
+  // The settings form's Cancel starts no further left than the fields, and
+  // an alert's title takes two lines at most.
+  async 'settings-line-up'({ browser, app, expect }) {
+    for (const width of PHONES) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app/settings');
+      const found = await page.evaluate(() => {
+        const cancel = [...document.querySelectorAll('button')].find(
+          button => button.textContent.trim() === 'Cancel'
+        );
+        const field = document.querySelector('input[name=name]');
+        // Each alert is a row of its icon, its title and text, and its
+        // switch.
+        const alerts = [...document.querySelectorAll('label.switch')].map(
+          toggle => window.linesOf(toggle.parentElement.querySelector('strong'))
+        );
+        return {
+          cancel: cancel.getBoundingClientRect().left,
+          field: field.getBoundingClientRect().left,
+          alerts,
+        };
+      });
+      expect(
+        `Cancel lines up with the fields or inside them, ${width}`,
+        found.cancel >= found.field - 0.5,
+        found
+      );
+      expect(
+        `each alert's title is two lines at most, ${width}`,
+        found.alerts.length > 0 && found.alerts.every(lines => lines <= 2),
+        found.alerts
+      );
+      await page.close();
+    }
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`admin-dashboard: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ browser, app, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}
