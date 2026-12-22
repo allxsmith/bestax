@@ -280,6 +280,28 @@ Inside a `Control` with no `Field` around it, `TextArea` renders no `Field` of i
 
 ---
 
+### With bestax-forms
+
+[`FormTextArea`](../forms/formtextarea.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the text, validates it with a schema, and shows the field's error as the text area's `color` and `message`.
+
+```tsx live
+function Feedback() {
+  const schema = z.object({
+    feedback: z.string().min(10, 'Tell us a little more'),
+  });
+  const form = useForm({ schema, defaultValues: { feedback: '' } });
+
+  return (
+    <Form form={form} aria-label="Feedback" onSubmit={() => {}}>
+      <FormTextArea name="feedback" label="Feedback" rows={3} />
+      <FormSubmit>Send</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Accessibility
 
 - Always provide a label. TextArea's `label` prop is automatically associated with the `<textarea>` (`htmlFor` plus a generated `id`, or your own `id` if you pass one).

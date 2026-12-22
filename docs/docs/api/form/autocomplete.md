@@ -406,6 +406,31 @@ function example() {
 
 ---
 
+### With bestax-forms
+
+[`FormAutocomplete`](../forms/formautocomplete.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the text in the field, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+function Delivery() {
+  const cities = ['Bergen', 'Oslo', 'Stavanger', 'Trondheim'];
+  const schema = z.object({
+    city: z.string().refine(city => cities.includes(city), {
+      message: 'Pick a city from the list',
+    }),
+  });
+  const form = useForm({ schema, defaultValues: { city: '' } });
+
+  return (
+    <Form form={form} aria-label="Delivery" onSubmit={() => {}}>
+      <FormAutocomplete name="city" label="City" data={cities} openOnFocus />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 | Key         | Action                                                                                                                                  |
