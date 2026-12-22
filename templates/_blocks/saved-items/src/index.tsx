@@ -216,6 +216,13 @@ export function SavedSearches({
                   };
                   onRemove(search.id);
                 }}
+                // Enter held down presses again, and the next search's button
+                // has focus by then: one press takes off one search.
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && event.repeat) {
+                    event.preventDefault();
+                  }
+                }}
               />
             </Flex>
           </Box>
