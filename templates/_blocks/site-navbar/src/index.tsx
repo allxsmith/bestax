@@ -2,7 +2,7 @@
  * A marketing site's navbar: the brand on the left, the site's pages in the
  * middle, and its actions on the right, folding into the burger's menu on a
  * phone and tablet. Each page is a router link, marked as the current page
- * where the address matches it.
+ * where the address matches it, or as the section a page under it is in.
  */
 import { useState, type ReactNode } from 'react';
 import { Link, useMatch } from 'react-router';
@@ -12,21 +12,33 @@ export interface SiteLink {
   label: string;
   /** The router path, `/services` or `/#faq` for a section of a page. */
   to: string;
+  /**
+   * The pages under this one, as a route pattern such as `/episodes/*`: the
+   * link stays marked while the reader is on one of them.
+   */
+  within?: string;
 }
 
-function PageItem({ label, to, inverted }: SiteLink & { inverted?: boolean }) {
+function PageItem({
+  label,
+  to,
+  within,
+  inverted,
+}: SiteLink & { inverted?: boolean }) {
   const [path] = to.split('#');
   const current = useMatch({ path: path || '/', end: true });
+  const under = useMatch(within ?? '/');
   // A link to a section of a page is never the current page. The current
   // page takes primary's text, bold, rather than Bulma's active fill. On a
   // transparent navbar over a colored hero it's bold in the hero's own item
   // color, which the hero swaps on hover and focus as it does for the rest.
-  const active = Boolean(current) && !to.includes('#');
+  const here = Boolean(current) && !to.includes('#');
+  const active = here || Boolean(within && under);
   return (
     <Navbar.Item
       as={Link}
       to={to}
-      aria-current={active ? 'page' : undefined}
+      aria-current={here ? 'page' : active ? 'true' : undefined}
       textColor={active && !inverted ? 'primary' : undefined}
       colorShade={active && !inverted ? 'on-scheme' : undefined}
       textWeight={active ? (inverted ? 'bold' : 'semibold') : undefined}

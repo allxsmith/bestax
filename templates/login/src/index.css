@@ -1,171 +1,152 @@
 /*
- * The original's stylesheet (css/styles.css). It drops the original's
- * @font-face rules, which pointed Font Awesome at a CDN while the port loads
- * it from npm, and its dark-scheme rules, which held the light inputs in a
- * dark OS: index.html pins the light scheme instead.
+ * The original's look, as values for Bulma's variables where Bulma has one.
+ * The template's colors are named once here, and every rule below uses the
+ * names.
  */
+:root {
+  --login-night: #0b0b0b;
+  --login-ink: #4a3728;
+  --login-heading: #7c4a03;
+  --login-placeholder: #6b5a4a;
+  --login-gold: #fcd34d;
 
-html,
+  /* The Login button's amber, deepened from the original's so its white label
+     reads at 4.5:1 or better across the gradient, at rest, hovered and
+     pressed. scripts/template-contrast.test.mjs measures it. */
+  --login-amber: #b06105;
+  --login-amber-bright: #a26807;
+  --login-amber-deep: #92400e;
+  --login-amber-dark: #78350f;
+  --login-amber-glow: rgba(245, 158, 11, 0.4);
+
+  /* The glass panel, the fields on it, and the shadows around them. */
+  --login-glass: rgba(255, 251, 245, 0.88);
+  --login-glass-clear: rgba(255, 251, 245, 0.75);
+  --login-field: rgba(255, 251, 245, 0.95);
+  --login-line-soft: rgba(180, 130, 80, 0.2);
+  --login-line: rgba(180, 130, 80, 0.3);
+  --login-line-strong: rgba(180, 130, 80, 0.5);
+  --login-glass-shadow:
+    0 16px 48px rgba(120, 60, 20, 0.15), 0 4px 12px rgba(180, 100, 40, 0.08);
+  --login-text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  --login-white-soft: rgba(255, 255, 255, 0.85);
+
+  --login-family:
+    'Quicksand', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, 'Noto Sans', 'Liberation Sans', sans-serif;
+  --bulma-body-background-color: var(--login-night);
+  --bulma-body-color: var(--login-ink);
+
+  /* Bulma's focus ring, in the amber the original's fields focus with. */
+  --bulma-focus-h: 32deg;
+  --bulma-focus-s: 95%;
+  --bulma-focus-l: 44%;
+}
+
+/* The page's font. The fields keep Bulma's own, as the original's did, so this
+   isn't --bulma-family-primary. */
 body {
-  font-family:
-    'Quicksand',
-    system-ui,
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    Roboto,
-    'Helvetica Neue',
-    Arial,
-    'Noto Sans',
-    'Liberation Sans',
-    sans-serif;
-  background: #0b0b0b;
-  color: #4a3728;
+  font-family: var(--login-family);
 }
 
-body {
-  position: relative;
-  min-height: 100vh;
-}
-
-main {
-  position: relative;
-  z-index: 1;
-}
-
+/* A frosted panel: no component blurs what is behind it. Its text colors are
+   Bulma's, set for everything inside. */
 .glass {
-  background-color: rgba(255, 251, 245, 0.88);
-  border: 1px solid rgba(180, 130, 80, 0.2);
-  box-shadow:
-    0 16px 48px rgba(120, 60, 20, 0.15),
-    0 4px 12px rgba(180, 100, 40, 0.08);
+  --bulma-text: var(--login-heading);
+  --bulma-text-strong: var(--login-heading);
+  --bulma-box-background-color: var(--login-glass);
+  --bulma-box-shadow: var(--login-glass-shadow);
+  border: 1px solid var(--login-line-soft);
 }
 
 @supports (backdrop-filter: blur(10px)) {
   .glass {
+    --bulma-box-background-color: var(--login-glass-clear);
     backdrop-filter: blur(10px);
-    background-color: rgba(255, 251, 245, 0.75);
   }
 }
 
-.glass .title,
-.glass .checkbox,
-.glass .subtitle {
-  color: #7c4a03;
+/* Bulma declares a field's variables on the field itself, so they are set
+   there rather than on :root. */
+.input,
+.select {
+  --bulma-input-border-color: var(--login-line);
+  --bulma-input-placeholder-color: var(--login-placeholder);
 }
 
-/*
- * The Login button's amber, deepened from the original's so its white label reads at 4.5:1 or
- * better across the gradient, at rest, hovered and pressed. scripts/template-contrast.test.mjs
- * measures it.
- */
-.button.is-info {
-  background: linear-gradient(135deg, #b06105 0%, #92400e 100%);
-  border-color: transparent;
-  color: #fff;
-  font-weight: 600;
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease,
-    background 0.2s ease;
-}
-
-.button.is-info:hover {
-  background: linear-gradient(135deg, #a26807 0%, #b06105 100%);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.4);
-}
-
-.button.is-info:active {
-  background: linear-gradient(135deg, #92400e 0%, #78350f 100%);
+.input:hover,
+.select:hover {
+  --bulma-input-border-color: var(--login-line-strong);
 }
 
 .input,
 .select select {
-  background-color: rgba(255, 251, 245, 0.95);
-  border-color: rgba(180, 130, 80, 0.3);
-  color: #4a3728;
-  color-scheme: light;
+  background-color: var(--login-field);
+  color: var(--login-ink);
 }
 
-.input::placeholder {
-  color: #6b5a4a;
+/* The Login button's gradient and its lift, which no prop draws. */
+.button.is-info {
+  background: linear-gradient(
+    135deg,
+    var(--login-amber) 0%,
+    var(--login-amber-deep) 100%
+  );
+  color: var(--bulma-white);
+  transition-property: background-color, border-color, box-shadow, transform;
 }
 
-.input:hover,
-.select select:hover {
-  border-color: rgba(180, 130, 80, 0.5);
+.button.is-info:hover {
+  background: linear-gradient(
+    135deg,
+    var(--login-amber-bright) 0%,
+    var(--login-amber) 100%
+  );
+  box-shadow: 0 6px 20px var(--login-amber-glow);
+  transform: translateY(-2px);
 }
 
-.input:focus,
-.select select:focus {
-  border-color: #d97706;
-  box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.15);
+.button.is-info:active {
+  background: linear-gradient(
+    135deg,
+    var(--login-amber-deep) 0%,
+    var(--login-amber-dark) 100%
+  );
 }
 
-/* Input icons */
-.control .icon {
-  color: #8b7355;
+/* Text straight on the picture: white with a shadow, and its links gold under
+   the pointer. */
+.on-scene {
+  --bulma-link-text: var(--bulma-white);
+  color: var(--bulma-white);
+  text-shadow: var(--login-text-shadow);
 }
 
-/* Links and text outside the box */
-.hero-body .has-text-grey-dark,
-.hero-body .has-text-link {
-  color: #fff !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+.on-scene a:hover {
+  color: var(--login-gold);
 }
 
-.hero-body .has-text-link:hover {
-  color: #fcd34d !important;
+.hero-foot.on-scene {
+  --bulma-link-text: var(--login-white-soft);
 }
 
-/* Language select outside box */
-.hero-body > .container .select:not(.glass .select) select {
-  background-color: rgba(255, 251, 245, 0.9);
-  color: #4a3728;
-}
-
-/* Footer */
-.hero-foot,
-.hero-foot a {
-  color: rgba(255, 255, 255, 0.85) !important;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-.hero-foot a:hover {
-  color: #fcd34d !important;
-}
-
-/* Shared accessibility and performance baseline */
+/* Off the screen until the keyboard reaches it. */
 .skip-link {
-  position: absolute;
-  top: -48px;
+  background-color: var(--bulma-scheme-invert);
+  color: var(--bulma-scheme-main);
   left: 0;
+  padding: 0.5rem 0.875rem;
+  position: absolute;
+  top: -3rem;
   z-index: 1000;
-  padding: 8px 14px;
-  background-color: #111;
-  color: #fff;
-  text-decoration: none;
-  transition: top 0.2s ease;
 }
 
 .skip-link:focus {
   top: 0;
-  color: #fff;
-}
-
-:where(a, button, input, select, textarea):focus-visible {
-  outline: 3px solid rgba(17, 24, 39, 0.45);
-  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  :root {
+    --bulma-duration: 1ms;
   }
 }
