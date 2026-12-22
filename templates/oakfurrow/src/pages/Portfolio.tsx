@@ -1,5 +1,6 @@
 import { Link, useLoaderData } from 'react-router';
 import {
+  Block,
   Button,
   Column,
   Columns,
@@ -157,19 +158,19 @@ export function Portfolio() {
             <Thead>
               <Tr>
                 <Th scope="col">Stock</Th>
-                <Th scope="col" textAlign="right">
+                <Th scope="col" textAlign="right" displayMobile="none">
                   Shares
                 </Th>
-                <Th scope="col" textAlign="right">
+                <Th scope="col" textAlign="right" displayMobile="none">
                   Price
                 </Th>
-                <Th scope="col" textAlign="right">
+                <Th scope="col" textAlign="right" displayMobile="none">
                   Cost
                 </Th>
                 <Th scope="col" textAlign="right">
                   Worth
                 </Th>
-                <Th scope="col" textAlign="right">
+                <Th scope="col" textAlign="right" displayMobile="none">
                   Since bought
                 </Th>
               </Tr>
@@ -182,19 +183,25 @@ export function Portfolio() {
                       <StockName stock={stock} />
                     </Link>
                   </Th>
-                  <Td textAlign="right" isVcentered>
+                  <Td textAlign="right" isVcentered displayMobile="none">
                     {writeShares(shares)}
                   </Td>
-                  <Td textAlign="right" isVcentered>
+                  <Td textAlign="right" isVcentered displayMobile="none">
                     ${formatPrice(stock, quote.price)}
                   </Td>
-                  <Td textAlign="right" isVcentered>
+                  <Td textAlign="right" isVcentered displayMobile="none">
                     {money(cost)}
                   </Td>
                   <Td textAlign="right" isVcentered textWeight="semibold">
                     {money(worth)}
+                    <Block mb="0" displayTablet="none" textWeight="normal">
+                      <Change value={gain} />
+                      <Paragraph textSize="7" textColor="grey">
+                        {writeShares(shares)} shares
+                      </Paragraph>
+                    </Block>
                   </Td>
-                  <Td textAlign="right" isVcentered>
+                  <Td textAlign="right" isVcentered displayMobile="none">
                     <Change value={gain} />
                   </Td>
                 </Tr>

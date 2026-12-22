@@ -1,5 +1,6 @@
 import { useLoaderData } from 'react-router';
 import {
+  Block,
   Box,
   Paragraph,
   Table,
@@ -10,11 +11,19 @@ import {
   Tr,
 } from '@allxsmith/bestax-bulma';
 import { StatusTag, PageHeader, money } from '../blocks/fintech-kit';
-import { brokerApi } from '../api';
+import { brokerApi, type Side } from '../api';
 import { writeShares } from '../data/stocks';
 
 export async function activityLoader() {
   return brokerApi.account();
+}
+
+function SideTag({ side }: { side: Side }) {
+  return (
+    <StatusTag color={side === 'buy' ? 'success' : 'danger'}>
+      {side === 'buy' ? 'Buy' : 'Sell'}
+    </StatusTag>
+  );
 }
 
 /** Every trade, the newest first. */
@@ -33,11 +42,13 @@ export function Activity() {
               <Tr>
                 <Th scope="col">Day</Th>
                 <Th scope="col">Stock</Th>
-                <Th scope="col">Side</Th>
-                <Th scope="col" textAlign="right">
+                <Th scope="col" displayMobile="none">
+                  Side
+                </Th>
+                <Th scope="col" textAlign="right" displayMobile="none">
                   Shares
                 </Th>
-                <Th scope="col" textAlign="right">
+                <Th scope="col" textAlign="right" displayMobile="none">
                   Price
                 </Th>
                 <Th scope="col" textAlign="right">
@@ -49,16 +60,31 @@ export function Activity() {
               {trades.map(({ id, when, symbol, side, shares, price }) => (
                 <Tr key={id}>
                   <Td style={{ whiteSpace: 'nowrap' }}>{when}</Td>
-                  <Th scope="row">{symbol}</Th>
-                  <Td>
-                    <StatusTag color={side === 'buy' ? 'success' : 'danger'}>
-                      {side === 'buy' ? 'Buy' : 'Sell'}
-                    </StatusTag>
+                  <Th scope="row">
+                    {symbol}
+                    <Block mt="1" mb="0" displayTablet="none">
+                      <SideTag side={side} />
+                    </Block>
+                  </Th>
+                  <Td displayMobile="none">
+                    <SideTag side={side} />
                   </Td>
-                  <Td textAlign="right">{writeShares(shares)}</Td>
-                  <Td textAlign="right">{money(price)}</Td>
+                  <Td textAlign="right" displayMobile="none">
+                    {writeShares(shares)}
+                  </Td>
+                  <Td textAlign="right" displayMobile="none">
+                    {money(price)}
+                  </Td>
                   <Td textAlign="right" textWeight="semibold">
                     {money(shares * price)}
+                    <Paragraph
+                      displayTablet="none"
+                      textSize="7"
+                      textColor="grey"
+                      textWeight="normal"
+                    >
+                      {writeShares(shares)} at {money(price)}
+                    </Paragraph>
                   </Td>
                 </Tr>
               ))}

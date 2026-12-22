@@ -1,6 +1,7 @@
 // Stocks with their live prices, as a table each row of which opens one.
 import { Link } from 'react-router';
 import {
+  Block,
   Box,
   Paragraph,
   Table,
@@ -45,15 +46,19 @@ export function StocksTable({
         <Thead>
           <Tr>
             <Th scope="col">Stock</Th>
-            <Th scope="col">Sector</Th>
-            <Th scope="col">Last month</Th>
+            <Th scope="col" displayMobile="none">
+              Sector
+            </Th>
+            <Th scope="col" displayMobile="none">
+              Last month
+            </Th>
             <Th scope="col" textAlign="right">
               Price
             </Th>
-            <Th scope="col" textAlign="right">
+            <Th scope="col" textAlign="right" displayMobile="none">
               Today
             </Th>
-            <Th scope="col" textAlign="right">
+            <Th scope="col" textAlign="right" displayMobile="none">
               Market cap
             </Th>
           </Tr>
@@ -69,8 +74,14 @@ export function StocksTable({
                     <StockName stock={stock} />
                   </Link>
                 </Th>
-                <Td isVcentered>{stock.sector}</Td>
-                <Td isVcentered style={{ minWidth: '8rem' }}>
+                <Td isVcentered displayMobile="none">
+                  {stock.sector}
+                </Td>
+                <Td
+                  isVcentered
+                  displayMobile="none"
+                  style={{ minWidth: '8rem' }}
+                >
                   <Sparkline
                     label={`${stock.name}, the last month`}
                     values={month}
@@ -86,11 +97,14 @@ export function StocksTable({
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
                   ${formatPrice(stock, quote.price)}
+                  <Block mb="0" displayTablet="none">
+                    <Change value={quote.change} />
+                  </Block>
                 </Td>
-                <Td isVcentered textAlign="right">
+                <Td isVcentered textAlign="right" displayMobile="none">
                   <Change value={quote.change} />
                 </Td>
-                <Td isVcentered textAlign="right">
+                <Td isVcentered textAlign="right" displayMobile="none">
                   <Span textColor="grey">{stock.cap}</Span>
                 </Td>
               </Tr>
