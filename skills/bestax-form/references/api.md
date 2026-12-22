@@ -136,8 +136,10 @@ row props instead.
   own `disabled={false}` keeps it enabled, except under `as="fieldset"`, where the browser
   disables them all). Their `onFocus` and `onBlur` are for the group as a whole: each fires once as
   focus enters or leaves, not per choice or arrow key, so mark a group touched from its `onBlur`.
-  Every control with more than one part does the same: a picker's field and popover, a
-  `PasswordInput`'s field and toggle, a range `Slider`'s two thumbs, a `Combobox`'s field and tags.
+  The other controls with more than one part that takes focus do the same: the date and time
+  pickers and `ColorInput` with their popover, `Calendar`, `TimeGrid`, `ColorPicker`, `Rate`,
+  `PasswordInput` with its toggle, a range `Slider`'s two thumbs, `Autocomplete`, `Taginput`,
+  `Combobox` with its tags, `TreeSelect` and `Cascader`.
   A `ref` holds the group element, the `<div>` or the `<fieldset>`.
 - `CheckboxCard` / `RadioCard`: a checkbox or radio drawn as a card, a `<label>` around the
   real input, so a click anywhere toggles it and it sends its `value` with a form. `title` names
