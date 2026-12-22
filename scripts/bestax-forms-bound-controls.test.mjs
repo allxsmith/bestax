@@ -37,10 +37,6 @@ const NOT_BOUND_YET = [
   'Combobox',
   'TreeSelect',
   'Cascader',
-  // Numbers
-  'Numberinput',
-  'Slider',
-  'Rate',
   // Dates and times
   'DateInput',
   'DateRangeInput',
