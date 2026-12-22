@@ -1161,6 +1161,9 @@ whatever these say.
 
 ### Sidebar
 
+A sidebar draws `--bulma-sidebar-shadow` while it's open. A closed one draws none once its slide
+out is over, so no band shows along the window's edge.
+
 In forced colors a sidebar other than a static one gets a `CanvasText` edge in place of
 `--bulma-sidebar-shadow`, and the close button's cross takes `CanvasText`, or `GrayText` when the
 button is `disabled` or `aria-disabled`, whatever `--bulma-sidebar-close-color` says.
@@ -1547,6 +1550,22 @@ hover border takes the system highlight color whatever these say.
 `--bulma-file-card-name-weight`, `--bulma-file-card-padding`, `--bulma-file-card-preview-background`,
 `--bulma-file-card-preview-color`, `--bulma-file-card-preview-radius`,
 `--bulma-file-card-preview-size`, `--bulma-file-card-radius`, `--bulma-file-card-spacing`
+
+### ThinkingMark
+
+Declared on the root, `.thinking-mark`. They size the mark and set how far each effect goes: the
+angle a turn swings to, how much a squish, a collapse or a pulse changes its size, how faint a fade
+gets, how soft a blur, and how wide and how faint the fan's copies open. The component writes
+`--bulma-thinking-mark-duration` on the element from its `duration` prop, so set the loop's length
+there, not in CSS. The mark draws your art and has no colors of its own.
+
+`--bulma-thinking-mark-blur-amount`, `--bulma-thinking-mark-collapse-amount`,
+`--bulma-thinking-mark-duration`, `--bulma-thinking-mark-fade-opacity`,
+`--bulma-thinking-mark-fan-angle`, `--bulma-thinking-mark-fan-opacity`,
+`--bulma-thinking-mark-pulse-amount`, `--bulma-thinking-mark-size`,
+`--bulma-thinking-mark-size-large`, `--bulma-thinking-mark-size-medium`,
+`--bulma-thinking-mark-size-small`, `--bulma-thinking-mark-squish-amount`,
+`--bulma-thinking-mark-turn-angle`
 
 ## The scroll lock's offsets: read them, don't set them
 

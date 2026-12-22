@@ -51,9 +51,29 @@ function hidden() {
   }
 }
 
+// Says in the console which routes with a title the viewer can't list,
+// since their paths take a parameter that none of the template's pages
+// fits, and how to fix that. A check that can't run leaves the viewer be.
+async function warnUnlisted(
+  router: RouterLike,
+  given: ShowPageViewerOptions['pages']
+) {
+  const [{ unlistedRoutes, unlistedWarning }, { template }] = await Promise.all(
+    [import('./pages.ts'), import('./template.ts')]
+  );
+  for (const route of unlistedRoutes(router.routes, given ?? template.pages)) {
+    console.warn(unlistedWarning(route));
+  }
+}
+
 // Starts the viewer. Its code loads as a chunk of its own, after the app,
-// so it never weighs on the template's first paint.
+// so it never weighs on the template's first paint. The routes are checked
+// even where it's hidden, so the gallery's screenshots, which hide it, fail
+// a template whose routes it can't list.
 export async function showPageViewer(options: ShowPageViewerOptions = {}) {
+  if (options.router) {
+    void warnUnlisted(options.router, options.pages).catch(() => {});
+  }
   if (hidden()) return;
   const { mountPageViewer } = await import('./mount.tsx');
   mountPageViewer(options);
