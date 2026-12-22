@@ -184,10 +184,12 @@ export const BASE_SCENE_SHELL = 'scene-preview/';
 
 /**
  * The scene that holds the scene kit, whose SceneButton a mascot's preview
- * puts the mascot in. It draws nothing of its own, so it is the one scene
- * that gets no preview written for it (hasPreview).
+ * puts the mascot in.
  */
 export const SCENE_KIT = 'scene:scene-kit';
+
+/** Whether the scene folder `name` is a kit, which draws nothing itself. */
+export const isKit = name => name.endsWith('-kit');
 
 /** A block's or a scene's manifest, at the top of its folder. */
 export const BLOCK_MANIFEST = 'block.json';
@@ -1371,8 +1373,9 @@ function rootFileProblem(at, path) {
 /**
  * Problems with the fields of a manifest, `value`, at `file`, that only a
  * scene takes, for the part `name` of `kind`: a mascot's words, and the
- * kinds of a scene that draws a family of pictures. A scene's kinds are two
- * or more, since one picture is what `description` already says, and the
+ * kinds of a scene that draws a family of pictures. A kit says it's internal,
+ * so a picture named like one is caught here rather than skipped unseen. A
+ * scene's kinds are two or more, since one picture is what `description` already says, and the
  * first is its default, so its sentence is `description`.
  */
 function sceneFieldProblems(file, kind, name, value) {
@@ -1384,6 +1387,13 @@ function sceneFieldProblems(file, kind, name, value) {
           'drop it, or make the picture a scene'
       );
     }
+  }
+  if (kind === 'scene' && isKit(name) && !value.internal) {
+    problems.push(
+      `${file}: a scene whose name ends in -kit is a kit, which has no ` +
+        'picture to check or show; rename it if it draws one, or mark it ' +
+        '`internal`'
+    );
   }
   if (kind !== 'scene' || !value.kinds) return problems;
   const kinds = Object.entries(value.kinds);
@@ -2234,13 +2244,16 @@ export function sceneRecord(root, slug, own, parts) {
   };
 }
 
+/** Whether a part is a scene that draws a picture, which a kit never does. */
+const drawsPicture = ({ id, kind }) =>
+  kind === 'scene' && !isKit(parsePartId(id).name);
+
 /**
  * Whether a part has a project of its own: one with a preview/, and every
- * scene but the kit, whose preview is written when it has none.
+ * scene but a kit, whose preview is written when it has none.
  */
 export const hasPreview = part =>
-  part.files.some(file => file.startsWith('preview/')) ||
-  (part.kind === 'scene' && part.id !== SCENE_KIT);
+  part.files.some(file => file.startsWith('preview/')) || drawsPicture(part);
 
 /**
  * The page of a scene's preview that shows the scene alone, at its first
@@ -2286,9 +2299,7 @@ export function partPreviews(shared) {
 
 /** Whether a part's preview is the one the reader writes (scenePreviewApp). */
 const writtenPreview = part =>
-  part.kind === 'scene' &&
-  part.id !== SCENE_KIT &&
-  !part.files.some(file => file.startsWith('preview/'));
+  drawsPicture(part) && !part.files.some(file => file.startsWith('preview/'));
 
 /**
  * The parts a part's own project needs beyond its own, for its preview: the

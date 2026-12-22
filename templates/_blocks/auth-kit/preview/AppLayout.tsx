@@ -90,13 +90,15 @@ export function AppLayout() {
       {busy && <Progress size="small" color="primary" aria-label="Loading" />}
       {/* The page sits on the scheme's second background, as the mockup's
           muted page does, which Bulma flips with the scheme. */}
-      <Hero size="fullheight-with-navbar" bgColor="scheme-main-bis">
-        <Hero.Body display="flex" alignItems="flex-start">
-          <Container breakpoint="desktop" isMax>
-            <Outlet />
-          </Container>
-        </Hero.Body>
-      </Hero>
+      <main>
+        <Hero size="fullheight-with-navbar" bgColor="scheme-main-bis">
+          <Hero.Body display="flex" alignItems="flex-start">
+            <Container breakpoint="desktop" isMax>
+              <Outlet />
+            </Container>
+          </Hero.Body>
+        </Hero>
+      </main>
     </>
   );
 }

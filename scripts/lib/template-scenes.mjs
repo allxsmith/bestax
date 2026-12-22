@@ -42,7 +42,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 import { RECORD, sha256 } from './template-images.mjs';
-import { PART_KINDS, readParts, scenePictures } from './templates.mjs';
+import { PART_KINDS, isKit, readParts, scenePictures } from './templates.mjs';
 
 const REPO = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
@@ -54,9 +54,6 @@ export const MADE_BY = 'Alex Smith, for the bestax scene library';
 
 /** The license each picture is under, wherever it is copied. */
 export const LICENSE = 'MIT, under the LICENSE of the bestax repository';
-
-/** Whether the folder `name` is a kit, which draws nothing itself. */
-export const isKit = name => name.endsWith('-kit');
 
 /** The component a scene folder exports: `city-skyline` is CitySkyline. */
 export const componentName = name =>
