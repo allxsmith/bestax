@@ -142,12 +142,26 @@ export function foldWeek<E extends Dated>(
   return { days, folded };
 }
 
-/** The day a locale's week starts on, 0 for Sunday, where the browser knows it. */
-export function firstWeekday(locale: string) {
+interface WeekInfo {
+  /** 1 for Monday to 7 for Sunday, as the days of the weekend are. */
+  firstDay: number;
+  weekend?: number[];
+}
+
+/** What the browser knows of a locale's week, which some don't say. */
+function weekInfo(locale: string): WeekInfo | undefined {
   // Newer than TypeScript's own types, and a property in some browsers.
   const info = new Intl.Locale(locale) as Intl.Locale & {
-    getWeekInfo?: () => { firstDay: number };
-    weekInfo?: { firstDay: number };
+    getWeekInfo?: () => WeekInfo;
+    weekInfo?: WeekInfo;
   };
-  return ((info.getWeekInfo?.() ?? info.weekInfo)?.firstDay ?? 7) % 7;
+  return info.getWeekInfo?.() ?? info.weekInfo;
 }
+
+/** The day a locale's week starts on, 0 for Sunday, where the browser knows it. */
+export const firstWeekday = (locale: string) =>
+  (weekInfo(locale)?.firstDay ?? 7) % 7;
+
+/** The days of a locale's weekend, 0 for Sunday. Saturday and Sunday where the browser doesn't know. */
+export const weekendDays = (locale?: string) =>
+  ((locale && weekInfo(locale)?.weekend) || [6, 7]).map(day => day % 7);

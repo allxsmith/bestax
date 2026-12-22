@@ -213,6 +213,26 @@ export async function run({
         (await page.locator('td time').first().getAttribute('datetime')) ===
           '2026-11-30' && (await page.getByText('Dezember 2026').count()) > 0
       );
+      // Friday the 11th to Sunday the 13th.
+      const shaded = () =>
+        page.evaluate(() =>
+          ['2026-12-11', '2026-12-12', '2026-12-13'].map(at =>
+            document
+              .querySelector(`time[datetime="${at}"]`)
+              .closest('td')
+              .classList.contains('is-weekend')
+          )
+        );
+      const german = await shaded();
+      await page.goto(`${url}?locale=ar-EG`);
+      await page.locator('td time').first().waitFor();
+      const egyptian = await shaded();
+      record(
+        "and its weekend is the locale's",
+        german.join() === 'false,true,true' &&
+          egyptian.join() === 'true,true,false',
+        `${german} and ${egyptian}`
+      );
     },
     async days(page, record) {
       const number = day(page, '2026-12-09').getByRole('button', {

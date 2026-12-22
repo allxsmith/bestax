@@ -28,6 +28,7 @@ import './month-calendar.css';
 import {
   addMonths,
   firstWeekday,
+  weekendDays,
   foldWeek,
   lanesOf,
   lastDay,
@@ -283,6 +284,7 @@ export function MonthCalendar({
   // The kinds turned off, so one that arrives with the page's data shows.
   const [hidden, setHidden] = useState<string[]>([]);
   const { locale } = useLocale();
+  const weekend = weekendDays(locale);
   const weekStart = weekStartProp ?? (locale ? firstWeekday(locale) : 0);
   const month = monthProp ?? ownMonth;
   // The week whose folded events are open, by its first day.
@@ -439,7 +441,7 @@ export function MonthCalendar({
                     const classes = [
                       'month-calendar-day',
                       !sameMonth(day, month) && 'is-outside',
-                      (weekday === 0 || weekday === 6) && 'is-weekend',
+                      weekend.includes(weekday) && 'is-weekend',
                       day === today && 'is-today',
                       day === selectedDay && 'is-selected',
                     ];
