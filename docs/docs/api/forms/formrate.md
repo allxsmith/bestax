@@ -76,7 +76,8 @@ function Review() {
 ### A Rating That Has to Be Given
 
 `0` is a number like any other to a validator, so "required" is a minimum of 1, as above. In a form
-with no schema that's `rules={{ min: 1 }}` along with a default value of `0`. `required` lets `0`
+with no schema that's `rules={{ min: { value: 1, message: 'Pick a rating' } }}` along with a default value of `0`.
+Pass the message, since with no stars picked nothing else shows the error. `required` lets `0`
 through, and `min` lets a field with no value through.
 
 ```tsx live

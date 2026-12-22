@@ -113,7 +113,7 @@ function Hotels() {
 
 A slider has no empty value: a thumb is always somewhere, and there's no way to take an answer
 back. So a required slider needs a default value. Without one the form holds nothing, and the
-slider shows its `min`, or `min` and `max` in a range, even a `max` that `step` doesn't land on. The submit then fails on a field that looks
+slider shows its `min`, or `min` and `max` in a range, even a `max` that `step` doesn't land on, which the form then gets when the low thumb moves. The submit then fails on a field that looks
 answered.
 
 ```tsx
