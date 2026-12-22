@@ -110,6 +110,12 @@ export interface UseSegmentedEntryResult {
   segmentEditable: boolean;
   /** True when a segment is actively selected. */
   inSegmentMode: boolean;
+  /**
+   * Call it as focus leaves the picker as a whole. Focus that went from the
+   * input to another part inside the picker left the text as typed, and this
+   * settles it as a blur straight out of the input does.
+   */
+  leave: () => void;
   /** Spread onto the combobox `<input>`. */
   inputHandlers: {
     onChange: React.ChangeEventHandler<HTMLInputElement>;
@@ -340,6 +346,20 @@ export function useSegmentedEntry(
     ]
   );
 
+  // Leaving hands what was typed to the owner, which may keep the value it
+  // had: a controlled picker whose `onChange` turns the date down. The host
+  // writes the text from the value only when the value changes, so a refusal
+  // would leave the typed text on show beside a value that isn't it. Each
+  // leave that commits is counted, as is a fill of a field without focus,
+  // and the effect, which runs once the owner's answer has rendered, writes
+  // the text from the value held then.
+  const [leaves, setLeaves] = useState(0);
+  useEffect(() => {
+    if (leaves === 0) return;
+    setText(value ? formatFn(value, format, locale) : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per leave
+  }, [leaves]);
+
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       // In segment mode the text is managed programmatically (every edit
@@ -352,7 +372,15 @@ export function useSegmentedEntry(
       if (activeSegmentIdx !== null && segmentEditable) {
         const { inputType } = e.nativeEvent as Partial<InputEvent>;
         if (!inputType || inputType === 'insertReplacementText') {
-          takeWholeValue(e.target.value);
+          // A segment stays active while focus is in the picker's popover,
+          // and no blur follows a fill that lands then.
+          const within = e.target.getRootNode() as Document | ShadowRoot;
+          if (
+            takeWholeValue(e.target.value) &&
+            within.activeElement !== e.target
+          ) {
+            setLeaves(count => count + 1);
+          }
         }
         return;
       }
@@ -364,7 +392,11 @@ export function useSegmentedEntry(
       const root = e.target.getRootNode() as Document | ShadowRoot;
       const filled =
         root.activeElement !== e.target && editable && !disabled && !readOnly;
-      if (filled && takeWholeValue(e.target.value)) return;
+      if (filled && takeWholeValue(e.target.value)) {
+        // No blur follows a fill, so its answer is read now.
+        setLeaves(count => count + 1);
+        return;
+      }
       setText(e.target.value);
     },
     [
@@ -390,6 +422,49 @@ export function useSegmentedEntry(
     [segmentEditable, takeWholeValue]
   );
 
+  // What leaving the picker does with the text: it commits what was typed,
+  // and puts back the value's text where what was typed can't be read.
+  const settle = useCallback(() => {
+    setActiveSegmentIdx(null);
+    typedDigitsRef.current = '';
+    // Leaving commits only what was typed. Re-parsing the value's display
+    // could drop what the format leaves out, such as seconds, and a seed
+    // nobody typed over is not the user's date.
+    const untouched = isUntouched(text);
+    // An open popover keeps an unused seed until it closes, so one portaled
+    // outside the picker, whose focus reads as leaving, keeps it as one
+    // inside does.
+    if (!isOpen) seedRef.current = null;
+    if (untouched) {
+      if (!value && !isOpen) setText('');
+      return;
+    }
+    const parsed = tryParse(text);
+    if (parsed && isAllowed(parsed)) {
+      commitValue(parsed);
+      setLeaves(count => count + 1);
+    } else {
+      setText(value ? formatFn(value, format, locale) : '');
+    }
+  }, [
+    isUntouched,
+    isOpen,
+    tryParse,
+    text,
+    isAllowed,
+    commitValue,
+    value,
+    formatFn,
+    format,
+    locale,
+    setText,
+  ]);
+
+  // Whether focus went from the input to another part of the picker, its
+  // button or a popover inside it, with the text not yet settled. Leaving the
+  // picker from that part sends the input no blur, so the host calls `leave`.
+  const unsettledRef = useRef(false);
+
   const handleBlur = useCallback(
     (e: React.FocusEvent<HTMLInputElement>) => {
       // The popover opens on focus by default, and the focus trap moves focus
@@ -401,52 +476,22 @@ export function useSegmentedEntry(
         nextFocus !== null &&
         containerRef.current !== null &&
         containerRef.current.contains(nextFocus);
-      if (stayingInPicker) {
-        onBlur?.(e);
-        return;
-      }
-      setActiveSegmentIdx(null);
-      typedDigitsRef.current = '';
-      // Leaving commits only what was typed. Re-parsing the value's display
-      // could drop what the format leaves out, such as seconds, and a seed
-      // nobody typed over is not the user's date.
-      const untouched = isUntouched(text);
-      // An open popover keeps an unused seed until it closes, so one portaled
-      // outside the picker, whose focus reads as leaving, keeps it as one
-      // inside does.
-      if (!isOpen) seedRef.current = null;
-      if (untouched) {
-        if (!value && !isOpen) setText('');
-        onBlur?.(e);
-        return;
-      }
-      const parsed = tryParse(text);
-      if (parsed && isAllowed(parsed)) {
-        commitValue(parsed);
-      } else {
-        setText(value ? formatFn(value, format, locale) : '');
-      }
+      unsettledRef.current = stayingInPicker;
+      if (!stayingInPicker) settle();
       onBlur?.(e);
     },
-    [
-      containerRef,
-      isUntouched,
-      isOpen,
-      tryParse,
-      text,
-      isAllowed,
-      commitValue,
-      value,
-      formatFn,
-      format,
-      locale,
-      setText,
-      onBlur,
-    ]
+    [containerRef, settle, onBlur]
   );
+
+  const leave = useCallback(() => {
+    if (!unsettledRef.current) return;
+    unsettledRef.current = false;
+    settle();
+  }, [settle]);
 
   const handleFocus = useCallback(
     (e: React.FocusEvent<HTMLInputElement>) => {
+      unsettledRef.current = false;
       const handedBack = closingRef.current;
       if (!handedBack && openOnFocus && popover && !disabled && !readOnly) {
         setOpen(true);
@@ -698,6 +743,7 @@ export function useSegmentedEntry(
     activeSegmentIdx,
     segmentEditable,
     inSegmentMode,
+    leave,
     inputHandlers: {
       onChange: handleChange,
       onFocus: handleFocus,

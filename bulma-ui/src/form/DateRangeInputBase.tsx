@@ -92,7 +92,11 @@ export interface DateRangeInputBaseProps
     Omit<BulmaClassesProps, 'color'> {
   /**
    * Controlled range, start first. Either end may be `null`, and
-   * `[null, null]` is empty.
+   * `[null, null]` is empty. A typed change you turn down, by leaving `value`
+   * as it was, stays on show while the user is in that input, and the input
+   * shows its end of `value` again once they leave it.
+   * That happens after `onBlur`, so a blur handler reads the `value` you
+   * hold, not the inputs' text.
    */
   value?: DateRangeValue | undefined;
   /** Initial range for uncontrolled usage. */
