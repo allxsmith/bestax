@@ -3,7 +3,14 @@
 import type { Order } from '../blocks/checkout';
 import type { CartLine } from '../blocks/store-kit';
 import { findPiece } from './products';
-import { TAX_RATE, daysFrom, standardArrival, workingDaysFrom } from './store';
+import {
+  FREE_SHIPPING_OVER,
+  STANDARD_SHIPPING,
+  TAX_RATE,
+  daysFrom,
+  standardArrival,
+  workingDaysFrom,
+} from './store';
 
 const line = (id: string, color: string, size: string): CartLine => {
   const piece = findPiece(id);
@@ -27,7 +34,7 @@ function past(
 ): Order {
   const placed = daysFrom(new Date(), -daysAgo);
   const subtotal = lines.reduce((sum, each) => sum + each.price, 0);
-  const shipping = subtotal >= 15000 ? 0 : 800;
+  const shipping = subtotal >= FREE_SHIPPING_OVER ? 0 : STANDARD_SHIPPING;
   const tax = Math.round(subtotal * TAX_RATE);
   return {
     id,

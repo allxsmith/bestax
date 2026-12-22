@@ -7,6 +7,8 @@ import {
   Section,
   Span,
 } from '@allxsmith/bestax-bulma';
+import { formatMoney } from '../blocks/store-kit';
+import { FREE_SHIPPING_OVER } from '../data/store';
 
 /** The strip over every page: that the store is a demo, what it promises, and two ways to help. */
 export function Announcement() {
@@ -29,8 +31,8 @@ export function Announcement() {
             <Icon name="flask" size="small" /> Demo store: no real orders
           </Span>
           <Span>
-            <Icon name="truck-fast" size="small" /> Free shipping over $150 ·
-            Free repairs for life
+            <Icon name="truck-fast" size="small" /> Free shipping over{' '}
+            {formatMoney(FREE_SHIPPING_OVER)} · Free repairs for life
           </Span>
           <Flex gap="4" displayTouch="none">
             <Link as={RouterLink} to="/help" textColor="inherit">

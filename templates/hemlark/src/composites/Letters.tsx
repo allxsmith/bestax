@@ -12,16 +12,26 @@ import {
 import { api } from '../api';
 import { isEmail } from '../forms';
 import { DisplayTitle } from './DisplayTitle';
+import { focusOnArrival, focusOn } from './focus';
+import { useSay } from './useSay';
+
+const FIELD = 'letters-email';
 
 /** The monthly letter's sign-up. Its welcome lands in the demo's inbox. */
 export function Letters() {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [problem, setProblem] = useState<string>();
+  const [say, said] = useSay();
+  const refuse = (why: string) => {
+    setProblem(why);
+    say(why);
+    focusOn(FIELD);
+  };
   const subscribe = async (event: FormEvent) => {
     event.preventDefault();
     if (!isEmail(email)) {
-      setProblem('Enter an email like name@example.com.');
+      refuse('Enter an email like name@example.com.');
       return;
     }
     setProblem(undefined);
@@ -35,7 +45,7 @@ export function Letters() {
       setState('sent');
     } catch {
       setState('idle');
-      setProblem('That didn’t send. Try again in a moment.');
+      refuse('That didn’t send. Try again in a moment.');
     }
   };
   return (
@@ -58,14 +68,17 @@ export function Letters() {
           </Paragraph>
           <div role="status">
             {state === 'sent' && (
-              <Paragraph textWeight="semibold">
-                <Icon name="check" /> You’re on the list. The welcome is in the
-                page viewer’s inbox.
-              </Paragraph>
+              <div ref={focusOnArrival} tabIndex={-1}>
+                <Paragraph textWeight="semibold">
+                  <Icon name="check" /> You’re on the list. The welcome is in
+                  the page viewer’s inbox.
+                </Paragraph>
+              </div>
             )}
           </div>
           {state !== 'sent' && (
             <form noValidate onSubmit={event => void subscribe(event)}>
+              {said}
               <Flex
                 justifyContent="center"
                 alignItems="flex-start"
@@ -73,6 +86,7 @@ export function Letters() {
                 gap="2"
               >
                 <Input
+                  id={FIELD}
                   type="email"
                   autoComplete="email"
                   aria-label="Email"
@@ -81,6 +95,7 @@ export function Letters() {
                   onChange={event => setEmail(event.target.value)}
                   color={problem ? 'danger' : undefined}
                   message={problem}
+                  aria-invalid={problem ? true : undefined}
                 />
                 <Button
                   type="submit"

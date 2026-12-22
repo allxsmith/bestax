@@ -27,7 +27,11 @@ import { PieceGrid } from '../composites/PieceGrid';
 import { linePicture } from '../composites/Pictures';
 import { SoftTag } from '../composites/SoftTag';
 import { pieces } from '../data/products';
-import { FREE_SHIPPING_OVER } from '../data/store';
+import {
+  FREE_SHIPPING_OVER,
+  RETURN_DAYS,
+  STANDARD_SHIPPING,
+} from '../data/store';
 import { giftsIn, isGiftCard, promosFor } from '../gifts';
 import { bag, savedPieces } from '../stores';
 
@@ -50,7 +54,7 @@ export function Bag() {
   const gifts = giftsIn(cart.lines);
   const onlyCards = cart.lines.every(isGiftCard);
   const totals = cartTotals(cart, {
-    shipping: onlyCards ? 0 : 800,
+    shipping: onlyCards ? 0 : STANDARD_SHIPPING,
     freeShippingOver: FREE_SHIPPING_OVER + gifts,
     promos: promosFor(cart.lines),
   });
@@ -134,7 +138,7 @@ export function Bag() {
                 </Button>
                 <Stack gap="2" mt="4" textSize="7">
                   <IconText iconProps={{ name: 'rotate-left' }}>
-                    Free returns for 30 days
+                    Free returns for {RETURN_DAYS} days
                   </IconText>
                   <IconText iconProps={{ name: 'flask' }}>
                     A demo store: nothing is charged

@@ -15,4 +15,6 @@ remembers them and `index.tsx` draws the controls.
   follows the link in the page's router, and `isInverted` draws it white for a navbar on a dark
   band.
 - **`SavedSearches`** lists saved searches, each with a switch for its email alerts and a button
-  to remove it. The searches are the page's state: the block draws them and reports changes.
+  to remove it. The searches are the page's state: the block draws them and reports changes. After
+  a remove, focus goes to the next search's button. Once the last is gone there is none, so
+  `onRemove` then moves focus itself, to the section's heading.

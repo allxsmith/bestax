@@ -1,7 +1,13 @@
 // Saving a listing for later: the button on each listing, the count in the
 // navbar, and the list of saved searches with their alerts. `./store` holds
 // what is saved.
-import type { MouseEvent, ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import {
   Badge,
   Box,
@@ -155,9 +161,19 @@ export function SavedSearches({
   hrefFor,
   alertsLabel = 'Email alerts',
 }: SavedSearchesProps) {
+  const listId = useId();
+  const removedRef = useRef<{ id: string; next?: string } | null>(null);
+  // A removed search takes its focused button with it, so once it is gone
+  // focus goes to the next one's, or to the one before the last.
+  useEffect(() => {
+    const removed = removedRef.current;
+    if (!removed || searches.some(search => search.id === removed.id)) return;
+    removedRef.current = null;
+    document.getElementById(`${listId}-${removed.next ?? ''}`)?.focus();
+  }, [searches, listId]);
   return (
     <Stack as="ul" gap="1.5">
-      {searches.map(search => (
+      {searches.map((search, i) => (
         <li key={search.id}>
           <Box mb="0">
             <Flex alignItems="center" flexWrap="wrap" gap="1.5">
@@ -188,11 +204,25 @@ export function SavedSearches({
                 {alertsLabel}
               </Switch>
               <IconButton
+                id={`${listId}-${search.id}`}
                 icon={<Icon name="trash-can" />}
                 color="text"
                 size="small"
                 aria-label={`Remove the search ${search.title}`}
-                onClick={() => onRemove(search.id)}
+                onClick={() => {
+                  removedRef.current = {
+                    id: search.id,
+                    next: (searches[i + 1] ?? searches[i - 1])?.id,
+                  };
+                  onRemove(search.id);
+                }}
+                // Enter held down presses again, and the next search's button
+                // has focus by then: one press takes off one search.
+                onKeyDown={event => {
+                  if (event.key === 'Enter' && event.repeat) {
+                    event.preventDefault();
+                  }
+                }}
               />
             </Flex>
           </Box>

@@ -32,9 +32,9 @@ export function WriteToUs({ topic, order }: { topic?: Topic; order: string }) {
   const [email, setEmail] = useState(user?.email ?? '');
   const [about, setAbout] = useState<string>(topic ?? 'Something else');
   const [number, setNumber] = useState(order);
-  const [text, setText] = useState(
-    order && topic ? (OPENERS[topic] ?? '') : ''
-  );
+  // Kept from the start, since the topic in the address can change later on.
+  const [opener] = useState(order && topic ? (OPENERS[topic] ?? '') : '');
+  const [text, setText] = useState(opener);
   const [problems, setProblems] = useState<FormProblem[]>([]);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
@@ -54,7 +54,10 @@ export function WriteToUs({ topic, order }: { topic?: Topic; order: string }) {
         field: 'write-order',
         message: 'An order number looks like HL-24817.',
       });
-    if (text.trim().length < 10)
+    // The opener isn't an answer, so only what comes after it counts.
+    const begun = opener.trim();
+    const added = text.startsWith(begun) ? text.slice(begun.length) : text;
+    if (added.trim().length < 10)
       found.push({
         field: 'write-text',
         message: 'Tell us a little more, in a sentence or two.',

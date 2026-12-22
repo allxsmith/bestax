@@ -28,6 +28,7 @@ function SavedActions({ piece }: { piece: Piece }) {
   const { add } = useShopping();
   const [picked, setPicked] = useState('');
   const [missing, setMissing] = useState(false);
+  const field = `pick-${piece.id}`;
   const choices = piece.colors.flatMap(({ name: color }) =>
     piece.sizes
       .filter(size => stock(piece, color, size) > 0)
@@ -38,6 +39,7 @@ function SavedActions({ piece }: { piece: Piece }) {
     <>
       <Flex gap="2" mt="3" flexWrap="wrap">
         <Select
+          id={field}
           size="small"
           aria-label={`${isOneSize(piece) ? 'Color' : 'Color and size'} of the ${piece.name}`}
           value={choice ? picked : ''}
@@ -70,7 +72,10 @@ function SavedActions({ piece }: { piece: Piece }) {
           aria-label={`Add the ${piece.name} to your bag`}
           onClick={() => {
             if (choice) add(piece, choice.color, choice.size);
-            else setMissing(true);
+            else {
+              setMissing(true);
+              focusOn(field);
+            }
           }}
         >
           <Icon name="bag-shopping" />
