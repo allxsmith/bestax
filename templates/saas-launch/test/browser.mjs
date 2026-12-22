@@ -100,19 +100,21 @@ const SCENARIOS = {
       const row = await page.evaluate(() => {
         const group = document.querySelector('[aria-label="Period"]');
         if (!group) return null;
+        // Those drawn, so a hidden control doesn't measure as lined up.
+        const buttons = [...group.querySelectorAll('button')].filter(
+          button => button.getClientRects().length
+        );
         const content = group.closest('.box, .card-content, .card');
         const inner =
           content.getBoundingClientRect().right -
           parseFloat(getComputedStyle(content).paddingRight);
         return {
-          tops: [...group.querySelectorAll('button')].map(button =>
+          tops: buttons.map(button =>
             Math.round(button.getBoundingClientRect().top)
           ),
           inner,
           periods: Math.max(
-            ...[...group.querySelectorAll('button')].map(
-              button => button.getBoundingClientRect().right
-            )
+            ...buttons.map(button => button.getBoundingClientRect().right)
           ),
           export: document
             .querySelector('button[aria-label="Export as CSV"]')
@@ -216,8 +218,8 @@ const SCENARIOS = {
       }
   },
 
-  // Each page's path on a line of its own, and the source tags starting
-  // in one place.
+  // Each page's path on a line of its own, and one source tag to a row, all
+  // starting in one place.
   async 'live-list-lines-up'({ browser, url, expect }) {
     for (const width of [...PHONES, 1280]) {
       const { page, close } = await open(browser, url, '/features', width);
@@ -232,7 +234,7 @@ const SCENARIOS = {
           while (node && !node.data.startsWith('/')) node = walk.nextNode();
           const range = document.createRange();
           range.selectNodeContents(node);
-          const tag = [...tr.querySelectorAll('.tag')].find(
+          const tags = [...tr.querySelectorAll('.tag')].filter(
             t => t.getClientRects().length
           );
           return {
@@ -242,13 +244,16 @@ const SCENARIOS = {
                 .filter(rect => rect.width > 0)
                 .map(rect => Math.round(rect.top))
             ).size,
-            tag: tag?.getBoundingClientRect().left,
+            tags: tags.length,
+            tag: tags[0]?.getBoundingClientRect().left,
           };
         });
       });
       expect(`the live list has rows, ${width}`, list?.length >= 2, list);
-      for (const row of list ?? [])
+      for (const row of list ?? []) {
         expect(`${row.path} takes one line, ${width}`, row.lines === 1, row);
+        expect(`${row.path} shows one source, ${width}`, row.tags === 1, row);
+      }
       const lefts = (list ?? []).map(row => row.tag);
       expect(
         `the source tags start in one place, ${width}`,
@@ -351,10 +356,10 @@ const SCENARIOS = {
       });
       expect(
         `the funnel has its steps, ${width}`,
-        funnel?.steps.every(step => step.count && step.share),
+        funnel?.steps.every(step => step.text?.lines && step.share),
         funnel
       );
-      if (!funnel?.steps.every(step => step.count && step.share)) {
+      if (!funnel?.steps.every(step => step.text?.lines && step.share)) {
         await close();
         continue;
       }
