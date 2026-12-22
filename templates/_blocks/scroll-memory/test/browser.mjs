@@ -237,20 +237,16 @@ const scenarios = {
     await back();
     check('and Back still returns to the first', await notes(), 200);
     await follow('Go to spring');
-    const spring = await notes();
-    check(
-      'a plain link goes to its section',
-      spring,
-      await page.evaluate(() => {
-        const box = document.getElementById('notes');
-        return Math.round(
-          document.getElementById('spring').getBoundingClientRect().top -
-            box.getBoundingClientRect().top -
-            box.clientTop +
-            box.scrollTop
-        );
-      })
-    );
+    const spring = await page.evaluate(() => {
+      const box = document.getElementById('notes');
+      return Math.round(
+        document.getElementById('spring').getBoundingClientRect().top -
+          box.getBoundingClientRect().top -
+          box.clientTop +
+          box.scrollTop
+      );
+    });
+    check('a plain link goes to its section', await notes(), spring);
     await back();
     check('and Back returns to where it was followed', await notes(), 200);
     await follow('Guide');
@@ -258,6 +254,9 @@ const scenarios = {
     await page.getByRole('heading', { level: 1 }).waitFor();
     await back();
     check('and does after a reload elsewhere', await notes(), 200);
+    await follow('Seed notes');
+    await follow('Spring jobs');
+    check("and a link to another page's section", await notes(), spring);
     await follow('Guide');
     await follow('Soil notes');
     check('a link to a page left before opens its top', await notes(), 0);

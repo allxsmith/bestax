@@ -127,12 +127,12 @@ function keepForReload() {
 const entryOnShow = () =>
   `${window.history.state?.key} ${window.location.href}`;
 
-/** The element that scrolls: the one given, or the first one in it that does. */
+/** The element that scrolls: the one given, or a ChatThread's own, just in it. */
 function scrollerIn(root: HTMLElement) {
   const scrolls = (element: Element) =>
     /auto|scroll/.test(getComputedStyle(element).overflowY);
   if (scrolls(root)) return root;
-  return [...root.querySelectorAll('*')].find(scrolls) ?? root;
+  return [...root.children].find(scrolls) ?? root;
 }
 
 /**
@@ -153,12 +153,14 @@ export function useScrollPlace<
     const place = places()[placeOf(location)];
     // Before this effect the page is where it opens: at its top, or at a
     // chat's end. An element that stays while the page in it changes keeps
-    // the last one's place, so that starts again at the top.
+    // the last one's place, so that starts again at the top, unless the link
+    // was to a section, where the router has gone or is about to.
     if (place !== undefined)
       element.scrollTo({ top: place, behavior: 'instant' });
     else if (
       shown.current?.element === element &&
-      shown.current.pathname !== location.pathname
+      shown.current.pathname !== location.pathname &&
+      !location.hash
     )
       element.scrollTo({ top: 0, behavior: 'instant' });
     shown.current = { element, pathname: location.pathname };
@@ -172,7 +174,9 @@ export function useScrollPlace<
       // moment, already scrolled to a section of the next.
       if (entryOnShow() === entry) places()[name] = element.scrollTop;
     };
-    keep();
+    // A place just returned to is kept already, and a page still short of its
+    // content can't reach it yet.
+    if (place === undefined) keep();
     element.addEventListener('scroll', keep, { passive: true });
     return () => element.removeEventListener('scroll', keep);
   }, [location]);

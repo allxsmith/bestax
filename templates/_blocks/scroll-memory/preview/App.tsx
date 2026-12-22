@@ -48,6 +48,9 @@ function PageLinks({ label }: { label: string }) {
         <Button as={Link} to="/notes/seeds">
           Seed notes
         </Button>
+        <Button as={Link} to="/notes/soil#spring">
+          Spring jobs
+        </Button>
         <Button as={Link} to="/chat">
           Chat
         </Button>
@@ -60,6 +63,7 @@ function PageLinks({ label }: { label: string }) {
 function Layout() {
   return (
     <Section>
+      <ScrollMemory />
       <Container>
         <a href="#main">Skip to the page</a>
         <PageLinks label="Pages" />
@@ -68,7 +72,6 @@ function Layout() {
         </main>
         <PageLinks label="More pages" />
       </Container>
-      <ScrollMemory />
     </Section>
   );
 }
