@@ -24,7 +24,8 @@ html {
  * with rounded corners that clip the drawing. No helper prop sets a height.
  */
 .glasspier-scene {
-  height: var(--glasspier-scene-height, 15rem);
+  /* No taller than the window's width allows, so a phone crops little. */
+  height: min(var(--glasspier-scene-height, 15rem), 60vw);
   overflow: hidden;
   border-radius: var(--bulma-radius-large);
 }

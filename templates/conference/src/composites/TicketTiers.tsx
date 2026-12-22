@@ -34,7 +34,7 @@ export function TicketTiers() {
                   mb="2"
                   aria-label={`${tier.left[1] - tier.left[0]} of ${tier.left[1]} early bird tickets sold`}
                 />
-                <Paragraph textSize="7" textWeight="medium">
+                <Paragraph textSize="7" textWeight="medium" textColor="white">
                   {tier.left[0]} of {tier.left[1]} left
                 </Paragraph>
               </Block>

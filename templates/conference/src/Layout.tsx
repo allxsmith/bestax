@@ -58,6 +58,11 @@ export function Layout() {
       linkL="36%"
       schemeH="215"
       schemeS="18%"
+      // The lightness of a link's text, which its own trio doesn't move:
+      // bestax's for this blue, in each scheme.
+      bulmaVars={{
+        '--bulma-link-on-scheme-l': { light: '31%', dark: '51%' },
+      }}
     >
       <SiteNavbar
         className="glasspier-nav"

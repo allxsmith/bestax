@@ -396,6 +396,7 @@ export function Speak() {
                       <SegmentedControl
                         aria-labelledby="cfp-level"
                         color="primary"
+                        size="small"
                         value={proposal.level}
                         onChange={value => set('level', value)}
                       >
