@@ -9,7 +9,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, requestAnimationFrame */
+/* global document, requestAnimationFrame, window */
 
 const WIDTHS = [320, 390, 768, 1280];
 
@@ -68,6 +68,36 @@ const row = async (page, label) =>
   ).trim();
 const saved = page =>
   page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), KEY);
+
+/**
+ * What the page's live regions are given to read from here on: an alert that
+ * is put in the page, and words put in a status that was there already. A
+ * status that comes with its words may not be read, so it isn't counted.
+ */
+const listen = page =>
+  page.evaluate(() => {
+    window.heard = [];
+    new window.MutationObserver(changes => {
+      for (const { target, addedNodes } of changes)
+        for (const node of addedNodes) {
+          const parent = target.nodeType === 1 ? target : target.parentElement;
+          const alert = node.nodeType === 1 && node.closest('[role="alert"]');
+          if (alert || parent.closest('[role="status"]'))
+            window.heard.push(node.textContent.trim());
+        }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+/** How many times words like these were given to read, once they have been `times`. */
+const heard = async (page, words, times) => {
+  const count = () =>
+    page.evaluate(
+      part => window.heard.filter(text => text.includes(part)).length,
+      words
+    );
+  for (let tries = 0; tries < 20 && (await count()) < times; tries += 1)
+    await page.waitForTimeout(100);
+  return count();
+};
 
 const SCENARIOS = {
   'the-page-keeps-its-width': async given => {
@@ -401,6 +431,30 @@ const SCENARIOS = {
       'the focus goes to the code field',
       await field.evaluate(node => node === document.activeElement)
     );
+    await page.context().close();
+  },
+
+  async 'a-promo-code-is-read-out'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await add(page, 'Harbor Smoke');
+    await closeDrawer(page);
+    const field = summary(page).getByLabel('Promo code');
+    await listen(page);
+    await field.fill('FREETEA');
+    await field.press('Enter');
+    const once = await heard(page, 'not one of ours', 1);
+    expect('a refusal is read out', once === 1, once);
+    await field.press('Enter');
+    const twice = await heard(page, 'not one of ours', 2);
+    expect('and again when the same code is tried again', twice === 2, twice);
+    // The refusal names the code that works, so what it said is set aside.
+    await page.evaluate(() => {
+      window.heard = [];
+    });
+    await field.fill('teatime');
+    await field.press('Enter');
+    const taken = await heard(page, 'TEATIME', 1);
+    expect('a code that is taken is read out', taken >= 1, taken);
     await page.context().close();
   },
 };
