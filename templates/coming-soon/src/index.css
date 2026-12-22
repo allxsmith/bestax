@@ -17,6 +17,7 @@
      across. scripts/template-contrast.test.mjs measures it. */
   --soon-blue: #4f6ae7;
   --soon-violet: #764ba2;
+  --soon-focus: #1c3dca;
   --soon-glow: rgba(102, 126, 234, 0.35);
   --soon-glow-strong: rgba(102, 126, 234, 0.5);
 
@@ -34,14 +35,6 @@
   --bulma-body-size: 15px;
   --bulma-body-color: var(--soon-text);
   --bulma-body-background-color: var(--soon-sky);
-
-  /* Bulma's focus ring, in the blue the original's has. */
-  --bulma-focus-h: 229deg;
-  --bulma-focus-s: 76%;
-  --bulma-focus-l: 66%;
-  --bulma-focus-offset: 2px;
-  --bulma-focus-shadow-size: 0 0 0 3px;
-  --bulma-focus-shadow-alpha: 0.15;
 }
 
 /* The title, on one line. At the original's smallest size it was wider than a
@@ -90,6 +83,14 @@
 .soon-notify {
   --bulma-radius: 10px;
   --bulma-radius-medium: 10px;
+
+  /* The field's focus ring, in the original's blue. The rest of the page
+     keeps Bulma's own. */
+  --bulma-focus-h: 229deg;
+  --bulma-focus-s: 76%;
+  --bulma-focus-l: 66%;
+  --bulma-focus-shadow-size: 0 0 0 3px;
+  --bulma-focus-shadow-alpha: 0.15;
 }
 
 .soon-notify .input {
@@ -135,11 +136,12 @@
   transform: translateY(-1px);
 }
 
-/* The glow takes the place of Bulma's focus ring, so the keyboard gets the
-   outline the original's stylesheet asks for. */
+/* The glow takes the place of Bulma's focus ring, so the keyboard gets an
+   outline. It is a darker blue than the field's ring, to stand out from the
+   picture behind it. */
 .soon-notify .button:focus-visible {
-  outline: 2px solid
-    hsl(var(--bulma-focus-h), var(--bulma-focus-s), var(--bulma-focus-l));
+  outline: 2px solid var(--soon-focus);
+  outline-offset: 2px;
 }
 
 /* The credit, straight on the picture. */
