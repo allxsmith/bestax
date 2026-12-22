@@ -235,7 +235,7 @@ export function Today() {
     <>
       <PageHeader
         title={`Good morning, ${parent.split(' ')[0]}`}
-        description={`${say(TODAY, { weekday: 'long', month: 'long', day: 'numeric' })}. School is out early, at 1:20 PM, and Mila sings in the winter concert tomorrow at 6:00 PM.`}
+        description={`${say(TODAY, { weekday: 'long', month: 'long', day: 'numeric' })}. School is out early, at 1:20 PM, and Mila sings in the winter concert tomorrow at 6 PM.`}
         actions={
           <>
             <Button onClick={() => setAbsence(true)}>
@@ -361,7 +361,7 @@ export function Today() {
                   icon: 'book',
                   color: 'danger',
                   title: 'The book fair is open until Friday',
-                  detail: 'In the library, 8:00 to 3:30, and late tomorrow.',
+                  detail: 'In the library, 8 AM to 3:30 PM, and late tomorrow.',
                   time: 'Yesterday',
                 },
                 {

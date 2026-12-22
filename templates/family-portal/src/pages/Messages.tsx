@@ -177,7 +177,7 @@ function Conversation({ thread: t }: { thread: Thread }) {
           message={
             missing
               ? 'Write a few words first.'
-              : 'The school replies on school days, 8:00 AM to 4:00 PM.'
+              : 'The school replies on school days, 8 AM to 4 PM.'
           }
           messageColor={missing ? 'danger' : undefined}
         />

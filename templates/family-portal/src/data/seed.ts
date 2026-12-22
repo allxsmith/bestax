@@ -666,7 +666,7 @@ const THREADS: Thread[] = [
         ),
         list: [
           'A white top and dark pants or a skirt, please.',
-          'Doors open at 5:30. Bring singers straight to Room 12.',
+          'Doors open at 5:30 PM. Bring singers straight to Room 12.',
           'We sing third, after kindergarten and grade 1.',
         ],
       },
@@ -715,8 +715,8 @@ const THREADS: Thread[] = [
         'Thimbleberry PTA',
         '2026-12-15',
         '4:05 PM',
-        'The winter book fair is open in the library from 8:00 to 3:30 through Friday, and it stays open late on Thursday for the concert.',
-        'Find us in the lobby from 5:30 that night for cocoa and cookies.'
+        'The winter book fair is open in the library from 8 AM to 3:30 PM through Friday, and it stays open late on Thursday for the concert.',
+        'Find us in the lobby from 5:30 PM that night for cocoa and cookies.'
       ),
     ],
   },
@@ -733,7 +733,7 @@ const THREADS: Thread[] = [
         'Main office',
         '2026-12-14',
         '8:15 AM',
-        'Pickup is at 1:20 on Wednesday, as it is every week, and at 12:20 on Friday, the last day before winter break. School starts again on Monday, January 4.'
+        'Pickup is at 1:20 PM on Wednesday, as it is every week, and at 12:20 PM on Friday, the last day before winter break. School starts again on Monday, January 4.'
       ),
     ],
   },
@@ -812,7 +812,7 @@ export interface PortalEvent {
   place?: string;
 }
 
-const early = (date: string, time = 'Out at 1:20'): PortalEvent => ({
+const early = (date: string, time = 'Out at 1:20 PM'): PortalEvent => ({
   id: `early-${date}`,
   date,
   title: 'Early release',
@@ -830,7 +830,7 @@ export const EVENTS: PortalEvent[] = [
     '2027-01-20',
     '2027-01-27',
   ].map(date => early(date)),
-  early('2026-12-18', 'Out at 12:20'),
+  early('2026-12-18', 'Out at 12:20 PM'),
   {
     id: 'science',
     date: '2026-12-03',
@@ -859,7 +859,7 @@ export const EVENTS: PortalEvent[] = [
     end: '2026-12-18',
     title: 'Book fair',
     kind: 'pta',
-    time: '8:00 to 3:30',
+    time: '8 AM to 3:30 PM',
     place: 'Library',
   },
   {
@@ -873,7 +873,7 @@ export const EVENTS: PortalEvent[] = [
     date: '2026-12-17',
     title: 'Winter concert',
     kind: 'school',
-    time: '6:00 PM',
+    time: '6 PM',
     place: 'Gym',
   },
   {
@@ -895,7 +895,7 @@ export const EVENTS: PortalEvent[] = [
     date: '2027-01-04',
     title: 'School starts again',
     kind: 'school',
-    time: 'Bell at 8:20',
+    time: 'Bell at 8:20 AM',
   },
   {
     id: 'pta-jan',
@@ -910,7 +910,7 @@ export const EVENTS: PortalEvent[] = [
     date: '2027-01-14',
     title: 'Science center trip',
     kind: 'ollie',
-    time: '9:00 AM to 2:15 PM',
+    time: '9 AM to 2:15 PM',
   },
   { id: 'staff-day', date: '2027-01-18', title: 'Staff day', kind: 'off' },
   {
@@ -961,7 +961,7 @@ export const SIGN_UPS = [
   {
     id: 'care',
     title: 'After care in January',
-    text: 'Both children, until 6:00',
+    text: 'Both children, until 6 PM',
     by: 'Sign up by January 4',
     icon: 'sun',
     tone: 'info',
@@ -969,7 +969,7 @@ export const SIGN_UPS = [
   {
     id: 'cocoa',
     title: 'Help at the concert cocoa table',
-    text: 'With the PTA, tomorrow at 5:30',
+    text: 'With the PTA, tomorrow at 5:30 PM',
     by: '3 of 6 places left',
     icon: 'mug-hot',
     tone: 'danger',

@@ -80,7 +80,7 @@ export function Week() {
     <>
       <PageHeader
         title="Timetable"
-        description={`${child.name}’s week in ${child.grade.toLowerCase()}, with ${child.teacher} in ${child.room}. School runs 8:20 to 2:50, and to 1:20 on Wednesdays.`}
+        description={`${child.name}’s week in ${child.grade.toLowerCase()}, with ${child.teacher} in ${child.room}. School runs 8:20 AM to 2:50 PM, and to 1:20 PM on Wednesdays.`}
         actions={<ChildSwitch kid={kid} onChange={setKid} />}
       />
       <Flex flexWrap="wrap" gap="1" mb="4">
@@ -111,7 +111,7 @@ export function Week() {
           columns={DAYS.map(d => ({
             id: d.id,
             label: say(d.date, { weekday: 'short', day: 'numeric' }),
-            note: 'out' in d ? `Out at ${d.out}` : 'Out at 2:50',
+            note: 'out' in d ? `Out at ${clock(d.out)}` : 'Out at 2:50 PM',
             current: d.date === TODAY,
           }))}
           rows={TIMES.map(time => ({ id: time, label: clock(time) }))}
@@ -131,7 +131,7 @@ export function Week() {
       </Box>
       <Paragraph textSize="7">
         <Icon name="clock" size="small" /> Friday, December 18, is the last day
-        before winter break: lunch is at 11:15 and school is out at 12:20.
+        before winter break: lunch is at 11:15 AM and school is out at 12:20 PM.
       </Paragraph>
     </>
   );

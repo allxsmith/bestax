@@ -28,7 +28,7 @@ import { useSend } from '../composites/useSend';
 const TRIP: [string, string][] = [
   ['Where', 'Kitefield Science Center'],
   ['Day', 'Thursday, January 14'],
-  ['Bus leaves', '9:00 AM'],
+  ['Bus leaves', '9 AM'],
   ['Back by', '2:15 PM'],
   ['Costs', '$8, on your school account'],
 ];
