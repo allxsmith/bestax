@@ -2,6 +2,7 @@ import { Span } from '@allxsmith/bestax-bulma';
 import {
   HeatGrid,
   TimeSeries,
+  firingIn,
   seriesData,
   stacked,
   type TimeSeriesLine,
@@ -14,7 +15,6 @@ import {
   cpuModes,
   cpuRows,
   eventMarks,
-  firingIn,
   loadAverages,
   loadRows,
 } from '../data/metrics.ts';

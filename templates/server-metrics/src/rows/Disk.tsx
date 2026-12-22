@@ -3,6 +3,7 @@ import {
   BarGauge,
   StatBody,
   TimeSeries,
+  firingIn,
   seriesData,
   toneOf,
   type TimeSeriesLine,
@@ -12,7 +13,6 @@ import { HostPanel } from '../composites/HostPanel.tsx';
 import {
   daysLeft,
   diskRows,
-  firingIn,
   formatSize,
   mountPercent,
   spaceRows,

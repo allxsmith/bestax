@@ -4,6 +4,7 @@ export {
   Dashboard,
   QUICK_RANGES,
   REFRESH_CHOICES,
+  formatAge,
   formatClock,
   formatMoment,
   formatWindow,

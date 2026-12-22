@@ -32,6 +32,8 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import { Sparkline } from '../chart-panel';
 import { usePanel, type PanelData } from '../dashboard-shell';
 
+export { firingIn, watch, type WatchOptions } from './watch.ts';
+
 type Tone = 'success' | 'warning' | 'danger' | 'info';
 
 /** Where a figure turns to a warning, and to danger. */

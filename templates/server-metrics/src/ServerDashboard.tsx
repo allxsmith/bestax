@@ -2,8 +2,9 @@
 import { PageTitle } from './composites/PageTitle.tsx';
 import { DashFrame } from './blocks/dashboard-frame';
 import { DashBar, DashRows, Dashboard } from './blocks/dashboard-shell';
+import { firingIn } from './blocks/dashboard-panels';
 import { HOSTS } from './data/hosts.ts';
-import { firingIn, mountPercent } from './data/metrics.ts';
+import { mountPercent } from './data/metrics.ts';
 import { ROWS } from './rows.ts';
 import { HostProvider, useHost } from './useHost.tsx';
 import { Cpu } from './rows/Cpu.tsx';

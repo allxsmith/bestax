@@ -16,6 +16,9 @@ thresholds)` is success, then warning, then danger, with `below` for figures whe
   a table's cell.
 - `LogList` shows log lines that open to their fields, with `LevelTag` for the level, and
   `AlertList` shows alert rules, firing ones first.
+- `watch(figure, { limit, hold, at })` gives an alert rule its state, value and age from the
+  figure it watches: pending once it's over `limit`, firing once it has stayed there for `hold`
+  minutes. `firingIn(rules, row)` counts the ones firing in a row.
 - `PanelLoading`, `PanelEmpty` and `PanelError` are a panel's three other states. Show one in
   place of the content, never a chart of zeros.
 - Every chart needs a `label`, which names it for a screen reader, and takes its colors by
