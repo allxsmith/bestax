@@ -223,7 +223,90 @@ const SCENARIOS = {
       links,
       parts,
     });
+    // Near the end of the text the list is still on the screen.
+    await page.locator('article h2[id]').last().scrollIntoViewIfNeeded();
+    await page.evaluate(() =>
+      [...document.querySelectorAll('article h2[id]')].at(-1).scrollIntoView()
+    );
+    const box = await nav.boundingBox();
+    expect(
+      'the list stays beside the text',
+      box && box.y >= 0 && box.y < 400,
+      box
+    );
     await page.close();
+  },
+
+  async 'an-area-in-the-address-beats-a-draft'({ browser, url, expect }) {
+    const page = await open(browser, url, '/contact', DESKTOP);
+    const picked = name => page.getByRole('radio', { name }).isChecked();
+    await page.getByText('Disputes', { exact: true }).first().click();
+    await page
+      .getByLabel('Tell us briefly what’s happening')
+      .fill('A question.');
+    await page.goto(new URL('/contact?area=family', url).href);
+    await page.getByLabel('Tell us briefly what’s happening').waitFor();
+    expect('the address picks its area', await picked(/^Family/));
+    expect(
+      'and the other answers stay',
+      (await page
+        .getByLabel('Tell us briefly what’s happening')
+        .inputValue()) === 'A question.'
+    );
+    await page.getByText('Disputes', { exact: true }).first().click();
+    await page.reload();
+    await page.getByLabel('Tell us briefly what’s happening').waitFor();
+    expect('a reload keeps a later pick', !(await picked(/^Family/)));
+    await page.close();
+  },
+
+  async 'a-long-address-stays-in-its-box'({ browser, url, expect }) {
+    const page = await open(browser, url, '/contact/received', PHONE);
+    await page.evaluate(() => {
+      const { state } = window.history;
+      window.history.replaceState(
+        {
+          ...state,
+          usr: {
+            request: {
+              area: 'family',
+              name: 'Jordan Ellery',
+              reach: 'Email',
+              email: 'jordan.ellery-whitcombe-the-second@mail-service.example',
+            },
+          },
+        },
+        ''
+      );
+    });
+    await page.reload();
+    await page.getByText('mail-service.example').waitFor();
+    const widths = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+      text: document.querySelector('main p strong').getBoundingClientRect()
+        .right,
+      box: document.querySelector('main .box').getBoundingClientRect().right,
+    }));
+    expect(
+      'nothing runs out',
+      widths.scroll <= widths.client && widths.text <= widths.box,
+      widths
+    );
+    await page.close();
+  },
+
+  async 'the-tab-names-the-page'({ browser, url, expect }) {
+    for (const [path, title] of [
+      ['/', 'Home'],
+      ['/attorneys/daniel-whitcombe', 'Daniel Whitcombe'],
+      ['/attorneys/nobody', 'Page not found'],
+    ]) {
+      const page = await open(browser, url, path, DESKTOP);
+      const now = await page.title();
+      expect(`${path} is ${title}`, now.startsWith(`${title} - `), now);
+      await page.close();
+    }
   },
 };
 

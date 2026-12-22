@@ -17,15 +17,29 @@ import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
 import { ConsultButton } from './composites/ConsultButton';
 import { Note } from './composites/Note';
-import { AREAS, FIRM, NAV, OFFICES } from './content';
+import { AREAS, ATTORNEYS, FIRM, INSIGHTS, NAV, OFFICES } from './content';
 
-/** The browser tab takes the deepest page's title. */
+/** The practice area, attorney or article a page is about. */
+function nameOf(pathname: string, slug: string) {
+  if (pathname.startsWith('/practice-areas/'))
+    return AREAS.find(area => area.slug === slug)?.title;
+  if (pathname.startsWith('/attorneys/'))
+    return ATTORNEYS.find(person => person.slug === slug)?.name;
+  return INSIGHTS.find(insight => insight.slug === slug)?.title;
+}
+
+/** The browser tab takes the name of what the page is about, or the page's title. */
 function usePageTitle() {
   const matches = useMatches();
-  const title = matches
+  const { pathname, params } = matches[matches.length - 1];
+  const handle = matches
     .map(match => (match.handle as { title?: string } | undefined)?.title)
     .filter(Boolean)
     .pop();
+  // A slug that names nothing shows the 404 page.
+  const title = params.slug
+    ? (nameOf(pathname, params.slug) ?? 'Page not found')
+    : handle;
   useEffect(() => {
     document.title = title ? `${title} - ${FIRM.name}` : FIRM.name;
   }, [title]);

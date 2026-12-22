@@ -1,4 +1,5 @@
-import { useNavigate, useSearchParams } from 'react-router';
+import { useState } from 'react';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   Block,
   Box,
@@ -32,6 +33,7 @@ import {
   FIRM,
   OFFICES,
   areaOf,
+  type AreaSlug,
   type Consultation,
 } from '../content';
 
@@ -327,15 +329,61 @@ function Beside() {
   );
 }
 
+const DRAFT = { storage: 'session', key: 'consultation-request' } as const;
+const PICKED = 'consultation-area';
+
+/**
+ * An area named in the address beats the one a draft was left with. It goes
+ * in the draft, where the form reads it, and the other answers stay. Each
+ * visit picks once, so a reload keeps an area the visitor changed since.
+ */
+function pickInDraft(area: AreaSlug, visit: string) {
+  try {
+    const picked = `${visit} ${area}`;
+    if (sessionStorage.getItem(PICKED) === picked) return;
+    sessionStorage.setItem(PICKED, picked);
+    const saved = JSON.parse(sessionStorage.getItem(DRAFT.key) ?? 'null');
+    if (!saved?.answers) return;
+    saved.answers.area = area;
+    sessionStorage.setItem(DRAFT.key, JSON.stringify(saved));
+  } catch {
+    // No storage, or a draft that isn't one: the form starts from `initial`.
+  }
+}
+
+/** The form, opened on an area when the address names one. */
+function Request({ area }: { area?: AreaSlug }) {
+  const navigate = useNavigate();
+  const { key: visit } = useLocation();
+  const [initial] = useState<Consultation>(() => {
+    if (area) pickInDraft(area, visit);
+    return { ...EMPTY_REQUEST, area: area ?? '' };
+  });
+  return (
+    <StepForm
+      steps={STEPS}
+      initial={initial}
+      review={REVIEW}
+      draft={DRAFT}
+      submitLabel="Send request"
+      onSubmit={request =>
+        navigate('/contact/received', {
+          state: { request, sentAt: Date.now() },
+        })
+      }
+      aside={<Beside />}
+    />
+  );
+}
+
 /**
  * The consultation request, in three steps. Nothing is sent: `onSubmit` is
  * where a real site would post the answers. It hands them to the next page.
  */
 export function Contact() {
-  const navigate = useNavigate();
+  const { key: visit } = useLocation();
   const [params] = useSearchParams();
   const asked = AREAS.find(area => area.slug === params.get('area'));
-  const initial: Consultation = { ...EMPTY_REQUEST, area: asked?.slug ?? '' };
   return (
     <>
       <PageBand
@@ -346,17 +394,7 @@ export function Contact() {
       />
       <Section>
         <Container>
-          <StepForm
-            steps={STEPS}
-            initial={initial}
-            review={REVIEW}
-            draft={{ storage: 'session', key: 'consultation-request' }}
-            submitLabel="Send request"
-            onSubmit={request =>
-              navigate('/contact/received', { state: { request } })
-            }
-            aside={<Beside />}
-          />
+          <Request key={visit} area={asked?.slug} />
         </Container>
       </Section>
     </>

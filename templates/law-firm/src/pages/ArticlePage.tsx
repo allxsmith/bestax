@@ -66,16 +66,16 @@ export function ArticlePage() {
                   </Paragraph>
                   <ConsultButton />
                 </Box>
-                <Block visibilityTouch="hidden" mb="0">
-                  <TableOfContents
-                    key={insight.slug}
-                    isSticky
-                    items={insight.sections.map(({ id, heading }) => ({
-                      id,
-                      label: heading,
-                    }))}
-                  />
-                </Block>
+                {/* Straight in the column: a wrapper its own height would hold it still. */}
+                <TableOfContents
+                  key={insight.slug}
+                  visibilityTouch="hidden"
+                  isSticky
+                  items={insight.sections.map(({ id, heading }) => ({
+                    id,
+                    label: heading,
+                  }))}
+                />
               </>
             }
             footer={
@@ -98,7 +98,6 @@ export function ArticlePage() {
             </Block>
             <Block fontFamily="primary">
               <Note>
-                {' '}
                 This article was invented for a template. It isn’t legal advice:
                 it’s about working with a lawyer, not about the law.
               </Note>

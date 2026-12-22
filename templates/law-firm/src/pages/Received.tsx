@@ -37,11 +37,16 @@ function nextWorkingDay(from: Date) {
  * always has something to show.
  */
 export function Received() {
-  const request =
-    (useLocation().state as { request?: Consultation } | null)?.request ??
-    SAMPLE_REQUEST;
+  const state = useLocation().state as {
+    request?: Consultation;
+    sentAt?: number;
+  } | null;
+  const request = state?.request ?? SAMPLE_REQUEST;
   const first = request.name.trim().split(' ')[0];
-  const { full, weekday } = nextWorkingDay(new Date());
+  const { full, weekday } = nextWorkingDay(
+    // Counted from the sending, so a reload days later promises the same day.
+    state?.sentAt ? new Date(state.sentAt) : new Date()
+  );
   const team =
     request.area && request.area !== 'other'
       ? `our ${areaOf(request.area).short.toLowerCase()} team`
@@ -71,8 +76,11 @@ export function Received() {
                 <Lead mb="4">
                   An attorney from {team} will{' '}
                   {byEmail ? 'write to you at' : 'call you on'}{' '}
-                  <Strong>{byEmail ? request.email : request.phone}</Strong> by{' '}
-                  <Strong>{full}</Strong>.
+                  {/* A long address breaks, which no helper sets. */}
+                  <Strong style={{ overflowWrap: 'anywhere' }}>
+                    {byEmail ? request.email : request.phone}
+                  </Strong>{' '}
+                  by <Strong>{full}</Strong>.
                 </Lead>
                 <Tag size="medium">
                   <Icon name="hashtag" size="small" />
