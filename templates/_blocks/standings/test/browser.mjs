@@ -167,6 +167,18 @@ export async function run({
             .join(', ')
         );
       }
+      const edges = await small
+        .getByRole('columnheader')
+        .filter({ visible: true })
+        .evaluateAll(heads => {
+          const first = getComputedStyle(heads[0]).paddingLeft;
+          return [first, getComputedStyle(heads.at(-1)).paddingRight];
+        });
+      record(
+        'the last figures sit as far from the edge as the places',
+        edges[0] === edges[1],
+        edges.join(' and ')
+      );
       const pans = await phone.evaluate(
         () =>
           document.documentElement.scrollWidth -
