@@ -359,7 +359,7 @@ export function ReadingRoom(props: SceneProps) {
             [1, p.pale, 0],
           ]}
         />
-        <Glow id={ids.id('glow')} blur={3} />
+        <Glow id={ids.id('glow')} blur={2} />
         <clipPath id={ids.id('glass')}>
           <path d={arch(GLASS.x, GLASS.y, GLASS.width, base)} />
         </clipPath>
@@ -450,7 +450,7 @@ export function ReadingRoom(props: SceneProps) {
                 y={w.y}
                 width={4}
                 height={5}
-                opacity={0.9}
+                fillOpacity={0.9}
               />
             ))}
         </g>
@@ -567,7 +567,7 @@ export function ReadingRoom(props: SceneProps) {
           {lines.map(i => (
             <path
               key={i}
-              d={`M${-58 + i * 12} ${n(-17.5 + i * 1.6)}L${-49 + i * 12} ${n(-18 + i * 1.9)}M${20 + i * 12} ${n(-12.5 - i * 1.9)}L${29 + i * 12} ${n(-13.4 - i * 1.6)}`}
+              d={`M${-58 + i * 12} ${n(-17.5 + i * 1.6)}L${-49 + i * 12} ${n(-18 + i * 1.9)}M${58 - i * 12} ${n(-17.5 + i * 1.6)}L${49 - i * 12} ${n(-18 + i * 1.9)}`}
             />
           ))}
         </g>
@@ -688,7 +688,7 @@ export function ReadingRoom(props: SceneProps) {
             cx={m.x}
             cy={m.y}
             r={m.r}
-            opacity={0.55}
+            fillOpacity={0.55}
           />
         ))}
       </g>
