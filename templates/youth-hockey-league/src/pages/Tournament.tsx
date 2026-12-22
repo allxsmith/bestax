@@ -145,7 +145,7 @@ function Pools({ id, bracket }: { id: GroupId; bracket: CupGroup }) {
               <Thead>
                 <Tr>
                   <Th pl="5">Team</Th>
-                  <Th isAligned="right">
+                  <Th isAligned="right" isNarrow>
                     <ColumnHead label="W–L–T" title="Wins, losses, ties" />
                   </Th>
                   <Th isAligned="right" pr="5">
@@ -159,7 +159,7 @@ function Pools({ id, bracket }: { id: GroupId; bracket: CupGroup }) {
                     <Td pl="5">
                       <TeamName team={teamOf(id, row.town as TownId)} />
                     </Td>
-                    <Td isAligned="right" isVcentered>
+                    <Td isAligned="right" isVcentered isNarrow>
                       {row.record}
                     </Td>
                     <Td isAligned="right" isVcentered pr="5">

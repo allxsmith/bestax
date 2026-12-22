@@ -6,6 +6,8 @@
  *                          window, from a narrow phone to a small laptop
  *   the-shot               on a phone the scene is whole, wider than it is
  *                          tall, and a click takes the shot
+ *   nothing-is-cut         team names are whole on the home page and in a
+ *                          pool, and a roster fits a phone up to its points
  *   the-youngest-group     U10 shows no score, no table and no stats on any
  *                          of its pages, and says why
  *   players-are-children   a roster gives a first name, an initial and a
@@ -133,6 +135,54 @@ const SCENARIOS = {
     );
     await page.setViewportSize({ width: 1280, height: 800 });
     expect('the button leaves a wider window', !(await shot.isVisible()));
+    await page.close();
+  },
+
+  async 'nothing-is-cut'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    const cutNames = () =>
+      page
+        .locator('main .league-name-words > :first-child')
+        .evaluateAll(names =>
+          names
+            .filter(name => name.scrollWidth > name.clientWidth)
+            .map(name => name.textContent)
+        );
+    for (const width of [1280, 1024, 390]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, app, '/');
+      await page.getByRole('table', { name: 'U12 standings' }).waitFor();
+      const cut = await cutNames();
+      expect(`the home page's team names are whole, ${width}`, !cut.length, {
+        cut,
+      });
+    }
+    await open(page, app, '/teams/u12/kettle-bend');
+    const roster = page.getByRole('table', {
+      name: /roster/,
+    });
+    const box = await roster.evaluate(node => [
+      node.parentElement.scrollWidth,
+      node.parentElement.clientWidth,
+    ]);
+    expect('a phone shows the roster up to its points', box[0] <= box[1], {
+      box,
+    });
+    await open(page, app, '/tournaments/harvest-cup');
+    const records = await page
+      .getByRole('cell', { name: /^\d–\d–\d$/ })
+      .evaluateAll(cells =>
+        cells.map(cell => {
+          const range = document.createRange();
+          range.selectNodeContents(cell);
+          return range.getClientRects().length;
+        })
+      );
+    expect(
+      "a pool's record stays on one line",
+      records.length > 0 && records.every(lines => lines === 1),
+      { records }
+    );
     await page.close();
   },
 

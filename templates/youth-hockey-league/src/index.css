@@ -38,3 +38,21 @@
 .title a:not(:hover) {
   color: inherit;
 }
+
+/*
+ * A team's name wraps in a table at any width, since the home page's table
+ * sits in a narrow column on a desktop too. The standings block does this on
+ * a phone and cuts a name short elsewhere.
+ */
+.league-standings .league-name-words > :first-child {
+  overflow: visible;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+/* The last column a phone keeps of a roster keeps the box's own padding. */
+@media screen and (max-width: 768px) {
+  .frostmere-roster .is-phone-edge {
+    padding-right: 1.5rem;
+  }
+}

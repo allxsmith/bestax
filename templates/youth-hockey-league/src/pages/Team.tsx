@@ -90,6 +90,7 @@ export function Team() {
         isResponsive
         mb="0"
         aria-label={`${team.name} roster`}
+        className="frostmere-roster"
       >
         <Thead>
           <Tr>
@@ -97,7 +98,7 @@ export function Team() {
               <ColumnHead label="#" title="Jersey number" />
             </Th>
             <Th>Player</Th>
-            <Th>
+            <Th displayMobile={lines ? 'none' : undefined}>
               <ColumnHead label="Pos" title="Position" />
             </Th>
             {lines && (
@@ -111,7 +112,7 @@ export function Team() {
                 <Th isAligned="right">
                   <ColumnHead label="A" title="Assists" />
                 </Th>
-                <Th isAligned="right">
+                <Th isAligned="right" className="is-phone-edge">
                   <ColumnHead label="PTS" title="Points" />
                 </Th>
                 <Th isAligned="right" displayMobile="none" pr="5">
@@ -158,8 +159,19 @@ export function Team() {
                       </Tag>
                     )}
                   </Flex>
+                  {lines && (
+                    <Span
+                      display="block"
+                      displayTablet="none"
+                      textSize="7"
+                      textWeight="normal"
+                      textColor="grey"
+                    >
+                      {POSITIONS[player.position]}
+                    </Span>
+                  )}
                 </Th>
-                <Td isVcentered>
+                <Td isVcentered displayMobile={lines ? 'none' : undefined}>
                   <Span textColor="grey">{POSITIONS[player.position]}</Span>
                 </Td>
                 {lines && (
@@ -173,7 +185,7 @@ export function Team() {
                     <Td isAligned="right" isVcentered>
                       {skater ? skater.assists : '–'}
                     </Td>
-                    <Td isAligned="right" isVcentered>
+                    <Td isAligned="right" isVcentered className="is-phone-edge">
                       <Strong>{skater ? skater.points : '–'}</Strong>
                     </Td>
                     <Td
