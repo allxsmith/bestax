@@ -549,3 +549,29 @@ export function touchedTemplates(paths, slugs, partsOf = () => null) {
     recapture: false,
   };
 }
+
+/** A gray panel for each frame that opens another site. */
+export const OUTSIDE_FRAME_STYLE =
+  'iframe[src^="http"] { background: #e5e3df; }';
+
+/**
+ * Has `page`, a page of `origin`, open an empty page in each frame that would
+ * open another site, such as an embedded map. A capture waits for the network
+ * to go quiet, so a slow answer from that site would fail a template that is
+ * fine, and a map draws nothing while the capture's clock stands still. The
+ * empty page lets OUTSIDE_FRAME_STYLE show, which goes on the template's own
+ * page because a tall capture doesn't paint what is inside a frame below the
+ * window. An image or a font from another host is the template's own, and
+ * loads as it does for a visitor.
+ */
+export async function emptyOutsideFrames(page, origin) {
+  await page.route(
+    url => /^https?:$/.test(url.protocol) && url.origin !== origin,
+    route => {
+      const request = route.request();
+      return request.isNavigationRequest() && request.frame().parentFrame()
+        ? route.fulfill({ contentType: 'text/html', body: '' })
+        : route.fallback();
+    }
+  );
+}

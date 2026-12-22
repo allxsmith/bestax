@@ -59,16 +59,17 @@
  * Each template is built as a visitor's copy builds (template-build.mjs) and
  * served on 127.0.0.1, then captured in headless Chromium with the clock
  * frozen, reduced motion, lazy images loaded, the network idle and the fonts
- * ready, so a capture changes when the template does. A template that holds
- * the auth kit (signsIn in scripts/lib/template-shots.mjs) is captured as a
- * visitor sees each page: a page a signed-out visitor stays on, such as its
- * sign-in page, signed out, and a page that sends them to the kit's sign-in
- * page, signed in as the kit's first demo account, through the demo
- * endpoints its mock API serves (openSignedIn). A capture fails on an
- * uncaught error in the page, on a request to the build that does not
- * succeed, and on the page viewer warning that it can't list one of the
- * template's routes (consoleProblem). These are our captures of each
- * template, never an upstream's preview images.
+ * ready, so a capture changes when the template does. A frame that opens
+ * another site, such as a map, is a plain panel (emptyOutsideFrames in
+ * scripts/lib/template-shots.mjs). A template that holds the auth kit (signsIn
+ * in scripts/lib/template-shots.mjs) is captured as a visitor sees each page: a
+ * page a signed-out visitor stays on, such as its sign-in page, signed out, and
+ * a page that sends them to the kit's sign-in page, signed in as the kit's
+ * first demo account, through the demo endpoints its mock API serves
+ * (openSignedIn). A capture fails on an uncaught error in the page, on a
+ * request to the build that does not succeed, and on the page viewer warning
+ * that it can't list one of the template's routes (consoleProblem). These are
+ * our captures of each template, never an upstream's preview images.
  *
  * A demo is the same build the captures are taken from, so a template that
  * captures cleanly has loaded every page its manifest lists from that build,
@@ -117,10 +118,12 @@ import {
   CaptureError,
   cardPage,
   consoleProblem,
+  emptyOutsideFrames,
   filesHash,
   openSignedIn,
   signsIn,
   mergeShotIndex,
+  OUTSIDE_FRAME_STYLE,
   schemesOf,
   shotFile,
   shotFiles,
@@ -470,7 +473,9 @@ async function openPage(context, url, origin, { viewer = false } = {}) {
       network.last = Date.now();
     });
   }
+  await emptyOutsideFrames(page, origin);
   await page.goto(url, { waitUntil: 'networkidle' });
+  await page.addStyleTag({ content: OUTSIDE_FRAME_STYLE });
   await page.clock.runFor(SETTLE_MS);
   await quiet(network);
   await page.evaluate(async () => {

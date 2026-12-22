@@ -22,6 +22,7 @@ import {
   checkShotIndex,
   consoleProblem,
   emptyIndex,
+  emptyOutsideFrames,
   SIGN_IN_PAGE,
   mergeShotIndex,
   openSignedIn,
@@ -825,5 +826,51 @@ describe('staleTemplates', () => {
     ).slugs;
     assert.deepEqual(reached, ['hotel']);
     assert.deepEqual(staleTemplates(now, before), ['hotel', 'restaurant']);
+  });
+});
+
+describe('emptyOutsideFrames', () => {
+  const ORIGIN = 'http://127.0.0.1:4000';
+  const main = { parentFrame: () => null };
+  const inner = { parentFrame: () => main };
+
+  /** What becomes of a request once emptyOutsideFrames has set up a page. */
+  const answer = async (address, frame, isNavigation) => {
+    let matches;
+    let handle;
+    await emptyOutsideFrames(
+      { route: async (...args) => ([matches, handle] = args) },
+      ORIGIN
+    );
+    if (!matches(new URL(address))) return 'untouched';
+    return handle({
+      request: () => ({
+        frame: () => frame,
+        isNavigationRequest: () => isNavigation,
+      }),
+      fulfill: response => response,
+      fallback: () => 'loaded',
+    });
+  };
+
+  it('opens an empty page in a frame that opens another site', async () => {
+    assert.deepEqual(
+      await answer('https://maps.example.com/embed', inner, true),
+      { contentType: 'text/html', body: '' }
+    );
+  });
+
+  it("loads the template's own images and fonts from another host", async () => {
+    const font = 'https://fonts.example.com/inter.woff2';
+    assert.equal(await answer(font, main, false), 'loaded');
+  });
+
+  it('loads the page itself, whatever its address', async () => {
+    assert.equal(await answer('https://example.com/', main, true), 'loaded');
+  });
+
+  it("leaves the build's own pages and data addresses alone", async () => {
+    assert.equal(await answer(`${ORIGIN}/demo`, inner, true), 'untouched');
+    assert.equal(await answer('data:text/html,hi', inner, true), 'untouched');
   });
 });
