@@ -379,6 +379,43 @@ describe('Form, on a reset', () => {
     expect(order.getValues()).toMatchObject({ note: 'Leave it', size: 'l' });
   });
 
+  it("still resets when the caller's onReset leads to a setValue", async () => {
+    function Stamped() {
+      const [resets, setResets] = React.useState(0);
+      const form = useForm<Order>({ defaultValues: defaults });
+      expose(form);
+      const { setValue } = form;
+      React.useEffect(() => {
+        if (resets) setValue('note', `Reset ${resets}`);
+      }, [resets, setValue]);
+      return (
+        <Form
+          form={form}
+          onSubmit={() => {}}
+          onReset={() => setResets(count => count + 1)}
+        >
+          <FormField
+            name="gift"
+            control={form.control}
+            render={({ field: { value, ...field } }) => (
+              <Checkbox {...field} checked={value}>
+                Gift wrap
+              </Checkbox>
+            )}
+          />
+          <button type="reset">Start over</button>
+        </Form>
+      );
+    }
+    render(<Stamped />);
+    await userEvent.click(screen.getByLabelText('Gift wrap'));
+    expect(order.getValues('gift')).toBe(true);
+    await startOver();
+    // The effect's setValue wasn't taken for the form's own reset.
+    expect(screen.getByLabelText('Gift wrap')).not.toBeChecked();
+    expect(order.getValues('gift')).toBe(false);
+  });
+
   it('keeps what a reset from code is told to keep', async () => {
     render(<OrderForm />);
     await change();
