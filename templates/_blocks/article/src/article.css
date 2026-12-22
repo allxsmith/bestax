@@ -30,13 +30,15 @@
 /*
  * The pull quote. Content draws every blockquote as a grey panel with a
  * grey bar, from variables it registers on itself, so they are set here on
- * the quote: no panel, and the bar in primary. Its larger words keep a
- * closer line than a long read's.
+ * the quote: no panel, the bar in primary, and as much room below it as
+ * above. Its larger words keep a closer line than a long read's.
  */
 .article-body .article-pull-quote {
   --bulma-content-blockquote-background-color: transparent;
   --bulma-content-blockquote-border-left: 4px solid var(--bulma-primary);
   --bulma-content-blockquote-padding: 0 0 0 1.5rem;
+  --bulma-content-block-margin-bottom: 2.5rem;
+
   margin-block: 2.5rem;
   line-height: 1.4;
 }
