@@ -1039,7 +1039,7 @@
     },
     {
       "path": "DateInputBase",
-      "summary": "",
+      "summary": "Raw DateInput — input + popover calendar without Field/Control wrapping. Use `DateInput` for the convenience wrapper.",
       "component": null,
       "props": [
         {

@@ -429,7 +429,7 @@
       "import": "import { Calendar } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 31,
-      "exampleCount": 13
+      "exampleCount": 14
     },
     {
       "name": "CandlestickChart",
@@ -848,8 +848,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 61,
-      "exampleCount": 12
+      "propCount": 62,
+      "exampleCount": 14
     },
     {
       "name": "DateTimeInput",
@@ -4374,7 +4374,7 @@
     "DateInputBase": {
       "component": "DateInput",
       "path": "DateInputBase",
-      "purpose": "",
+      "purpose": "Raw DateInput — input + popover calendar without Field/Control wrapping.",
       "standalone": "base"
     },
     "DateRangeInputBase": {
