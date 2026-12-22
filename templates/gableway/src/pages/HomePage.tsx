@@ -251,7 +251,16 @@ function Details({ home }: { home: Home }) {
                   <Title as="h2" id="facts" textSize="4">
                     Key facts
                   </Title>
-                  <Grid minCol={12} columnGap="5" rowGap="0">
+                  {/* One list on a phone, so its values share a column. */}
+                  <Block displayTablet="none" mb="0">
+                    <Facts items={facts} />
+                  </Block>
+                  <Grid
+                    minCol={12}
+                    columnGap="5"
+                    rowGap="0"
+                    displayMobile="none"
+                  >
                     <Cell>
                       <Facts items={facts.slice(0, 3)} />
                     </Cell>
