@@ -86,6 +86,13 @@
     }
   }
 
+  // Bulma's `.control.has-icons-left .icon` (0,3,0) overrides the inherited
+  // button color with `--bulma-input-icon-color`; adding the element type
+  // raises this to (0,3,1) so the icon follows the trigger's own color (#3159).
+  > button.#{iv.$class-prefix}#{$trigger} .#{iv.$class-prefix}icon {
+    color: inherit;
+  }
+
   @each $size in 'small', 'medium', 'large' {
     > .#{iv.$class-prefix}input.#{iv.$class-prefix}is-#{$size}
       ~ .#{iv.$class-prefix}#{$trigger} {
