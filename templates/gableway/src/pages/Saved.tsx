@@ -13,6 +13,7 @@ import {
   Section,
   SegmentedControl,
   Span,
+  StatusRegion,
   Strong,
   Table,
   Title,
@@ -175,6 +176,8 @@ function CompareTable({ homes }: { homes: Home[] }) {
   );
 }
 
+const pickedText = ({ id }: { id: string }) => `${id} homes picked`;
+
 /** The homes kept in this browser, side by side when asked, and the saved searches. */
 export function Saved() {
   const saved = useSaved(savedHomes);
@@ -286,11 +289,17 @@ export function Saved() {
           </Container>
         </Section>
       )}
+      <StatusRegion
+        items={
+          !comparing && picked.length > 1 ? [{ id: String(picked.length) }] : []
+        }
+        describe={pickedText}
+      />
       {!comparing && picked.length > 1 && (
         <Affix position="bottom-left">
           <Box p="3" mb="0">
             <Flex alignItems="center" gap="1.5">
-              <Span role="status">
+              <Span>
                 <Strong>{picked.length} homes</Strong> picked
               </Span>
               <Button

@@ -16,6 +16,7 @@ import {
   Span,
   Stack,
   Strong,
+  StatusRegion,
   Title,
 } from '@allxsmith/bestax-bulma';
 import {
@@ -221,6 +222,13 @@ export function Homes() {
   return <Results key={board} switched={!!from?.switched && type !== 'POP'} />;
 }
 
+/** What saving a search last did. A new `id` has it read out again. */
+interface Note {
+  id: string;
+  text: string;
+}
+const noteText = (note: Note) => note.text;
+
 /** The bar of filters, then the homes that match beside a map of them. */
 function Results({ switched }: { switched: boolean }) {
   const [params, setParams] = useSearchParams();
@@ -237,7 +245,7 @@ function Results({ switched }: { switched: boolean }) {
   const pages = usePages(filters.results, 8);
   const [selected, setSelected] = useState<string>();
   const [mapped, setMapped] = useState(false);
-  const [note, setNote] = useState('');
+  const [notes, setNotes] = useState<Note[]>([]);
   const kept = useValue(searches);
   const picked = filters.results.find(home => home.id === selected);
   const where = filters.query.trim();
@@ -283,8 +291,14 @@ function Results({ switched }: { switched: boolean }) {
       ?.focus();
   }, [switched]);
 
+  const say = (text: string) => setNotes([{ id: String(Date.now()), text }]);
   const saveSearch = () => {
+    const href = `/homes?${saved}`;
     const title = `${deal === 'rent' ? 'To rent' : 'For sale'}${where ? ` in ${where}` : ' in Sablewater'}`;
+    if (kept.some(each => each.href === href)) {
+      say(`“${title}” is already saved. It is on your Saved homes page.`);
+      return;
+    }
     searches.set([
       ...kept,
       {
@@ -294,10 +308,10 @@ function Results({ switched }: { switched: boolean }) {
           filters.active.map(filter => filter.label).join(' · ') ||
           'No filters',
         alerts: true,
-        href: `/homes?${saved}`,
+        href,
       },
     ]);
-    setNote(`Saved “${title}”. It is on your Saved homes page.`);
+    say(`Saved “${title}”. It is on your Saved homes page.`);
   };
 
   const map = (height: string) => (
@@ -415,15 +429,16 @@ function Results({ switched }: { switched: boolean }) {
                 <Icon name="bell" />
                 <span>Save search</span>
               </Button>
-              {note && (
+              {notes.map(note => (
                 <Paragraph
-                  role="status"
+                  key="note"
                   textColor="success"
                   colorShade="on-scheme"
                 >
-                  <Icon name="circle-check" /> {note}
+                  <Icon name="circle-check" /> {note.text}
                 </Paragraph>
-              )}
+              ))}
+              <StatusRegion items={notes} describe={noteText} />
               {filters.results.length === 0 ? (
                 <ResultsEmpty
                   icon="house-circle-xmark"

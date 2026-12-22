@@ -70,9 +70,24 @@ const SCENARIOS = {
     const four = await count.first().textContent();
     expect('beds in the address narrow the homes', four !== all, { all, four });
     await page.getByRole('button', { name: 'Save search' }).first().click();
-    await page.getByText(/It is on your Saved homes page/).waitFor();
+    await page
+      .getByText(/^\s*Saved .* It is on your Saved homes page/)
+      .first()
+      .waitFor();
+    await page.getByRole('button', { name: 'Save search' }).first().click();
+    await page
+      .getByText(/is already saved/)
+      .first()
+      .waitFor();
     await open(page, app, '/saved');
-    await page.getByRole('link', { name: 'For sale in Sablewater' }).click();
+    const again = page.getByRole('link', { name: 'For sale in Sablewater' });
+    await again.first().waitFor();
+    expect(
+      'a search saved twice is kept once',
+      (await again.count()) === 1,
+      await again.count()
+    );
+    await again.click();
     await page.waitForURL(/\/homes\?/);
     await count.first().waitFor();
     expect(
