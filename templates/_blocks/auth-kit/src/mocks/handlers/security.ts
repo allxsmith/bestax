@@ -42,23 +42,22 @@ import {
   takePasswordTry,
 } from '../lockout.ts';
 import { endsWithNewPassword } from '../tokens.ts';
+import {
+  checkedFresh,
+  checkedUntil,
+  signedOut,
+  STEP_UP_MS,
+  stepUpFirst,
+  waysToCheck,
+} from '../freshCheck.ts';
 import { ssoOnly } from './links.ts';
 import { checkFactor } from './mfa.ts';
 
 // The security center's API: what the account signs in with and where it's
 // signed in, and the changes to those that need a fresh check first.
 
-// How long a fresh check (step-up) covers the sensitive changes after it.
-export const STEP_UP_MS = 1000 * 60 * 5;
 // How far back the activity list goes.
 const ACTIVITY_MS = 1000 * 60 * 60 * 24 * 30;
-
-export const signedOut = () => fail(401, 'signed_out', 'Sign in first.');
-
-// What a sensitive change answers without a fresh check: the page asks for
-// one, then tries the change again.
-export const stepUpFirst = () =>
-  fail(403, 'step_up', 'Confirm it’s you before making this change.');
 
 const tooManyTries = () =>
   fail(429, 'locked', 'Too many wrong tries. Try again in 15 minutes.');
@@ -71,41 +70,6 @@ const organizationOnly = () =>
     'organization',
     'Your organization signs you in, so this account takes no password or passkey of its own.'
   );
-
-// The ways the account can confirm it's them: a passkey, and the code when
-// two-factor is on or else the password.
-async function waysToCheck(user: UserRecord) {
-  const passkeys = await (
-    await db()
-  ).countFromIndex('credentials', 'userId', user.id);
-  const code = Boolean(user.mfaEnabledAt && user.totpSecret);
-  return {
-    passkey: passkeys > 0,
-    code,
-    password: Boolean(user.passwordHash) && !code,
-  };
-}
-
-// Until when a fresh check covers the session's sensitive changes, or null.
-// An account single sign-on made, with no way of its own to confirm, has
-// its organization's sign-in as the check, so a sign-in that recent counts.
-async function checkedUntil(user: UserRecord, session: SessionRecord) {
-  const now = Date.now();
-  const stepped = (session.steppedUpAt ?? 0) + STEP_UP_MS;
-  if (stepped > now) return stepped;
-  const ways = await waysToCheck(user);
-  const signedIn = session.createdAt + STEP_UP_MS;
-  return ssoOnly(user) &&
-    !ways.passkey &&
-    !ways.code &&
-    !ways.password &&
-    signedIn > now
-    ? signedIn
-    : null;
-}
-
-export const checkedFresh = async (user: UserRecord, session: SessionRecord) =>
-  (await checkedUntil(user, session)) !== null;
 
 // A browser and system, from a user agent, for the sessions list.
 export function deviceOf(userAgent: string) {
@@ -218,8 +182,9 @@ export const securityHandlers = [
       // it by its email, so the address is the organization's to change.
       emailManagedBy: user.sso ?? null,
       // The team's only owner can't delete the account until someone else
-      // is an owner too.
-      lastOwner: user.role === 'owner' && owners === 1,
+      // is an owner too. Personal accounts have no team to leave without one.
+      lastOwner:
+        !authConfig.personalAccounts && user.role === 'owner' && owners === 1,
       password: Boolean(user.passwordHash),
       passwordChangedAt: user.passwordHash
         ? (user.passwordChangedAt ?? null)

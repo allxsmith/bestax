@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Docs sidebar",
+  "description": "A docs site's pages down the side: sections of router links, folders that open and close, and the page on show filled.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}

@@ -1,0 +1,109 @@
+/*
+ * What no prop of Table gives the timetable. The classes are unprefixed, as
+ * in the stylesheet every template loads.
+ */
+
+/* Equal columns whatever they hold, after a narrow one for the times. The
+   table's own height of a pixel, which its rows outgrow, is what lets a
+   cell's item take the cell's whole height, so a row's cards end level. */
+.table.timetable {
+  --timetable-sticky-top: 0px;
+  --bulma-table-background-color: transparent;
+  table-layout: fixed;
+  height: 1px;
+}
+
+.table.timetable .timetable-corner {
+  width: 5.25rem;
+}
+
+/* The column headers stay in sight as the page scrolls under them. */
+.table.timetable thead th {
+  position: sticky;
+  top: var(--timetable-sticky-top);
+  z-index: 1;
+  background-color: var(--bulma-scheme-main);
+  vertical-align: bottom;
+}
+
+.table.timetable .timetable-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Open, the default: no rules, the headers on soft boxes, and the cells'
+   padding the gap between one item and the next. */
+.table.timetable.is-open {
+  --bulma-table-cell-border-width: 0;
+  --bulma-table-head-cell-border-width: 0;
+  --bulma-table-cell-padding: 0.375rem;
+}
+
+.table.timetable.is-open .timetable-time {
+  padding-top: 1rem;
+  padding-inline-start: 0;
+}
+
+.table.timetable.is-open .timetable-head {
+  padding: 0.5rem 0.75rem;
+  background-color: var(--bulma-scheme-main-ter);
+}
+
+/* Ruled: a rule under each row, and the headers plain. */
+.table.timetable.is-ruled {
+  --bulma-table-cell-padding: 0.375rem;
+  --bulma-table-head-cell-border-width: 0 0 1px;
+}
+
+.table.timetable.is-ruled .timetable-head {
+  padding: 0.375rem;
+}
+
+.table.timetable.is-centered thead th {
+  text-align: center;
+}
+
+/* Today's column, in primary's soft shade from its header down. */
+.table.timetable.is-open th.is-current .timetable-head,
+.table.timetable.is-ruled th.is-current,
+.table.timetable td.is-current {
+  background-color: var(--bulma-primary-soft);
+}
+
+/* An item as tall as its cell, and two in one cell sharing it. */
+.table.timetable tbody tr,
+.table.timetable tbody td {
+  height: 100%;
+}
+
+.timetable-stack {
+  height: 100%;
+}
+
+.timetable-item {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.timetable-item > * {
+  flex: 1 1 auto;
+}
+
+/* A filling item covers its cell to the edges. It stays in the flow, so a
+   row it has to itself grows to hold its words. */
+.table.timetable td.is-fill {
+  padding: 0;
+}
+
+/* A row that says one thing across every column, and the same bar in the
+   list. */
+.timetable-span {
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+/* The list's rule, from each time to the edge. */
+.timetable-rule {
+  height: 1px;
+  background-color: var(--bulma-border);
+}

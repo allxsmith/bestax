@@ -127,6 +127,18 @@ const cases: Case[] = [
     name: 'Calendar',
     render: h => <Calendar aria-label="Day" defaultValue={DAY} {...h} />,
   },
+  {
+    name: 'Calendar, a range of months',
+    render: h => (
+      <Calendar
+        aria-label="Quarter"
+        selectionMode="range"
+        granularity="month"
+        defaultValue={[DAY, DAY]}
+        {...h}
+      />
+    ),
+  },
   ...(
     [
       ['DateInput', DateInput],
@@ -181,10 +193,19 @@ const cases: Case[] = [
       ['as the native inputs', { mobileNative: true }],
       ['inline', { inline: true }],
     ] as const
-  ).map(([mode, props]): Case => ({
-    name: `DateRangeInput ${mode}`,
-    render: h => <DateRangeInput label="Stay" {...props} {...h} />,
-  })),
+  ).flatMap(([mode, props]): Case[] => [
+    {
+      name: `DateRangeInput ${mode}`,
+      render: h => <DateRangeInput label="Stay" {...props} {...h} />,
+    },
+    // A range of months, which picks from a grid of months.
+    {
+      name: `DateRangeInput of months ${mode}`,
+      render: h => (
+        <DateRangeInput label="Quarter" granularity="month" {...props} {...h} />
+      ),
+    },
+  ]),
 ];
 
 const root = () => document.querySelector('[data-root]') as HTMLElement;

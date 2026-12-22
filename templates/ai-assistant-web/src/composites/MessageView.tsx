@@ -14,10 +14,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { useState } from 'react';
 import { fileIcon, textOf } from '../blocks/chat-demo';
+import { excerptOf, type FileExcerpt } from '../chat/files.ts';
 import type { ChartData, DocumentData } from '../chat/parts.ts';
 import { Mark } from './Brand.tsx';
 import { ChartOut } from './ChartOut.tsx';
 import { DocumentCard } from './DocumentCard.tsx';
+import { FilePreview } from './FilePreview.tsx';
 import { ReceiptPhoto } from './ReceiptPhoto.tsx';
 import { ReplyError } from './ReplyError.tsx';
 import { ThinkingSection } from './ThinkingSection.tsx';
@@ -148,6 +150,15 @@ export function MessageView({
   onContinue,
   onShare,
 }: MessageViewProps) {
+  // The file opened over the page: one attached, or one a reply read.
+  const [opened, setOpened] = useState<{ name: string; file: FileExcerpt }>();
+  const openFile = (name?: string) => {
+    const file = excerptOf(name);
+    return name && file ? () => setOpened({ name, file }) : undefined;
+  };
+  const preview = opened && (
+    <FilePreview {...opened} onClose={() => setOpened(undefined)} />
+  );
   if (message.role === 'user') {
     const files = message.parts.filter(part => part.type === 'file');
     return (
@@ -164,7 +175,10 @@ export function MessageView({
                     name: part.name,
                     size: part.size,
                     mediaType: part.mediaType,
+                    // A file attached in the visit carries its own address.
+                    url: part.url,
                   }}
+                  onOpen={part.url ? undefined : openFile(part.name)}
                   icon={<Icon name={fileIcon(part.name ?? '')} />}
                 />
               )
@@ -172,6 +186,7 @@ export function MessageView({
           </Flex>
         )}
         <Markdown content={textOf(message)} codeBlockProps={CODE_BLOCKS} />
+        {preview}
       </ChatEntry>
     );
   }
@@ -245,8 +260,17 @@ export function MessageView({
               key={part.id}
               document={document}
               showing={showing === document.path}
-              onOpen={
-                onOpenDocument ? () => onOpenDocument(document.path) : undefined
+              // A shared copy has no side panel, so it opens over the page.
+              onOpen={() =>
+                onOpenDocument
+                  ? onOpenDocument(document.path)
+                  : setOpened({
+                      name: document.path.split('/').pop() ?? document.path,
+                      file: {
+                        note: 'The latest version',
+                        text: document.versions.at(-1),
+                      },
+                    })
               }
             />
           );
@@ -255,12 +279,21 @@ export function MessageView({
       })}
       {!hideFiles && sources.length > 0 && (
         <Tags mt="2" mb="0" aria-label="Read from">
-          {sources.map(source => (
-            <Tag key={source.id} isRounded>
-              <Icon name={fileIcon(source.title ?? '')} size="small" />
-              <span>{source.title}</span>
-            </Tag>
-          ))}
+          {sources.map(source => {
+            const open = openFile(source.title);
+            return (
+              <Tag
+                key={source.id}
+                as={open ? 'button' : 'span'}
+                isHoverable={Boolean(open)}
+                onClick={open}
+                isRounded
+              >
+                <Icon name={fileIcon(source.title ?? '')} size="small" />
+                <span>{source.title}</span>
+              </Tag>
+            );
+          })}
         </Tags>
       )}
       {message.status === 'error' && (
@@ -270,6 +303,7 @@ export function MessageView({
           onContinue={onContinue}
         />
       )}
+      {preview}
     </ChatEntry>
   );
 }

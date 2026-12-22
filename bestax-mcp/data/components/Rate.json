@@ -91,7 +91,7 @@
           "name": "name",
           "type": "string",
           "default": null,
-          "description": "Form field name. When set, a hidden input is rendered.",
+          "description": "Form field name. When set, a hidden input is rendered. It's disabled with the Rate, so a disabled Rate posts nothing.",
           "required": false,
           "inherited": false,
           "deprecated": false

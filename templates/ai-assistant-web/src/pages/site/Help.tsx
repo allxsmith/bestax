@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   Autocomplete,
   Badge,
@@ -69,10 +70,10 @@ function Article({
             </LinkButton>
           </li>
         )}
-        <li className="is-active">
-          <a href="#article" aria-current="page">
+        <li>
+          <Span px="3" textColor="grey" aria-current="page">
             {article.title}
-          </a>
+          </Span>
         </li>
       </Breadcrumb>
       <Content>
@@ -107,18 +108,31 @@ function countOf(topic: string) {
 }
 
 export function Help() {
-  const [topic, setTopic] = useState<string | null>(null);
+  // The topic is in the address, so a link can open the page at one, as the
+  // API page's docs button does, and Back and the navbar's link agree with
+  // what is listed.
+  const [params, setParams] = useSearchParams();
+  const topic =
+    HELP_TOPICS.find(each => each.id === params.get('topic'))?.id ?? null;
   const [open, setOpen] = useState<HelpArticle | null>(null);
   const listed = HELP_ARTICLES.filter(
     article => topic === null || article.topic === topic
   );
+  // An article closes when a link is followed, back to this page included.
+  const { key } = useLocation();
+  const [shownAt, setShownAt] = useState(key);
+  if (shownAt !== key) {
+    setShownAt(key);
+    setOpen(null);
+  }
   const read = (article: HelpArticle | null) => {
     setOpen(article);
     if (article) document.getElementById('answers')?.scrollIntoView();
   };
   const browse = (id: string | null) => {
-    setTopic(id);
     setOpen(null);
+    if (id !== topic)
+      setParams(id ? { topic: id } : {}, { preventScrollReset: true });
     document.getElementById('answers')?.scrollIntoView();
   };
   return (
@@ -231,12 +245,16 @@ export function Help() {
               backgroundColorShade="soft"
               hasShadow={false}
             >
-              <IconText mb="2">
-                <Icon
-                  name="headset"
-                  textColor="primary"
-                  colorShade="on-scheme"
-                />
+              <IconText
+                mb="2"
+                iconProps={{
+                  name: 'headset',
+                  textColor: 'primary',
+                  colorShade: 'on-scheme',
+                }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
                 <Strong>Still stuck?</Strong>
               </IconText>
               <Paragraph mb="4">
