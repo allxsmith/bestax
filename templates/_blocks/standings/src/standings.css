@@ -36,7 +36,7 @@
     padding-right: 0.375em;
   }
 
-  .league-standings :is(th, td).league-standings-edge {
+  .league-standings :is(th, td).is-phone-edge {
     padding-right: 1.5rem;
   }
 
@@ -45,6 +45,16 @@
     line-height: 1.25;
     overflow-wrap: anywhere;
     white-space: normal;
+  }
+}
+
+/*
+ * The last results wait for a desktop, so on a tablet the last figures are
+ * the ones at the box's edge, and keep its padding.
+ */
+@media screen and (min-width: 769px) and (max-width: 1023px) {
+  .league-standings .is-tablet-edge {
+    padding-right: 1.5rem;
   }
 }
 
