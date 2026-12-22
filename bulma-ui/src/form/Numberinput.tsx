@@ -81,9 +81,12 @@ export interface NumberinputProps
   labelProps?: React.LabelHTMLAttributes<HTMLLabelElement> & {
     [key: string]: unknown;
   };
-  /** Controlled value. */
+  /** Controlled value. With `allowEmpty`, `null` is an empty field. */
   value?: number | undefined;
-  /** Default value for uncontrolled usage. */
+  /**
+   * Default value for uncontrolled usage. With `allowEmpty`, `null` is an
+   * empty field.
+   */
   defaultValue?: number | undefined;
   /**
    * Lets the field be emptied. With `true`, a cleared field stays empty,
@@ -181,7 +184,8 @@ export interface NumberinputProps
    * and calls it, and a step toward `min` and `max` calls it with the nearer
    * one, while a step away from them does nothing. It isn't called either while the field is empty or holds text
    * that isn't a number yet, such as a lone `-`: Enter or leaving the field
-   * puts the last value back, and a step starts from the last value.
+   * puts the last value back, and a step starts from the last value. With
+   * `allowEmpty`, a cleared field stays empty and it's called with `null`.
    */
   onChange?: ((value: number) => void) | undefined;
 }
@@ -215,6 +219,16 @@ export interface NumberinputEmptyProps extends Omit<
    */
   onChange?: ((value: number | null) => void) | undefined;
 }
+
+/**
+ * What a Numberinput takes: `NumberinputProps`, or `NumberinputEmptyProps`
+ * with `allowEmpty`.
+ * @helperProps Helper props go on the outer `.numberinput` `<div>`, with
+ * `className`. The other attributes go on the `<input>`.
+ * @extraProp {string} [className] - Additional CSS classes.
+ * @extraProp {React.Ref<HTMLElement>} [ref] - Ref forwarded to the input element.
+ */
+export type NumberinputAnyProps = NumberinputProps | NumberinputEmptyProps;
 
 // The buttons are out of the Tab order, and a pointer press on one leaves
 // focus where it was, in the input when it had it, so the arrow keys keep
@@ -266,10 +280,7 @@ const ArrowDropDown = () => (
  * // Stepper variant with color
  * <Numberinput label="Quantity" variant="stepper" color="primary" step={10} />
  */
-export const Numberinput = forwardRef<
-  HTMLInputElement,
-  NumberinputProps | NumberinputEmptyProps
->(
+export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
   (
     {
       // Field props
