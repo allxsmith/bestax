@@ -17,6 +17,7 @@ import {
   TIMES,
   TODAY,
   clock,
+  span,
   lessonsOf,
   type DayId,
   type Lesson,
@@ -51,7 +52,7 @@ function LessonCard({ lesson }: { lesson: Lesson }) {
         {lesson.title}
       </Strong>
       <Paragraph textSize="7" {...words}>
-        {lesson.at} to {lesson.until}
+        {span(lesson.at, lesson.until)}
         {lesson.where && `, ${lesson.where}`}
       </Paragraph>
     </Box>

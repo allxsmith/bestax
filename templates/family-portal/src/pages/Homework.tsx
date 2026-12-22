@@ -229,6 +229,7 @@ export function Homework() {
         <Board
           label={`${child.name}’s homework`}
           defaultPhoneColumn="To do"
+          minColumnWidth="13.25rem"
           columns={WORK_STATES.map(state => ({
             id: state,
             title: state,

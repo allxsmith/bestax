@@ -251,6 +251,10 @@ export function minutes(time: string) {
 export const clock = (time: string) =>
   `${time} ${minutes(time) >= 720 ? 'PM' : 'AM'}`;
 
+/** "8:40 to 10:10 AM", or "11:25 AM to 12:10 PM" over noon. */
+export const span = (from: string, to: string) =>
+  `${clock(from).slice(-2) === clock(to).slice(-2) ? from : clock(from)} to ${clock(to)}`;
+
 /* Homework */
 
 export const WORK_STATES = ['To do', 'Doing', 'Handed in', 'Returned'] as const;
