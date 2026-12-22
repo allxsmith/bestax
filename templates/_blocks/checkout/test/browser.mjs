@@ -11,7 +11,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, localStorage */
+/* global document */
 
 const WIDTHS = [320, 390, 768, 1280];
 const GOOD = '0000 0000 0000 0000';
@@ -230,7 +230,8 @@ const SCENARIOS = {
         (await place(page).textContent()).includes('$66.96'),
       await summary(page).textContent()
     );
-    await page.getByRole('radio', { name: /Express/ }).check({ force: true });
+    // The card is what a buyer clicks: its own radio is drawn over.
+    await page.locator('label', { hasText: 'Express' }).click();
     expect(
       'another one is charged',
       (await row(page, 'Shipping')) === '$15.00' &&
@@ -293,7 +294,7 @@ const SCENARIOS = {
   async 'another-billing-address'({ browser, url, expect }) {
     const page = await open(browser, url);
     await fill(page);
-    await page.getByLabel(/Billing address is the same/).uncheck();
+    await page.getByText('Billing address is the same as delivery').click();
     await place(page).click();
     await problems(page).waitFor();
     const link = problems(page).getByRole('link', {

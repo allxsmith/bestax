@@ -76,7 +76,11 @@ export function CheckoutDemoNotice({
           <Icon name="flask" textColor="warning" colorShade="bold" />
         </Media.Left>
         <Media.Content>
-          <Paragraph textColor="warning" colorShade="bold" textWeight="semibold">
+          <Paragraph
+            textColor="warning"
+            colorShade="bold"
+            textWeight="semibold"
+          >
             Demo, no real orders
           </Paragraph>
           <Paragraph>
@@ -394,7 +398,7 @@ export function CheckoutShipping({
           value={shipping?.id ?? ''}
           onChange={picked => set({ shipping: picked })}
         >
-          <Columns isMultiline gap="3">
+          <Columns isMultiline gap="3" flexGrow="1">
             {shippingOptions.map(option => {
               const free =
                 option.price === 0 ||
@@ -480,7 +484,9 @@ export function CheckoutPayment({
     >
       {children}
       {due === 0 ? (
-        <Paragraph>There is nothing left to pay, so no card is needed.</Paragraph>
+        <Paragraph>
+          There is nothing left to pay, so no card is needed.
+        </Paragraph>
       ) : (
         <>
           {card?.detail ? (
@@ -507,7 +513,8 @@ export function CheckoutPayment({
             </Box>
           ) : null}
           <TestCardField
-            id={checkout.fieldId('card')}
+            // The part's fields add `-number` and the rest to it, as `fieldId` does.
+            id={checkout.fieldId('cardNumber').replace(/-number$/, '')}
             notice={false}
             cards={cards}
             value={values.card}

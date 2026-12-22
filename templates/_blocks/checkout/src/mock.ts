@@ -249,7 +249,10 @@ export function createDemoInbox(
       const real = window.fetch;
       window.fetch = (input, init) => {
         const request = input instanceof Request ? input : undefined;
-        const url = new URL(request?.url ?? String(input), window.location.href);
+        const url = new URL(
+          request?.url ?? String(input),
+          window.location.href
+        );
         const method = (init?.method ?? request?.method ?? 'GET').toUpperCase();
         const found =
           url.origin === window.location.origin

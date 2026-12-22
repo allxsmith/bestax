@@ -233,14 +233,21 @@ export function useCheckout({
     if (part === 'contact')
       return isEmail(values.email.trim())
         ? []
-        : [{ field: 'email', message: 'Enter an email like name@example.com.' }];
+        : [
+            {
+              field: 'email',
+              message: 'Enter an email like name@example.com.',
+            },
+          ];
     if (part === 'address') return addressProblems(values.address);
     if (part === 'own') return checkOwn?.() ?? [];
     if (due === 0) return [];
     const found = checkTestCard(values.card, cards).problems;
     return [
       ...(['number', 'expiry', 'code'] as const).flatMap(key =>
-        found[key] ? [{ field: CARD_FIELDS[key], message: `${found[key]}.` }] : []
+        found[key]
+          ? [{ field: CARD_FIELDS[key], message: `${found[key]}.` }]
+          : []
       ),
       ...(values.sameBilling ? [] : addressProblems(values.billing, true)),
     ];
