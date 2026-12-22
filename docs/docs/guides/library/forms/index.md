@@ -845,6 +845,14 @@ that come back from a server, or values you want typed from one schema. The
 
 ---
 
+## Recipes
+
+The [recipes](./recipes/index.md) are whole forms to copy: login and signup, a username checked
+against the server while you type, rows you add and remove, a form in steps, fields that depend on
+other fields, file uploads, errors from a server, and a Next.js Server Action.
+
+---
+
 ## API Reference
 
 - [`useForm`](../../../api/forms/useform.md), [`Form`](../../../api/forms/form.md) and

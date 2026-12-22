@@ -315,6 +315,19 @@ like the charts'. Its live examples are whole forms:
 - Try each example in a browser before it merges: submit it empty, fix it by keyboard alone,
   submit it again. The type-check can't see a button that submits by accident.
 
+`forms/recipes/` holds the recipes, whole forms to copy, listed on its `index.md` with
+`<GalleryCards />` the way the charts gallery is. A recipe follows the rules above, and these:
+
+- A server is a function inside the example that answers after a short wait, and the page says
+  which input makes it fail.
+- A check that asks the server while the user types drops an answer to a value that has since
+  changed, and the submit asks again.
+- A form that adds or removes a row, or changes step, puts focus in the new place and says the
+  change in a `role="status"` element. The page says where focus goes.
+- A field whose error depends on another field names it in `rules.deps`, with `control` beside it.
+- The Next.js recipe is code only, since a Server Action can't run in a preview. Check it against
+  the Next.js and React Hook Form pages it links before changing it.
+
 ## The charts gallery
 
 The Charts guide is a sidebar category. `docs/guides/library/charts/index.md` is the guide, still
