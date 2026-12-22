@@ -8,7 +8,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, requestAnimationFrame, window */
 
 const SIZES = [
   { width: 1280, height: 800 },
@@ -46,6 +46,25 @@ async function signedIn(
 }
 
 const PANEL = '.popover-content:visible';
+
+/** Checks the open panel touches no edge of the window, nor the nav beside the page. */
+async function clearOfTheEdges(page, expect, name) {
+  const panel = page.locator(PANEL);
+  await panel.waitFor();
+  const found = await panel.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    const main = document.querySelector('main').getBoundingClientRect();
+    return [
+      box.left - main.left,
+      window.innerWidth - box.right,
+      box.top,
+      window.innerHeight - box.bottom,
+    ];
+  });
+  // The narrowest phone has room for the panel and none to spare.
+  const least = page.viewportSize().width > 320 ? 1 : 0;
+  expect(`${name} is clear of the edges`, Math.min(...found) >= least, found);
+}
 
 /**
  * The open panel's box, the least room round its content, and whether each
@@ -150,6 +169,31 @@ const SCENARIOS = {
       await page.goto(`${app}/app/chats/slides`);
       await press(page, 'Chat options').click();
       await panelFits(page, expect, `a chat's options, ${size.width}`);
+
+      // A short title puts the button near the start, by the nav.
+      await page.goto(`${app}/app/chats/sourdough`);
+      await press(page, 'Chat options').click();
+      await clearOfTheEdges(
+        page,
+        expect,
+        `a short title's options, ${size.width}`
+      );
+
+      await page.goto(`${app}/app/settings`);
+      await press(page, 'Change').click();
+      await clearOfTheEdges(page, expect, `the accent picker, ${size.width}`);
+      await page.keyboard.press('Escape');
+      await page.getByRole('combobox', { name: 'Language' }).click();
+      const columns = page.locator('.cascader-column').last();
+      await columns.waitFor();
+      const end = await columns.evaluate(
+        element => window.innerWidth - element.getBoundingClientRect().right
+      );
+      expect(
+        `every language column is in the window, ${size.width}`,
+        end >= 0,
+        end
+      );
 
       await page.goto(`${app}/app/chats`);
       await press(page, /^Options for/).click();
@@ -468,6 +512,313 @@ const SCENARIOS = {
       .getByText('Reply finished', { exact: true })
       .count();
     expect('stopping a reply is announced as stopped', finished === 0);
+    // Stopped while it was still thinking, it has nothing to copy, and can
+    // still be written again.
+    await press(page, 'Write it again').waitFor();
+    expect(
+      'a reply stopped while thinking can be written again',
+      (await page.getByRole('button', { name: /^Copy/ }).count()) === 0
+    );
+    await page.close();
+  },
+
+  // A press that takes away the button it was on leaves focus somewhere
+  // near, rather than at the top of the page.
+  async 'focus-keeps-its-place'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    const lands = (step, wanted) =>
+      page
+        .waitForFunction(
+          selector => document.activeElement?.matches(selector),
+          wanted,
+          { timeout: 4000 }
+        )
+        .then(
+          () => expect(step, true),
+          async () =>
+            expect(
+              step,
+              false,
+              await page.evaluate(() =>
+                document.activeElement.outerHTML.slice(0, 120)
+              )
+            )
+        );
+    await page.goto(`${app}/app/chats`);
+    await press(page, /^Options for /)
+      .last()
+      .click();
+    await page.locator(PANEL).getByRole('button', { name: 'Archive' }).click();
+    await lands('archiving a chat moves to one near it', '[id^="chat-"]');
+    await press(page, /^Options for /)
+      .last()
+      .click();
+    await page.locator(PANEL).getByRole('button', { name: 'Delete' }).click();
+    await page
+      .getByRole('alertdialog')
+      .or(page.getByRole('dialog'))
+      .getByRole('button', { name: 'Delete' })
+      .click();
+    await lands('deleting a chat moves to one near it', '[id^="chat-"]');
+
+    await page.goto(`${app}/app/settings/memory`);
+    await page
+      .getByRole('button', { name: /^Edit: / })
+      .first()
+      .click();
+    await lands('editing a memory moves to its box', '#memory-edit');
+    await page.keyboard.press('Enter');
+    await lands('saving it moves back to its button', '[id^="edit-"]');
+    await page
+      .getByRole('button', { name: /^Forget: / })
+      .first()
+      .click();
+    await lands('forgetting one moves to the next', '[id^="forget-"]');
+
+    await page.goto(`${app}/app/settings/team`);
+    await page.getByLabel('Their email').fill('someone@example.com');
+    await press(page, 'Send invitation').click();
+    await lands('sending an invitation stays in the form', '#invite-email');
+    await press(page, 'Revoke the invitation to someone@example.com').click();
+    await lands('revoking one moves to the next', '[data-revoke]');
+
+    // A new account is an owner too, so everyone else's role has a menu:
+    // enough rows for the last one's neighbor not to be the first.
+    await page.evaluate(async () => {
+      const email = 'nia@example.com';
+      const post = async (path, body) => {
+        const answer = await fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
+      };
+      await post('/api/sign-up', { name: 'Nia Test', email, terms: true });
+      const sent = await fetch(`/api/demo/outbox?to=${email}`);
+      const { messages } = await sent.json();
+      await post('/api/sign-up/verify', { code: messages[0].code });
+      await post('/api/sign-up/password', {
+        password: 'correct horse battery staple',
+      });
+    });
+    await page.goto(`${app}/app/settings/team`);
+    await page.getByText('Nia Test (you)').waitFor();
+    await page
+      .getByRole('columnheader', { name: 'Name' })
+      .getByRole('button')
+      .click();
+    const roles = page.locator('[data-role-menu]');
+    const names = await roles.evaluateAll(all =>
+      all.map(each => each.getAttribute('aria-label'))
+    );
+    expect('three people have a role menu', names.length === 3, names);
+    await roles.last().click();
+    await page
+      .locator(PANEL)
+      .getByRole('button', { name: 'Remove from the team' })
+      .click();
+    await page
+      .getByRole('alertdialog')
+      .or(page.getByRole('dialog'))
+      .getByRole('button', { name: 'Remove' })
+      .click();
+    await lands(
+      'removing the last person moves to the one before',
+      `[aria-label="${names.at(-2)}"]`
+    );
+
+    await page.goto(`${app}/app/chats/slides`);
+    await press(page, 'Switch to Current').click();
+    await lands('switching models moves to the composer', 'textarea');
+    await press(page, 'Chat options').click();
+    await press(page, 'Delete this chat').click();
+    await press(page, 'Yes, delete it').click();
+    await page.waitForURL(`${app}/app`);
+    await lands('deleting the open chat moves to the page', 'main');
+    await page.close();
+  },
+
+  // The public pages: a search that covers what an article says, a question
+  // sent with Enter, and a header that knows who is signed in.
+  async 'the-site-listens'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    await page.goto(`${app}/help`);
+    await page.getByRole('combobox', { name: 'Search help' }).fill('refill');
+    await page.getByRole('option', { name: /message cap/ }).waitFor();
+    expect('help search covers what an article says', true);
+    for (const path of ['/help', '/s/none']) {
+      await page.goto(`${app}${path}`);
+      await page.getByRole('link', { name: 'Open Skimstone' }).waitFor();
+      const asked = await page.getByRole('link', { name: 'Sign in' }).count();
+      expect(`${path} doesn't ask a signed-in person to sign in`, asked === 0);
+    }
+    await page.goto(app);
+    const box = page.getByRole('textbox', { name: 'Your question' });
+    await box.fill('One line');
+    await box.press('Shift+Enter');
+    expect(
+      'Shift and Enter adds a line',
+      (await box.inputValue()) === 'One line\n'
+    );
+    await box.press('Enter');
+    await page.waitForURL(`${app}/app`);
+    expect('Enter asks', true);
+    await page.close();
+  },
+
+  // A page opened at a section scrolls to it. Going back to that page returns
+  // to where the visitor had scrolled since, from another public page and
+  // from the app, which has a layout of its own.
+  async 'back-returns-to-place'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    // Each address opens as in a new tab, with no scroll place kept.
+    await page.addInitScript(() => sessionStorage.clear());
+    const settled = (test, wanted) =>
+      page.waitForFunction(test, wanted, { timeout: 5000 }).then(
+        () => true,
+        () => false
+      );
+    const atSection = id =>
+      settled(
+        id =>
+          window.scrollY > 0 &&
+          Math.abs(document.getElementById(id)?.getBoundingClientRect().top) <
+            200,
+        id
+      );
+    for (const [to, there] of [
+      ['/pricing', 'a public page'],
+      ['/app', 'the app'],
+    ]) {
+      await page.goto('about:blank');
+      await page.goto(`${app}/features#models`);
+      expect(
+        `the address opens at its section, ${there}`,
+        await atSection('models')
+      );
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await settled(() => window.scrollY === 150);
+      // Clicked in the page, since the mouse would scroll to the link first.
+      await page
+        .locator(`a[href="${to}"]`)
+        .first()
+        .evaluate(link => link.click());
+      await page.waitForURL(`${app}${to}`);
+      await page.locator('#models').waitFor({ state: 'detached' });
+      await page.goBack();
+      await page.locator('#models').waitFor();
+      // Two frames, so a scroll the page makes once it's drawn has happened.
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+      await settled(() => Math.abs(window.scrollY - 150) <= 1);
+      const at = await page.evaluate(() => window.scrollY);
+      expect(`Back from ${there} returns to it`, Math.abs(at - 150) <= 1, at);
+    }
+
+    // The same where the section was reached by a plain link on its page.
+    await page.goto(`${app}/legal`);
+    await page.locator('a[href="#document"]').evaluate(link => link.click());
+    await settled(() => window.location.hash === '#document');
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await settled(() => window.scrollY === 700);
+    await page
+      .locator('a[href="/pricing"]')
+      .first()
+      .evaluate(link => link.click());
+    await page.waitForURL(`${app}/pricing`);
+    await page.locator('#document').waitFor({ state: 'detached' });
+    await page.goBack();
+    await page.locator('#document').waitFor();
+    await page.evaluate(
+      () =>
+        new Promise(done =>
+          requestAnimationFrame(() => requestAnimationFrame(done))
+        )
+    );
+    await settled(() => Math.abs(window.scrollY - 700) <= 1);
+    const read = await page.evaluate(() => window.scrollY);
+    expect(
+      'Back returns to it after a plain link too',
+      Math.abs(read - 700) <= 1,
+      read
+    );
+
+    // The page the tab opened at has a place of its own, apart from the one
+    // a plain link made.
+    await page.goto(app);
+    const follow = async (to, path) => {
+      await page
+        .locator(`a[href="${to}"]`)
+        .first()
+        .evaluate(link => link.click());
+      await page.waitForURL(`${app}${path ?? to}`);
+    };
+    await page.locator('a[href="/legal"]').first().waitFor();
+    await follow('/legal');
+    await follow('#document', '/legal#document');
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await settled(() => window.scrollY === 700);
+    await follow('/pricing');
+    await page.locator('#document').waitFor({ state: 'detached' });
+    for (const back of ['/legal#document', '/legal', '/']) {
+      await page.goBack();
+      await page.waitForURL(`${app}${back}`);
+    }
+    await page.locator('#document').waitFor({ state: 'detached' });
+    await page.evaluate(
+      () =>
+        new Promise(done =>
+          requestAnimationFrame(() => requestAnimationFrame(done))
+        )
+    );
+    const home = await page.evaluate(() => window.scrollY);
+    expect('Back to the first page keeps its own place', home === 0, home);
+
+    // Back from one section of a page to another moves the page with it.
+    await page.goto(`${app}/legal`);
+    await page.locator('#document').waitFor();
+    const links = await page
+      .locator('main a[href^="#"]:not([href="#document"])')
+      .evaluateAll(all => all.map(link => link.getAttribute('href')));
+    const [from, to] = [links[0], links.at(-1)];
+    await page.goto('about:blank');
+    await page.goto(`${app}/legal${from}`);
+    await atSection(from.slice(1));
+    const top = await page.evaluate(() => window.scrollY);
+    await page.locator(`a[href="${to}"]`).evaluate(link => link.click());
+    await settled(top => window.scrollY > top + 200, top);
+    await page.goBack();
+    expect(
+      'Back between two sections moves to the first',
+      await settled(top => Math.abs(window.scrollY - top) <= 1, top),
+      await page.evaluate(() => window.scrollY)
+    );
+
+    // Followed in the page, a link to a section still goes there, and so
+    // does the current page's own breadcrumb, a plain link.
+    await page.goto(app);
+    await page
+      .locator('a[href="/features#models"]')
+      .first()
+      .evaluate(link => link.click());
+    expect('a link to a section goes to it', await atSection('models'));
+    await page.goto(`${app}/legal`);
+    const crumb = page.locator('a[href="#document"]');
+    await crumb.waitFor();
+    const doc = () =>
+      Math.abs(document.getElementById('document').getBoundingClientRect().top);
+    await crumb.evaluate(link => link.click());
+    const first = await settled(() => window.location.hash === '#document');
+    expect(
+      'the breadcrumb goes to the document',
+      first && (await page.evaluate(doc)) < 200,
+      await page.evaluate(doc)
+    );
     await page.close();
   },
 };
