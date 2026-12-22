@@ -85,3 +85,7 @@
   position: absolute;
   right: 0.75rem;
 }
+
+.listing-map-card.is-right {
+  margin-left: auto;
+}

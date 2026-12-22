@@ -145,6 +145,14 @@ export async function run({
             canvas.width >= frame.width - 1 &&
             canvas.height >= frame.height - 1,
           held: card.left >= frame.left && card.right <= frame.right,
+          clear: (() => {
+            const pin = box('[aria-pressed="true"]');
+            return (
+              pin.right <= card.left ||
+              pin.left >= card.right ||
+              pin.bottom <= card.top
+            );
+          })(),
         };
       });
       check(
@@ -154,6 +162,7 @@ export async function run({
       );
       check(`the map covers its frame at ${width}`, found.covers);
       check(`the card stays inside at ${width}`, found.held);
+      check(`and clear of its pin at ${width}`, found.clear);
       await page.close();
     }
   }
