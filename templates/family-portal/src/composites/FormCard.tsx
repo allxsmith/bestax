@@ -35,6 +35,10 @@ export function FormCard({
       setError(undefined);
     }
   }
+  // A form that's sending stays open, so what comes back has a place to show.
+  const close = () => {
+    if (!busy) onClose();
+  };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (sending.current) return;
@@ -57,14 +61,16 @@ export function FormCard({
     <Modal
       type="card"
       active={open}
-      onClose={onClose}
+      onClose={close}
       modalCardTitle={title}
       modalCardFoot={
         <Buttons>
           <Button color="primary" type="submit" form={id} isLoading={busy}>
             {submitLabel}
           </Button>
-          <Button onClick={onClose}>Cancel</Button>
+          <Button onClick={close} disabled={busy}>
+            Cancel
+          </Button>
         </Buttons>
       }
     >

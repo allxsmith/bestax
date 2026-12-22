@@ -1,16 +1,8 @@
-// Days as `2026-12-16`, read at noon UTC so no time zone moves one, and said
-// the way an American office says them.
+// Days, said the way an American office says them.
 import { TODAY } from './data/seed';
+import { at, daysBetween } from './days';
 
-const DAY = 86_400_000;
-const at = (day: string) => Date.parse(`${day}T12:00:00Z`);
-
-export const addDays = (day: string, days: number) =>
-  new Date(at(day) + days * DAY).toISOString().slice(0, 10);
-
-/** Whole days from `from` to `to`, less than zero when `to` came first. */
-export const daysBetween = (from: string, to: string) =>
-  Math.round((at(to) - at(from)) / DAY);
+export { addDays, daysBetween } from './days';
 
 export const say = (day: string, options: Intl.DateTimeFormatOptions) =>
   new Date(at(day)).toLocaleDateString('en-US', {

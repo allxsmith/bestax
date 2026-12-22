@@ -25,7 +25,7 @@ export function Forms() {
   const save = (form: SignedForm) =>
     saveFile(
       `${form.id}.txt`,
-      `${form.title}\nSigned by ${parent}, ${shortDay(form.on)}\n`,
+      `${form.title}\nSigned by ${form.by ?? parent}, ${shortDay(form.on)}\n`,
       'text/plain'
     );
   return (

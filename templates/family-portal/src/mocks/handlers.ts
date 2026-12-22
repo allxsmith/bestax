@@ -114,6 +114,7 @@ export const portalHandlers = [
         title: 'Science center trip',
         kid: 'ollie',
         on: TODAY,
+        by: slip.name,
       });
     });
     return ok();

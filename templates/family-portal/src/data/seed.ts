@@ -4,6 +4,8 @@
 // template. The children are names, classes and initials, and nothing more.
 // Now is Wednesday, December 16, 2026, at 10:40 in the morning.
 
+import { addDays, mondayOf } from '../days';
+
 export const TODAY = '2026-12-16';
 export const NOW = '10:40';
 
@@ -51,14 +53,18 @@ export const SUBJECT: Record<Subject, { tone: Tone; icon: string }> = {
 
 /* The week */
 
-export const DAYS = [
-  { id: 'mon', date: '2026-12-14' },
-  { id: 'tue', date: '2026-12-15' },
-  { id: 'wed', date: '2026-12-16', out: '1:20' },
-  { id: 'thu', date: '2026-12-17' },
-  { id: 'fri', date: '2026-12-18', out: '12:20' },
-] as const;
-export type DayId = (typeof DAYS)[number]['id'];
+export type DayId = 'mon' | 'tue' | 'wed' | 'thu' | 'fri';
+
+const MONDAY = mondayOf(TODAY);
+
+/** This school week, and when a day ends early. */
+export const DAYS: { id: DayId; date: string; out?: string }[] = [
+  { id: 'mon', date: MONDAY },
+  { id: 'tue', date: addDays(MONDAY, 1) },
+  { id: 'wed', date: addDays(MONDAY, 2), out: '1:20' },
+  { id: 'thu', date: addDays(MONDAY, 3) },
+  { id: 'fri', date: addDays(MONDAY, 4), out: '12:20' },
+];
 
 /** When something starts, on the school's bell. Lunch is early on the 18th. */
 export const TIMES = [
@@ -931,6 +937,8 @@ export interface SignedForm {
   title: string;
   kid?: Kid;
   on: string;
+  /** Who signed it, once someone has here. */
+  by?: string;
 }
 
 const SIGNED: SignedForm[] = [

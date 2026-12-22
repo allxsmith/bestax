@@ -21,7 +21,7 @@ export function usePortal() {
 export function useKid(): [kid: Kid, setKid: (kid: Kid) => void] {
   const [params, setParams] = useSearchParams();
   const asked = params.get('child');
-  const kid = asked && asked in KIDS ? (asked as Kid) : 'ollie';
+  const kid = asked && Object.hasOwn(KIDS, asked) ? (asked as Kid) : 'ollie';
   return [
     kid,
     next =>

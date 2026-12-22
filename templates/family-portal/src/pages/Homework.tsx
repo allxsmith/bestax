@@ -126,6 +126,11 @@ function WorkTable({ work }: { work: Work[] }) {
         header: 'Homework',
         sortable: true,
         isRowHeader: true,
+        // What the search reads, which is all the cell shows.
+        format: (title, w) =>
+          [title, w.subject, ...(narrow ? [when(w)] : [])]
+            .map(String)
+            .join(', '),
         cell: w => (
           <>
             <Link to={`/app/homework/${w.id}`}>{w.title}</Link>
@@ -140,7 +145,8 @@ function WorkTable({ work }: { work: Work[] }) {
         header: 'When',
         sortable: true,
         wide: true,
-        cell: w => when(w),
+        accessor: w => w.on ?? w.due,
+        format: (_, w) => when(w),
       },
       {
         id: 'state',

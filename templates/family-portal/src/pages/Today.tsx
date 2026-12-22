@@ -40,12 +40,13 @@ import { WriteMessage } from '../composites/WriteMessage';
 import { useNarrow } from '../composites/useNarrow';
 import { usePortal } from '../composites/usePortal';
 
-const TODAYS = DAYS.find(day => day.date === TODAY)!;
+/** Today on the timetable, or nothing at a weekend. */
+const TODAYS = DAYS.find(day => day.date === TODAY);
 
 function ChildCard({ kid }: { kid: Kid }) {
   const { absences } = usePortal();
   const child = KIDS[kid];
-  const lessons = lessonsOf(kid).filter(l => l.day === TODAYS.id);
+  const lessons = lessonsOf(kid).filter(l => l.day === TODAYS?.id);
   const at = lessons.findIndex(
     l => minutes(l.at) <= minutes(NOW) && minutes(NOW) < minutes(l.until)
   );
@@ -69,9 +70,13 @@ function ChildCard({ kid }: { kid: Kid }) {
             {child.grade} · {child.teacher}, {child.room}
           </Paragraph>
         </Block>
-        <SoftTag tone="success" icon="circle-check">
-          In at 8:14 AM
-        </SoftTag>
+        {TODAYS ? (
+          <SoftTag tone="success" icon="circle-check">
+            In at 8:14 AM
+          </SoftTag>
+        ) : (
+          <SoftTag>No school today</SoftTag>
+        )}
       </Flex>
       {now?.subject && (
         <Box hasShadow={false} bgColor="scheme-main-bis" p="4" mb="4">

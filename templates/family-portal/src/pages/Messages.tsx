@@ -44,7 +44,16 @@ const Face = ({ thread: t, size = 36 }: { thread: Thread; size?: number }) => (
 const sent = (m: Message) =>
   m.day === TODAY ? m.time : `${shortDay(m.day)}, ${m.time}`;
 
-function ThreadRow({ thread: t, open }: { thread: Thread; open: boolean }) {
+function ThreadRow({
+  thread: t,
+  open,
+  search,
+}: {
+  thread: Thread;
+  open: boolean;
+  /** The filter, as the address has it, so opening a message keeps it. */
+  search: string;
+}) {
   const last = t.messages.at(-1)!;
   return (
     <li className="ruled-row">
@@ -65,7 +74,7 @@ function ThreadRow({ thread: t, open }: { thread: Thread; open: boolean }) {
             </Span>
           </Flex>
           <Link
-            to={`/app/messages/${t.id}`}
+            to={{ pathname: `/app/messages/${t.id}`, search }}
             aria-current={open ? 'page' : undefined}
           >
             {t.subject}
@@ -217,7 +226,9 @@ export function Messages() {
       {reading && (
         <Paragraph mb="4">
           <Icon name="arrow-left" size="small" />{' '}
-          <Link to="/app/messages">All messages</Link>
+          <Link to={{ pathname: '/app/messages', search: params.toString() }}>
+            {show === 'All' ? 'All messages' : show}
+          </Link>
         </Paragraph>
       )}
       <Columns isDesktop>
@@ -244,6 +255,7 @@ export function Messages() {
                     key={t.id}
                     thread={t}
                     open={!narrow && t === open}
+                    search={params.toString()}
                   />
                 ))}
               </ul>

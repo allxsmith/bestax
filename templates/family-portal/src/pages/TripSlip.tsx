@@ -94,7 +94,7 @@ function SlipForm() {
     const text = (name: string) => String(form.get(name) ?? '').trim();
     const found: Wrong = {
       ...(!text('going') && { going: 'Pick yes or no.' }),
-      ...(text('phone').replace(/\D/g, '').length !== 10 && {
+      ...(!/^1?\d{10}$/.test(text('phone').replace(/\D/g, '')) && {
         phone: 'Enter all ten digits, such as (555) 014-2290.',
       }),
       ...(text('name').toLowerCase() !== parent.toLowerCase() && {
