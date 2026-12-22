@@ -10,8 +10,11 @@ import { render } from '@testing-library/react';
 import { expectTypeOf } from 'vitest';
 import { z } from 'zod';
 import { Form } from '../Form';
+import { FormAutocomplete } from '../FormAutocomplete';
 import { FormInput, type FormInputProps } from '../FormInput';
+import { FormPasswordInput } from '../FormPasswordInput';
 import { FormPinInput } from '../FormPinInput';
+import { FormTextArea } from '../FormTextArea';
 import { useForm } from '../useForm';
 
 const schema = z.object({
@@ -65,6 +68,25 @@ describe("a bound control's types", () => {
             control={control}
             onChange={code => expectTypeOf(code).toEqualTypeOf<string>()}
           />
+
+          <FormTextArea name="nickname" control={control} rows={3} />
+          {/* @ts-expect-error: `seats` holds a number, not a string */}
+          <FormTextArea name="seats" control={control} />
+          <FormPasswordInput name="code" control={control} variant="text" />
+          {/* @ts-expect-error: the toggle takes the right icon's place */}
+          <FormPasswordInput name="code" control={control} iconRightName="x" />
+          {/* @ts-expect-error: not a field of the form */}
+          <FormPasswordInput name="pass" control={control} />
+          <FormAutocomplete
+            name="address.city"
+            control={control}
+            data={['Oslo']}
+            onInput={text => expectTypeOf(text).toEqualTypeOf<string>()}
+          />
+          {/* @ts-expect-error: `data` is required, as on Autocomplete */}
+          <FormAutocomplete name="email" control={control} />
+          {/* @ts-expect-error: `seats` holds a number, not a string */}
+          <FormAutocomplete name="seats" control={control} data={[]} />
         </Form>
       );
     }

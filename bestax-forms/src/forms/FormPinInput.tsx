@@ -20,8 +20,8 @@ export interface FormPinInputProps<
   TTransformedValues = TFieldValues,
 >
   extends
-    Omit<PinInputProps, 'name' | 'value' | 'defaultValue' | 'disabled'>,
-    FormBindingProps<TFieldValues, TName, TTransformedValues> {}
+    FormBindingProps<TFieldValues, TName, TTransformedValues>,
+    Omit<PinInputProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
 
 /**
  * The `FormPinInput` component is a `PinInput` bound to a field of a form: it shows the field's code, reports each change and blur to the form, and shows the field's error as its own `color` and `message`.
