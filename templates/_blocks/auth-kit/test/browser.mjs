@@ -4013,14 +4013,26 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   // Asked right at the limit, the API still says the session went idle: no
   // answer has nothing left without saying why. The page's clock, which the
   // mock reads, moves a millisecond each time it's read, from a little
-  // before the limit to a little after it.
-  await passwordSignIn(frame, go, account);
-  await waitForPath(frame, u => u.pathname === '/app');
-  await idleFor(frame, account.email, 14);
-  const atLimit = await frame.evaluate(async () => {
+  // before the limit to a little after it. The session starts through the API,
+  // on a page that loaded signed out: nothing there asks about it, or signs
+  // it out, as the clock moves.
+  await go('/sign-in');
+  await frame.getByLabel('Email').waitFor();
+  await api(frame, '/api/sign-in/password', account);
+  const atLimit = await frame.evaluate(async name => {
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await ask(indexedDB.open(name));
+    const store = database.transaction('sessions').objectStore('sessions');
+    const [newest] = (await ask(store.getAll())).sort(
+      (a, b) => b.createdAt - a.createdAt
+    );
+    database.close();
+    const limit = newest.lastSeenAt + 15 * 60 * 1000;
     const now = Date.now;
-    const { idleMs } = await fetch('/api/session/idle').then(r => r.json());
-    const limit = now() + idleMs;
     const answers = [];
     try {
       for (let early = 40; early >= -10; early -= 1) {
@@ -4038,13 +4050,14 @@ async function idleFlows(scenario, { frame, go, record, account }) {
       unsaid: answers.filter(answer => answer.idleMs === 0 && !answer.timedOut)
         .length,
     };
-  });
+  }, `${APP_ID}-mock-api`);
   record(
     scenario,
     'a session asked about right at its limit is said to have gone idle',
     atLimit.before > 0 && atLimit.idle > 0 && atLimit.unsaid === 0,
     JSON.stringify(atLimit)
   );
+  await api(frame, '/api/sign-out', {});
 
   // With a ten-second limit the warning shows with five seconds left, and
   // keys and clicks reach the API every two and a half.
