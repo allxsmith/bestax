@@ -50,7 +50,7 @@
 .soon-title {
   --bulma-title-color: var(--soon-ink);
   --bulma-title-line-height: 1.1;
-  --bulma-size-1: clamp(2.8rem, 5vw, 4.5rem);
+  --bulma-title-size: clamp(2.8rem, 5vw, 4.5rem);
   letter-spacing: 0.08em;
   text-shadow: var(--soon-title-shadow);
   white-space: nowrap;
@@ -58,14 +58,13 @@
 
 @media screen and (max-width: 768px) {
   .soon-title {
-    --bulma-size-1: clamp(2rem, 9.5vw, 2.8rem);
+    --bulma-title-size: clamp(2rem, 9.5vw, 2.8rem);
   }
 }
 
 .soon-intro {
   --bulma-subtitle-color: var(--soon-text-soft);
   --bulma-subtitle-line-height: 1.8;
-  --bulma-size-5: 1.05rem;
   max-width: 700px;
 }
 
@@ -89,7 +88,7 @@
 
 /* The signup, its field and button sharing one rounded edge. */
 .soon-notify {
-  --bulma-control-radius: 10px;
+  --bulma-radius: 10px;
   --bulma-radius-medium: 10px;
 }
 

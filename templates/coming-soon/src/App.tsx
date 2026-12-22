@@ -28,17 +28,12 @@ function App() {
             <Columns isCentered>
               <Column sizeTablet="10" sizeDesktop="10" sizeWidescreen="8">
                 {/* The page comes in piece by piece, as the original's does. */}
-                <Reveal
-                  as={Title}
-                  size="1"
-                  textWeight="bold"
-                  className="soon-title"
-                  delay={300}
-                  duration={1000}
-                >
-                  COMING SOON.
+                <Reveal delay={300} duration={1000} mb="5">
+                  <Title textWeight="bold" className="soon-title">
+                    COMING SOON.
+                  </Title>
                 </Reveal>
-                <Reveal as={Container} delay={800} duration={1000}>
+                <Reveal delay={800} duration={1000}>
                   <SocialLinks />
                   <Reveal delay={1200} duration={1000}>
                     <SubTitle
