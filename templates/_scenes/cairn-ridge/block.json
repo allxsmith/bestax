@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Cairn ridge",
+  "description": "A tall cairn of stacked stones on a ridge, a lantern glowing on its top stone, and a trail of small lights climbing to it and on to small cairns on far ridges.",
+  "scenes": ["scene-kit"]
+}

@@ -362,8 +362,8 @@ export const PROVIDERS: Provider[] = TEAM.map(dentist => ({
 }));
 
 export const PAYMENT_OPTIONS = [
-  'Dental insurance (PPO)',
-  'Copperleaf membership plan',
+  'Insurance (PPO)',
+  'Membership plan',
   "I'll pay myself",
 ];
 

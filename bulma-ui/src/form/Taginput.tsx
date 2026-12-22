@@ -211,7 +211,10 @@ export interface TaginputProps
     | 'light';
   /** Size variant. */
   size?: 'small' | 'medium' | 'large' | undefined;
-  /** Form field name. When set, one hidden input per tag is rendered. */
+  /**
+   * Form field name. When set, one hidden input per tag is rendered. They're
+   * disabled with the Taginput, so a disabled Taginput posts nothing.
+   */
   name?: string | undefined;
   /** Optional id of the form the hidden inputs belong to. */
   form?: string | undefined;
@@ -970,6 +973,7 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
               name={name}
               value={getDisplayValue(tag)}
               form={form}
+              disabled={disabled}
             />
           ))}
       </div>
