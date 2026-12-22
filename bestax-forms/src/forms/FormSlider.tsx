@@ -49,6 +49,10 @@ export interface FormSliderRangeProps<
  * ones the form owns (`name`, `value`, `defaultValue` and `disabled` are the
  * form's here), plus the form's own. As on `Slider`, `range` decides the
  * rest: the field holds a number without it, and a pair with it.
+ * @helperProps Helper props go on the `.slider` wrapper `<div>`, with
+ * `className`. The other attributes go on the `<input>`, the low thumb's in
+ * range mode.
+ * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the `<input>`, the low thumb's in range mode.
  */
 export type FormSliderProps = FormSliderSingleProps | FormSliderRangeProps;
 
