@@ -33,7 +33,6 @@ export function Brand({ compact }: { compact?: boolean }) {
           display="block"
           visibilityMobile={compact ? 'hidden' : undefined}
           textSize="7"
-          textColor="grey"
         >
           {CLUB.line}
         </Span>

@@ -106,7 +106,7 @@ function Ballot({ onDone }: { onDone: () => void }) {
             return (
               <RadioCard key={book.slug} value={book.slug} color="primary">
                 <Flex gap="4" alignItems="flex-start">
-                  <Cover book={book} decorative width="5.5rem" />
+                  <Cover book={book} decorative width="5rem" />
                   <Flex flexDirection="column" gap="2">
                     <Title as="p" textSize="5" mb="0">
                       {book.title}

@@ -237,7 +237,10 @@ export function Books() {
         title="Past picks"
         text="The books we’ve read together, with what the club thought of each one. We’ve met since 2019, and the last fifteen picks are on this shelf."
         actions={
-          <Stats minCol={4} style={{ minWidth: '20rem' }}>
+          <Stats
+            minCol={4}
+            style={{ minWidth: 'min(20rem, calc(100vw - 3rem))' }}
+          >
             <Stat label="books" value={CLUB.booksRead} />
             <Stat label="pages" value={27410} />
             <Stat

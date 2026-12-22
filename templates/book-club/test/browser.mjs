@@ -87,7 +87,7 @@ const SCENARIOS = {
         }
       }
       await open(page, app, '/schedule');
-      await page.getByText('Past meetings').first().click();
+      await page.getByRole('tab', { name: 'Past meetings' }).click();
       await page.locator('main table').waitFor();
       const { over, cut } = await fit(page);
       expect(`the past meetings fit, ${width}`, over <= 0, over);

@@ -1,5 +1,5 @@
 /*
- * Four rules the components can't set. Each takes its values from Bulma's
+ * What the components can't set. Each takes its values from Bulma's
  * own variables, so it follows the color scheme.
  */
 
@@ -47,4 +47,22 @@
 
 .title a:hover {
   text-decoration: underline;
+}
+
+/*
+ * Links, and the ghost buttons that take their color, in primary's shade for
+ * text. Bulma works a link's shade out from its own blue, and Theme's link
+ * props don't move it.
+ */
+:root {
+  --bulma-link-text: var(--bulma-primary-on-scheme);
+}
+
+/* The page a breadcrumb ends on, and a figure's label, in the text color. */
+.breadcrumb {
+  --bulma-breadcrumb-item-active-color: var(--bulma-text);
+}
+
+.stat {
+  --bulma-stat-label-color: var(--bulma-text);
 }

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
+  Block,
   Box,
   Button,
   Column,
@@ -70,8 +71,11 @@ const saveOne = (meeting: Meeting) =>
 function Row({ meeting, children }: { meeting: Meeting; children: ReactNode }) {
   return (
     <Flex gap="4" alignItems="flex-start" mt="2">
-      <DateTile date={meeting.date} />
-      <Box flexGrow="1" mb="0">
+      {/* The line over the box says the date in words, so a phone skips it. */}
+      <Block mb="0" displayMobile="none">
+        <DateTile date={meeting.date} />
+      </Block>
+      <Box flexGrow="1" mb="0" style={{ minWidth: 0 }}>
         {children}
       </Box>
     </Flex>
@@ -183,7 +187,7 @@ function Upcoming() {
         <Row meeting={MEETINGS.march}>
           <Paragraph textSize="7">
             Nominations open on January 4. Hosted by{' '}
-            {shortName(MEETINGS.march.host)}.
+            {shortName(MEETINGS.march.host)}
           </Paragraph>
         </Row>
       </Timeline.Item>
@@ -395,7 +399,7 @@ export function Schedule() {
             }
           >
             <Icon name="calendar-plus" />
-            <span>Add every meeting to my calendar</span>
+            <span>Add all to my calendar</span>
           </Button>
         }
       />
