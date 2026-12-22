@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import {
   Autocomplete,
   Badge,
@@ -108,22 +108,31 @@ function countOf(topic: string) {
 }
 
 export function Help() {
-  // A link can open the page at a topic, as the API page's docs button does.
-  const [params] = useSearchParams();
-  const [topic, setTopic] = useState(
-    () => HELP_TOPICS.find(each => each.id === params.get('topic'))?.id ?? null
-  );
+  // The topic is in the address, so a link can open the page at one, as the
+  // API page's docs button does, and Back and the navbar's link agree with
+  // what is listed.
+  const [params, setParams] = useSearchParams();
+  const topic =
+    HELP_TOPICS.find(each => each.id === params.get('topic'))?.id ?? null;
   const [open, setOpen] = useState<HelpArticle | null>(null);
   const listed = HELP_ARTICLES.filter(
     article => topic === null || article.topic === topic
   );
+  // An article closes when a link is followed, back to this page included.
+  const { key } = useLocation();
+  const [shownAt, setShownAt] = useState(key);
+  if (shownAt !== key) {
+    setShownAt(key);
+    setOpen(null);
+  }
   const read = (article: HelpArticle | null) => {
     setOpen(article);
     if (article) document.getElementById('answers')?.scrollIntoView();
   };
   const browse = (id: string | null) => {
-    setTopic(id);
     setOpen(null);
+    if (id !== topic)
+      setParams(id ? { topic: id } : {}, { preventScrollReset: true });
     document.getElementById('answers')?.scrollIntoView();
   };
   return (

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Home room",
+  "description": "A living room: a sofa with cushions under a framed picture, a tall window, a floor lamp, a potted plant and a rug on a wooden floor.",
+  "scenes": ["scene-kit"],
+  "kinds": {
+    "living": "A living room: a sofa with cushions under a framed picture, a tall window, a floor lamp, a potted plant and a rug on a wooden floor.",
+    "kitchen": "A kitchen: an island with stools under pendant lamps, cabinets either side of a window, a counter along the wall and a bowl of fruit.",
+    "bedroom": "A bedroom: a made bed between two bedside lamps, a framed picture over the headboard, a window with curtains and a rug."
+  }
+}

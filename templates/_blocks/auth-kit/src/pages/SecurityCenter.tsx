@@ -45,6 +45,7 @@ import { ApiError } from '../api/client.ts';
 import { demoApi, type OutboxMessage } from '../api/demo.ts';
 import { authConfig } from '../config.ts';
 import {
+  breakable,
   Callout,
   FormError,
   FormNotice,
@@ -321,13 +322,6 @@ const DELETED_PATH = '/account-deleted';
 
 // The phrase that confirms deleting the account, which the API checks too.
 const DELETE_PHRASE = 'delete my account';
-
-// An address, with places a long one may wrap: after each dot and the @.
-function breakable(address: string) {
-  return address
-    .split(/(?<=[.@])/)
-    .flatMap((part, index) => (index ? [<wbr key={index} />, part] : [part]));
-}
 
 function when(at: number) {
   const date = new Date(at);
@@ -747,9 +741,9 @@ export function SecurityCenter() {
               mb={authConfig.teamPath ? '4' : undefined}
               data-testid="last-owner"
             >
-              Make someone else an owner
-              {authConfig.teamPath ? ' on the Team page' : ''} first, so the
-              team isn't left without one. Then you can delete your account.
+              {authConfig.teamPath
+                ? "Make someone else an owner on the Team page first, so the team isn't left without one. Then you can delete your account."
+                : "A team always keeps an owner, so this account can't be deleted while it's the only one."}
             </Callout>
             {authConfig.teamPath && (
               <Button as={Link} to={authConfig.teamPath} size="small">
