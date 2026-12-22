@@ -307,6 +307,15 @@ const stepHour =
 
 const selectAllAndDelete: Drive = async user => {
   await user.click(field());
+  await settle();
+  // The press opens the popover, which takes focus. Escape hands it back.
+  if (document.activeElement !== field()) {
+    await user.keyboard('{Escape}');
+    await settle();
+  }
+  if (document.activeElement !== field()) {
+    throw new Error("focus isn't in the field to type in");
+  }
   await user.keyboard('{Control>}a{/Control}{Backspace}{Delete}');
   await user.tab();
 };
@@ -658,6 +667,8 @@ const rows: Row[] = [
     known: {
       ref: gap(2923),
       blur: gap(2918),
+      // The boxes go back, and the group's own state brings the change back.
+      reset: gap(2920),
       disabled: gap(2923),
       readOnly: na('noReadOnly'),
     },
@@ -690,6 +701,7 @@ const rows: Row[] = [
       blur: gap(2918),
       empty: na('neverUnpicked'),
       name: gap(2931),
+      reset: gap(2920),
       disabled: gap(2923),
       readOnly: na('noReadOnly'),
     },
@@ -876,7 +888,14 @@ const rows: Row[] = [
     },
     clear: { drive: retype(''), to: null },
     posts: [['f', '5']],
-    known: { empty: gap(2926), reset: gap(2920), readOnly: gap(2925) },
+    known: {
+      empty: gap(2926),
+      // With no value it shows its own state, so a number the user stepped
+      // to comes back when the owner clears a value it was given.
+      controlled: gap(2926),
+      reset: gap(2920),
+      readOnly: gap(2925),
+    },
   },
   {
     control: 'Slider',
@@ -929,7 +948,10 @@ const rows: Row[] = [
     },
     clear: { drive: press(() => screen.getAllByRole('radio')[2]!), to: 0 },
     posts: [['f', '3']],
+    // A pressed star takes focus from the group, the one tab stop.
+    moveInside: press(() => screen.getAllByRole('radio')[1]!),
     known: {
+      blur: gap(2918),
       reset: gap(2920),
       disabled: gap(2921),
       readOnly: na('noReadOnly'),
@@ -1070,11 +1092,14 @@ const names = (row: Row): Props => row.names ?? { name: 'f' };
 const valueProp = (row: Row) => row.value.prop ?? 'value';
 const defaultProp = (row: Row) => row.value.defaultProp ?? 'defaultValue';
 
-/** The props of an uncontrolled control that starts from its sample. */
-const uncontrolled = (row: Row, from: unknown = row.value.sample): Props => ({
+/** The props of an uncontrolled control that starts from `from`. */
+const startingFrom = (row: Row, from: unknown): Props => ({
   ...names(row),
   ...(from !== undefined && { [defaultProp(row)]: from }),
 });
+
+/** The props of an uncontrolled control that starts from its sample. */
+const uncontrolled = (row: Row): Props => startingFrom(row, row.value.sample);
 
 /** Where the uncontrolled runs that make a change start from. */
 const initial = (row: Row) =>
@@ -1166,7 +1191,7 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
 
   async change(row, user) {
     const onChange = vi.fn();
-    mount(row, { ...uncontrolled(row, initial(row)), onChange });
+    mount(row, { ...startingFrom(row, initial(row)), onChange });
     await row.change.drive(user);
     const last = lastChange(row, onChange);
     if ('problem' in last) return [last.problem];
@@ -1187,7 +1212,7 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
       : [`onChange's last value was ${show(last.value)}`];
   },
 
-  async controlled(row) {
+  async controlled(row, user) {
     const onChange = () => {};
     const held = (value: unknown) => ({
       ...names(row),
@@ -1210,11 +1235,30 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
     if (!same(whenValue, whenDefault)) {
       problems.push("defaultValue doesn't show what value does");
     }
-    if ('empty' in row.value) {
-      view.rerender(frame(row, held(row.value.empty)));
-      if (!same(display(), whenBlank)) {
-        problems.push("setting value to its empty value doesn't clear it");
-      }
+    if (!('empty' in row.value)) return problems;
+    view.rerender(frame(row, held(row.value.empty)));
+    if (!same(display(), whenBlank)) {
+      problems.push("setting value to its empty value doesn't clear it");
+    }
+    view.unmount();
+
+    // The way a form library holds it: no value yet, the user's change comes
+    // back as `value`, then a reset sets the empty value.
+    const changed = vi.fn();
+    const fed = (value: unknown) => ({ ...held(value), onChange: changed });
+    const flow = mount(row, fed(row.value.empty));
+    await row.change.drive(user);
+    const last = lastChange(row, changed);
+    if ('problem' in last) return problems;
+    flow.rerender(frame(row, fed(last.value)));
+    await user.click(one('[data-contract-after]'));
+    await settle();
+    flow.rerender(frame(row, fed(row.value.empty)));
+    await settle();
+    if (!same(display(), whenBlank)) {
+      problems.push(
+        "after a change, setting value to its empty value doesn't clear it"
+      );
     }
     return problems;
   },
@@ -1235,7 +1279,8 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
   },
 
   async reset(row, user) {
-    mount(row, uncontrolled(row, initial(row)));
+    const props = startingFrom(row, initial(row));
+    const view = mount(row, props);
     const before = display();
     await row.change.drive(user);
     // Out of it first, so a list a pick leaves open doesn't count as changed.
@@ -1244,7 +1289,14 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
     if (same(display(), before)) throw new Error("the change didn't show");
     act(() => form().reset());
     await settle();
-    return same(display(), before) ? [] : ["a reset doesn't put it back"];
+    if (!same(display(), before)) return ["a reset doesn't put it back"];
+    // A control that keeps the value in its own state can look reset until
+    // its next render.
+    view.rerender(frame(row, props));
+    await settle();
+    return same(display(), before)
+      ? []
+      : ['its next render after a reset brings the change back'];
   },
 
   async disabled(row, user) {
