@@ -21,7 +21,13 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { AreaChart, Heatmap } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
-import { Callout, Figure, money, useChange } from '../blocks/fintech-kit';
+import {
+  Callout,
+  Figure,
+  money,
+  typedAmount,
+  useChange,
+} from '../blocks/fintech-kit';
 import { useLive } from '../blocks/live-data';
 import {
   Change,
@@ -206,9 +212,6 @@ function Price({ stock }: { stock: Stock }) {
   );
 }
 
-/** A typed number, or NaN for words. */
-const typed = (text: string) =>
-  text.trim() ? Number(text.replace(/,/g, '')) : NaN;
 const down = (value: number, scale: number) =>
   Math.floor(value * scale + 1e-6) / scale;
 const count = (shares: number) =>
@@ -216,22 +219,27 @@ const count = (shares: number) =>
 
 function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
   const { price } = useQuote(stock);
-  const { run } = useChange();
+  const { error, run } = useChange();
   const [side, setSide] = useState<Side>('buy');
   const [unit, setUnit] = useState('dollars');
-  const [amount, setAmount] = useState('');
+  const [written, setWritten] = useState('');
+  // Max stays the most there is while the price moves.
+  const [isMost, setIsMost] = useState(false);
   const [checked, setChecked] = useState(false);
   const [said, setSaid] = useState('');
   const inDollars = unit === 'dollars';
   const holds = account.holdings[stock.symbol]?.shares ?? 0;
   // The most shares the order can be, to the four decimals they're kept to.
   const most = side === 'buy' ? down(account.cash / price, 1e4) : holds;
-  const asked = typed(amount);
   const max = inDollars
     ? side === 'buy'
       ? account.cash
       : down(holds * price, 100)
     : most;
+  const write = (value: number) =>
+    inDollars ? down(value, 100).toFixed(2) : String(down(value, 1e4));
+  const amount = isMost ? write(max) : written;
+  const asked = typedAmount(amount);
   // Every dollar of a sale's most means every share, whatever is left over.
   const shares = !(asked > 0)
     ? 0
@@ -247,10 +255,9 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
       : shares === 0
         ? "That's less than the smallest part of a share."
         : undefined;
-  const write = (value: number) =>
-    inDollars ? down(value, 100).toFixed(2) : String(down(value, 1e4));
   const change = (next: string) => {
-    setAmount(next);
+    setWritten(next);
+    setIsMost(next !== '' && next === write(max));
     setChecked(false);
     setSaid('');
   };
@@ -296,6 +303,7 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
           { label: 'Total', value: money(shares * price), strong: true },
         ]}
         submit={`${word} ${stock.symbol}`}
+        failure={error}
         submitColor={side === 'buy' ? 'primary' : 'danger'}
         onSubmit={async () => {
           setChecked(true);
