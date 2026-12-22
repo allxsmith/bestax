@@ -7,7 +7,7 @@
   "examples": [
     {
       "title": "Basic Usage",
-      "code": "import { z } from 'zod';\n\nfunction Plan() {\n  const schema = z.object({\n    plan: z.enum(['free', 'team', 'studio'], 'Pick a plan'),\n  });\n  const form = useForm({ schema, defaultValues: { plan: '' } });\n  const [picked, setPicked] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Plan\"\n      onSubmit={values => setPicked(values.plan)}\n    >\n      <FormSelect name=\"plan\" label=\"Plan\" message=\"You can change it later\">\n        <option value=\"\">Pick a plan</option>\n        <option value=\"free\">Free</option>\n        <option value=\"team\">Team</option>\n        <option value=\"studio\">Studio</option>\n      </FormSelect>\n      <FormSubmit>Continue</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {picked && `You picked ${picked}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Plan() {\n  const schema = z.object({\n    plan: z.enum(['free', 'team', 'studio'], 'Pick a plan'),\n  });\n  const form = useForm({ schema });\n  const [picked, setPicked] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Plan\"\n      onSubmit={values => setPicked(values.plan)}\n    >\n      <FormSelect name=\"plan\" label=\"Plan\" message=\"You can change it later\">\n        <option value=\"\">Pick a plan</option>\n        <option value=\"free\">Free</option>\n        <option value=\"team\">Team</option>\n        <option value=\"studio\">Studio</option>\n      </FormSelect>\n      <FormSubmit>Continue</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {picked && `You picked ${picked}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
     },
     {
       "title": "Several Values",
@@ -28,7 +28,7 @@
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formselect--default",
-  "summary": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the field's error shows as the select's own `color` and `message`. An option's value is a string, so the field is one too: for a number, have the schema turn it into one (`z.coerce.number()`). A field the form holds as `undefined` or `null` shows as `\"\"`, or as nothing selected with `multiple`. Give a single select an empty option (`<option value=\"\">Pick one</option>`) when the field can start empty: without one, a browser shows the first option while the form still holds nothing. Your own `onChange` gets the event, as on `Select`, before the form does.",
+  "summary": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the field's error shows as the select's own `color` and `message`. An option's value is a string, so the field is one too: for a number, have the schema turn it into one (`z.coerce.number()`). A field the form holds as `undefined` or `null` shows as `\"\"`, or as nothing selected with `multiple`. Give a single select an empty option (`<option value=\"\">Pick one</option>`) when the field can start empty: without one, a browser shows the first option while the form still holds nothing. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. Your own `onChange` gets the event, as on `Select`, before the form does.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormSelect } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormSelect.tsx",
@@ -36,7 +36,7 @@
   "parts": [
     {
       "path": "FormSelect",
-      "summary": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the field's error shows as the select's own `color` and `message`. An option's value is a string, so the field is one too: for a number, have the schema turn it into one (`z.coerce.number()`). A field the form holds as `undefined` or `null` shows as `\"\"`, or as nothing selected with `multiple`. Give a single select an empty option (`<option value=\"\">Pick one</option>`) when the field can start empty: without one, a browser shows the first option while the form still holds nothing. Your own `onChange` gets the event, as on `Select`, before the form does.",
+      "summary": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the field's error shows as the select's own `color` and `message`. An option's value is a string, so the field is one too: for a number, have the schema turn it into one (`z.coerce.number()`). A field the form holds as `undefined` or `null` shows as `\"\"`, or as nothing selected with `multiple`. Give a single select an empty option (`<option value=\"\">Pick one</option>`) when the field can start empty: without one, a browser shows the first option while the form still holds nothing. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. Your own `onChange` gets the event, as on `Select`, before the form does.",
       "component": null,
       "props": [
         {

@@ -59,7 +59,7 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction Address() {\n  const schema = z.object({ country: z.string('Pick a country') });\n  const form = useForm({ schema, defaultValues: { country: null } });\n\n  return (\n    <Form form={form} aria-label=\"Address\" onSubmit={() => {}}>\n      <FormCombobox\n        name=\"country\"\n        label=\"Country\"\n        data={['Canada', 'France', 'Japan']}\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Address() {\n  const schema = z.object({ country: z.string('Pick a country') });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Address\" onSubmit={() => {}}>\n      <FormCombobox\n        name=\"country\"\n        label=\"Country\"\n        data={['Canada', 'France', 'Japan']}\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
     },
     {
       "title": "Compound (dot-notation) usage",

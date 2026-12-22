@@ -7,7 +7,7 @@
   "examples": [
     {
       "title": "Basic Usage",
-      "code": "import { z } from 'zod';\n\nfunction Shipping() {\n  const schema = z.object({\n    speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),\n  });\n  const form = useForm({ schema, defaultValues: { speed: '' } });\n  const [picked, setPicked] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Shipping\"\n      onSubmit={values => setPicked(values.speed)}\n    >\n      <FormRadios name=\"speed\" label=\"Shipping\">\n        <Radio value=\"standard\">Standard</Radio>\n        <Radio value=\"express\">Express</Radio>\n      </FormRadios>\n      <FormSubmit>Continue</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {picked && `Shipping it ${picked}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Shipping() {\n  const schema = z.object({\n    speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),\n  });\n  const form = useForm({ schema });\n  const [picked, setPicked] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Shipping\"\n      onSubmit={values => setPicked(values.speed)}\n    >\n      <FormRadios name=\"speed\" label=\"Shipping\">\n        <Radio value=\"standard\">Standard</Radio>\n        <Radio value=\"express\">Express</Radio>\n      </FormRadios>\n      <FormSubmit>Continue</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {picked && `Shipping it ${picked}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
     },
     {
       "title": "Cards",
@@ -24,7 +24,7 @@
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formradios--default",
-  "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color.",
+  "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormRadios } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormRadios.tsx",
@@ -32,7 +32,7 @@
   "parts": [
     {
       "path": "FormRadios",
-      "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color.",
+      "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color.",
       "component": null,
       "props": [
         {

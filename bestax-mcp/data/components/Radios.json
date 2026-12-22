@@ -35,7 +35,7 @@
     },
     {
       "title": "With bestax-forms",
-      "code": "import { z } from 'zod';\n\nfunction Shipping() {\n  const schema = z.object({\n    speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),\n  });\n  const form = useForm({ schema, defaultValues: { speed: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Shipping\" onSubmit={() => {}}>\n      <FormRadios name=\"speed\" label=\"Shipping\">\n        <Radio value=\"standard\">Standard</Radio>\n        <Radio value=\"express\">Express</Radio>\n      </FormRadios>\n      <FormSubmit>Continue</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction Shipping() {\n  const schema = z.object({\n    speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),\n  });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Shipping\" onSubmit={() => {}}>\n      <FormRadios name=\"speed\" label=\"Shipping\">\n        <Radio value=\"standard\">Standard</Radio>\n        <Radio value=\"express\">Express</Radio>\n      </FormRadios>\n      <FormSubmit>Continue</FormSubmit>\n    </Form>\n  );\n}"
     },
     {
       "title": "Compound (dot-notation) usage",
