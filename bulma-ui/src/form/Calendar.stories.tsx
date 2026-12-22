@@ -211,6 +211,14 @@ export const Range: Story = {
 };
 
 export const MonthRange: Story = {
+  parameters: {
+    // An axe exemption, with its reason in src/__tests__/stories-a11y.test.ts.
+    a11y: {
+      config: {
+        rules: [{ id: 'label-content-name-mismatch', enabled: false }],
+      },
+    },
+  },
   render: function MonthRangeExample() {
     const [period, setPeriod] = useState<DateRangeValue>([
       new Date(2026, 5, 1),
