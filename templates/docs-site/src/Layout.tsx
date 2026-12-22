@@ -147,6 +147,7 @@ export function Layout() {
             {doc && (
               <AppFrame.Aside
                 width="16rem"
+                p="4"
                 visibilityTouch="hidden"
                 aria-label="About this page"
               >

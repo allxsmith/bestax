@@ -1,8 +1,8 @@
 import {
+  Button,
   Code,
   Column,
   Columns,
-  LinkButton,
   Paragraph,
   Section,
   SubTitle,
@@ -24,7 +24,7 @@ export function Help() {
   return (
     <Section px="5" py="6">
       <article className="doc-page">
-        <Title as="h1" textSize="2" textSizeMobile="3">
+        <Title as="h1" textSize="2" textSizeMobile="3" mb="3">
           Get help
         </Title>
         <SubTitle as="p" textSize="5" mb="6">
@@ -37,17 +37,17 @@ export function Help() {
             <Title as="h2" textSize="5" mt="4" mb="2">
               Search first
             </Title>
-            <Paragraph>
+            <Paragraph mb="4">
               Paste the error’s name. The search reads every page.
             </Paragraph>
-            <LinkButton onClick={() => search.open()}>Search docs</LinkButton>
+            <Button onClick={() => search.open()}>Search docs</Button>
           </Column>
           <Column>
             <IconTile name="envelope" />
             <Title as="h2" textSize="5" mt="4" mb="2">
               Write to us
             </Title>
-            <Paragraph>
+            <Paragraph mb="4">
               Say which version you’re on and what <Code>ferry doctor</Code>{' '}
               prints.
             </Paragraph>
@@ -55,7 +55,7 @@ export function Help() {
           </Column>
         </Columns>
         <DocHeading id="status">Service status</DocHeading>
-        <Paragraph>
+        <Paragraph mb="4">
           The library runs on your own machines. This is the dashboard we host
           for teams who’d rather not run it. <Tag color="success">Running</Tag>
         </Paragraph>
@@ -71,6 +71,7 @@ export function Help() {
             data={UPTIME}
             dataKey="month"
             series={[{ name: 'uptime', label: 'Uptime', color: 'success' }]}
+            yAxisProps={{ domain: [99, 100] }}
             height={220}
           />
         </ChartPanel>

@@ -55,16 +55,24 @@ export function Header() {
       </Navbar.Brand>
       <Navbar.Menu>
         <Navbar.Start>
-          {TOP.map(part => (
-            <Navbar.Item
-              key={part.to}
-              as={RouterLink}
-              to={part.to}
-              active={pathname.startsWith(part.under)}
-            >
-              {part.label}
-            </Navbar.Item>
-          ))}
+          {TOP.map(part => {
+            // The part being read takes primary's text and an underline,
+            // where Bulma's active item is filled with the link color.
+            const here = pathname.startsWith(part.under);
+            return (
+              <Navbar.Item
+                key={part.to}
+                as={RouterLink}
+                to={part.to}
+                aria-current={here ? 'true' : undefined}
+                textColor={here ? 'primary' : undefined}
+                colorShade={here ? 'on-scheme' : undefined}
+                textWeight={here ? 'semibold' : undefined}
+              >
+                {part.label}
+              </Navbar.Item>
+            );
+          })}
         </Navbar.Start>
         <Navbar.End>
           <Navbar.Item as="div">

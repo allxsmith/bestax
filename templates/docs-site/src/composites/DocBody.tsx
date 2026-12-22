@@ -14,7 +14,7 @@ function PieceView({ piece }: { piece: Piece }) {
   switch (piece.kind) {
     case 'text':
       return (
-        <Paragraph>
+        <Paragraph mb="4">
           <Words text={piece.text} />
         </Paragraph>
       );

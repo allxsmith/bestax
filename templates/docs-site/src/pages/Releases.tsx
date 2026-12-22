@@ -18,7 +18,7 @@ export function Releases() {
   return (
     <Section px="5" py="6">
       <article className="doc-page">
-        <Title as="h1" textSize="2" textSizeMobile="3">
+        <Title as="h1" textSize="2" textSizeMobile="3" mb="3">
           Release notes
         </Title>
         <SubTitle as="p" textSize="5" mb="6">

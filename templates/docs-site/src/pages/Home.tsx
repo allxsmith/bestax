@@ -116,8 +116,9 @@ export function Home() {
           </Block>
         }
       >
-        <Columns isCentered>
-          <Column sizeDesktop="7" textAlign="centered">
+        {/* At the left, clear of the ferry in the middle of the harbor. */}
+        <Columns>
+          <Column sizeTablet="7" sizeDesktop="6">
             <Link as={RouterLink} to="/releases">
               <Tag isRounded color="white">
                 v3.4 adds scheduled jobs
@@ -129,6 +130,7 @@ export function Home() {
               textSizeMobile="2"
               textColor="white"
               mt="4"
+              mb="3"
             >
               {SITE.name} docs
             </Title>
