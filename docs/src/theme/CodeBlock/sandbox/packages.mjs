@@ -14,8 +14,9 @@
  * `peerNames` lists names from one of those peers that the live scope holds
  * bare as well, for an example to use as an app does once it imports them
  * from the peer: the Recharts elements a chart takes as `children`, such as a
- * `ReferenceLine` or a `Brush`, and zod's `z`, which the forms examples write
- * their schemas with. The scope takes those names rather than the
+ * `ReferenceLine` or a `Brush`, zod's `z`, which the forms examples write
+ * their schemas with, and the React Hook Form hooks a form is read with from
+ * inside (`useWatch`, `useFieldArray`). The scope takes those names rather than the
  * whole module, since Recharts' chart names are the charts' own (`LineChart`)
  * and its `Cell` and `Tooltip` are the library's, and `scope.js` stops the
  * build on a name two sources give (`exportClashes`). A sandbox writes them
@@ -83,7 +84,17 @@ export const EXTRA_PACKAGES = [
     // React Hook Form, which the package takes as a peer, and zod, which it
     // doesn't depend on and every example writes its schema with.
     peers: ['react-hook-form', 'zod'],
-    peerNames: { zod: ['z'] },
+    peerNames: {
+      zod: ['z'],
+      // The hooks an example reads its form with. The package re-exports
+      // none of them, so an app imports them from React Hook Form.
+      'react-hook-form': [
+        'useFieldArray',
+        'useFormContext',
+        'useFormState',
+        'useWatch',
+      ],
+    },
   },
 ];
 
