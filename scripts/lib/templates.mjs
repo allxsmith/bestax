@@ -266,7 +266,7 @@ export const PART_KINDS = {
 
 /**
  * The block every template's project holds though no manifest names it: the
- * page viewer (#2726), the button in the corner that lists the template's
+ * page viewer (#2726), the button on the right edge that lists the template's
  * pages, its demo accounts and the messages it would have sent. A template
  * turns it off in its own code, which starts it (PAGE_VIEWER_CALL), since a
  * visitor's copy has no manifest. A checkout without its folder, such as a
