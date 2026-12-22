@@ -129,7 +129,7 @@ It returns whether focus is now on the control.
 
 ## Accessibility
 
-- Moving focus to the first field with an error is what lets a keyboard or screen reader user find it after a failed submit. Tie the error's text to the control as well (a `Field`'s `message` does), so it's read when focus arrives.
+- Moving focus to the first field with an error is what lets a keyboard or screen reader user find it after a failed submit. Tie the error's text to the control as well, which the control's own `message` prop does, so it's read when focus arrives.
 - Focus lands where Tab would, so a radio group is entered at its checked radio and a composite control at its first part, and the arrow keys work from there as they do after a Tab.
 
 ---
@@ -138,7 +138,7 @@ It returns whether focus is now on the control.
 
 - [`useMergedRef`](./usemergedref.md): One ref for an element that your code and a caller both need.
 - [`useFocusTrap`](./usefocustrap.md): Keeps Tab inside a container, and finds tab stops the same way.
-- [`Field`](../form/field.md): Shows a control's label and its error message.
+- [`Field`](../form/field.md): The label around a control. The control's own `message` shows its error.
 
 ---
 
