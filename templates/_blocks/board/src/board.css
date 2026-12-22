@@ -37,9 +37,14 @@
   background-color: var(--bulma-text-weak);
 }
 
-.board-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
+/* Bulma lets a title break inside a word. A stage's name keeps whole. */
+.board .board-title {
+  word-break: normal;
+}
+
+/* A tag's own gray is the column's, so the count takes the page's. */
+.board .board-count {
+  background-color: var(--bulma-scheme-main);
 }
 
 .board-figure {
@@ -67,7 +72,7 @@
 }
 
 .board-card {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* The button floats at the end of the card's first line, so the card's own
@@ -94,12 +99,6 @@
 
 .board-menu-label {
   padding: 0.25rem 1rem 0;
-}
-
-/* The board scrolls, which would cut a menu off below a short one, so it's
-   given room for the menu while one is open. */
-.board-room:has(.dropdown.is-active) {
-  min-height: 22rem;
 }
 
 .board-drop {
@@ -130,11 +129,11 @@
 
   /* The tab above says these. The heading stays for a screen reader. */
   .board-column .board-dot:not(.board-menu .board-dot),
-  .board-count {
+  .board .board-count {
     display: none;
   }
 
-  .board-title {
+  .board .board-title {
     position: absolute;
     width: 1px;
     height: 1px;
