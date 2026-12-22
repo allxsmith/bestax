@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Timetable",
+  "description": "Times down the side and a column for each room or day, with a template's own items in the cells, which folds into a list by time on a phone.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

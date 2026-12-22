@@ -9,11 +9,18 @@ import {
   Icon,
   IconText,
   Paragraph,
+  Span,
   Stack,
   Tabs,
 } from '@allxsmith/bestax-bulma';
 import { SectionHead } from '../blocks/marketing-kit';
 import { CODE_FILES, POINTS } from '../content';
+
+/** A path's folder with its last slash, `src/` of `src/App.tsx`. */
+const folderOf = (path: string) => path.slice(0, path.lastIndexOf('/') + 1);
+
+/** A path's file name, `App.tsx` of `src/App.tsx`. */
+const fileOf = (path: string) => path.slice(path.lastIndexOf('/') + 1);
 
 /**
  * The kit in an app: four points beside the two files that set it up, in
@@ -67,8 +74,13 @@ export function InYourApp() {
                   id={`${baseId}-tab-${index}`}
                   aria-controls={`${baseId}-panel`}
                 >
-                  <Icon name="file-code" />
-                  <span>{each.name}</span>
+                  {/* A phone shows the file's own name, without its folder or
+                      the icon, so both tabs fit beside the copy button. */}
+                  <Icon name="file-code" displayMobile="none" />
+                  <span>
+                    <Span displayMobile="none">{folderOf(each.name)}</Span>
+                    {fileOf(each.name)}
+                  </span>
                 </Tabs.Tab>
               ))}
             </Tabs.List>

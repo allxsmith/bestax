@@ -17,12 +17,19 @@ import { LogoRow } from '../blocks/logo-row';
 import { StatsBand } from '../blocks/stats-band';
 import { Testimonials } from '../blocks/testimonials';
 import { PricingPlans } from '../blocks/pricing';
-import { Faq } from '../blocks/faq';
-import { AskByEmail } from '../composites/AskByEmail';
+import { AskUs, Faq } from '../blocks/faq';
 import { EmailCta } from '../composites/EmailCta';
 import { NightHero } from '../composites/NightHero';
 import { ProductPreview } from '../composites/ProductPreview';
-import { FEATURES, FIGURES, LOGOS, PLANS, QUESTIONS, QUOTES } from '../content';
+import {
+  FEATURES,
+  FIGURES,
+  LOGOS,
+  PLANS,
+  PRODUCT,
+  QUESTIONS,
+  QUOTES,
+} from '../content';
 import { TrialButton, useTrial } from '../composites/Trial';
 
 export function Home() {
@@ -178,7 +185,11 @@ export function Home() {
               align="left"
             />
           }
-          aside={<AskByEmail />}
+          aside={
+            <AskUs icon="envelope" title="Still curious?" email={PRODUCT.email}>
+              <Paragraph>A person answers within a day.</Paragraph>
+            </AskUs>
+          }
         />
       </Band>
 

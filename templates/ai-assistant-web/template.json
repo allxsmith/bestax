@@ -8,6 +8,7 @@
   "scheme": "both",
   "layout": ["top-navbar", "sidebar"],
   "level": "complete",
+  "featured": true,
   "flagship": true,
   "card": "/app/chats/sourdough",
   "pages": [
