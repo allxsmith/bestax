@@ -245,12 +245,12 @@ export function Board<T>({
                       <Span
                         aria-hidden
                         className="board-dot"
-                        backgroundColor={column.tone}
+                        bgColor={column.tone}
                       />
                       <Title
                         as={`h${level}` as 'h2' | 'h3' | 'h4'}
                         id={headingId}
-                        size="6"
+                        textSize="6"
                         mb="0"
                         className="board-title"
                       >
@@ -264,7 +264,6 @@ export function Board<T>({
                           className="board-figure"
                           textSize="7"
                           textWeight="semibold"
-                          textColor="strong"
                           ml="auto"
                         >
                           {column.figure}
@@ -422,11 +421,7 @@ function MoveItems<T>({
           onClick={() => onPick(column.id)}
         >
           <Flex alignItems="center" gap="2">
-            <Span
-              aria-hidden
-              className="board-dot"
-              backgroundColor={column.tone}
-            />
+            <Span aria-hidden className="board-dot" bgColor={column.tone} />
             <Span flexGrow="1">{column.title}</Span>
             {column.id === from && <Icon name="check" />}
           </Flex>

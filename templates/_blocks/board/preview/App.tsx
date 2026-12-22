@@ -94,7 +94,7 @@ function JobCard({ job }: { job: Job }) {
       <Paragraph textSize="7" mb="1">
         {job.owner}
       </Paragraph>
-      <Paragraph textWeight="semibold" textColor="strong" mb="2">
+      <Paragraph textWeight="semibold" mb="2">
         {job.work}
       </Paragraph>
       <Flex
@@ -103,9 +103,7 @@ function JobCard({ job }: { job: Job }) {
         flexWrap="wrap"
         gap="2"
       >
-        <Span textWeight="semibold" textColor="strong">
-          ${job.price}
-        </Span>
+        <Span textWeight="semibold">${job.price}</Span>
         {job.late ? (
           <Tag color="danger" isLight>
             {job.due}
@@ -141,7 +139,7 @@ export default function App() {
   return (
     <Section>
       <Container>
-        <Title as="h1" size="4">
+        <Title as="h1" textSize="4">
           Repairs at the bike shop
         </Title>
         <Block mb="6">
@@ -168,7 +166,7 @@ export default function App() {
             )}
           />
         </Block>
-        <Title as="h2" size="4">
+        <Title as="h2" textSize="4">
           The weekend’s rides
         </Title>
         <Board
