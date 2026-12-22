@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Link,
   useLoaderData,
-  useLocation,
   useSearchParams,
   type LoaderFunctionArgs,
 } from 'react-router';
@@ -44,7 +43,7 @@ import { useMember, type OwnNote } from '../club';
 import { Cover } from '../composites/Cover';
 import { DateTile } from '../composites/DateTile';
 import { Face, memberNamed, shortName, useNameOf } from '../composites/Person';
-import { RsvpButton } from '../composites/Rsvp';
+import { RsvpButton, useFinished, useSignInPath } from '../composites/Rsvp';
 import { Stars } from '../composites/Stars';
 import {
   BOOKS,
@@ -53,7 +52,6 @@ import {
   CURRENT,
   EARLY_RATINGS,
   MEETINGS,
-  MEMBERS,
   NEXT,
   NOTES,
   QUESTIONS,
@@ -65,12 +63,6 @@ export function bookLoader({ params }: LoaderFunctionArgs) {
   const book = Object.values(BOOKS).find(one => one.slug === params.slug);
   if (!book) throw new Response('The club has no book there.', { status: 404 });
   return book;
-}
-
-/** The link to sign in and come back to this page. */
-function useSignInPath() {
-  const { pathname, search } = useLocation();
-  return `/sign-in?next=${encodeURIComponent(pathname + search)}`;
 }
 
 /** The early ratings of the month's read, the signed-in member's counted in. */
@@ -165,7 +157,7 @@ function Actions() {
             }
           >
             <Icon name="check" />
-            <span>{state.finished ? 'Finished' : 'I’ve finished it'}</span>
+            <span>I’ve finished it</span>
           </ToggleButton>
         )}
         <CopyButton
@@ -369,12 +361,14 @@ function Place() {
 function Questions() {
   const { state, signedIn } = useMember();
   const [shown, setShown] = useState<string[]>([]);
-  let asked = 0;
   return (
     <>
-      {QUESTIONS.map(part => {
-        const first = asked + 1;
-        asked += part.items.length;
+      {QUESTIONS.map((part, place) => {
+        // The numbering runs on from one part to the next.
+        const first = QUESTIONS.slice(0, place).reduce(
+          (sum, before) => sum + before.items.length,
+          1
+        );
         const past = signedIn ? state.page < part.from : Boolean(part.spoiler);
         const hidden =
           past &&
@@ -461,6 +455,16 @@ interface ShownNote extends Omit<Note, 'spoiler'> {
   own?: OwnNote;
 }
 
+/** When a member's own note was posted: just now, or its day. */
+function posted(at: number) {
+  return Date.now() - at < 3_600_000
+    ? 'Just now'
+    : new Date(at).toLocaleDateString('en-US', {
+        month: 'long',
+        day: 'numeric',
+      });
+}
+
 function NoteCard({ note }: { note: ShownNote }) {
   const { state, change, name } = useMember();
   const nameOf = useNameOf();
@@ -498,7 +502,9 @@ function NoteCard({ note }: { note: ShownNote }) {
             {covered ? (
               <Flex alignItems="center" gap="3" flexWrap="wrap">
                 <Span textColor="grey">
-                  Hidden: this note is past your page.
+                  {note.spoiler
+                    ? 'Hidden: this note gives something away.'
+                    : 'Hidden: this note is past your page.'}
                 </Span>
                 <Button size="small" onClick={() => setOpen(true)}>
                   <Icon name="eye" />
@@ -666,7 +672,7 @@ function Notes() {
     ...state.notes.map(own => ({
       id: own.id,
       who: '',
-      when: 'Just now',
+      when: posted(own.at),
       text: own.text,
       page: own.page,
       agrees: 0,
@@ -836,7 +842,7 @@ function Discussion({ book }: { book: Book }) {
 /** What the page says under a book that isn't this month's. */
 function Elsewhere({ book }: { book: Book }) {
   const role = roleOf(book);
-  const finished = MEMBERS.filter(member => member.reading === 100).length;
+  const finished = useFinished();
   return (
     <Band>
       <Box bgColor="primary" backgroundColorShade="soft" hasShadow={false}>

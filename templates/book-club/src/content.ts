@@ -653,11 +653,6 @@ export const MEMBERS: Member[] = [
   },
 ];
 
-export const short = (name: string) => {
-  const [first, ...rest] = name.split(' ');
-  return `${first} ${rest[rest.length - 1][0]}.`;
-};
-
 export const QUESTIONS: {
   part: string;
   range: string;
@@ -848,6 +843,11 @@ export const MEETINGS = {
 export const ATTENDANCE = [
   21, 18, 20, 16, 17, 19, 22, 15, 23, 17, 18, 20, 21, 19, 19,
 ];
+
+/** How many come to a meeting, on average. */
+export const USUAL_CROWD = Math.round(
+  ATTENDANCE.reduce((sum, came) => sum + came, 0) / ATTENDANCE.length
+);
 
 /** The early ratings of December's read, by stars, from the nine who finished. */
 export const EARLY_RATINGS: Record<number, number> = {

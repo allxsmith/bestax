@@ -276,7 +276,7 @@ function Aside() {
               }
             >
               <Icon name="bell" />
-              <span>{state.remind ? 'We’ll remind you' : 'Remind me'}</span>
+              <span>Remind me</span>
             </ToggleButton>
           </div>
         </Flex>

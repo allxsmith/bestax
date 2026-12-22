@@ -25,7 +25,14 @@ import { Band, IconTile, SoftTag } from '../blocks/marketing-kit';
 import { useMember } from '../club';
 import { PageHead } from '../composites/PageHead';
 import { Face, useNameOf } from '../composites/Person';
-import { CLUB, CURRENT, MEMBERS, TODAY, type Member } from '../content';
+import {
+  CLUB,
+  CURRENT,
+  MEMBERS,
+  TODAY,
+  USUAL_CROWD,
+  type Member,
+} from '../content';
 
 const THIS_YEAR = Number(TODAY.slice(0, 4));
 const SORTS = ['Longest members', 'Newest members', 'Most books read', 'Name'];
@@ -48,7 +55,7 @@ function Figures() {
       {[
         ['users', String(CLUB.members), 'members'],
         ['book', String(CLUB.booksRead), 'books read together'],
-        ['mug-hot', '19', 'at a meeting, on average'],
+        ['mug-hot', String(USUAL_CROWD), 'at a meeting, on average'],
         ['seedling', String(joined), 'joined this year'],
       ].map(([icon, figure, label]) => (
         <Column key={label} sizeMobile="half" sizeTablet="one-quarter">

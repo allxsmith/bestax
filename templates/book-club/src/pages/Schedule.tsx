@@ -43,6 +43,7 @@ import {
   MEETINGS,
   NEXT,
   PAST,
+  USUAL_CROWD,
   type Meeting,
 } from '../content';
 
@@ -234,16 +235,13 @@ function PastMeetings() {
     month: (book.read ?? '').replace(/^(\w{3})\w* 20(\d\d)$/, '$1 ’$2'),
     came: ATTENDANCE[k],
   })).reverse();
-  const average = Math.round(
-    ATTENDANCE.reduce((sum, came) => sum + came, 0) / ATTENDANCE.length
-  );
   return (
     <>
       <ChartPanel
         icon="mug-hot"
         title="Who came"
         note="Members at each of the last fifteen meetings"
-        figure={average}
+        figure={USUAL_CROWD}
         figureLabel="at a meeting, on average"
         mb="5"
       >
@@ -320,7 +318,7 @@ function Aside() {
           <IconText alignItems="flex-start">
             <Icon name="universal-access" textColor="grey" />
             <span>
-              Step-free entrance, lift to the second floor, hearing loop
+              Step-free entrance, elevator to the second floor, hearing loop
             </span>
           </IconText>
           <IconText alignItems="flex-start">

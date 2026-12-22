@@ -183,7 +183,13 @@ function AskForm() {
           messageColor={problems?.email ? 'danger' : undefined}
           aria-invalid={problems?.email ? true : undefined}
         />
-        <Radios as="fieldset" label="Your first meeting" name="first">
+        <Radios
+          as="fieldset"
+          label="Your first meeting"
+          name="first"
+          message={problems?.first}
+          messageColor="danger"
+        >
           {Object.entries(FIRST).map(([id, { meeting, book, note }]) => (
             <RadioCard
               key={id}
@@ -204,11 +210,6 @@ function AskForm() {
             />
           ))}
         </Radios>
-        {problems?.first && (
-          <Paragraph textSize="7" textColor="danger" colorShade="on-scheme">
-            {problems.first}
-          </Paragraph>
-        )}
         <Field
           label={
             <>
@@ -261,7 +262,7 @@ function AskForm() {
           }
           name="needs"
           rows={3}
-          placeholder="Large print, a seat near the door, a lift home…"
+          placeholder="Large print, a seat near the door, a ride home…"
         />
         <Field>
           <Checkbox name="reminders" defaultChecked>
@@ -273,13 +274,19 @@ function AskForm() {
           <Checkbox
             name="terms"
             aria-invalid={problems?.terms ? true : undefined}
+            aria-describedby={problems?.terms ? 'terms-problem' : undefined}
           >
             {' '}
             I agree to the <Link to="/legal/terms">terms of service</Link> and
             the <Link to="/legal/privacy">privacy policy</Link>.
           </Checkbox>
           {problems?.terms && (
-            <Paragraph textSize="7" textColor="danger" colorShade="on-scheme">
+            <Paragraph
+              id="terms-problem"
+              textSize="7"
+              textColor="danger"
+              colorShade="on-scheme"
+            >
               {problems.terms}
             </Paragraph>
           )}
@@ -427,7 +434,7 @@ function Questions() {
           {
             question: 'Is the room accessible?',
             answer:
-              'Reading Room B has a step-free entrance, a lift and a hearing loop. Tell us anything else you need.',
+              'Reading Room B has a step-free entrance, an elevator and a hearing loop. Tell us anything else you need.',
           },
         ]}
       />

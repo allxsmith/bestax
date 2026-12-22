@@ -30,14 +30,18 @@ import { saveMeetings } from '../composites/calendar';
 import { Cover } from '../composites/Cover';
 import { DateTile, dayParts } from '../composites/DateTile';
 import { shortName } from '../composites/Person';
-import { GoingLine, RsvpButton, useGoing } from '../composites/Rsvp';
+import {
+  GoingLine,
+  RsvpButton,
+  useFinished,
+  useGoing,
+} from '../composites/Rsvp';
 import { Stars } from '../composites/Stars';
 import {
   CANDIDATES,
   CLUB,
   CURRENT,
   MEETINGS,
-  MEMBERS,
   NEXT,
   NOTES,
   PAST,
@@ -97,15 +101,6 @@ function Hero() {
       }
     />
   );
-}
-
-/** How many have finished the month's book, the signed-in member counted in. */
-function useFinished() {
-  const { state } = useMember();
-  const others = MEMBERS.filter(
-    member => !member.you && member.reading === 100
-  ).length;
-  return others + (state.finished ? 1 : 0);
 }
 
 function ThisMonth() {

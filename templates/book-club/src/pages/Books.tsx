@@ -351,8 +351,8 @@ export function Books() {
           <>
             <Paragraph textSize="7" textColor="grey" mb="4" role="status">
               Showing {(at - 1) * PER_PAGE + 1} to{' '}
-              {(at - 1) * PER_PAGE + shown.length} of {found.length} books,{' '}
-              {sort.toLowerCase()} first
+              {(at - 1) * PER_PAGE + shown.length} of {found.length} books.
+              Sorted by: {sort.toLowerCase()}.
             </Paragraph>
             {view === 'grid' ? <Shelf books={shown} /> : <Rows books={shown} />}
             {pages > 1 && (
