@@ -95,12 +95,9 @@ const ISSUES = {
     title: "a form reset doesn't restore a control that keeps its own value",
     shows: /reset/,
   },
-  2921: {
-    title: 'a disabled Rate, Taginput or DateRangeInput still posts',
-    shows: /^disabled, it posts/,
-  },
   2922: {
-    title: 'a disabled inline picker still posts, as documented (next major)',
+    title:
+      'a disabled inline picker or DateRangeInput still posts, as documented (next major)',
     shows: /^disabled, it posts/,
   },
   2923: {
@@ -110,10 +107,6 @@ const ISSUES = {
   2924: {
     title: "the ref isn't something that takes focus",
     shows: /^focus\(\) on the ref/,
-  },
-  2925: {
-    title: 'a readOnly Numberinput still steps',
-    shows: /^read-only, it changes$/,
   },
   2926: {
     title: "a Numberinput can't be emptied",
@@ -130,14 +123,6 @@ const ISSUES = {
   2929: {
     title: "Autocomplete's onChange is a DOM event on its wrapper (next major)",
     shows: /got an event, not the value$/,
-  },
-  2930: {
-    title: 'a range Slider marks only its low thumb invalid',
-    shows: /not marked invalid$/,
-  },
-  2931: {
-    title: 'Radios without a name posts under a generated one',
-    shows: /^without a name it posts/,
   },
   2949: {
     title: "an inline picker's ref is empty (next major)",
@@ -159,6 +144,8 @@ const NA = {
   inlineNoField: 'inline there is no field to empty: the owner sets the value',
   uncontrolledOnly: 'it takes no value: the browser holds the files',
   noName: 'it takes no name and posts nothing',
+  generatedName:
+    'with no name it generates one, so the radios are one group, and posts under it: the `name` TSDoc says so (#2931)',
   jsdomFiles:
     "jsdom keeps a file input's files through a reset: File.test and Dropzone.test cover it",
 } as const;
@@ -287,7 +274,7 @@ const settle = () =>
 // ---------------------------------------------------------------------------
 // What a user does
 
-const day = (date: number) => {
+const day = (date: number | string) => {
   const cell = all('button[role="gridcell"]').find(
     button =>
       button.textContent?.trim() === String(date) &&
@@ -335,7 +322,7 @@ const pickNative = (index: number, value: string) => {
 
 /** Opens a picker's popover from its field, then picks these days. */
 const pickDays =
-  (...dates: number[]): Drive =>
+  (...dates: (number | string)[]): Drive =>
   async user => {
     await user.click(field());
     await settle();
@@ -343,7 +330,7 @@ const pickDays =
   };
 
 const pickInlineDays =
-  (...dates: number[]): Drive =>
+  (...dates: (number | string)[]): Drive =>
   async user => {
     for (const date of dates) await user.click(day(date));
   };
@@ -392,6 +379,16 @@ const span = (start: number, end: number) => (value: unknown) =>
   value.length === 2 &&
   onDay(start)(value[0]) &&
   onDay(end)(value[1]);
+/** A range of whole months, each end the first day of its month. */
+const monthSpan = (start: number, end: number) => (value: unknown) =>
+  Array.isArray(value) &&
+  value.length === 2 &&
+  [start, end].every((month, at) => {
+    const date: unknown = value[at];
+    return isDate(date) && date.getMonth() === month && date.getDate() === 1;
+  });
+const JANUARY = new Date(2026, 0, 1);
+const MARCH = new Date(2026, 2, 1);
 
 const tree = [
   {
@@ -571,10 +568,22 @@ const ranges = (
       ['f[end]', '2026-01-20'],
     ] as [string, string][],
   });
+  const months = (mode: PickerMode) => ({
+    ...base(mode),
+    mode: `${mode}, months`,
+    render: (props: Props) => (
+      <Range {...pickerProps[mode]} granularity="month" {...props} />
+    ),
+    value: { sample: [JANUARY, MARCH], empty: [null, null] },
+    posts: [
+      ['f[start]', '2026-01'],
+      ['f[end]', '2026-03'],
+    ] as [string, string][],
+  });
   const shared = {
     blur: gap(2918),
     reset: gap(2920),
-    disabled: gap(2921),
+    disabled: gap(2922),
   };
   return [
     {
@@ -605,6 +614,27 @@ const ranges = (
         shape: 'value',
         drive: pickInlineDays(22, 25),
         to: span(22, 25),
+      },
+      known: { ...shared, ref: gap(2949), empty: na('inlineNoField') },
+    },
+    // A range of months, which `granularity` picks from a grid of months.
+    // The native inputs are `type="month"`, which jsdom doesn't implement.
+    {
+      ...months('text'),
+      change: {
+        shape: 'value',
+        drive: pickDays('May', 'Jul'),
+        to: monthSpan(4, 6),
+      },
+      clear: { drive: selectAllAndDelete, to: [null, null] },
+      known: { ...shared, empty: gap(2927) },
+    },
+    {
+      ...months('inline'),
+      change: {
+        shape: 'value',
+        drive: pickInlineDays('May', 'Jul'),
+        to: monthSpan(4, 6),
       },
       known: { ...shared, ref: gap(2949), empty: na('inlineNoField') },
     },
@@ -670,23 +700,8 @@ const rows: Row[] = [
       readOnly: na('noReadOnly'),
     },
   },
-  // These two are given a `value`. Without one they hand their input
-  // `value={undefined}`, which React 18 turns into an empty value attribute,
-  // so there the box posts an empty string where React 19 posts `on`.
-  toggle(
-    'Checkbox',
-    p => (
-      <Checkbox value="yes" {...p}>
-        Agree
-      </Checkbox>
-    ),
-    'yes'
-  ),
-  toggle(
-    'CheckboxCard',
-    p => <CheckboxCard value="yes" title="Agree" {...p} />,
-    'yes'
-  ),
+  toggle('Checkbox', p => <Checkbox {...p}>Agree</Checkbox>, 'on'),
+  toggle('CheckboxCard', p => <CheckboxCard title="Agree" {...p} />, 'on'),
   toggle('Switch', p => <Switch {...p}>Agree</Switch>, 'on'),
   lone('Radio', p => (
     <Radio value="a" {...p}>
@@ -757,7 +772,7 @@ const rows: Row[] = [
       ref: gap(2923),
       blur: gap(2918),
       empty: na('neverUnpicked'),
-      name: gap(2931),
+      name: na('generatedName'),
       reset: gap(2920),
       disabled: gap(2923),
       readOnly: na('noReadOnly'),
@@ -951,7 +966,6 @@ const rows: Row[] = [
       // to comes back when the owner clears a value it was given.
       controlled: gap(2926),
       reset: gap(2920),
-      readOnly: gap(2925),
     },
   },
   {
@@ -990,7 +1004,6 @@ const rows: Row[] = [
       empty: na('noEmptyValue'),
       reset: gap(2920),
       readOnly: na('nativeReadOnly'),
-      error: gap(2930),
     },
   },
   {
@@ -1032,7 +1045,6 @@ const rows: Row[] = [
     known: {
       blur: gap(2918),
       reset: gap(2920),
-      disabled: gap(2921),
       readOnly: na('noReadOnly'),
     },
   },
@@ -1069,6 +1081,32 @@ const rows: Row[] = [
       shape: 'value',
       drive: pickInlineDays(22, 25),
       to: span(22, 25),
+    },
+    known: {
+      ref: gap(2924),
+      blur: gap(2918),
+      empty: na('inlineNoField'),
+      name: na('noName'),
+      reset: na('noName'),
+    },
+  },
+  {
+    control: 'Calendar',
+    mode: 'range, months',
+    render: p => (
+      <Calendar
+        aria-label="Quarter"
+        selectionMode="range"
+        granularity="month"
+        {...p}
+      />
+    ),
+    field: false,
+    value: { sample: [JANUARY, MARCH], empty: [null, null] },
+    change: {
+      shape: 'value',
+      drive: pickInlineDays('May', 'Jul'),
+      to: monthSpan(4, 6),
     },
     known: {
       ref: gap(2924),
@@ -1131,7 +1169,6 @@ const rows: Row[] = [
     known: {
       blur: gap(2918),
       reset: gap(2920),
-      disabled: gap(2921),
       readOnly: na('ownReadonly'),
     },
   },
