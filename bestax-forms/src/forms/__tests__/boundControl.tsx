@@ -80,6 +80,12 @@ export interface BoundControlCase {
    */
   isFocused?: (control: HTMLElement) => void;
   /**
+   * The element that carries `aria-invalid`. By default, the control. A
+   * group whose message is tied to the group and whose inputs are the ones
+   * marked invalid gives one of those inputs.
+   */
+  invalid?: (control: HTMLElement) => Element;
+  /**
    * The element the caller's ref gets. By default, the control. A control
    * whose ref is another element than the one its label names gives it.
    */
@@ -100,6 +106,7 @@ export function describeBoundControl(c: BoundControlCase) {
   const isFocused =
     c.isFocused ?? ((control: HTMLElement) => expect(control).toHaveFocus());
   const refTarget = c.refTarget ?? ((control: HTMLElement) => control);
+  const invalid = c.invalid ?? ((control: HTMLElement) => control);
 
   let form!: UseFormReturn<Values>;
   const submitted = vi.fn();
@@ -187,13 +194,13 @@ export function describeBoundControl(c: BoundControlCase) {
         </Host>
       );
       const control = find('Field');
-      expect(control).not.toHaveAttribute('aria-invalid');
+      expect(invalid(control)).not.toHaveAttribute('aria-invalid');
       expect(control).toHaveAccessibleDescription('Some help');
       expect(styled(control)).not.toHaveClass('is-danger');
 
       await user.click(screen.getByRole('button', { name: 'Save' }));
       expect(submitted).not.toHaveBeenCalled();
-      expect(find('Field')).toHaveAttribute('aria-invalid', 'true');
+      expect(invalid(find('Field'))).toHaveAttribute('aria-invalid', 'true');
       expect(find('Field')).toHaveAccessibleDescription('Fill this in');
       expect(styled(find('Field'))).toHaveClass('is-danger');
       expect(screen.getByText('Fill this in')).toHaveClass('is-danger');
@@ -202,7 +209,7 @@ export function describeBoundControl(c: BoundControlCase) {
         form.setValue('field', c.sample);
         await form.trigger('field');
       });
-      expect(find('Field')).not.toHaveAttribute('aria-invalid');
+      expect(invalid(find('Field'))).not.toHaveAttribute('aria-invalid');
       expect(find('Field')).toHaveAccessibleDescription('Some help');
     });
 
