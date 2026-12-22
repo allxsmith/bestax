@@ -404,6 +404,29 @@ describe('picking a range of periods', () => {
     ]);
   });
 
+  it('keeps a pending week the week of the day picked when weeks start anew', () => {
+    const onChange = vi.fn();
+    const weeks = (firstDayOfWeek: 0 | 1) => (
+      <Calendar
+        aria-label="Sprints"
+        selectionMode="range"
+        granularity="week"
+        firstDayOfWeek={firstDayOfWeek}
+        defaultMonth={date(2026, 6)}
+        onChange={onChange}
+      />
+    );
+    const { rerender } = render(weeks(0));
+    click('10');
+    rerender(weeks(1));
+    expect(withClass('is-range-start')).toEqual(['8']);
+    click('17');
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([
+      date(2026, 6, 8),
+      date(2026, 6, 15),
+    ]);
+  });
+
   describe('disabled periods', () => {
     const offInJuly = (d: Date) => d.getMonth() === 6;
 

@@ -770,11 +770,13 @@ export const Calendar: React.FC<CalendarProps> = ({
     [granularity, firstDayOfWeek]
   );
   // The range's own pending start: its start, when it has no end.
-  const valuePending = range?.[0] && !range[1] ? unitOf(range[0]) : null;
+  const valuePending = range && !range[1] ? range[0] : null;
 
   // The start of a range being picked, which nothing outside the calendar
   // sees until its end is picked too. It starts as the range's own pending
   // start, and starts there again whenever the range changes from outside.
+  // It's kept as the day picked, so a week that comes to start on another
+  // day is still the week of that day.
   const [pendingAnchor, setAnchor] = useState<Date | null>(valuePending);
   const rangeKey = `${timeOf(range?.[0])}|${timeOf(range?.[1])}`;
   const [anchorRangeKey, setAnchorRangeKey] = useState(rangeKey);
@@ -784,7 +786,10 @@ export const Calendar: React.FC<CalendarProps> = ({
   }
   // A calendar that picks nothing has no start pending, so it previews no
   // range and says nothing of picking an end.
-  const anchor = canPick ? pendingAnchor : null;
+  const anchor = useMemo(
+    () => (canPick && pendingAnchor ? unitOf(pendingAnchor) : null),
+    [canPick, pendingAnchor, unitOf]
+  );
   // The cell under the pointer while a start is pending, by its first day,
   // which the preview runs to ahead of the focused day.
   const [hoverDate, setHoverDate] = useState<Date | null>(null);
@@ -843,7 +848,7 @@ export const Calendar: React.FC<CalendarProps> = ({
         setAnchor(null);
         onRangeSelect?.(anchor, day);
       } else {
-        setAnchor(day);
+        setAnchor(picked);
       }
     },
     [canPick, unitOf, anchor, canEndAt, onRangeSelect]
@@ -854,12 +859,13 @@ export const Calendar: React.FC<CalendarProps> = ({
   // so Escape goes on to close the popover.
   const takeBackPick = useCallback(
     (e: React.KeyboardEvent) => {
-      if (!anchor || (valuePending && isSameDay(anchor, valuePending))) return;
+      if (!anchor || (valuePending && isSameDay(anchor, unitOf(valuePending))))
+        return;
       e.preventDefault();
       e.stopPropagation();
       setAnchor(valuePending);
     },
-    [anchor, valuePending]
+    [anchor, valuePending, unitOf]
   );
 
   // What the grid shows: while a start is pending, the range from it to the
