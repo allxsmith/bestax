@@ -94,6 +94,14 @@ export const portalHandlers = [
     if (!kids?.length) return fail('Pick who’s away.');
     if (!day) return fail('Pick the day.');
     await changePortal(portal => {
+      // Reported again for the same day, a child's new report replaces the old.
+      portal.absences = portal.absences
+        .map(one =>
+          one.day === day
+            ? { ...one, kids: one.kids.filter(kid => !kids.includes(kid)) }
+            : one
+        )
+        .filter(one => one.kids.length);
       portal.absences.push({
         id: crypto.randomUUID().slice(0, 8),
         kids,

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import {
   Avatar,
   Block,
@@ -205,7 +205,6 @@ export function Messages() {
   const { id } = useParams();
   const [params] = useSearchParams();
   const narrow = useNarrow();
-  const navigate = useNavigate();
   const [writing, setWriting] = useState(false);
   const show = params.get('show') ?? 'All';
   const shown = threads.filter(t => show === 'All' || t.kind === show);
@@ -284,11 +283,7 @@ export function Messages() {
           )}
         </Column>
       </Columns>
-      <WriteMessage
-        open={writing}
-        onClose={() => setWriting(false)}
-        onSent={thread => navigate(`/app/messages/${thread}`)}
-      />
+      <WriteMessage open={writing} onClose={() => setWriting(false)} />
     </>
   );
 }

@@ -27,6 +27,10 @@ const KINDS: Record<string, CalendarKind> = {
 
 const TOMORROW = addDays(TODAY, 1);
 
+/** Text as iCalendar writes it, with its commas and breaks escaped. */
+const escaped = (text: string) =>
+  text.replace(/[\\;,]/g, mark => `\\${mark}`).replace(/\n/g, '\\n');
+
 /** The calendar as an .ics file, a day to an event, which any calendar app opens. */
 const calendarFile = () =>
   [
@@ -39,7 +43,7 @@ const calendarFile = () =>
       `DTSTAMP:${TODAY.replaceAll('-', '')}T120000Z`,
       `DTSTART;VALUE=DATE:${e.date.replaceAll('-', '')}`,
       `DTEND;VALUE=DATE:${addDays(e.end ?? e.date, 1).replaceAll('-', '')}`,
-      `SUMMARY:${e.title}${e.time ? `\\, ${e.time}` : ''}`,
+      `SUMMARY:${escaped([e.title, e.time].filter(Boolean).join(', '))}`,
       'END:VEVENT',
     ]),
     'END:VCALENDAR',

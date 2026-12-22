@@ -1,21 +1,24 @@
-// A new message to a teacher or the office.
+// A new message to a teacher or the office. Once it's sent, its conversation
+// opens, so there's no doubt it went.
 import { Input, Select, TextArea } from '@allxsmith/bestax-bulma';
+import { useNavigate } from 'react-router';
 import { portalApi } from '../api';
 import { TEACHERS } from '../data/seed';
 import { FormCard } from './FormCard';
+import { usePortal } from './usePortal';
 
 export function WriteMessage({
   open,
   onClose,
   to,
-  onSent,
 }: {
   open: boolean;
   onClose: () => void;
   /** Who it starts addressed to. */
   to?: string;
-  onSent?: (thread: string) => void;
 }) {
+  const navigate = useNavigate();
+  const { refresh } = usePortal();
   return (
     <FormCard
       id="write-message"
@@ -29,7 +32,9 @@ export function WriteMessage({
           String(form.get('subject')),
           String(form.get('text'))
         );
-        onSent?.(id);
+        // Loaded first, so the page it opens on has the conversation.
+        await refresh();
+        await navigate(`/app/messages/${id}`);
       }}
     >
       <Select label="To" name="to" isFullwidth defaultValue={to}>

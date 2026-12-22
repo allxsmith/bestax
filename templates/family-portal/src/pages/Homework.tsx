@@ -123,9 +123,11 @@ function WorkTable({ work }: { work: Work[] }) {
         header: 'Homework',
         sortable: true,
         isRowHeader: true,
-        // What the search reads, which is all the cell shows.
+        // What the search reads. A phone has fewer columns, so it reads what
+        // the others would say too.
         format: (title, w) =>
-          [title, w.subject, ...(narrow ? [when(w)] : [])]
+          [title, w.subject, ...(narrow ? [when(w), w.mark] : [])]
+            .filter(Boolean)
             .map(String)
             .join(', '),
         cell: w => (

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   Block,
@@ -33,21 +33,29 @@ function HandIn({ work, notes }: { work: Work; notes?: string[] }) {
   const [missing, setMissing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [send, problem] = useSend();
+  const picker = useRef<HTMLInputElement>(null);
+  // The button goes once the notes are in, so focus moves to what says so.
+  const [sent, setSent] = useState(false);
+  const receipt = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (sent && notes) receipt.current?.focus();
+  }, [sent, notes]);
   if (notes)
     return (
       <SectionBox icon="circle-check" title="Research notes" mb="5">
-        <Box
-          shadow="shadowless"
-          bgColor="success"
-          backgroundColorShade="soft"
-          textColor="success"
-          colorShade="bold"
-          mb="4"
-          role="status"
-        >
-          Handed in today. {KIDS[work.kid].teacher} will see them in the
-          morning.
-        </Box>
+        <div ref={receipt} tabIndex={-1}>
+          <Box
+            shadow="shadowless"
+            bgColor="success"
+            backgroundColorShade="soft"
+            textColor="success"
+            colorShade="bold"
+            mb="4"
+          >
+            Handed in today. {KIDS[work.kid].teacher} will see them in the
+            morning.
+          </Box>
+        </div>
         <ul role="list" aria-label="Files handed in">
           {notes.map(name => (
             <li key={name} className="shrinks">
@@ -66,6 +74,7 @@ function HandIn({ work, notes }: { work: Work; notes?: string[] }) {
       mb="5"
     >
       <Dropzone
+        ref={picker}
         label="Files"
         accept="application/pdf,image/jpeg,image/png"
         multiple
@@ -85,11 +94,15 @@ function HandIn({ work, notes }: { work: Work; notes?: string[] }) {
           onClick={async () => {
             if (!files.length) {
               setMissing(true);
+              picker.current?.focus();
               return;
             }
             setBusy(true);
-            await send(() => portalApi.handIn(files.map(file => file.name)));
+            const done = await send(() =>
+              portalApi.handIn(files.map(file => file.name))
+            );
             setBusy(false);
+            setSent(done);
           }}
         >
           <Icon name="paper-plane" />

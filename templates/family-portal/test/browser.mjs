@@ -23,6 +23,13 @@ const PAGES = [
   '/app/forms/science-center',
 ];
 
+/** What a download holds, as text. */
+async function textOf(file) {
+  let text = '';
+  for await (const part of await file.createReadStream()) text += part;
+  return text;
+}
+
 /** A signed-in page, with the mock API's worker in charge. */
 async function signedIn(browser, app, width) {
   const context = await browser.newContext({
@@ -143,6 +150,25 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async calendar({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/calendar');
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save the calendar' }).click(),
+    ]);
+    const text = await textOf(file);
+    const bare = text
+      .split('\r\n')
+      .filter(line => /^SUMMARY:/.test(line) && /(?<!\\)[,;]/.test(line));
+    expect(
+      'the calendar file escapes the commas in its titles',
+      /^SUMMARY:.*\\,/m.test(text) && !bare.length,
+      bare
+    );
+    await page.context().close();
+  },
+
   async messages({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
     await open(page, app, '/app/messages/shoebox');
@@ -178,6 +204,12 @@ const SCENARIOS = {
       'handing in nothing asks for a file',
       await shows(page.getByText('Add a file before you hand it in.'))
     );
+    expect(
+      'and puts focus on the picker',
+      await page
+        .locator('input[type=file]')
+        .evaluate(node => node === document.activeElement)
+    );
     await page.locator('input[type=file]').setInputFiles({
       name: 'arctic-fox-notes.pdf',
       mimeType: 'application/pdf',
@@ -187,6 +219,28 @@ const SCENARIOS = {
     expect(
       'the notes are handed in',
       await shows(page.getByText(/Handed in today/))
+    );
+    expect(
+      'and focus moves to where it says so',
+      await page
+        .waitForFunction(
+          () => /^Handed in today/.test(document.activeElement.textContent),
+          null,
+          { timeout: 3000 }
+        )
+        .then(
+          () => true,
+          () => false
+        )
+    );
+    await page.getByRole('button', { name: /^Ask Ms/ }).click();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('Subject').fill('A shoebox');
+    await form.getByLabel('Message').fill('Is a boot box too big?');
+    await form.getByRole('button', { name: 'Send', exact: true }).click();
+    expect(
+      'a question about homework opens as a conversation',
+      await shows(page.getByRole('region', { name: 'A shoebox' }))
     );
     await page.context().close();
   },
