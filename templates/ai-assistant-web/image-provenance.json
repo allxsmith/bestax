@@ -1,0 +1,25 @@
+{
+  "template": "ai-assistant-web",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "9f6caf341610e2006e5351985faed6c8b13e26f77f4752733241a7b0ea6f6919",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and three paths, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Skimstone's mark: a flat stone over two ripples on a rounded square.",
+      "license": "MIT, under this template's LICENSE"
+    },
+    {
+      "path": "public/receipt.svg",
+      "sha256": "8dbfa806f96e15c861000cc924f3b3118cab95a7a8b9206fa2d7a6c1d4a43a1e",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: rectangles only, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A paper receipt lying on a wooden table, its lines of print drawn as grey bars with no words or figures.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

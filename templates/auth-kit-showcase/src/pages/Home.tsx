@@ -364,7 +364,6 @@ export function Home() {
                       target="_blank"
                       rel="noreferrer"
                       color="white"
-                      size="medium"
                     >
                       <Icon name="bolt" />
                       <span>Open in StackBlitz</span>
@@ -375,7 +374,6 @@ export function Home() {
                     to={session ? '/app' : '/sign-in'}
                     color="white"
                     isOutlined
-                    size="medium"
                   >
                     <Icon
                       name={session ? 'table-columns' : 'right-to-bracket'}
