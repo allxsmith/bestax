@@ -39,7 +39,7 @@ function useScrollToSection() {
 
 /**
  * Every page: the navbar, the page, then the footer, in the conference's
- * colors. Theme sets a harbour blue primary and link and cool greys from
+ * colors. Theme sets a harbor blue primary and link and cool grays from
  * Bulma's own variables, so every component follows them.
  */
 export function Layout() {
@@ -58,10 +58,12 @@ export function Layout() {
       linkL="36%"
       schemeH="215"
       schemeS="18%"
-      // The lightness of a link's text, which its own trio doesn't move:
-      // bestax's for this blue, in each scheme.
+      // The lightness of blue text, which the trios don't move. On dark it's
+      // light enough to read on the blue's soft shade too, under the tags
+      // and the figures.
       bulmaVars={{
-        '--bulma-link-on-scheme-l': { light: '31%', dark: '51%' },
+        '--bulma-primary-on-scheme-l': { light: '31%', dark: '66%' },
+        '--bulma-link-on-scheme-l': { light: '31%', dark: '66%' },
       }}
     >
       <SiteNavbar

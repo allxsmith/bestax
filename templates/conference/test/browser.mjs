@@ -82,6 +82,16 @@ export async function run({
         'an empty form lists what to fix, and the list takes the focus',
         await shows(page.locator('[role="alert"]:focus'))
       );
+      const gap = await page.evaluate(() => {
+        const list = document.querySelector('[role="alert"]');
+        const message = list?.querySelector('.message');
+        const next = list?.nextElementSibling;
+        return message && next
+          ? next.getBoundingClientRect().top -
+              message.getBoundingClientRect().bottom
+          : 0;
+      });
+      record('the list stands clear of the card below it', gap >= 16, `${gap}`);
       await page.getByLabel('Full name').fill('Maya Lindgren');
       await page
         .getByLabel('Email', { exact: true })
@@ -251,6 +261,34 @@ export async function run({
         );
         await page.close();
       }
+      // The choices drawn as cards run the width of the form.
+      for (const [path, card] of [
+        ['speak', '.radio-card'],
+        ['tickets/checkout', '.checkbox-card'],
+      ]) {
+        const page = await open(path, 390);
+        const widths = await page.locator(card).evaluateAll(cards =>
+          cards.map(el => {
+            const field = el.closest('.field');
+            return [
+              Math.round(el.getBoundingClientRect().width),
+              Math.round(field.getBoundingClientRect().width),
+            ];
+          })
+        );
+        record(
+          `/${path} draws its choices as wide as the form`,
+          widths.length > 1 && widths.every(([w, f]) => f - w <= 1),
+          JSON.stringify(widths)
+        );
+        await page.close();
+      }
+      const page = await open('tickets', 390);
+      record(
+        'the team ticket has a comma in its price',
+        await shows(page.getByText('$2,200'))
+      );
+      await page.close();
     }
   } catch (error) {
     results.push({

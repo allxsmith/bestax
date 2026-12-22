@@ -42,7 +42,7 @@ export function TicketTiers() {
             {tier.soon ? (
               <Button isFullwidth disabled>
                 <Icon name="clock" />
-                <span>On sale 1 February</span>
+                <span>On sale February 1</span>
               </Button>
             ) : (
               <Button

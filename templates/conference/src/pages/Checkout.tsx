@@ -206,6 +206,7 @@ export function Checkout() {
                 <div ref={summaryRef} tabIndex={-1} role="alert">
                   <Message
                     color="danger"
+                    mb="5"
                     title={
                       found.length === 1
                         ? 'One thing to fix before you pay'
@@ -228,7 +229,7 @@ export function Checkout() {
               <Numbered
                 number={1}
                 title="Tickets"
-                text="Early bird until 31 January."
+                text="Early bird until January 31."
               >
                 {TIERS.map((tier, index) => (
                   <Block key={tier.id} mb="0">
@@ -280,7 +281,7 @@ export function Checkout() {
                   value={workshops}
                   onChange={setWorkshops}
                 >
-                  <Columns isMultiline>
+                  <Columns isMultiline flexGrow="1">
                     {WORKSHOPS.map(workshop => (
                       <Column key={workshop.id} sizeTablet="half">
                         <CheckboxCard
@@ -434,8 +435,8 @@ export function Checkout() {
                   </Switch>
                   <Paragraph textSize="7" textColor="grey">
                     {invoice
-                      ? 'We’ll ask for a company name, address and VAT number in your confirmation email.'
-                      : 'Add a company name, address and VAT number to the receipt.'}
+                      ? 'We’ll ask for a company name, address and tax ID in your confirmation email.'
+                      : 'Add a company name, address and tax ID to the receipt.'}
                   </Paragraph>
                 </Block>
                 <Divider my="4" />

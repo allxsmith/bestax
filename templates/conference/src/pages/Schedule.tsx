@@ -226,7 +226,7 @@ export function Schedule() {
           }
         />
         <Block mt="5" mb="0" textColor="grey" textSize="7">
-          Every room has live captions. The Loft is on level 2, by the lift.
+          Every room has live captions. The Loft is on level 2, by the elevator.
         </Block>
       </Band>
     </>

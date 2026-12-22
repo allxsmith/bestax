@@ -34,7 +34,7 @@ import {
 const HELP: Array<[icon: string, title: string, text: string, cta: string]> = [
   [
     'graduation-cap',
-    'Student or organiser?',
+    'Student or organizer?',
     'A $120 ticket for students and people who run community groups.',
     'Apply',
   ],
@@ -42,7 +42,7 @@ const HELP: Array<[icon: string, title: string, text: string, cta: string]> = [
     'hand-holding-heart',
     'Need help to come?',
     'Sixty free places with travel and a hotel, picked by a panel.',
-    'Apply by 31 March',
+    'Apply by March 31',
   ],
   [
     'file-invoice',
@@ -60,11 +60,11 @@ export function Tickets() {
         crumbs={[['Tickets']]}
         eyebrow={
           <ToneTag tone="warning" icon="clock" isRounded>
-            Early bird ends 31 January
+            Early bird ends January 31
           </ToneTag>
         }
         title="Tickets"
-        text="One ticket covers both days: every talk, lunch and coffee, the harbour social and the recordings."
+        text="One ticket covers both days: every talk, lunch and coffee, the harbor social and the recordings."
       />
       <Band>
         <TicketTiers />
@@ -75,8 +75,8 @@ export function Tickets() {
               Early bird is going
             </Title>
             <Paragraph>
-              300 early bird tickets went on sale on 1 December. They sell
-              fastest in the first fortnight and again in the last week, so the
+              300 early bird tickets went on sale on December 1. They sell
+              fastest in the first two weeks and again in the last week, so the
               48 left won’t see February.
             </Paragraph>
           </Column>
@@ -113,7 +113,7 @@ export function Tickets() {
           Workshops, the day before
         </Title>
         <Paragraph mb="5">
-          Wednesday 16 June, three hours each, {WORKSHOP_SEATS} seats a room.
+          Wednesday, June 16, three hours each, {WORKSHOP_SEATS} seats a room.
           Add one to any ticket, or buy it on its own.
         </Paragraph>
         <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={5}>

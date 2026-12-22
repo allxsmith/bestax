@@ -181,7 +181,7 @@ export function Venue() {
           Where to stay
         </Title>
         <Paragraph mb="5">
-          Our rates hold until 15 May. Quote the code when you book.
+          Our rates hold until May 15. Quote the code when you book.
         </Paragraph>
         <Grid isFixed fixedCols={1} fixedColsTablet={3} gap={5}>
           {HOTELS.map(([name, distance, price, code]) => (

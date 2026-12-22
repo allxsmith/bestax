@@ -86,7 +86,7 @@ export function Home() {
               colorShade: 'on-scheme',
             }}
           >
-            Early bird tickets save $170 until 31 January.
+            Early bird tickets save $170 until January 31.
           </IconText>
         }
         art={
@@ -215,7 +215,7 @@ export function Home() {
               icon="calendar-days"
               eyebrow="Schedule"
               title="A taste of day one"
-              text="Three stages from 09:30 to 17:30, workshops the day before, and a harbour social on the deck on Thursday night."
+              text="Three stages from 09:30 to 17:30, workshops the day before, and a harbor social on the deck on Thursday night."
               align="left"
             />
             <Button as={RouterLink} to="/schedule" color="primary">
@@ -285,11 +285,11 @@ export function Home() {
           icon="ticket"
           eyebrow="Tickets"
           title="One ticket, both days"
-          text="Every talk, lunch and coffee both days, the harbour social and the recordings."
+          text="Every talk, lunch and coffee both days, the harbor social and the recordings."
         />
         <TicketTiers />
         <Paragraph textAlign="centered" mt="5">
-          Students and community organisers pay $120.{' '}
+          Students and community organizers pay $120.{' '}
           <Link as={RouterLink} to="/tickets#help">
             Apply for a reduced ticket
           </Link>
@@ -322,6 +322,7 @@ export function Home() {
                 series={[{ name: 'share', label: 'Share', color: 'primary' }]}
                 valueFormatter={value => `${value}%`}
                 orientation="vertical"
+                yAxisProps={{ width: 120 }}
                 showLabels
                 height={260}
               />
@@ -410,7 +411,7 @@ export function Home() {
       <Band>
         <CallToAction
           title="Have something to say?"
-          text="Proposals for 2027 close on 28 February. First-time speakers get a mentor, and we cover travel for everyone."
+          text="Proposals for 2027 close on February 28. First-time speakers get a mentor, and we cover travel for everyone."
           actions={
             <Button as={RouterLink} to="/speak" color="white" size="medium">
               <Icon name="paper-plane" />

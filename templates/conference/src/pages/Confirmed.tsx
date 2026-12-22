@@ -37,7 +37,7 @@ const NEXT: Array<[icon: string, title: string, text: string, to: string]> = [
   [
     'bed',
     'Book a bed',
-    'Partner hotels hold our rate until 15 May. The codes are on the venue page.',
+    'Partner hotels hold our rate until May 15. The codes are on the venue page.',
     '/venue',
   ],
   [
@@ -202,7 +202,7 @@ export function Confirmed() {
                   >
                     {tiers.length > 0 && (
                       <>
-                        <Fact label="When" value="17–18 June 2027" />
+                        <Fact label="When" value="June 17–18, 2027" />
                         <Fact label="Doors" value="08:30 both days" />
                       </>
                     )}
@@ -210,7 +210,7 @@ export function Confirmed() {
                     {workshops.map(workshop => (
                       <Fact
                         key={workshop.id}
-                        label={`Workshop, 16 June at ${workshop.starts.replace('Wed ', '')}`}
+                        label={`Workshop, June 16 at ${workshop.starts.replace('Wed ', '')}`}
                         value={workshop.title}
                       />
                     ))}

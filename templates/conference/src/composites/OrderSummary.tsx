@@ -111,7 +111,7 @@ export function OrderSummary({
           gap="1"
           iconProps={{ name: 'right-left', textColor: 'grey' }}
         >
-          Free name changes until 10 June
+          Free name changes until June 10
         </IconText>
       </Block>
     </Box>

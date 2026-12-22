@@ -58,7 +58,7 @@ export function totals(order: Pick<Order, 'tickets' | 'workshops' | 'code'>) {
     );
     lines.push({
       label: `${count} × ${tier.name}`,
-      note: 'Thu 17 and Fri 18 June',
+      note: 'Thu and Fri, June 17–18',
       amount: count * tier.price,
     });
   }
@@ -69,8 +69,8 @@ export function totals(order: Pick<Order, 'tickets' | 'workshops' | 'code'>) {
     lines.push({
       label: `Workshop: ${workshop.title}`,
       note: rate
-        ? `Wed 16 June · ${Math.round(rate * 100)}% off with a ticket`
-        : 'Wed 16 June',
+        ? `Wed, June 16 · ${Math.round(rate * 100)}% off with a ticket`
+        : 'Wed, June 16',
       amount: workshopPrice,
       was: rate ? WORKSHOP_PRICE : undefined,
     });

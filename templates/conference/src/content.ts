@@ -5,7 +5,7 @@ export const EVENT = {
   name: 'Glasspier',
   year: '2027',
   line: 'Two days on the water for people who build the web',
-  dates: '17–18 June 2027',
+  dates: 'June 17–18, 2027',
   town: 'Port Aldine',
   venue: 'Glasspier Hall',
   email: 'hello@glasspier.example',
@@ -260,30 +260,30 @@ export const DAYS: Array<{
 }> = [
   {
     id: 'wed',
-    label: 'Wed 16 June · Workshops',
+    label: 'Wed, June 16 · Workshops',
     short: 'Wed 16',
-    date: 'Wednesday 16 June',
+    date: 'Wednesday, June 16',
     icon: 'screwdriver-wrench',
   },
   {
     id: 'thu',
-    label: 'Thu 17 June · Day 1',
+    label: 'Thu, June 17 · Day 1',
     short: 'Thu 17',
-    date: 'Thursday 17 June',
+    date: 'Thursday, June 17',
     icon: 'sun',
   },
   {
     id: 'fri',
-    label: 'Fri 18 June · Day 2',
+    label: 'Fri, June 18 · Day 2',
     short: 'Fri 18',
-    date: 'Friday 18 June',
+    date: 'Friday, June 18',
     icon: 'moon',
   },
 ];
 
 export const ROOMS = [
   { id: 'hall', label: 'Main Hall', note: '900 seats · ground floor' },
-  { id: 'loft', label: 'The Loft', note: '300 seats · level 2, lift' },
+  { id: 'loft', label: 'The Loft', note: '300 seats · level 2, elevator' },
   { id: 'boat', label: 'Boathouse', note: '80 seats · ground floor' },
 ];
 
@@ -708,7 +708,7 @@ export const BREAKS: Record<
     { row: '15:00', label: 'Afternoon break', icon: 'ice-cream' },
     {
       row: '18:00',
-      label: 'Harbour social on the deck, until late',
+      label: 'Harbor social on the deck, until late',
       icon: 'champagne-glasses',
     },
   ],
@@ -784,7 +784,7 @@ export interface Tier {
 const TICKET = [
   'Both days, every talk',
   'Lunch and coffee both days',
-  'The harbour social',
+  'The harbor social',
   'Recordings a week later',
 ];
 
@@ -795,7 +795,7 @@ export const TIERS: Tier[] = [
     icon: 'dove',
     price: 390,
     unit: 'per ticket',
-    note: 'Until 31 January, or until they’re gone',
+    note: 'Until January 31, or until they’re gone',
     blurb: 'The same ticket, $170 less, for people who plan ahead.',
     features: [...TICKET, '15% off workshops'],
     popular: true,
@@ -808,7 +808,7 @@ export const TIERS: Tier[] = [
     icon: 'ticket',
     price: 560,
     unit: 'per ticket',
-    note: 'On sale from 1 February',
+    note: 'On sale from February 1',
     blurb: 'Every talk, both days, with lunch and the social.',
     features: [...TICKET, '15% off workshops'],
     soon: true,
@@ -928,13 +928,13 @@ export const AUDIENCE = [
 
 /** Early bird tickets sold by the end of each week since sales opened. */
 export const EARLY_SALES = [
-  { week: '1 Dec', sold: 96 },
-  { week: '8 Dec', sold: 148 },
-  { week: '15 Dec', sold: 187 },
-  { week: '22 Dec', sold: 204 },
-  { week: '29 Dec', sold: 215 },
-  { week: '5 Jan', sold: 238 },
-  { week: '12 Jan', sold: 252 },
+  { week: 'Dec 1', sold: 96 },
+  { week: 'Dec 8', sold: 148 },
+  { week: 'Dec 15', sold: 187 },
+  { week: 'Dec 22', sold: 204 },
+  { week: 'Dec 29', sold: 215 },
+  { week: 'Jan 5', sold: 238 },
+  { week: 'Jan 12', sold: 252 },
 ];
 
 export const PARTNERS = [
@@ -971,7 +971,7 @@ export const QUESTIONS = [
   {
     question: 'Can I transfer my ticket?',
     answer:
-      'Yes, as often as you like until 10 June. Change the name on your ticket from the link in your confirmation email.',
+      'Yes, as often as you like until June 10. Change the name on your ticket from the link in your confirmation email.',
   },
   {
     question: 'Will the talks be recorded?',
@@ -986,7 +986,7 @@ export const QUESTIONS = [
   {
     question: 'Do you offer financial aid?',
     answer:
-      'We fund 60 free tickets with travel and a hotel for people who couldn’t come otherwise. Applications close on 31 March.',
+      'We fund 60 free tickets with travel and a hotel for people who couldn’t come otherwise. Applications close on March 31.',
   },
   {
     question: 'Is there a code of conduct?',
@@ -1002,7 +1002,7 @@ export const VENUE_POINTS: Array<[icon: string, text: string]> = [
     'universal-access',
     'Step-free throughout, with a quiet room on every floor',
   ],
-  ['bed', 'Partner hotels from $89 a night until 15 May'],
+  ['bed', 'Partner hotels from $89 a night until May 15'],
 ];
 
 export const TRAVEL: Array<[icon: string, title: string, text: string]> = [
@@ -1024,14 +1024,14 @@ export const TRAVEL: Array<[icon: string, title: string, text: string]> = [
   [
     'square-parking',
     'By car',
-    'No parking on the pier. Quayside Garage is eight minutes away, with blue-badge bays.',
+    'No parking on the pier. Quayside Garage is eight minutes away, with accessible spaces.',
   ],
 ];
 
 export const VENUE_ROOMS: Array<[room: string, floor: string, seats: string]> =
   [
     ['Main Hall', 'Ground', '900'],
-    ['The Loft', 'Level 2, lift', '300'],
+    ['The Loft', 'Level 2, elevator', '300'],
     ['Boathouse', 'Ground', '80'],
     ['Quiet room', 'Level 1', '20'],
     ['Family room', 'Level 1', '12'],
@@ -1069,12 +1069,12 @@ export const CFP_STEPS: Array<{
   time: string;
   text?: string;
 }> = [
-  { icon: 'check', color: 'success', title: 'Proposals open', time: '1 Dec' },
+  { icon: 'check', color: 'success', title: 'Proposals open', time: 'Dec 1' },
   {
     icon: 'hourglass-half',
     color: 'warning',
     title: 'Proposals close',
-    time: '28 Feb',
+    time: 'Feb 28',
     text: 'At midnight, Port Aldine time',
   },
   {
@@ -1083,8 +1083,8 @@ export const CFP_STEPS: Array<{
     time: 'March',
     text: 'Names hidden from the panel',
   },
-  { icon: 'envelope', title: 'Answers by email', time: '31 Mar' },
-  { icon: 'microphone-lines', title: 'On stage', time: '17 Jun' },
+  { icon: 'envelope', title: 'Answers by email', time: 'Mar 31' },
+  { icon: 'microphone-lines', title: 'On stage', time: 'Jun 17' },
 ];
 
 export const CONDUCT: Array<{
@@ -1103,7 +1103,7 @@ export const CONDUCT: Array<{
     title: 'What we expect',
     points: [
       'Be kind, and assume the people around you are trying their best.',
-      'Make room in a conversation, and leave room in the queue for questions.',
+      'Make room in a conversation, and leave room in the line for questions.',
       'Ask before you take someone’s photo, and respect a red lanyard that says no.',
       'Follow the venue’s rules and our staff’s requests.',
     ],

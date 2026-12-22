@@ -165,7 +165,7 @@ export function Speak() {
         crumbs={[['Call for proposals']]}
         eyebrow={
           <ToneTag tone="warning" icon="hourglass-half" isRounded>
-            Closes 28 February
+            Closes February 28
           </ToneTag>
         }
         title="Speak at Glasspier 2027"
@@ -194,7 +194,7 @@ export function Speak() {
                 </div>
                 <Paragraph>
                   We’ve emailed a copy to <strong>{sent.email}</strong>, with a
-                  link to change it until 28 February.
+                  link to change it until February 28.
                   {sent.mentor &&
                     ' Your mentor will be in touch within a week.'}
                 </Paragraph>
@@ -222,7 +222,7 @@ export function Speak() {
                         />
                         <DescriptionList.Item
                           label="Answer by"
-                          value="31 March"
+                          value="March 31"
                         />
                       </DescriptionList>
                     </Box>
@@ -255,6 +255,7 @@ export function Speak() {
                   <div ref={summaryRef} tabIndex={-1} role="alert">
                     <Message
                       color="danger"
+                      mb="5"
                       title="Your proposal isn’t sent yet"
                     >
                       <Paragraph mb="2">
@@ -357,7 +358,7 @@ export function Speak() {
                     value={proposal.format}
                     onChange={value => set('format', value)}
                   >
-                    <Columns>
+                    <Columns flexGrow="1">
                       {FORMATS.map(format => (
                         <Column key={format.value}>
                           <RadioCard
@@ -459,7 +460,7 @@ export function Speak() {
                       <span>Send proposal</span>
                     </Button>
                     <Block mb="0" textSize="7" textColor="grey">
-                      You can change it until 28 February from the link we email
+                      You can change it until February 28 from the link we email
                       you.
                     </Block>
                   </Flex>
