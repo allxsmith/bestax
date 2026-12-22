@@ -194,6 +194,52 @@ function Terms() {
 }
 ```
 
+### Files and Multiple Selects
+
+Two controls don't take the plain spread, because the browser holds their value differently.
+
+A file input's value can't be set from script, so a [`File`](../form/file.md) takes no `value`,
+and the files are on the event's `target.files`. Take `value` out of `field` and hand the form the
+files yourself.
+
+```tsx
+<FormField
+  name="avatar"
+  render={({ field: { value, onChange, ...field } }) => (
+    <File
+      label="Avatar"
+      accept="image/*"
+      {...field}
+      onChange={event => onChange(event.target.files)}
+    />
+  )}
+/>
+```
+
+A [`Select`](../form/select.md) with `multiple` reports one string on `event.target.value`, so
+read the selected options into an array.
+
+```tsx
+<FormField
+  name="toppings"
+  render={({ field: { onChange, ...field } }) => (
+    <Select
+      label="Toppings"
+      multiple
+      {...field}
+      onChange={event =>
+        onChange(
+          Array.from(event.target.selectedOptions, option => option.value)
+        )
+      }
+    >
+      <option value="olives">Olives</option>
+      <option value="capers">Capers</option>
+    </Select>
+  )}
+/>
+```
+
 ### Typing the Name
 
 How much TypeScript checks depends on what the field can see.
