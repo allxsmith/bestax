@@ -1,0 +1,78 @@
+/*
+ * What the Table's props can't set. The classes are unprefixed, as in the
+ * stylesheet every template loads.
+ *
+ * Figures line up in their columns, digit under digit.
+ */
+.league-standings {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The team's cell takes the room the figures leave, and from a tablet up a
+ * name too long for it is cut short by the league kit's clipped name. A cell clips only at a
+ * width of its own, and a table gives it one this way: no width to ask for,
+ * and all that is left over. It keeps enough for a mark and a word, and a
+ * table that leaves less than that scrolls in its box.
+ */
+.league-standings .league-standings-team {
+  width: 100%;
+  min-width: 9rem;
+  max-width: 0;
+}
+
+/*
+ * On a phone a name wraps onto a second line, so it is always whole, and
+ * only the line under it is cut short. The figures sit closer together to
+ * leave it the room, and a word longer than that breaks. The two follow
+ * Bulma's mobile breakpoint, as the columns a phone keeps do.
+ */
+@media screen and (max-width: 768px) {
+  .league-standings :is(th, td):not(:first-child) {
+    padding-left: 0.375em;
+  }
+
+  .league-standings :is(th, td):not(:last-child) {
+    padding-right: 0.375em;
+  }
+
+  .league-standings :is(th, td).is-phone-edge {
+    padding-right: 1.5rem;
+  }
+
+  .league-standings .league-name-words > :first-child {
+    overflow: visible;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+/*
+ * The last results wait for a desktop, so on a tablet the last figures are
+ * the ones at the box's edge, and keep its padding.
+ */
+@media screen and (min-width: 769px) and (max-width: 1023px) {
+  .league-standings .is-tablet-edge {
+    padding-right: 1.5rem;
+  }
+}
+
+/* The cut line: its words between two dashed rules in the primary color. */
+.league-standings-cut::before,
+.league-standings-cut::after {
+  flex: 1;
+  border-top: 2px dashed
+    hsla(
+      var(--bulma-primary-h),
+      var(--bulma-primary-s),
+      var(--bulma-primary-on-scheme-l),
+      0.6
+    );
+  content: '';
+}
+
+/* A heading's meaning is its title: no dotted line under its letters. */
+.league-standings abbr {
+  text-decoration: none;
+}

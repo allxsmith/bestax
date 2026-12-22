@@ -1,0 +1,8 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Article",
+  "description": "A story or a news post: its section, title and standfirst, the byline with its actions, a cover, the words, and columns beside them.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
