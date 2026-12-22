@@ -15,6 +15,12 @@
  *   writes    a message outlives the page's own links, and a review says only what
  *             was answered
  *   tabs      stock another tab sold stays sold
+ *   gifts     a gift card is bought and sent, and a code, a card and the wrap all
+ *             come off or go on the total
+ *   returns   a swap is held and let go again when the return is canceled
+ *   repairs   a booking lists what is missing, and is found again by its number
+ *   addresses an account's addresses fill the checkout, picked with the keyboard
+ *   alerts    a sold-out size takes an email, once
  *   focus     a button that goes once it's pressed hands the keyboard on
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
@@ -25,16 +31,27 @@ const PIECE = '/products/fieldwork-overshirt';
 const PUBLIC = [
   '/',
   '/shop',
+  '/shop/women',
   '/shop/sale',
   PIECE,
   '/bag',
   '/checkout',
   '/order/HL-23960',
+  '/order/HL-23960/return',
+  '/track',
+  '/gift-cards',
+  '/repairs',
+  '/repairs/book',
+  '/about',
   '/saved',
   '/help',
   '/no-such-page',
 ];
-const SIGNED_IN = ['/account/orders', '/account/security'];
+const SIGNED_IN = [
+  '/account/orders',
+  '/account/addresses',
+  '/account/security',
+];
 
 async function signIn(page, app) {
   await page.goto(`${app}/`);
@@ -210,11 +227,13 @@ const SCENARIOS = {
     });
     await page.getByRole('button', { name: 'Track' }).first().click();
     await page.getByText('Packing').first().waitFor();
-    await page.getByRole('link', { name: 'Request a repair' }).first().click();
-    await page.waitForURL(/\/help\?order=HL-/);
-    const number = await page.locator('#write-order').inputValue();
-    expect('a repair opens with its order', /^HL-\d+$/.test(number), {
-      number,
+    await page.getByRole('link', { name: 'Book a repair' }).first().click();
+    await page.waitForURL(/\/repairs\/book\?order=HL-/);
+    const picked = await page
+      .locator('input[name="repair-piece"]:checked')
+      .inputValue();
+    expect('a repair opens on a piece of its order', /^HL-\d+\//.test(picked), {
+      picked,
     });
     await page.close();
   },
@@ -346,6 +365,236 @@ const SCENARIOS = {
       sold['pleated-midi-skirt:Sky:M'] === 1 &&
         sold['fieldwork-overshirt:Clay:M'] === 1,
       { sold }
+    );
+    await page.close();
+  },
+
+  async gifts({ browser, app, expect }) {
+    const page = await laptop(browser);
+    const kept = key =>
+      page.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
+    await open(page, app, '/gift-cards');
+    await page.getByRole('button', { name: /^Add to bag/ }).click();
+    await page.getByText('Say who it is for.').waitFor();
+    expect(
+      'a gift card with nobody on it goes to the name',
+      await page.evaluate(() => document.activeElement?.id === 'gift-name'),
+      {}
+    );
+    await page.getByLabel('Their name').fill('Odette');
+    await page.getByLabel('Their email').fill('odette@example.com');
+    await page.getByRole('button', { name: /^Add to bag/ }).click();
+    await page.waitForURL(/\/bag/);
+    await open(page, app, '/checkout');
+    await fillCheckout(page);
+    await fillCard(page, '0000 0000 0000 0000');
+    await page.getByRole('button', { name: /^Place order/ }).click();
+    await page.waitForURL(/\/order\/HL-\d+/);
+    const cards = Object.values(await kept('hemlark-gift-cards'));
+    expect('the card bought holds what was paid', cards.includes(10000), {
+      cards,
+    });
+    await add(page, app, '/products/longmere-wool-coat', 'L');
+    await open(page, app, '/checkout');
+    const code = page.getByPlaceholder('Promo or gift card').last();
+    await code.fill('wornin10');
+    await code.press('Enter');
+    await page.getByText('WORNIN10').last().waitFor();
+    await code.fill('hem-7q4m-demo');
+    await code.press('Enter');
+    await page.getByText('Gift card ending DEMO').waitFor();
+    await page.getByText('This is a gift').click();
+    await page.getByLabel('A note for the box').fill('For the cold months.');
+    await fillCheckout(page);
+    await fillCard(page, '0000 0000 0000 0000');
+    await page.getByRole('button', { name: /^Place order/ }).click();
+    await page.getByText('Thank you, Wren').waitFor();
+    const [order] = await kept('hemlark-orders');
+    const { discount, extras, credit } = order.totals;
+    expect(
+      'the code, the wrap and the card are in the order',
+      discount === 2890 && extras?.length === 1 && credit === 6450,
+      { totals: order.totals }
+    );
+    expect(
+      'the note is on the order',
+      await page.getByText('For the cold months.').isVisible(),
+      {}
+    );
+    expect(
+      'the card is spent',
+      (await kept('hemlark-gift-cards'))['HEM-7Q4M-DEMO'] === 0,
+      {}
+    );
+    await page.close();
+  },
+
+  async returns({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await open(page, app, '/order/HL-24816/return');
+    expect(
+      'an order on its way has nothing to return yet',
+      await page.getByText('Returns open once it arrives').isVisible(),
+      {}
+    );
+    await open(page, app, '/order/HL-23960/return');
+    const sold = () =>
+      page.evaluate(() => localStorage.getItem('hemlark-sold') ?? '');
+    const start = page.getByRole('button', { name: 'Start the return' });
+    await start.click();
+    await page.getByText('Pick what is coming back first.').waitFor();
+    await page.getByRole('checkbox', { name: /Linen Day Dress/ }).check();
+    const swap = page.getByLabel('Swap it for');
+    const to = await swap.locator('option').nth(1).getAttribute('value');
+    await swap.selectOption(to);
+    await start.focus();
+    await page.keyboard.press('Enter');
+    await page.getByText('Your label is ready').waitFor();
+    const onTitle = () =>
+      page.evaluate(() => document.activeElement?.tagName === 'H1');
+    expect('starting it moves on to the new title', await onTitle(), {});
+    expect('the swap is held', (await sold()).includes(to), { to });
+    await page.getByRole('button', { name: 'Cancel this return' }).focus();
+    await page.keyboard.press('Enter');
+    await start.waitFor();
+    expect('canceling goes back to the title', await onTitle(), {});
+    const left = JSON.parse((await sold()) || '{}')[to] ?? 0;
+    expect('the swap is let go', left === 0, { left });
+    await page.close();
+  },
+
+  async repairs({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await open(page, app, '/repairs/book');
+    const book = page.getByRole('button', { name: 'Book it' });
+    await book.click();
+    await page.getByRole('group', { name: /need a look/ }).waitFor();
+    await page.getByLabel(/^Batch number/).fill('B-0419');
+    await page.getByLabel('Where, and how big?').fill('Left cuff, 3 cm');
+    await page.getByLabel('Address').fill('12 Fuller Lane, Juniper Flats');
+    await page.getByLabel('Email, for the label').fill('wren@example.com');
+    await book.click();
+    await page.waitForURL(/\/repairs\/M-\d+/);
+    const number = new URL(page.url()).pathname.split('/').pop();
+    await open(page, app, '/track');
+    const find = page.getByRole('button', { name: 'Find my order' });
+    await page.getByLabel('Order number').fill(number);
+    await page.getByLabel('Email').first().fill('someone@example.com');
+    await find.click();
+    await page.getByText('We can’t find that pair.').waitFor();
+    expect(
+      'a miss goes back to the number',
+      await page.evaluate(() => document.activeElement?.id === 'track-number'),
+      {}
+    );
+    await page.getByLabel('Email').first().fill('wren@example.com');
+    await find.click();
+    await page.waitForURL(new RegExp(`/repairs/${number}`));
+    await open(page, app, '/track');
+    await page.getByLabel('Order number').fill('hl-24816');
+    await page.getByLabel('Email').first().fill('demo@example.com');
+    await find.click();
+    await page.getByText('Where it has been').waitFor();
+    await page.close();
+  },
+
+  async addresses({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await signIn(page, app);
+    await open(page, app, '/account/addresses');
+    const names = page.locator('main .box strong');
+    const list = async () =>
+      (await names.allTextContents()).map(name => name.trim());
+    await page.getByRole('button', { name: 'Add address' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Save address' }).click();
+    expect(
+      'a nameless address goes to its name',
+      await page.evaluate(() => document.activeElement?.id === 'address-name'),
+      {}
+    );
+    for (const [label, value] of [
+      ['Call it', 'Cabin'],
+      ['First name', 'Wren'],
+      ['Last name', 'Adair'],
+      ['Street address', '3 Larch Road'],
+      ['City', 'Tern Hollow'],
+      ['ZIP code', '97488'],
+      [/^Phone/, '(555) 014-2290'],
+    ])
+      await dialog.getByLabel(label).fill(value);
+    await dialog.getByLabel('State').selectOption('OR');
+    await dialog.getByRole('button', { name: 'Save address' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    expect('the new one is there', (await list()).includes('Cabin'), {
+      list: await list(),
+    });
+    const onTitle = () =>
+      page.evaluate(() => document.activeElement?.tagName === 'H1');
+    await page.getByRole('button', { name: 'Make default: Cabin' }).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+    expect(
+      'the default comes first, and the title has the keyboard',
+      (await list())[0] === 'Cabin' && (await onTitle()),
+      { list: await list() }
+    );
+    await page.getByRole('button', { name: 'Remove Home' }).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(100);
+    expect(
+      'taking one out hands the keyboard to the title',
+      !(await list()).includes('Home') && (await onTitle()),
+      { list: await list() }
+    );
+    await add(page, app, PIECE, 'M');
+    await open(page, app, '/checkout');
+    const street = page.getByLabel('Street address').first();
+    const start = await street.inputValue();
+    await page.locator('input[name="saved-address"]:checked').focus();
+    await page.keyboard.press('ArrowDown');
+    await page.waitForTimeout(100);
+    const next = await street.inputValue();
+    expect(
+      'an arrow key picks the next address and stays on it',
+      start === '3 Larch Road' &&
+        next === '7 Kiln Yard' &&
+        (await page.evaluate(
+          () => document.activeElement?.getAttribute('name') === 'saved-address'
+        )),
+      { start, next }
+    );
+    await page.close();
+  },
+
+  async alerts({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await open(page, app, '/products/longmere-wool-coat?color=Rust');
+    const tell = page.getByRole('button', { name: 'Tell me' });
+    const email = page.locator('main form').getByLabel('Email').first();
+    await email.fill('wren');
+    await tell.click();
+    await page.getByText('Enter an email like name@example.com.').waitFor();
+    await email.fill('wren@example.com');
+    await tell.click();
+    await page.getByText(/^You’re on the list for/).waitFor();
+    await tell.click();
+    await page.getByText(/^You’re already on the list/).waitFor();
+    const outbox = await page.evaluate(async () =>
+      (await fetch('/api/demo/outbox')).text()
+    );
+    expect(
+      'one email is in the outbox',
+      outbox.split('We’ll tell you when').length === 2,
+      { outbox: outbox.slice(0, 200) }
+    );
+    await page.getByRole('button', { name: /^Show me/ }).focus();
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/color=(?!Rust)/);
+    expect(
+      'another color hands the keyboard to the title',
+      await page.evaluate(() => document.activeElement?.tagName === 'H1'),
+      {}
     );
     await page.close();
   },
