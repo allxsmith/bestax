@@ -1,0 +1,141 @@
+{
+  "name": "Form",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/form",
+  "docsUrl": "https://bestax.io/docs/api/forms/form",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Signup() {\n  const schema = z.object({\n    name: z.string().min(1, 'Enter your name'),\n    email: z.email('Enter an email address'),\n  });\n  const form = useForm({ schema, defaultValues: { name: '', email: '' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Sign up\"\n      onSubmit={values => setSaved(`Signed up ${values.email}`)}\n    >\n      <FormField\n        name=\"name\"\n        render={({ field }) => <Input label=\"Name\" {...field} />}\n      />\n      <FormField\n        name=\"email\"\n        render={({ field }) => <Input label=\"Email\" type=\"email\" {...field} />}\n      />\n      <FormSubmit color=\"primary\">Sign up</FormSubmit>\n      {saved && (\n        <Notification color=\"success\" mt=\"4\" role=\"status\">\n          {saved}\n        </Notification>\n      )}\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Waiting on the Server",
+      "code": "import { z } from 'zod';\n\nfunction SignIn() {\n  const schema = z.object({\n    email: z.email('Enter an email address'),\n    password: z.string().min(1, 'Enter your password'),\n  });\n  const form = useForm({\n    schema,\n    defaultValues: { email: 'ada@example.com', password: 'wrong' },\n  });\n  const serverError = form.formState.errors.root?.server;\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Sign in\"\n      onSubmit={async () => {\n        // Stands in for a request the server turns down.\n        await new Promise(resolve => setTimeout(resolve, 800));\n        form.setError('root.server', {\n          message: \"That email and password don't match\",\n        });\n      }}\n    >\n      {serverError && (\n        <Notification color=\"danger\" role=\"alert\">\n          {serverError.message}\n        </Notification>\n      )}\n      <FormField\n        name=\"email\"\n        render={({ field }) => <Input label=\"Email\" type=\"email\" {...field} />}\n      />\n      <FormField\n        name=\"password\"\n        render={({ field }) => (\n          <Input label=\"Password\" type=\"password\" {...field} />\n        )}\n      />\n      <FormSubmit color=\"primary\">Sign in</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Handling an Invalid Submit",
+      "code": "import { z } from 'zod';\n\nfunction Invite() {\n  const schema = z.object({\n    email: z.email('Enter an email address'),\n    seats: z.number().min(1, 'Invite at least one person'),\n  });\n  const form = useForm({ schema, defaultValues: { email: '', seats: 0 } });\n  const [summary, setSummary] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Invite\"\n      onSubmit={() => setSummary('Sent')}\n      onInvalid={errors =>\n        setSummary(`${Object.keys(errors).length} fields need fixing`)\n      }\n    >\n      <FormField\n        name=\"email\"\n        render={({ field }) => <Input label=\"Email\" type=\"email\" {...field} />}\n      />\n      <FormField\n        name=\"seats\"\n        render={({ field }) => <Numberinput label=\"Seats\" {...field} />}\n      />\n      <FormSubmit>Send invite</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {summary}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "The Form Element's Props",
+      "code": "function Search() {\n  const form = useForm({ defaultValues: { query: '' } });\n  const [query, setQuery] = useState('');\n\n  return (\n    <Form\n      form={form}\n      role=\"search\"\n      aria-label=\"Search the docs\"\n      autoComplete=\"off\"\n      p=\"4\"\n      onSubmit={values => setQuery(values.query)}\n    >\n      <FormField\n        name=\"query\"\n        render={({ field }) => (\n          <Input label=\"Search\" type=\"search\" {...field} />\n        )}\n      />\n      <FormSubmit>Search</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {query && `Searching for ${query}`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Reading the Form Inside",
+      "code": "import { useWatch } from 'react-hook-form';\n\nfunction Greeting() {\n  const name = useWatch({ name: 'name' });\n  return <Paragraph>Hello, {name || 'stranger'}.</Paragraph>;\n}"
+    }
+  ],
+  "accessibility": "- **It's a native `<form>`,** so Enter in a field submits it and a submit button works with no\n  script of yours. Give it an `aria-label` or `aria-labelledby` when a page has more than one\n  form, which also makes it a `form` landmark.\n- **`noValidate` is on by default,** so the browser's own validation bubbles stay out of the way\n  and the form's errors are the ones that show. Native attributes such as `required` still tell\n  assistive technology about a field.\n- **After a failed submit, focus moves to the first field with an error.** That's React Hook\n  Form's `shouldFocusError`, on by default. \"First\" is the order the fields mounted in, which is\n  their order on the page unless you add fields later.\n- **Each field's error is that control's description,** tied with `aria-describedby`, and the\n  control gets `aria-invalid`. A screen reader reads the label, that it's invalid, and the error\n  when focus lands there. [`FormField`](https://bestax.io/docs/api/forms/formfield#accessibility) has the details.\n- **A form-level error is yours to render.** Put it in an element with `role=\"alert\"`, as the\n  example above does, so it's announced when it appears.\n- **While the form submits,** [`FormSubmit`](https://bestax.io/docs/api/forms/formsubmit#accessibility) is marked busy and\n  keeps focus.",
+  "related": [
+    "Field",
+    "FormField",
+    "FormSubmit",
+    "useBulmaClasses",
+    "useForm",
+    "useFormField"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-form--default",
+  "summary": "The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values, and provides the form to every field inside. It's a `<form noValidate>` with React Hook Form's `FormProvider` around its children and `form.handleSubmit` on its `onSubmit`. A failed submit calls `onInvalid` and moves focus to the first field with an error.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { Form } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/Form.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "Form",
+      "summary": "The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values, and provides the form to every field inside. It's a `<form noValidate>` with React Hook Form's `FormProvider` around its children and `form.handleSubmit` on its `onSubmit`. A failed submit calls `onInvalid` and moves focus to the first field with an error.",
+      "component": null,
+      "props": [
+        {
+          "name": "form",
+          "type": "UseFormReturn<TFieldValues, TContext, TTransformedValues>",
+          "default": null,
+          "description": "The form, as `useForm` returns it. Everything inside reads it from context, so a `FormField`, a `FormSubmit` or React Hook Form's own `useFormContext` needs no `control`.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onSubmit",
+          "type": "SubmitHandler<TTransformedValues>",
+          "default": null,
+          "description": "Called with the form's values once they're valid, and with the submit event. With a `schema` the values are what the schema gives back, so a transform or a coercion has already run. While a promise it returns is pending, `formState.isSubmitting` is true. An error it throws, or a promise it returns that rejects, isn't caught: it surfaces as an unhandled rejection, as it does with React Hook Form's `handleSubmit`, and `formState.isSubmitSuccessful` stays false. Catch what you expect inside it, and show it with `form.setError`.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onInvalid",
+          "type": "SubmitErrorHandler<TFieldValues>",
+          "default": null,
+          "description": "Called with the form's errors when a submit finds the values invalid, and with the submit event. By then React Hook Form has moved focus to the first field with an error.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "noValidate",
+          "type": "boolean",
+          "default": "true",
+          "description": "Turns the browser's own validation bubbles off, so the form's validation is the one that speaks. Pass `false` to have both.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "textColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Text color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "bgColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Background color helper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Content rendered inside the component.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref",
+          "default": null,
+          "description": "Forwarded to the underlying element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [],
+      "catchAll": "All standard HTML attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": []
+    }
+  ],
+  "cssVars": []
+}
