@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -115,6 +116,28 @@ export function ListingMap({
     setStep(Math.min(Math.max(next, 0), ZOOMS.length - 1));
   };
 
+  // A pin let go may gather with its neighbors again, and the card goes too,
+  // so focus that was on either moves to the button that holds the pin now.
+  const pinId = useId();
+  const letGoRef = useRef<string | undefined>(undefined);
+  const letGo = (id: string) => {
+    letGoRef.current = id;
+    onSelect(undefined);
+  };
+  useEffect(() => {
+    const id = letGoRef.current;
+    if (id === undefined || selected !== undefined) return;
+    letGoRef.current = undefined;
+    const group = groups.find(({ pins }) => pins.some(pin => pin.id === id));
+    if (!group) return;
+    document
+      .getElementById(`${pinId}-${group.id}`)
+      ?.focus({ preventScroll: true });
+  }, [groups, selected, pinId]);
+  // Where pins can't part, each press picks the one after the picked pin, so
+  // every listing on the spot has its turn.
+  const pickedAt = pins.findIndex(pin => pin.id === selected);
+
   return (
     <div
       className="listing-map"
@@ -122,9 +145,12 @@ export function ListingMap({
       aria-label={label}
       style={{ height }}
       onKeyDown={event => {
-        if (event.key === 'Escape' && selected !== undefined) {
-          onSelect(undefined);
-        }
+        if (event.key !== 'Escape' || selected === undefined) return;
+        const held = (event.target as Element).closest(
+          '.listing-map-card, .listing-map-canvas li'
+        );
+        if (held) letGo(selected);
+        else onSelect(undefined);
       }}
     >
       <div
@@ -164,9 +190,12 @@ export function ListingMap({
               const [pin] = group.pins;
               const one = group.pins.length === 1;
               const on = one && pin.id === selected;
+              const next =
+                group.pins.find(each => pins.indexOf(each) > pickedAt) ?? pin;
               return (
                 <li key={group.id} style={place(group)}>
                   <Button
+                    id={`${pinId}-${group.id}`}
                     type="button"
                     size="small"
                     isRounded
@@ -176,15 +205,14 @@ export function ListingMap({
                     aria-label={
                       one
                         ? `${pin.label}, ${pin.name}`
-                        : `${group.pins.length} listings here. ${closest ? `Show ${pin.name}` : 'Zoom in'}`
+                        : `${group.pins.length} listings here. ${closest ? `Show ${next.name}` : 'Zoom in'}`
                     }
-                    onClick={() =>
-                      one
-                        ? onSelect(on ? undefined : pin.id)
-                        : closest
-                          ? onSelect(pin.id)
-                          : zoomTo(step + 1, group)
-                    }
+                    onClick={() => {
+                      if (on) letGo(pin.id);
+                      else if (one) onSelect(pin.id);
+                      else if (closest) onSelect(next.id);
+                      else zoomTo(step + 1, group);
+                    }}
                   >
                     {one ? pin.label : `+${group.pins.length}`}
                   </Button>
