@@ -5,6 +5,7 @@ import {
   Column,
   Columns,
   Container,
+  Icon,
   Paragraph,
   Section,
   SubTitle,
@@ -13,7 +14,12 @@ import {
 
 const services = [1, 2, 3];
 
-/** "Our Services": three cards, on the home page and the services page. */
+/**
+ * "Our Services": three cards, on the home page and the services page. Each
+ * card's fruit, a picture of an orange in the original, is Font Awesome's
+ * lemon in the cards' orange, at the picture's size, and decoration, as the
+ * picture with its empty `alt` was.
+ */
 function ServicesSection() {
   return (
     <Section>
@@ -32,11 +38,11 @@ function ServicesSection() {
               <Card>
                 <Card.Content>
                   <div className="has-text-centered">
-                    <img
-                      src="/images/card-item-1.svg"
-                      alt=""
-                      width={75}
-                      height={74}
+                    <Icon
+                      name="lemon"
+                      variant="solid"
+                      features="fa-4x"
+                      className="card-product-icon"
                     />
                   </div>
                   <Title

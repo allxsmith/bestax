@@ -305,7 +305,7 @@ export function TwoFactorSetup() {
               isLoading={intent === 'start'}
             >
               <Icon name="mobile-screen" />
-              <span>Set up an authenticator app</span>
+              <span>Add an authenticator</span>
             </Button>
           </Form>
         </Card>

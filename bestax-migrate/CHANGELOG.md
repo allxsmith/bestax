@@ -1,3 +1,10 @@
+## [2.41.7](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.6...bestax-migrate@2.41.7) (2026-12-22)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** count TimeGrid among the components a Fieldset scopes ([d6349dc](https://github.com/allxsmith/bestax/commit/d6349dc29488bb75d4d51ae89476455ae1e8e077))
+
 ## [2.41.6](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.5...bestax-migrate@2.41.6) (2026-12-03)
 
 
