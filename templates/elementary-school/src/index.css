@@ -1,0 +1,46 @@
+/*
+ * What the components can't set. Each rule takes its values from Bulma's own
+ * variables, so it follows the color scheme.
+ */
+
+/*
+ * Titles in Lexend. Bulma sets a title's family on .title itself, so Theme
+ * doesn't reach it. A block that sets a family on its title uses a helper
+ * class, which only !important outranks.
+ */
+.title {
+  font-family: 'Lexend Variable', sans-serif !important;
+}
+
+/*
+ * The current tab in primary's shade for text. Bulma takes it from the link
+ * color, which it sets on .tabs itself, so Theme can't move it there.
+ */
+.tabs {
+  --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
+  --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
+}
+
+/* Today's lunch, ringed. No helper prop draws a border in a color. */
+.lunch-today {
+  outline: 2px solid var(--bulma-primary);
+}
+
+/*
+ * Links, and the ghost buttons that take their color, in primary's shade for
+ * text. Bulma works a link's shade out from its own blue, and Theme's link
+ * props don't move it.
+ */
+:root {
+  --bulma-link-text: var(--bulma-primary-on-scheme);
+}
+
+/* A white check on primary, which is too dark for the stock black one. */
+.checkbox {
+  --bulma-checkbox-check-color: var(--bulma-white);
+}
+
+/* The page a breadcrumb ends on, in the quiet text color. */
+.breadcrumb {
+  --bulma-breadcrumb-item-active-color: var(--bulma-text-weak);
+}

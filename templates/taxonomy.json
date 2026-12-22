@@ -655,11 +655,13 @@
       "id": "education",
       "label": "Education",
       "description": "Teaching and learning, at any age.",
+      "intro": "Sites for the places people learn. Families and students come back all year with a small question each time, so the answer has to be a tap or two away: a Navbar that names each part plainly, dates and documents in lists that are easy to scan, and a form that asks for no more than it needs.",
       "children": [
         {
           "id": "school",
           "label": "School",
-          "description": "Schools, from the first grade to the last."
+          "description": "Schools, from the first grade to the last.",
+          "intro": "A school's site is the one families check on the way out the door. It has to put today first, with the calendar, the lunch menu and any notice near the top, then the staff, the forms and how to enroll, built from Card, Table, Tabs and Collapse, in words every family can follow."
         },
         {
           "id": "online-course",
@@ -679,7 +681,8 @@
         {
           "id": "kids",
           "label": "Kids",
-          "description": "Learning and activities for children."
+          "description": "Learning and activities for children.",
+          "intro": "Sites for children's learning are read by grown-ups in a hurry. They need the hours, the cost and who will be there before anything else, with bright drawings rather than photos of children, built from Card, Table and a short form to sign up or ask."
         }
       ]
     },

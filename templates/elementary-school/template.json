@@ -1,0 +1,71 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Elementary school",
+  "description": "Thimbleberry, an invented elementary school: news, a month calendar, the lunch menu, care, family resources, the staff directory and enrollment.",
+  "kind": "marketing-site",
+  "industries": ["education/school", "education/kids"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/news", "title": "News" },
+    { "path": "/news/winter-concert", "title": "A news story" },
+    { "path": "/calendar", "title": "Calendar" },
+    { "path": "/lunch", "title": "Lunch menu" },
+    { "path": "/care", "title": "Before and after care" },
+    { "path": "/families", "title": "Family resources" },
+    { "path": "/staff", "title": "Staff directory" },
+    { "path": "/enroll", "title": "Enroll" },
+    { "path": "/contact", "title": "Contact" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "notice-bar",
+    "site-navbar",
+    "hero",
+    "post-list",
+    "article",
+    "event-list",
+    "month-calendar",
+    "doc-list",
+    "feature-grid",
+    "steps",
+    "faq",
+    "filter-panel",
+    "results-bar",
+    "team-grid",
+    "contact-form",
+    "call-to-action",
+    "file-save",
+    "site-footer"
+  ],
+  "scenes": ["schoolhouse-hill", "school-story"],
+  "dependencies": {
+    "@fontsource-variable/lexend": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "school",
+    "elementary",
+    "news",
+    "calendar",
+    "lunch-menu",
+    "staff-directory",
+    "enrollment",
+    "contact-form",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}
