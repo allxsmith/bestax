@@ -31,7 +31,10 @@ export interface Candle {
 export interface Span {
   /** How many candles. */
   count: number;
-  /** The minutes one candle covers: 15, 60, or 1440 for a day. */
+  /**
+   * The minutes one candle covers: 15, 60, or 1440 for a day. It's rounded to
+   * whole steps of 15, one at least.
+   */
   minutes: number;
 }
 
@@ -102,36 +105,89 @@ const round = (value: number, decimals: number) => {
   return Math.round(value * scale) / scale;
 };
 
+/** The minutes in one step of an instrument's history. */
+const STEP = 15;
+
+/** An instrument with the same key has the same history. */
+const keyOf = ({
+  symbol,
+  seed,
+  price,
+  decimals,
+  volatility = 0.006,
+}: Instrument) => `${symbol}:${seed}:${price}:${decimals}:${volatility}`;
+
+type Step = Omit<Candle, 'time'>;
+
+// Each instrument's history in steps of 15 minutes, the latest first. It
+// starts from the price as the page loads and is drawn back in time as far as
+// a span has asked for.
+interface History {
+  steps: Step[];
+  next: () => number;
+  /** The unrounded price the step before the earliest one closes on. */
+  at: number;
+}
+const histories = new Map<string, History>();
+
+function stepsBack(instrument: Instrument, count: number): Step[] {
+  const { seed, price, decimals, volatility = 0.006 } = instrument;
+  const key = keyOf(instrument);
+  let history = histories.get(key);
+  if (!history) {
+    history = { steps: [], next: seeded(seed * 131 + STEP), at: price };
+    histories.set(key, history);
+  }
+  const { steps, next } = history;
+  while (steps.length < count) {
+    const close = history.at;
+    // A little more up than down, so a year ends higher than it started.
+    const move = (between(next, -1, 1) + 0.004) * volatility;
+    const open = close / Math.max(0.2, 1 + move);
+    const high = Math.max(open, close) * (1 + next() * volatility * 0.6);
+    const low = Math.min(open, close) * (1 - next() * volatility * 0.6);
+    steps.push({
+      open: round(open, decimals),
+      high: round(high, decimals),
+      low: round(low, decimals),
+      close: round(close, decimals),
+      volume: Math.round(between(next, 300, 1200) * (1 + Math.abs(move) * 40)),
+    });
+    history.at = open;
+  }
+  return steps;
+}
+
+const drawn = new Map<string, Candle[]>();
+
 /**
- * The instrument's history over a span, oldest first: a seeded walk, scaled
- * so its last candle closes on the instrument's price. Every span of one
- * instrument ends at the same price, and the same call draws the same
- * candles.
+ * The instrument's history over a span, oldest first. It's one seeded walk
+ * that ends on the instrument's price, and a longer candle adds up the steps
+ * it covers, so an hour's chart and a day's agree on every price they share.
  */
 export function candles(instrument: Instrument, span: Span = DAY): Candle[] {
-  const { seed, price, decimals, volatility = 0.006 } = instrument;
-  const next = seeded(seed * 131 + span.minutes);
-  // Longer candles move further, by the square root of their length.
-  const move = volatility * Math.sqrt(span.minutes / 15);
-  let last = 1;
-  const raw = Array.from({ length: span.count }, () => {
-    const open = last;
-    const close = Math.max(0.2, open * (1 + between(next, -0.92, 1) * move));
-    const high = Math.max(open, close) * (1 + next() * move * 0.6);
-    const low = Math.min(open, close) * (1 - next() * move * 0.6);
-    const volume = between(next, 300, 1200) * (1 + Math.abs(close - open) * 40);
-    last = close;
-    return { open, high, low, close, volume };
-  });
-  const scale = price / last;
-  return raw.map((candle, index) => ({
-    time: timeLabel(index, span),
-    open: round(candle.open * scale, decimals),
-    high: round(candle.high * scale, decimals),
-    low: round(candle.low * scale, decimals),
-    close: round(candle.close * scale, decimals),
-    volume: Math.round(candle.volume),
-  }));
+  const { count } = span;
+  const each = Math.max(1, Math.round(span.minutes / STEP));
+  const key = `${keyOf(instrument)}:${count}:${each}`;
+  let list = drawn.get(key);
+  if (!list) {
+    const steps = stepsBack(instrument, count * each);
+    list = Array.from({ length: count }, (_, index) => {
+      // Steps run back in time, so a candle's last step comes first.
+      const from = (count - 1 - index) * each;
+      const part = steps.slice(from, from + each);
+      return {
+        time: timeLabel(index, { count, minutes: each * STEP }),
+        open: part[each - 1].open,
+        high: Math.max(...part.map(step => step.high)),
+        low: Math.min(...part.map(step => step.low)),
+        close: part[0].close,
+        volume: part.reduce((sum, { volume }) => sum + volume, 0),
+      };
+    });
+    drawn.set(key, list);
+  }
+  return [...list];
 }
 
 // Each instrument's walk since the page loaded, a tick apart, with the
@@ -148,11 +204,11 @@ const paths = new Map<string, Path>();
 const LAST_TICK = 100_000;
 
 function pathTo(instrument: Instrument, tick: number): [Path, number] {
-  const { symbol, seed, price, decimals, volatility = 0.006 } = instrument;
+  const { seed, price, decimals, volatility = 0.006 } = instrument;
   // A tick is a whole count of the clock; anything else reads as the tick
   // it falls in, and a tick that isn't a number as the first.
   const at = Math.min(LAST_TICK, Math.max(0, Math.floor(tick) || 0));
-  const key = `${symbol}:${seed}:${price}:${decimals}:${volatility}`;
+  const key = keyOf(instrument);
   let path = paths.get(key);
   if (!path) {
     path = { prices: [price], highs: [price], lows: [price] };

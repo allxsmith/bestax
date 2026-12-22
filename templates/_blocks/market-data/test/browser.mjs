@@ -86,6 +86,28 @@ const SCENARIOS = {
     );
   },
 
+  // The quote, a day in hours and a day in one candle cover the same hours, so
+  // they open, peak and dip together, with the clock running too.
+  async 'a-day-is-one-day-in-every-span'({ page, url, expect }) {
+    for (const every of [3600000, 150]) {
+      await page.goto(`${url}?every=${every}`);
+      if (every === 150) {
+        await tickTo(page, 4);
+        await page.getByRole('button', { name: /Live/ }).click();
+      }
+      const day = await out(page, 'day');
+      const ways = [
+        await out(page, 'day-by-hours'),
+        await out(page, 'day-whole'),
+      ];
+      expect(
+        `the spans agree at a clock of ${every}`,
+        ways.every(way => way === day),
+        [day, ...ways]
+      );
+    }
+  },
+
   // A step finer than the price's last decimal would put a bid on the price.
   async 'a-fine-step-stays-off-the-price'({ page, url, expect }) {
     await page.goto(`${url}?every=3600000`);
