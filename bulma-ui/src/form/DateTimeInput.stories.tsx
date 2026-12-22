@@ -37,6 +37,10 @@ const meta: Meta<typeof DateTimeInput> = {
       options: [undefined, 'small', 'medium', 'large'],
     },
     hourFormat: { control: 'inline-radio', options: ['24', '12'] },
+    weekNumbers: {
+      control: 'boolean',
+      description: 'Add a column of week numbers before the days.',
+    },
     enableSeconds: { control: 'boolean' },
     inline: { control: 'boolean' },
     disabled: { control: 'boolean' },
