@@ -79,6 +79,23 @@ const SCENARIOS = {
       .getByText(/is already saved/)
       .first()
       .waitFor();
+    // A box ticked and unticked leaves the same search.
+    const unticked = JSON.stringify({ extras: [], beds: '4' });
+    await open(
+      page,
+      app,
+      `/homes?for=buy&filters=${encodeURIComponent(unticked)}`
+    );
+    await page.getByRole('button', { name: 'Save search' }).first().click();
+    expect(
+      'the same filters, set another way, are the same search',
+      await page
+        .getByText(/is already saved/)
+        .first()
+        .waitFor({ timeout: 5000 })
+        .then(() => true)
+        .catch(() => false)
+    );
     await open(page, app, '/saved');
     const again = page.getByRole('link', { name: 'For sale in Sablewater' });
     await again.first().waitFor();

@@ -25,6 +25,8 @@ import {
   useFilters,
   type Facet,
   type FilterValues,
+  isActive,
+  valueOf,
 } from '../blocks/filter-panel';
 import { ListingMap } from '../blocks/listing-map';
 import {
@@ -195,6 +197,20 @@ function filtersIn(params: URLSearchParams, deal: Deal): FilterValues {
   }
 }
 
+/**
+ * The filters in force, spelled one way whatever order they were set in, so
+ * the same search has the same address.
+ */
+const inForce = (
+  facets: readonly Facet<Home>[],
+  values: FilterValues
+): FilterValues =>
+  Object.fromEntries(
+    facets
+      .filter(facet => isActive(facet, values))
+      .map(facet => [facet.id, valueOf(facet, values)])
+  );
+
 /** How the page marks an address it wrote itself, to match what is set. */
 const FROM_PAGE = { fromPage: true };
 /** And how the switch between Buy and Rent marks the search it opens. */
@@ -263,7 +279,7 @@ function Results({ switched }: { switched: boolean }) {
   const search = new URLSearchParams({ for: deal });
   if (where) search.set('where', where);
   if (filters.active.length > 0) {
-    search.set('filters', JSON.stringify(filters.values));
+    search.set('filters', JSON.stringify(inForce(facets, filters.values)));
   }
   if (filters.sort !== SORTS[0].value) search.set('sort', filters.sort);
   const saved = search.toString();
