@@ -1,0 +1,275 @@
+/**
+ * Oakfurrow in a real browser, against a build of the project, by
+ * docs/scripts/part-browser-test.mjs (`browser-test oakfurrow`): every page
+ * fits its window, a trade in dollars fills, selling the most leaves no share
+ * behind, a trade the balance can't cover is refused, the clock pauses, and
+ * the card and Reset. Each scenario starts in a browser context of its own.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, window */
+
+const WIDTHS = [320, 390, 768, 1024, 1280];
+const SIGNED_IN = [
+  '/app',
+  '/app/stocks',
+  '/app/stocks/HRWG',
+  '/app/activity',
+  '/app/card',
+];
+
+/** A page signed in as the demo's first account. */
+async function signedIn(browser, app, width = 1280) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  await page.goto(`${app}/`);
+  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  await page.evaluate(async () => {
+    const { accounts } = await (await fetch('/api/demo/accounts')).json();
+    await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: accounts[0].email }),
+    });
+  });
+  return page;
+}
+
+async function open(page, app, path) {
+  await page.goto(`${app}${path}`);
+  await page.locator('h1').first().waitFor();
+}
+
+/** Waits until `read` answers true, and says whether it did. */
+async function settles(read) {
+  for (let tries = 0; tries < 80; tries++) {
+    if (await read()) return true;
+    await new Promise(done => setTimeout(done, 100));
+  }
+  return false;
+}
+
+/** What the mock keeps, read back through its API. */
+const account = page =>
+  page.evaluate(async () => (await fetch('/api/broker/account')).json());
+
+const amount = page => page.getByRole('textbox', { name: /^Amount/ });
+const submit = (page, side) =>
+  page.getByRole('button', { name: new RegExp(`^${side} HRWG$`) });
+
+const SCENARIOS = {
+  async 'pages-fit-the-window'({ browser, app, expect }) {
+    for (const width of WIDTHS) {
+      const page = await signedIn(browser, app, width);
+      for (const path of ['/', ...SIGNED_IN]) {
+        await open(page, app, path);
+        const [scroll, client] = await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ]);
+        expect(`${path} fits ${width}px`, scroll <= client);
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll('.table-container')]
+            .filter(box => box.scrollWidth > box.clientWidth)
+            .map(box => box.querySelector('table').getAttribute('aria-label'))
+        );
+        expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
+      }
+      await page.close();
+    }
+  },
+
+  async 'the-account-is-one-persons'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/account/security');
+    await page.getByRole('button', { name: 'Delete account' }).waitFor();
+    expect(
+      'no notice about a team and its owner',
+      (await page.getByText(/only owner|\bteam\b/i).count()) === 0
+    );
+    await page.close();
+  },
+
+  async 'a-trade-in-dollars-fills'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/HRWG');
+    const before = await account(page);
+    await amount(page).fill('100');
+    await submit(page, 'Buy').click();
+    await page.getByText(/^Bought/).waitFor();
+    const after = await account(page);
+    const spent = before.cash - after.cash;
+    expect('a hundred dollars go', spent > 99 && spent <= 100, spent);
+    expect(
+      'and part of a share arrives',
+      after.holdings.HRWG.shares > before.holdings.HRWG.shares
+    );
+  },
+
+  async 'selling-the-most-leaves-none'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/HRWG');
+    await page.getByRole('radio', { name: 'Sell' }).click();
+    await page.getByRole('button', { name: 'Max', exact: true }).click();
+    await submit(page, 'Sell').click();
+    await page.getByText(/^Sold 12.5 HRWG/).waitFor();
+    const { holdings } = await account(page);
+    expect('no share is left over', !('HRWG' in holdings), holdings.HRWG);
+  },
+
+  async 'a-trade-over-the-balance-is-refused'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/HRWG');
+    const { trades } = await account(page);
+    await amount(page).fill('999999');
+    await submit(page, 'Buy').click();
+    await page.getByText(/^The most you can buy is/).waitFor();
+    expect(
+      'no trade is made',
+      (await account(page)).trades.length === trades.length
+    );
+    const status = await page.evaluate(async () => {
+      const answer = await fetch('/api/broker/trades', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          symbol: 'HRWG',
+          side: 'buy',
+          shares: 9999,
+          price: 180,
+        }),
+      });
+      return answer.status;
+    });
+    expect('and the mock refuses one as well', status === 400, status);
+  },
+
+  async 'a-trade-under-a-cent-is-refused'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/PLQF');
+    const { trades } = await account(page);
+    await page.getByRole('radio', { name: 'Shares' }).focus();
+    await page.keyboard.press('Space');
+    await amount(page).fill('0.0001');
+    await page.getByRole('button', { name: 'Buy PLQF' }).click();
+    await page.getByText('That comes to less than a cent.').waitFor();
+    const status = await page.evaluate(async () => {
+      const answer = await fetch('/api/broker/trades', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          symbol: 'PLQF',
+          side: 'buy',
+          shares: 0.0001,
+          price: 28.14,
+        }),
+      });
+      return answer.status;
+    });
+    expect('the mock refuses it as well', status === 400, status);
+    expect(
+      'and no trade is made',
+      (await account(page)).trades.length === trades.length
+    );
+  },
+
+  async 'quick-picks-keep-the-last'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const cards = page.getByRole('radiogroup', { name: 'Rewards buy' });
+    await cards.getByRole('radio').first().focus();
+    // Every choice shown from here on, to catch one that jumps back.
+    await cards.evaluate(group => {
+      const seen = (window.seen = []);
+      const look = () => {
+        const at = group.querySelector('input:checked')?.value;
+        if (at && at !== seen.at(-1)) seen.push(at);
+        window.requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    const third = await cards.getByRole('radio').nth(2).inputValue();
+    expect(
+      'the last pick is saved',
+      await settles(async () => (await account(page)).rewardsBuy === third)
+    );
+    await page.waitForTimeout(500);
+    const seen = await page.evaluate(() => window.seen);
+    expect(
+      'and the choice never jumps back',
+      seen.at(-1) === third && new Set(seen).size === seen.length,
+      seen
+    );
+  },
+
+  async 'the-clock-pauses'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks');
+    const cells = () => page.locator('tbody').first().innerText();
+    const first = await cells();
+    expect(
+      'the prices move',
+      await settles(async () => (await cells()) !== first)
+    );
+    await page.getByRole('button', { name: /Live/ }).click();
+    const paused = await cells();
+    await page.waitForTimeout(6000);
+    expect('and stop when paused', (await cells()) === paused);
+  },
+
+  async 'the-card-freezes-and-reset-undoes-it'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const freeze = page.getByLabel('Freeze the card');
+    await freeze.focus();
+    await freeze.press('Space');
+    expect(
+      'the card freezes',
+      await settles(async () => (await account(page)).frozen)
+    );
+    await page.getByRole('button', { name: 'Reset the data' }).click();
+    expect(
+      'and Reset thaws it',
+      await settles(async () => !(await account(page)).frozen)
+    );
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`oakfurrow: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ browser, app, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}
