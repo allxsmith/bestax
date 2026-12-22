@@ -123,6 +123,14 @@ export async function run({
         )
       );
       await page.getByLabel('Search these pages').fill('history');
+      const lost = await open('incidents/none');
+      record(
+        'so does an incident there is no record of',
+        await shows(
+          lost.getByRole('heading', { name: 'This page drifted out of range' })
+        )
+      );
+      await lost.close();
       await page
         .getByRole('link', { name: 'Planned maintenance' })
         .waitFor({ state: 'detached' });

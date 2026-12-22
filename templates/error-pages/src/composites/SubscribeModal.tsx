@@ -57,7 +57,7 @@ export function SubscribeModal() {
         all.delete('subscribe');
         return all;
       },
-      { preventScrollReset: true }
+      { replace: true, preventScrollReset: true }
     );
   };
   const show = (index: number) => {

@@ -17,6 +17,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { useState, type FormEvent } from 'react';
+import { useParams } from 'react-router';
 import { AreaChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import { LevelText } from '../composites/LevelText';
@@ -26,6 +27,7 @@ import { SoftTag } from '../composites/SoftTag';
 import { StatusFooter } from '../composites/StatusFooter';
 import { StatusNav } from '../composites/StatusNav';
 import { INCIDENT, SITE } from '../content';
+import { NotFound } from './NotFound';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const LINK = `${SITE.status}/i/${INCIDENT.id}`;
@@ -95,6 +97,8 @@ function Follow() {
 }
 
 export function Incident() {
+  // The demo has one incident, so any other address has nothing to show.
+  if (useParams().incident !== INCIDENT.id) return <NotFound />;
   return (
     <>
       <StatusNav />
