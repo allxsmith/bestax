@@ -19,6 +19,7 @@ import {
   Radios,
 } from '@allxsmith/bestax-bulma';
 import { KINDS, type Kind } from '../content';
+import { useSay } from './useSay';
 
 const SubscribeContext = createContext<((email?: string) => void) | null>(null);
 
@@ -37,6 +38,7 @@ function Form({ start, onClose }: { start: string; onClose: () => void }) {
     {}
   );
   const [done, setDone] = useState(false);
+  const [say, said] = useSay();
 
   // Nothing is sent. Hand these to your own mailing list here.
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -50,10 +52,12 @@ function Form({ start, onClose }: { start: string; onClose: () => void }) {
     setProblems(found);
     // The first thing to fix takes the keyboard, and is read out with why.
     const first = found.email ? 'email' : found.kinds ? 'kinds' : null;
-    if (first)
+    if (first) {
       event.currentTarget
         .querySelector<HTMLElement>(`[name="${first}"]`)
         ?.focus();
+      say([found.email, found.kinds].filter(Boolean).join(' '));
+    }
     setDone(!found.email && !found.kinds);
   };
 
@@ -101,6 +105,7 @@ function Form({ start, onClose }: { start: string; onClose: () => void }) {
       </Modal.Card.Head>
       <Modal.Card.Body>
         <form id="subscribe" noValidate onSubmit={submit}>
+          {said}
           <Input
             label="Email"
             type="email"
