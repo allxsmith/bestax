@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Oakfurrow",
-  "description": "An invented brokerage for shares in invented companies: a public site with live mock prices, and an investing app with a portfolio, stock pages, a trade ticket in dollars or shares, and a card whose rewards buy shares. A demo, with no real money.",
+  "description": "An invented brokerage on live mock prices: a public site, and an app with a portfolio, stock pages, a trade ticket and a card whose rewards buy shares.",
   "kind": "dashboard/finance",
   "industries": ["finance/investing", "finance/fintech"],
   "style": ["corporate"],
