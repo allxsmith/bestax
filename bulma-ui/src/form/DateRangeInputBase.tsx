@@ -107,8 +107,10 @@ export interface DateRangeInputBaseProps
   /** Fired when the popover closes. */
   onClose?: () => void;
   /**
-   * Earliest selectable date, for either end. A `min` before year 1 is raised
-   * to 1 January of year 1, where the range starts without one too.
+   * Earliest selectable date, for either end. Its time of day doesn't count,
+   * so `min={new Date()}` allows today, which commits as today at midnight. A
+   * `min` before year 1 is raised to 1 January of year 1, where the range
+   * starts without one too.
    */
   min?: Date | undefined;
   /** Latest selectable date, for either end. */
@@ -420,8 +422,10 @@ export const DateRangeInputBase = forwardRef<
   );
   const [start, end] = range;
 
-  // Nothing before year 1 is in range, as in HTML's date inputs.
-  const lowerBound = useMemo(() => floorMin(min), [min]);
+  // Nothing before year 1 is in range, as in HTML's date inputs. The range's
+  // ends are midnights, so the bound is too, or a `min` with a time of day
+  // would rule out the day it falls on.
+  const lowerBound = useMemo(() => startOfDay(floorMin(min)), [min]);
 
   const [focusedDate, setFocusedDate] = useState<Date>(() =>
     clampDate(start ?? end ?? new Date(), lowerBound, max)
