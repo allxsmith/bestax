@@ -31,6 +31,7 @@ How does bestax-bulma stack up against the other React component libraries? This
 - Rows are matched by purpose, not by name. bestax's `Badge`, Mantine's `Indicator`, and MUI's `Badge` all land in the same row.
 - A small number beside a row points to a note under the table, mostly where a Bulma component's name means something different in other libraries.
 - Official companion packages count as first-party, like bestax's `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai`, Mantine's `@mantine/*`, MUI's `@mui/x-*`, and Ant Design's `@ant-design/x`, `@ant-design/x-markdown`, and `@ant-design/charts`. Some MUI X features are paid Pro or Premium, and a few MUI components live in `@mui/lab`, which stays in beta. The linked page says which.
+- The rows are components. Form state and validation aren't one of them: bestax's is `@allxsmith/bestax-forms`, which binds React Hook Form and a schema to the form controls, and the [Forms guide](../library/forms/index.md) shows it.
 - Ant Design's Pro Components, a layer of page-level business components built on `antd`, doesn't count, and neither does Ant Design Mobile, a separate library for mobile.
 - A stylesheet counts as ◐ for the elements it deliberately styles, and a CSS reset counts when the library's own stylesheet ships one.
 - shadcn/ui is a copy-paste registry rather than an npm dependency, so its column describes code you'd own in your project. It follows the default Base UI version, and a few components differ on the Radix, React Aria, and UI SDK versions. Chakra's CLI snippets count the same way.

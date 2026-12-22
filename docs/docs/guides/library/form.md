@@ -8,6 +8,10 @@ sidebar_position: 4
 
 This page provides a summary of all Bulma-styled form components in Bestax, with a brief description, usage example, and links to full documentation for each. Use these components to build accessible, flexible, and visually consistent forms.
 
+The controls hold their own state or yours, with no form library. For a form with validation,
+errors from a server or values typed from a schema, the [Forms guide](./forms/index.md) shows
+`@allxsmith/bestax-forms`, which binds React Hook Form and zod to these same controls.
+
 ---
 
 ## Text Inputs

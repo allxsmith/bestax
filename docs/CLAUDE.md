@@ -170,7 +170,9 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   one, or if two packages ever export the same name. A package added to the list also needs its
   `import * as` line in `scope.js` and a `workspace:*` dependency in `package.json`. A package's
   `peerNames` lists names the scope takes from one of its peers: the Recharts elements a chart
-  takes as `children` (`ReferenceLine`, `ReferenceArea`, `Brush` and the rest). They go in by
+  takes as `children` (`ReferenceLine`, `ReferenceArea`, `Brush` and the rest), and for the forms
+  package zod's `z` and the React Hook Form hooks an example reads its form with (`useWatch`,
+  `useFieldArray`). They go in by
   name, not as the whole module, because Recharts' chart names are the charts' own and its `Cell`
   and `Tooltip` are the library's, so the same clash check covers them. A sandbox imports them
   from the peer and installs the package that names it, and the fence type-check reads their
@@ -298,6 +300,20 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   has the page open, validate through the parsed DOM and computed styles, not regexes over
   the source (quoting, `data-*` attributes, and transparent paint all fool regexes; two
   review rounds proved it).
+
+## The forms guide
+
+`docs/guides/library/forms/index.md` is the guide to `@allxsmith/bestax-forms`, a sidebar category
+like the charts'. Its live examples are whole forms:
+
+- An example opens with `import { z } from 'zod';`, and with the import of each React Hook Form
+  hook it uses, from `react-hook-form`. bestax-forms re-exports none of them.
+- A live fence is one function, so the schema and any stand-in for a server sit inside it.
+- A button that doesn't submit takes `type="button"`.
+- A personal field takes its `autoComplete` token, and each form has an `aria-label` and says
+  what happened in a `role="status"` element.
+- Try each example in a browser before it merges: submit it empty, fix it by keyboard alone,
+  submit it again. The type-check can't see a button that submits by accident.
 
 ## The charts gallery
 

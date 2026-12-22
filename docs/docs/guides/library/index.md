@@ -232,6 +232,8 @@ Input controls for building accessible, flexible forms.
 
 `Input`, `Select`, and `TextArea` accept `label`, icon, and `message` props to auto-wrap with `Field` + `Control`. For complex layouts, use the raw `InputBase`, `SelectBase`, and `TextAreaBase` primitives.
 
+For validation and form state, the [Forms guide](./forms/index.md) binds these controls to React Hook Form and zod.
+
 ```tsx live
 function FormShowcase() {
   const [on, setOn] = React.useState(true);
