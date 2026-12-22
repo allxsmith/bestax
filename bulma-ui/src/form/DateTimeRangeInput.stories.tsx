@@ -206,7 +206,6 @@ export const TwoMonths: Story = {
   args: {
     label: 'Stay',
     monthsToShow: 2,
-    position: 'auto',
     defaultValue: [day(2, 15), day(33, 11)],
   },
   parameters: {
