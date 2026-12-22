@@ -30,45 +30,59 @@ export function Faq({
   aside,
 }: {
   questions: Question[];
-  /** The section's head, on the left from the desktop up. */
-  head: ReactNode;
-  /** Under the head: who to ask about what the list doesn't answer. */
+  /**
+   * The section's head, on the left from the desktop up. Left out, the
+   * questions take the whole width, for a page that lays them out itself.
+   */
+  head?: ReactNode;
+  /**
+   * Who to ask about what the list doesn't answer: under the head, or under
+   * the questions when there is no head.
+   */
   aside?: ReactNode;
 }) {
   const [open, setOpen] = useState<number | null>(0);
+  const list = (
+    <Collapses value={open} onChange={setOpen}>
+      {questions.map(({ question, answer }, index) => (
+        <Collapse
+          key={question}
+          bordered
+          mb="2"
+          trigger={
+            <Flex
+              p="4"
+              justifyContent="space-between"
+              alignItems="center"
+              gap="4"
+            >
+              <Strong>{question}</Strong>
+              <Icon
+                name={open === index ? 'chevron-up' : 'chevron-down'}
+                textColor="grey"
+              />
+            </Flex>
+          }
+        >
+          <Paragraph p="4">{answer}</Paragraph>
+        </Collapse>
+      ))}
+    </Collapses>
+  );
+  if (!head)
+    return (
+      <>
+        {list}
+        {aside}
+      </>
+    );
   return (
     <Columns isDesktop gap="6">
       <Column size="5">
         {head}
         {aside}
       </Column>
-      <Column>
-        <Collapses value={open} onChange={setOpen}>
-          {questions.map(({ question, answer }, index) => (
-            <Collapse
-              key={question}
-              bordered
-              mb="2"
-              trigger={
-                <Flex
-                  p="4"
-                  justifyContent="space-between"
-                  alignItems="center"
-                  gap="4"
-                >
-                  <Strong>{question}</Strong>
-                  <Icon
-                    name={open === index ? 'chevron-up' : 'chevron-down'}
-                    textColor="grey"
-                  />
-                </Flex>
-              }
-            >
-              <Paragraph p="4">{answer}</Paragraph>
-            </Collapse>
-          ))}
-        </Collapses>
-      </Column>
+      <Column>{list}</Column>
     </Columns>
   );
 }
