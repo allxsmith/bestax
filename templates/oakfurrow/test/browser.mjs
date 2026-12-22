@@ -396,6 +396,15 @@ const SCENARIOS = {
     }
   },
 
+  async 'the-breadcrumb-names-the-stock'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/HRWG');
+    const current = await page
+      .locator('.breadcrumb [aria-current="page"]')
+      .textContent();
+    expect('the current page is the stock', current === 'HRWG', current);
+  },
+
   async 'the-art-follows-the-theme'({ browser, app, expect }) {
     const sky = async (colorScheme, path) => {
       const page = await browser.newPage({ colorScheme });

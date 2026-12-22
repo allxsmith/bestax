@@ -100,7 +100,7 @@ function Header({ stock, account }: { stock: Stock; account: BrokerState }) {
           <Link to="/app/stocks">Stocks</Link>
         </li>
         <li className="is-active">
-          <a aria-current="page">{stock.sector}</a>
+          <a aria-current="page">{stock.symbol}</a>
         </li>
       </Breadcrumb>
       <Flex
@@ -115,7 +115,7 @@ function Header({ stock, account }: { stock: Stock; account: BrokerState }) {
             {stock.name}
           </Title>
           <Paragraph textColor="grey">
-            {stock.symbol} · {stock.about}
+            {stock.symbol} · {stock.sector} · {stock.about}
           </Paragraph>
         </Block>
         <Button aria-pressed={watched} onClick={() => void watch(!watched)}>
