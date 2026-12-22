@@ -218,6 +218,9 @@ export function ReservationForm({
   // file as a change to the old one.
   const [reservationId] = useState(() => initial?.id ?? null);
   const [problems, setProblems] = useState<Problems>({});
+  // How many times it was sent. The list of problems is a new alert each time,
+  // so the same list twice is read out twice.
+  const [tries, setTries] = useState(0);
 
   const big = party > maxParty;
   // A seat the party has outgrown is out of the choice, and a seat picked
@@ -242,6 +245,7 @@ export function ReservationForm({
     event.preventDefault();
     const next = check(details);
     setProblems(next);
+    setTries(now => now + 1);
     // A day or time gone since it was picked is dropped now too, and its
     // word takes focus, since it comes first on the page.
     if (!big && day && time && !slots.recheck()) return;
@@ -468,6 +472,7 @@ export function ReservationForm({
           >
             {found.length > 0 && (
               <Box
+                key={tries}
                 shadow="shadowless"
                 bgColor="scheme-main-ter"
                 display="flex"

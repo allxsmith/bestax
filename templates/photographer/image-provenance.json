@@ -1,0 +1,15 @@
+{
+  "template": "photographer",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "9e071a02015487b3de52c567f9c489852dec2ca1f4009b35c581fe76cc28c606",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a circle and one path, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A pale ridge under a gold moon on a dark blue rounded square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

@@ -230,9 +230,9 @@ export function Checkout() {
                 </Column>
                 <Column size="half">
                   <Input
-                    label="Postcode"
+                    label="Postal code"
                     autoComplete="off"
-                    placeholder="DM1 2AB"
+                    placeholder="00417"
                     required
                     value={postcode}
                     onChange={event => setPostcode(event.target.value)}
@@ -240,7 +240,7 @@ export function Checkout() {
                     color={tried && !postcode.trim() ? 'danger' : undefined}
                     message={
                       tried && !postcode.trim()
-                        ? 'Enter any postcode'
+                        ? 'Enter any postal code'
                         : undefined
                     }
                     messageColor="danger"

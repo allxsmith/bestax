@@ -57,7 +57,7 @@ function ListingCard({ alt, home, children }: ListingCardProps) {
   return (
     // The card clips the drawing to its rounded corners, as the original's
     // image took them.
-    <Card className="rb-card" overflow="hidden">
+    <Card className="rent-card" overflow="hidden">
       <Card.Image>
         <Image size="16by9">
           <HomeFront
