@@ -386,7 +386,7 @@
           "name": "mobileNative",
           "type": "boolean | 'auto'",
           "default": "'auto'",
-          "description": "Use two native `<input type=\"date\">`s on coarse-pointer, small-viewport devices (`'auto'`), always (`true`) or never (`false`). The end input's `min` follows the start, and a change goes through the same rules as typing. At `granularity=\"month\"` they're `<input type=\"month\">`s, and at `\"week\"`, when the week starts on Monday, `<input type=\"week\">`s, where the browser implements them. Elsewhere, and at `\"quarter\"` and `\"year\"`, which HTML has no input for, the picker renders its own calendar.",
+          "description": "Use two native `<input type=\"date\">`s on coarse-pointer, small-viewport devices (`'auto'`), always (`true`) or never (`false`). The end input's `min` follows the start, and a change goes through the same rules as typing. At `granularity=\"month\"` they're `<input type=\"month\">`s, and at `\"week\"`, when the week starts on Monday, `<input type=\"week\">`s, where the browser implements them. Elsewhere, and at `\"quarter\"` and `\"year\"`, which HTML has no input for, the picker renders its own calendar. Desktop Safari accepts the month type but draws no month control, so forcing `true` there shows two plain text boxes.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1091,7 +1091,7 @@
           "name": "mobileNative",
           "type": "boolean | 'auto'",
           "default": "'auto'",
-          "description": "Use two native `<input type=\"date\">`s on coarse-pointer, small-viewport devices (`'auto'`), always (`true`) or never (`false`). The end input's `min` follows the start, and a change goes through the same rules as typing. At `granularity=\"month\"` they're `<input type=\"month\">`s, and at `\"week\"`, when the week starts on Monday, `<input type=\"week\">`s, where the browser implements them. Elsewhere, and at `\"quarter\"` and `\"year\"`, which HTML has no input for, the picker renders its own calendar.",
+          "description": "Use two native `<input type=\"date\">`s on coarse-pointer, small-viewport devices (`'auto'`), always (`true`) or never (`false`). The end input's `min` follows the start, and a change goes through the same rules as typing. At `granularity=\"month\"` they're `<input type=\"month\">`s, and at `\"week\"`, when the week starts on Monday, `<input type=\"week\">`s, where the browser implements them. Elsewhere, and at `\"quarter\"` and `\"year\"`, which HTML has no input for, the picker renders its own calendar. Desktop Safari accepts the month type but draws no month control, so forcing `true` there shows two plain text boxes.",
           "required": false,
           "inherited": false,
           "deprecated": false
