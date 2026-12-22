@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Store kit",
+  "description": "What the store blocks are built with: money formatting, a price with its sale, the product and variant types, and the cart's store, kept in the browser.",
+  "internal": true
+}

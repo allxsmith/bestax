@@ -1,0 +1,241 @@
+/*
+ * The pickers draw bestax's Radio and RadioCard another way, which no prop
+ * does: a Radio as a round swatch, a Radio as a size button, and RadioCards
+ * in a grid of even columns. Each is still the library's real radio, so the
+ * keyboard, a form and a screen reader meet what they expect. The classes
+ * are unprefixed, as in the stylesheet every template loads.
+ */
+
+/* A line with a small Icon before its words. */
+.variant-picker-note {
+  display: flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+/* The warning dot before the stock line, the size of the one on a button. */
+.variant-picker-note .fa-circle {
+  font-size: 0.5rem;
+}
+
+.variant-size-guide {
+  height: auto;
+  padding-block: 0;
+  padding-inline: 0;
+}
+
+/* Colors -------------------------------------------------------------- */
+
+.variant-swatches {
+  gap: 0.625rem;
+}
+
+/* The swatch stands in for the Radio's own ring and dot. */
+.variant-swatch > .check {
+  display: none;
+}
+
+.variant-swatch > .control-label {
+  display: inline-flex;
+  margin-inline-start: 0;
+}
+
+.variant-swatch .color-swatch {
+  --bulma-color-swatch-size: 2.25rem;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.variant-swatches.is-large .color-swatch {
+  --bulma-color-swatch-size: 2.5rem;
+}
+
+/* The check on the picked swatch. Blending white as a difference turns it
+   dark on a pale color and pale on a dark one, so it shows on any swatch. */
+.variant-swatch .color-swatch .icon {
+  color: var(--bulma-white);
+  opacity: 0;
+  mix-blend-mode: difference;
+}
+
+.variant-swatch > input:checked ~ .control-label .color-swatch .icon {
+  opacity: 1;
+}
+
+/* The picked swatch is ringed, clear of the color by a ring of the page,
+   so the pick never rests on the check alone. */
+.variant-swatch > input:checked ~ .control-label .color-swatch {
+  outline: 0.125rem solid var(--bulma-primary);
+  outline-offset: 0.1875rem;
+}
+
+.variant-swatch > input:focus-visible ~ .control-label .color-swatch {
+  outline: var(--bulma-focus-width, 0.125rem) solid
+    hsl(var(--bulma-focus-h), var(--bulma-focus-s), var(--bulma-focus-l));
+  outline-offset: 0.1875rem;
+}
+
+/* A color that is sold out has a stroke through it, drawn on what the
+   swatch holds, so the color under it stays. */
+.variant-swatch > input:disabled ~ .control-label .color-swatch {
+  position: relative;
+}
+
+.variant-swatch > input:disabled ~ .control-label .color-swatch > span {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+    to top right,
+    transparent calc(50% - 0.0625rem),
+    var(--bulma-scheme-main) calc(50% - 0.0625rem),
+    var(--bulma-scheme-main) calc(50% + 0.0625rem),
+    transparent calc(50% + 0.0625rem)
+  );
+  border-radius: inherit;
+}
+
+/* Sizes --------------------------------------------------------------- */
+
+.variant-sizes {
+  display: grid;
+  grid-template-columns: repeat(var(--variant-picker-columns), minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+/* With an error, the sizes are ringed in the danger color. The outline
+   can't be seen until forced colors, which drop the shadow, paint it. */
+.variant-sizes.is-danger {
+  padding: 0.25rem;
+  outline: 0.125rem solid transparent;
+  border-radius: var(--bulma-radius-medium);
+  box-shadow: 0 0 0 0.125rem var(--bulma-danger);
+}
+
+.variant-size-low {
+  display: block;
+}
+
+.variant-size {
+  display: block;
+}
+
+.variant-size > .check {
+  display: none;
+}
+
+/* The Radio's label, drawn as a button. */
+.variant-size > .control-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 2.5rem;
+  margin-inline-start: 0;
+  padding-inline: 0.25rem;
+  font-size: var(--bulma-size-small);
+  font-weight: var(--bulma-weight-medium);
+  color: var(--bulma-text-strong);
+  background-color: var(--bulma-scheme-main);
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius);
+  transition-duration: var(--bulma-duration);
+  transition-property: background-color, border-color, color;
+}
+
+.variant-size:hover > input:enabled:not(:checked) ~ .control-label {
+  border-color: var(--bulma-border-hover);
+}
+
+.variant-size > input:checked ~ .control-label {
+  color: var(--bulma-primary-invert);
+  background-color: var(--bulma-primary);
+  border-color: var(--bulma-primary);
+}
+
+.variant-size > input:focus-visible ~ .control-label {
+  outline: var(--bulma-focus-width, 0.125rem) solid
+    hsl(var(--bulma-focus-h), var(--bulma-focus-s), var(--bulma-focus-l));
+  outline-offset: 0.125rem;
+}
+
+/* Forced colors paint every button's ground and edge alike, so the picked
+   size takes the system's own colors for a selection. */
+@media (forced-colors: active) {
+  .variant-size > input:checked ~ .control-label {
+    color: HighlightText;
+    background-color: Highlight;
+    border-color: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+/* Sold out: struck through, on a dashed edge. The words stay readable, so
+   the Radio's own fade is set back. */
+.variant-size > input:disabled ~ .control-label {
+  color: var(--bulma-text-weak);
+  text-decoration: line-through;
+  cursor: not-allowed;
+  background-color: var(--bulma-scheme-main-bis);
+  border-style: dashed;
+  opacity: 1;
+}
+
+/* Option cards --------------------------------------------------------- */
+
+.variant-options {
+  display: grid;
+  grid-template-columns: repeat(var(--variant-picker-columns), minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+/* The card's own padding is set through the Card's variable. */
+.variant-options > .variant-option {
+  --bulma-card-content-padding: 0.875rem;
+
+  min-width: 0;
+}
+
+.variant-option-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.variant-option-row.is-spread {
+  justify-content: space-between;
+}
+
+.variant-option .radio-card-description {
+  font-size: var(--bulma-size-small);
+}
+
+.variant-options.is-compact {
+  gap: 0.5rem;
+}
+
+.variant-options.is-compact > .variant-option {
+  --bulma-card-content-padding: 0.625rem 0.75rem;
+
+  font-size: var(--bulma-size-small);
+}
+
+/* Under a chip, what the option adds lines up with its label. */
+.variant-options.is-compact .radio-card-description {
+  padding-inline-start: 1.5rem;
+  font-size: 0.6875rem;
+  line-height: 1.2;
+}
+
+.variant-options.is-compact .color-swatch {
+  flex-shrink: 0;
+}
+
+/* On a narrow phone a card with a line under its label takes the row. */
+@media screen and (max-width: 480px) {
+  .variant-options:not(.is-compact) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

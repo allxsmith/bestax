@@ -181,7 +181,11 @@ export function Team() {
               <Table.Th pl="5">Member</Table.Th>
               <Table.Th>Role</Table.Th>
               <Table.Th displayMobile="none">Last seen</Table.Th>
-              <Table.Th pr="4">
+              {/* The header's name is visually hidden, and a hidden name is
+                  placed against the nearest positioned box, so the cell is
+                  one: otherwise it lands outside the table's scroll box and
+                  widens the page. */}
+              <Table.Th pr="4" relative>
                 <Span visibility="sr-only">Actions</Span>
               </Table.Th>
             </Table.Tr>
@@ -274,7 +278,13 @@ export function Team() {
         title="Roles"
         note="What each role may do"
       >
-        <Grid minCol={12} gap={3}>
+        <Grid
+          isFixed
+          fixedCols={1}
+          fixedColsTablet={2}
+          fixedColsFullhd={4}
+          gap={3}
+        >
           {ROLES.map(r => (
             <Cell key={r.role}>
               <Box hasShadow={false} bgColor="scheme-main-ter" p="4" mb="0">
