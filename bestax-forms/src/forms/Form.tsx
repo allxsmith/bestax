@@ -85,9 +85,8 @@ export interface FormProps<
    * then `form.reset(values)`. They become the defaults. Without the
    * `preventDefault()`, `form.reset(values)` still works and the fields
    * show its values once the browser's reset has run, but setting them
-   * another way doesn't: the `Form` takes a `form.setValues()` made here
-   * for React Hook Form's own reset, and leaves the fields to the
-   * browser's.
+   * another way doesn't: the `Form`'s own reset runs after this and puts
+   * a `form.setValues()` made here back to the defaults.
    *
    * It hears this `<form>`'s own reset only, not the reset of a form in a
    * `Modal` written inside this one.
@@ -185,10 +184,12 @@ export const Form = forwardRef(function Form<
       formState: { values: true },
       // A reset names no field. A `setValue` names the one it set, as a
       // caller's effect after `onReset` might, and isn't taken for one.
-      // `setValues()` names no field either, so one made before the task
-      // is taken for a reset and the form's own is skipped. That's a known
-      // limit, which the `onReset` TSDoc covers: prevent the event and
-      // call `form.reset(values)`.
+      // `setValues()` names no field either. One made in `onReset` came
+      // before this subscription and is reset to the defaults with the
+      // rest. One made between here and the task, in a caller's effect
+      // for one, is taken for a reset and the form's own is skipped.
+      // That's a known limit. The `onReset` TSDoc gives the way that
+      // works: prevent the event and call `form.reset(values)`.
       callback: ({ name }) => {
         if (name === undefined) isFormsOwn = true;
       },
