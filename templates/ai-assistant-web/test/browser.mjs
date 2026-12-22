@@ -748,7 +748,40 @@ const SCENARIOS = {
       read
     );
 
+    // The page the tab opened at has a place of its own, apart from the one
+    // a plain link made.
+    await page.goto(app);
+    const follow = async (to, path) => {
+      await page
+        .locator(`a[href="${to}"]`)
+        .first()
+        .evaluate(link => link.click());
+      await page.waitForURL(`${app}${path ?? to}`);
+    };
+    await page.locator('a[href="/legal"]').first().waitFor();
+    await follow('/legal');
+    await follow('#document', '/legal#document');
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await settled(() => window.scrollY === 700);
+    await follow('/pricing');
+    await page.locator('#document').waitFor({ state: 'detached' });
+    for (const back of ['/legal#document', '/legal', '/']) {
+      await page.goBack();
+      await page.waitForURL(`${app}${back}`);
+    }
+    await page.locator('#document').waitFor({ state: 'detached' });
+    await page.evaluate(
+      () =>
+        new Promise(done =>
+          requestAnimationFrame(() => requestAnimationFrame(done))
+        )
+    );
+    const home = await page.evaluate(() => window.scrollY);
+    expect('Back to the first page keeps its own place', home === 0, home);
+
     // Back from one section of a page to another moves the page with it.
+    await page.goto(`${app}/legal`);
+    await page.locator('#document').waitFor();
     const links = await page
       .locator('main a[href^="#"]:not([href="#document"])')
       .evaluateAll(all => all.map(link => link.getAttribute('href')));
