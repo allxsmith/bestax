@@ -55,7 +55,7 @@ import { DemoInbox } from '../components/DemoInbox.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { StepUpDialog } from '../components/StepUpDialog.tsx';
 import { errorMessage } from '../errors.ts';
-import { syncPasskeys } from '../passkeys.ts';
+import { promptUnlessLeft, syncPasskeys } from '../passkeys.ts';
 import {
   confirmItsYou,
   needsStepUp,
@@ -92,14 +92,12 @@ async function perform(fields: Fields, signal: AbortSignal) {
   switch (fields.intent) {
     case 'add-passkey': {
       const { options } = await accountApi.addPasskeyOptions();
-      if (addingCancelled || signal.aborted)
+      if (addingCancelled)
         throw new Error('The passkey request was cancelled.');
       // Leaving the page closes the browser's prompt, as Cancel does.
-      const closePrompt = () => WebAuthnAbortService.cancelCeremony();
-      signal.addEventListener('abort', closePrompt);
-      const response = await startRegistration({
-        optionsJSON: options,
-      }).finally(() => signal.removeEventListener('abort', closePrompt));
+      const response = await promptUnlessLeft(signal, () =>
+        startRegistration({ optionsJSON: options })
+      );
       const { passkey, passkeys } = await accountApi.addPasskey(response);
       syncPasskeys(passkeys);
       return { added: passkey };

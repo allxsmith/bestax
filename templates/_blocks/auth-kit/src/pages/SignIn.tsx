@@ -71,7 +71,7 @@ export async function signInAction({ request }: ActionFunctionArgs) {
       ) as AuthenticationResponseJSON;
       await finishPasskeySignIn(response, String(form.get('rpID')), true);
     } else if (intent === 'passkey') {
-      await signInWithPasskey();
+      await signInWithPasskey(request.signal);
     } else {
       const result = await authApi.signInWithPassword({
         email: String(form.get('email') ?? ''),

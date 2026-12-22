@@ -52,9 +52,37 @@ function forgetPasskey(rpID: string, credentialID: string) {
   );
 }
 
-export async function signUpWithPasskey() {
+// Opens a passkey prompt, and closes it when the visitor leaves the page or
+// submits something else, which abort the action's request and so its
+// `signal`. It listens only while the prompt is open: closing ends whichever
+// passkey request the page has, and before that it may be autofill's, which
+// waits in the background on purpose.
+export async function promptUnlessLeft<T>(
+  signal: AbortSignal | undefined,
+  prompt: () => Promise<T>
+) {
+  const stopIfLeft = () => {
+    if (signal?.aborted) throw new Error('The passkey request was canceled.');
+  };
+  stopIfLeft();
+  const closePrompt = () => WebAuthnAbortService.cancelCeremony();
+  signal?.addEventListener('abort', closePrompt);
+  try {
+    const response = await prompt();
+    stopIfLeft();
+    return response;
+  } finally {
+    signal?.removeEventListener('abort', closePrompt);
+  }
+}
+
+// `signal` is the action's request's, here and in signInWithPasskey, so
+// leaving the page counts as Cancel.
+export async function signUpWithPasskey(signal?: AbortSignal) {
   const { options } = await authApi.signUpPasskeyOptions();
-  const response = await startRegistration({ optionsJSON: options });
+  const response = await promptUnlessLeft(signal, () =>
+    startRegistration({ optionsJSON: options })
+  );
   const result = await authApi.finishSignUpWithPasskey(response);
   syncPasskeys(result.passkeys);
   return result;
@@ -80,9 +108,11 @@ export async function finishPasskeySignIn(
   }
 }
 
-export async function signInWithPasskey() {
+export async function signInWithPasskey(signal?: AbortSignal) {
   const { options } = await authApi.passkeySignInOptions();
-  const response = await startAuthentication({ optionsJSON: options });
+  const response = await promptUnlessLeft(signal, () =>
+    startAuthentication({ optionsJSON: options })
+  );
   return finishPasskeySignIn(
     response,
     options.rpId ?? location.hostname,
