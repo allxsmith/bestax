@@ -45,21 +45,26 @@ export default function App() {
               number="0000 0000 0000 0002"
               issuer="Thistlebrook"
               holder="IMANI CASTELLANOS"
-              label="Thistlebrook virtual card, number 0000 0000 0000 0002"
             />
             <Paragraph mt="2" textWeight="semibold">
               Virtual, shown
             </Paragraph>
           </Column>
           <Column sizeTablet="half" sizeDesktop="one-third">
+            <CardArt frozen issuer="Thistlebrook" holder="IMANI CASTELLANOS" />
+            <Paragraph mt="2" textWeight="semibold">
+              Frozen
+            </Paragraph>
+          </Column>
+          <Column sizeTablet="half" sizeDesktop="one-third">
             <CardArt
+              virtual
               frozen
               issuer="Thistlebrook"
               holder="IMANI CASTELLANOS"
-              label="Thistlebrook Everyday card ending 0001, frozen"
             />
             <Paragraph mt="2" textWeight="semibold">
-              Frozen
+              Virtual, frozen
             </Paragraph>
           </Column>
         </Columns>
