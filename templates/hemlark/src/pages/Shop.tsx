@@ -206,13 +206,13 @@ function Listing({
   };
   // Show more goes with the last pieces, so the first card it brought takes
   // the focus. The card and not its link, which a held Enter would follow.
-  const firstNew = useRef<number>(null);
+  const firstNewRef = useRef<number>(null);
   useEffect(() => {
-    if (firstNew.current === null) return;
+    if (firstNewRef.current === null) return;
     document
       .querySelectorAll<HTMLElement>('#pieces [role="listitem"]')
-      [firstNew.current]?.focus();
-    firstNew.current = null;
+      [firstNewRef.current]?.focus();
+    firstNewRef.current = null;
   }, [shown]);
 
   const { results, active, values } = filters;
@@ -349,7 +349,7 @@ function Listing({
                   {visible.length < results.length && (
                     <Button
                       onClick={() => {
-                        firstNew.current = visible.length;
+                        firstNewRef.current = visible.length;
                         setShown(count => count + PAGE);
                       }}
                     >
