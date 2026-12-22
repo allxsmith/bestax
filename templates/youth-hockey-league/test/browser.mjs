@@ -397,10 +397,16 @@ const SCENARIOS = {
     const chunks = [];
     for await (const chunk of await (await download).createReadStream())
       chunks.push(chunk);
-    const words = chunks
-      .join('')
-      .split('\r\n')
-      .filter(line => /^(SUMMARY|LOCATION):/.test(line));
+    const lines = chunks.join('').split('\r\n');
+    // When the file was made, which the format wants in UTC.
+    const made = lines.filter(line => line.startsWith('DTSTAMP:'));
+    expect(
+      'it says when it was made, in UTC',
+      made.length > 1 &&
+        made.every(line => /^DTSTAMP:\d{8}T\d{6}Z$/.test(line)),
+      made[0]
+    );
+    const words = lines.filter(line => /^(SUMMARY|LOCATION):/.test(line));
     expect('it has the games', words.length > 1, words.length);
     // A comma or a semicolon in a text field has a backslash before it.
     const loose = words.filter(line => /(^|[^\\])[;,]/.test(line));

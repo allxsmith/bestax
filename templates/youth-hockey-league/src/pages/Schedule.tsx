@@ -46,6 +46,8 @@ const text = (words: string) =>
 
 /** The games as an iCalendar file, an event for each. */
 function calendar(games: Game[]) {
+  // When the file is made, in UTC, where a game's own times are the reader's.
+  const made = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
@@ -53,7 +55,7 @@ function calendar(games: Game[]) {
     ...games.flatMap(game => [
       'BEGIN:VEVENT',
       `UID:${game.group}-${game.id}@frostmere.example`,
-      `DTSTAMP:${stamp(game)}`,
+      `DTSTAMP:${made}`,
       `DTSTART:${stamp(game)}`,
       `DTEND:${stamp(game, 75)}`,
       `SUMMARY:${text(`${groupOf(game.group).label}: ${teamOf(game.group, game.away).name} at ${teamOf(game.group, game.home).name}`)}`,
