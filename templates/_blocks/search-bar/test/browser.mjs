@@ -129,6 +129,16 @@ export async function run({
       );
       const after = await change.getAttribute('aria-label');
       record('the button follows', /writer/.test(after ?? ''), after ?? '');
+      await change.click();
+      await dialog.getByLabel('What').fill('baker');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      const closed = await change.getAttribute('aria-label');
+      record(
+        'a dialog closed without a search leaves it as it was',
+        closed === after,
+        closed ?? ''
+      );
       await page.close();
     }
     if (scenarios.includes('fits')) {

@@ -74,7 +74,7 @@ export default function App() {
             Clear them
           </Button>
         </Paragraph>
-        <Title as="h2" textSize="5">
+        <Title as="h2" id="searches" tabIndex={-1} textSize="5">
           Saved searches
         </Title>
         <SavedSearches
@@ -87,9 +87,13 @@ export default function App() {
               )
             )
           }
-          onRemove={id =>
-            setSearches(all => all.filter(search => search.id !== id))
-          }
+          onRemove={id => {
+            setSearches(all => all.filter(search => search.id !== id));
+            // The last one leaves no other button to go to.
+            if (searches.length === 1) {
+              document.getElementById('searches')?.focus();
+            }
+          }}
         />
       </Container>
     </Section>
