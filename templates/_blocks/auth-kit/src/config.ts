@@ -44,6 +44,11 @@ export interface AuthConfig {
   // else an owner before deleting their account. Left out, the security
   // center says only that a team always keeps an owner.
   teamPath?: string;
+  // Whether each account is its own, as at a bank or a shop, with no team
+  // around it. Set, anyone may delete their account after the fresh check,
+  // and nothing speaks of a team or a role. Left out, the accounts make up
+  // one team, which always keeps an owner.
+  personalAccounts?: boolean;
 }
 
 export const authConfig: AuthConfig = {

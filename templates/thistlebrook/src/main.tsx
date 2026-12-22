@@ -15,6 +15,8 @@ configureAuth({
   appId: 'thistlebrook',
   appName: 'Thistlebrook',
   signedInPath: '/app',
+  // One person's account, with no team to leave without an owner.
+  personalAccounts: true,
   tagline: 'Everyday banking, in plain view. A demo, with no real money.',
   // The card that catches the light beside the sign-in pages, and
   // Thistlebrook's leaf on the brand's tile.

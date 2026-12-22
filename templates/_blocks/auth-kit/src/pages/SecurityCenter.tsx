@@ -596,7 +596,7 @@ export function SecurityCenter() {
         }
       >
         <Paragraph textColor="grey" mb="3">
-          Sign out of a device you don't recognise.
+          Sign out of a device you don't recognize.
         </Paragraph>
         {state.sessions.map(session => (
           <Media
@@ -835,7 +835,7 @@ export function SecurityCenter() {
         <FormDialog
           icon="fingerprint"
           title="Add a passkey"
-          intro="It signs you in from now on. Give it a name you'll recognise."
+          intro="It signs you in from now on. Give it a name you'll recognize."
           onClose={putAway}
           cancel={null}
           action={
