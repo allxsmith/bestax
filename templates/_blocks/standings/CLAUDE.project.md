@@ -9,7 +9,7 @@ section box.
   phone, and the rest show from a tablet up, so mark the three or four that matter most.
 - `rows` are the teams in order. Each has its `team` (the kit's `LeagueTeam`, whose `detail` is
   the line under the name), its `values` by column key, any node, so a difference can be colored,
-  its `form` as letters, oldest first ("WLWWW"), which shows on a desktop, and an optional `badge`
+  its `form` as letters, oldest first ("WLWWW"), which shows on a desktop once a team has some, and an optional `badge`
   after the name, such as a seed's Tag, which shows from a tablet up.
 - `sortedBy` names the column the order comes from, drawn bold. The block doesn't sort: hand it
   the rows in order.

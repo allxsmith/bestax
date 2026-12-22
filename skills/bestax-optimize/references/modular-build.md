@@ -422,18 +422,20 @@ Notes:
   );
   ```
 
-  The `table` extras partial draws the keyboard focus ring of a responsive table's container
-  (`isResponsive`), which is a tab stop while the table overflows it, in Bulma's focus color, and
-  marks a selected row or cell (`Tr isSelected`, and a `DataTable`'s selected rows) with a double
-  line in forced colors, where Bulma's fill for it is replaced. Include it next to the Bulma module
-  in any build with a responsive table or selected rows:
+  The `table` extras partial positions a responsive table's container (`isResponsive`), so an
+  element placed absolutely in the table, such as a visually hidden header, stays in its scroll
+  box rather than widen the page. It draws the container's keyboard focus ring, a tab stop while
+  the table overflows it, in Bulma's focus color, and marks a selected row or cell
+  (`Tr isSelected`, and a `DataTable`'s selected rows) with a double line in forced colors, where
+  Bulma's fill for it is replaced. Include it next to the Bulma module in any build with a
+  responsive table or selected rows:
 
   ```scss
   @use '@allxsmith/bestax-bulma/scss/elements/table' as bestax-table;
   ```
 
-  Bulma's module sets no outline on the container or on a selected row or cell, so the order of
-  the two `@use` lines does not matter.
+  Bulma's module sets no position or outline on the container, and no outline on a selected row
+  or cell, so the order of the two `@use` lines does not matter.
 
 - Stock-Bulma form controls still need their Bulma module (`bulma/sass/form/…`); the extras
   form partials above style only the bestax-specific behavior.
