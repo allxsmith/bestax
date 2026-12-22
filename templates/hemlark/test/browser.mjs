@@ -477,7 +477,7 @@ const SCENARIOS = {
     const start = page.getByRole('button', { name: 'Start the return' });
     await start.click();
     await page.getByText('Pick what is coming back first.').waitFor();
-    await page.getByRole('checkbox', { name: /Linen Day Dress/ }).check();
+    await page.locator('.return-piece label').first().click();
     const swap = page.getByLabel('Swap it for');
     const to = await swap.locator('option').nth(1).getAttribute('value');
     await swap.selectOption(to);
