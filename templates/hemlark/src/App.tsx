@@ -10,7 +10,7 @@ import {
 } from './blocks/auth-kit';
 import { useColorMode } from './blocks/color-scheme';
 import { page } from './blocks/page-viewer';
-import { CheckoutLayout, Layout } from './Layout.tsx';
+import { AccountFrame, CheckoutLayout, Layout } from './Layout.tsx';
 import { About } from './pages/About.tsx';
 import { Addresses } from './pages/Addresses.tsx';
 import { Bag } from './pages/Bag.tsx';
