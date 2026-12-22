@@ -38,7 +38,7 @@ const EVENTS: CalendarEvent[] = [
     end: '2026-12-15',
     title: 'Winter pot show',
     kind: 'show',
-    time: '10:00 to 5:00',
+    time: '10 AM to 5 PM',
     place: 'Front room',
   },
   {
@@ -89,7 +89,7 @@ const EVENTS: CalendarEvent[] = [
     time: '6:00 PM',
     status: 'cancelled',
   },
-  { id: 'early', date: '2026-12-18', title: 'Closing at 2:00', kind: 'early' },
+  { id: 'early', date: '2026-12-18', title: 'Closing at 2 PM', kind: 'early' },
   {
     id: 'break',
     date: '2026-12-21',
