@@ -1,3 +1,10 @@
+## [1.4.1](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.4.0...@allxsmith/eslint-plugin-bestax@1.4.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **eslint-plugin:** flag backgroundColor and color on ThinkingMark ([ca37086](https://github.com/allxsmith/bestax/commit/ca370861e2928af70ab306be9dea5c8a621fa408))
+
 # [1.4.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.3.7...@allxsmith/eslint-plugin-bestax@1.4.0) (2026-12-13)
 
 

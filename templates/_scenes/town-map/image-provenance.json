@@ -1,0 +1,15 @@
+{
+  "scene": "town-map",
+  "images": [
+    {
+      "path": "test/town-map.svg",
+      "sha256": "f74013b44ec05d8ddd824f37f5150239d61e87e3c9d88a4528bf210cedf9c909",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/town-map/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A map of a town: streets in blocks either side of a river that winds to the shore, piers and boats, a park and main roads crossing on bridges.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
