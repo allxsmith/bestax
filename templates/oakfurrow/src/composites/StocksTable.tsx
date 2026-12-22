@@ -1,14 +1,19 @@
 // Stocks with their live prices, as a table each row of which opens one.
 import { Link } from 'react-router';
-import { Box, Paragraph, Table, Tbody, Td, Th, Thead, Tr } from '@allxsmith/bestax-bulma';
+import {
+  Box,
+  Paragraph,
+  Table,
+  Tbody,
+  Td,
+  Th,
+  Thead,
+  Tr,
+  Span,
+} from '@allxsmith/bestax-bulma';
 import { Sparkline } from '../blocks/chart-panel';
 import { useLive } from '../blocks/live-data';
-import {
-  Change,
-  candlesAt,
-  formatPrice,
-  quoteAt,
-} from '../blocks/market-data';
+import { Change, candlesAt, formatPrice, quoteAt } from '../blocks/market-data';
 import type { Stock } from '../data/stocks';
 import { StockName } from './StockName';
 
@@ -64,8 +69,8 @@ export function StocksTable({
                     <StockName stock={stock} />
                   </Link>
                 </Th>
-                <Td verticalAlign="middle">{stock.sector}</Td>
-                <Td verticalAlign="middle" style={{ minWidth: '8rem' }}>
+                <Td isVcentered>{stock.sector}</Td>
+                <Td isVcentered style={{ minWidth: '8rem' }}>
                   <Sparkline
                     label={`${stock.name}, the last month`}
                     values={month}
@@ -75,18 +80,18 @@ export function StocksTable({
                   />
                 </Td>
                 <Td
-                  verticalAlign="middle"
+                  isVcentered
                   textAlign="right"
                   textWeight="semibold"
                   style={{ fontVariantNumeric: 'tabular-nums' }}
                 >
                   ${formatPrice(stock, quote.price)}
                 </Td>
-                <Td verticalAlign="middle" textAlign="right">
+                <Td isVcentered textAlign="right">
                   <Change value={quote.change} />
                 </Td>
-                <Td verticalAlign="middle" textAlign="right" textColor="grey">
-                  {stock.cap}
+                <Td isVcentered textAlign="right">
+                  <Span textColor="grey">{stock.cap}</Span>
                 </Td>
               </Tr>
             );

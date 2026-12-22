@@ -24,12 +24,7 @@ import {
   useCandles,
   useQuote,
 } from '../blocks/market-data';
-import {
-  Band,
-  IconTile,
-  SectionHead,
-  SoftTag,
-} from '../blocks/marketing-kit';
+import { Band, IconTile, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { SaplingOnAChart } from '../scenes/sapling-on-a-chart';
 import { CardFace } from '../composites/CardFace';
 import { LISTED, type Stock } from '../data/stocks';

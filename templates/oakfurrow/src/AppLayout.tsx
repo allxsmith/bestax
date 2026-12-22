@@ -9,12 +9,7 @@ import {
 } from './blocks/app-shell';
 import { useSession } from './blocks/auth-kit';
 import { SchemeToggle } from './blocks/color-scheme';
-import {
-  DemoNote,
-  DemoTag,
-  ResetButton,
-  money,
-} from './blocks/fintech-kit';
+import { DemoNote, DemoTag, ResetButton, money } from './blocks/fintech-kit';
 import { LiveToggle } from './blocks/live-data';
 import { brokerApi } from './api';
 import { AppBrand } from './composites/Brand';
@@ -62,8 +57,8 @@ export function AppLayout() {
       nav={NAV}
       navFooter={
         <DemoNote action={<ResetButton onReset={brokerApi.reset} />}>
-          Every company, share and figure is made up in your browser, and
-          prices tick on a timer.
+          Every company, share and figure is made up in your browser, and prices
+          tick on a timer.
         </DemoNote>
       }
       search={

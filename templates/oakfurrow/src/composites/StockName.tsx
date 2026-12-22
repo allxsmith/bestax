@@ -2,7 +2,13 @@ import { Avatar, Block, Flex, Paragraph } from '@allxsmith/bestax-bulma';
 import type { Stock } from '../data/stocks';
 
 /** A company's mark, its ticker's first letters, beside both its names. */
-export function StockName({ stock, size = 36 }: { stock: Stock; size?: number }) {
+export function StockName({
+  stock,
+  size = 36,
+}: {
+  stock: Stock;
+  size?: number;
+}) {
   return (
     <Flex alignItems="center" gap="3">
       <Avatar

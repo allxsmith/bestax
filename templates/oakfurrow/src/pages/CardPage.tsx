@@ -51,10 +51,7 @@ export function CardPage() {
           <Box>
             <CardFace holder={session?.user.name} frozen={state.frozen} />
             <Block mt="4">
-              <FreezeSwitch
-                frozen={state.frozen}
-                onFreeze={brokerApi.freeze}
-              >
+              <FreezeSwitch frozen={state.frozen} onFreeze={brokerApi.freeze}>
                 Freeze the card
               </FreezeSwitch>
             </Block>

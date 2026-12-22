@@ -319,7 +319,6 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
         <SegmentedControl
           aria-label="Amount in"
           size="small"
-          isFullwidth
           mb="4"
           value={unit}
           onChange={next => {

@@ -91,7 +91,7 @@ const SCENARIOS = {
   async 'selling-the-most-leaves-none'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/stocks/HRWG');
-    await page.getByRole('tab', { name: 'Sell' }).click();
+    await page.getByRole('radio', { name: 'Sell' }).click();
     await page.getByRole('button', { name: 'Max', exact: true }).click();
     await submit(page, 'Sell').click();
     await page.getByText(/^Sold 12.5 HRWG/).waitFor();
@@ -131,7 +131,10 @@ const SCENARIOS = {
     await open(page, app, '/app/stocks');
     const cells = () => page.locator('tbody').first().innerText();
     const first = await cells();
-    expect('the prices move', await settles(async () => (await cells()) !== first));
+    expect(
+      'the prices move',
+      await settles(async () => (await cells()) !== first)
+    );
     await page.getByRole('button', { name: /Live/ }).click();
     const paused = await cells();
     await page.waitForTimeout(6000);
@@ -144,9 +147,15 @@ const SCENARIOS = {
     const freeze = page.getByLabel('Freeze the card');
     await freeze.focus();
     await freeze.press('Space');
-    expect('the card freezes', await settles(async () => (await account(page)).frozen));
+    expect(
+      'the card freezes',
+      await settles(async () => (await account(page)).frozen)
+    );
     await page.getByRole('button', { name: 'Reset the data' }).click();
-    expect('and Reset thaws it', await settles(async () => !(await account(page)).frozen));
+    expect(
+      'and Reset thaws it',
+      await settles(async () => !(await account(page)).frozen)
+    );
   },
 };
 

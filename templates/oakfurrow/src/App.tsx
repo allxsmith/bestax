@@ -20,6 +20,10 @@ import { Portfolio, portfolioLoader } from './pages/Portfolio.tsx';
 import { StockPage, stockLoader } from './pages/StockPage.tsx';
 import { Stocks, stocksLoader } from './pages/Stocks.tsx';
 
+// The lightness of the brand color as text, per scheme: Bulma's build works it out for
+// its own colors, and a new hue doesn't change it.
+const INK = { light: '27%', dark: '48%' };
+
 // Every page sits in the color mode the header's switch sets, in the
 // brokerage's green, with one clock that moves every price.
 function Root() {
@@ -34,6 +38,10 @@ function Root() {
       linkH="150"
       linkS="54%"
       linkL="30%"
+      bulmaVars={{
+        '--bulma-primary-on-scheme-l': INK,
+        '--bulma-link-on-scheme-l': INK,
+      }}
     >
       <LiveProvider>
         <PageTitle />

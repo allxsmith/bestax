@@ -52,9 +52,7 @@ function traded(data: BrokerState, trade: Trade): BrokerState | string {
       shares: left,
       // A sale takes its part of what the shares cost.
       cost:
-        side === 'buy'
-          ? held.cost + comes
-          : held.cost * (left / held.shares),
+        side === 'buy' ? held.cost + comes : held.cost * (left / held.shares),
     };
   } else {
     delete holdings[symbol];

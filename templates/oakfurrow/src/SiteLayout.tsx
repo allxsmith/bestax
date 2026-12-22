@@ -28,8 +28,8 @@ export function SiteLayout() {
   return (
     <>
       <DemoBand>
-        Oakfurrow is invented for a bestax template: no real accounts, shares
-        or cards, and nothing you type leaves your browser.
+        Oakfurrow is invented for a bestax template: no real accounts, shares or
+        cards, and nothing you type leaves your browser.
       </DemoBand>
       <SiteNavbar
         brand={<Brand />}

@@ -3,18 +3,10 @@
   "title": "Oakfurrow",
   "description": "An invented brokerage for shares in invented companies: a public site with live mock prices, and an investing app with a portfolio, stock pages, a trade ticket in dollars or shares, and a card whose rewards buy shares. A demo, with no real money.",
   "kind": "dashboard/finance",
-  "industries": [
-    "finance/investing",
-    "finance/fintech"
-  ],
-  "style": [
-    "corporate"
-  ],
+  "industries": ["finance/investing", "finance/fintech"],
+  "style": ["corporate"],
   "scheme": "both",
-  "layout": [
-    "top-navbar",
-    "sidebar"
-  ],
+  "layout": ["top-navbar", "sidebar"],
   "level": "complete",
   "pages": [
     {
@@ -70,10 +62,7 @@
     "site-footer",
     "site-navbar"
   ],
-  "scenes": [
-    "card-art",
-    "sapling-on-a-chart"
-  ],
+  "scenes": ["card-art", "sapling-on-a-chart"],
   "dependencies": {
     "@fontsource/inter": "^5.3.1"
   },

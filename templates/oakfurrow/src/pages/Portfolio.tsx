@@ -14,20 +14,11 @@ import {
   Title,
   Tr,
 } from '@allxsmith/bestax-bulma';
-import {
-  AreaChart,
-  PieChart,
-  type ChartSlice,
-} from '@allxsmith/bestax-charts';
+import { AreaChart, PieChart, type ChartSlice } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import { PageHeader, dollars, money } from '../blocks/fintech-kit';
 import { useLive } from '../blocks/live-data';
-import {
-  Change,
-  candlesAt,
-  formatPrice,
-  quoteAt,
-} from '../blocks/market-data';
+import { Change, candlesAt, formatPrice, quoteAt } from '../blocks/market-data';
 import { SectionBox } from '../blocks/section-box';
 import { brokerApi } from '../api';
 import { StockName } from '../composites/StockName';
@@ -191,25 +182,21 @@ export function Portfolio() {
                       <StockName stock={stock} />
                     </Link>
                   </Th>
-                  <Td textAlign="right" verticalAlign="middle">
+                  <Td textAlign="right" isVcentered>
                     {shares.toLocaleString('en-US', {
                       maximumFractionDigits: 4,
                     })}
                   </Td>
-                  <Td textAlign="right" verticalAlign="middle">
+                  <Td textAlign="right" isVcentered>
                     ${formatPrice(stock, quote.price)}
                   </Td>
-                  <Td textAlign="right" verticalAlign="middle">
+                  <Td textAlign="right" isVcentered>
                     {money(cost)}
                   </Td>
-                  <Td
-                    textAlign="right"
-                    verticalAlign="middle"
-                    textWeight="semibold"
-                  >
+                  <Td textAlign="right" isVcentered textWeight="semibold">
                     {money(worth)}
                   </Td>
-                  <Td textAlign="right" verticalAlign="middle">
+                  <Td textAlign="right" isVcentered>
                     <Change value={gain} />
                   </Td>
                 </Tr>
