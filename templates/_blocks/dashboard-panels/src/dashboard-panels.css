@@ -8,7 +8,8 @@
   min-height: var(--dashboard-series-height);
 }
 
-.dashboard-series > .chart-plot {
+/* Matched by its end, so it holds with a class prefix too. */
+.dashboard-series > [class$='chart-plot'] {
   position: absolute;
   inset: 0;
 }
