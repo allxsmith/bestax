@@ -19,7 +19,7 @@ export function PieceGrid({
   under?: (piece: Piece) => ReactNode;
 }) {
   return (
-    <Columns isMobile isMultiline gap="4" role="list">
+    <Columns isMobile isMultiline gap="4" gapMobile="2" role="list">
       {pieces.map(piece => (
         <Column
           key={piece.id}

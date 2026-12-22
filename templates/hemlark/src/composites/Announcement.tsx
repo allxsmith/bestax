@@ -25,7 +25,7 @@ export function Announcement() {
           columnGap="5"
           textSize="7"
         >
-          <Span>
+          <Span displayMobile="none">
             <Icon name="flask" size="small" /> Demo store: no real orders
           </Span>
           <Span>
