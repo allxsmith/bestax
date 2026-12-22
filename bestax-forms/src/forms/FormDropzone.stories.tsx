@@ -117,18 +117,15 @@ export const ErrorAfterSubmit: Story = {
   },
 };
 
-/** `form.reset()` goes back to the form’s default, here no files. */
+/** `form.reset()` goes back to the form’s default, here one file. */
 export const Reset: Story = {
-  render: () => <ListingForm />,
+  render: () => <ListingForm photos={[photo('front.png')]} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.upload(canvas.getByLabelText('Photos'), [
-      photo('front.png'),
-      photo('garden.png'),
-    ]);
-    await expect(canvas.getByText('garden.png')).toBeInTheDocument();
+    await userEvent.click(canvas.getByRole('button', { name: /front.png/ }));
+    await expect(canvas.queryByText('front.png')).not.toBeInTheDocument();
     await userEvent.click(canvas.getByRole('button', { name: 'Start over' }));
-    await expect(canvas.queryByText('garden.png')).not.toBeInTheDocument();
+    await expect(canvas.getByText('front.png')).toBeInTheDocument();
   },
 };
 
