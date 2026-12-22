@@ -11,6 +11,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Band } from '../blocks/marketing-kit';
 import { focusOnArrival } from './focusOnArrival';
+import { useSay } from './useSay';
 
 /**
  * Letters from the field, over the footer of every page. Nothing is sent:
@@ -20,12 +21,15 @@ export function Letters() {
   const [email, setEmail] = useState('');
   const fieldRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState('');
+  const [say, said] = useSay();
   const [joined, setJoined] = useState('');
 
   const join = (event: FormEvent) => {
     event.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setProblem('Add an address like you@example.com.');
+      const wrong = 'Add an address like you@example.com.';
+      setProblem(wrong);
+      say(wrong);
       fieldRef.current?.focus();
       return;
     }
@@ -63,6 +67,7 @@ export function Letters() {
           </div>
           {!joined && (
             <form noValidate onSubmit={join}>
+              {said}
               <Input
                 ref={fieldRef}
                 label="Email"
