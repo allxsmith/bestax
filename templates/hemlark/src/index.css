@@ -115,8 +115,19 @@
 .category-name {
   bottom: 0.75rem;
   left: 0.75rem;
+  padding: 0.75rem;
   position: absolute;
   right: 0.75rem;
+}
+
+/* Two to a row on a phone, the longest name needs the room. */
+@media screen and (max-width: 768px) {
+  .category-name {
+    bottom: 0.5rem;
+    left: 0.5rem;
+    padding: 0.5rem;
+    right: 0.5rem;
+  }
 }
 
 .search-picture {

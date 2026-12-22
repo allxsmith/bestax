@@ -130,13 +130,13 @@ function Categories() {
               <Link to={`/shop?category=${encodeURIComponent(category)}`}>
                 <Block mb="0" className="framed">
                   <Picture id={id} color={color} />
-                  <Box p="3" mb="0" className="category-name">
+                  <Box mb="0" className="category-name">
                     <Flex
                       justifyContent="space-between"
                       alignItems="center"
-                      gap="2"
+                      gap="1"
                     >
-                      <Strong>{category}</Strong>
+                      <Strong textSizeMobile="7">{category}</Strong>
                       <Icon
                         name="arrow-right"
                         size="small"
