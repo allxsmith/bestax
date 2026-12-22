@@ -48,7 +48,7 @@ export function OrdersTable({
     boxRef.current?.focus();
   };
   return (
-    <Block ref={boxRef} role="group" aria-label={label} tabIndex={-1} mb="0">
+    <div ref={boxRef} role="group" aria-label={label} tabIndex={-1}>
       <Block role="status" mb="0">
         {said && (
           <Paragraph px="5" pb="3" textSize="7">
@@ -131,6 +131,6 @@ export function OrdersTable({
           {empty}
         </Paragraph>
       )}
-    </Block>
+    </div>
   );
 }
