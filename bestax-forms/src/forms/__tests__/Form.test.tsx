@@ -248,8 +248,10 @@ describe('Form, on a reset', () => {
 
   function OrderForm({
     onReset,
+    registered = true,
   }: {
     onReset?: React.FormEventHandler<HTMLFormElement>;
+    registered?: boolean;
   }) {
     const form = useForm<Order>({ defaultValues: defaults });
     expose(form);
@@ -280,7 +282,7 @@ describe('Form, on a reset', () => {
             </Select>
           )}
         />
-        <input aria-label="Plain" {...form.register('plain')} />
+        {registered && <input aria-label="Plain" {...form.register('plain')} />}
         <button type="reset">Start over</button>
         <button type="submit">Order</button>
       </Form>
@@ -391,6 +393,36 @@ describe('Form, on a reset', () => {
     });
     expect(onReset).toHaveBeenCalledTimes(1);
     expectDefaults();
+  });
+
+  // React Hook Form resets the `<form>` only through a registered input's
+  // element. A bound field's ref is an object, so no event comes of it.
+  it('resets from code without a reset event when no input is registered, and a reset button still works after', async () => {
+    const user = userEvent.setup();
+    const onReset = vi.fn();
+    const native = vi.spyOn(HTMLFormElement.prototype, 'reset');
+    try {
+      render(<OrderForm onReset={onReset} registered={false} />);
+      const edit = async () => {
+        await user.click(screen.getByLabelText('Gift wrap'));
+        await user.selectOptions(screen.getByLabelText('Size'), 'l');
+      };
+      await edit();
+      await act(async () => {
+        order.reset();
+      });
+      expect(native).not.toHaveBeenCalled();
+      expect(onReset).not.toHaveBeenCalled();
+      expectDefaults();
+
+      // Nothing waits on an event that never came.
+      await edit();
+      await user.click(screen.getByRole('button', { name: 'Start over' }));
+      expect(onReset).toHaveBeenCalledTimes(1);
+      expectDefaults();
+    } finally {
+      native.mockRestore();
+    }
   });
 
   it('goes back to defaults set a moment before, with no render between', async () => {

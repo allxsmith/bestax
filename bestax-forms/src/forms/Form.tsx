@@ -63,8 +63,11 @@ export interface FormProps<
    */
   noValidate?: boolean;
   /**
-   * Called first when the form is reset, by a `<button type="reset">` or
-   * by `form.reset()` with no values, which resets the `<form>` too.
+   * Called first when the `<form>` is reset: by a `<button type="reset">`,
+   * and by `form.reset()` with no values in a form that has an input from
+   * `form.register`, the one case where React Hook Form resets the
+   * `<form>` itself. In a form of bound controls and `FormField`s alone, a
+   * `form.reset()` from code doesn't call it.
    *
    * After a reset button, unless this calls `preventDefault()`, the `Form`
    * runs the browser's reset and then puts every field back to the form's
@@ -74,7 +77,8 @@ export interface FormProps<
    * submit `true`.
    *
    * `preventDefault()` cancels a reset button's reset only. A
-   * `form.reset()` from code resets the values whatever this does.
+   * `form.reset()` from code resets the values whatever this does, and
+   * whether or not it's called.
    */
   onReset?: React.FormEventHandler<HTMLFormElement>;
   /** Text color helper. */
@@ -144,9 +148,10 @@ export const Form = forwardRef(function Form<
     } finally {
       resettingRef.current = false;
     }
-    // Then the form's, unless this event is the form's own: React Hook
-    // Form's `reset()` with no values resets the `<form>` partway through,
-    // and carries on with the options it was called with. It tells its
+    // Then the form's, unless this event is the form's own: with a
+    // registered input in the form, React Hook Form's `reset()` with no
+    // values resets the `<form>` partway through, and carries on with the
+    // options it was called with. It tells its
     // subscribers the values before this turn ends, and a reset button
     // tells them nothing, so that is what sets the two apart.
     let isFormsOwn = false;

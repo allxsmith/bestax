@@ -57,7 +57,7 @@ commits what `pnpm gen` rewrites there too.
   accept such a field.
 - **`Form` owns the `<form>`'s reset event.** A reset button gets the browser's reset and then
   the form's, to its defaults. React Hook Form's `reset()` with no values resets the `<form>`
-  partway through its own work, and that event must not start a second form reset, which would
+  partway through its own work, only when the form has a `form.register` input, and that event must not start a second form reset, which would
   drop the options the call was given. `Form.tsx` says how the two are told apart, and the reset
   tests in `Form.test.tsx` hold both.
 - **A new component here touches lists outside the package:** `SCSS_SOURCES` in
