@@ -18,6 +18,15 @@ export const dollars = (amount: number): string =>
     maximumFractionDigits: 0,
   }).format(amount);
 
+/**
+ * A typed amount as a number: `1500`, `1,500` or `1,500.25`. Anything else is
+ * NaN, a comma for the decimals included, which would read as ten times more.
+ */
+export const typedAmount = (text: string): number =>
+  /^(\d+|\d{1,3}(,\d{3})+)?(\.\d*)?$/.test(text.trim()) && /\d/.test(text)
+    ? Number(text.trim().replace(/,/g, ''))
+    : NaN;
+
 /** A YYYY-MM-DD day as "Dec 19". */
 export const shortDay = (date: string): string =>
   new Date(`${date}T12:00:00Z`).toLocaleDateString('en-US', {
