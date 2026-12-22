@@ -288,6 +288,7 @@ const PUBLIC_EXPORTS = [
   'createPrefixedClassNames',
   'dialog',
   'filesFromTransfer',
+  'focusControl',
   'isBrowser',
   'mergeBulmaStyles',
   'mergeRefs',
