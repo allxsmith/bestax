@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useRef } from 'react';
 import {
   classNames,
   mergeBulmaStyles,
@@ -8,6 +8,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import {
   FormProvider,
+  type DefaultValues,
   type FieldValues,
   type SubmitErrorHandler,
   type SubmitHandler,
@@ -61,6 +62,21 @@ export interface FormProps<
    * @defaultValue true
    */
   noValidate?: boolean;
+  /**
+   * Called first when the form is reset, by a `<button type="reset">` or
+   * by `form.reset()` with no values, which resets the `<form>` too.
+   *
+   * After a reset button, unless this calls `preventDefault()`, the `Form`
+   * runs the browser's reset and then puts every field back to the form's
+   * default values through React Hook Form. The browser's reset alone
+   * would put a checkbox, a radio or a select back to what it first showed
+   * while the form kept its value, so a box could look empty and still
+   * submit `true`.
+   *
+   * `preventDefault()` cancels a reset button's reset only. A
+   * `form.reset()` from code resets the values whatever this does.
+   */
+  onReset?: React.FormEventHandler<HTMLFormElement>;
   /** Text color helper. */
   textColor?: (typeof validColors)[number] | 'inherit' | 'current';
   /** Background color helper. */
@@ -99,6 +115,7 @@ export const Form = forwardRef(function Form<
     onSubmit,
     onInvalid,
     noValidate = true,
+    onReset,
     className,
     textColor,
     bgColor,
@@ -113,6 +130,42 @@ export const Form = forwardRef(function Form<
     backgroundColor: bgColor,
     ...props,
   });
+  const resettingRef = useRef(false);
+  const handleReset = (event: React.FormEvent<HTMLFormElement>) => {
+    // The `<form>`'s own reset, asked for just below.
+    if (resettingRef.current) return;
+    onReset?.(event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    // The browser's reset, for an input the form doesn't hold.
+    resettingRef.current = true;
+    try {
+      event.currentTarget.reset();
+    } finally {
+      resettingRef.current = false;
+    }
+    // Then the form's, unless this event is the form's own: React Hook
+    // Form's `reset()` with no values resets the `<form>` partway through,
+    // and carries on with the options it was called with. It tells its
+    // subscribers the values before this turn ends, and a reset button
+    // tells them nothing, so that is what sets the two apart.
+    let isFormsOwn = false;
+    const unsubscribe = form.subscribe({
+      formState: { values: true },
+      callback: () => {
+        isFormsOwn = true;
+      },
+    });
+    queueMicrotask(() => {
+      unsubscribe();
+      // Given the values, React Hook Form doesn't reset the `<form>` again.
+      if (!isFormsOwn) {
+        form.reset({
+          ...form.control._defaultValues,
+        } as DefaultValues<TFieldValues>);
+      }
+    });
+  };
   return (
     <FormProvider {...form}>
       <form
@@ -122,6 +175,7 @@ export const Form = forwardRef(function Form<
         style={mergeBulmaStyles(bulmaHelperStyles, style)}
         {...rest}
         onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+        onReset={handleReset}
       >
         {children}
       </form>
