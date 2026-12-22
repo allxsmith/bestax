@@ -88,13 +88,18 @@ function cancelAdding() {
 // that fails shows none and never changes how the change itself went.
 const inboxFor = (email: string) => demoApi.outbox(email).catch(() => null);
 
-async function perform(fields: Fields) {
+async function perform(fields: Fields, signal: AbortSignal) {
   switch (fields.intent) {
     case 'add-passkey': {
       const { options } = await accountApi.addPasskeyOptions();
-      if (addingCancelled)
+      if (addingCancelled || signal.aborted)
         throw new Error('The passkey request was cancelled.');
-      const response = await startRegistration({ optionsJSON: options });
+      // Leaving the page closes the browser's prompt, as Cancel does.
+      const closePrompt = () => WebAuthnAbortService.cancelCeremony();
+      signal.addEventListener('abort', closePrompt);
+      const response = await startRegistration({
+        optionsJSON: options,
+      }).finally(() => signal.removeEventListener('abort', closePrompt));
       const { passkey, passkeys } = await accountApi.addPasskey(response);
       syncPasskeys(passkeys);
       return { added: passkey };
@@ -200,7 +205,7 @@ async function perform(fields: Fields) {
 // one that says it's gone.
 async function attempt(fields: Fields, request: Request) {
   try {
-    const outcome = await perform(fields);
+    const outcome = await perform(fields, request.signal);
     if ('deleted' in outcome) return { deleted: true as const };
     return { intent: fields.intent, ...outcome };
   } catch (error) {
@@ -245,7 +250,7 @@ export async function securityAction({ request }: ActionFunctionArgs) {
     return { intent: 'step-up', error: 'Start the change again.' };
   }
   try {
-    await confirmItsYou(form);
+    await confirmItsYou(form, request.signal);
   } catch (error) {
     signInAgainIf(error, request);
     return {
