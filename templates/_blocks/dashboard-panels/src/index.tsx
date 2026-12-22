@@ -6,6 +6,7 @@ import {
   Block,
   Button,
   Cell,
+  Divider,
   EmptyState,
   Flex,
   Grid,
@@ -56,6 +57,8 @@ export interface StatBodyProps {
   unit?: string;
   /** A line under the figure, such as what it's compared with. */
   note?: ReactNode;
+  /** How far it has moved, already written, such as `+12%`, before the note. */
+  delta?: ReactNode;
   /** Colors the figure, as a threshold does. */
   tone?: Tone;
   /** Where the figure has been, oldest first, drawn as a line under it. */
@@ -69,13 +72,14 @@ export function StatBody({
   value,
   unit,
   note,
+  delta,
   tone,
   trend,
   trendLabel = 'Trend',
 }: StatBodyProps) {
   const { fullScreen } = usePanel();
   return (
-    <Block mb="0">
+    <Flex flexDirection="column" flexGrow="1">
       <Paragraph
         textSize={fullScreen ? '1' : '3'}
         textWeight="semibold"
@@ -89,20 +93,24 @@ export function StatBody({
           </Span>
         )}
       </Paragraph>
-      {note && (
-        <Paragraph textSize="7" textColor="grey" mb="0">
+      {(note || delta) && (
+        <Paragraph textSize="7" textColor="grey" mb="2">
+          {delta && <Strong mr="1">{delta}</Strong>}
           {note}
         </Paragraph>
       )}
       {trend && (
-        <Sparkline
-          label={trendLabel}
-          values={trend}
-          color={tone ?? 'primary'}
-          height={fullScreen ? 160 : 36}
-        />
+        // At the panel's foot, so the trends along a line of tiles sit level.
+        <Block mt="auto" mb="0">
+          <Sparkline
+            label={trendLabel}
+            values={trend}
+            color={tone ?? 'primary'}
+            height={fullScreen ? 160 : 36}
+          />
+        </Block>
       )}
-    </Block>
+    </Flex>
   );
 }
 
@@ -115,6 +123,7 @@ export interface GaugeBodyProps {
   /** Names the gauge for a screen reader, such as "CPU busy". */
   label: string;
   thresholds?: Thresholds;
+  /** A line under the ring, such as `20 of 32 GB`, in place of its thresholds. */
   note?: ReactNode;
 }
 
@@ -145,7 +154,7 @@ export function GaugeBody({
           {unit}
         </Strong>
       </RingProgress>
-      {thresholds && (
+      {thresholds && !note && (
         <Paragraph textSize="7" textColor="grey" mb="0">
           {thresholds.warning !== undefined && (
             <Span mr="2">
@@ -179,6 +188,8 @@ export interface TimeSeriesLine {
   type?: 'line' | 'area' | 'bar';
   /** Areas or bars with one `stackId` stack. */
   stackId?: string;
+  /** Draws its values below the line, as what goes out sits under what comes in. They stay positive in `data` and as written. */
+  mirrored?: boolean;
   /** Dashes the line, as `5 5`, for a forecast or a limit. */
   strokeDasharray?: string;
 }
@@ -225,6 +236,16 @@ export function TimeSeries({
     format ??
     ((value: number) =>
       `${Math.round(value * 10) / 10}${unit ? (unit === '%' ? '%' : ` ${unit}`) : ''}`);
+  const mirrored = series.filter(line => line.mirrored).map(line => line.name);
+  const drawn =
+    mirrored.length === 0
+      ? data
+      : data.map(row => ({
+          ...row,
+          ...Object.fromEntries(
+            mirrored.map(name => [name, -Number(row[name] ?? 0)])
+          ),
+        }));
   const lines: ChartReferenceLine[] = [
     ...(threshold
       ? [
@@ -241,15 +262,19 @@ export function TimeSeries({
     <>
       <ComposedChart
         label={label}
-        data={data}
+        data={drawn}
         dataKey="time"
-        series={series}
-        valueFormatter={write}
+        // What's left of each line is the chart's own props.
+        series={series.map(({ mirrored: _, ...line }) => line)}
+        valueFormatter={
+          mirrored.length === 0 ? write : value => write(Math.abs(value))
+        }
         referenceLines={lines}
         hasLegend={false}
         hasDots={false}
         height={fullScreen ? 420 : height}
-        yAxisProps={domain ? { domain } : undefined}
+        // As wide as its figures are, so one with its unit stays on a line.
+        yAxisProps={{ width: 'auto', ...(domain && { domain }) }}
       />
       {legend && (
         <Table isFullwidth isNarrow textSize="7" mt="2" mb="0">
@@ -268,14 +293,31 @@ export function TimeSeries({
                 .filter((value): value is number => typeof value === 'number');
               return (
                 <Table.Tr key={line.name}>
-                  <Table.Td>{line.label}</Table.Td>
-                  <Table.Td isAligned="right">{write(mean(values))}</Table.Td>
-                  <Table.Td isAligned="right">
-                    {write(Math.max(...values))}
+                  <Table.Td>
+                    {line.color && (
+                      <Span
+                        aria-hidden="true"
+                        display="inline-block"
+                        mr="2"
+                        style={{
+                          width: '0.75rem',
+                          height: '0.1875rem',
+                          verticalAlign: 'middle',
+                          backgroundColor: `var(--bulma-${line.color})`,
+                        }}
+                      />
+                    )}
+                    {line.label}
                   </Table.Td>
-                  <Table.Td isAligned="right">
-                    {write(values[values.length - 1])}
-                  </Table.Td>
+                  {[
+                    mean(values),
+                    Math.max(...values),
+                    values[values.length - 1],
+                  ].map((value, k) => (
+                    <Table.Td key={k} isAligned="right">
+                      {values.length > 0 ? write(value) : 'No data'}
+                    </Table.Td>
+                  ))}
                 </Table.Tr>
               );
             })}
@@ -285,6 +327,13 @@ export function TimeSeries({
     </>
   );
 }
+
+/** `lines` as areas, or bars, that stack on each other. */
+export const stacked = (
+  stackId: string,
+  lines: TimeSeriesLine[],
+  type: 'area' | 'bar' = 'area'
+): TimeSeriesLine[] => lines.map(line => ({ ...line, type, stackId }));
 
 /** A chart's rows as the table a panel's Data tab shows and its CSV saves. */
 export function seriesData(
@@ -308,34 +357,65 @@ export interface BarGaugeRow {
   max?: number;
   /** The value as written at the row's end, where it isn't a percentage. */
   display?: string;
+  /** A line under the label, such as `458 of 502 GB`. */
+  note?: string;
 }
 
-/** A bar per row, each filled to its value in the tone its thresholds give. */
+/**
+ * A bar per row between its label and its value, each filled to the value in
+ * the tone its thresholds give, or in one `color` where no value is a bad one.
+ */
 export function BarGauge({
   rows,
   thresholds,
+  color,
 }: {
   rows: BarGaugeRow[];
   thresholds?: Thresholds;
+  color?: 'primary' | 'link' | 'info';
 }) {
   return (
     <Flex flexDirection="column" gap="3">
-      {rows.map(row => (
-        <Block key={row.label} mb="0">
-          <Flex justifyContent="space-between" textSize="7" mb="1">
-            <Span>{row.label}</Span>
-            <Strong>{row.display ?? `${row.value}%`}</Strong>
+      {rows.map(row => {
+        const tone = color ?? toneOf(row.value, thresholds);
+        return (
+          <Flex key={row.label} alignItems="center" gap="3" textSize="7">
+            {/* The labels share one width, so the bars start level. */}
+            <Block mb="0" flexShrink="0" style={{ width: '32%' }}>
+              <Span
+                display="block"
+                fontFamily="monospace"
+                overflow="hidden"
+                style={{ textOverflow: 'ellipsis' }}
+              >
+                {row.label}
+              </Span>
+              {row.note && (
+                <Span display="block" textColor="grey">
+                  {row.note}
+                </Span>
+              )}
+            </Block>
+            <Progress
+              value={row.value}
+              max={row.max ?? 100}
+              size="small"
+              color={tone}
+              aria-label={row.label}
+              aria-valuetext={row.display}
+              mb="0"
+              flexGrow="1"
+            />
+            <Strong
+              textAlign="right"
+              flexShrink="0"
+              style={{ minWidth: '3.5rem' }}
+            >
+              {row.display ?? `${row.value}%`}
+            </Strong>
           </Flex>
-          <Progress
-            value={row.value}
-            max={row.max ?? 100}
-            size="small"
-            color={toneOf(row.value, thresholds)}
-            aria-label={row.label}
-            mb="0"
-          />
-        </Block>
-      ))}
+        );
+      })}
     </Flex>
   );
 }
@@ -520,6 +600,8 @@ export interface AlertRule {
   state: AlertState;
   /** One line on what it watches, or its value now. */
   summary?: string;
+  /** What it reads now, already written, such as `91.2%`. */
+  value?: string;
   /** How long it has been in its state, already written. */
   since?: string;
 }
@@ -534,7 +616,17 @@ const STATES: Record<
   silenced: { icon: 'bell-slash', label: 'Silenced' },
 };
 
-/** Alert rules with their state, the firing ones first. */
+// A wash of danger behind a firing rule, lighter than the soft shade a
+// background helper gives, so its tag still stands out on it.
+const FIRING = {
+  backgroundColor:
+    'color-mix(in srgb, var(--bulma-danger-soft) 45%, transparent)',
+};
+
+/**
+ * Alert rules with their state, the firing ones first and tinted. The rows
+ * run to the panel's edges, so its panel is a `flush` one.
+ */
 export function AlertList({ alerts }: { alerts: AlertRule[] }) {
   const order: AlertState[] = ['firing', 'pending', 'silenced', 'ok'];
   const sorted = [...alerts].sort(
@@ -542,38 +634,49 @@ export function AlertList({ alerts }: { alerts: AlertRule[] }) {
   );
   if (sorted.length === 0) return <PanelEmpty title="No alert rules here." />;
   return (
-    <Flex as="ul" flexDirection="column" gap="3">
-      {sorted.map(alert => {
+    <Flex as="ul" flexDirection="column">
+      {sorted.map((alert, k) => {
         const state = STATES[alert.state];
+        const firing = alert.state === 'firing';
         return (
           <li key={alert.id}>
-            <Flex alignItems="flex-start" gap="3">
-              <Icon name={state.icon} textColor={state.color ?? 'grey'} />
-              <Block mb="0" flexGrow="1">
-                <Paragraph textWeight="semibold" mb="0">
-                  {alert.name}
-                </Paragraph>
-                {alert.summary && (
-                  <Paragraph textSize="7" textColor="grey" mb="0">
-                    {alert.summary}
+            {k > 0 && <Divider my="0" />}
+            <Block px="4" py="3" mb="0" style={firing ? FIRING : undefined}>
+              <Flex alignItems="flex-start" gap="3">
+                <Icon name={state.icon} textColor={state.color ?? 'grey'} />
+                <Block mb="0" flexGrow="1">
+                  <Paragraph textWeight="semibold" mb="0">
+                    {alert.name}
                   </Paragraph>
-                )}
-              </Block>
-              <Flex flexDirection="column" alignItems="flex-end" gap="1">
-                <Tag
-                  color={state.color}
-                  isLight={state.color !== undefined}
-                  isRounded
+                  {alert.summary && (
+                    <Paragraph textSize="7" mb="0">
+                      {alert.summary}
+                    </Paragraph>
+                  )}
+                </Block>
+                <Flex
+                  flexDirection="column"
+                  alignItems="flex-end"
+                  flexShrink="0"
+                  gap="1"
                 >
-                  {state.label}
-                </Tag>
-                {alert.since && (
-                  <Span textSize="7" textColor="grey">
-                    {alert.since}
-                  </Span>
-                )}
+                  <Tag
+                    color={state.color}
+                    isLight={state.color !== undefined && !firing}
+                    isRounded
+                  >
+                    {state.label}
+                  </Tag>
+                  {(alert.value || alert.since) && (
+                    <Span textSize="7">
+                      {alert.value && <Strong>{alert.value}</Strong>}
+                      {alert.value && alert.since && ' · '}
+                      {alert.since}
+                    </Span>
+                  )}
+                </Flex>
               </Flex>
-            </Flex>
+            </Block>
           </li>
         );
       })}

@@ -10,7 +10,8 @@ thresholds)` is success, then warning, then danger, with `below` for figures whe
 - `TimeSeries` draws series over time on bestax-charts' `ComposedChart`: lines, areas or bars,
   stacked by `stackId`, with a `threshold` line and `marks` such as a deploy. Its rows keep
   the time under `time`. Under it sits a table of each series' mean, highest and latest value.
-  `seriesData(data, series)` turns the same rows into a panel's `data`.
+  `stacked(id, lines)` stacks lines as areas, and `mirrored` draws one below the zero line, as
+  what goes out under what comes in, while its rows stay positive. `seriesData(data, series)` turns the same rows into a panel's `data`.
 - `BarGauge` is a bar per row, `HeatGrid` a heatmap, and `CellBar` a value with a thin bar for
   a table's cell.
 - `LogList` shows log lines that open to their fields, with `LevelTag` for the level, and

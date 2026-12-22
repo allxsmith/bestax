@@ -39,3 +39,9 @@ export {
   type PanelData,
 } from './DashPanel.tsx';
 export { useWide } from './useWide.ts';
+export {
+  signal,
+  useMoments,
+  type Moments,
+  type SignalOptions,
+} from './signal.ts';

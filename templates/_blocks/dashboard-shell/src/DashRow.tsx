@@ -9,9 +9,11 @@ import {
   isValidElement,
   useContext,
   useEffect,
+  useRef,
   type CSSProperties,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import {
   Collapse,
@@ -23,6 +25,7 @@ import {
   Splitter,
   Strong,
   Tag,
+  Title,
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { moved, orderOf, useDashboard } from './state.tsx';
@@ -36,6 +39,10 @@ interface Moves {
 
 const RowsContext = createContext<Moves | null>(null);
 const LineContext = createContext<Moves | null>(null);
+const RowContext = createContext<string | null>(null);
+
+/** The id of the row a panel sits in, for a link to the panel. */
+export const useRow = () => useContext(RowContext);
 
 /** The line a panel sits in, for its move buttons while the layout is edited. */
 export const useLine = () => useContext(LineContext);
@@ -81,6 +88,15 @@ export function DashRows({ children }: { children: ReactNode }) {
   );
 }
 
+/** Brings the panel a link named into view, once its row has drawn it. */
+function showPanel(arrivingRef: RefObject<string | null>) {
+  const panel =
+    arrivingRef.current && document.getElementById(arrivingRef.current);
+  if (!panel) return;
+  arrivingRef.current = null;
+  panel.scrollIntoView();
+}
+
 export interface DashRowProps {
   /** The row's `id` on the page, which the app shell's row link goes to. */
   id: string;
@@ -118,21 +134,49 @@ export function DashRow({
   const open = !(folds[id] ?? !defaultOpen);
   const place = rows ? rows.order.indexOf(id) : -1;
 
-  // A link to a folded row, from the nav or the address, opens it.
+  // A link to the row, `#disk`, or to a panel in it, `#disk/space`, opens the
+  // row if it's folded. The browser finds the row by itself, and a panel is
+  // brought into view here.
+  const arrivingRef = useRef<string | null>(null);
   useEffect(() => {
     const arrive = () => {
-      if (window.location.hash === `#${id}` && !open) setFolded(id, false);
+      const [row, panel] = window.location.hash.slice(1).split('/');
+      if (row !== id) return;
+      setFolded(id, false);
+      arrivingRef.current = panel ?? null;
+      showPanel(arrivingRef);
     };
     arrive();
     window.addEventListener('hashchange', arrive);
     return () => window.removeEventListener('hashchange', arrive);
-  }, [id, open, setFolded]);
+  }, [id, setFolded]);
+  useEffect(() => {
+    if (open) showPanel(arrivingRef);
+  }, [open]);
+
+  const fold = (folded: boolean) => {
+    setFolded(id, folded);
+    // An address that still names the row would open it again on a reload,
+    // and leave its link with nothing to change the next time it's used.
+    const { hash, pathname, search } = window.location;
+    if (folded && hash.slice(1).split('/')[0] === id)
+      window.history.replaceState(
+        window.history.state,
+        '',
+        `${pathname}${search}`
+      );
+  };
 
   return (
     <Flex as="section" id={id} aria-label={title} alignItems="flex-start">
+      {/* The trigger is a button, so the row's heading is one a screen reader
+          alone gets, between the page's title and its panels'. */}
+      <Title as="h2" visibility="sr-only">
+        {title}
+      </Title>
       <Collapse
         open={open}
-        onOpenChange={next => setFolded(id, !next)}
+        onOpenChange={next => fold(!next)}
         flexGrow="1"
         // A panel's menu hangs past the row's foot, which a sliding row clips.
         animation={false}
@@ -165,7 +209,7 @@ export function DashRow({
           </Flex>
         }
       >
-        {open && children}
+        <RowContext.Provider value={id}>{open && children}</RowContext.Provider>
       </Collapse>
       {editing && rows && (
         <Flex pt="1" pl="2">
@@ -199,6 +243,11 @@ export interface DashLineProps {
    * that add up to 100. Left out, they share it evenly.
    */
   sizes?: number[];
+  /**
+   * A line of small tiles, which sit two across on a phone and three on a
+   * tablet in place of stacking.
+   */
+  tiles?: boolean;
   /** The panels: `DashPanel`s, each with an `id`. */
   children: ReactNode;
 }
@@ -209,7 +258,12 @@ export interface DashLineProps {
  * bars resize the panels, and gives each panel buttons that move it along
  * the line.
  */
-export function DashLine({ id, sizes, children }: DashLineProps) {
+export function DashLine({
+  id,
+  sizes,
+  tiles = false,
+  children,
+}: DashLineProps) {
   const { layout, editing, changeLayout } = useDashboard();
   const wide = useWide();
   const panels = withIds(children);
@@ -264,7 +318,7 @@ export function DashLine({ id, sizes, children }: DashLineProps) {
         </Splitter>
       ) : (
         <div
-          className="dashboard-line"
+          className={tiles ? 'dashboard-line is-tiles' : 'dashboard-line'}
           style={
             {
               '--dashboard-line-columns': shares

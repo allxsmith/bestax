@@ -2,9 +2,14 @@
 // and its tools, with the panel's own content under it. Its menu opens it
 // full screen, shows the figures behind it as a table, saves them as CSV and
 // copies a link to it.
-import { createContext, useContext, useState, type ReactNode } from 'react';
 import {
-  Block,
+  createContext,
+  useContext,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
+import {
   Box,
   Dropdown,
   Flex,
@@ -22,7 +27,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { saveFile } from '../file-save';
-import { useLine } from './DashRow.tsx';
+import { useLine, useRow } from './DashRow.tsx';
 import { useDashboard } from './state.tsx';
 
 /** The figures behind a panel, as a table: what Inspect shows and CSV saves. */
@@ -129,6 +134,7 @@ export function DashPanel({
 }: DashPanelProps) {
   const { editing } = useDashboard();
   const line = useLine();
+  const row = useRow();
   const place = line ? line.order.indexOf(id) : -1;
   // What's open over the page: the panel full screen, on its chart or its data.
   const [view, setView] = useState<'chart' | 'data' | null>(null);
@@ -145,10 +151,18 @@ export function DashPanel({
       mb="0"
       display="flex"
       flexDirection="column"
-      bgColor={tone}
-      backgroundColorShade={tone ? 'soft' : undefined}
-      className={
-        status === 'firing' ? 'dashboard-panel is-firing' : 'dashboard-panel'
+      className={[
+        'dashboard-panel',
+        status === 'firing' && 'is-firing',
+        tone && 'is-tinted',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={
+        tone &&
+        ({
+          '--dashboard-panel-tint': `var(--bulma-${tone}-soft)`,
+        } as CSSProperties)
       }
     >
       <Flex alignItems="center" gap="1" pl={side} pr="1" pt="1">
@@ -187,7 +201,7 @@ export function DashPanel({
           </Tooltip>
         )}
         {status === 'firing' && (
-          <Tag color="danger" isLight isRounded>
+          <Tag color="danger" isLight={tone !== 'danger'} isRounded>
             <Icon name="bell" size="small" />
             <Span visibility={compact ? 'sr-only' : undefined}>Firing</Span>
           </Tag>
@@ -244,7 +258,9 @@ export function DashPanel({
             as="button"
             onClick={() => {
               const { origin, pathname, search } = window.location;
-              void copy(`${origin}${pathname}${search}#${id}`);
+              // With its row in the link, a folded row opens for it.
+              const target = row ? `${row}/${id}` : id;
+              void copy(`${origin}${pathname}${search}#${target}`);
             }}
           >
             <Icon name="link" mr="2" />
@@ -259,9 +275,9 @@ export function DashPanel({
           )}
         </Dropdown>
       </Flex>
-      <Block
+      <Flex
+        flexDirection="column"
         flexGrow="1"
-        mb="0"
         px={flush ? '0' : side}
         pb={flush ? '0' : side}
         pt="1"
@@ -270,7 +286,7 @@ export function DashPanel({
         <PanelContext.Provider value={{ fullScreen: false, legend }}>
           {children}
         </PanelContext.Provider>
-      </Block>
+      </Flex>
       <Modal
         active={view !== null}
         onClose={() => setView(null)}

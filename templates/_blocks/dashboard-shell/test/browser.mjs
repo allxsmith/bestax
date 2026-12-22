@@ -81,6 +81,24 @@ export async function run({
         (await ticks(page)) === held + 1,
         `${held} -> ${await ticks(page)}`
       );
+      const past = async () => {
+        await page.getByRole('button', { name: 'CPU busy menu' }).click();
+        await page.getByRole('menuitem', { name: 'Inspect the data' }).click();
+        const rows = page.getByRole('dialog', { name: 'CPU busy' });
+        const text = (await rows.getByRole('row').allInnerTexts()).join(' / ');
+        await page.keyboard.press('Escape');
+        return text;
+      };
+      const back = page.getByRole('button', { name: 'Step back one range' });
+      const once = await past();
+      await back.click();
+      const twice = await past();
+      await forward.click();
+      record(
+        'the past stays the same: a step back and on shows the same figures',
+        (await past()) === once && twice !== once,
+        once
+      );
       await forward.click();
       record(
         'stepping on to now starts it again',
@@ -149,6 +167,32 @@ export async function run({
       });
       await page.locator('#overview .dashboard-panel').first().waitFor();
       record('a link to a folded row opens it', true);
+      const overview = page
+        .locator('#overview')
+        .getByRole('button', { name: /Overview/ });
+      await overview.click();
+      record(
+        'a row a link opened still folds, and the address lets go of it',
+        (await page.locator('#overview .dashboard-panel').count()) === 0 &&
+          (await page.evaluate(() => window.location.hash)) === ''
+      );
+      await page
+        .locator('#traffic')
+        .getByRole('button', { name: /Traffic/ })
+        .click();
+      await page.setViewportSize({ width: 1280, height: 260 });
+      await page.evaluate(() => {
+        window.location.hash = '#traffic/errors';
+      });
+      await page.locator('#errors').waitFor();
+      const top = await page
+        .locator('#errors')
+        .evaluate(panel => panel.getBoundingClientRect().top);
+      record(
+        'a link to a panel opens its row and brings the panel into view',
+        top >= 0 && top < 260,
+        `top ${top}`
+      );
       await page.context().close();
     },
 
@@ -249,7 +293,7 @@ export async function run({
       const copied = await page.evaluate(() => navigator.clipboard.readText());
       record(
         'the menu copies a link to the panel, and says so',
-        copied.endsWith('#cpu') &&
+        copied.endsWith('#overview/cpu') &&
           (await page.locator('#cpu').getByText('Link copied').count()) === 1,
         copied
       );
@@ -315,6 +359,19 @@ export async function run({
       record(
         'panels stack',
         boxes.every(left => left === boxes[0])
+      );
+      await page
+        .locator('#traffic')
+        .getByRole('button', { name: /Traffic/ })
+        .click();
+      const tiles = await page
+        .locator('#traffic .dashboard-panel')
+        .evaluateAll(panels =>
+          panels.map(panel => panel.getBoundingClientRect().top)
+        );
+      record(
+        'small tiles sit two across',
+        tiles.length === 2 && tiles[0] === tiles[1]
       );
       await page.context().close();
     },

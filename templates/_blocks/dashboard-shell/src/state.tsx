@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -60,6 +61,8 @@ export interface DashboardState {
   /** The window's two ends. A live window ends at the clock's last tick. */
   from: Date;
   to: Date;
+  /** The moment the newest figures are from: the clock's last tick, to the second, or `to` once the range has ended. */
+  at: Date;
   /** The quick range the window is, while it ends now. */
   quick: QuickRange | undefined;
   /** Whether the window ends now and the clock is running. */
@@ -170,17 +173,18 @@ function Inner({
       QUICK_RANGES.find(range => range.id === defaultRange) ?? QUICK_RANGES[2]
     ).minutes,
   }));
-  // The time of the clock's last tick, to the minute, which a live window
-  // ends at. It holds while the clock is paused, and catches up when it
-  // starts again. The clock is read after the render that a tick causes,
-  // since a render has to give the same page twice.
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 60000) * 60000);
+  // The time of the clock's last tick. It holds while the clock is paused,
+  // but for a tick by hand, and catches up when it starts again. The time is
+  // read after the render that a tick causes, since a render has to give the
+  // same page twice.
+  const [now, setNow] = useState(() => Date.now());
+  const seenRef = useRef(tick);
   useEffect(() => {
-    if (paused) return undefined;
-    const timer = globalThis.setTimeout(
-      () => setNow(Math.floor(Date.now() / 60000) * 60000),
-      0
-    );
+    if (paused && seenRef.current === tick) return undefined;
+    const timer = globalThis.setTimeout(() => {
+      seenRef.current = tick;
+      setNow(Date.now());
+    }, 0);
     return () => globalThis.clearTimeout(timer);
   }, [tick, paused]);
 
@@ -194,6 +198,15 @@ function Inner({
     load<Record<string, boolean>>(foldedKey, {}, isObject)
   );
 
+  // The same function on every render, so a row's effect that opens it runs
+  // when its link arrives and not each time a row folds.
+  const setFolded = useCallback(
+    (row: string, fold: boolean) =>
+      setFolds(current => ({ ...current, [row]: fold })),
+    []
+  );
+  useEffect(() => save(foldedKey, folds), [foldedKey, folds]);
+
   // A window that ends in the past shows no new figures, so the clock stops
   // with it, and starts again when the window comes back to now.
   const setWindow = useCallback(
@@ -205,13 +218,15 @@ function Inner({
   );
 
   const state = useMemo<DashboardState>(() => {
-    const to = window.end ?? now;
+    // A live window ends at the last whole minute.
+    const to = window.end ?? Math.floor(now / 60000) * 60000;
     return {
       id,
       window,
       setWindow,
       from: new Date(to - window.minutes * 60000),
       to: new Date(to),
+      at: new Date(window.end ?? now),
       quick:
         window.end === undefined
           ? QUICK_RANGES.find(range => range.minutes === window.minutes)
@@ -229,11 +244,7 @@ function Inner({
         }
       },
       folds,
-      setFolded: (row, fold) => {
-        const next = { ...folds, [row]: fold };
-        setFolds(next);
-        save(foldedKey, next);
-      },
+      setFolded,
       editing: draft !== null,
       layout: draft ?? saved,
       startEditing: () => setDraft(saved),
@@ -264,7 +275,7 @@ function Inner({
     refresh,
     setRefresh,
     folds,
-    foldedKey,
+    setFolded,
     draft,
     saved,
     layoutKey,
@@ -319,6 +330,17 @@ export function Dashboard({
       </Inner>
     </LiveProvider>
   );
+}
+
+/** A span of minutes in its largest whole unit, as `90 minutes` or `3 days`. */
+export function formatSpan(minutes: number) {
+  const [size, unit] =
+    minutes % 1440 === 0
+      ? [minutes / 1440, 'day']
+      : minutes % 60 === 0
+        ? [minutes / 60, 'hour']
+        : [minutes, 'minute'];
+  return `${size} ${unit}${size === 1 ? '' : 's'}`;
 }
 
 /** The time zone a dashboard writes its times in. */

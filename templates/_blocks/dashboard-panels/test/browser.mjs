@@ -54,6 +54,36 @@ export async function run({
         (await legend.count()) === 1 &&
           (await cpu.getByRole('cell', { name: 'System' }).count()) === 1
       );
+      // The preview draws the same figures twice: stacked in CPU by mode, and
+      // as what's written, below the line, in Reads and writes.
+      const numbers = async (panel, name) =>
+        (
+          await page
+            .locator(panel)
+            .getByRole('row', { name })
+            .last()
+            .getByRole('cell')
+            .allInnerTexts()
+        )
+          .slice(1)
+          .map(parseFloat)
+          .join();
+      const flows = page.locator('#flows');
+      await flows.locator('svg.recharts-surface').first().waitFor();
+      record(
+        'a series below the line keeps its own mean, highest and latest value',
+        (await numbers('#flows', /^Written/)) ===
+          (await numbers('#cpu', /^System/)),
+        await numbers('#flows', /^Written/)
+      );
+      const ticks = await flows
+        .locator('.recharts-yAxis-tick-labels text, .recharts-yAxis text')
+        .allInnerTexts();
+      record(
+        'its axis counts up both ways from the line',
+        ticks.length > 2 && ticks.every(tick => !/[-\u2212]/.test(tick)),
+        ticks.join(' ')
+      );
       const small = await cpu
         .locator('svg.recharts-surface')
         .first()

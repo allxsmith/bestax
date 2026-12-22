@@ -2,7 +2,7 @@
 // time range and the refresh interval, then its variables, which narrow
 // every panel, and the layout's Edit button. On a phone the variables fold
 // into one button, which opens them in a modal.
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   Badge,
   Block,
@@ -59,7 +59,25 @@ export interface DashVariable {
 const every = (seconds: number) =>
   seconds < 60 ? `${seconds}s` : `${seconds / 60}m`;
 
-/** The live clock's switch: pressed while the figures tick, up once they're paused. */
+/** The page's address, kept up with as its hash or a router changes it. */
+const useAddress = () =>
+  useSyncExternalStore(
+    onChange => {
+      window.addEventListener('hashchange', onChange);
+      window.addEventListener('popstate', onChange);
+      return () => {
+        window.removeEventListener('hashchange', onChange);
+        window.removeEventListener('popstate', onChange);
+      };
+    },
+    () => window.location.href,
+    () => ''
+  );
+
+/**
+ * The live clock's switch: pressed while the figures tick, up once they're
+ * paused. Its name stays the same, since the pressed state says which.
+ */
 function LiveSwitch() {
   const { live, pause, resume } = useDashboard();
   return (
@@ -72,7 +90,7 @@ function LiveSwitch() {
       title={live ? 'Pause the live figures' : 'Resume the live figures'}
     >
       <Badge dot pulse={live} color={live ? 'white' : 'warning'} mr="2" />
-      <Span>{live ? 'Live' : 'Paused'}</Span>
+      <Span>Live</Span>
       <Icon name={live ? 'pause' : 'play'} ml="1" />
     </ToggleButton>
   );
@@ -236,6 +254,7 @@ export function DashBar({
   const { from, to, quick, window, live, resume, editing } = useDashboard();
   const { startEditing, stopEditing, changeLayout } = useDashboard();
   const wide = useWide('tablet');
+  const address = useAddress();
   return (
     <Block mb="5">
       <Flex
@@ -286,8 +305,7 @@ export function DashBar({
           </Button>
         )}
         <CopyButton
-          // The address as it stands when the button is pressed.
-          value={globalThis.location?.href ?? ''}
+          value={address}
           size="small"
           labels={{ copy: 'Copy link', copied: 'Link copied' }}
         />

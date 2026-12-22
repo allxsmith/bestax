@@ -7,7 +7,7 @@ import {
   Stat,
   Tag,
 } from '@allxsmith/bestax-bulma';
-import { between, series, useLive, useLiveSeries } from './blocks/live-data';
+import { useLive } from './blocks/live-data';
 import {
   DashBar,
   DashLine,
@@ -16,9 +16,10 @@ import {
   DashRows,
   Dashboard,
   formatClock,
+  signal,
   useDashboard,
+  useMoments,
   usePanel,
-  windowTimes,
   type PanelData,
 } from './blocks/dashboard-shell';
 
@@ -31,21 +32,18 @@ const HOSTS = [
   { value: 'web-03', note: 'load 3.4', status: 'warning' as const },
 ];
 
-/** A figure that ticks, with the window's times beside its last values. */
+/** A figure over the range, with its moments beside its values. */
 function useFigure(seed: number, start: number, spread: number) {
-  const { from, to } = useDashboard();
-  const values = useLiveSeries(
-    () => series(seed, 6, { start, step: spread }).map(Math.round),
-    (v, draw) => Math.round(v + between(draw, -spread, spread)),
-    seed
-  );
-  const times = windowTimes(from, to, values.length);
+  const { times, labels } = useMoments(6);
+  const values = times
+    .map(signal(seed, { base: start, spread }))
+    .map(Math.round);
   const data: PanelData = {
     columns: [
       { key: 'time', label: 'Time (UTC)' },
       { key: 'value', label: 'Value' },
     ],
-    rows: values.map((value, k) => ({ time: times[k], value })),
+    rows: values.map((value, k) => ({ time: labels[k], value })),
   };
   return { value: values[values.length - 1], data };
 }
@@ -130,7 +128,7 @@ function Panels({ host }: { host: string }) {
             </>
           }
         >
-          <DashLine id="traffic-figures">
+          <DashLine id="traffic-figures" tiles>
             <DashPanel
               id="requests"
               title="Requests"

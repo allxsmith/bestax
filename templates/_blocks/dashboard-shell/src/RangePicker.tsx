@@ -20,7 +20,12 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
-import { QUICK_RANGES, formatMoment, useDashboard } from './state.tsx';
+import {
+  QUICK_RANGES,
+  formatMoment,
+  formatSpan,
+  useDashboard,
+} from './state.tsx';
 import { useWide } from './useWide.ts';
 
 // The pickers hold a date in the browser's own time zone, and the dashboard
@@ -45,6 +50,10 @@ const fromPicker = (day: Date, clock: Date) =>
     clock.getMinutes()
   );
 
+// A Field's `labelSize` sizes only a label beside its control, so these take
+// their size from the text helper.
+const SMALL_LABEL = { className: 'is-size-7' };
+
 function RangeForm({ onDone }: { onDone: () => void }) {
   const { from, to, quick, setWindow } = useDashboard();
   const wide = useWide('tablet');
@@ -56,6 +65,9 @@ function RangeForm({ onDone }: { onDone: () => void }) {
     toPicker(from.getTime())
   );
   const [end, setEnd] = useState<Date | null>(() => toPicker(to.getTime()));
+  // Today where the dashboard writes its times, which can be a day off the
+  // browser's.
+  const [today] = useState(() => toPicker(Date.now()));
   const [first, last] = days;
   const fromTime = first && start ? fromPicker(first, start) : null;
   const toTime = last && end ? fromPicker(last, end) : null;
@@ -86,7 +98,11 @@ function RangeForm({ onDone }: { onDone: () => void }) {
         <Title as="h3" textSize="7" textColor="grey" mb="2">
           Quick ranges
         </Title>
-        <Grid isFixed fixedCols={wide ? 1 : 2} gap={1}>
+        <Flex
+          flexDirection={wide ? 'column' : 'row'}
+          flexWrap={wide ? undefined : 'wrap'}
+          gap="2"
+        >
           {QUICK_RANGES.map(range => {
             const on = quick?.id === range.id;
             return (
@@ -105,7 +121,7 @@ function RangeForm({ onDone }: { onDone: () => void }) {
               </Button>
             );
           })}
-        </Grid>
+        </Flex>
       </Block>
       <Block mb="0" flexGrow="1">
         <Title as="h3" textSize="7" textColor="grey" mb="2">
@@ -113,18 +129,18 @@ function RangeForm({ onDone }: { onDone: () => void }) {
         </Title>
         {/* The picker sits inside the bar's own Field, which would take the
             pickers' labels, so each gets a Field of its own. */}
-        <Field label="Days" labelSize="small">
+        <Field label="Days" labelProps={SMALL_LABEL}>
           <DateRangeInput
             value={days}
             onChange={setDays}
-            max={new Date()}
+            max={today}
             format={{ month: 'short', day: 'numeric', year: 'numeric' }}
             controlSize="small"
             size="small"
           />
         </Field>
         <Grid isFixed fixedCols={2} gap={2} mb="2">
-          <Field label="From" labelSize="small">
+          <Field label="From" labelProps={SMALL_LABEL}>
             <TimeInput
               value={start}
               onChange={setStart}
@@ -132,7 +148,7 @@ function RangeForm({ onDone }: { onDone: () => void }) {
               size="small"
             />
           </Field>
-          <Field label="To" labelSize="small">
+          <Field label="To" labelProps={SMALL_LABEL}>
             <TimeInput
               value={end}
               onChange={setEnd}
@@ -170,7 +186,7 @@ export function RangePicker() {
   const label =
     quick?.label ??
     (shown.end === undefined
-      ? `Last ${shown.minutes} minutes`
+      ? `Last ${formatSpan(shown.minutes)}`
       : `${formatMoment(from)} – ${formatMoment(to)}`);
   const step = (by: -1 | 1) => {
     const end = to.getTime() + by * shown.minutes * 60000;

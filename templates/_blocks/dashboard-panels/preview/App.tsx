@@ -33,13 +33,24 @@ const LINES = [
   { name: 'user', label: 'User', color: 'primary', type: 'area' as const },
   { name: 'system', label: 'System', color: 'warning', type: 'area' as const },
 ];
+const FLOWS = [
+  { name: 'read', label: 'Read', color: 'link', type: 'area' as const },
+  {
+    name: 'write',
+    label: 'Written',
+    color: 'info',
+    type: 'area' as const,
+    mirrored: true,
+  },
+];
 const CORES = ['core 0', 'core 1', 'core 2', 'core 3'];
 const ALERTS: AlertRule[] = [
   {
     id: 'disk',
     name: 'Root disk nearly full',
     state: 'firing',
-    summary: '/ is at 91% on web-03',
+    summary: 'Above 90% for 10 minutes',
+    value: '91.2%',
     since: '38 min',
   },
   {
@@ -103,6 +114,11 @@ function Panels() {
     user: Math.round(user[k] * 10) / 10,
     system: Math.round(system[k] * 10) / 10,
   }));
+  const flows = data.map(row => ({
+    time: row.time,
+    read: row.user,
+    write: row.system,
+  }));
   const busy = Math.round((user[POINTS - 1] + system[POINTS - 1]) * 10) / 10;
   // Each core's load in the last eight moments, from the same walk.
   const heat = CORES.flatMap((core, c) =>
@@ -128,7 +144,8 @@ function Panels() {
           <DashPanel id="load" title="Load, 1 min">
             <StatBody
               value="3.42"
-              note="4 cores"
+              delta="+0.61"
+              note="on 4 cores"
               trend={user}
               trendLabel="Load over the range"
             />
@@ -140,15 +157,15 @@ function Panels() {
             <BarGauge
               thresholds={{ warning: 75, danger: 90 }}
               rows={[
-                { label: '/', value: 91 },
-                { label: '/var', value: 78 },
-                { label: '/home', value: 34 },
+                { label: '/', value: 91, note: '458 of 502 GB' },
+                { label: '/var', value: 78, note: '156 of 200 GB' },
+                { label: '/home', value: 34, note: '34 of 100 GB' },
               ]}
             />
           </DashPanel>
         </DashLine>
       </DashRow>
-      <DashRow id="charts" title="Charts" count={2}>
+      <DashRow id="charts" title="Charts" count={3}>
         <DashLine id="charts-line" sizes={[60, 40]}>
           <DashPanel
             id="cpu"
@@ -178,13 +195,29 @@ function Panels() {
             />
           </DashPanel>
         </DashLine>
+        <DashLine id="flows-line">
+          <DashPanel
+            id="flows"
+            title="Reads and writes"
+            hasLegend
+            data={seriesData(flows, FLOWS)}
+          >
+            <TimeSeries
+              label="Reads and writes"
+              data={flows}
+              series={FLOWS}
+              unit="MB/s"
+              height={160}
+            />
+          </DashPanel>
+        </DashLine>
       </DashRow>
       <DashRow id="lists" title="Lists" count={2}>
         <DashLine id="lists-line" sizes={[60, 40]}>
           <DashPanel id="log" title="System log" flush>
             <LogList lines={LOGS} />
           </DashPanel>
-          <DashPanel id="alerts" title="Alerts on web-03">
+          <DashPanel id="alerts" title="Alerts on web-03" flush>
             <AlertList alerts={ALERTS} />
           </DashPanel>
         </DashLine>
