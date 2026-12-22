@@ -5,7 +5,8 @@
  * keeps its words, the address and its copy button inside its padding at
  * every phone width, so the page never scrolls sideways, with its icon
  * tile above the words on a phone and beside them from a tablet up, and in
- * a column narrower than its address from a tablet up too.
+ * a column narrower than its address from a tablet up too. Its button copies
+ * the address.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -147,6 +148,31 @@ const SCENARIOS = {
     });
     holds(expect, fit, 'in a narrow column');
     await page.close();
+  },
+
+  // The button beside the address is named for what it copies, and copies
+  // the address as shown.
+  async 'the-button-copies-the-address'({ browser, url, expect }) {
+    const context = await browser.newContext();
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], {
+      origin: new URL(url).origin,
+    });
+    const page = await context.newPage();
+    await page.goto(url);
+    await page.getByRole('button', { name: 'Copy the address' }).click();
+    // The button writes before it says so.
+    await page
+      .getByRole('status')
+      .filter({ hasText: 'Copied to the clipboard' })
+      .waitFor({ state: 'attached' });
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(
+      'the clipboard holds the address the box shows',
+      copied === 'hello@fernhillbooks.example' &&
+        (await page.getByText(copied, { exact: true }).count()) === 1,
+      { copied }
+    );
+    await context.close();
   },
 };
 

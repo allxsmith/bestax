@@ -278,8 +278,8 @@ export function SettingsMemory() {
               A temporary chat uses no memory, saves none and leaves the list
               when you close it.{' '}
               <Span>
-                <Link to="/app">Start a chat</Link> and turn it on from the
-                chat's menu.
+                <Link to="/app">Start a chat</Link> and turn it on from the menu
+                beside its title.
               </Span>
             </Paragraph>
           </Block>

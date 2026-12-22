@@ -41,7 +41,7 @@ Inside the bestax repository, the folder doesn't run on its own: run
 out with its blocks and scenes, installs it and starts it.
 
 Sign in as the demo account, `demo@example.com` with the password `demo1234`, or
-make an account of your own. The page viewer, the button in the corner, lists every page and the
+make an account of your own. The page viewer, the button on the right edge, lists every page and the
 demo accounts.
 
 Some chats are set up to show a state: "Outline for the Q4 deck" has used Headwater up, "Pub quiz
@@ -89,6 +89,11 @@ card number at its first digit, so a whole one is never typed, and nothing typed
 browser. One test number subscribes, one is declined, and one asks you to confirm first. A real
 app swaps the field for its payment provider's own, hosted by the provider, and never handles a
 card number itself.
+
+What a person is on comes from one place, `usePaid` in the same file, which the header, the message
+caps, Usage and Billing all read. A new account starts on Free. The team's owner pays for everyone
+in it, so only an owner opens Billing, and an owner or an admin opens Team, by `requireRole` in
+`src/App.tsx`.
 
 ## Sharing, memory and the rest
 

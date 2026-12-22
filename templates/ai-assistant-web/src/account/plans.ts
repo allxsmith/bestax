@@ -3,6 +3,11 @@
 // choice is kept for the visit, in the browser: a real app keeps it on its
 // server with the subscription. Every price here is made up.
 
+import { useSyncExternalStore } from 'react';
+import { ACTIVITY } from '../app/data.ts';
+import { useSession } from '../blocks/auth-kit';
+import { MODELS } from '../chat/seed.ts';
+
 export type PlanId = 'free' | 'plus' | 'pro';
 export type Cycle = 'monthly' | 'yearly';
 
@@ -78,10 +83,52 @@ export interface Paid {
    * since. Left out, the card on file made it.
    */
   paidWith?: string;
+  /** Moving to Free at the end of what was paid for. */
+  isEnding?: boolean;
 }
 
-/** What the demo's person is on before they pay for anything in the visit. */
+/** What the demo's team is on before anyone pays for anything in the visit. */
 export const DEMO_PAID: Paid = { plan: 'plus', cycle: 'monthly', card: '0000' };
+
+/** What a new account is on until it pays. */
+const FREE: Paid = { plan: 'free', cycle: 'monthly', card: '' };
+
+type Account =
+  { user: { id: string; email: string; role: string } } | null | undefined;
+
+/**
+ * The address the demo knows an account by, or undefined for one made in the
+ * demo. A person can change their address, so the first one seen is kept
+ * under the account's id.
+ */
+export function knownAs(user: { id: string; email: string }) {
+  const key = `skimstone-known:${user.id}`;
+  try {
+    if (user.email in ACTIVITY) localStorage.setItem(key, user.email);
+    return localStorage.getItem(key) ?? undefined;
+  } catch {
+    return user.email in ACTIVITY ? user.email : undefined;
+  }
+}
+
+/** Whether it's one of the demo's own accounts, which come with a plan, receipts and messages sent. */
+export const isDemoAccount = (session: Account) =>
+  session != null && knownAs(session.user) !== undefined;
+
+/** Whether the person's plan is a seat the team's owner pays for. */
+export const hasSeat = (session: Account) =>
+  session != null && session.user.role !== 'owner';
+
+/**
+ * What each model may send in five hours on a plan: Plus's caps are the
+ * models' own, Pro has five times those, and Free has 30 and no Headwater.
+ */
+export function capOf(plan: PlanId, modelId: string) {
+  const cap = MODELS.find(model => model.id === modelId)?.cap ?? Infinity;
+  if (plan === 'pro') return cap * 5;
+  if (plan === 'plus') return cap;
+  return modelId === 'headwater' ? 0 : 30;
+}
 
 export interface Pick {
   /** The plan being chosen, which checkout would pay for. */
@@ -94,8 +141,15 @@ export interface Pick {
   paid?: Paid;
 }
 
-/** What was paid for in the visit, or the demo's own subscription. */
-export const paidOf = (pick: Pick) => pick.paid ?? DEMO_PAID;
+/**
+ * What a person is on: what they paid for in the visit, or what their
+ * account came with. Every page that names the plan reads this. A seat in
+ * the team is Plus, whatever its holder once paid for.
+ */
+export const paidOf = (pick: Pick, session: Account) =>
+  hasSeat(session)
+    ? DEMO_PAID
+    : (pick.paid ?? (isDemoAccount(session) ? DEMO_PAID : FREE));
 
 // Kept under the id of who is signed in, so what one person chose and paid
 // is never the next person's in the same tab.
@@ -144,6 +198,7 @@ export function readPick(who: string): Pick {
                 paidWith: /^\d{4}$/.test(kept.paid.paidWith ?? '')
                   ? kept.paid.paidWith
                   : undefined,
+                isEnding: kept.paid.isEnding === true,
               }
             : undefined,
       };
@@ -160,4 +215,27 @@ export function savePick(pick: Pick, who: string) {
   } catch {
     unsaved.set(who, pick);
   }
+  version += 1;
+  for (const tell of listeners) tell();
+}
+
+// What a page showing the plan listens to, so it changes as one is chosen.
+let version = 0;
+const listeners = new Set<() => void>();
+const subscribe = (tell: () => void) => {
+  listeners.add(tell);
+  return () => {
+    listeners.delete(tell);
+  };
+};
+
+/** The plan of whoever is signed in, kept up to date as it changes. */
+export function usePaid(): Paid {
+  const session = useSession();
+  useSyncExternalStore(
+    subscribe,
+    () => version,
+    () => version
+  );
+  return paidOf(readPick(whoOf(session)), session);
 }
