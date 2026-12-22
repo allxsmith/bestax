@@ -146,6 +146,9 @@ export interface ChatEntryProps
    * `streaming`, under any message but a user's. It's decoration, inside a
    * paragraph: give it an inline element with no name of its own, since
    * `labels.replying` is still said beside it.
+   *
+   * Pass `null` or `false` to keep the dots. An element takes their place
+   * even if it renders nothing.
    */
   indicator?: React.ReactNode;
   /**
