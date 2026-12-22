@@ -1,0 +1,365 @@
+{
+  "scene": "garment",
+  "images": [
+    {
+      "path": "test/garment.svg",
+      "sha256": "a466d3273e4bbf2f9754bdf0558fb713ab08b45fbf37bb530248b58c2de6cbc8",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "An overshirt with a pointed collar, a buttoned front and two flapped chest pockets, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-coat.svg",
+      "sha256": "96e0ac5e55fcb75cdae1e29d4c58b1e42edc03210a04d829ec865631c5162901",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A long coat with wide lapels, three buttons and two flap pockets, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-chore-jacket.svg",
+      "sha256": "f72dac1dad4d855d12f06e263a4847f768f919c64aef67d11929cb09638b975b",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A chore jacket with a pointed collar, a buttoned front and two patch pockets, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-knit.svg",
+      "sha256": "d7ecd986576474d8a0b396afc47c3bdadc53fcf23714fadc5a8e87052310ea98",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A crew-neck knitted jumper with ribbed cuffs and a ribbed hem, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-tee.svg",
+      "sha256": "e90c888f412507b2f1b445f175ac1acfabbf74cc850493ec4a7b2b0add557ceb",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A short-sleeved tee with a crew neck, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-shirt.svg",
+      "sha256": "8edee91446f244eed2d868f0f0974355f3ece3740368d1bae98b89fd2a08cb93",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A short-sleeved shirt with a pointed collar, a buttoned front, a chest pocket and a curved hem, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-dress.svg",
+      "sha256": "94a7e9a468ce4a9d00dd42204431f570047838f86d339300448d192deba04020",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A short-sleeved dress with a V neck, a tied belt and a flared skirt, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-trousers.svg",
+      "sha256": "fca602791c2b2f499562c2cfe140f59db2bd00e7037b81b1214b1c602bd9b2ff",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A pair of wide-leg trousers with belt loops, a button and a pressed crease down each leg, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-skirt.svg",
+      "sha256": "4d55d2e70f3ecf7693bd52a387353c5cced63d644a85d4527af44fbea45989ef",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A pleated skirt with a waistband and a button at its side, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-tote.svg",
+      "sha256": "c0513e3b1091a55cede3d933d4c26f4f27efd98a0921bb4a4c6dffa6b4b71059",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A canvas tote bag with two handles and a stitched patch on its front, standing upright.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-sneakers.svg",
+      "sha256": "47a05ba59b44c18e6ec6cb30e20f6c212f0b014fcdb9333c592c7353fb2ab74b",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A pair of low lace-up trainers with thick soles, seen from the side.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-beanie.svg",
+      "sha256": "21a042ec6ad786eecccb10ec799ebdac688f57b3b13cefcb5cb02f3eb60b172a",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A ribbed knitted beanie with a turned-up cuff and a small blank label.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-overshirt-detail.svg",
+      "sha256": "327302b26892faa8e0ca36a95607414ca5cc8910e311f53e7bef530064dac987",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The chest of an overshirt up close: its collar, two flapped pockets and the buttons down its front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-coat-detail.svg",
+      "sha256": "438ce124508a658c10ce07ff595727d3a46d7717b96cda97508f89c5c871e225",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The front of a long coat up close: its wide lapels and its first buttons.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-chore-jacket-detail.svg",
+      "sha256": "6b65282e0c43566242f4ff38b5685edd58c061410f1e20d5f52edc36f07bc270",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The lower front of a chore jacket up close: a stitched patch pocket either side of its buttons.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-knit-detail.svg",
+      "sha256": "d0c503058a469938ce18940d220a906877a904e6630e884fea7a22174f2e2f73",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The neck and chest of a knitted jumper up close, showing its rows of stitches.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-tee-detail.svg",
+      "sha256": "34b11ff78ad62454e218a8984083a1a2e3fc9c3f6892f37fe253b0d600324460",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The neck and chest of a tee up close.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-shirt-detail.svg",
+      "sha256": "da31df13d90f0e83d148fb14c4aad272a979e499eff5114a62972b24a4e251d6",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The chest of a short-sleeved shirt up close: its collar, a flapped pocket and its buttons.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-dress-detail.svg",
+      "sha256": "d4c40dddbda73053983afbfda4a6b994bee28d1188070e4aba3835d499894bd4",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The waist of a dress up close, with its tied belt.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-trousers-detail.svg",
+      "sha256": "7fbf5dfbf90acb0eb1cfeb0c9f4754a7eeb7d402ca1022d31223f3a8d6963e68",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The top of a pair of trousers up close: the waistband, its belt loops and button, and the pockets.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-skirt-detail.svg",
+      "sha256": "c3f356ffd5e81bc5ac6990a4f9685f02bead85356f59436137b83fe178cb229a",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The waistband of a pleated skirt up close, with its button and the tops of the pleats.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-tote-detail.svg",
+      "sha256": "ad0612db8ea028a0996e39fb15f9d83756a577a45afbb89ed00ca8d1a3129976",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The front of a canvas tote bag up close, with its stitched patch and the foot of each handle.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-sneakers-detail.svg",
+      "sha256": "9a698a7cc76e1bd05d1de7a2898c3fd7b935c936c21a5829b3fa67b1967925e0",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The laces and eyelets of a pair of trainers up close.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-beanie-detail.svg",
+      "sha256": "7e8be3029436aa50b428dde0419e25ad4f1ef0fd4098605cf4d893da0c48af5b",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The cuff of a knitted beanie up close, with its ribs and its small blank label.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-overshirt-cloth.svg",
+      "sha256": "dc818c2e294a6ceba36b93a11d0ae5eb0f24162ec5f016a200f89bd0fa38e202",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The cloth of an overshirt up close: a diagonal weave, a seam and two buttons.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-coat-cloth.svg",
+      "sha256": "08c596fe42dceea9de9c27d80a45e95ee2e14f30832330bf2c59df83b5d4d44d",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The cloth of a long coat up close: a flecked wool, a button and the tops of two pocket flaps.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-chore-jacket-cloth.svg",
+      "sha256": "621d8af1b4ca8b98a7305e2440bbe4af8c5e9e43defbb62900375713081444ee",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The cloth of a chore jacket up close: a square canvas weave, a seam and two buttons.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-knit-cloth.svg",
+      "sha256": "f50992e2e0015c3532d7d51fbb2362aa7283ee27a8e10247644f61324420255e",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The knit of a jumper up close: rows of stitches above its ribbed hem.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-tee-cloth.svg",
+      "sha256": "fdc5ec4ea550cbb30ce1794e18020cab2281396118320ef28d2baeb6de2133a9",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The cloth of a tee up close: a fine square weave.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-shirt-cloth.svg",
+      "sha256": "b4290733caca7683f52acaf6cc56b2ad98c9ad97ac3d0132e79f59c133fdb9ef",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The cloth of a shirt up close: a fine square weave, a seam and its buttons.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-dress-cloth.svg",
+      "sha256": "452b18d1e49cce075a61936238c6dd306beb1509c3a1a44d8feba23c8d40ec1c",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The cloth of a dress up close: a fine square weave with a soft fold.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-trousers-cloth.svg",
+      "sha256": "3d0ab1df59d01c354153582419f4c738cb818914399ab792e4c00872c33eb8fd",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The cloth of a pair of trousers up close: a diagonal weave, a pressed crease and the stitching of a hem.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-skirt-cloth.svg",
+      "sha256": "69d6c6c56e837ae8ad10825ed9438244ddf5a7b8d305359433cb98dd39edf644",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The cloth of a pleated skirt up close: a fine square weave between its pleats.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-tote-cloth.svg",
+      "sha256": "1532f0328c936295d44b3e4dfb278f042e47e0c4bb5bb8e7314b2ea6bb298c12",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The top edge of a canvas tote bag up close: its weave, a row of stitching and the foot of a handle.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-sneakers-cloth.svg",
+      "sha256": "c800a4f01741da1986c5a5fabd871987d39c234e0693570bcea6c377db16749d",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The toe of a trainer up close: its canvas, a row of stitching and the edge of its sole.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/garment-beanie-cloth.svg",
+      "sha256": "2863024c7499c5b8f3a8640f94799a1fc878956cbc49ce24208d83b3d581ce60",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/garment/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The knit of a beanie up close: rows of stitches drawn in toward its crown.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
