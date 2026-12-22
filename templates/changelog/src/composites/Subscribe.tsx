@@ -39,7 +39,7 @@ function Form({ start, onClose }: { start: string; onClose: () => void }) {
   const [done, setDone] = useState(false);
 
   // Nothing is sent. Hand these to your own mailing list here.
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const found = {
       email: /^\S+@\S+\.\S+$/.test(email.trim())
@@ -48,6 +48,12 @@ function Form({ start, onClose }: { start: string; onClose: () => void }) {
       kinds: kinds.length ? undefined : 'Pick at least one kind of update.',
     };
     setProblems(found);
+    // The first thing to fix takes the keyboard, and is read out with why.
+    const first = found.email ? 'email' : found.kinds ? 'kinds' : null;
+    if (first)
+      event.currentTarget
+        .querySelector<HTMLElement>(`[name="${first}"]`)
+        ?.focus();
     setDone(!found.email && !found.kinds);
   };
 

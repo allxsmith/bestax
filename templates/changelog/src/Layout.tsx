@@ -14,10 +14,19 @@ import { Brand } from './composites/Brand';
 import { SubscribeProvider, useSubscribe } from './composites/Subscribe';
 import { RELEASES, SITE, pathOf } from './content';
 
+/**
+ * For the desktop. In the burger's menu it would hide itself as it opened the
+ * form, with nowhere to give the keyboard back to, and `UpdatesIcon` is beside
+ * the burger there.
+ */
 function UpdatesButton() {
   const subscribe = useSubscribe();
   return (
-    <Button color="primary" onClick={() => subscribe()}>
+    <Button
+      color="primary"
+      visibilityTouch="hidden"
+      onClick={() => subscribe()}
+    >
       <Icon name="envelope" />
       <span>Get updates</span>
     </Button>

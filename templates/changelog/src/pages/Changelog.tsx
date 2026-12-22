@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Link as RouterLink } from 'react-router';
+import { useRef, useState, type FormEvent } from 'react';
+import { Link as RouterLink, useLocation, useSearchParams } from 'react-router';
 import {
   Block,
   Box,
@@ -139,12 +139,41 @@ function MailBox() {
   );
 }
 
-/** Every release, newest first, narrowed by what it did and where. */
+/**
+ * Every release, newest first, narrowed by what it did and where. The address
+ * holds how it's narrowed, so Back from a release returns to the same list.
+ */
 export function Changelog() {
   useTitle();
-  const [kind, setKind] = useState('all');
-  const [area, setArea] = useState('');
-  const [showAll, setShowAll] = useState(false);
+  const { hash } = useLocation();
+  const [params, setParams] = useSearchParams();
+  const set = (changes: Record<string, string>) =>
+    setParams(
+      before => {
+        for (const [name, value] of Object.entries(changes)) {
+          if (value) before.set(name, value);
+          else before.delete(name);
+        }
+        return before;
+      },
+      { replace: true, preventScrollReset: true }
+    );
+  const asked = params.get('kind') ?? '';
+  const kind = Object.keys(KINDS).includes(asked) ? asked : 'all';
+  const area = AREAS.find(each => each === params.get('area')) ?? '';
+  // A link to a month that's further down shows the rest too.
+  const showAll =
+    params.has('all') ||
+    RELEASES.slice(FIRST).some(({ day }) => `#${idOf(monthOf(day))}` === hash);
+  const filtersRef = useRef<HTMLDivElement>(null);
+  // The button for older releases goes once it's pressed, so the first of them
+  // takes the keyboard, that once.
+  const asksOlderRef = useRef(false);
+  const landOnOlder = (title: HTMLElement | null) => {
+    if (!title || !asksOlderRef.current) return;
+    asksOlderRef.current = false;
+    title.focus();
+  };
   const isFiltered = kind !== 'all' || area !== '';
   const matches = RELEASES.filter(
     release =>
@@ -155,8 +184,9 @@ export function Changelog() {
   const shown = showAll || isFiltered ? matches : matches.slice(0, FIRST);
   const months = [...new Set(shown.map(({ day }) => monthOf(day)))];
   const clear = () => {
-    setKind('all');
-    setArea('');
+    set({ kind: '', area: '' });
+    // Its button goes, so the filters take the keyboard.
+    filtersRef.current?.querySelector<HTMLElement>('[role="radio"]')?.focus();
   };
   return (
     <>
@@ -165,13 +195,19 @@ export function Changelog() {
         <Container>
           <Columns isDesktop gap="6">
             <Column>
-              <Flex flexWrap="wrap" alignItems="center" gap="3" mb="5">
+              <Flex
+                ref={filtersRef}
+                flexWrap="wrap"
+                alignItems="center"
+                gap="3"
+                mb="5"
+              >
                 <SegmentedControl
                   aria-label="Kind of change"
                   size="small"
                   color="primary"
                   value={kind}
-                  onChange={setKind}
+                  onChange={next => set({ kind: next === 'all' ? '' : next })}
                 >
                   <SegmentedControl.Segment value="all">
                     All
@@ -186,7 +222,7 @@ export function Changelog() {
                   aria-label="Area"
                   size="small"
                   value={area}
-                  onChange={event => setArea(event.target.value)}
+                  onChange={event => set({ area: event.target.value })}
                 >
                   <option value="">All areas</option>
                   {AREAS.map(each => (
@@ -218,7 +254,16 @@ export function Changelog() {
                             </>
                           }
                           title={
-                            <Span textSize="4" textWeight="bold">
+                            <Span
+                              textSize="4"
+                              textWeight="bold"
+                              tabIndex={-1}
+                              ref={
+                                release === RELEASES[FIRST]
+                                  ? landOnOlder
+                                  : undefined
+                              }
+                            >
                               {release.title}
                             </Span>
                           }
@@ -245,7 +290,12 @@ export function Changelog() {
                 </EmptyState>
               )}
               {shown.length < matches.length && (
-                <Button onClick={() => setShowAll(true)}>
+                <Button
+                  onClick={() => {
+                    asksOlderRef.current = true;
+                    set({ all: '1' });
+                  }}
+                >
                   <Icon name="chevron-down" />
                   <span>Show older updates</span>
                 </Button>
