@@ -181,10 +181,12 @@ export const BASE_SCENE_SHELL = 'scene-preview/';
 
 /**
  * The scene that holds the scene kit, whose SceneButton a mascot's preview
- * puts the mascot in. It draws nothing of its own, so it is the one scene
- * that gets no preview written for it (hasPreview).
+ * puts the mascot in.
  */
 export const SCENE_KIT = 'scene:scene-kit';
+
+/** Whether the scene folder `name` is a kit, which draws nothing itself. */
+export const isKit = name => name.endsWith('-kit');
 
 /** A block's or a scene's manifest, at the top of its folder. */
 export const BLOCK_MANIFEST = 'block.json';
@@ -2169,13 +2171,16 @@ export function sceneRecord(root, slug, own, parts) {
   };
 }
 
+/** Whether a part is a scene that draws a picture, which a kit never does. */
+const drawsPicture = ({ id, kind }) =>
+  kind === 'scene' && !isKit(parsePartId(id).name);
+
 /**
  * Whether a part has a project of its own: one with a preview/, and every
- * scene but the kit, whose preview is written when it has none.
+ * scene but a kit, whose preview is written when it has none.
  */
 export const hasPreview = part =>
-  part.files.some(file => file.startsWith('preview/')) ||
-  (part.kind === 'scene' && part.id !== SCENE_KIT);
+  part.files.some(file => file.startsWith('preview/')) || drawsPicture(part);
 
 /**
  * The page of a written scene preview that shows the scene alone, at its
@@ -2220,9 +2225,7 @@ export function partPreviews(shared) {
 
 /** Whether a part's preview is the one the reader writes (scenePreviewApp). */
 const writtenPreview = part =>
-  part.kind === 'scene' &&
-  part.id !== SCENE_KIT &&
-  !part.files.some(file => file.startsWith('preview/'));
+  drawsPicture(part) && !part.files.some(file => file.startsWith('preview/'));
 
 /**
  * The parts a part's own project needs beyond its own, for its preview: the

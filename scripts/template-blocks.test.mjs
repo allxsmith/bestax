@@ -1295,12 +1295,22 @@ describe("a part's own project, listed for its captures", () => {
     assert.match(problems[1], /scene-setter\/ starts with "scene-"/);
   });
 
-  it('is every part with a preview, and every scene but the kit', () => {
+  it('gives none of the kits in the library a project', () => {
+    const slugs = partPreviews(readShared(REPO)).map(({ slug }) => slug);
+    assert.ok(slugs.includes('scene-key-shield'));
+    assert.deepEqual(
+      slugs.filter(slug => /^scene-.*-kit$/.test(slug)),
+      []
+    );
+  });
+
+  it('is every part with a preview, and every scene but a kit', () => {
     const root = tree({
       before: r => {
         writePart(r, 'block:hero', { files: HERO });
         writePart(r, 'block:bare');
         writePart(r, SCENE_KIT);
+        writePart(r, 'scene:hill-kit', { fields: { scenes: ['scene-kit'] } });
         writePart(r, 'scene:sky', { fields: { scenes: ['scene-kit'] } });
       },
     });
