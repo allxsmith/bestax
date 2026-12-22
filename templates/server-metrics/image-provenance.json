@@ -1,0 +1,15 @@
+{
+  "template": "server-metrics",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "81a5833a42788a7f3c3907d9dd2842f1ba1d98b1e2d143969af28cf4fe797650",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and one stepped line, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Signalmere's mark: a square wave on a rounded square.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

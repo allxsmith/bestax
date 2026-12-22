@@ -390,7 +390,8 @@
         {
           "id": "developer-tools",
           "label": "Developer tools",
-          "description": "Tools and services for people who write code."
+          "description": "Tools and services for people who write code.",
+          "intro": "Tools and services for people who write and run software: what the tool does, how to start using it, and dashboards that show the state of a system at a glance."
         },
         {
           "id": "mobile-app",
