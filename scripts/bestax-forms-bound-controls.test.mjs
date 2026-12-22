@@ -46,6 +46,7 @@ const NOT_BOUND_YET = [
   'DateRangeInput',
   'TimeInput',
   'DateTimeInput',
+  'TimeGrid',
   // The rest
   'ColorInput',
   'ColorPicker',
