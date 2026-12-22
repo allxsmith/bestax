@@ -86,6 +86,8 @@ export interface BoardProps<T> {
 
 /** A move the page was asked for and hasn't shown yet. */
 interface Move {
+  id: string;
+  key: string;
   name: string;
   to: string;
   /** How many cards the column held when the move was asked for. */
@@ -116,11 +118,13 @@ export function Board<T>({
   minColumnWidth = '16rem',
   level = 2,
 }: BoardProps<T>) {
-  const ids = useId();
-  const root = useRef<HTMLDivElement>(null);
-  const pending = useRef(new Map<string, Move>());
-  const saidCount = useRef(0);
-  const focused = useRef<{ key: string; column: string; index: number }>(null);
+  const baseId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [pending, setPending] = useState<Move[]>([]);
+  const movesRef = useRef(0);
+  const focusedRef = useRef<{ key: string; column: string; index: number }>(
+    null
+  );
   const [said, setSaid] = useState<Said[]>([]);
   const [dragged, setDragged] = useState<{ key: string; from: string }>();
   const [over, setOver] = useState<string>();
@@ -131,16 +135,23 @@ export function Board<T>({
   const move = (item: T, to: BoardColumn<T>) => {
     if (!onMove) return;
     const key = getId(item);
-    const asked = { name: getName(item), to: to.id, held: countOf(to) };
-    pending.current.set(key, asked);
-    const forget = () => {
-      if (pending.current.get(key) === asked) pending.current.delete(key);
+    movesRef.current += 1;
+    const asked = {
+      id: String(movesRef.current),
+      key,
+      name: getName(item),
+      to: to.id,
+      held: countOf(to),
     };
+    setPending(now => [...now.filter(one => one.key !== key), asked]);
+    const forget = () => setPending(now => now.filter(one => one !== asked));
     const answer = onMove(item, to.id);
     if (answer === false) forget();
     else if (answer instanceof Promise)
       answer.then(
-        ok => ok === false && forget(),
+        ok => {
+          if (ok === false) forget();
+        },
         (error: unknown) => {
           forget();
           throw error;
@@ -152,30 +163,29 @@ export function Board<T>({
   // then it's said aloud. A column that shows only some of its cards may keep
   // the card out of sight, so one that left the board while that column's
   // count went up has moved too.
-  useEffect(() => {
-    const done: Said[] = [];
-    for (const [key, { name, to, held }] of pending.current) {
-      const column = columns.find(c => c.id === to);
-      if (!column) continue;
-      const on = columns.find(c => c.items.some(one => getId(one) === key));
-      if (on ? on !== column : countOf(column) <= held) continue;
-      pending.current.delete(key);
-      saidCount.current += 1;
-      done.push({
-        id: String(saidCount.current),
-        text: `Moved ${name} to ${column.title}`,
-      });
-    }
-    if (done.length) setSaid(done);
-  }, [columns, getId]);
+  const landed = pending.filter(({ key, to, held }) => {
+    const column = columns.find(c => c.id === to);
+    if (!column) return false;
+    const on = columns.find(c => c.items.some(one => getId(one) === key));
+    return on ? on === column : countOf(column) > held;
+  });
+  if (landed.length) {
+    setPending(pending.filter(one => !landed.includes(one)));
+    setSaid(
+      landed.map(({ id, name, to }) => ({
+        id,
+        text: `Moved ${name} to ${columns.find(c => c.id === to)?.title}`,
+      }))
+    );
+  }
 
   // Focus leaves with a card that moves or goes. It follows a card that moved,
   // and otherwise goes to the card that took its place, then to the column:
   // its tab on a phone, its heading elsewhere. Focus that went anywhere else
   // by then stays there.
   useEffect(() => {
-    const board = root.current;
-    const last = focused.current;
+    const board = rootRef.current;
+    const last = focusedRef.current;
     if (!board || !last) return;
     const active = board.ownerDocument.activeElement;
     if (active && active !== board.ownerDocument.body) return;
@@ -187,18 +197,18 @@ export function Board<T>({
     const target = [
       next?.querySelector<HTMLElement>('.dropdown-trigger button'),
       board.querySelector<HTMLElement>('.board-tabs [aria-current]'),
-      board.ownerDocument.getElementById(`${ids}-${at}`),
+      board.ownerDocument.getElementById(`${baseId}-${at}`),
     ].find(element => element?.offsetParent);
-    focused.current = null;
+    focusedRef.current = null;
     target?.focus();
-  }, [columns, ids]);
+  }, [columns, baseId]);
 
   // Which card holds focus, for when it goes. A blur that isn't the card's own
   // going, such as a press on the page, forgets it.
   const onFocus = (event: FocusEvent<HTMLElement>) => {
     const card = event.target.closest<HTMLElement>('[data-card]');
     const { card: key, column } = card?.dataset ?? {};
-    focused.current =
+    focusedRef.current =
       key === undefined || column === undefined
         ? null
         : {
@@ -212,11 +222,15 @@ export function Board<T>({
   };
   const onBlur = (event: FocusEvent<HTMLElement>) => {
     const left = event.target;
-    const was = focused.current;
+    const was = focusedRef.current;
     requestAnimationFrame(() => {
       const { activeElement, body } = left.ownerDocument;
-      if (left.isConnected && activeElement === body && focused.current === was)
-        focused.current = null;
+      if (
+        left.isConnected &&
+        activeElement === body &&
+        focusedRef.current === was
+      )
+        focusedRef.current = null;
     });
   };
 
@@ -230,7 +244,7 @@ export function Board<T>({
   };
 
   return (
-    <div className="board" ref={root} onFocus={onFocus} onBlur={onBlur}>
+    <div className="board" ref={rootRef} onFocus={onFocus} onBlur={onBlur}>
       <Tabs className="board-tabs" mb="4" displayTablet="none">
         <ul aria-label={label}>
           {columns.map(column => {
@@ -272,7 +286,7 @@ export function Board<T>({
                 dragged !== undefined &&
                 over === column.id &&
                 dragged.from !== column.id;
-              const headingId = `${ids}-${at}`;
+              const headingId = `${baseId}-${at}`;
               return (
                 <section
                   key={column.id}
@@ -422,18 +436,15 @@ export function Board<T>({
  * it doesn't fit that way either, the board grows while it's open.
  */
 function CardMenu({ name, children }: { name: string; children: ReactNode }) {
-  const root = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
   useLayoutEffect(() => {
-    if (!open) {
-      setUp(false);
-      return;
-    }
-    const holder = root.current?.closest<HTMLElement>('.board-room');
+    if (!open) return;
+    const holder = rootRef.current?.closest<HTMLElement>('.board-room');
     const room = holder?.getBoundingClientRect();
-    const button = root.current?.getBoundingClientRect();
-    const menu = root.current
+    const button = rootRef.current?.getBoundingClientRect();
+    const menu = rootRef.current
       ?.querySelector('.dropdown-menu')
       ?.getBoundingClientRect();
     if (!holder || !room || !button || !menu) return;
@@ -448,14 +459,17 @@ function CardMenu({ name, children }: { name: string; children: ReactNode }) {
     };
   }, [open]);
   return (
-    <div className="board-menu" ref={root}>
+    <div className="board-menu" ref={rootRef}>
       <Dropdown
         right
         up={up}
         closeOnClick
         icon="ellipsis-vertical"
         label={`Actions for ${name}`}
-        onActiveChange={setOpen}
+        onActiveChange={next => {
+          setOpen(next);
+          setUp(false);
+        }}
       >
         {children}
       </Dropdown>
