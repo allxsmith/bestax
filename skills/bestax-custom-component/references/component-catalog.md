@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-174 documented components. Generated from the API docs — every exported
+175 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -200,6 +200,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [TextArea](https://bestax.io/docs/api/form/textarea) — The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states…
 - [TimeGrid](https://bestax.io/docs/api/form/datetime/timegrid) — The `TimeGrid` component renders a grid of time slots as buttons where one can be picked, the way a booking flow offers its free times.
 - [TimeInput](https://bestax.io/docs/api/form/datetime/timeinput) — The `TimeInput` component is a form input that opens a popover spinner for time-of-day selection.
+- [TimeRangeInput](https://bestax.io/docs/api/form/datetime/timerangeinput) — The `TimeRangeInput` component is a form input for a start and end time, turned on two sets of wheels in one popover or typed into two segmented inputs.
 - [TreeSelect](https://bestax.io/docs/api/form/treeselect) — The `TreeSelect` component is a form field whose options are a tree, such as categories, places or teams: it opens a panel holding a real `TreeView`…
 
 ## Columns

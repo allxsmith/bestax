@@ -92,8 +92,9 @@ guide's Option C shows a short example and links here for the full list:
 **Form** (`@allxsmith/bestax-bulma/scss/form/<name>`):
 `checkbox`, `checkboxcard`, `radio`, `radiocard`, `switch`, `slider`, `numberinput`, `pininput`,
 `rate`, `autocomplete`, `combobox`, `taginput`, `picker-popover`, `dateinput`, `timeinput`,
-`timegrid`, `datetimeinput`, `daterangeinput`, `file`, `fieldset`, `field`, `dropzone`, `colorpicker`,
-`colorinput`, `passwordinput`, `treeselect`, `cascader`, `select`, `input-textarea`
+`timegrid`, `datetimeinput`, `daterangeinput`, `timerangeinput`, `file`, `fieldset`, `field`,
+`dropzone`, `colorpicker`, `colorinput`, `passwordinput`, `treeselect`, `cascader`, `select`,
+`input-textarea`
 
 **Elements** (`@allxsmith/bestax-bulma/scss/elements/<name>`): `box`, `button`, `colorswatch`,
 `delete`, `descriptionlist`, `divider`, `iconbutton`, `kbd`, `linkbutton`, `loader`, `notification`,
@@ -264,6 +265,8 @@ Notes:
   and its months too, and no `picker-popover`.
 - `DateRangeInput` needs `daterangeinput` for its field and `dateinput` for its calendar, and
   `picker-popover` too.
+- `TimeRangeInput` needs `timerangeinput` for its panel, `daterangeinput` for its field and
+  `timeinput` for its wheels, and `picker-popover` too.
 - `TimeGrid`'s slots are Bulma buttons in a `.buttons` row, so an app using it needs
   `bulma/sass/elements/button` and the `button` partial next to `scss/form/timegrid`, and
   `bulma/sass/form/tools` for the label and help text around it.

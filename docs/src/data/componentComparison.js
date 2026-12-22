@@ -148,6 +148,7 @@ const BESTAX = {
   DateTimeInput: 'form/datetime/datetimeinput',
   TimeInput: 'form/datetime/timeinput',
   TimeGrid: 'form/datetime/timegrid',
+  TimeRangeInput: 'form/datetime/timerangeinput',
   Column: 'columns/column',
   Columns: 'columns', // columns.md is the folder-index doc → /docs/api/columns
   Cell: 'grid/cell',
@@ -318,6 +319,7 @@ const MUI = {
   TimePicker: 'x/react-date-pickers/time-picker',
   DigitalClock: 'x/react-date-pickers/digital-clock',
   DateRangePicker: 'x/react-date-pickers/date-range-picker',
+  TimeRangePicker: 'x/react-date-pickers/time-range-picker',
   DateCalendar: 'x/react-date-pickers/date-calendar',
   MonthCalendar:
     'https://mui.com/x/react-date-pickers/date-calendar/#month-and-year-calendar',
@@ -509,6 +511,7 @@ const ANTD = {
   'Checkbox.Group': 'checkbox/#checkbox-demo-group',
   'Radio.Group': 'radio/#radio-demo-radiogroup',
   'DatePicker.RangePicker': 'date-picker/#date-picker-demo-range-picker',
+  'TimePicker.RangePicker': 'time-picker/#time-picker-demo-range-picker',
   'FloatButton.Group': 'float-button/#float-button-demo-group-menu',
   'Avatar.Group': 'avatar/#avatar-demo-group',
   'Tag.CheckableTag': 'tag/#tag-demo-checkable',
@@ -1270,6 +1273,17 @@ export const categories = [
         'TimePicker',
       ],
       ['Time slot grid', 'TimeGrid', 'TimeGrid', 0, 'DigitalClock', 0, 0, 0, 0],
+      [
+        'Time range picker',
+        'TimeRangeInput',
+        0,
+        0,
+        'TimeRangePicker',
+        0,
+        0,
+        0,
+        'TimePicker.RangePicker',
+      ],
       [
         'Calendar (inline)',
         'Calendar',

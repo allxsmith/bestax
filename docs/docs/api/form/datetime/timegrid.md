@@ -377,7 +377,7 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
 
 **Types:**
 
-- `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
+- `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`
   - `prevYear`: `string` — Month grid header: steps back a year.
@@ -409,6 +409,9 @@ The arrow keys follow the reading order of the slots, as in any radio group, so 
   - `decreaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `toggleAmPm`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `chooseTime`: `string`
+  - `timeRangeStart`: `string` — Time range picking: names the start input and the start's wheels.
+  - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
+  - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
   - `now`: `string`
   - `today`: `string`

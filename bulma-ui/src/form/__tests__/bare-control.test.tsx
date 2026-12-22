@@ -12,6 +12,7 @@ import { DateRangeInput } from '../DateRangeInput';
 import { MultiDateInput } from '../MultiDateInput';
 import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
+import { TimeRangeInput } from '../TimeRangeInput';
 import { Checkboxes } from '../Checkboxes';
 import { Checkbox } from '../Checkbox';
 import { Radios } from '../Radios';
@@ -124,6 +125,11 @@ const wrappers: Wrapper[] = [
     name: 'MultiDateInput',
     render: p => <MultiDateInput {...p} />,
     root: '.multidateinput',
+  },
+  {
+    name: 'TimeRangeInput',
+    render: p => <TimeRangeInput {...p} />,
+    root: '.timerangeinput',
   },
   {
     name: 'TimeGrid',
@@ -767,6 +773,11 @@ const pickers = [
     name: 'MultiDateInput',
     render: (p: PickerProps) => <MultiDateInput {...p} />,
     defaultIcon: 'calendar',
+  },
+  {
+    name: 'TimeRangeInput',
+    render: (p: PickerProps) => <TimeRangeInput {...p} />,
+    defaultIcon: 'clock',
   },
 ];
 

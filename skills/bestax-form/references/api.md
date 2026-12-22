@@ -193,7 +193,7 @@ them with no wiring.
 
 ## Date / time inputs
 
-`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `MultiDateInput` (convenience) and their `*Base`
+`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `TimeRangeInput`, `MultiDateInput` (convenience) and their `*Base`
 variants. Field/Control composition like the other convenience inputs, with picker UIs (native
 with custom fallback). An `inline` picker renders no `Control` anywhere, so leave its
 Control-level props out: they do nothing there and warn in development.
@@ -339,6 +339,31 @@ const [days, setDays] = useState<Date[]>([]);
   maxSelected={5}
   value={days}
   onChange={setDays}
+/>;
+```
+
+For a start and an end time (opening hours, a shift, a meeting slot), use `TimeRangeInput`
+rather than two `TimeInput`s. Its value is the same `[start, end]` pair of `Date | null`
+(`TimeRangeValue`), each end read for its time of day, and it takes `TimeInput`'s time props
+(`hourFormat`, `enableSeconds`, `incrementMinutes`, `min`, `max`, `unselectableTimes`) for both
+ends. The ends are ordered by time of day alone, whatever dates they carry. The end can't come
+before the start, and a start moved past the end clears the end, so handle `[start, null]`
+(the end comes back if the start returns to before it during the same edit).
+For a range over midnight (a night shift) pass `allowOvernight`: the end may then come before
+the start and reads as the next day's, but the component adds no day to it. With a `name`, two
+hidden inputs submit `name[start]` and `name[end]` as `HH:mm` (`HH:mm:ss` with
+`enableSeconds`). `label` names the whole field as a group; the two inputs are named by
+`labels.timeRangeStart` / `labels.timeRangeEnd`.
+
+```tsx
+const [hours, setHours] = useState<TimeRangeValue>([null, null]);
+
+<TimeRangeInput
+  label="Opening hours"
+  name="hours"
+  incrementMinutes={15}
+  value={hours}
+  onChange={setHours}
 />;
 ```
 

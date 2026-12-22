@@ -267,6 +267,8 @@ const PUBLIC_EXPORTS = [
   'TimeGrid',
   'TimeInput',
   'TimeInputBase',
+  'TimeRangeInput',
+  'TimeRangeInputBase',
   'Timeline',
   'TimelineItem',
   'Title',

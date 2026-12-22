@@ -431,6 +431,15 @@ export function getTimeOfDay(d: Date): {
 }
 
 /**
+ * A time of day as a count from midnight, for ordering two times whatever
+ * days they are on: in seconds, or in minutes for a picker that shows none.
+ */
+export function timeOfDayCount(d: Date, withSeconds: boolean): number {
+  const minutes = d.getHours() * 60 + d.getMinutes();
+  return withSeconds ? minutes * 60 + d.getSeconds() : minutes;
+}
+
+/**
  * A copy of `d` moved into `[min, max]`. When `min` is after `max` nothing is
  * in range and `min` wins, so clamping twice gives the same date and a
  * picker's focus stays off the years before 1 under a `max` before then.
