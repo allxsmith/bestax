@@ -1,0 +1,48 @@
+/*
+ * What no component or helper sets, from Bulma's own variables, so it
+ * follows the color scheme.
+ */
+
+/* A drawn preview's window, and the parts raised off it: no helper has these shades. */
+.preview-window {
+  background-color: var(--bulma-scheme-main-bis);
+  color: var(--bulma-text);
+}
+
+.preview-raised {
+  background-color: var(--bulma-scheme-main-ter);
+}
+
+/*
+ * A line in a drawn preview keeps its spaces, and is cut at the window's
+ * edge. It takes the window's width without widening it, so a long line
+ * never pushes a card off a phone.
+ */
+.preview-line {
+  width: 0;
+  min-width: 100%;
+  overflow: hidden;
+  white-space: pre;
+  text-overflow: ellipsis;
+}
+
+/* A post on one line: a rule under each, and the title takes the spare width. */
+.post-line {
+  border-bottom: 1px solid var(--bulma-border-weak);
+}
+
+.post-line-day {
+  min-width: 7rem;
+}
+
+.post-line-title {
+  flex: 1 1 18rem;
+}
+
+/* A breadcrumb on the night band, in the band's own light shades. */
+.on-night {
+  --bulma-breadcrumb-item-color: var(--bulma-primary-90);
+  --bulma-breadcrumb-item-hover-color: var(--bulma-white);
+  --bulma-breadcrumb-item-active-color: var(--bulma-white);
+  --bulma-breadcrumb-item-separator-color: var(--bulma-primary-90);
+}

@@ -69,7 +69,8 @@
         {
           "id": "portfolio",
           "label": "Portfolio",
-          "description": "A grid of someone's work, with a page for each piece."
+          "description": "A grid of someone's work, with a page for each piece.",
+          "intro": "Someone's work, shown so a stranger can judge it in a minute: a grid of projects or pictures to narrow down, a page that tells each one's story, a few words about the person, and a form to reach them. Grid and Card lay the work out, and a Lightbox or a case study opens it up."
         },
         {
           "id": "cv",
@@ -390,7 +391,8 @@
         {
           "id": "developer-tools",
           "label": "Developer tools",
-          "description": "Tools and services for people who write code."
+          "description": "Tools and services for people who write code.",
+          "intro": "Tools for people who write code, who want to see the code before the pitch. Their pages lead with an install command and a working example in a CodeBlock, with Tabs for each language, keep a search one key away, and say plainly what each version changed."
         },
         {
           "id": "mobile-app",
