@@ -267,7 +267,7 @@ wrapper around the inner one.
     {/* The page's fields. */}
   </Form>
   {/* Outside the page's form, so its submit stays its own. */}
-  <Modal isActive={adding} onClose={close}>
+  <Modal isActive={adding} onClose={close} modalCardTitle="Add a tag">
     <Form form={tagForm} onSubmit={addTag}>
       {/* The tag's fields. */}
     </Form>

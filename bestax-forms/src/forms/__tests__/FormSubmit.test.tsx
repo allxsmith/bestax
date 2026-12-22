@@ -108,4 +108,15 @@ describe('FormSubmit', () => {
     );
     expect(screen.getByRole('button')).toHaveClass('bx-button', 'bx-is-link');
   });
+
+  it('says what is missing when it has no form', () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(() => render(<FormSubmit>Save</FormSubmit>)).toThrow(
+        /FormSubmit has no form\. Render it inside a <Form>/
+      );
+    } finally {
+      error.mockRestore();
+    }
+  });
 });

@@ -80,6 +80,15 @@ A bound control is a bestax-bulma form control tied to a field: `FormInput` is `
   `aria-invalid`, `message` and `messageColor`. `useFormField` is the one place that maps a field's
   state to them, and every bound control is written with it, so a change to how an error shows is
   made there once.
+- **A disabled field is React Hook Form's to handle.** `useFormField` tells the form when a
+  disabled `Fieldset` disables the control, so the field's `rules` are skipped and its value is
+  left out. A `schema` still checks the whole form with the value a disabled field holds. That's
+  React Hook Form's behavior and it's kept: the TSDoc and the useForm page say to let the schema
+  accept such a field.
+- **A new component here touches lists outside the package:** `SCSS_SOURCES` in
+  `scripts/lib/api-sources.mjs` (an empty row), the homepage's Forms card in
+  `docs/src/data/componentCategories.js`, and `UNRENDERED` in
+  `scripts/helper-props-placement.test.mjs` when it can't render without a form.
 - **A name two packages export breaks the API docs generator,** which finds a page by its title
   alone. bestax-bulma exports `FormFieldProps` (its controls' label and message props), so
   FormField's props are `FormFieldComponentProps`. Check bulma-ui's barrel before naming an export.
@@ -100,6 +109,8 @@ A bound control is a bestax-bulma form control tied to a field: `FormInput` is `
   this package and aliases `@allxsmith/bestax-bulma` to bulma-ui's source). The same story checks
   apply: `tags: ['autodocs']`, a `description` on every argType, no inline `style={{}}`, and every
   story passes axe.
+- Give a story's `<Form>` an `aria-label` no field's label equals. A play test's
+  `getByLabelText` matches the form too, and fails on "Found multiple elements".
 
 ## Releases
 
