@@ -1314,6 +1314,17 @@ export const categories = [
         '~DatePicker',
       ],
       [
+        'Month range picker',
+        '~DateRangeInput',
+        '~MonthPicker',
+        0,
+        0,
+        0,
+        '~DatePicker',
+        0,
+        '~DatePicker.RangePicker',
+      ],
+      [
         'Event calendar / scheduler',
         'EventCalendar',
         'Schedule',
