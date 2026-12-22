@@ -243,7 +243,7 @@ export function DemoAccounts({
             <Strong display="block">The mail goes to the demo inbox</Strong>
             <Paragraph>
               Codes and links the mock would email or text show up in the page
-              viewer, the round button in the corner.
+              viewer, the round button on the right edge.
             </Paragraph>
           </Column>
           <Column isNarrow>
