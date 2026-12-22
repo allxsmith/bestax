@@ -10,6 +10,7 @@ import {
   Columns,
   Container,
   Content,
+  DateInput,
   Divider,
   Fieldset,
   Flex,
@@ -33,7 +34,15 @@ import { Callout, useSession } from '../blocks/auth-kit';
 import { NightPanel } from '../composites/NightPanel.tsx';
 import { PageHead } from '../composites/PageHead.tsx';
 import { CHILDREN, NEXT, SIGNED_UP } from '../data/content.ts';
-import { fullMonthDay, monthDay, seasonStart, today } from '../data/dates.ts';
+import {
+  DAY_FORMAT,
+  fullMonthDay,
+  monthDay,
+  parseDay,
+  seasonStart,
+  toField,
+  today,
+} from '../data/dates.ts';
 import { GROUPS, LEARN_TO_PLAY, NEXT_SEASON, TOWNS } from '../data/league.ts';
 import {
   saveRegistration,
@@ -281,6 +290,20 @@ function RegisterForm({
     'aria-invalid': problems[key] ? (true as const) : undefined,
   });
 
+  // The birth date as focus leaves its text, on the way to the calendar's
+  // button too, which the field itself doesn't read.
+  const readBorn = (typed: string) => {
+    const day = parseDay(typed);
+    const born = day ? toField(day) : '';
+    if (born === form.born && (born || !typed.trim())) return;
+    set('born', born);
+    if (!born && typed.trim())
+      setProblems(current => ({
+        ...current,
+        born: 'Enter a date, such as 05/14/2016.',
+      }));
+  };
+
   const program = programFor(form.born);
   const name = form.first.trim();
   const short = name
@@ -408,13 +431,24 @@ function RegisterForm({
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <Input
+                    {/* The calendar's icon is on its button, so a phone's
+                        own date field, which draws one there, doesn't show
+                        two. An Intl format makes the field plain text, read
+                        whole as it's left, so a leap day comes out right
+                        and half a date isn't one. */}
+                    <DateInput
                       label="Birth date"
-                      type="date"
-                      iconLeftName="calendar"
+                      format={DAY_FORMAT}
+                      locale="en-US"
+                      placeholder="MM/DD/YYYY"
+                      parse={parseDay}
+                      iconLeftName="cake-candles"
+                      triggerIconName="calendar-day"
+                      openOnFocus={false}
                       required
-                      value={form.born}
-                      onChange={event => set('born', event.target.value)}
+                      value={parseDay(form.born)}
+                      onChange={day => set('born', day ? toField(day) : '')}
+                      onBlur={event => readBorn(event.target.value)}
                       {...field('born')}
                     />
                     {program && !problems.born && (

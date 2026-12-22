@@ -433,11 +433,26 @@ const SCENARIOS = {
       // Next season starts in the year after this one's, and U10 turns nine in it.
       return now.getFullYear() - (now.getMonth() < 7 ? 1 : 0) + 1 - 9;
     })}-05-14`;
-    await page.getByLabel('Birth date').fill(born);
+    // It reads MM/DD/YYYY. Half a date isn't one, and is said.
+    const birthDate = page.getByRole('combobox', { name: 'Birth date' });
+    await birthDate.fill('0514');
+    await page.getByLabel('Last name').focus();
+    await page
+      .getByText('Enter a date, such as 05/14/2016.', { exact: true })
+      .waitFor();
+    await birthDate.fill(`0514${born.slice(0, 4)}`);
+    await page.getByLabel('Last name').focus();
+    await page.getByText(/^Plays U10 in/).waitFor();
+    // The field writes the day out a moment after taking it.
+    let shown = '';
+    for (let i = 0; i < 20 && !shown.includes('/'); i++) {
+      shown = await birthDate.inputValue();
+      await page.waitForTimeout(50);
+    }
     expect(
       'a birth date places the player',
-      await page.getByText(/^Plays U10 in/).isVisible(),
-      { born }
+      shown === `05/14/${born.slice(0, 4)}`,
+      { born, shown }
     );
     await page
       .getByRole('checkbox', { name: /code of conduct/ })
