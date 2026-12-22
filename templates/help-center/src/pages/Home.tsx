@@ -128,7 +128,7 @@ export function Home() {
                           {topic.title}
                         </Link>
                       </Title>
-                      <Paragraph>{topic.text}</Paragraph>
+                      <Paragraph mb="2">{topic.text}</Paragraph>
                       <Paragraph textSize="7">
                         <Icon name="file-lines" size="small" /> {count}{' '}
                         {count === 1 ? 'answer' : 'answers'}
