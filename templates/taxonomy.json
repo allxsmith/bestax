@@ -236,7 +236,8 @@
         {
           "id": "finance",
           "label": "Finance",
-          "description": "Accounts, transactions, budgets and charts of money over time."
+          "description": "Accounts, transactions, budgets and charts of money over time.",
+          "intro": "Someone's money in one place: what they have, what they owe, what went out and what is due next. It opens on balances as Stats with a line of where each has been, draws the months with bestax-charts, lists payments with their amounts lined up, and keeps each change that matters, a limit or a transfer, in a short form in a Modal."
         }
       ]
     },
@@ -468,7 +469,8 @@
         {
           "id": "banking",
           "label": "Banking",
-          "description": "Banks and credit unions."
+          "description": "Banks and credit unions.",
+          "intro": "A bank on the web is two sites in one: public pages that say what an account or a card costs, with the rates in a Table, and an app behind a sign-in that shows the balances. Both have to be plain about figures and careful with what they ask, so they lean on DescriptionList for the terms, Steps for an application, and a fresh check before a card number shows."
         },
         {
           "id": "fintech",
