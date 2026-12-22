@@ -82,7 +82,8 @@
         {
           "id": "link-page",
           "label": "Link page",
-          "description": "One column of links to someone's profiles and work."
+          "description": "One column of links to someone's profiles and work.",
+          "intro": "The one address that fits in a profile: a column of links to someone's work, their shows and the ways to reach them, read on a phone and gone in a few seconds. Each link is a row wide enough for a thumb, a Theme sets its color, and a form or a list to join can sit right under them."
         },
         {
           "id": "personal-blog",
@@ -716,7 +717,8 @@
         {
           "id": "music",
           "label": "Music",
-          "description": "Musicians, bands and labels."
+          "description": "Musicians, bands and labels.",
+          "intro": "Musicians, bands and labels, whose listeners arrive from somewhere else and want one thing: the new record, a date near them, or a way to hear more. Art leads, dates and songs stay easy to scan, and tickets are never more than a press away."
         },
         {
           "id": "film",
