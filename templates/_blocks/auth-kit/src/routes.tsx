@@ -57,7 +57,7 @@ import {
   resetPasswordAction,
   resetPasswordLoader,
 } from './pages/ResetPassword.tsx';
-import { SignIn, signInAction } from './pages/SignIn.tsx';
+import { SignIn, signInAction, signInLoader } from './pages/SignIn.tsx';
 import { SignUp, signUpAction } from './pages/SignUp.tsx';
 import {
   SsoAuthorize,
@@ -210,6 +210,7 @@ export const authRoutes: RouteObject[] = [
       {
         path: 'sign-in',
         Component: SignIn,
+        loader: signInLoader,
         action: signInAction,
         ...page('Sign in', 'Account'),
       },

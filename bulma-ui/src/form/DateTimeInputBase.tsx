@@ -296,6 +296,15 @@ export interface DateTimeInputBaseProps
   monthNames?: string[];
   /** Show dimmed dates from adjacent months. */
   nearbyMonthDays?: boolean;
+  /**
+   * Add a column of week numbers before the days. A week that starts on
+   * Monday is numbered as ISO 8601 numbers it, where week 1 is the one
+   * holding 4 January, so the first days of January can fall in week 52 or
+   * 53. With any other `firstDayOfWeek`, week 1 is the one holding
+   * 1 January. The numbers aren't buttons.
+   * @defaultValue false
+   */
+  weekNumbers?: boolean;
   // time subset
   /** Time format. */
   hourFormat?: HourFormat;
@@ -374,6 +383,7 @@ export const DateTimeInputBase = forwardRef<
     dayNames,
     monthNames,
     nearbyMonthDays = true,
+    weekNumbers = false,
     hourFormat = '24',
     enableSeconds = false,
     incrementHours = 1,
@@ -808,6 +818,7 @@ export const DateTimeInputBase = forwardRef<
             dayNames={dayNames}
             monthNames={monthNames}
             nearbyMonthDays={nearbyMonthDays}
+            weekNumbers={weekNumbers}
             color={color}
             size={size}
             id={`${popoverId}-cal`}

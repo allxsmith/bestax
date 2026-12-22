@@ -1,0 +1,26 @@
+/* The search's Ctrl K hint. A Control's right icon is as wide as the input is
+   tall, which the keys are not, so the hint is placed here at its own width,
+   and the input keeps room for it, on the right in either direction of
+   writing, as Bulma places a control's icons. Its color is the one Bulma gives an
+   input's icons. A touch screen has no keys to press, so it shows none. */
+.chat-sidebar-hint {
+  display: none;
+}
+
+@media not ((hover: none) and (pointer: coarse)) {
+  .chat-sidebar-hint {
+    position: absolute;
+    inset-block: 0;
+    right: 0.5rem;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    color: var(--bulma-input-icon-color);
+    font-size: var(--bulma-size-small);
+    pointer-events: none;
+  }
+
+  .chat-sidebar-search.has-hint.has-hint {
+    padding-right: 4rem;
+  }
+}

@@ -1,7 +1,7 @@
 import {
+  Avatar,
   CarouselItem,
   Container,
-  Image,
   Section,
   SubTitle,
   Title,
@@ -13,7 +13,10 @@ const testimonials = [1, 2];
 /**
  * The home page's testimonials. The original's script attaches bulma-carousel
  * to `#carousel-demo`, an id this carousel shares with the opening one, so
- * the testimonials are a carousel too.
+ * the testimonials are a carousel too. The customer is shown by the initials
+ * of their made-up name, at the size the original's photo took, rather than
+ * a face; the name under it says who it is, so the avatar is decoration, as
+ * the photo with its empty `alt` was.
  */
 function Testimonials() {
   return (
@@ -31,12 +34,12 @@ function Testimonials() {
             <CarouselItem key={testimonial}>
               <Container>
                 <div className="has-text-centered">
-                  <Image
-                    as="figure"
-                    className="is-256x256"
-                    mx="auto"
-                    src="/images/client.svg"
+                  <Avatar
+                    name="George Ipsum"
                     alt=""
+                    size={256}
+                    mb="5"
+                    color="primary"
                   />
                   <Title size="3">George Ipsum</Title>
                   <p>

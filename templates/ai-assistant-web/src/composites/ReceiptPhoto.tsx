@@ -12,7 +12,12 @@ export function ReceiptPhoto({ name }: { name: string }) {
       items={[{ src: '/receipt.svg', alt, caption: name }]}
       ariaLabel={name}
     >
-      <Lightbox.Trigger index={0} aria-label={`Open ${name} full size`}>
+      {/* As wide as the photo, where a trigger fills the bubble it's in. */}
+      <Lightbox.Trigger
+        index={0}
+        aria-label={`Open ${name} full size`}
+        style={{ width: 'fit-content' }}
+      >
         <Image
           as="div"
           src="/receipt.svg"
