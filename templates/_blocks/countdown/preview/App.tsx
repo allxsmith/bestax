@@ -55,7 +55,7 @@ export default function App() {
               <Countdown to={DOORS} boxed caps={false} label="Doors open in" />
             </Block>
           </Sample>
-          <Sample title="Large, raised, in the code family">
+          <Sample title="Raised, in the code family, shrunk to fit a narrow card">
             <Box data-sample="wave" style={PHONE_CARD}>
               <Countdown
                 to={WAVE}
