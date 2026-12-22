@@ -43,7 +43,7 @@ export function Rinks() {
             return (
               <Column key={rink.id} sizeDesktop="half">
                 {/* A link to a rink, /rinks#silverpine, scrolls to its card. */}
-                <Box as="article" id={rink.id} mb="0" fullHeight>
+                <Box role="article" id={rink.id} mb="0" fullHeight>
                   <Flex alignItems="flex-start" gap="4" mb="4">
                     <IconTile name={rink.icon} />
                     <Block mb="0" flexGrow="1">

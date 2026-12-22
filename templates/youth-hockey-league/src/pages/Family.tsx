@@ -107,7 +107,7 @@ export function Family() {
               return (
                 <Box
                   key={child.id}
-                  as="article"
+                  role="article"
                   data-testid={`child-${child.id}`}
                 >
                   <Flex alignItems="center" flexWrap="wrap" gap="4" mb="4">
@@ -191,7 +191,7 @@ export function Family() {
               );
             })}
             {added.map(one => (
-              <Box key={one.child} as="article">
+              <Box key={one.child} role="article">
                 <Flex alignItems="center" flexWrap="wrap" gap="4">
                   <Icon
                     name="person-skating"

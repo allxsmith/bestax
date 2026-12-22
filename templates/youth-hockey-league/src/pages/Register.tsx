@@ -663,7 +663,12 @@ function RegisterForm({
             </Column>
 
             <Column sizeDesktop="4">
-              <Box p="0" overflow="clipped" aria-label="Fee summary" as="aside">
+              <Box
+                p="0"
+                overflow="clipped"
+                aria-label="Fee summary"
+                role="complementary"
+              >
                 <NightPanel p="5">
                   <Paragraph textSize="7">{NEXT_SEASON} registration</Paragraph>
                   <Title as="p" textSize="4" textColor="white" mb="1">

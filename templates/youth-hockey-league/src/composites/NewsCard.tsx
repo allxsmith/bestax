@@ -69,7 +69,7 @@ export function NewsCard({
     </Box>
   );
   return (
-    <Box as="article" p="0" mb="0" overflow="clipped" fullHeight>
+    <Box role="article" p="0" mb="0" overflow="clipped" fullHeight>
       {big ? (
         <Columns gap="0" mb="0">
           <Column sizeTablet="two-fifths">{art}</Column>

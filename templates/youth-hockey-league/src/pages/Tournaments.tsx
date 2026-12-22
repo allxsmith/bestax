@@ -65,7 +65,7 @@ export function Tournaments() {
           const next = tournament.state === 'next';
           const one = tournament.first.getTime() === tournament.last.getTime();
           return (
-            <Box key={tournament.id} as="article">
+            <Box key={tournament.id} role="article">
               <Flex alignItems="center" flexWrap="wrap" gap="5">
                 <Box
                   shadow="shadowless"
