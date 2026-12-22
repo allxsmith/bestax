@@ -55,7 +55,7 @@
     "chart-panel",
     "file-save"
   ],
-  "scenes": ["ops-sky"],
+  "scenes": ["ops-sky", "signal-probe"],
   "dependencies": {
     "@allxsmith/bestax-charts": "^1.10.0",
     "@fortawesome/fontawesome-free": "^7.2.0",
@@ -81,5 +81,5 @@
     }
   },
   "license": "MIT",
-  "added": "2026-12-20"
+  "added": "2026-12-21"
 }

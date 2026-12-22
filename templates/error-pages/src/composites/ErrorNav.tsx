@@ -1,4 +1,3 @@
-import { Link as RouterLink } from 'react-router';
 import { Button, Icon } from '@allxsmith/bestax-bulma';
 import { SchemeToggle } from '../blocks/color-scheme';
 import { SiteNavbar } from '../blocks/site-navbar';

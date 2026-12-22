@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  Block,
   Box,
   Divider,
   Flex,
@@ -20,30 +19,32 @@ export interface LinkRow {
 /** Rows in a box, each an icon tile, a title over a line, and its way in. */
 export function LinkRows({ rows, label }: { rows: LinkRow[]; label: string }) {
   return (
-    <Box as="ul" aria-label={label} py="2">
-      {rows.map((row, index) => (
-        <Block as="li" key={row.title} mb="0">
-          {index > 0 && <Divider my="2" />}
-          <Flex alignItems="center" gap="3" py="1">
-            <Icon
-              name={row.icon}
-              size="medium"
-              radius="normal"
-              bgColor="primary"
-              backgroundColorShade="soft"
-              textColor="primary"
-              colorShade="on-scheme"
-            />
-            <Span flexGrow="1">
-              <Strong display="block">{row.title}</Strong>
-              <Span display="block" textSize="7">
-                {row.text}
+    <Box py="2">
+      <ul aria-label={label}>
+        {rows.map((row, index) => (
+          <li key={row.title}>
+            {index > 0 && <Divider my="2" />}
+            <Flex alignItems="center" gap="3" py="1">
+              <Icon
+                name={row.icon}
+                size="medium"
+                radius="normal"
+                bgColor="primary"
+                backgroundColorShade="soft"
+                textColor="primary"
+                colorShade="on-scheme"
+              />
+              <Span flexGrow="1">
+                <Strong display="block">{row.title}</Strong>
+                <Span display="block" textSize="7">
+                  {row.text}
+                </Span>
               </Span>
-            </Span>
-            {row.end}
-          </Flex>
-        </Block>
-      ))}
+              {row.end}
+            </Flex>
+          </li>
+        ))}
+      </ul>
     </Box>
   );
 }

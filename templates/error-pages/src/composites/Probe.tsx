@@ -1,8 +1,8 @@
-import { OpsSky } from '../scenes/ops-sky';
+import { SignalProbe } from '../scenes/signal-probe';
 
 /**
- * An error page's picture. It stands in for the signal-probe scene, which
- * isn't in the scene library yet: when it is, this is the one file to change.
+ * An error page's picture, a probe calling out over a quiet world. This is
+ * the one place the error pages name their scene, so another swaps in here.
  */
 export function Probe({
   palette,
@@ -11,5 +11,5 @@ export function Probe({
   palette: 'night' | 'aurora' | 'dusk' | 'ember';
   seed: number;
 }) {
-  return <OpsSky fit="cover" palette={palette} seed={seed} />;
+  return <SignalProbe fit="cover" palette={palette} seed={seed} />;
 }

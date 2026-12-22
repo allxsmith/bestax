@@ -14,7 +14,7 @@ npm install && npm run dev
 
 Inside the bestax repository, the folder doesn't run on its own: run
 `pnpm --filter @allxsmith/bestax-docs template dev error-pages`, which writes the project out with
-its blocks and scene, installs it and starts it.
+its blocks and scenes, installs it and starts it.
 
 ## Pages
 
@@ -41,7 +41,8 @@ its blocks and scene, installs it and starts it.
 - `src/blocks/` holds the sections this template shares with others in the bestax template
   library: the error page, the countdown, the navbar, the hero's band, the chart panel. Each error
   page is the error-page block with its own words and its own help inside.
-- `src/composites/` holds the pieces only this site has, each built from bestax components: a
+- `src/composites/` holds the pieces only this site has, each built from bestax components: the
+  status pages' column, a
   system's row and its uptime bars, a level's label, the status bar and footer, the subscribe
   dialog, and the rows of links two error pages share.
 - `src/index.css` holds the few rules the components can't set: the uptime bars' shape, a
@@ -51,8 +52,8 @@ its blocks and scene, installs it and starts it.
 
 ## Images
 
-The sky behind the status page and in each error page's panel is a scene from the bestax template
-library, drawn by code as a React component in `src/scenes/ops-sky/`, in a different palette on
-each error page. `src/composites/Probe.tsx` is the one place the error pages name it, so another
-scene swaps in there. The favicon is a hand-written SVG. No photo or stock image was used.
+The pictures are scenes from the bestax template library, drawn by code as React components: the
+sky behind the status page in `src/scenes/ops-sky/`, and the probe on each error page, in a
+palette of its own there, in `src/scenes/signal-probe/`. `src/composites/Probe.tsx` is the one
+place the error pages name theirs, so another scene swaps in there. The favicon is a hand-written SVG. No photo or stock image was used.
 `image-provenance.json` records each one.

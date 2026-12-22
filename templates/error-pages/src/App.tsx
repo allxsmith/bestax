@@ -20,22 +20,22 @@ export const router = createBrowserRouter([
       {
         index: true,
         Component: Status,
-        ...page('Status, during an incident', 'Status'),
+        ...page('Status, during an incident', 'Public'),
       },
       {
         path: 'all-clear',
         Component: AllClear,
-        ...page('Status, all clear', 'Status'),
+        ...page('Status, all clear', 'Public'),
       },
       {
         path: 'incidents/:incident',
         Component: Incident,
-        ...page('An incident', 'Status'),
+        ...page('An incident', 'Public'),
       },
       {
         path: 'history',
         Component: History,
-        ...page('Incident history', 'Status'),
+        ...page('Incident history', 'Public'),
       },
       {
         path: 'errors/404',

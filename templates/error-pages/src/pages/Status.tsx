@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Cell,
-  Container,
   Divider,
   Flex,
   Grid,
@@ -13,7 +12,6 @@ import {
   IconText,
   Link,
   Paragraph,
-  Section,
   SegmentedControl,
   Span,
   Strong,
@@ -24,6 +22,7 @@ import { LineChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import { saveFile } from '../blocks/file-save';
 import { BackdropHero } from '../blocks/hero';
+import { PageMain } from '../composites/PageMain';
 import { StatusFooter } from '../composites/StatusFooter';
 import { StatusNav } from '../composites/StatusNav';
 import { SystemRow } from '../composites/SystemRow';
@@ -44,10 +43,10 @@ const calendar = [
   'VERSION:2.0',
   'PRODID:-//Driftwire//Status//EN',
   'BEGIN:VEVENT',
-  'UID:maintenance-20261221@status.driftwire.example',
+  'UID:maintenance-20261220@status.driftwire.example',
   'DTSTAMP:20261216T000000Z',
-  'DTSTART:20261221T020000Z',
-  'DTEND:20261221T030000Z',
+  'DTSTART:20261220T020000Z',
+  'DTEND:20261220T030000Z',
   `SUMMARY:Driftwire: ${MAINTENANCE.title}`,
   `DESCRIPTION:${MAINTENANCE.text}`,
   'END:VEVENT',
@@ -131,9 +130,11 @@ function MaintenanceCard() {
           textColor="link"
           colorShade="on-scheme"
         />
-        <Block mb="0" flexGrow="1" flexBasis="16rem">
-          <Flex as="h2" alignItems="center" flexWrap="wrap" gap="2">
-            <Strong>{MAINTENANCE.title}</Strong>
+        <Block mb="0" flexGrow="1" style={{ flexBasis: '16rem' }}>
+          <Flex alignItems="center" flexWrap="wrap" gap="2" mb="1">
+            <Title as="h2" textSize="6" textWeight="semibold">
+              {MAINTENANCE.title}
+            </Title>
             <Tag>
               <Icon name="calendar" size="small" mr="1" />
               <span>Scheduled</span>
@@ -305,55 +306,55 @@ function StatusPage({ live }: { live: boolean }) {
           </Paragraph>
         </Block>
       </BackdropHero>
-      <Section as="main" id="main" pt="5">
-        <Container isMaxTablet>
-          <Block className="driftwire-lift" mb="5">
-            {live && <IncidentCard />}
-            <MaintenanceCard />
-          </Block>
-          <Box>
+      <PageMain pt="5">
+        <Block className="driftwire-lift" mb="5">
+          {live && <IncidentCard />}
+          <MaintenanceCard />
+        </Block>
+        <Box>
+          <Flex
+            flexWrap="wrap"
+            justifyContent="space-between"
+            alignItems="center"
+            gap="2"
+          >
+            <Title as="h2" textSize="5" textWeight="semibold" mb="0">
+              Systems
+            </Title>
             <Flex
+              as="ul"
+              aria-label="Key"
               flexWrap="wrap"
-              justifyContent="space-between"
-              alignItems="center"
-              gap="2"
+              columnGap="4"
+              rowGap="1"
+              textSize="7"
             >
-              <Title as="h2" textSize="5" textWeight="semibold" mb="0">
-                Systems
-              </Title>
-              <Flex
-                as="ul"
-                aria-label="Key"
-                flexWrap="wrap"
-                columnGap="4"
-                rowGap="1"
-                textSize="7"
-              >
-                {LEVEL_ORDER.map(level => (
-                  <Flex as="li" key={level} alignItems="center" gap="2">
+              {LEVEL_ORDER.map(level => (
+                <li key={level}>
+                  <Flex alignItems="center" gap="2">
                     <Span
                       className="driftwire-key"
                       bgColor={LEVELS[level].color}
                     />
                     <span>{LEVELS[level].label}</span>
                   </Flex>
-                ))}
-              </Flex>
+                </li>
+              ))}
             </Flex>
-            {all.map(system => (
-              <Block key={system.id} mb="0">
-                <Divider my="2" />
-                <SystemRow system={system} />
-                {system.children?.map(region => (
-                  <SystemRow key={region.id} system={region} child />
-                ))}
-              </Block>
-            ))}
-          </Box>
-          <ResponseTimes />
-          <RecentDays live={live} />
-        </Container>
-      </Section>
+          </Flex>
+          {all.map(system => (
+            <Block key={system.id} mb="0">
+              <Divider my="2" />
+              <SystemRow system={system} />
+              {system.children?.map(region => (
+                <SystemRow key={region.id} system={region} child />
+              ))}
+            </Block>
+          ))}
+        </Box>
+        <ResponseTimes />
+        <RecentDays live={live} />
+      </PageMain>
       <StatusFooter />
     </>
   );

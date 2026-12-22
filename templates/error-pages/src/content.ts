@@ -173,13 +173,13 @@ export const RESPONSE: Record<
       ['Slowest 1%', '512 ms', 'p99'],
     ],
     points: [
-      ['Wed', 83, 204],
       ['Thu', 82, 201],
       ['Fri', 85, 207],
       ['Sat', 80, 196],
       ['Sun', 91, 248],
       ['Mon', 84, 206],
       ['Tue', 86, 212],
+      ['Wed', 83, 204],
     ].map(([at, p50, p95]) => ({
       at: at as string,
       p50: p50 as number,
@@ -221,7 +221,7 @@ export const INCIDENT = {
   state: 'Monitoring',
   impact: 'Minor impact',
   started: '13:42 UTC',
-  startedOn: 'Tuesday 16 December',
+  startedOn: 'Wednesday 16 December',
   running: '1 hour 11 minutes',
   affects: 'Webhooks · EU West',
   latest:
@@ -289,7 +289,7 @@ export const INCIDENT = {
 
 export const MAINTENANCE = {
   title: 'Database upgrade',
-  when: 'Sunday 21 December, 02:00–03:00 UTC',
+  when: 'Sunday 20 December, 02:00–03:00 UTC',
   window: '02:00–03:00 UTC',
   text: 'The dashboard goes read-only. The API and webhooks keep running.',
 };
@@ -307,23 +307,23 @@ export const recentDays = (
 }> => [
   live
     ? {
-        day: 'Tuesday 16 December',
+        day: 'Wednesday 16 December',
         title: INCIDENT.title,
         note: 'Monitoring · started 13:42 UTC',
         level: 'warn',
         to: `/incidents/${INCIDENT.id}`,
       }
-    : { day: 'Tuesday 16 December' },
-  { day: 'Monday 15 December' },
+    : { day: 'Wednesday 16 December' },
+  { day: 'Tuesday 15 December' },
   {
-    day: 'Sunday 14 December',
+    day: 'Monday 14 December',
     title: 'Errors on some REST API requests',
     text: 'From 09:12 to 09:50 UTC about 2% of requests failed with a 503 after a bad deploy. We rolled it back. Requests that failed can be retried safely.',
     note: 'Resolved · lasted 38 minutes',
   },
-  { day: 'Saturday 13 December' },
+  { day: 'Sunday 13 December' },
   {
-    day: 'Friday 12 December',
+    day: 'Saturday 12 December',
     title: 'Planned: queue failover test',
     note: 'Completed · no effect on deliveries',
   },
