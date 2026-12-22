@@ -266,6 +266,29 @@ const SCENARIOS = {
     await press(page, 'Get the phone app').click();
     await page.getByRole('dialog', { name: 'Open it on your phone' }).waitFor();
     expect('the phone app shows a code to scan', true);
+
+    // The help list follows the address: the navbar's own link, a topic's
+    // button, Back and Forward.
+    await page.goto(`${app}/help?topic=api`);
+    const all = page.getByRole('button', { name: 'Show the most read' });
+    const lists = (step, state) =>
+      all.waitFor({ state, timeout: 4000 }).then(
+        () => expect(step, true),
+        () => expect(step, false, page.url())
+      );
+    await lists('a link opens help at its topic', 'visible');
+    await page.getByRole('link', { name: 'Help', exact: true }).click();
+    await lists("the navbar's Help link lists every topic", 'detached');
+    await page
+      .getByRole('button', { name: /: \d+ articles?$/ })
+      .first()
+      .click();
+    await lists("a topic's button lists that topic", 'visible');
+    expect('and puts it in the address', /[?]topic=/.test(page.url()));
+    await page.goBack();
+    await lists('Back lists every topic again', 'detached');
+    await page.goForward();
+    await lists('Forward lists the topic again', 'visible');
     await page.close();
   },
 
