@@ -12,3 +12,22 @@
 .answer-row {
   border-bottom: 1px solid var(--bulma-border-weak);
 }
+
+/*
+ * A flight's note, on a row of its own under it. The table scrolls sideways
+ * on a phone, so the note stays in view, as wide as the table's window.
+ */
+.flights {
+  container-type: inline-size;
+}
+
+.flights .has-note > * {
+  border-bottom: 0;
+}
+
+.flight-note {
+  position: sticky;
+  inset-inline-start: 0.75em;
+  display: block;
+  width: calc(100cqi - 1.5em);
+}

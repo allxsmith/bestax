@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router';
 import {
   Box,
@@ -66,7 +66,7 @@ export function Flights() {
           value={query}
           onChange={event => setQuery(event.target.value)}
         />
-        <Box my="5">
+        <Box my="5" className="flights">
           {flights.length ? (
             <Table isResponsive isFullwidth aria-label="Today’s flights">
               <Table.Thead>
@@ -88,24 +88,30 @@ export function Flights() {
               </Table.Thead>
               <Table.Tbody>
                 {flights.map(flight => (
-                  <Table.Tr key={flight.number}>
-                    <Table.Th scope="row">
-                      {flight.number.replace(' ', '\u00a0')}
-                    </Table.Th>
-                    <Table.Td>
-                      <Tag color={COLORS[flight.status]}>{flight.status}</Tag>
-                      {flight.note && (
-                        <Span display="block" textSize="7" mt="1">
-                          {flight.note}
-                        </Span>
-                      )}
-                    </Table.Td>
-                    <Table.Td>{flight.from}</Table.Td>
-                    <Table.Td>{flight.to}</Table.Td>
-                    <Table.Td>{flight.departs}</Table.Td>
-                    <Table.Td>{flight.arrives}</Table.Td>
-                    <Table.Td>{flight.gate}</Table.Td>
-                  </Table.Tr>
+                  <Fragment key={flight.number}>
+                    <Table.Tr className={flight.note && 'has-note'}>
+                      <Table.Th scope="row">
+                        {flight.number.replace(' ', '\u00a0')}
+                      </Table.Th>
+                      <Table.Td>
+                        <Tag color={COLORS[flight.status]}>{flight.status}</Tag>
+                      </Table.Td>
+                      <Table.Td>{flight.from}</Table.Td>
+                      <Table.Td>{flight.to}</Table.Td>
+                      <Table.Td>{flight.departs}</Table.Td>
+                      <Table.Td>{flight.arrives}</Table.Td>
+                      <Table.Td>{flight.gate}</Table.Td>
+                    </Table.Tr>
+                    {flight.note && (
+                      <Table.Tr>
+                        <Table.Td colSpan={7}>
+                          <Span className="flight-note" textSize="7">
+                            {flight.note}
+                          </Span>
+                        </Table.Td>
+                      </Table.Tr>
+                    )}
+                  </Fragment>
                 ))}
               </Table.Tbody>
             </Table>

@@ -15,7 +15,7 @@ export function NotFound() {
     <Section size="medium">
       <Container>
         <EmptyState
-          icon={<Icon name="plane-circle-question" />}
+          icon={<Icon name="plane-slash" />}
           title="This page isn’t on the board"
           titleAs="h1"
           description="It may have moved, or the link has a typo. Search for your question, or start from the front page."
