@@ -519,6 +519,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await coverArt(scenario, { browser, app, record });
     await longAddresses(scenario, { browser, app, record });
     await personalAccounts(scenario, { browser, app, record });
+    await mainLandmarks(scenario, { browser, app, record });
   }
 }
 
@@ -815,6 +816,61 @@ async function longAddresses(scenario, { browser, app, record }) {
     !/Team page|Make someone/.test(await reason.textContent()) &&
       (await page.getByRole('link', { name: 'Go to Team' }).count()) === 0,
     await reason.textContent()
+  );
+  await context.close();
+}
+
+/**
+ * The kit's pages and the preview's have one main landmark each, with the
+ * page's heading in it, for a screen reader to jump to.
+ */
+async function mainLandmarks(scenario, { browser, app, record }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const wrong = [];
+  let looked = 0;
+  const look = async name => {
+    await page.getByRole('heading', { level: 1 }).first().waitFor();
+    looked += 1;
+    const [mains, headed] = await page.evaluate(() => [
+      document.querySelectorAll('main, [role="main"]').length,
+      Boolean(document.querySelector('main h1')),
+    ]);
+    if (mains !== 1 || !headed) wrong.push(`${name}: ${mains}`);
+  };
+  for (const path of [
+    '/sign-in',
+    '/sign-in/link',
+    '/sign-in/sso',
+    '/sign-up',
+    '/forgot-password',
+    '/reset-password?token=none',
+    '/account-recovery',
+    '/legal/terms',
+    '/errors/401',
+    '/errors/403',
+    '/no-such-page',
+  ]) {
+    await page.goto(`${app}${path}`);
+    await look(path);
+  }
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', TWO_FACTOR);
+  await page.goto(`${app}/sign-in/two-factor`);
+  await waitForPath(page, u => u.pathname === '/sign-in/two-factor');
+  await look('/sign-in/two-factor');
+  await api(page, '/api/sign-in/password', OWNER);
+  for (const path of ['/', '/app', '/app/team', '/app/account/security']) {
+    await page.goto(`${app}${path}`);
+    await waitForPath(page, u => u.pathname === path);
+    await look(path);
+  }
+  record(
+    scenario,
+    'every page has one main landmark, with its heading in it',
+    wrong.length === 0,
+    wrong.join(', ') || `${looked} pages`
   );
   await context.close();
 }
@@ -4856,6 +4912,7 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await coverArt(scenario, { browser, app, record });
   await longAddresses(scenario, { browser, app, record });
   await personalAccounts(scenario, { browser, app, record });
+  await mainLandmarks(scenario, { browser, app, record });
 }
 
 /** The page viewer over the kit: the demo accounts, the inbox, the reset. */
