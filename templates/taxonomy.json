@@ -45,7 +45,8 @@
         {
           "id": "company",
           "label": "Company",
-          "description": "A company's site, with its products or practice areas, team and news."
+          "description": "A company's site, with its products or practice areas, team and news.",
+          "intro": "A company's own site, which has to say what the company does, who does it and how to reach them. It leans on an overview of its services or practice areas with a page for each, the people behind them, articles that show what they know, and a way to get in touch that says what happens next, built from Box, Avatar, Breadcrumb and Steps."
         },
         {
           "id": "agency",
@@ -413,6 +414,7 @@
       "id": "business",
       "label": "Business services",
       "description": "Firms that sell their expertise to businesses and people.",
+      "intro": "Sites for firms whose product is their people: what they do, who does it, what it has done for others, and how to start. A visitor is choosing who to trust, so these lean on the team with names and roles, proof in figures and clients' words, plain prices or ranges, and a contact form that says what happens next.",
       "children": [
         {
           "id": "consulting",
@@ -422,7 +424,8 @@
         {
           "id": "legal",
           "label": "Legal",
-          "description": "Law firms and legal services."
+          "description": "Law firms and legal services.",
+          "intro": "Sites for law firms, where a visitor often arrives worried and wants to know who will help and what it costs. They lean on practice areas in plain words, fees stated up front, attorneys by area and office, and a request form that asks for no confidential details until the firm has checked it can act."
         },
         {
           "id": "accounting",
