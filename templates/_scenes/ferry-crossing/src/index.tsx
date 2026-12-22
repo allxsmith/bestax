@@ -61,6 +61,8 @@ export function FerryCrossing(props: SceneProps) {
   } = props;
   const ids = useSceneIds('ferry-crossing', props.idPrefix);
   const p = paletteFor(props, 'night');
+  // Stars of the body color on a light sky, where pale ones would not show.
+  const sky = p.dark ? p : { ...p, pale: p.body[0] };
   const timber = mix(p.body[2], p.ink, p.dark ? 0.55 : 0.3);
   const hull = mix(p.body[1], p.ink, p.dark ? 0.2 : 0.1);
   const far = mix(p.field[2], p.body[1], p.dark ? 0.3 : 0.45);
@@ -143,7 +145,6 @@ export function FerryCrossing(props: SceneProps) {
             [1, p.warm, 0],
           ]}
         />
-        <Glow id={ids.id('glow')} blur={5} />
         <Glow id={ids.id('soft')} blur={2} strength={1.2} />
         <filter
           id={ids.id('haze')}
@@ -154,8 +155,16 @@ export function FerryCrossing(props: SceneProps) {
         >
           <feGaussianBlur stdDeviation="3 1" />
         </filter>
-        <mask id={ids.id('fade')} maskContentUnits="objectBoundingBox">
-          <rect width={1} height={1} fill={ids.url('trail')} />
+        {/* As wide as the haze, which the mask would cut back to the shape. */}
+        <mask
+          id={ids.id('fade')}
+          x="-200%"
+          y="0%"
+          width="500%"
+          height="100%"
+          maskContentUnits="objectBoundingBox"
+        >
+          <rect x={-2} width={5} height={1} fill={ids.url('trail')} />
         </mask>
       </defs>
 
@@ -163,7 +172,7 @@ export function FerryCrossing(props: SceneProps) {
         seed={subSeed(seed, 4)}
         count={70}
         box={{ x: 0, y: 0, width: W, height: SEA - 70 }}
-        palette={p}
+        palette={sky}
         options={{ r: [0.5, 1.5], spacing: 22 }}
       />
 
@@ -178,7 +187,7 @@ export function FerryCrossing(props: SceneProps) {
           cy={light.y}
           r={1.6}
           fill={light.warm ? p.warm : p.pale}
-          opacity={0.8}
+          fillOpacity={0.8}
         />
       ))}
 
@@ -274,7 +283,7 @@ export function FerryCrossing(props: SceneProps) {
             width={trail.wide}
             height={trail.long}
             fill={trail.color}
-            opacity={0.55}
+            fillOpacity={0.55}
             mask={ids.url('fade')}
             filter={ids.url('haze')}
           />
@@ -336,7 +345,8 @@ export function FerryCrossing(props: SceneProps) {
               />
             </g>
           ))}
-          {/* The hull, and the rail along it. */}
+          {/* The hull, with the lantern's pole behind it, and the rail along it. */}
+          <rect x={98} y={-70} width={3} height={52} fill={shade(hull, 0.3)} />
           <path d={HULL} fill={ids.url('hull')} {...rim(p.glow, 2, 0.75)} />
           <path
             d="M-96 -8H92"
@@ -345,8 +355,7 @@ export function FerryCrossing(props: SceneProps) {
             strokeWidth={2.5}
             strokeLinecap="round"
           />
-          {/* The lantern on its pole at the bow. */}
-          <rect x={98} y={-70} width={3} height={42} fill={shade(hull, 0.3)} />
+          {/* The lantern at the bow. */}
           <circle
             className="bxs-pulse"
             cx={100}
@@ -357,7 +366,7 @@ export function FerryCrossing(props: SceneProps) {
           <path
             d={roundRect(93, -86, 14, 18, 4)}
             fill={mix(p.warm, p.pale, 0.45)}
-            filter={ids.url('glow')}
+            filter={ids.url('soft')}
           />
           <path
             d="M91 -86h18M91 -68h18"
