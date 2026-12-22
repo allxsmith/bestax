@@ -1,6 +1,7 @@
 // What Oakfurrow's demo starts from: one invented customer's shares, trades
 // and card, on the demo's own "today", the last day of
-// the market-data block's invented year, where its charts end.
+// the market-data block's invented year, where its charts end. Shares are
+// bought and sold on the days data/days.ts has the market open.
 export const TODAY = 'Dec 31';
 
 export type Side = 'buy' | 'sell';
@@ -58,7 +59,7 @@ export const seedState = (): BrokerState => ({
       side: 'buy',
       shares: 2.5,
       price: 178.3,
-      when: 'Dec 26',
+      when: 'Dec 28',
     },
     {
       id: 't4',
@@ -112,7 +113,7 @@ export const REWARDS: Reward[] = [
   {
     id: 'r2',
     title: 'Thornbury Books',
-    when: 'Dec 27',
+    when: 'Dec 28',
     spent: 38.5,
     shares: 0.0014,
     symbol: 'BMDX',

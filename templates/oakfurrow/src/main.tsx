@@ -18,7 +18,9 @@ configureAuth({
   // One person's account, with no team to leave without an owner.
   personalAccounts: true,
   tagline: 'Shares in invented companies. A demo, with no real money.',
-  art: <SaplingOnAChart />,
+  // The signed-out pages' panel is dark in both color modes.
+  art: <SaplingOnAChart palette="night" />,
+  artFit: 'cover',
   brand: { icon: <Icon name="seedling" /> },
 });
 

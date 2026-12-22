@@ -24,6 +24,7 @@ import { SectionBox } from '../blocks/section-box';
 import { brokerApi } from '../api';
 import { StockName } from '../composites/StockName';
 import { StocksTable } from '../composites/StocksTable';
+import { onMarketDays } from '../data/days';
 import { LISTED, writeShares } from '../data/stocks';
 
 export async function portfolioLoader() {
@@ -59,7 +60,7 @@ export function Portfolio() {
         worth,
         gain: ((worth - holding.cost) / holding.cost) * 100,
         color: COLORS[at],
-        days: candlesAt(stock, tick, SEASON),
+        days: onMarketDays(candlesAt(stock, tick, SEASON)),
       },
     ];
   });
@@ -214,10 +215,9 @@ export function Portfolio() {
           </Paragraph>
         )}
       </SectionBox>
-      <Title as="h2" textSize="5">
-        Watchlist
-      </Title>
       <StocksTable
+        title="Watchlist"
+        icon="star"
         label="Watchlist"
         stocks={watched}
         empty="Nothing watched yet. Watch a stock from its page."

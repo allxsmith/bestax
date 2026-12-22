@@ -2,12 +2,13 @@
  * Oakfurrow in a real browser, against a build of the project, by
  * docs/scripts/part-browser-test.mjs (`browser-test oakfurrow`): every page
  * fits its window, a trade in dollars fills, selling the most leaves no share
- * behind, a trade the balance can't cover is refused, the clock pauses, and
- * the card and Reset. Each scenario starts in a browser context of its own.
+ * behind, a trade the balance can't cover is refused, every market date is a
+ * day the market opened, the art follows the theme, the clock pauses, and the
+ * card and Reset. Each scenario starts in a browser context of its own.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, NodeFilter, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const SIGNED_IN = [
@@ -216,6 +217,79 @@ const SCENARIOS = {
     const paused = await cells();
     await page.waitForTimeout(6000);
     expect('and stop when paused', (await cells()) === paused);
+  },
+
+  async 'the-market-opens-on-weekdays'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    // Every day a page writes, in the text, the charts and their tables.
+    const days = () =>
+      page.evaluate(() => {
+        const found = new Set();
+        const texts = document.createTreeWalker(
+          document.querySelector('main'),
+          NodeFilter.SHOW_TEXT
+        );
+        while (texts.nextNode())
+          for (const day of texts.currentNode.data.match(
+            /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}\b/g
+          ) ?? [])
+            found.add(day);
+        return [...found];
+      });
+    const isShut = day =>
+      day === 'Dec 25' || [0, 6].includes(new Date(`${day}, 2026`).getDay());
+    const check = async (where, least) => {
+      const written = await days();
+      expect(`${where} has days`, written.length >= least, written);
+      const shut = written.filter(isShut);
+      expect(`${where} has none the market was shut`, !shut.length, shut);
+    };
+    await open(page, app, '/app/activity');
+    await check('the activity', 5);
+    await open(page, app, '/app/card');
+    await check('the card', 3);
+    await open(page, app, '/app');
+    await page.locator('.recharts-surface').first().waitFor();
+    await check('the portfolio', 5);
+    await open(page, app, '/app/stocks/HRWG');
+    for (const range of ['1M', '3M', '1Y']) {
+      await page.getByRole('radio', { name: range }).click();
+      await page.waitForTimeout(500);
+      await check(`a stock over ${range}`, 10);
+    }
+  },
+
+  async 'the-art-follows-the-theme'({ browser, app, expect }) {
+    const sky = async (colorScheme, path) => {
+      const page = await browser.newPage({ colorScheme });
+      await open(page, app, path);
+      const color = await page
+        .locator('svg.bxs-sapling-on-a-chart stop')
+        .first()
+        .getAttribute('stop-color');
+      await page.close();
+      return parseInt(color.slice(1, 3), 16);
+    };
+    expect('the home page is light by day', (await sky('light', '/')) > 200);
+    expect('and dark at night', (await sky('dark', '/')) < 60);
+    expect('the sign-in is dark by day', (await sky('light', '/sign-in')) < 60);
+  },
+
+  async 'the-sign-in-art-fills-its-panel'({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await open(page, app, '/sign-in');
+      const [art, panel] = await page.evaluate(() => {
+        const svg = [...document.querySelectorAll('svg.bxs')].find(
+          one => one.getBoundingClientRect().width > 0
+        );
+        return [svg, svg.closest('.hero')].map(
+          one => one.getBoundingClientRect().width
+        );
+      });
+      expect(`at ${width}px`, Math.abs(art - panel) < 2, [art, panel]);
+      await page.close();
+    }
   },
 
   async 'the-card-freezes-and-reset-undoes-it'({ browser, app, expect }) {

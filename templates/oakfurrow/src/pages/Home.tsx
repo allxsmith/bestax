@@ -16,6 +16,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { Sparkline } from '../blocks/chart-panel';
+import { useColorMode } from '../blocks/color-scheme';
 import { SplitHero } from '../blocks/hero';
 import { LiveToggle } from '../blocks/live-data';
 import {
@@ -62,6 +63,7 @@ const PLANTS = [
 ];
 
 export function Home() {
+  const { scheme } = useColorMode();
   return (
     <>
       <SplitHero
@@ -85,7 +87,7 @@ export function Home() {
         }
         art={
           <Box p="0" mb="0" overflow="hidden">
-            <SaplingOnAChart />
+            <SaplingOnAChart palette={scheme === 'dark' ? 'night' : 'day'} />
           </Box>
         }
       />
