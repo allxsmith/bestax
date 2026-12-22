@@ -1,7 +1,9 @@
 import {
   Avatar,
+  Block,
   CarouselItem,
   Container,
+  Paragraph,
   Section,
   SubTitle,
   Title,
@@ -21,19 +23,19 @@ const testimonials = [1, 2];
 function Testimonials() {
   return (
     <Section>
-      <div className="has-text-centered">
+      <Block textAlign="centered" mb="0">
         <Title size="1">Testimonial</Title>
         <SubTitle as="h4">
           There are many variations of passages of Lorem Ipsum available, but
           the majority have
         </SubTitle>
-      </div>
+      </Block>
       <Container>
         <TropicoCarousel label="Testimonials">
           {testimonials.map(testimonial => (
             <CarouselItem key={testimonial}>
               <Container>
-                <div className="has-text-centered">
+                <Block textAlign="centered" mb="0">
                   <Avatar
                     name="George Ipsum"
                     alt=""
@@ -42,14 +44,14 @@ function Testimonials() {
                     color="primary"
                   />
                   <Title size="3">George Ipsum</Title>
-                  <p>
+                  <Paragraph>
                     There are many variations of passages of Lorem Ipsum
                     available, but the majority have suffered alteration in some
                     form, by injected humour, or randomised words which don't
                     look even slightly believable. If you are going to use a
                     passage of Lorem Ipsum, you need to be sure
-                  </p>
-                </div>
+                  </Paragraph>
+                </Block>
               </Container>
             </CarouselItem>
           ))}
