@@ -517,6 +517,32 @@ const PROPS: Record<string, Record<string, unknown>> = {
   EmptyStateDescription: { children: 'Projects you create show up here.' },
   EmptyStateIndicator: { children: <Library.Icon name="folder-open" /> },
   EmptyStateTitle: { children: 'No projects yet' },
+  // The week view with a bar, a block, a color and slots to press, so the
+  // classes the time grid adds are swept. EventCalendar's own tests sweep
+  // every view.
+  EventCalendar: {
+    defaultView: 'week',
+    defaultDate: new Date(2026, 9, 20),
+    color: 'link',
+    events: [
+      {
+        id: 1,
+        title: 'Standup',
+        start: new Date(2026, 9, 20, 9),
+        end: new Date(2026, 9, 20, 10),
+        color: 'success',
+      },
+      {
+        id: 2,
+        title: 'Offsite',
+        start: new Date(2026, 9, 21),
+        end: new Date(2026, 9, 22),
+        allDay: true,
+      },
+    ],
+    onEventClick: () => {},
+    onSlotClick: () => {},
+  },
   // Progress, a pending item, a color, an icon marker and the alternate
   // layout, so each class the Timeline family adds is swept.
   Timeline: {

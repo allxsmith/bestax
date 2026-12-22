@@ -101,6 +101,7 @@ const PUBLIC_EXPORTS = [
   'EmptyStateDescription',
   'EmptyStateIndicator',
   'EmptyStateTitle',
+  'EventCalendar',
   'Field',
   'FieldBody',
   'FieldLabel',

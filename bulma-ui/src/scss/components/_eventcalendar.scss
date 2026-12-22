@@ -1,0 +1,675 @@
+// Bestax Extras - EventCalendar Styles
+// Events on a month, a week or a day. Bulma v1 has no calendar, so this is
+// all that draws one.
+//
+// A row of days is a grid of equal columns, and every day keeps a border of
+// the same width at the start of the line, so an event that covers several
+// days can be sized from the day it starts in: so many times that day's
+// width, plus the borders it crosses.
+//
+// An event's colors are made from one hue and saturation,
+// `--bulma-event-calendar-h` and `-s`, which the color classes set on the
+// calendar or on the event, with Bulma's scheme lightnesses, so dark mode
+// needs no rules of its own. What marks something is a border wherever it
+// can be, because forced colors keeps borders and drops backgrounds.
+// Logical properties throughout, so a right-to-left page needs none either,
+// and everything is in em, so a text size helper scales it all together.
+
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+@use 'bulma/sass/utilities/mixins' as mx;
+@use '../mixins' as *;
+
+$event-calendar-background-color: cv.getVar('scheme-main') !default;
+$event-calendar-border-color: cv.getVar('border') !default;
+$event-calendar-border-width: 1px !default;
+$event-calendar-radius: cv.getVar('radius') !default;
+// The hue, saturation and lightness of events with no color of their own, of
+// today's mark and of the focus ring: Bulma's primary.
+$event-calendar-h: cv.getVar('primary-h') !default;
+$event-calendar-s: cv.getVar('primary-s') !default;
+$event-calendar-l: cv.getVar('primary-l') !default;
+$event-calendar-invert-l: cv.getVar('primary-invert-l') !default;
+$event-calendar-on-scheme-l: cv.getVar('primary-on-scheme-l') !default;
+$event-calendar-header-gap: 0.75em !default;
+$event-calendar-header-padding: 0.75em !default;
+$event-calendar-title-size: 1.25em !default;
+$event-calendar-title-weight: cv.getVar('weight-semibold') !default;
+$event-calendar-title-color: cv.getVar('text-strong') !default;
+$event-calendar-weekday-size: 0.75em !default;
+$event-calendar-weekday-color: cv.getVar('text-weak') !default;
+// A month view day is at least this tall, and grows with its events.
+$event-calendar-day-min-height: 6.5em !default;
+$event-calendar-day-number-size: 0.75em !default;
+$event-calendar-outside-color: cv.getVar('text-weak') !default;
+// One line of events in a row of days, and the space under it.
+$event-calendar-lane-height: 1.5em !default;
+$event-calendar-lane-gap: 0.125em !default;
+// The space between an event and the edges of its day.
+$event-calendar-event-inset: 0.1875em !default;
+$event-calendar-event-size: 0.75em !default;
+$event-calendar-event-radius: cv.getVar('radius-small') !default;
+$event-calendar-event-stripe-width: 0.25em !default;
+$event-calendar-event-time-color: cv.getVar('text-weak') !default;
+$event-calendar-more-color: cv.getVar('text-weak') !default;
+// The column the hours and "All day" are written in.
+$event-calendar-gutter-width: 3.75em !default;
+$event-calendar-gutter-size: 0.6875em !default;
+$event-calendar-gutter-color: cv.getVar('text-weak') !default;
+// The height of one slot of the time grid, under its line: 24px at the default
+// size, the smallest target WCAG's target size asks for.
+$event-calendar-slot-height: 1.5em !default;
+// The line over a slot, and the heavier one over a slot that starts an hour.
+$event-calendar-slot-line-color: cv.getVar('border-weak') !default;
+$event-calendar-hour-line-color: cv.getVar('border') !default;
+$event-calendar-slot-hover-background: cv.getVar('background') !default;
+$event-calendar-now-color: hsl(
+  cv.getVar('danger-h'),
+  cv.getVar('danger-s'),
+  cv.getVar('danger-l')
+) !default;
+$event-calendar-now-width: 2px !default;
+$event-calendar-loading-opacity: 0.5 !default;
+
+.#{iv.$class-prefix}event-calendar {
+  @include cv.register-vars(
+    (
+      'event-calendar-background-color': #{$event-calendar-background-color},
+      'event-calendar-border-color': #{$event-calendar-border-color},
+      'event-calendar-border-width': #{$event-calendar-border-width},
+      'event-calendar-radius': #{$event-calendar-radius},
+      'event-calendar-h': #{$event-calendar-h},
+      'event-calendar-s': #{$event-calendar-s},
+      'event-calendar-l': #{$event-calendar-l},
+      'event-calendar-invert-l': #{$event-calendar-invert-l},
+      'event-calendar-on-scheme-l': #{$event-calendar-on-scheme-l},
+      'event-calendar-header-gap': #{$event-calendar-header-gap},
+      'event-calendar-header-padding': #{$event-calendar-header-padding},
+      'event-calendar-title-size': #{$event-calendar-title-size},
+      'event-calendar-title-weight': #{$event-calendar-title-weight},
+      'event-calendar-title-color': #{$event-calendar-title-color},
+      'event-calendar-weekday-size': #{$event-calendar-weekday-size},
+      'event-calendar-weekday-color': #{$event-calendar-weekday-color},
+      'event-calendar-day-min-height': #{$event-calendar-day-min-height},
+      'event-calendar-day-number-size': #{$event-calendar-day-number-size},
+      'event-calendar-outside-color': #{$event-calendar-outside-color},
+      'event-calendar-lane-height': #{$event-calendar-lane-height},
+      'event-calendar-lane-gap': #{$event-calendar-lane-gap},
+      'event-calendar-event-inset': #{$event-calendar-event-inset},
+      'event-calendar-event-size': #{$event-calendar-event-size},
+      'event-calendar-event-radius': #{$event-calendar-event-radius},
+      'event-calendar-event-stripe-width': #{$event-calendar-event-stripe-width},
+      'event-calendar-event-time-color': #{$event-calendar-event-time-color},
+      'event-calendar-more-color': #{$event-calendar-more-color},
+      'event-calendar-gutter-width': #{$event-calendar-gutter-width},
+      'event-calendar-gutter-size': #{$event-calendar-gutter-size},
+      'event-calendar-gutter-color': #{$event-calendar-gutter-color},
+      'event-calendar-slot-height': #{$event-calendar-slot-height},
+      'event-calendar-slot-line-color': #{$event-calendar-slot-line-color},
+      'event-calendar-hour-line-color': #{$event-calendar-hour-line-color},
+      'event-calendar-slot-hover-background':
+        #{$event-calendar-slot-hover-background},
+      'event-calendar-now-color': #{$event-calendar-now-color},
+      'event-calendar-now-width': #{$event-calendar-now-width},
+      'event-calendar-loading-opacity': #{$event-calendar-loading-opacity},
+    )
+  );
+
+  background-color: cv.getVar('event-calendar-background-color');
+  border: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-border-color');
+  border-radius: cv.getVar('event-calendar-radius');
+  color: cv.getVar('text');
+}
+
+// The colors, on the calendar for every event and on an event for itself.
+@each $name in 'primary', 'link', 'info', 'success', 'warning', 'danger' {
+  .#{iv.$class-prefix}event-calendar.#{iv.$class-prefix}is-#{$name},
+  .#{iv.$class-prefix}event-calendar-event.#{iv.$class-prefix}is-#{$name} {
+    @include cv.register-vars(
+      (
+        'event-calendar-h': #{cv.getVar('#{$name}-h')},
+        'event-calendar-s': #{cv.getVar('#{$name}-s')},
+        'event-calendar-l': #{cv.getVar('#{$name}-l')},
+        'event-calendar-invert-l': #{cv.getVar('#{$name}-invert-l')},
+        'event-calendar-on-scheme-l': #{cv.getVar('#{$name}-on-scheme-l')},
+      )
+    );
+  }
+}
+
+// ---- What the views share --------------------------------------------------
+
+// The focus ring, drawn inside the box so a neighbor never covers it.
+@mixin -focus-ring {
+  outline: 2px solid
+    hsl(
+      #{cv.getVar('event-calendar-h')},
+      #{cv.getVar('event-calendar-s')},
+      #{cv.getVar('event-calendar-on-scheme-l')}
+    );
+  outline-offset: -2px;
+}
+
+// Equal columns, however many days the view shows.
+@mixin -day-columns {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.#{iv.$class-prefix}event-calendar-header {
+  align-items: center;
+  border-bottom: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-border-color');
+  display: flex;
+  flex-wrap: wrap;
+  gap: cv.getVar('event-calendar-header-gap');
+  padding: cv.getVar('event-calendar-header-padding');
+
+  // Bulma spaces a row of buttons from what's under it.
+  > .#{iv.$class-prefix}buttons {
+    margin-bottom: 0;
+  }
+}
+
+.#{iv.$class-prefix}event-calendar-title {
+  color: cv.getVar('event-calendar-title-color');
+  flex: 1 1 auto;
+  font-size: cv.getVar('event-calendar-title-size');
+  font-weight: cv.getVar('event-calendar-title-weight');
+  min-width: 8ch;
+}
+
+// Previous points to the start of the line and next to its end.
+:is(.#{iv.$class-prefix}event-calendar-previous, .#{iv.$class-prefix}event-calendar-next) svg {
+  height: 1em;
+  width: 1em;
+
+  &:dir(rtl) {
+    transform: scaleX(-1);
+  }
+}
+
+.#{iv.$class-prefix}event-calendar-weekday {
+  color: cv.getVar('event-calendar-weekday-color');
+  font-size: cv.getVar('event-calendar-weekday-size');
+  font-weight: cv.getVar('weight-semibold');
+}
+
+.#{iv.$class-prefix}event-calendar-day-number {
+  font-size: cv.getVar('event-calendar-day-number-size');
+
+  // The circle today's number sits in. Its border is there on every day,
+  // unseen, so forced colors has one to draw around today's. The span after
+  // it holds the day's name for a screen reader, and draws nothing.
+  > span:first-child {
+    align-items: center;
+    border: cv.getVar('event-calendar-border-width') solid transparent;
+    border-radius: cv.getVar('radius-rounded');
+    box-sizing: border-box;
+    display: inline-flex;
+    height: 2em;
+    justify-content: center;
+    min-width: 2em;
+    padding-inline: 0.25em;
+  }
+}
+
+.#{iv.$class-prefix}is-today
+  > .#{iv.$class-prefix}event-calendar-day-number
+  > span:first-child {
+  background-color: hsl(
+    #{cv.getVar('event-calendar-h')},
+    #{cv.getVar('event-calendar-s')},
+    #{cv.getVar('event-calendar-l')}
+  );
+  color: hsl(
+    #{cv.getVar('event-calendar-h')},
+    #{cv.getVar('event-calendar-s')},
+    #{cv.getVar('event-calendar-invert-l')}
+  );
+  font-weight: cv.getVar('weight-semibold');
+
+  @media (forced-colors: active) {
+    border-color: CanvasText;
+    border-width: 2px;
+  }
+}
+
+// ---- Events -----------------------------------------------------------------
+
+.#{iv.$class-prefix}event-calendar-lane {
+  height: cv.getVar('event-calendar-lane-height');
+  margin-bottom: cv.getVar('event-calendar-lane-gap');
+  position: relative;
+}
+
+.#{iv.$class-prefix}event-calendar-event {
+  appearance: none;
+  background-color: hsl(
+    #{cv.getVar('event-calendar-h')},
+    #{cv.getVar('event-calendar-s')},
+    #{cv.getVar('soft-l')}
+  );
+  // Unseen at rest, so forced colors has an edge to draw.
+  border: cv.getVar('event-calendar-border-width') solid transparent;
+  border-inline-start: cv.getVar('event-calendar-event-stripe-width') solid
+    hsl(
+      #{cv.getVar('event-calendar-h')},
+      #{cv.getVar('event-calendar-s')},
+      #{cv.getVar('event-calendar-l')}
+    );
+  border-radius: cv.getVar('event-calendar-event-radius');
+  box-sizing: border-box;
+  color: hsl(
+    #{cv.getVar('event-calendar-h')},
+    #{cv.getVar('event-calendar-s')},
+    #{cv.getVar('soft-invert-l')}
+  );
+  font-family: inherit;
+  font-size: cv.getVar('event-calendar-event-size');
+  margin: 0;
+  overflow: hidden;
+  padding: 0 0.375em;
+  position: absolute;
+  text-align: start;
+
+  &:focus-visible {
+    @include -focus-ring;
+  }
+}
+
+button.#{iv.$class-prefix}event-calendar-event {
+  cursor: pointer;
+
+  &:hover {
+    border-block-color: hsl(
+      #{cv.getVar('event-calendar-h')},
+      #{cv.getVar('event-calendar-s')},
+      #{cv.getVar('event-calendar-l')}
+    );
+    border-inline-end-color: hsl(
+      #{cv.getVar('event-calendar-h')},
+      #{cv.getVar('event-calendar-s')},
+      #{cv.getVar('event-calendar-l')}
+    );
+  }
+}
+
+.#{iv.$class-prefix}event-calendar-event-content {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.#{iv.$class-prefix}event-calendar-sr-only {
+  @include extras-sr-only;
+}
+
+// A bar or a chip fills its lane, from the day it starts in.
+.#{iv.$class-prefix}event-calendar-event:is(.#{iv.$class-prefix}is-event-bar, .#{iv.$class-prefix}is-event-chip) {
+  align-items: center;
+  display: flex;
+  inset-block: 0;
+  inset-inline-start: cv.getVar('event-calendar-event-inset');
+  width: calc(100% - 2 * #{cv.getVar('event-calendar-event-inset')});
+  z-index: 1;
+
+  > .#{iv.$class-prefix}event-calendar-event-content {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  // So many days wide, plus the borders between them.
+  @for $days from 2 through 7 {
+    &[data-span='#{$days}'] {
+      width: calc(
+        #{$days *
+          100%} +
+          #{$days -
+          1} *
+          #{cv.getVar('event-calendar-border-width')} -
+          2 *
+          #{cv.getVar('event-calendar-event-inset')}
+      );
+    }
+  }
+}
+
+// A piece of an event that goes on in the week before or after has a square
+// end there.
+.#{iv.$class-prefix}event-calendar-event.#{iv.$class-prefix}is-continued-before {
+  border-end-start-radius: 0;
+  border-start-start-radius: 0;
+}
+
+.#{iv.$class-prefix}event-calendar-event.#{iv.$class-prefix}is-continued-after {
+  border-end-end-radius: 0;
+  border-start-end-radius: 0;
+}
+
+// A timed event on a month view day: a dot, its time and its title.
+.#{iv.$class-prefix}event-calendar-event.#{iv.$class-prefix}is-event-chip {
+  background-color: transparent;
+  border-inline-start-color: transparent;
+  border-inline-start-width: cv.getVar('event-calendar-border-width');
+  color: inherit;
+
+  // A border, so forced colors keeps the dot.
+  &::before {
+    border: 0.3em solid
+      hsl(
+        #{cv.getVar('event-calendar-h')},
+        #{cv.getVar('event-calendar-s')},
+        #{cv.getVar('event-calendar-l')}
+      );
+    border-radius: cv.getVar('radius-rounded');
+    content: '';
+    flex: none;
+    margin-inline-end: 0.375em;
+  }
+
+  .#{iv.$class-prefix}event-calendar-event-time {
+    color: cv.getVar('event-calendar-event-time-color');
+  }
+}
+
+.#{iv.$class-prefix}event-calendar.#{iv.$class-prefix}is-loading
+  .#{iv.$class-prefix}event-calendar-event {
+  opacity: cv.getVar('event-calendar-loading-opacity');
+}
+
+// ---- Month view -------------------------------------------------------------
+
+.#{iv.$class-prefix}event-calendar-weekdays,
+.#{iv.$class-prefix}event-calendar-week {
+  @include -day-columns;
+}
+
+.#{iv.$class-prefix}event-calendar-weekdays {
+  border-bottom: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-border-color');
+
+  > .#{iv.$class-prefix}event-calendar-weekday {
+    padding: 0.5em 0.25em;
+    text-align: center;
+  }
+}
+
+.#{iv.$class-prefix}event-calendar-day {
+  border-inline-start: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-border-color');
+  box-sizing: border-box;
+  min-height: cv.getVar('event-calendar-day-min-height');
+  padding-bottom: 0.25em;
+
+  // Still there, so every day is as wide inside as the next.
+  &:first-child {
+    border-inline-start-color: transparent;
+  }
+
+  &:focus-visible {
+    @include -focus-ring;
+  }
+
+  > .#{iv.$class-prefix}event-calendar-day-number {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.25em 0.375em 0.125em;
+  }
+
+  &.#{iv.$class-prefix}is-outside
+    > .#{iv.$class-prefix}event-calendar-day-number {
+    color: cv.getVar('event-calendar-outside-color');
+  }
+}
+
+.#{iv.$class-prefix}event-calendar-week:not(:last-child)
+  > .#{iv.$class-prefix}event-calendar-day {
+  border-bottom: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-border-color');
+}
+
+.#{iv.$class-prefix}event-calendar-more {
+  appearance: none;
+  background: none;
+  border: 0;
+  color: cv.getVar('event-calendar-more-color');
+  cursor: pointer;
+  display: block;
+  font-family: inherit;
+  font-size: cv.getVar('event-calendar-event-size');
+  font-weight: cv.getVar('weight-semibold');
+  inline-size: 100%;
+  margin: 0;
+  // Two of its own ems, a target 24px tall at the default size.
+  min-block-size: 2em;
+  overflow: hidden;
+  padding: 0.125em 0.75em;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include -focus-ring;
+  }
+}
+
+// ---- Week and day views -----------------------------------------------------
+
+.#{iv.$class-prefix}event-calendar-day-heads,
+.#{iv.$class-prefix}event-calendar-all-day {
+  @include -day-columns;
+
+  border-bottom: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-border-color');
+  grid-template-columns: cv.getVar('event-calendar-gutter-width');
+}
+
+.#{iv.$class-prefix}event-calendar-gutter {
+  color: cv.getVar('event-calendar-gutter-color');
+  font-size: cv.getVar('event-calendar-gutter-size');
+  padding: 0.5em;
+  text-align: end;
+}
+
+.#{iv.$class-prefix}event-calendar-day-head {
+  border-inline-start: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-border-color');
+  box-sizing: border-box;
+  padding: 0.375em 0.25em;
+  text-align: center;
+
+  > .#{iv.$class-prefix}event-calendar-weekday {
+    display: block;
+  }
+
+  > .#{iv.$class-prefix}event-calendar-day-number {
+    display: block;
+    font-size: 1.125em;
+  }
+}
+
+.#{iv.$class-prefix}event-calendar-all-day-cell {
+  border-inline-start: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-border-color');
+  box-sizing: border-box;
+  // Room for one event, so the row doesn't jump as events load.
+  min-height: calc(
+    #{cv.getVar('event-calendar-lane-height')} + 2 *
+      #{cv.getVar('event-calendar-lane-gap')} + 0.25em
+  );
+  padding-top: 0.25em;
+}
+
+.#{iv.$class-prefix}event-calendar-time-body {
+  display: grid;
+  grid-template-columns: cv.getVar('event-calendar-gutter-width') minmax(0, 1fr);
+}
+
+.#{iv.$class-prefix}event-calendar-axis,
+.#{iv.$class-prefix}event-calendar-time-grid {
+  position: relative;
+}
+
+// An hour's label sits just under its line.
+.#{iv.$class-prefix}event-calendar-hour {
+  color: cv.getVar('event-calendar-gutter-color');
+  font-size: cv.getVar('event-calendar-gutter-size');
+  inset-inline: 0;
+  line-height: 1;
+  padding: 0.375em 0.5em 0;
+  position: absolute;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.#{iv.$class-prefix}event-calendar-slot-row {
+  @include -day-columns;
+
+  border-top: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-slot-line-color');
+  box-sizing: border-box;
+  // The line is on top of the slot's height, so the slot keeps all of it.
+  height: calc(
+    #{cv.getVar('event-calendar-slot-height')} +
+      #{cv.getVar('event-calendar-border-width')}
+  );
+
+  &.#{iv.$class-prefix}is-hour {
+    border-top-color: cv.getVar('event-calendar-hour-line-color');
+  }
+
+  // The row above it draws this one's line.
+  &:first-child {
+    border-top-color: transparent;
+  }
+}
+
+.#{iv.$class-prefix}event-calendar-slot {
+  border-inline-start: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-border-color');
+  box-sizing: border-box;
+
+  &[role='gridcell'] {
+    cursor: pointer;
+
+    &:hover {
+      background-color: cv.getVar('event-calendar-slot-hover-background');
+    }
+
+    &:focus-visible {
+      @include -focus-ring;
+    }
+  }
+}
+
+// The events lie over the slots, a column a day. Only the events take the
+// pointer, so a click beside one reaches the slot under it.
+.#{iv.$class-prefix}event-calendar-columns {
+  @include -day-columns;
+
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+// Clear of the day's line at the start, with a strip of the slots left to
+// click at the end.
+.#{iv.$class-prefix}event-calendar-column {
+  margin-inline: cv.getVar('event-calendar-border-width') 0.5em;
+  position: relative;
+}
+
+.#{iv.$class-prefix}event-calendar-event.#{iv.$class-prefix}is-event-block {
+  // A button centers what's in it, and a block reads from its top.
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  // The layout gives the shortest event room for a line of its title, so
+  // there's no minimum height here to push it over the event after it.
+  line-height: 1.3;
+  // A hairline of the calendar's own color between events side by side.
+  outline: cv.getVar('event-calendar-border-width') solid
+    cv.getVar('event-calendar-background-color');
+  padding-block: 0.125em;
+  pointer-events: auto;
+
+  &:focus-visible {
+    @include -focus-ring;
+
+    z-index: 1;
+  }
+
+  > .#{iv.$class-prefix}event-calendar-event-content {
+    white-space: normal;
+  }
+
+  .#{iv.$class-prefix}event-calendar-event-title {
+    font-weight: cv.getVar('weight-semibold');
+  }
+
+  .#{iv.$class-prefix}event-calendar-event-time {
+    white-space: nowrap;
+  }
+}
+
+// The current time: a line across today's column with a dot at its start,
+// both borders, so forced colors keeps them.
+.#{iv.$class-prefix}event-calendar-now {
+  border-top: cv.getVar('event-calendar-now-width') solid
+    cv.getVar('event-calendar-now-color');
+  inset-inline: 0 -0.5em;
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+
+  &::before {
+    border: 0.3em solid cv.getVar('event-calendar-now-color');
+    border-radius: cv.getVar('radius-rounded');
+    content: '';
+    inset-block-start: calc(
+      -0.3em - #{cv.getVar('event-calendar-now-width')} / 2
+    );
+    inset-inline-start: -0.3em;
+    position: absolute;
+  }
+}
+
+// ---- On a phone -------------------------------------------------------------
+
+// Seven days across a phone leave each a few words' room, so an event shows
+// its title alone. Its time is still in its accessible name.
+@include mx.mobile {
+  .#{iv.$class-prefix}event-calendar-event:is(.#{iv.$class-prefix}is-event-chip, .#{iv.$class-prefix}is-event-block)
+    .#{iv.$class-prefix}event-calendar-event-time {
+    display: none;
+  }
+
+  .#{iv.$class-prefix}event-calendar-event {
+    padding-inline: 0.125em;
+  }
+
+  .#{iv.$class-prefix}event-calendar-more {
+    padding-inline: 0.25em;
+  }
+
+  .#{iv.$class-prefix}event-calendar-event.#{iv.$class-prefix}is-event-chip::before {
+    margin-inline-end: 0.125em;
+  }
+
+  .#{iv.$class-prefix}event-calendar-column {
+    margin-inline-end: 0.125em;
+  }
+
+  .#{iv.$class-prefix}event-calendar-now {
+    inset-inline-end: -0.125em;
+  }
+}
