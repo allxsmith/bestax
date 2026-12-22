@@ -236,8 +236,12 @@
         "FormCheckbox",
         "FormCheckboxCard",
         "FormCheckboxes",
+        "FormColorInput",
+        "FormColorPicker",
         "FormCombobox",
+        "FormDropzone",
         "FormField",
+        "FormFile",
         "FormInput",
         "FormPasswordInput",
         "FormPinInput",
@@ -245,6 +249,7 @@
         "FormSelect",
         "FormSubmit",
         "FormSwitch",
+        "FormTaginput",
         "FormTextArea",
         "FormTreeSelect",
         "useForm",
@@ -685,7 +690,7 @@
       "import": "import { ColorInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 35,
-      "exampleCount": 11
+      "exampleCount": 12
     },
     {
       "name": "ColorPicker",
@@ -697,7 +702,7 @@
       "import": "import { ColorPicker } from '@allxsmith/bestax-bulma';",
       "compound": true,
       "propCount": 27,
-      "exampleCount": 11
+      "exampleCount": 12
     },
     {
       "name": "ColorSwatch",
@@ -973,7 +978,7 @@
       "import": "import { Dropzone } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 25,
-      "exampleCount": 12
+      "exampleCount": 13
     },
     {
       "name": "Emphasis",
@@ -1045,7 +1050,7 @@
       "import": "import { File, Icon } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 23,
-      "exampleCount": 18
+      "exampleCount": 19
     },
     {
       "name": "FileCard",
@@ -1116,8 +1121,8 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { Form } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 9,
-      "exampleCount": 6
+      "propCount": 10,
+      "exampleCount": 7
     },
     {
       "name": "FormAutocomplete",
@@ -1180,6 +1185,30 @@
       "exampleCount": 2
     },
     {
+      "name": "FormColorInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormColorInput` component is a `ColorInput` bound to a field of a form: the form holds the color as a string, typed or picked, and the field's error shows…",
+      "slug": "forms/formcolorinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormColorInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 38,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormColorPicker",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormColorPicker` component is a `ColorPicker` bound to a field of a form: the form holds the picked color as a string, and the field's error shows as its…",
+      "slug": "forms/formcolorpicker",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormColorPicker } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 23,
+      "exampleCount": 3
+    },
+    {
       "name": "FormCombobox",
       "kind": "component",
       "category": "forms",
@@ -1192,6 +1221,18 @@
       "exampleCount": 2
     },
     {
+      "name": "FormDropzone",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormDropzone` component is a `Dropzone` bound to a field of a form: the form holds the chosen files as an array, whether picked, dropped or pasted, and…",
+      "slug": "forms/formdropzone",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormDropzone } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 30,
+      "exampleCount": 3
+    },
+    {
       "name": "FormField",
       "kind": "component",
       "category": "forms",
@@ -1202,6 +1243,18 @@
       "compound": false,
       "propCount": 7,
       "exampleCount": 10
+    },
+    {
+      "name": "FormFile",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormFile` component is a `File` bound to a field of a form: the form holds the picked files as an array, and the field's error shows as its own `color`…",
+      "slug": "forms/formfile",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormFile } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 29,
+      "exampleCount": 3
     },
     {
       "name": "FormInput",
@@ -1286,6 +1339,18 @@
       "compound": false,
       "propCount": 18,
       "exampleCount": 2
+    },
+    {
+      "name": "FormTaginput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTaginput` component is a `Taginput` bound to a field of a form: the form holds the tags as an array, and the field's error, or the error of one of its…",
+      "slug": "forms/formtaginput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTaginput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 51,
+      "exampleCount": 3
     },
     {
       "name": "FormTextArea",
@@ -2197,7 +2262,7 @@
       "import": "import { Taginput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 49,
-      "exampleCount": 14
+      "exampleCount": 15
     },
     {
       "name": "Tags",

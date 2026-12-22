@@ -1,0 +1,549 @@
+{
+  "name": "FormTaginput",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formtaginput",
+  "docsUrl": "https://bestax.io/docs/api/forms/formtaginput",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction PostForm() {\n  const schema = z.object({\n    topics: z.array(z.string()).min(1, 'Add at least one topic'),\n  });\n  const form = useForm({ schema, defaultValues: { topics: [] } });\n  const [posted, setPosted] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Post\"\n      onSubmit={values => setPosted(values.topics.join(', '))}\n    >\n      <FormTaginput\n        name=\"topics\"\n        label=\"Topics\"\n        message=\"Press Enter after each one\"\n      />\n      <FormSubmit>Publish</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {posted && `Published under ${posted}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "An Error on One Tag",
+      "code": "import { z } from 'zod';\n\nfunction TeamForm() {\n  const schema = z.object({\n    people: z.array(z.email('Every tag has to be an email address')),\n  });\n  const form = useForm({\n    schema,\n    defaultValues: { people: ['ada@example.com', 'grace'] },\n  });\n\n  return (\n    <Form form={form} aria-label=\"Invite\" onSubmit={() => {}}>\n      <FormTaginput name=\"people\" label=\"Invite\" />\n      <FormSubmit>Send</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Tags That Are Objects",
+      "code": "import { z } from 'zod';\n\nfunction LabelsForm() {\n  const schema = z.object({\n    labels: z.array(z.object({ value: z.string(), label: z.string() })),\n  });\n  const form = useForm({ schema, defaultValues: { labels: [] } });\n  const labels = form.watch('labels');\n\n  return (\n    <Form form={form} aria-label=\"Labels\" onSubmit={() => {}}>\n      <FormTaginput\n        name=\"labels\"\n        label=\"Labels\"\n        createTag={text => ({\n          value: text.toLowerCase().replace(/\\s+/g, '-'),\n          label: text,\n        })}\n      />\n      <Paragraph role=\"status\">\n        {labels.map(({ value }) => value).join(', ') || 'No labels yet'}\n      </Paragraph>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the input's description.** `Taginput` ties its `message` to its text input with\n  `aria-describedby`, so a screen reader reads the error after the label when the input takes\n  focus.\n- **`aria-invalid` is set on that input while the field, or one of its tags, has an error.**\n- **A failed submit moves focus to the text input** when it's the first field with an error, and\n  Backspace there takes the last tag off.\n- **Moving from the input to a tag's remove button counts as a blur**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur\n  checks the tags then.\n- Everything on the [`Taginput` page](https://bestax.io/docs/api/form/taginput#accessibility) applies.",
+  "related": ["Form", "FormAutocomplete", "FormField", "Taginput", "useForm"],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formtaginput--default",
+  "summary": "The `FormTaginput` component is a `Taginput` bound to a field of a form: the form holds the tags as an array, and the field's error, or the error of one of its tags, shows as its own `color` and `message`. A typed tag is a string, so the schema is usually `z.array(z.string())`. With a `createTag` that returns objects, the form holds those. Empty is `[]`, and a field the form holds as `undefined` or `null` shows no tags. The error of one tag (`tags.1`) shows on the control as a whole, and the first one found is the one shown.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormTaginput } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormTaginput.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormTaginput",
+      "summary": "The `FormTaginput` component is a `Taginput` bound to a field of a form: the form holds the tags as an array, and the field's error, or the error of one of its tags, shows as its own `color` and `message`. A typed tag is a string, so the schema is usually `z.array(z.string())`. With a `createTag` that returns objects, the form holds those. Empty is `[]`, and a field the form holds as `undefined` or `null` shows no tags. The error of one tag (`tags.1`) shows on the control as a whole, and the first one found is the one shown.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field is left out of the submitted values and its `rules` are skipped. A `schema` still checks the whole form, so it has to accept the value a disabled field holds. A disabled `Fieldset` around the control does the same, unless this is `false`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label. Automatically associated with the text input via `htmlFor` — uses your `id` when provided, otherwise a generated one. Dropped inside an outer `Field`, whose own label associates instead when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`) and you set no `id` here; it then replaces the `aria-label=\"Add tag\"` fallback (or `labels.input`) too. With `data`, the label naming the input also names the open suggestion list, through `aria-labelledby`, when it has an id: this label always does, and an outer `Field`'s does unless you wired it by hand without an `id` in its `labelProps`. Otherwise the list is named \"Suggestions\", or `labels.suggestions`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `htmlFor` here overrides the automatic association (no id is generated then). With `data`, while the label names the input, the suggestion list's `aria-labelledby` points at it, through an `id` here when you give one and a generated one otherwise.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "id",
+          "type": "React.HTMLAttributes<HTMLElement>['id']",
+          "default": null,
+          "description": "Applied to the inner text input (the labellable control), not the wrapper div.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "data",
+          "type": "string[]",
+          "default": null,
+          "description": "Autocomplete suggestions. With `data` set, even to an empty array, the text input is a `role=\"combobox\"` that controls the suggestion list and points `aria-activedescendant` at the highlighted suggestion. Without it there's no list, so the input stays a plain text field. The list shows the suggestions that contain what's typed, ignoring case, and inside a `LocaleProvider` with a `locale`, ignoring accents too where that language does, so \"cafe\" finds \"Café\".",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": null,
+          "description": "Placeholder text when no tags.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "field",
+          "type": "string",
+          "default": "'label'",
+          "description": "Object property to use as display field.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "allowNew",
+          "type": "boolean",
+          "default": "true",
+          "description": "Allow creating new tags not in suggestions.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "allowDuplicates",
+          "type": "boolean",
+          "default": "false",
+          "description": "Allow duplicate tags.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "openOnFocus",
+          "type": "boolean",
+          "default": "false",
+          "description": "Open autocomplete dropdown on focus.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "removeOnKeys",
+          "type": "boolean",
+          "default": "true",
+          "description": "Remove tag on backspace. Default: true.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "confirmKeys",
+          "type": "string[]",
+          "default": "['Enter', ',']",
+          "description": "Keys to confirm tag creation. Default: ['Enter', ','].",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "closable",
+          "type": "boolean",
+          "default": "true",
+          "description": "Show close button on tags. Default: true.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "attached",
+          "type": "boolean",
+          "default": "false",
+          "description": "Attach tags visually.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "maxTags",
+          "type": "number",
+          "default": null,
+          "description": "Maximum number of tags allowed. At the limit the text input stays but turns read-only, so focus stays put and the label still names it. It takes no more tags and the suggestion list stays closed. Backspace (with `removeOnKeys`) or a tag's remove button makes room again. While the counter shows, it describes the input.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "maxlength",
+          "type": "number",
+          "default": null,
+          "description": "Maximum length of input.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Whether the input is read-only.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rounded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Applies rounded corners to the tags.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "ellipsis",
+          "type": "boolean",
+          "default": "false",
+          "description": "Truncates long tag text with ellipsis.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasCounter",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows a counter of the number of tags, written the way the `locale` of a `LocaleProvider` around it writes numbers.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onPasteSeparators",
+          "type": "string[]",
+          "default": "[',']",
+          "description": "Characters that split pasted text into tags. Each part goes through the same checks as a typed tag, against the tags before it, the paste's own included, and adding stops at `maxTags`. `onChange` fires once for the whole paste, and `onAdd` once for each tag it adds.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "beforeAdding",
+          "type": "(tag: string) => boolean",
+          "default": null,
+          "description": "Validation function called before adding a tag.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "createTag",
+          "type": "(input: string) => TaginputTag",
+          "default": null,
+          "description": "Custom function for creating tag objects from input.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "keepFirst",
+          "type": "boolean",
+          "default": "false",
+          "description": "Keeps the first autocomplete suggestion highlighted.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "keepOpen",
+          "type": "boolean",
+          "default": "true",
+          "description": "Keeps the autocomplete dropdown open after selection.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a loading spinner in the input. Under `prefers-reduced-motion: reduce` the spinner stops and stays drawn (with bestax's CSS loaded).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "ariaCloseLabel",
+          "type": "string",
+          "default": null,
+          "description": "Names each tag's remove button in place of \"Remove\" and the tag's text, the same name for every button, as for a translation. Each button is then described by its tag's text, so it still says which tag it removes, except with a `tagTemplate`, whose content is left as it renders.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ input?: string; suggestions?: string }",
+          "default": null,
+          "description": "The accessible names it gives its parts, in your app's language. A `LocaleProvider` doesn't change them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "icon",
+          "type": "string",
+          "default": null,
+          "description": "Icon name for the input field.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconLibrary",
+          "type": "'fa' | 'mdi' | 'ion' | 'material-icons' | 'material-symbols'",
+          "default": null,
+          "description": "Icon library to use.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconVariant",
+          "type": "string",
+          "default": null,
+          "description": "Icon style variant (e.g., 'solid', 'outlined').",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconFeatures",
+          "type": "string | string[]",
+          "default": null,
+          "description": "Additional icon modifiers.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Input color variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "tagColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'dark' | 'light'",
+          "default": null,
+          "description": "Tag color variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "default": null,
+          "description": "Optional id of the form the hidden inputs belong to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(tags: TaginputTag[]) => void",
+          "default": null,
+          "description": "Callback when tags change.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onAdd",
+          "type": "(tag: TaginputTag) => void",
+          "default": null,
+          "description": "Callback when tag is added.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onRemove",
+          "type": "(tag: TaginputTag, index: number) => void",
+          "default": null,
+          "description": "Callback when tag is removed. When it's the last tag and its remove button had focus, focus has already moved to the remove button before it, or to the input, as it fires.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onTyping",
+          "type": "(value: string) => void",
+          "default": null,
+          "description": "Callback when typing in input.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "tagTemplate",
+          "type": "(tag: TaginputTag) => React.ReactNode",
+          "default": null,
+          "description": "Custom render for tags.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLInputElement>",
+          "default": null,
+          "description": "Ref forwarded to the input element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "TaginputItem",
+          "kind": "interface",
+          "summary": "Represents a tag item object with a value and optional label.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "string",
+              "default": null,
+              "description": "The tag value.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Display label (optional).",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "TaginputTag",
+          "kind": "alias",
+          "definition": "TaginputItem | string",
+          "summary": "A tag can be either a TaginputItem object or a plain string."
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}

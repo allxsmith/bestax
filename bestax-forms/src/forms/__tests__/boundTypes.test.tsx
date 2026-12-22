@@ -15,13 +15,18 @@ import { FormCascader } from '../FormCascader';
 import { FormCheckbox } from '../FormCheckbox';
 import { FormCheckboxCard } from '../FormCheckboxCard';
 import { FormCheckboxes } from '../FormCheckboxes';
+import { FormColorInput } from '../FormColorInput';
+import { FormColorPicker } from '../FormColorPicker';
 import { FormCombobox } from '../FormCombobox';
+import { FormDropzone } from '../FormDropzone';
+import { FormFile } from '../FormFile';
 import { FormInput, type FormInputProps } from '../FormInput';
 import { FormPasswordInput } from '../FormPasswordInput';
 import { FormPinInput } from '../FormPinInput';
 import { FormRadios } from '../FormRadios';
 import { FormSelect } from '../FormSelect';
 import { FormSwitch } from '../FormSwitch';
+import { FormTaginput } from '../FormTaginput';
 import { FormTextArea } from '../FormTextArea';
 import { FormTreeSelect } from '../FormTreeSelect';
 import { useForm } from '../useForm';
@@ -34,6 +39,8 @@ const schema = z.object({
   address: z.object({ city: z.string() }),
   nickname: z.string().optional(),
   middle: z.string().nullable(),
+  tags: z.array(z.string()),
+  photos: z.array(z.file()),
 });
 type In = z.input<typeof schema>;
 const defaults: In = {
@@ -43,6 +50,8 @@ const defaults: In = {
   agreed: false,
   address: { city: '' },
   middle: null,
+  tags: [],
+  photos: [],
 };
 
 describe("a bound control's types", () => {
@@ -96,6 +105,33 @@ describe("a bound control's types", () => {
           <FormAutocomplete name="email" control={control} />
           {/* @ts-expect-error: `seats` holds a number, not a string */}
           <FormAutocomplete name="seats" control={control} data={[]} />
+
+          <FormColorInput name="nickname" control={control} format="hex" />
+          <FormColorPicker name="middle" control={control} swatches="bulma" />
+          {/* @ts-expect-error: ColorPicker takes no `color` */}
+          <FormColorPicker name="middle" control={control} color="danger" />
+          <FormTaginput name="tags" control={control} data={['red']} />
+          {/* @ts-expect-error: `photos` holds files, not tags */}
+          <FormTaginput name="photos" control={control} />
+          <FormFile
+            name="photos"
+            control={control}
+            onChange={event =>
+              expectTypeOf(event).toEqualTypeOf<
+                React.ChangeEvent<HTMLInputElement>
+              >()
+            }
+          />
+          {/* @ts-expect-error: a file input can't be given a value */}
+          <FormFile name="photos" control={control} value="cv.pdf" />
+          <FormDropzone
+            name="photos"
+            control={control}
+            maxSize={5_000_000}
+            onFilesChange={files => expectTypeOf(files).toEqualTypeOf<File[]>()}
+          />
+          {/* @ts-expect-error: the form owns the files */}
+          <FormDropzone name="photos" control={control} files={[]} />
         </Form>
       );
     }
@@ -108,6 +144,24 @@ describe("a bound control's types", () => {
       return <FormPinInput name="agreed" control={control} />;
     }
     expect(Unrendered).toBeTypeOf('function');
+
+    // Never rendered: each is handed a string where it holds a list.
+    function UnrenderedLists() {
+      const { control } = useForm({ schema, defaultValues: defaults });
+      return (
+        <>
+          {/* @ts-expect-error: `seats` holds a number, not a string */}
+          <FormColorInput name="seats" control={control} />
+          {/* @ts-expect-error: `email` holds a string, not tags */}
+          <FormTaginput name="email" control={control} />
+          {/* @ts-expect-error: `email` holds a string, not files */}
+          <FormFile name="email" control={control} />
+          {/* @ts-expect-error: `tags` holds strings, not files */}
+          <FormDropzone name="tags" control={control} />
+        </>
+      );
+    }
+    expect(UnrenderedLists).toBeTypeOf('function');
   });
 
   it('checks `name` against explicit type arguments', () => {

@@ -212,6 +212,30 @@ the numbers it says are written in that locale; `labels` translates the words.
 </LocaleProvider>
 ```
 
+### With bestax-forms
+
+[`FormColorPicker`](../forms/formcolorpicker.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the color, validates it with a schema, and shows the field's error as the picker's `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function ThemeForm() {
+  const schema = z.object({
+    accent: z.string().refine(color => color !== '#ffffff', {
+      error: 'White text needs a darker color than white',
+    }),
+  });
+  const form = useForm({ schema, defaultValues: { accent: '#ffffff' } });
+
+  return (
+    <Form form={form} aria-label="Theme" onSubmit={() => {}}>
+      <FormColorPicker name="accent" label="Accent color" format="hex" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ### Compound (dot-notation) usage
 
 The parts make a layout of your own: `ColorPicker.Area`, `ColorPicker.HueSlider`,

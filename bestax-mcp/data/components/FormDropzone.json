@@ -1,0 +1,382 @@
+{
+  "name": "FormDropzone",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formdropzone",
+  "docsUrl": "https://bestax.io/docs/api/forms/formdropzone",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction ListingForm() {\n  const schema = z.object({\n    photos: z.array(z.file()).min(2, 'Add at least two photos'),\n  });\n  const form = useForm({ schema, defaultValues: { photos: [] } });\n  const [count, setCount] = useState(0);\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Listing\"\n      onSubmit={values => setCount(values.photos.length)}\n    >\n      <FormDropzone\n        name=\"photos\"\n        label=\"Photos\"\n        accept=\"image/*\"\n        multiple\n        maxFiles={8}\n        hint=\"Up to eight images\"\n      />\n      <FormSubmit mt=\"4\">Publish</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {count > 0 && `Published with ${count} photos.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Refused Files and the Schema",
+      "code": "import { z } from 'zod';\n\nfunction ReportForm() {\n  const schema = z.object({\n    report: z.array(z.file()).min(1, 'Attach the report'),\n  });\n  const form = useForm({ schema, defaultValues: { report: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Report\" onSubmit={() => {}}>\n      <FormDropzone\n        name=\"report\"\n        label=\"Report\"\n        accept=\".pdf\"\n        maxSize={5_000_000}\n        hint=\"One PDF up to 5 MB\"\n      />\n      <FormSubmit mt=\"4\">Send</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Setting and Resetting the Files",
+      "code": "import { z } from 'zod';\n\nfunction AttachForm() {\n  const schema = z.object({ files: z.array(z.file()) });\n  const form = useForm({ schema, defaultValues: { files: [] } });\n  const note = () => new window.File(['Call Ada back'], 'note.txt');\n\n  return (\n    <Form form={form} aria-label=\"Attachments\" onSubmit={() => {}}>\n      <FormDropzone name=\"files\" label=\"Attachments\" multiple />\n      <Buttons mt=\"4\">\n        <Button onClick={() => form.setValue('files', [note()])}>\n          Attach a note\n        </Button>\n        <Button onClick={() => form.reset()}>Start over</Button>\n      </Buttons>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the input's description.** `Dropzone` ties its `message` to the file input with\n  `aria-describedby`, after its `hint` and any refusals, so a screen reader reads the error when\n  the input takes focus.\n- **`aria-invalid` is set on that input while the field has an error,** and the zone turns red.\n- **A failed submit moves focus to the input** when it's the first field with an error. It doesn't\n  open the file dialog.\n- **A removed file is announced,** as on `Dropzone`. Files that go because of a `form.reset()`\n  aren't, so say what happened if the reset isn't the user's own doing.\n- Everything on the [`Dropzone` page](https://bestax.io/docs/api/form/dropzone#accessibility) applies.",
+  "related": ["Dropzone", "Form", "FormField", "FormFile", "useForm"],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formdropzone--default",
+  "summary": "The `FormDropzone` component is a `Dropzone` bound to a field of a form: the form holds the chosen files as an array, whether picked, dropped or pasted, and the field's error shows as its own `color` and `message`. The field is a `File[]` with `multiple` or without, and `[]` when nothing is chosen, so the schema is `z.array(z.file())` either way. The list shows what the form holds, so a `reset` or a `setValue` changes it, and a field the form holds as `undefined` or `null` shows no files. It's bound through `onFilesChange`, so one of yours runs before the form's. `onChange` stays the input's own `change` event, and the form doesn't listen to it. A file that `accept`, `maxSize` or `maxFiles` refuses never reaches the form: `Dropzone` says why under the zone.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormDropzone } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormDropzone.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormDropzone",
+      "summary": "The `FormDropzone` component is a `Dropzone` bound to a field of a form: the form holds the chosen files as an array, whether picked, dropped or pasted, and the field's error shows as its own `color` and `message`. The field is a `File[]` with `multiple` or without, and `[]` when nothing is chosen, so the schema is `z.array(z.file())` either way. The list shows what the form holds, so a `reset` or a `setValue` changes it, and a field the form holds as `undefined` or `null` shows no files. It's bound through `onFilesChange`, so one of yours runs before the form's. `onChange` stays the input's own `change` event, and the form doesn't listen to it. A file that `accept`, `maxSize` or `maxFiles` refuses never reaches the form: `Dropzone` says why under the zone.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field is left out of the submitted values and its `rules` are skipped. A `schema` still checks the whole form, so it has to accept the value a disabled field holds. A disabled `Fieldset` around the control does the same, unless this is `false`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label, rendered above the zone. It names the input along with the zone's own text, through `htmlFor` (your `id` when you pass one). Inside an outer `Field` it's dropped, and that `Field`'s label names the input.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `htmlFor` here overrides the automatic association (no id is generated then).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger' | 'black' | 'dark' | 'light' | 'white'",
+          "default": null,
+          "description": "Bulma color modifier for the zone, as `File` takes it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size modifier for the zone.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "buttonLabel",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "The zone's text. It's the input's accessible name, so keep it short, and put details such as \"PDF up to 5 MB\" in `hint`. Default: \"Choose or drop a file\", or \"Choose or drop files\" with `multiple`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "icon",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "An icon above the zone's text. It sits inside the `<label>` that names the input, so leave an `Icon` here unnamed (`<Icon name=\"upload\" />`).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hint",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "A line under the zone that describes the input through `aria-describedby`, such as \"PDF up to 5 MB\".",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "maxSize",
+          "type": "number",
+          "default": null,
+          "description": "The largest file it takes, in bytes. A bigger one is refused with `file-too-large`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "maxFiles",
+          "type": "number",
+          "default": null,
+          "description": "With `multiple`, how many files the list holds at most. A drop that would go over adds files up to the limit and refuses the rest with `too-many-files`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onFilesChange",
+          "type": "(files: File[]) => void",
+          "default": null,
+          "description": "Called with the whole list of chosen files each time it changes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onReject",
+          "type": "(rejections: DropzoneRejection[]) => void",
+          "default": null,
+          "description": "Called with the files a pick, drop or paste refused, and why.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "showFileList",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows the chosen files under the zone, each with its size and a remove button. Turn it off to show them your own way from `onFilesChange`. The refusals still show.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "allowPaste",
+          "type": "boolean",
+          "default": "true",
+          "description": "Takes files pasted while the input has focus, through the same checks as a drop.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "preventDocumentDrop",
+          "type": "boolean",
+          "default": "true",
+          "description": "While it's on the page, stops the browser opening a file dropped outside any drop target, which would leave the page. Drops on other file inputs and on editable fields are left alone.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "removeLabel",
+          "type": "(file: File) => string",
+          "default": null,
+          "description": "Names a file's remove button, for localization. Default: `` `Remove ${file.name}` ``.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rejectionMessage",
+          "type": "(rejection: DropzoneRejection) => string",
+          "default": null,
+          "description": "The text shown and announced for a refused file, for localization. Default: the file's name and the reason, such as \"photo.png: only PDF files\".",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "addedMessage",
+          "type": "(files: File[]) => string",
+          "default": null,
+          "description": "What's announced when files are added, for localization. Default: the file's name and \"added\", or a count (\"2 files added\").",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "removedMessage",
+          "type": "(file: File) => string",
+          "default": null,
+          "description": "What's announced when a file is removed, for localization. Default: `` `${file.name} removed` ``.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation message under the Dropzone. It describes the input through `aria-describedby`, after the hint and any refusals.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the root.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "accept",
+          "type": "string",
+          "default": null,
+          "description": "File types it takes, as the native attribute writes them (`.pdf`, `image/*`, `application/pdf`). The picker offers them, and Dropzone checks every pick, drop and paste against them by the same rules, since browsers don't check a dropped file. It goes by a file's name and type, not its contents, so the check is a convenience for the user, not a safeguard: the server still validates every upload.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "multiple",
+          "type": "boolean",
+          "default": "false",
+          "description": "Takes several files, and each pick, drop or paste adds to the list. Without it, a new file replaces the one chosen.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "description": "The browser's own check: a form won't submit with no file chosen.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(event: React.ChangeEvent<HTMLInputElement>) => void",
+          "default": null,
+          "description": "Called on the input's `change`, after each pick, drop, paste or removal that changes the files, with `event.target.files` holding the new list.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLInputElement>",
+          "default": null,
+          "description": "Forwarded to the `<input>`, so `ref.current.showPicker()` opens the picker from a button of your own. A script that writes the input through it, such as `value = ''` to clear it or a form library setting `files`, changes what the input holds and what the next pick, drop or paste adds to, but no event reports the write, so the list shows it only from the next change. To clear the list at once, reset the form, or control it with `files` and set that to `[]`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <input> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the `.dropzone` root `<div>`, with `className`. The other attributes go on the `<input>`.",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "DropzoneRejection",
+          "kind": "interface",
+          "summary": "A file a Dropzone refused, and why.",
+          "fields": [
+            {
+              "name": "file",
+              "type": "File",
+              "default": null,
+              "description": "The file.",
+              "required": true
+            },
+            {
+              "name": "code",
+              "type": "'file-invalid-type' | 'file-too-large' | 'too-many-files'",
+              "default": null,
+              "description": "Why it was refused: `file-invalid-type` when `accept` doesn't take it, or it's a folder; `file-too-large` when it's over `maxSize`; `too-many-files` when the list is full.",
+              "required": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}

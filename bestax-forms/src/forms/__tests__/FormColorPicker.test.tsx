@@ -1,0 +1,106 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { FormColorPicker } from '../FormColorPicker';
+import { useForm } from '../useForm';
+import { Form } from '../Form';
+import { describeBoundControl } from './boundControl';
+
+const hidden = (group: HTMLElement) =>
+  group.querySelector<HTMLInputElement>('input[type="hidden"]')!;
+
+describeBoundControl({
+  title: 'FormColorPicker',
+  // ColorPicker takes no `color`: an error's red is on its message only, so
+  // the message stands in for the control in the lines about classes.
+  render: props => (
+    <FormColorPicker name="field" format="hex" message="Help" {...props} />
+  ),
+  className: 'help',
+  styled: group =>
+    group.ownerDocument.getElementById(
+      group.getAttribute('aria-describedby')!
+    )!,
+  // It has no empty value: with none in the form it shows black.
+  empty: null,
+  sample: '#ff0000',
+  changed: '#00ff00',
+  change: async (user, group) => {
+    const text = within(group).getByRole('textbox');
+    await user.clear(text);
+    await user.type(text, '#00ff00{Enter}');
+  },
+  shown: group => hidden(group).value,
+  display: value => value ?? '#000000',
+  named: hidden,
+  isDisabled: group => {
+    for (const part of group.querySelectorAll('input')) {
+      expect(part).toBeDisabled();
+    }
+  },
+  focus: group => within(group).getByRole('textbox').focus(),
+  isFocused: group =>
+    expect(group).toContainElement(document.activeElement as HTMLElement),
+  onChange: 'value',
+});
+
+describe('FormColorPicker', () => {
+  it('takes black for an answer when the form holds no color', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onChangeEnd = vi.fn();
+    function Probe() {
+      const form = useForm({ defaultValues: { accent: '' } });
+      return (
+        <Form form={form} onSubmit={onSubmit}>
+          <FormColorPicker
+            name="accent"
+            label="Accent"
+            format="hex"
+            swatches={['#000000', '#ff0000']}
+            rules={{ required: 'Pick a color' }}
+            onChangeEnd={onChangeEnd}
+          />
+          <button type="submit">Save</button>
+        </Form>
+      );
+    }
+    render(<Probe />);
+    await user.type(
+      within(screen.getByRole('group', { name: 'Accent' })).getByRole(
+        'textbox'
+      ),
+      '{Backspace}0{Enter}'
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onChangeEnd).toHaveBeenCalledWith('#000000');
+    expect(onSubmit.mock.calls[0]?.[0]).toEqual({ accent: '#000000' });
+  });
+
+  it("calls the caller's onChange once for a first pick, before onChangeEnd", async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    function Probe() {
+      const form = useForm({ defaultValues: { accent: '' } });
+      return (
+        <Form form={form} onSubmit={() => {}}>
+          <FormColorPicker
+            name="accent"
+            label="Accent"
+            format="hex"
+            onChange={color => calls.push(`change ${color}`)}
+            onChangeEnd={color =>
+              calls.push(`end ${color}, form ${form.getValues('accent')}`)
+            }
+          />
+        </Form>
+      );
+    }
+    render(<Probe />);
+    const text = within(
+      screen.getByRole('group', { name: 'Accent' })
+    ).getByRole('textbox');
+    await user.clear(text);
+    await user.type(text, '#ff0000{Enter}');
+    expect(calls).toEqual(['change #ff0000', 'end #ff0000, form #ff0000']);
+  });
+});

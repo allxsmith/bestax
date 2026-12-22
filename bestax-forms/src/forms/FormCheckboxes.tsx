@@ -35,9 +35,6 @@ export interface FormCheckboxesProps<
  * `Checkboxes` has no `color`, so an error doesn't redraw the boxes. It
  * shows as the message, in Bulma's danger color.
  *
- * Reset it with the form's `reset()`. A `<button type="reset">` changes what
- * the browser shows and not what the form holds, so the two can differ.
- *
  * @function
  * @param {FormCheckboxesProps} props - Props for FormCheckboxes.
  * @param {React.Ref<HTMLDivElement | HTMLFieldSetElement>} ref - Forwarded to the group element, along with the form's own ref.

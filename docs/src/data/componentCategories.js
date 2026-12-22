@@ -183,6 +183,11 @@ const categories = [
       { name: 'FormCombobox', link: '/docs/api/forms/formcombobox' },
       { name: 'FormTreeSelect', link: '/docs/api/forms/formtreeselect' },
       { name: 'FormCascader', link: '/docs/api/forms/formcascader' },
+      { name: 'FormColorInput', link: '/docs/api/forms/formcolorinput' },
+      { name: 'FormColorPicker', link: '/docs/api/forms/formcolorpicker' },
+      { name: 'FormTaginput', link: '/docs/api/forms/formtaginput' },
+      { name: 'FormFile', link: '/docs/api/forms/formfile' },
+      { name: 'FormDropzone', link: '/docs/api/forms/formdropzone' },
     ],
   },
 ];
