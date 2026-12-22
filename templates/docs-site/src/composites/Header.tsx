@@ -1,21 +1,36 @@
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router';
-import { AppFrame, Dropdown, Navbar, Span } from '@allxsmith/bestax-bulma';
+import {
+  AppFrame,
+  Dropdown,
+  Navbar,
+  Span,
+  useAppFrame,
+} from '@allxsmith/bestax-bulma';
 import { SchemeToggle } from '../blocks/color-scheme';
 import { SearchButton } from '../blocks/site-search';
 import { RELEASES, SITE, TOP } from '../content';
 import { Brand } from './Brand';
 
-/** The versions with docs or notes to read, and the release notes. */
-export function VersionMenu() {
+/**
+ * The versions with docs or notes to read, and the release notes. `right`
+ * lines the menu up with its button's right edge, for the end of the bar.
+ */
+export function VersionMenu({ right }: { right?: boolean }) {
   const navigate = useNavigate();
+  const frame = useAppFrame();
+  const go = (to: string) => {
+    // The drawer closes itself for a link, and these are buttons.
+    frame?.setNavOpen(false);
+    void navigate(to);
+  };
   return (
-    <Dropdown right label={SITE.version}>
+    <Dropdown right={right} label={SITE.version}>
       {RELEASES.map(release => (
         <Dropdown.Item
           key={release.id}
           as="button"
           active={release.version === SITE.version}
-          onClick={() => void navigate(`/releases#${release.id}`)}
+          onClick={() => go(`/releases#${release.id}`)}
         >
           {release.version}{' '}
           <Span textSize="7" ml="2">
@@ -24,7 +39,7 @@ export function VersionMenu() {
         </Dropdown.Item>
       ))}
       <Dropdown.Divider />
-      <Dropdown.Item as="button" onClick={() => void navigate('/releases')}>
+      <Dropdown.Item as="button" onClick={() => go('/releases')}>
         Release notes
       </Dropdown.Item>
     </Dropdown>
@@ -79,7 +94,7 @@ export function Header() {
             <SearchButton label="Search docs" />
           </Navbar.Item>
           <Navbar.Item as="div">
-            <VersionMenu />
+            <VersionMenu right />
           </Navbar.Item>
           <Navbar.Item as="div">
             <SchemeToggle />

@@ -41,7 +41,7 @@ function OpenSidebar({ trail }: { trail: string[] }) {
 export function DocPage() {
   const { pathname } = useLocation();
   const doc = docAt(pathname);
-  useTitle(doc?.title);
+  useTitle(doc ? doc.title : 'Page not found');
   if (!doc) return <NotFound />;
   const nav = navFor(pathname);
   const trail = trailTo(nav, pathname);
