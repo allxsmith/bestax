@@ -408,7 +408,7 @@ function SliderRangeFormDemo() {
 - Focus states clearly visible
 - On a right-to-left page the native range mirrors, and the fill, the tick marks and the value bubble follow it, so a value of 25 fills from the right. A vertical slider still fills from the bottom.
 - In forced colors (Windows' contrast themes) the value bubble takes the page's own background, and every side of its arrow would be painted, drawing it as a square. bestax's styles outline the bubble in the system's text color there, and keep the arrow a triangle in that color, pointing at the thumb whichever side the bubble sits on.
-- `aria-invalid` and `aria-errormessage` go on the slider's input, and on both thumbs in range mode, since the error is the range's. The other attributes you pass go on the low thumb alone.
+- `aria-invalid` and `aria-errormessage` go on the slider's input, and on both thumbs in range mode, since the error is the range's.
 - The `message` describes the slider through `aria-describedby`, both thumbs in range mode. Ids you pass in `aria-describedby` go first, on the only thumb or the low one, where the other attributes go.
 
 ---
