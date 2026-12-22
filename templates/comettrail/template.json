@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Comettrail",
-  "description": "An invented exchange for invented coins: a public site with live mock prices, and a trading app with an order book, a candlestick chart, an order ticket that fills, and a card that pays back in coins. A demo, with no real money.",
+  "description": "An invented exchange for invented coins, on live mock prices: a public site, and an app with a candlestick chart, an order book and orders that fill.",
   "kind": "dashboard/finance",
   "industries": ["finance/investing", "finance/fintech"],
   "style": ["corporate"],
