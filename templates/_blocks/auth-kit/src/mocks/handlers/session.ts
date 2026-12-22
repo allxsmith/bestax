@@ -32,11 +32,12 @@ export const sessionHandlers = [
   // How long the session has left with no activity, without counting the
   // asking as activity: a tab asks before it warns, so another tab in use
   // keeps it from warning. Once it's over, nothing is left, and the answer
-  // says whether it went idle or ended another way.
+  // says whether it went idle or ended another way. A session can reach its
+  // limit while the API looks it up, and that one is over too.
   http.get('/api/session/idle', async ({ cookies }) => {
     const current = await currentSession(cookies);
-    if (current)
-      return HttpResponse.json({ idleMs: idleMsLeft(current.session) });
+    const idleMs = current && idleMsLeft(current.session);
+    if (current && idleMs !== 0) return HttpResponse.json({ idleMs });
     return HttpResponse.json({ idleMs: 0, timedOut: await wentIdle(cookies) });
   }),
 

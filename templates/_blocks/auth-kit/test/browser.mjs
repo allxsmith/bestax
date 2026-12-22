@@ -3910,6 +3910,42 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     JSON.stringify(after)
   );
 
+  // Asked right at the limit, the API still says the session went idle: no
+  // answer has nothing left without saying why. The page's clock, which the
+  // mock reads, moves a millisecond each time it's read, from a little
+  // before the limit to a little after it.
+  await passwordSignIn(frame, go, account);
+  await waitForPath(frame, u => u.pathname === '/app');
+  await idleFor(frame, account.email, 14);
+  const atLimit = await frame.evaluate(async () => {
+    const now = Date.now;
+    const { idleMs } = await fetch('/api/session/idle').then(r => r.json());
+    const limit = now() + idleMs;
+    const answers = [];
+    try {
+      for (let early = 40; early >= -10; early -= 1) {
+        let reads = 0;
+        Date.now = () => limit - early + reads++;
+        const response = await fetch('/api/session/idle');
+        answers.push(await response.json());
+      }
+    } finally {
+      Date.now = now;
+    }
+    return {
+      before: answers.filter(answer => answer.idleMs > 0).length,
+      idle: answers.filter(answer => answer.timedOut === true).length,
+      unsaid: answers.filter(answer => answer.idleMs === 0 && !answer.timedOut)
+        .length,
+    };
+  });
+  record(
+    scenario,
+    'a session asked about right at its limit is said to have gone idle',
+    atLimit.before > 0 && atLimit.idle > 0 && atLimit.unsaid === 0,
+    JSON.stringify(atLimit)
+  );
+
   // With a ten-second limit the warning shows with five seconds left, and
   // keys and clicks reach the API every two and a half.
   const warning = frame.getByRole('alertdialog', { name: 'Still there?' });

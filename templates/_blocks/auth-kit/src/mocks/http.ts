@@ -120,15 +120,15 @@ export function idleLimitMs() {
   return minutes === false || !(minutes > 0) ? null : minutes * 60 * 1000;
 }
 
-// Whether a session still stands: not past its end, and not idle past the
-// limit. A request on a session that doesn't answers as signed out.
+// Whether a session still stands: not past its end, and not idle for the
+// whole limit. A request on a session that doesn't answers as signed out.
 export function sessionLive(
   session: SessionRecord | undefined,
   now = Date.now()
 ): session is SessionRecord {
   if (!session || session.expiresAt < now) return false;
   const idle = idleLimitMs();
-  return idle === null || now - session.lastSeenAt <= idle;
+  return idle === null || now - session.lastSeenAt < idle;
 }
 
 // The time a session has left with no activity, from now, or null with no
