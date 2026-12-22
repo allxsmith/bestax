@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   Link,
   Outlet,
@@ -32,8 +32,9 @@ import { statusOf, useChats, wordsOf } from './chat/store.tsx';
 import { Brand } from './composites/Brand.tsx';
 import { ChatTitle } from './composites/ChatTitle.tsx';
 import { readerFor } from './composites/DocumentReader.tsx';
+import { MenuPopover } from './composites/MenuPopover.tsx';
 import { ShareDialog } from './composites/ShareDialog.tsx';
-import { useWide } from './composites/useWide.ts';
+import { useDrawer, usePhone, useWide } from './composites/useWide.ts';
 
 /** What a page can ask of the frame: open a document beside the chat, or share the chat. */
 export interface FrameControls {
@@ -58,12 +59,12 @@ function documentsOf(messages: ChatMessage[]): PanelFile[] {
 
 /**
  * The foot of the column: every chat on one page, the pinned chats in a menu
- * that opens upward, and the note that everything here is made up. It stays
+ * beside it, and the note that everything here is made up. It stays
  * short, so the list of chats above it keeps the column's height.
  */
 function ColumnFoot({ pathname }: { pathname: string }) {
   const store = useChats();
-  const navigate = useNavigate();
+  const inDrawer = useDrawer();
   const pinned = store.chats.filter(
     chat => chat.metadata?.pinned && !chat.metadata.archived
   );
@@ -83,26 +84,20 @@ function ColumnFoot({ pathname }: { pathname: string }) {
           <Span>All chats</Span>
         </Button>
         {pinned.length > 0 && (
-          <Dropdown
-            up
-            right
-            label={
-              <>
-                <Icon name="thumbtack" size="small" />
-                <Span textSize="7">Pinned</Span>
-              </>
+          <MenuPopover
+            label="Pinned chats"
+            isInDrawer={inDrawer}
+            trigger={
+              <Button size="small">
+                <Icon name="thumbtack" />
+                <Span>Pinned</Span>
+              </Button>
             }
-          >
-            {pinned.map(chat => (
-              <Dropdown.Item
-                key={chat.id}
-                as="button"
-                onClick={() => navigate(`/app/chats/${chat.id}`)}
-              >
-                {chat.title}
-              </Dropdown.Item>
-            ))}
-          </Dropdown>
+            choices={pinned.map(chat => ({
+              label: chat.title,
+              to: `/app/chats/${chat.id}`,
+            }))}
+          />
         )}
       </Flex>
       <Box
@@ -148,6 +143,7 @@ export function ChatLayout() {
   const navigate = useNavigate();
   const submit = useSubmit();
   const wide = useWide();
+  const phone = usePhone();
   const chat = store.chats.find(c => c.id === id);
   const messages = chat ? store.threadOf(chat.id) : [];
   const documents = documentsOf(messages);
@@ -157,6 +153,15 @@ export function ChatLayout() {
   const project = PROJECTS.find(
     p => p.id === (chat?.metadata?.projectId ?? projectId)
   );
+
+  // A temporary chat leaves the list once it's no longer the one open.
+  const { remove } = store;
+  const over = store.chats
+    .filter(c => c.metadata?.temporary && c.id !== id)
+    .map(c => c.id);
+  useEffect(() => {
+    if (over.length) remove(over);
+  });
 
   const [collapsed, setCollapsed] = useState(false);
   const [beforePanel, setBeforePanel] = useState<boolean | null>(null);
@@ -266,16 +271,10 @@ export function ChatLayout() {
                 }
               >
                 <Icon name="share-nodes" />
-                <Span displayMobile="none">Share</Span>
-                {chat.metadata?.share && (
-                  <Tag
-                    color="success"
-                    isLight
-                    isRounded
-                    mb="0"
-                    ml="1"
-                    displayMobile="none"
-                  >
+                {/* Out of the button on a phone, so the icon centers alone. */}
+                {!phone && <Span>Share</Span>}
+                {!phone && chat.metadata?.share && (
+                  <Tag color="success" isLight isRounded mb="0" ml="1">
                     On
                   </Tag>
                 )}

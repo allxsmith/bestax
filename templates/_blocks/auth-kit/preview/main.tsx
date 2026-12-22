@@ -34,6 +34,11 @@ if (new URLSearchParams(location.search).get('team') === 'off') {
   configureAuth({ teamPath: undefined });
 }
 
+// Opened with ?accounts=personal, the preview's accounts have no team.
+if (new URLSearchParams(location.search).get('accounts') === 'personal') {
+  configureAuth({ personalAccounts: true });
+}
+
 // Opened with ?idle-seconds=, the mock ends a session after that many
 // seconds with no activity, so the browser suite sees the idle warning and
 // the sign-out after it without waiting a quarter of an hour. The tab keeps

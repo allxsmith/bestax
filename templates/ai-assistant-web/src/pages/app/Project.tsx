@@ -128,7 +128,12 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
             {project.name}
           </Title>
           <Flex alignItems="center" gap="2">
-            <ColorSwatch color={label} size="small" isRounded />
+            <ColorSwatch
+              color={label}
+              label={`Label: ${LABELS.find(l => l.color === label)?.label ?? 'your own color'}`}
+              size="small"
+              isRounded
+            />
             <Span textSize="7" textColor="grey">
               {chats.length === 1 ? '1 chat' : `${chats.length} chats`},{' '}
               {files.length + added.length} files

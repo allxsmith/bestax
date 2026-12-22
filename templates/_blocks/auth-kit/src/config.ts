@@ -51,6 +51,11 @@ export interface AuthConfig {
   // What the team is called, in an invitation's email and on the pages that
   // accept one: "Harbor Team". Left out, they say "the team".
   teamName?: string;
+  // Whether each account is its own, as at a bank or a shop, with no team
+  // around it. Set, anyone may delete their account after the fresh check,
+  // and nothing speaks of a team or a role. Left out, the accounts make up
+  // one team, which always keeps an owner.
+  personalAccounts?: boolean;
 }
 
 export const authConfig: AuthConfig = {

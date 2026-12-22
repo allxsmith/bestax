@@ -137,7 +137,11 @@ export const teamHandlers = [
       asking.credentialsVersion !== (stored.credentialsVersion ?? 0)
     )
       refused = 'signed_out';
-    else if (stored.role === 'owner' && (await ownerCount(users)) <= 1)
+    else if (
+      !authConfig.personalAccounts &&
+      stored.role === 'owner' &&
+      (await ownerCount(users)) <= 1
+    )
       refused = 'last_owner';
     else {
       await users.delete(user.id);

@@ -182,8 +182,9 @@ export const securityHandlers = [
       // it by its email, so the address is the organization's to change.
       emailManagedBy: user.sso ?? null,
       // The team's only owner can't delete the account until someone else
-      // is an owner too.
-      lastOwner: user.role === 'owner' && owners === 1,
+      // is an owner too. Personal accounts have no team to leave without one.
+      lastOwner:
+        !authConfig.personalAccounts && user.role === 'owner' && owners === 1,
       password: Boolean(user.passwordHash),
       passwordChangedAt: user.passwordHash
         ? (user.passwordChangedAt ?? null)

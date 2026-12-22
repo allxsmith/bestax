@@ -82,6 +82,10 @@ export function createAppRouter() {
   `teamName: 'Harbor Team'` names the team in invitations; without it they say "the team".
   `securityPath: '/app/account/security'` says where those account routes are mounted, so the
   page a new member lands on can link to the security center.
+- `configureAuth({ personalAccounts: true })` is for an app whose accounts are each their own, as at
+  a bank or a shop. There's no team, so no account is its only owner and anyone may delete theirs,
+  after the same fresh check and the same phrase, and no page speaks of a team or a role. Left out,
+  the accounts make up one team. A real backend decides this itself: it answers `lastOwner: false`.
 - `authRoot` puts the idle timeout's warning beside every page, whatever root `Component` the
   template gives it.
 - `useSession()` gives a page the signed-in user, or null.

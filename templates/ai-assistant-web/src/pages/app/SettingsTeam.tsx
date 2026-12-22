@@ -10,7 +10,6 @@ import {
   Control,
   DataTable,
   Dialog,
-  Dropdown,
   Field,
   Flex,
   Group,
@@ -29,9 +28,13 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { ChartNote, ChartPanel } from '../../blocks/chart-panel';
 import { PEOPLE, TEAM, type Person, type Role } from '../../app/data.ts';
+import { MenuPopover } from '../../composites/MenuPopover.tsx';
 import { Panel, Row } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 import { useSettings } from '../../settings.tsx';
+
+/** The roles a person can be given; an owner's stays theirs. */
+const ROLES: Role[] = ['Admin', 'Member'];
 
 const initialsOf = (name: string) =>
   name
@@ -90,7 +93,8 @@ export function SettingsTeam() {
     <SettingsShell>
       <Panel icon="users" title={TEAM.name}>
         <Flex alignItems="center" gap="4" flexWrap="wrap" mb="4">
-          <Avatars>
+          {/* Side by side, so no initials are covered. */}
+          <Avatars spaced spacing="sm">
             {people.map(person => (
               <Avatar
                 key={person.id}
@@ -211,26 +215,30 @@ export function SettingsTeam() {
                     Owner
                   </Tag>
                 ) : (
-                  <Dropdown label={row.role} right>
-                    <Dropdown.Item
-                      as="button"
-                      active={row.role === 'Admin'}
-                      onClick={() => change(row, 'Admin')}
-                    >
-                      Admin
-                    </Dropdown.Item>
-                    <Dropdown.Item
-                      as="button"
-                      active={row.role === 'Member'}
-                      onClick={() => change(row, 'Member')}
-                    >
-                      Member
-                    </Dropdown.Item>
-                    <Dropdown.Divider />
-                    <Dropdown.Item as="button" onClick={() => setLeaving(row)}>
-                      Remove from the team
-                    </Dropdown.Item>
-                  </Dropdown>
+                  <MenuPopover
+                    label={`Role of ${row.name}`}
+                    trigger={
+                      <Button
+                        size="small"
+                        aria-label={`${row.name}: ${row.role}`}
+                      >
+                        <span>{row.role}</span>
+                        <Icon name="chevron-down" size="small" />
+                      </Button>
+                    }
+                    choices={[
+                      ...ROLES.map(each => ({
+                        label: each,
+                        picked: row.role === each,
+                        onPick: () => change(row, each),
+                      })),
+                      {
+                        label: 'Remove from the team',
+                        isApart: true,
+                        onPick: () => setLeaving(row),
+                      },
+                    ]}
+                  />
                 ),
             },
             { id: 'active', header: 'Last active' },
