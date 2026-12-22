@@ -32,7 +32,7 @@ export interface CampaignProgressProps {
   text?: ReactNode;
   /** A Font Awesome name. */
   icon?: string;
-  /** Draws the title as a Tag with the percent across from it, not a heading. */
+  /** Draws the title as a Tag, still a heading, with the percent across from it. */
   asTag?: boolean;
   /** What's come in so far, in whole units of `currency`. */
   amount: number;
@@ -88,18 +88,24 @@ export function CampaignProgress({
     <>
       <Flex justifyContent="space-between" alignItems="center" gap="2">
         {/* A tag is one line of a set height, and a drive's name can need two. */}
-        <Tag
-          id={id}
-          isRounded
-          backgroundColor={color}
-          backgroundColorShade="soft"
-          style={{ height: 'auto', minHeight: '2em', whiteSpace: 'normal' }}
-        >
-          <Span textColor={color} colorShade="on-scheme" textWeight="semibold">
-            {icon && <Icon name={icon} size="small" mr="1" />}
-            {title}
-          </Span>
-        </Tag>
+        <Title as={level} textSize="6" mb="0">
+          <Tag
+            id={id}
+            isRounded
+            backgroundColor={color}
+            backgroundColorShade="soft"
+            style={{ height: 'auto', minHeight: '2em', whiteSpace: 'normal' }}
+          >
+            <Span
+              textColor={color}
+              colorShade="on-scheme"
+              textWeight="semibold"
+            >
+              {icon && <Icon name={icon} size="small" mr="1" />}
+              {title}
+            </Span>
+          </Tag>
+        </Title>
         <Strong textColor={color} colorShade="on-scheme">
           {percent}%
         </Strong>
