@@ -234,6 +234,48 @@ describe('useFocusWithin with a portaled part and a field', () => {
     expect(onOuterBlur).toHaveBeenCalledTimes(1);
   });
 
+  test('hands on an event that spreads as the one React sent does', () => {
+    const copies: Array<Record<string, unknown>> = [];
+    render(<Picker onBlur={event => copies.push({ ...event })} />);
+    focus('Toggle');
+    focus('After');
+    expect(copies[0]).toMatchObject({
+      type: 'blur',
+      target: fieldInput(),
+      currentTarget: fieldInput(),
+      relatedTarget: screen.getByRole('button', { name: 'After' }),
+    });
+    expect(copies[0]!.nativeEvent).toBeInstanceOf(FocusEvent);
+  });
+
+  test("calls onFocus when focus comes back from a dialog it opened that isn't the portaled part", () => {
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    const Opener = ({ modal }: { modal: boolean }) => {
+      const handlers = useFocusWithin<HTMLElement>(onFocus, onBlur);
+      return (
+        <div {...handlers}>
+          <button>Open</button>
+          {modal &&
+            createPortal(
+              <div>
+                <button>In the modal</button>
+              </div>,
+              document.body
+            )}
+        </div>
+      );
+    };
+    const { rerender } = render(<Opener modal />);
+    focus('Open');
+    focus('In the modal');
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    // The modal closes under focus, and the button takes it back.
+    rerender(<Opener modal={false} />);
+    focus('Open');
+    expect(onFocus).toHaveBeenCalledTimes(2);
+  });
+
   test('calls onFocus when focus comes back after a part lost it with no blur and is still there', () => {
     const onFocus = vi.fn();
     render(<Picker onFocus={onFocus} open={false} />);

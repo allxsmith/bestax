@@ -30,19 +30,21 @@ const forCaller = <T extends Element>(
   event: React.FocusEvent<T>,
   { target, currentTarget }: FocusWithinOptions
 ): React.FocusEvent<T> => {
-  const names: PropertyDescriptorMap = {};
-  if (target?.current) names.target = { value: target.current };
-  if (currentTarget?.current) {
-    names.currentTarget = { value: currentTarget.current };
-  }
+  const names: { target?: Element; currentTarget?: Element } = {};
+  if (target?.current) names.target = target.current;
+  if (currentTarget?.current) names.currentTarget = currentTarget.current;
   if (Object.keys(names).length === 0) return event;
-  return Object.create(event, {
-    ...names,
-    preventDefault: { value: () => event.preventDefault() },
-    isDefaultPrevented: { value: () => event.isDefaultPrevented() },
-    stopPropagation: { value: () => event.stopPropagation() },
-    isPropagationStopped: { value: () => event.isPropagationStopped() },
-  }) as React.FocusEvent<T>;
+  // A copy with the event's own properties, so it spreads as the event does.
+  const copy = Object.assign(
+    Object.create(Object.getPrototypeOf(event) as object) as object,
+    event,
+    names
+  ) as React.FocusEvent<T>;
+  copy.preventDefault = () => event.preventDefault();
+  copy.isDefaultPrevented = () => event.isDefaultPrevented();
+  copy.stopPropagation = () => event.stopPropagation();
+  copy.isPropagationStopped = () => event.isPropagationStopped();
+  return copy;
 };
 
 /**
@@ -54,11 +56,17 @@ const forCaller = <T extends Element>(
 const crossesEdge = (
   event: React.FocusEvent<Element>,
   portaledId: string | undefined
-): boolean => {
-  const inside = (node: Node | null): boolean =>
-    event.currentTarget.contains(node) || isWithinId(node, portaledId);
-  return inside(event.target) && !inside(event.relatedTarget);
-};
+): boolean =>
+  isInside(event, event.target, portaledId) &&
+  !isInside(event, event.relatedTarget, portaledId);
+
+/** Whether a node is in the element the handlers are on, or in its portaled part. */
+const isInside = (
+  event: React.FocusEvent<Element>,
+  node: Node | null,
+  portaledId: string | undefined
+): boolean =>
+  event.currentTarget.contains(node) || isWithinId(node, portaledId);
 
 /** Whether a node is the element with this id, or inside it. */
 const isWithinId = (node: Node | null, id: string | undefined): boolean => {
@@ -130,6 +138,9 @@ export function useFocusWithin<T extends Element>(
   const lastRef = useRef<Element | null>(null);
   const handleFocus = useCallback(
     (event: React.FocusEvent<T>) => {
+      // Content of a part that's portaled elsewhere and isn't `portaledId`
+      // sends its events here too, and none of it is a part that had focus.
+      if (!isInside(event, event.target, portaledId)) return;
       const last = lastRef.current;
       lastRef.current = event.target;
       if (!crossesEdge(event, portaledId)) return;

@@ -81,6 +81,18 @@ const cases: Case[] = [
     moveInside: user => user.keyboard('{ArrowDown}'),
   },
   {
+    name: 'TreeSelect with checkboxes and tags',
+    render: h => (
+      <TreeSelect
+        label="Nodes"
+        data={tree}
+        selectionMode="checkbox"
+        defaultValue={['a1', 'b']}
+        {...h}
+      />
+    ),
+  },
+  {
     name: 'Cascader',
     render: h => <Cascader label="Node" data={tree} {...h} />,
     moveInside: user => user.keyboard('{ArrowDown}'),
