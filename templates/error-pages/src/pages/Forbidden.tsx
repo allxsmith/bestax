@@ -39,10 +39,11 @@ export function Forbidden() {
           <Button
             color="primary"
             size="medium"
-            disabled={asked}
+            // Not `disabled`, which would drop the keyboard's place on the page.
+            aria-disabled={asked || undefined}
             onClick={() => setAsked(true)}
           >
-            <Icon name="paper-plane" />
+            <Icon name={asked ? 'check' : 'paper-plane'} />
             <span>{asked ? 'Request sent' : 'Request access'}</span>
           </Button>
           <Button as={RouterLink} to="/" size="medium">

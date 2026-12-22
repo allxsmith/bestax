@@ -93,10 +93,33 @@ export async function run({
         .getByRole('link', { name: 'Subscribe' })
         .click();
       record('and it opens on the form again', await shows(send));
+      await dialog.getByRole('tab', { name: 'Webhook' }).click();
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await dialog.waitFor({ state: 'hidden' });
+      await page.goto(`${base}history`);
+      await page
+        .getByRole('navigation', { name: 'Status' })
+        .getByRole('link', { name: 'Subscribe' })
+        .click();
+      await dialog.getByRole('button', { name: 'Cancel' }).click();
+      await dialog.waitFor({ state: 'hidden' });
+      await page.goBack();
+      record(
+        'Back after Cancel leaves the page, rather than showing it again',
+        !page.url().includes('history'),
+        page.url()
+      );
       await page.goto(`${base}?subscribe=rss`);
       record(
         'the address opens the tab it names',
         await shows(dialog.getByRole('button', { name: 'Copy feed address' }))
+      );
+      await dialog.getByRole('button', { name: 'Close' }).last().click();
+      await dialog.waitFor({ state: 'hidden' });
+      record(
+        'and closing it stays on the page',
+        page.url() === base,
+        page.url()
       );
       await page.close();
     }
@@ -232,6 +255,12 @@ export async function run({
       record(
         'a request for access is confirmed',
         await shows(page.getByText('Nadia and Theo have your request'))
+      );
+      record(
+        'and its button keeps the focus',
+        await page.evaluate(() =>
+          document.activeElement?.textContent.includes('Request sent')
+        )
       );
       await page.close();
 

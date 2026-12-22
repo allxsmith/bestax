@@ -3,6 +3,7 @@ import { Button, Icon } from '@allxsmith/bestax-bulma';
 import { SchemeToggle } from '../blocks/color-scheme';
 import { SiteNavbar } from '../blocks/site-navbar';
 import { Brand } from './Brand';
+import { FROM_LINK } from './SubscribeModal';
 
 const LINKS = [
   { label: 'Status', to: '/' },
@@ -15,6 +16,7 @@ export function StatusNav({ transparent }: { transparent?: boolean }) {
     <Button
       as={RouterLink}
       to="?subscribe=email"
+      state={FROM_LINK}
       preventScrollReset
       color={transparent ? 'white' : 'primary'}
     >

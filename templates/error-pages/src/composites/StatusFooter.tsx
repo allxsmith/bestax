@@ -7,6 +7,7 @@ import {
   Link,
 } from '@allxsmith/bestax-bulma';
 import { SITE } from '../content';
+import { FROM_LINK } from './SubscribeModal';
 
 const LINKS: Array<[icon: string, label: string, to: string]> = [
   ['bell', 'Subscribe', '?subscribe=email'],
@@ -41,6 +42,7 @@ export function StatusFooter() {
                 key={label}
                 as={RouterLink}
                 to={to}
+                state={to.startsWith('?') ? FROM_LINK : undefined}
                 preventScrollReset={to.startsWith('?')}
                 textColor="inherit"
               >

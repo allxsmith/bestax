@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useSearchParams } from 'react-router';
+import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
   Block,
   Box,
@@ -31,12 +31,17 @@ const WAYS = [
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const FEED = `${SITE.status}/feed.rss`;
 
+/** What a Subscribe link hands the router, so closing goes back past the link. */
+export const FROM_LINK = { subscribeLink: true };
+
 /**
  * The subscribe dialog, open while the address says `?subscribe=`, so any
  * page's Subscribe link opens it and Back closes it.
  */
 export function SubscribeModal() {
   const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const navigate = useNavigate();
   const asked = params.get('subscribe');
   const way = Math.max(
     0,
@@ -56,7 +61,10 @@ export function SubscribeModal() {
     setProblem('');
   }
 
+  // A link's dialog closes by going back, so the page isn't in the history
+  // twice. One the address opened has no page behind it to go back to.
   const close = () => {
+    if (state?.subscribeLink) return navigate(-1);
     setParams(
       all => {
         all.delete('subscribe');
@@ -69,7 +77,7 @@ export function SubscribeModal() {
     setProblem('');
     setParams(
       { subscribe: WAYS[index].id },
-      { replace: true, preventScrollReset: true }
+      { replace: true, preventScrollReset: true, state }
     );
   };
 
