@@ -5,7 +5,10 @@
  * starter prompt streams its reply, an action waits for a yes or a no, a
  * reply stops, a new chat shows the starters, and with reduced motion a
  * reply arrives whole. A script that gives two actions one tool name is
- * refused.
+ * refused. A reply's parts stream in order, each data part's earlier states
+ * held a moment, and a stored conversation (`conversationMessages`, the
+ * preview's #history) opens with its files, its data drawn by the app and
+ * its action still waiting.
  *
  * The runner hands in Playwright and the build. The one module this file
  * imports is the block's own script, which Node runs with its types
@@ -214,6 +217,188 @@ const SCENARIOS = {
       );
     expect('the whole table is there at once', whole);
     await page.close();
+  },
+
+  // A reply given as parts streams them in the order given: its metadata on
+  // the start, each data part's earlier states held a moment under one id,
+  // then its data, and the markdown between.
+  async 'parts-stream-in-order'({ expect }) {
+    const { replyChunks, FRAME_HOLD } = await import('../src/script.ts');
+    const chunks = replyChunks({
+      parts: [
+        { name: 'steps', frames: ['reading', 'checking'], data: 'done' },
+        { text: 'The answer.' },
+        { name: 'file-change', data: { name: 'a.ts' } },
+      ],
+      metadata: { model: 'Mini' },
+    });
+    expect(
+      'the start carries the metadata',
+      chunks[0].type === 'start' && chunks[0].messageMetadata?.model === 'Mini',
+      chunks[0]
+    );
+    const steps = chunks.filter(c => c.type === 'data-steps');
+    expect(
+      'each earlier state is held, then the data, under one id',
+      steps.length === FRAME_HOLD * 2 + 1 &&
+        steps[FRAME_HOLD - 1].data === 'reading' &&
+        steps[FRAME_HOLD].data === 'checking' &&
+        steps.at(-1).data === 'done' &&
+        new Set(steps.map(c => c.id)).size === 1,
+      steps.map(c => c.data)
+    );
+    const order = chunks
+      .map(c => c.type)
+      .filter(
+        t =>
+          t === 'data-steps' || t === 'text-start' || t === 'data-file-change'
+      );
+    expect(
+      'the parts come in the order given',
+      order.at(-2) === 'text-start' &&
+        order.at(-1) === 'data-file-change' &&
+        order.indexOf('text-start') === FRAME_HOLD * 2 + 1,
+      order
+    );
+    const plain = replyChunks({ text: 'Just words.' });
+    expect(
+      'a reply of text alone streams as before',
+      plain[0].type === 'start' &&
+        !('messageMetadata' in plain[0]) &&
+        plain.filter(c => c.type === 'text-start').length === 1 &&
+        !plain.some(c => c.type.startsWith('data-')),
+      plain.map(c => c.type)
+    );
+  },
+
+  // A stored conversation, as the hook would have kept it: files on the
+  // user's turn, a reply's parts in order with its metadata, a failed reply,
+  // and an action still waiting as the last turn.
+  async 'stored-conversation'({ expect }) {
+    const { conversationMessages } = await import('../src/script.ts');
+    const action = {
+      tool: 'run_tests',
+      title: 'Run a command',
+      icon: 'terminal',
+      fields: [{ label: 'Runs in', value: 'a sandbox' }],
+      body: 'pnpm test',
+      confirm: 'Run it',
+    };
+    const messages = conversationMessages('c', [
+      {
+        role: 'user',
+        text: 'Why does it fail?',
+        files: [{ name: 'run.png', size: 10 }],
+        at: 1,
+      },
+      {
+        role: 'assistant',
+        reply: {
+          parts: [{ name: 'steps', data: ['read'] }, { text: 'Time zones.' }],
+          metadata: { model: 'Mini' },
+        },
+        at: 2,
+      },
+      {
+        role: 'assistant',
+        reply: { text: 'Half an answ' },
+        error: { message: 'The connection dropped', code: '503' },
+        at: 3,
+      },
+      { role: 'assistant', reply: { text: 'Shall I?', action }, at: 4 },
+    ]);
+    const [user, reply, failed, waiting] = messages;
+    expect(
+      "the user's file comes before their words, with its media type",
+      user.parts[0].type === 'file' &&
+        user.parts[0].mediaType === 'image/png' &&
+        user.parts[1].type === 'text',
+      user.parts
+    );
+    expect(
+      "a reply's parts keep their order and its metadata",
+      reply.parts.map(p => p.type).join() === 'data,text' &&
+        reply.parts[0].name === 'steps' &&
+        reply.metadata?.model === 'Mini',
+      reply
+    );
+    expect(
+      'a failed reply keeps what arrived and can be retried',
+      failed.status === 'error' &&
+        failed.error.retryable === true &&
+        failed.parts[0].text === 'Half an answ'
+    );
+    const call = waiting.parts.at(-1);
+    expect(
+      "the last turn's action waits for a decision",
+      waiting.status === 'awaiting-action' &&
+        call.type === 'tool-call' &&
+        call.toolName === 'run_tests' &&
+        call.state === 'awaiting-approval' &&
+        typeof call.approval?.id === 'string',
+      waiting
+    );
+    expect(
+      'every message has its own id',
+      new Set(messages.map(m => m.id)).size === 4
+    );
+  },
+
+  // The block opened on a stored conversation: its file and the steps the
+  // app draws show, and the action still waiting runs on a yes.
+  async 'opens-on-history'({ browser, url, expect }) {
+    const page = await browser.newPage({ viewport: DESKTOP });
+    await page.goto(`${url.replace(/\/$/, '')}/#history`);
+    const log = page.getByRole('log');
+    expect(
+      'the stored question and its file are in the thread',
+      (await log.getByText('Is this tree healthy?').isVisible()) &&
+        (await log.getByText('apple-tree.png', { exact: true }).isVisible())
+    );
+    expect(
+      'the data part is drawn by the app',
+      await log.getByText('Looked at apple-tree.png').isVisible()
+    );
+    expect(
+      'no starter prompts show while the stored action waits for a decision',
+      (await page.getByRole('group', { name: 'Try asking' }).count()) === 0
+    );
+    await page.getByRole('button', { name: 'Book it' }).click();
+    await log
+      .getByText("You'll get a text the evening before")
+      .waitFor({ timeout: 15000 });
+    expect('the stored action runs on a yes, and the reply goes on', true);
+    await settled(page);
+    await page
+      .getByRole('button', { name: 'Plan the spring planting' })
+      .click();
+    await log
+      .getByText('Reading the planting guide')
+      .waitFor({ timeout: 5000 });
+    expect("a data part's earlier state shows while it streams", true);
+    await log.getByText('Checked the frost dates').waitFor({ timeout: 15000 });
+    await log.getByText('sweet peas').waitFor({ timeout: 15000 });
+    expect(
+      'it ends at its data, with the words after it',
+      await log.getByText('Reading the planting guide').isHidden()
+    );
+    await page.close();
+  },
+
+  // A file's media type comes from its extension, by own key, so a file
+  // named after one of an object's built-ins is an unknown kind.
+  async 'media-types'({ expect }) {
+    const { mediaTypeOf } = await import('../src/script.ts');
+    expect(
+      'a known extension gives its media type',
+      mediaTypeOf('ci-run.png') === 'image/png'
+    );
+    expect(
+      "a name like an object's built-in is an unknown kind",
+      ['constructor', '__proto__', 'toString'].every(
+        name => mediaTypeOf(name) === 'application/octet-stream'
+      )
+    );
   },
 
   // A call names only its tool, so a script that gives two actions one name
