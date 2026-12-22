@@ -114,6 +114,14 @@ export async function run({
             .getByLabel('Name')
             .evaluate(field => field === document.activeElement))
       );
+      // Enter leaves the focus where it was, so only a status can say it.
+      await dialog.getByLabel('Name').press('Enter');
+      record(
+        'sent with Enter, it says what is wrong',
+        await shows(
+          dialog.getByRole('status').filter({ hasText: 'Enter your name' })
+        )
+      );
       await dialog.getByLabel('Name').fill('Sam Rivera');
       await dialog.getByLabel('Email').fill('sam.rivera@example.com');
       await check(page, /first class/);

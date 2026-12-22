@@ -16,6 +16,7 @@ import {
   Paragraph,
   Progress,
   Span,
+  StatusRegion,
   Strong,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -153,6 +154,9 @@ export function ClassDialog({
   const [says, setSays] = useState<boolean | null>(null);
   const isFirst = !firstClass && (says ?? first);
   const [problems, setProblems] = useState<Problems>({});
+  // What a refused form says aloud. Moving the focus isn't enough, since Enter
+  // can send the form from the very field that's wrong.
+  const [said, setSaid] = useState<{ id: string; text: string }[]>([]);
   // The class just booked, whose words take the focus the form had.
   const [fresh, setFresh] = useState<string | null>(null);
   const doneRef = useRef<HTMLDivElement>(null);
@@ -199,6 +203,8 @@ export function ClassDialog({
     setProblems(found);
     const wrong = found.name ? 'name' : found.email ? 'email' : null;
     if (wrong) {
+      const text = found[wrong] ?? '';
+      setSaid(([last]) => [{ id: String(Number(last?.id ?? 0) + 1), text }]);
       document.getElementById(`class-${wrong}`)?.focus();
       return;
     }
@@ -379,6 +385,7 @@ export function ClassDialog({
           )}
           {bookable && (
             <form id="class-form" noValidate onSubmit={submit}>
+              <StatusRegion items={said} describe={({ text }) => text} />
               <Title as="h3" textSize="5" textWeight="semibold" mb="3">
                 {full ? 'Join the waitlist' : 'Book your spot'}
               </Title>
