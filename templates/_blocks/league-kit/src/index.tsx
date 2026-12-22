@@ -206,7 +206,8 @@ const RESULT_WORDS: Record<FormResult, string> = {
 /**
  * A team's last results as small chips, oldest first: a win filled in
  * success, a loss on danger's soft shade, a tie plain. A screen reader hears
- * them as one line, "Last 5: won, lost, won, won, won".
+ * them as one line, "Last 5: won, lost, won, won, won". With no results there
+ * is nothing to draw or to hear.
  */
 export function FormChips({
   form,
@@ -220,6 +221,7 @@ export function FormChips({
   const results = [...form].filter(
     (letter): letter is FormResult => letter in RESULT_WORDS
   );
+  if (results.length === 0) return null;
   const words = results.map(result => RESULT_WORDS[result]).join(', ');
   return (
     <Span
