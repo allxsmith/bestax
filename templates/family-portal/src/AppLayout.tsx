@@ -29,7 +29,7 @@ function Brand() {
   return (
     <Flex alignItems="center" gap="1">
       <img src="/favicon.svg" alt="" width={32} height={32} />
-      <Strong>Thimbleberry</Strong>
+      <Strong className="brand-name">Thimbleberry</Strong>
     </Flex>
   );
 }
