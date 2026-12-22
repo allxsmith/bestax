@@ -17,6 +17,7 @@ import { useChats, type Chat } from '../../chat/store.tsx';
 import { ChatComposer } from '../../composites/ChatComposer.tsx';
 import { MessageView } from '../../composites/MessageView.tsx';
 import { CapNotice, RateLimitNotice } from '../../composites/Notices.tsx';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { useSettings } from '../../settings.tsx';
 
 // The thread's column: centered, at most 46rem, with the scrollbar at the
@@ -52,6 +53,7 @@ function Conversation({ chat }: { chat: Chat }) {
   const lastFailed = lastStatus === 'error';
   const modelId = store.modelOf(chat.id);
   const capped = store.capped(modelId);
+  const keepFocus = useKeepFocus();
 
   // A message the rate limit holds back: one the chat came with, or one
   // sent on the heels of several others.
@@ -234,19 +236,24 @@ function Conversation({ chat }: { chat: Chat }) {
         {capped && !busy ? (
           <CapNotice
             modelId={modelId}
-            onSwitch={picked => patch(chat.id, { modelId: picked })}
+            onSwitch={picked => {
+              patch(chat.id, { modelId: picked });
+              keepFocus('#chat-composer textarea');
+            }}
           />
         ) : (
-          <ChatComposer
-            key={chat.id}
-            modelId={modelId}
-            onPickModel={picked => patch(chat.id, { modelId: picked })}
-            onSend={onSend}
-            isStreaming={busy}
-            onStop={stop}
-            // One message waits at a time, so the box rests until it goes.
-            disabled={queued !== null}
-          />
+          <Block mb="0" id="chat-composer">
+            <ChatComposer
+              key={chat.id}
+              modelId={modelId}
+              onPickModel={picked => patch(chat.id, { modelId: picked })}
+              onSend={onSend}
+              isStreaming={busy}
+              onStop={stop}
+              // One message waits at a time, so the box rests until it goes.
+              disabled={queued !== null}
+            />
+          </Block>
         )}
       </Block>
     </Flex>
