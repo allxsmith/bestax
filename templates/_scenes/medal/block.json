@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Medal",
+  "description": "A medal hanging from a short ribbon, a laurel wreath round its face and a star at its center, among sparkles on a soft glow.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Polish the medal",
+    "says": "A glint sweeps across the medal"
+  }
+}
