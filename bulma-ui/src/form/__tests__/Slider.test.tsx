@@ -3228,6 +3228,54 @@ describe('Range error state', () => {
     });
   });
 
+  it.each([false, 'grammar'] as const)(
+    'passes aria-invalid=%s to both thumbs as given',
+    invalid => {
+      render(
+        <Slider
+          range
+          label="Price"
+          defaultValue={[20, 80]}
+          aria-invalid={invalid}
+        />
+      );
+      screen.getAllByRole('slider').forEach(thumb => {
+        expect(thumb).toHaveAttribute('aria-invalid', String(invalid));
+      });
+    }
+  );
+
+  it('keeps the message describing both thumbs beside the error', () => {
+    render(
+      <Slider
+        range
+        label="Price"
+        defaultValue={[20, 80]}
+        message="Pick a wider range."
+        aria-invalid
+      />
+    );
+    const message = screen.getByText('Pick a wider range.');
+    screen.getAllByRole('slider').forEach(thumb => {
+      expect(thumb).toHaveAttribute('aria-invalid', 'true');
+      expect(thumb).toHaveAttribute('aria-describedby', message.id);
+    });
+  });
+
+  it('marks the only thumb of a single Slider', () => {
+    render(
+      <Slider
+        label="Price"
+        defaultValue={20}
+        aria-invalid
+        aria-errormessage="price-error"
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    expect(thumb).toHaveAttribute('aria-invalid', 'true');
+    expect(thumb).toHaveAttribute('aria-errormessage', 'price-error');
+  });
+
   it('sets neither on a thumb when the caller gives neither', () => {
     render(<Slider range label="Price" defaultValue={[20, 80]} />);
     screen.getAllByRole('slider').forEach(thumb => {
@@ -3249,6 +3297,7 @@ describe('Range error state', () => {
     );
     const [low, high] = screen.getAllByRole('slider');
     expect(low).toHaveAttribute('data-testid', 'low');
+    expect(low).toHaveAttribute('title', 'Low');
     expect(high).not.toHaveAttribute('data-testid');
     expect(high).not.toHaveAttribute('title');
   });
