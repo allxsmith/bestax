@@ -259,6 +259,12 @@ const ADDONS = [
     desc: 'A long page’s sections as real links in Bulma’s menu look, marking the one being read.',
   },
   {
+    name: 'TimeGrid',
+    icon: 'timegrid',
+    link: '/docs/api/form/datetime/timegrid',
+    desc: 'A grid of time slots where one is picked, for a booking flow’s free times, with the booked ones shown disabled.',
+  },
+  {
     name: 'Timeline',
     icon: 'timeline',
     link: '/docs/api/components/timeline',

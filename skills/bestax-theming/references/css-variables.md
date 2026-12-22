@@ -1357,6 +1357,22 @@ variable on such a tag through `style`. Bulma's own `--bulma-tag-*` variables se
 `--bulma-taginput-dropdown-max-height`, `--bulma-taginput-height`, `--bulma-taginput-min-height`,
 `--bulma-taginput-padding`, `--bulma-taginput-tag-gap`, `--bulma-taginput-transition-duration`
 
+### TimeGrid
+
+Declared on the grid, `.time-grid`, which is also Bulma's `.buttons` row. Each slot is a Bulma
+`.button`, so Bulma's `--bulma-button-*` variables color it. `--bulma-time-grid-columns` is how
+many slots sit in a row, a number or `auto-fill` (the default) for as many as fit at
+`--bulma-time-grid-slot-min-width` each. The `columns` props write it and its per-viewport
+variants on the grid's own element, and each variant falls back to the next narrower one.
+`--bulma-time-grid-columns-in-view` is the one the layout reads, set per breakpoint by the
+stylesheet, so set the others.
+
+`--bulma-time-grid-columns`, `--bulma-time-grid-columns-desktop`,
+`--bulma-time-grid-columns-fullhd`, `--bulma-time-grid-columns-in-view`,
+`--bulma-time-grid-columns-mobile`, `--bulma-time-grid-columns-tablet`,
+`--bulma-time-grid-columns-widescreen`, `--bulma-time-grid-gap`,
+`--bulma-time-grid-slot-min-width`
+
 ### TimeInput
 
 `--bulma-timeinput-footer-padding`, `--bulma-timeinput-separator-color`,

@@ -65,7 +65,14 @@ export function DemoInbox({
           <Paragraph>
             <Strong>{message.subject}</Strong>
           </Paragraph>
-          <Paragraph textColor="grey">{message.text}</Paragraph>
+          {/* A link in the text has no space to wrap at. */}
+          <Paragraph
+            textColor="grey"
+            style={{ overflowWrap: 'anywhere' }}
+            data-testid="demo-message"
+          >
+            {message.text}
+          </Paragraph>
           {message.code && (
             <Box hasShadow={false} bgColor="scheme-main" p="3" mt="3" mb="0">
               <Flex justifyContent="space-between" alignItems="center">

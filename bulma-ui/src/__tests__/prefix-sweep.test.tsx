@@ -174,6 +174,15 @@ const PROPS: Record<string, Record<string, unknown>> = {
     children: '$12',
   },
   Switch: { children: 'Enable' },
+  // Labeled, sized and checked, with a message, so every class it takes is
+  // swept.
+  TimeGrid: {
+    label: 'Pick a time',
+    message: 'In your time zone',
+    size: 'small',
+    data: ['09:00', '09:30'],
+    defaultValue: new Date(2026, 0, 1, 9, 0),
+  },
   Loading: { active: true, canCancel: true, children: 'Loading…' },
   // Its helper classes, and the element it puts portaled content in.
   LocaleProvider: {

@@ -29,7 +29,7 @@ export const DEMO_ACCOUNTS: SeedAccount[] = [
     name: 'Rosa Lindqvist',
     role: 'member',
     password: 'quiet-meadow-17',
-    about: 'A member, so the admin pages answer 403.',
+    about: 'A member, so anything kept for owners and admins is closed.',
   },
   {
     email: 'mateo.ferreira@example.com',

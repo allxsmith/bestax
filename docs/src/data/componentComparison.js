@@ -146,6 +146,7 @@ const BESTAX = {
   DateRangeInput: 'form/datetime/daterangeinput',
   DateTimeInput: 'form/datetime/datetimeinput',
   TimeInput: 'form/datetime/timeinput',
+  TimeGrid: 'form/datetime/timegrid',
   Column: 'columns/column',
   Columns: 'columns', // columns.md is the folder-index doc → /docs/api/columns
   Cell: 'grid/cell',
@@ -213,6 +214,7 @@ const MANTINE = {
   DateTimePicker: 'dates/date-time-picker',
   TimePicker: 'dates/time-picker',
   TimeInput: 'dates/time-input',
+  TimeGrid: 'dates/time-grid',
   Calendar: 'dates/calendar',
   MonthPicker: 'dates/month-picker',
   YearPicker: 'dates/year-picker',
@@ -313,6 +315,7 @@ const MUI = {
   DateField: 'x/react-date-pickers/date-field',
   DateTimePicker: 'x/react-date-pickers/date-time-picker',
   TimePicker: 'x/react-date-pickers/time-picker',
+  DigitalClock: 'x/react-date-pickers/digital-clock',
   DateRangePicker: 'x/react-date-pickers/date-range-picker',
   DateCalendar: 'x/react-date-pickers/date-calendar',
   MonthCalendar:
@@ -1254,6 +1257,7 @@ export const categories = [
         '~Input',
         'TimePicker',
       ],
+      ['Time slot grid', 'TimeGrid', 'TimeGrid', 0, 'DigitalClock', 0, 0, 0, 0],
       [
         'Calendar (inline)',
         'Calendar',
@@ -1289,7 +1293,7 @@ export const categories = [
       ],
       [
         'Week picker',
-        0,
+        '~DateInput',
         'WeekPicker',
         0,
         '~DateCalendar (week picker demo)',
@@ -1298,7 +1302,17 @@ export const categories = [
         0,
         '~DatePicker',
       ],
-      ['Quarter picker', 0, 'QuarterPicker', 0, 0, 0, 0, 0, '~DatePicker'],
+      [
+        'Quarter picker',
+        '~DateInput',
+        'QuarterPicker',
+        0,
+        0,
+        0,
+        0,
+        0,
+        '~DatePicker',
+      ],
       [
         'Event calendar / scheduler',
         'EventCalendar',
