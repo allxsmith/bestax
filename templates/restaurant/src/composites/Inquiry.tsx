@@ -147,9 +147,13 @@ export function InquiryForm({
               />
             </Column>
             <Column sizeTablet="half">
+              {/* The same field and calendar on a phone as on a laptop: the
+                  native date input a phone gets otherwise adds the
+                  browser's own calendar icon beside this one. */}
               <DateInput
                 label="Date"
                 iconLeftName="calendar-day"
+                mobileNative={false}
                 min={firstDay()}
                 required
                 value={inquiry.date}
@@ -191,12 +195,13 @@ export function InquiryForm({
                 iconLeftName="utensils"
                 isExpanded
                 isFullwidth
+                message="A guest, before tax and service"
                 value={menu}
                 onChange={e => onMenu(e.target.value)}
               >
                 {SET_MENUS.map(plan => (
                   <option key={plan.name} value={plan.name}>
-                    {`${plan.name}, $${plan.price} a guest`}
+                    {`${plan.name}, $${plan.price}`}
                   </option>
                 ))}
               </Select>

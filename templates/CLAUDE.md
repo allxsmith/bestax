@@ -225,7 +225,8 @@ in every template that uses the piece, in one change.
   - `src/`, what ships, with `src/index.ts` or `src/index.tsx` as its entry. A block's lands in a
     project at `src/blocks/<name>/` and a scene's at `src/scenes/<name>/`.
   - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
-    that needs a Vite plugin brings its own `vite.config.ts`.
+    that needs a Vite plugin brings its own `vite.config.ts`, which keeps the base's
+    `rolldownOptions` (**Bulma's stylesheet first**).
   - `preview/`, the part shown on its own, as the `src/` of a project of its own: an `App.tsx`,
     and a `main.tsx` when the part has to start something before it renders. A scene needs none:
     without one it gets `_base/scene-preview/`'s `ScenePreview`, three of its seeds on a light
@@ -308,6 +309,23 @@ in every template that uses the piece, in one change.
   needs takes it again. The gallery's Blocks page (`/templates/blocks`) shows each capture, with
   the templates that hold the part.
 
+### Bulma's stylesheet first
+
+A block's rule and Bulma's often have the same specificity, and then the one that loads last wins,
+so Bulma's has to load first. Two things see to it, and `scripts/template-blocks.test.mjs` holds
+every project to both:
+
+- `src/main.tsx` imports `@allxsmith/bestax-bulma/bestax.css` ahead of any other stylesheet and of
+  the project's own code, since a block's code brings the block's styles with it.
+- `vite.config.ts` puts a build's CSS in one file (`rolldownOptions`, in `_base/vite.config.ts`),
+  in the order the code imports it. Without that, a build that splits the app into parts, as the
+  page viewer's `import()` makes it, can load a part's styles ahead of Bulma's. The dev server
+  never shows this, so look at a build too.
+
+`src/index.css` loads where `src/main.tsx` imports it, which is before the blocks' styles when it
+comes before the app. So a rule there that changes how a block looks needs a more specific selector
+than the block's, never `!important`.
+
 ## The scene library
 
 The scenes in `_scenes/` are the pictures new templates use, drawn as React components in the
@@ -345,8 +363,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
   ends in `-kit` is a kit. It gives:
   - `SceneFrame`, the root every scene renders: the `<svg>` with `role="img"` and its label, sized
     to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
-    template sets. It carries the motion rules, scoped to `.bxs`, since a `<style>` inside an
-    inline SVG reaches the whole page.
+    template sets. `label=""` marks a scene as decoration, which hides it from screen readers. It
+    carries the motion rules, scoped to `.bxs`, since a `<style>` inside an inline SVG reaches the
+    whole page.
   - `kindOf(kinds, kind)`, the kind a scene with kinds draws: the one asked for, or its first.
   - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
     to paint with it. Each copy of a scene on a page gets ids of its own.
@@ -628,6 +647,8 @@ its own stylesheet:
   scripts run, since StackBlitz installs from it alone. It refuses Tailwind CSS and shadcn in any
   manifest or stylesheet (**Built from bestax-bulma**), and names a template whose code never
   starts the page viewer.
+  It also names a project that can load its own styles ahead of Bulma's (**Bulma's stylesheet
+  first**).
 - **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
   against its schema and the folder it holds, the merge of their packages, each project composed
   from them and each part's own, and the gate the gallery's second phase set: a change to one
@@ -648,6 +669,11 @@ its own stylesheet:
   README, LICENSE) may link anywhere but shows no outside image, no SVG draws anything from
   outside its own file (each `href`, `src` and `url()` points at a `#fragment` of it), and a
   `data:image/` URI fails in any of them.
+- **`scripts/template-icons.test.mjs`**, in `pnpm test:scripts`: each icon a template, a part or
+  the base names in its code is one Font Awesome Free draws, in the style it asks for. A wrong name
+  draws nothing and fails nothing else. The names come from the installed package's stylesheet, and
+  the header of `scripts/lib/template-icons.mjs` lists what it reads. A name built at run time isn't
+  seen, so look at those on the page.
 - **`scripts/template-file-save.test.mjs`**, in `pnpm test:scripts`: the file-save block's
   `saveFile` clicks its link in the page and keeps the file's address a minute, and no other
   template or part sets a link's `download` in its code. So every file a template saves goes

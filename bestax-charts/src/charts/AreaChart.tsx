@@ -9,6 +9,7 @@ import {
   type AreaProps,
   type TooltipContentProps,
 } from 'recharts';
+import { useSteadyAnimation } from '../internal/animation';
 import { bandAreas, useBandRanges } from '../internal/bands';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
@@ -369,6 +370,28 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
         }
       : rowsTooltip(drawn, colors, hidden, formatOf, shownBands);
 
+    const animation = useSteadyAnimation(data, [
+      dataKey,
+      series,
+      hidden,
+      orientation,
+      width,
+      height,
+      hasXAxis,
+      hasYAxis,
+      xAxisProps,
+      yAxisProps,
+      hasRightYAxis,
+      rightYAxisProps,
+      chartProps,
+      type,
+      curveType,
+      areaProps,
+      referenceLines,
+      bands,
+      bandProps,
+    ]);
+
     return (
       <ChartFrame
         ref={ref}
@@ -526,6 +549,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                   yAxisId={seriesAxisId(item, hasRightYAxis, orientation)}
                   hide={hidden.includes(item.name)}
                   {...areaProps}
+                  {...animation.animate(item.name, areaProps)}
                 >
                   {showLabels
                     ? pointLabels(
@@ -538,6 +562,7 @@ export const AreaChart = forwardRef<HTMLElement, AreaChartProps>(
                 </Area>
               );
             })}
+            {animation.watch}
             {children}
           </RechartsAreaChart>
         )}
