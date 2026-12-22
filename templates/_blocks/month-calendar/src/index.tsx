@@ -215,7 +215,8 @@ function Day({
 }) {
   return (
     <>
-      <ul className="month-calendar-events">
+      {/* The role, since Safari drops a list's with its markers. */}
+      <ul role="list" className="month-calendar-events">
         {pieces.map((piece, lane) => {
           if (!piece) return <li key={`gap-${lane}`} aria-hidden="true" />;
           const { event, ...span } = piece;
@@ -525,7 +526,11 @@ export function MonthCalendar({
               Nothing on in {title}.
             </Paragraph>
           ) : (
-            <ul className="month-calendar-agenda" aria-label={title}>
+            <ul
+              role="list"
+              className="month-calendar-agenda"
+              aria-label={title}
+            >
               {inMonth.map(event => {
                 const kind = kinds[event.kind] ?? FALLBACK;
                 const last = lastDay(event);
