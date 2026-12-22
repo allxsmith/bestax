@@ -133,7 +133,7 @@ export async function run({
         'the day is no longer marked once a repair is picked',
         (await tuner.getByText('Fill in day.').count()) === 0
       );
-      await tuner.getByLabel(/^Day/).first().click();
+      await tuner.getByRole('button', { name: 'Choose date' }).click();
       const today = new Date().getDate();
       const cell = page
         .locator('[aria-current="date"]')
@@ -150,6 +150,38 @@ export async function run({
             () => document.activeElement.closest('form') !== null
           ))
       );
+      // A day typed key by key, by keyboard alone, stays the day typed.
+      const day = tuner.getByLabel(/^Day/).first();
+      const elsewhere = tuner.getByLabel('Email');
+      const type = async typed => {
+        await day.focus();
+        await page.keyboard.press('ControlOrMeta+a');
+        await page.keyboard.type(typed);
+        await elsewhere.focus();
+      };
+      const next = new Date().getFullYear() + 1;
+      await type(`01/15/${next}`);
+      record(
+        'a typed day stays as typed',
+        (await day.inputValue()) === `01/15/${next}`,
+        await day.inputValue()
+      );
+      await type(`02/30/${next}`);
+      const wrong = tuner.getByText(/That isn.t a day/);
+      record(
+        'text that is not a day is said beside the field',
+        (await wrong.count()) === 1 &&
+          (await day.getAttribute('aria-invalid')) === 'true'
+      );
+      await press(tuner).click();
+      record(
+        'and holds the form back',
+        (await page.getByText('Thanks, Ona.').count()) === 0 &&
+          (await wrong.count()) === 1
+      );
+      await day.focus();
+      await elsewhere.focus();
+      record('until the field is left empty', (await wrong.count()) === 0);
       await press(tuner).click();
       await page.getByText('Thanks, Ona.').waitFor();
       record('a repair needs no day', true);
