@@ -24,7 +24,7 @@ export function LinkRows({ rows, label }: { rows: LinkRow[]; label: string }) {
         {rows.map((row, index) => (
           <li key={row.title}>
             {index > 0 && <Divider my="2" />}
-            <Flex alignItems="center" gap="3" py="1">
+            <Flex alignItems="center" gap="2" py="1">
               <Icon
                 name={row.icon}
                 size="medium"

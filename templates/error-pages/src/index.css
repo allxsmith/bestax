@@ -33,7 +33,7 @@
   }
 }
 
-/* The live incident's card takes its level's color as its border. */
+/* What names a live incident takes its level's color as its border. */
 .driftwire-incident {
   border: 1px solid var(--bulma-warning);
 }

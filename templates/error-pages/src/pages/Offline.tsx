@@ -58,7 +58,7 @@ export function Offline() {
       foot="On a work network? A firewall may be blocking driftwire.example."
     >
       <Box bgColor="scheme-main-bis" shadow="shadowless" py="3">
-        <Flex alignItems="center" gap="3">
+        <Flex alignItems="center" gap="1.5">
           <Loader aria-hidden />
           {/* One announcement a try, not one a second. */}
           <span aria-hidden>

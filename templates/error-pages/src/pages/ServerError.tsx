@@ -7,7 +7,7 @@ import {
   Flex,
   Icon,
   Link,
-  Message,
+  IconText,
   Paragraph,
   Strong,
 } from '@allxsmith/bestax-bulma';
@@ -74,7 +74,7 @@ export function ServerError() {
         <Flex
           alignItems="center"
           justifyContent="space-between"
-          gap="3"
+          gap="1"
           flexWrap="wrap"
         >
           <Paragraph fontFamily="code" textSize="7">
@@ -87,13 +87,25 @@ export function ServerError() {
           />
         </Flex>
       </Box>
-      <Message color="warning" title="Known issue" mb="0">
-        Webhooks are slow in EU West. It may be related.{' '}
-        <Link as={RouterLink} to="/">
-          See the status page
-        </Link>
-        .
-      </Message>
+      <Box
+        className="driftwire-incident"
+        bgColor="warning"
+        backgroundColorShade="soft"
+        shadow="shadowless"
+        p="4"
+      >
+        <IconText gap="1" textColor="warning" colorShade="on-scheme">
+          <Icon name="triangle-exclamation" />
+          <Strong textColor="inherit">Known issue</Strong>
+        </IconText>
+        <Paragraph>
+          Webhooks are slow in EU West. It may be related.{' '}
+          <Link as={RouterLink} to="/">
+            See the status page
+          </Link>
+          .
+        </Paragraph>
+      </Box>
     </ErrorPage>
   );
 }

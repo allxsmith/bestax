@@ -98,12 +98,12 @@ export function SubscribeModal() {
         done || rss ? (
           <Button onClick={close}>Close</Button>
         ) : (
-          <Buttons>
+          <Buttons isRight fullWidth>
+            <Button onClick={close}>Cancel</Button>
             <Button color="primary" type="submit" form="subscribe">
               <Icon name="bell" />
               <span>Subscribe</span>
             </Button>
-            <Button onClick={close}>Cancel</Button>
           </Buttons>
         )
       }
@@ -164,8 +164,12 @@ export function SubscribeModal() {
                 />
               )}
               <Radios label="Tell me about" value={scope} onChange={setScope}>
-                <Radio value="all"> Every system</Radio>
-                <Radio value="some"> Only the ones I pick</Radio>
+                <Block mb="0" fullWidth>
+                  <Radio value="all"> Every system</Radio>
+                </Block>
+                <Block mb="0" fullWidth>
+                  <Radio value="some"> Only the ones I pick</Radio>
+                </Block>
               </Radios>
               {scope === 'some' && (
                 <Box bgColor="scheme-main-bis" shadow="shadowless">

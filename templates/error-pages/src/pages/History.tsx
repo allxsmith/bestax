@@ -40,7 +40,7 @@ const STATE_ICON = {
 
 function Entry({ item, month }: { item: Past; month: string }) {
   return (
-    <Flex gap="4" alignItems="flex-start">
+    <Flex gap="2" alignItems="flex-start">
       <Span textAlign="centered" flexShrink="0">
         <Strong display="block" textSize="4">
           {item.day}
@@ -170,7 +170,7 @@ export function History() {
                   </Box>
                 ) : (
                   <Box className="driftwire-quiet" shadow="shadowless">
-                    <Flex alignItems="center" gap="3">
+                    <Flex alignItems="center" gap="1.5">
                       <Icon
                         name="check"
                         radius="rounded"

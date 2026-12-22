@@ -4,7 +4,7 @@ import { SITE } from '../content';
 /** Driftwire's mark and name, with a tag for the status site. */
 export function Brand({ tag }: { tag?: string }) {
   return (
-    <Span display="inline-flex" alignItems="center" gap="2">
+    <Span display="inline-flex" alignItems="center" gap="1">
       <Icon
         name="wave-square"
         radius="normal"

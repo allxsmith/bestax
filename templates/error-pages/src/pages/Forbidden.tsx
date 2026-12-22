@@ -52,7 +52,7 @@ export function Forbidden() {
       }
     >
       <Box>
-        <Flex alignItems="center" gap="3" mb="4">
+        <Flex alignItems="center" gap="1.5" mb="4">
           <Span display="inline-flex">
             <Avatar name="Nadia Rahman" size={32} />
             <Avatar name="Theo Lambert" size={32} color="info" />

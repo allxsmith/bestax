@@ -79,7 +79,7 @@ function Follow() {
           {note?.text}
         </Paragraph>
       </form>
-      <Flex alignItems="center" justifyContent="space-between" gap="2" mt="4">
+      <Flex alignItems="center" justifyContent="space-between" gap="1" mt="4">
         <Paragraph fontFamily="code" textSize="7" overflow="hidden">
           {LINK}
         </Paragraph>
@@ -104,7 +104,7 @@ export function Incident() {
             <Icon name="eye" size="small" mr="1" />
             <span>{INCIDENT.state}</span>
           </Tag>
-          <Tag>
+          <Tag color="warning" isLight>
             <Icon name="gauge" size="small" mr="1" />
             <span>{INCIDENT.impact}</span>
           </Tag>
@@ -116,7 +116,7 @@ export function Incident() {
           Started {INCIDENT.startedOn} at {INCIDENT.started} · ongoing for{' '}
           {INCIDENT.running}
         </Paragraph>
-        <Columns isDesktop gap="6" mt="5">
+        <Columns isDesktop gap="4" mt="5">
           <Column>
             <Title as="h2" textSize="5" textWeight="semibold">
               Updates
@@ -188,7 +188,7 @@ export function Incident() {
               >
                 Affected
               </Title>
-              <Flex justifyContent="space-between" alignItems="center" gap="2">
+              <Flex justifyContent="space-between" alignItems="center" gap="1">
                 <Strong textWeight="medium">{INCIDENT.affects}</Strong>
                 <LevelText level="warn" />
               </Flex>

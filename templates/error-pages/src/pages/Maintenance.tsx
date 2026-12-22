@@ -67,10 +67,11 @@ export function Maintenance() {
         <Countdown
           to={back}
           units={['hours', 'minutes', 'seconds']}
+          caps={false}
           until="until Driftwire is back"
           reached={<Strong>Any moment now. Reload the page to check.</Strong>}
           label={
-            <Flex justifyContent="space-between" alignItems="baseline" gap="3">
+            <Flex justifyContent="space-between" alignItems="baseline" gap="1">
               <Strong>Back in about</Strong>
               <Span textSize="7" textColor="grey">
                 {MAINTENANCE.window}
@@ -87,28 +88,30 @@ export function Maintenance() {
           aria-label="37% of the upgrade is done"
         />
         {DURING.map(([icon, color, text]) => (
-          <IconText key={text} display="flex" mt="2">
+          <IconText key={text} gap="1" display="flex" mt="2">
             <Icon name={icon} textColor={color} colorShade="on-scheme" />
             <span>{text}</span>
           </IconText>
         ))}
       </Box>
       <form noValidate onSubmit={submit}>
-        <Field label="Email me when it’s back" hasAddons>
-          <Field.Control isExpanded>
-            <Input
-              type="email"
-              aria-label="Email me when it’s back"
-              autoComplete="email"
-              iconLeftName="envelope"
-              placeholder="you@company.example"
-              value={email}
-              onChange={event => setEmail(event.target.value)}
-            />
-          </Field.Control>
-          <Field.Control>
-            <Button type="submit">Notify me</Button>
-          </Field.Control>
+        <Field label="Email me when it’s back">
+          <Field hasAddons mb="2">
+            <Field.Control isExpanded>
+              <Input
+                type="email"
+                aria-label="Email me when it’s back"
+                autoComplete="email"
+                iconLeftName="envelope"
+                placeholder="you@company.example"
+                value={email}
+                onChange={event => setEmail(event.target.value)}
+              />
+            </Field.Control>
+            <Field.Control>
+              <Button type="submit">Notify me</Button>
+            </Field.Control>
+          </Field>
         </Field>
         <Paragraph
           role="status"

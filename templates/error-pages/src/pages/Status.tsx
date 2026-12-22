@@ -75,7 +75,7 @@ function IncidentCard() {
             colorShade="on-scheme"
             mb="1"
           >
-            <IconText>
+            <IconText gap="1">
               <Icon name="triangle-exclamation" />
               <span>{INCIDENT.title}</span>
             </IconText>
@@ -106,7 +106,7 @@ function IncidentCard() {
             to={`/incidents/${INCIDENT.id}`}
             textWeight="medium"
           >
-            <IconText>
+            <IconText gap="1">
               <span>All four updates</span>
               <Icon name="arrow-right" size="small" />
             </IconText>
@@ -120,7 +120,7 @@ function IncidentCard() {
 function MaintenanceCard() {
   return (
     <Box>
-      <Flex flexWrap="wrap" alignItems="center" gap="4">
+      <Flex flexWrap="wrap" alignItems="center" gap="2">
         <Icon
           name="screwdriver-wrench"
           size="medium"
@@ -131,11 +131,11 @@ function MaintenanceCard() {
           colorShade="on-scheme"
         />
         <Block mb="0" flexGrow="1" style={{ flexBasis: '16rem' }}>
-          <Flex alignItems="center" flexWrap="wrap" gap="2" mb="1">
+          <Flex alignItems="center" flexWrap="wrap" gap="1" mb="1">
             <Title as="h2" textSize="6" textWeight="semibold">
               {MAINTENANCE.title}
             </Title>
-            <Tag>
+            <Tag color="link" isLight>
               <Icon name="calendar" size="small" mr="1" />
               <span>Scheduled</span>
             </Tag>
@@ -258,7 +258,7 @@ function RecentDays({ live }: { live: boolean }) {
       </Box>
       <Paragraph textAlign="centered">
         <Link as={RouterLink} to="/history" textWeight="medium">
-          <IconText>
+          <IconText gap="1">
             <Icon name="clock-rotate-left" />
             <span>Incident history</span>
           </IconText>
@@ -325,13 +325,13 @@ function StatusPage({ live }: { live: boolean }) {
               as="ul"
               aria-label="Key"
               flexWrap="wrap"
-              columnGap="4"
+              columnGap="2"
               rowGap="1"
               textSize="7"
             >
               {LEVEL_ORDER.map(level => (
                 <li key={level}>
-                  <Flex alignItems="center" gap="2">
+                  <Flex alignItems="center" gap="1">
                     <Span
                       className="driftwire-key"
                       bgColor={LEVELS[level].color}

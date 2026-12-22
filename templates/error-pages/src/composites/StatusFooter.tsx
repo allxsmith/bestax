@@ -45,7 +45,7 @@ export function StatusFooter() {
                 preventScrollReset={to.startsWith('?')}
                 textColor="inherit"
               >
-                <IconText>
+                <IconText gap="1">
                   <Icon name={icon} textColor="grey" />
                   <span>{label}</span>
                 </IconText>
