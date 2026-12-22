@@ -37,14 +37,15 @@ import {
   isDayUnselectable,
   isPeriodUnselectable,
   isSameDay,
-  isSameMonth,
   makeDate,
   monthFromIndex,
   monthIndex,
   pageHolding,
   pageMonthCount,
   startOfDay,
-  startOfMonth,
+  endOfPeriod,
+  startOfPeriod,
+  weekOfYear,
 } from './dateUtils';
 import {
   formatDate,
@@ -70,6 +71,11 @@ interface CalendarBaseProps {
   dayNames?: string[];
   monthNames?: string[];
   nearbyMonthDays?: boolean;
+  /**
+   * Adds a column before the day grid's days with each week's number, by the
+   * numbering `weekOfYear` gives the day the week starts on.
+   */
+  weekNumbers?: boolean;
   color?: 'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
   size?: 'small' | 'medium' | 'large';
   className?: string;
@@ -91,11 +97,13 @@ interface CalendarBaseProps {
    */
   yearsRange?: [number, number];
   /**
-   * What a selection means. `'day'` shows the day grid; `'month'` shows a
-   * month grid for the focused year, with the year list one header click
-   * away for jumping; `'year'` shows the year list as the selection surface.
-   * A month or year cell is disabled when every day in it is, and `onSelect`
-   * receives the period's first day.
+   * What a selection means. `'day'` shows the day grid, and so does `'week'`,
+   * where a pick takes the whole week and every day of the picked week is
+   * selected; `'month'` shows a month grid for the focused year, with the
+   * year list one header click away for jumping, and `'quarter'` that year's
+   * four quarters the same way; `'year'` shows the year list as the selection
+   * surface. A week, month, quarter or year is disabled when every day in it
+   * is, and `onSelect` receives the period's first day.
    */
   granularity?: DateGranularity;
   /**
@@ -150,7 +158,7 @@ interface CalendarBaseProps {
   busy?: boolean;
 }
 
-/** A calendar that picks one day, month or year. */
+/** A calendar that picks one day, week, month, quarter or year. */
 interface CalendarSingleProps {
   /** The selected date. */
   value: Date | null;
@@ -206,48 +214,61 @@ export const CALENDAR_FOCUSED_CELL =
 
 type CalendarView = 'days' | 'months' | 'years';
 
+// A week is picked on the day grid, and a quarter on the month grid's own
+// view, whose cells then hold three months each.
 const BASE_VIEW: Record<DateGranularity, CalendarView> = {
   day: 'days',
+  week: 'days',
   month: 'months',
+  quarter: 'months',
   year: 'years',
 };
 
-// Months in rows of three, so the grid is four rows deep.
+// Months in rows of three, so the grid is four rows deep, by each cell's
+// first month.
 const MONTH_ROWS = [
   [0, 1, 2],
   [3, 4, 5],
   [6, 7, 8],
   [9, 10, 11],
 ];
-const MONTHS_PER_ROW = 3;
+// Quarters in one row of four.
+const QUARTER_ROWS = [[0, 3, 6, 9]];
 // The year list's CSS lays it out four to a row.
 const YEARS_PER_ROW = 4;
 
 /**
- * The month grid's keyboard, after the day grid's: arrows move a month or a
+ * The month grid's keyboard, after the day grid's: arrows move a cell or a
  * row, Home/End go to the row's ends, PageUp/PageDown move a year. Returns
- * the months to move by and the direction to search past disabled months, or
- * `null` for a key the grid doesn't handle. `col` is the focused month's
- * column.
+ * the months to move by and the direction to search past disabled cells, or
+ * `null` for a key the grid doesn't handle. `col` is the focused cell's
+ * column, `perRow` how many cells a row holds and `span` how many months a
+ * cell does: one, or a quarter's three. The quarters' one row is a year, so
+ * there the up and down arrows move a year too.
  */
-function monthStep(key: string, col: number): [number, 1 | -1] | null {
+function monthStep(
+  key: string,
+  col: number,
+  perRow: number,
+  span: number
+): [number, 1 | -1] | null {
   switch (key) {
     case 'ArrowLeft':
-      return [-1, -1];
+      return [-span, -1];
     case 'ArrowRight':
-      return [1, 1];
+      return [span, 1];
     case 'ArrowUp':
-      return [-MONTHS_PER_ROW, -1];
+      return [-perRow * span, -1];
     case 'ArrowDown':
-      return [MONTHS_PER_ROW, 1];
+      return [perRow * span, 1];
     case 'PageUp':
       return [-12, -1];
     case 'PageDown':
       return [12, 1];
     case 'Home':
-      return [-col, 1];
+      return [-col * span, 1];
     case 'End':
-      return [MONTHS_PER_ROW - 1 - col, -1];
+      return [(perRow - 1 - col) * span, -1];
     default:
       return null;
   }
@@ -349,11 +370,14 @@ const pendingStartOf = (range?: DateRangeValue): Date | null =>
  * otherwise find a row of empty cells (#2190).
  *
  * @param shown whether each day is on show, in the order of `days`
+ * @param lead what a week's row starts with, before its days, given the
+ * place of its first day in `days` and whether the week has a day on show
  */
 const inWeeks = (
   days: React.ReactElement[],
   className: string,
-  shown: boolean[]
+  shown: boolean[],
+  lead?: (first: number, hasDays: boolean) => React.ReactNode
 ) => {
   const rows: React.ReactElement[] = [];
   for (let i = 0; i < days.length; i += 7) {
@@ -365,6 +389,7 @@ const inWeeks = (
         className={className}
         aria-hidden={empty || undefined}
       >
+        {lead?.(i, !empty)}
         {days.slice(i, i + 7)}
       </div>
     );
@@ -418,7 +443,7 @@ export const Calendar: React.FC<CalendarProps> = ({
   onSelect: onSelectProp,
   onFocusedDateChange,
   min: minProp,
-  max,
+  max: maxProp,
   shouldDisableDate,
   unselectableDates,
   firstDayOfWeek = 0,
@@ -426,6 +451,7 @@ export const Calendar: React.FC<CalendarProps> = ({
   dayNames,
   monthNames,
   nearbyMonthDays = true,
+  weekNumbers = false,
   color,
   size,
   className,
@@ -458,22 +484,43 @@ export const Calendar: React.FC<CalendarProps> = ({
   const { classPrefix } = useConfig();
   const t = mergeLabels(labels);
   const baseView = BASE_VIEW[granularity];
-  const isDayGranularity = granularity === 'day';
+  // The day grid picks a day or a week.
+  const showsDays = baseView === 'days';
+  const isWeekGranularity = granularity === 'week';
   const isYearGranularity = granularity === 'year';
+  // The month grid's cells: a month each, or a quarter's three in one row.
+  const isQuarterGranularity = granularity === 'quarter';
+  const cellGranularity = isQuarterGranularity ? 'quarter' : 'month';
+  const cellSpan = isQuarterGranularity ? 3 : 1;
+  const cellRows = isQuarterGranularity ? QUARTER_ROWS : MONTH_ROWS;
+  const cellsPerRow = cellRows[0].length;
   const [view, setView] = useState<CalendarView>(baseView);
   // Nothing before year 1 can be picked or reached, as in HTML's date inputs.
-  const min = useMemo(() => floorMin(minProp), [minProp]);
+  // A week picker's bounds widen to the weeks that hold them. Every day of
+  // those weeks picks its week, so focus and the header reach them all.
+  const min = useMemo(() => {
+    const floor = floorMin(minProp);
+    return minProp && granularity === 'week'
+      ? startOfPeriod(floor, 'week', firstDayOfWeek)
+      : floor;
+  }, [minProp, granularity, firstDayOfWeek]);
+  const max = useMemo(
+    () =>
+      maxProp && granularity === 'week'
+        ? endOfPeriod(maxProp, 'week', firstDayOfWeek)
+        : maxProp,
+    [maxProp, granularity, firstDayOfWeek]
+  );
 
   // The month on show comes from `month` when it's given, and the day grid
   // then shows `monthsToShow` of them. The year list has no month on show.
   const lifted = !!monthProp && !isYearGranularity;
-  const monthCount =
-    lifted && isDayGranularity ? pageMonthCount(monthsToShow) : 1;
+  const monthCount = lifted && showsDays ? pageMonthCount(monthsToShow) : 1;
   // The first month on show (at `'month'` granularity, January of the year
   // on show), as a count of months, so a new Date each render changes
   // nothing.
   const firstShownIndex = lifted
-    ? isDayGranularity
+    ? showsDays
       ? monthIndex(monthProp)
       : monthProp.getFullYear() * 12
     : monthIndex(focusedDateProp);
@@ -482,9 +529,9 @@ export const Calendar: React.FC<CalendarProps> = ({
   const onPage = useCallback(
     (d: Date) => {
       const offset = monthIndex(d) - firstShownIndex;
-      return offset >= 0 && offset < (isDayGranularity ? monthCount : 12);
+      return offset >= 0 && offset < (showsDays ? monthCount : 12);
     },
-    [firstShownIndex, isDayGranularity, monthCount]
+    [firstShownIndex, showsDays, monthCount]
   );
   // The months the day grid shows, first to last.
   const shownMonths = useMemo(
@@ -559,22 +606,54 @@ export const Calendar: React.FC<CalendarProps> = ({
     [fullDateFormat, shownCells]
   );
 
+  // Whether a day of the day grid can't be picked. A week picker picks the
+  // day's whole week, which is out of reach only when every day in it is, so
+  // a day that is disabled on its own still picks its week.
   const isDateUnselectable = useCallback(
-    (d: Date) =>
-      isDayUnselectable(d, { min, max, shouldDisableDate, unselectableDates }),
-    [min, max, shouldDisableDate, unselectableDates]
+    (d: Date) => {
+      // A week is judged by the caller's own bounds, not the widened ones
+      // focus moves in, so a week with no day inside them stays off.
+      return isWeekGranularity
+        ? isPeriodUnselectable(
+            d,
+            'week',
+            {
+              min: floorMin(minProp),
+              max: maxProp,
+              shouldDisableDate,
+              unselectableDates,
+            },
+            firstDayOfWeek
+          )
+        : isDayUnselectable(d, {
+            min,
+            max,
+            shouldDisableDate,
+            unselectableDates,
+          });
+    },
+    [
+      min,
+      max,
+      minProp,
+      maxProp,
+      shouldDisableDate,
+      unselectableDates,
+      isWeekGranularity,
+      firstDayOfWeek,
+    ]
   );
 
-  // A month or year is out of reach only when every day in it is.
+  // A month, quarter or year is out of reach only when every day in it is.
   const isMonthUnselectable = useCallback(
     (d: Date) =>
-      isPeriodUnselectable(d, 'month', {
+      isPeriodUnselectable(d, cellGranularity, {
         min,
         max,
         shouldDisableDate,
         unselectableDates,
       }),
-    [min, max, shouldDisableDate, unselectableDates]
+    [cellGranularity, min, max, shouldDisableDate, unselectableDates]
   );
   const isYearUnselectable = useCallback(
     (year: number) =>
@@ -614,7 +693,7 @@ export const Calendar: React.FC<CalendarProps> = ({
     const before = monthIndex(focusedDateProp) < firstShownIndex;
     const year = Math.floor(firstShownIndex / 12);
     const month = firstShownIndex % 12;
-    if (!isDayGranularity) return makeDate(year, before ? 0 : 11);
+    if (!showsDays) return makeDate(year, before ? 0 : 11);
     return nearestEnabledDay(
       before ? makeDate(year, month) : makeDate(year, month + monthCount, 0)
     );
@@ -623,7 +702,7 @@ export const Calendar: React.FC<CalendarProps> = ({
     onPage,
     focusedDateProp,
     firstShownIndex,
-    isDayGranularity,
+    showsDays,
     monthCount,
     nearestEnabledDay,
   ]);
@@ -662,7 +741,7 @@ export const Calendar: React.FC<CalendarProps> = ({
     (d: Date) => {
       if (!lifted || onPage(d)) {
         onFocusedDateChange(d);
-      } else if (!isDayGranularity) {
+      } else if (!showsDays) {
         turnTo(d.getFullYear() * 12, d);
       } else {
         turnTo(pageHolding(d, firstShownIndex, monthCount, min, max), d);
@@ -672,7 +751,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       lifted,
       onPage,
       onFocusedDateChange,
-      isDayGranularity,
+      showsDays,
       turnTo,
       firstShownIndex,
       monthCount,
@@ -751,11 +830,25 @@ export const Calendar: React.FC<CalendarProps> = ({
     shownStart = anchor;
     const previewEnd = startOfDay(hoverDate ?? focusedDate);
     shownEnd = canEndAt(anchor, previewEnd) ? previewEnd : null;
+  } else if (isWeekGranularity) {
+    // A picked week shows as a range does, from its first day to its last.
+    shownStart = value ? startOfPeriod(value, 'week', firstDayOfWeek) : null;
+    shownEnd = shownStart && addDays(shownStart, 6);
   } else {
     shownStart = range?.[0] ? startOfDay(range[0]) : null;
     shownEnd = range?.[1] ? startOfDay(range[1]) : null;
   }
   const previewing = !!anchor;
+  // Whether the grid shows a band of days: a range, or a picked week.
+  const showsBand = rangeMode || isWeekGranularity;
+  // A pick on the day grid: the day, or the first day of its week.
+  const pickDay = useCallback(
+    (d: Date) =>
+      onSelect?.(
+        isWeekGranularity ? startOfPeriod(d, 'week', firstDayOfWeek) : d
+      ),
+    [onSelect, isWeekGranularity, firstDayOfWeek]
+  );
 
   // Ids for the words that name a range's ends and state the whole range.
   const reactId = useId();
@@ -869,7 +962,7 @@ export const Calendar: React.FC<CalendarProps> = ({
           e.preventDefault();
           if (isDateUnselectable(focusedDate)) break;
           if (rangeMode) pickRangeDay(focusedDate);
-          else onSelect?.(focusedDate);
+          else pickDay(focusedDate);
           break;
         case 'Escape':
           // A pending pick is taken back, and the key stops there so a
@@ -888,7 +981,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       firstDayOfWeek,
       isDateUnselectable,
       moveFocus,
-      onSelect,
+      pickDay,
       rangeMode,
       pickRangeDay,
       anchor,
@@ -896,25 +989,31 @@ export const Calendar: React.FC<CalendarProps> = ({
     ]
   );
 
-  // The month grid's counterpart to `moveFocus`: step by `direction` months
-  // until a month with a selectable day turns up, stopping at the min/max
-  // months. The cap guards against a range with nothing selectable.
+  // The month grid's counterpart to `moveFocus`: step by `direction` cells
+  // until one with a selectable day turns up, stopping at the cells that
+  // hold min and max. The cap guards against a range with nothing
+  // selectable.
   const moveMonthFocus = useCallback(
     (next: Date, direction: 1 | -1) => {
+      const cellStart = (d: Date) =>
+        startOfPeriod(d, cellGranularity).getTime();
       let candidate = next;
       for (let i = 0; i < 120; i++) {
-        const month = startOfMonth(candidate).getTime();
-        if (month < startOfMonth(min).getTime()) return;
-        if (max && month > startOfMonth(max).getTime()) return;
+        const cell = cellStart(candidate);
+        if (cell < cellStart(min)) return;
+        if (max && cell > cellStart(max)) return;
         if (!isMonthUnselectable(candidate)) {
           changeFocus(candidate);
           return;
         }
-        candidate = addMonths(candidate, direction);
+        candidate = addMonths(candidate, direction * cellSpan);
       }
     },
-    [min, max, isMonthUnselectable, changeFocus]
+    [min, max, cellGranularity, cellSpan, isMonthUnselectable, changeFocus]
   );
+
+  // The focused date's cell in the month grid, from 0.
+  const focusedCell = Math.floor(focusedDate.getMonth() / cellSpan);
 
   const handleMonthKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
@@ -922,21 +1021,37 @@ export const Calendar: React.FC<CalendarProps> = ({
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         if (!isMonthUnselectable(focusedDate)) {
-          onSelect?.(startOfMonth(focusedDate));
+          onSelect?.(startOfPeriod(focusedDate, cellGranularity));
         }
         return;
       }
-      const step = monthStep(e.key, focusedDate.getMonth() % MONTHS_PER_ROW);
+      const step = monthStep(
+        e.key,
+        focusedCell % cellsPerRow,
+        cellsPerRow,
+        cellSpan
+      );
       if (!step) return;
       e.preventDefault();
       moveMonthFocus(addMonths(focusedDate, step[0]), step[1]);
     },
-    [focusedDate, isMonthUnselectable, moveMonthFocus, onSelect]
+    [
+      focusedDate,
+      focusedCell,
+      cellsPerRow,
+      cellSpan,
+      cellGranularity,
+      isMonthUnselectable,
+      moveMonthFocus,
+      onSelect,
+    ]
   );
 
   const calendarClass = usePrefixedClassNames('dateinput', {
     [`is-${color}`]: !!color,
     [`is-${size}`]: !!size,
+    'is-week-granularity': isWeekGranularity,
+    'has-week-numbers': weekNumbers,
   });
   const headerClass = usePrefixedClassNames('dateinput-header');
   const monthTriggerClass = usePrefixedClassNames('dateinput-month-trigger', {
@@ -951,8 +1066,11 @@ export const Calendar: React.FC<CalendarProps> = ({
   const dayNameClass = usePrefixedClassNames('dateinput-day-name');
   const gridClass = usePrefixedClassNames('dateinput-grid');
   const weekClass = usePrefixedClassNames('dateinput-week');
+  const weekNumberClass = usePrefixedClassNames('dateinput-week-number');
   const monthsGridClass = usePrefixedClassNames('dateinput-months-grid');
-  const monthsRowClass = usePrefixedClassNames('dateinput-months-row');
+  const monthsRowClass = usePrefixedClassNames('dateinput-months-row', {
+    'is-quarters': isQuarterGranularity,
+  });
   const yearsGridClass = usePrefixedClassNames('dateinput-years-grid');
   const cellContentClass = usePrefixedClassNames('dateinput-cell-content');
   // A blank day is always a nearby month's, so its hidden box says so, and
@@ -977,10 +1095,10 @@ export const Calendar: React.FC<CalendarProps> = ({
   // time over the month grid, kept inside min/max. A step is off once the
   // month or year on show holds the bound or lies past it, as picking a year
   // from the list can leave it.
-  const prevAnchor = isDayGranularity
+  const prevAnchor = showsDays
     ? addMonths(focusedDate, -1)
     : clampDate(addYears(focusedDate, -1), min, max);
-  const nextAnchor = isDayGranularity
+  const nextAnchor = showsDays
     ? addMonths(focusedDate, 1)
     : clampDate(addYears(focusedDate, 1), min, max);
   const lastShownIndex = firstShownIndex + monthCount - 1;
@@ -997,10 +1115,10 @@ export const Calendar: React.FC<CalendarProps> = ({
   };
   // Whether each month's days are on show, read by its cells and its weeks.
   const shownDays = shownCells.map(cells => cells.map(isDayShown));
-  const prevDisabled = isDayGranularity
+  const prevDisabled = showsDays
     ? firstShownIndex <= monthIndex(min)
     : focusedYear <= min.getFullYear();
-  const nextDisabled = isDayGranularity
+  const nextDisabled = showsDays
     ? !!max && lastShownIndex >= monthIndex(max)
     : !!max && focusedYear >= max.getFullYear();
 
@@ -1008,7 +1126,7 @@ export const Calendar: React.FC<CalendarProps> = ({
   // turns a whole page of months and focus keeps its place on the page.
   const turnPage = (direction: 1 | -1) => {
     const anchor = direction < 0 ? prevAnchor : nextAnchor;
-    if (!lifted || !isDayGranularity) {
+    if (!lifted || !showsDays) {
       changeFocus(anchor);
       return;
     }
@@ -1033,7 +1151,7 @@ export const Calendar: React.FC<CalendarProps> = ({
   // digits. It's read off the date rather than `focusedYear`, which the memos
   // below depend on, since handing a value to a function the compiler can't
   // see into marks it as one that may change.
-  const monthLabel = isDayGranularity
+  const monthLabel = showsDays
     ? monthHeading(shownMonths[0])
     : formatNumber(focusedDate.getFullYear());
 
@@ -1093,20 +1211,20 @@ export const Calendar: React.FC<CalendarProps> = ({
   const listTabStop =
     navYear !== null && yearList.includes(navYear) ? navYear : tabStopYear;
 
-  // Which of the focused year's months have no selectable day.
-  const disabledMonths = useMemo(
+  // Which of the focused year's months, or quarters, have no selectable day.
+  const disabledCells = useMemo(
     () =>
-      granularity === 'month'
-        ? Array.from({ length: 12 }, (_, m) =>
-            isMonthUnselectable(makeDate(focusedYear, m))
+      baseView === 'months'
+        ? Array.from({ length: 12 / cellSpan }, (_, cell) =>
+            isMonthUnselectable(makeDate(focusedYear, cell * cellSpan))
           )
         : [],
-    [granularity, focusedYear, isMonthUnselectable]
+    [baseView, cellSpan, focusedYear, isMonthUnselectable]
   );
   // The month grid's one tab stop. A disabled button can't take focus, so
-  // when the focused month is disabled the stop moves to the nearest enabled
-  // month, and focusing it makes it the focused month.
-  const tabStopMonth = nearestEnabled(focusedDate.getMonth(), disabledMonths);
+  // when the focused cell is disabled the stop moves to the nearest enabled
+  // one, and focusing it makes it the focused month or quarter.
+  const tabStopCell = nearestEnabled(focusedCell, disabledCells);
 
   // The year list closes back onto the grid it opened from. Focus in it goes
   // back to that grid's tab stop rather than falling to the page as the list
@@ -1127,14 +1245,14 @@ export const Calendar: React.FC<CalendarProps> = ({
       // focused month is never one the bounds rule out. With the month held
       // here, the page keeps its months, and focus its place, in the year
       // picked for the first month.
-      if (lifted && isDayGranularity) {
+      if (lifted && showsDays) {
         const years = year - shownYear;
         turnTo(
           pageFrom(firstShownIndex + 12 * years),
           addYears(focusedDate, years)
         );
       } else {
-        changeFocus(isDayGranularity ? next : clampDate(next, min, max));
+        changeFocus(showsDays ? next : clampDate(next, min, max));
       }
       closeYearList();
     },
@@ -1146,7 +1264,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       pageFrom,
       firstShownIndex,
       shownYear,
-      isDayGranularity,
+      showsDays,
       min,
       max,
       closeYearList,
@@ -1250,7 +1368,7 @@ export const Calendar: React.FC<CalendarProps> = ({
     if (view !== 'months' || !grid) return;
     if (!focusFollows(grid, gridHeldFocusRef.current)) return;
     focusTabStop([grid]);
-  }, [focusedYear, tabStopMonth, view]);
+  }, [focusedYear, tabStopCell, view]);
 
   useEffect(() => {
     if (view === 'years' || !returnFocusRef.current) return;
@@ -1315,7 +1433,7 @@ export const Calendar: React.FC<CalendarProps> = ({
     <button
       type="button"
       className={navPrevClass}
-      aria-label={isDayGranularity ? t.prevMonth : t.prevYear}
+      aria-label={showsDays ? t.prevMonth : t.prevYear}
       disabled={calendarDisabled || prevDisabled || view !== baseView}
       onClick={() => turnPage(-1)}
     >
@@ -1326,7 +1444,7 @@ export const Calendar: React.FC<CalendarProps> = ({
     <button
       type="button"
       className={navNextClass}
-      aria-label={isDayGranularity ? t.nextMonth : t.nextYear}
+      aria-label={showsDays ? t.nextMonth : t.nextYear}
       disabled={calendarDisabled || nextDisabled || view !== baseView}
       onClick={() => turnPage(1)}
     >
@@ -1413,7 +1531,7 @@ export const Calendar: React.FC<CalendarProps> = ({
       }}
       role="grid"
       aria-labelledby={labelIdFor(i)}
-      aria-multiselectable={rangeMode || undefined}
+      aria-multiselectable={showsBand || undefined}
       aria-describedby={rangeMode ? rangeSummaryId : undefined}
       aria-disabled={calendarDisabled || undefined}
       aria-readonly={readOnly || undefined}
@@ -1431,6 +1549,15 @@ export const Calendar: React.FC<CalendarProps> = ({
         className={dayNamesRowClass}
         aria-hidden={namesInFull || undefined}
       >
+        {weekNumbers && (
+          <div
+            role="columnheader"
+            aria-label={t.week}
+            className={weekNumberClass}
+          >
+            #
+          </div>
+        )}
         {computedDayNames.map((name, col) => (
           <div
             key={col}
@@ -1480,10 +1607,10 @@ export const Calendar: React.FC<CalendarProps> = ({
           // yet, so its description says what picking it does.
           const isPreviewEnd = previewing && isEnd && !isStart;
           const isPreview = (previewing && inRange) || isPreviewEnd;
-          const isFilled = rangeMode
+          const isFilled = showsBand
             ? isStart || (isEnd && !previewing)
             : !!value && isSameDay(value, cell.date);
-          const isSelected = isFilled || (rangeMode && !previewing && inRange);
+          const isSelected = isFilled || (showsBand && !previewing && inRange);
           const describedBy = rangeMode
             ? [
                 isStart && rangeStartId,
@@ -1556,7 +1683,7 @@ export const Calendar: React.FC<CalendarProps> = ({
                 if (disabled) return;
                 changeFocus(cell.date);
                 if (rangeMode) pickRangeDay(cell.date);
-                else onSelect?.(cell.date);
+                else pickDay(cell.date);
               }}
             >
               {shownNumber}
@@ -1578,7 +1705,27 @@ export const Calendar: React.FC<CalendarProps> = ({
           );
         }),
         weekClass,
-        shownDays[i]
+        shownDays[i],
+        weekNumbers
+          ? (first, hasDays) => {
+              // A week with no day on show keeps the column's place and
+              // shows no number.
+              const week = hasDays
+                ? formatNumber(
+                    weekOfYear(shownCells[i][first].date, firstDayOfWeek).week
+                  )
+                : undefined;
+              return (
+                <div
+                  role="rowheader"
+                  aria-label={week && `${t.week} ${week}`}
+                  className={weekNumberClass}
+                >
+                  {week}
+                </div>
+              );
+            }
+          : undefined
       )}
     </div>
   );
@@ -1595,14 +1742,17 @@ export const Calendar: React.FC<CalendarProps> = ({
       onKeyDown={handleMonthKeyDown}
       {...gridFocusHandlers}
     >
-      {MONTH_ROWS.map(row => (
+      {cellRows.map(row => (
         <div key={row[0]} role="row" className={monthsRowClass}>
           {row.map(month => {
+            const cell = month / cellSpan;
             const date = makeDate(focusedYear, month);
-            const disabled = calendarDisabled || disabledMonths[month];
-            const isSelected = !!value && isSameMonth(value, date);
-            const isFocused = month === tabStopMonth;
-            const isCurrent = !!today && isSameMonth(date, today);
+            const holds = (d: Date) =>
+              startOfPeriod(d, cellGranularity).getTime() === date.getTime();
+            const disabled = calendarDisabled || disabledCells[cell];
+            const isSelected = !!value && holds(value);
+            const isFocused = cell === tabStopCell;
+            const isCurrent = !!today && holds(today);
             const cellClass = prefixedClassNames(
               classPrefix,
               'dateinput-month-cell',
@@ -1621,14 +1771,17 @@ export const Calendar: React.FC<CalendarProps> = ({
                 aria-selected={isSelected}
                 aria-disabled={disabled}
                 aria-current={isCurrent ? 'date' : undefined}
-                aria-label={computedMonthNames[month]}
+                // A quarter's name is the text it shows.
+                aria-label={
+                  isQuarterGranularity ? undefined : computedMonthNames[month]
+                }
                 data-focused={isFocused ? 'true' : undefined}
                 disabled={disabled}
                 className={cellClass}
                 onFocus={() => {
-                  // Reached by Tab while the focused month is disabled,
-                  // or by pointer: keys move on from here.
-                  if (month !== focusedDate.getMonth()) {
+                  // Reached by Tab while the focused cell is disabled, or
+                  // by pointer: keys move on from here.
+                  if (cell !== focusedCell) {
                     changeFocus(clampDate(date, min, max));
                   }
                 }}
@@ -1637,7 +1790,9 @@ export const Calendar: React.FC<CalendarProps> = ({
                   onSelect?.(date);
                 }}
               >
-                {monthCellNames[month]}
+                {isQuarterGranularity
+                  ? `${t.quarter}${formatNumber(cell + 1)}`
+                  : monthCellNames[month]}
               </button>
             );
           })}

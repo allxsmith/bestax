@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   Block,
   Button,
@@ -13,6 +14,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { moveFocusOn } from '../chat/focus.ts';
 import { PROJECTS, STARTERS } from '../chat/seed.ts';
 import { statusOf, useChats } from '../chat/store.tsx';
 import { Mark } from '../composites/Brand.tsx';
@@ -29,6 +31,14 @@ const COLUMN = { paddingInline: 'max(1rem, calc((100% - 46rem) / 2))' };
 export function NewChat() {
   const store = useChats();
   const navigate = useNavigate();
+  // Deleting a chat, or pressing its project tag, lands here with the button
+  // gone, and asks for the focus. `key` differs for each visit.
+  const { state, key } = useLocation();
+  const pageRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (state?.focusOn) moveFocusOn(inputRef.current, pageRef.current);
+  }, [state, key]);
   const project = PROJECTS.find(p => p.id === store.projectId) ?? PROJECTS[0];
   const start = (text: string, files: File[] = []) => {
     const id = store.start(store.projectId, { text, files });
@@ -40,6 +50,8 @@ export function NewChat() {
   return (
     <Flex flexDirection="column" flexGrow="1" style={{ minHeight: 0 }}>
       <Flex
+        ref={pageRef}
+        tabIndex={-1}
         flexDirection="column"
         justifyContent="center"
         flexGrow="1"
@@ -54,9 +66,10 @@ export function NewChat() {
             <ProjectPicker
               projectId={store.projectId}
               onPick={store.setProjectId}
+              position="auto"
             />
           </Flex>
-          <Title as="h2" size="3" mb="2">
+          <Title as="h2" textSize="3" mb="2">
             What should we fix or build?
           </Title>
           <Paragraph style={{ maxWidth: '31rem' }}>
@@ -91,6 +104,9 @@ export function NewChat() {
                   textColor={starter.color}
                   colorShade="on-scheme"
                   radius="normal"
+                  // Bulma pulls a button's first icon toward its edge, to
+                  // sit by a short label. This tile keeps the padding.
+                  ml="0"
                   mr="3"
                 />
                 <Span
@@ -108,8 +124,8 @@ export function NewChat() {
           ))}
         </Columns>
         {recent.length > 0 && (
-          <Block mb="0" displayMobile="none">
-            <Menu>
+          <Block mt="5" mb="0" displayMobile="none">
+            <Menu mb="3">
               <Menu.Label>Pick up where you left off</Menu.Label>
             </Menu>
             <Flex flexWrap="wrap" gap="2">
@@ -136,6 +152,7 @@ export function NewChat() {
       </Flex>
       <Block pt="2" pb="3" mb="0" style={COLUMN}>
         <ChatComposer
+          inputRef={inputRef}
           projectId={store.projectId}
           onPickProject={store.setProjectId}
           modelId={store.modelId}

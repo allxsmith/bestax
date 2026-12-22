@@ -10,6 +10,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import TropicoCarousel from './TropicoCarousel.tsx';
+import { FruitBowl } from '../scenes/fruit-bowl';
 
 const slides = [1, 2, 3];
 
@@ -17,7 +18,10 @@ const slides = [1, 2, 3];
  * The home page's opening carousel. The original's buttons each carry two
  * colors (`is-black is-primary`, `is-orange is-link`); its own
  * `.button.is-black` and `.button.is-orange` rules decide how they look, so
- * the black one keeps only `is-black`.
+ * the black one keeps only `is-black`. Each slide's bowl of fruit is the
+ * scene library's, at its own size, a seed of its own per slide; it is
+ * decoration, as the original's picture with its empty `alt` was, so screen
+ * readers pass over it.
  */
 function HeroCarousel() {
   return (
@@ -55,7 +59,9 @@ function HeroCarousel() {
                   </Buttons>
                 </Column>
                 <Column size="half">
-                  <Image as="figure" src="/images/slide-img.svg" alt="" />
+                  <Image as="figure" aria-hidden>
+                    <FruitBowl seed={slide} />
+                  </Image>
                 </Column>
               </Columns>
             </CarouselItem>

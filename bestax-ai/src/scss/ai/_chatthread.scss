@@ -85,6 +85,17 @@ $chat-thread-jump-z-index: 1 !default;
   padding: cv.getVar('chat-thread-padding');
 }
 
+// Positioned, so what a message positions absolutely scrolls and clips with
+// it. Text hidden for screen readers, such as ChatEntry's name, is positioned
+// that way, and with only the thread to hold it, it would sit as far down as
+// the whole conversation runs and stretch the page. It's each message and not
+// the part that scrolls, so a message's own `offsetTop` still counts from
+// where it did. `:where` lets any position an app gives one win, such as a
+// date that sticks to the top.
+:where(.#{iv.$class-prefix}chat-thread-log > *) {
+  position: relative;
+}
+
 // Centered with physical offsets, which a right-to-left thread leaves
 // centered. The shadow gives way to Bulma's focus ring, which is a shadow
 // too, as FloatButton's does. Forced colors drop the shadow, and the
