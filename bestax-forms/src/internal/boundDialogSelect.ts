@@ -10,10 +10,11 @@ import {
 /**
  * `useBoundControl` for TreeSelect and Cascader, which call `onChange` with
  * an empty value a task after their `<form>` resets, for whoever holds the
- * value to set. The form already has the value it wants by then: React Hook
- * Form's `reset()` resets the `<form>` itself when a native field is
- * registered in it, then puts the defaults back. So that call is dropped,
- * and a reset leaves the field to the form, as it does for the other controls.
+ * value to set. The form has put its defaults back by then, whether a reset
+ * button started it or React Hook Form's `reset()`, which resets the
+ * `<form>` itself when a native field is registered in it. So that call is
+ * dropped, and a reset leaves the field to the form, as it does for the
+ * other controls.
  */
 export function useBoundDialogSelect<
   TProps extends FormBindingProps & FormFieldCallerProps,

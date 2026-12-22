@@ -105,17 +105,22 @@ describe.each(controls)('%s and a form reset', (_name, held, next, control) => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('keeps its value through a reset button, and takes the next pick', async () => {
+  it('goes back to the default on a reset button, and takes the next pick', async () => {
     const user = userEvent.setup();
     const { form, onChange } = setup();
+    const pick = async () => {
+      await user.click(screen.getByRole('combobox', { name: 'Folder' }));
+      await user.click(await screen.findByText('Music'));
+      expect(form().getValues('folder')).toEqual(next);
+    };
+    await pick();
+    await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     await settle();
     expect(form().getValues('folder')).toEqual(held);
 
     await user.click(screen.getByRole('button', { name: 'Reset the other' }));
-    await user.click(screen.getByRole('combobox', { name: 'Folder' }));
-    await user.click(screen.getByText('Music'));
-    expect(form().getValues('folder')).toEqual(next);
-    expect(onChange).toHaveBeenCalledTimes(1);
+    await pick();
+    expect(onChange).toHaveBeenCalledTimes(2);
   });
 });
