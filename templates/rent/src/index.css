@@ -121,8 +121,13 @@ a {
   font-family: var(--rent-family);
 }
 
+/* A margin and not a gap, since the menu's items are blocks on a phone. */
 .rent-blog {
-  gap: 5px;
+  gap: 0;
+}
+
+.rent-blog .tag {
+  margin-left: 5px;
 }
 
 /* The two heroes with a picture at their foot. */
