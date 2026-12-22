@@ -5,9 +5,11 @@ import {
   Block,
   Box,
   Button,
+  Cell,
   Column,
   Columns,
   Flex,
+  Grid,
   Icon,
   Paragraph,
   RingProgress,
@@ -167,15 +169,20 @@ function RevenuePanel({ revenue }: { revenue: Data['revenue'] }) {
           value={range}
           onChange={setRange}
         >
-          <SegmentedControl.Segment value="3">
-            3 months
-          </SegmentedControl.Segment>
-          <SegmentedControl.Segment value="6">
-            6 months
-          </SegmentedControl.Segment>
-          <SegmentedControl.Segment value="12">
-            12 months
-          </SegmentedControl.Segment>
+          {/* On a phone "months" is "mo", so the three share a row; each
+              keeps "3 months" as its name. */}
+          {['3', '6', '12'].map(months => (
+            <SegmentedControl.Segment
+              key={months}
+              value={months}
+              aria-label={`${months} months`}
+            >
+              {/* Each label whole, since a button lays its parts out side by
+                  side and drops a space that starts one. */}
+              <Span displayMobile="none">{months} months</Span>
+              <Span displayTablet="none">{months} mo</Span>
+            </SegmentedControl.Segment>
+          ))}
         </SegmentedControl>
       }
     >
@@ -236,7 +243,9 @@ function PlanMixPanel({ planMix }: { planMix: Data['planMix'] }) {
               <Table.Td textAlign="right" textWeight="semibold">
                 {p.count.toLocaleString('en-US')}
               </Table.Td>
-              <Table.Td textAlign="right">
+              {/* In the narrow column beside the sidebar, the donut shows the
+                  share, and the plan and its count have the room. */}
+              <Table.Td textAlign="right" displayDesktopOnly="none">
                 <Span textColor="grey">
                   {total ? Math.round((p.count / total) * 100) : 0}%
                 </Span>
@@ -319,8 +328,10 @@ function HealthPanel() {
         area={false}
         height={64}
       />
-      <Columns isMobile mt="3" mb="0">
-        <Column>
+      {/* Side by side where the card has room for both, and one over the
+          other where it doesn't, as in the narrow column beside the sidebar. */}
+      <Grid minCol={5} gap={2} mt="3" mb="4">
+        <Cell>
           <Flex flexDirection="column" alignItems="center" gap="2">
             <RingProgress
               value={99.98}
@@ -341,8 +352,8 @@ function HealthPanel() {
               </Paragraph>
             </Block>
           </Flex>
-        </Column>
-        <Column>
+        </Cell>
+        <Cell>
           <Flex flexDirection="column" alignItems="center" gap="2">
             <RingProgress
               value={72}
@@ -363,26 +374,47 @@ function HealthPanel() {
               </Paragraph>
             </Block>
           </Flex>
-        </Column>
-      </Columns>
-      <Columns isMobile mb="0">
-        <Column>
-          <Box hasShadow={false} bgColor="scheme-main-ter" p="3" mb="0">
+        </Cell>
+      </Grid>
+      {/* The two are one height, each figure at its foot, so the figures
+          sit level when one label takes two lines, and one is over the
+          other where the card is too narrow for both. */}
+      <Grid minCol={4} gap={3}>
+        <Cell>
+          <Box
+            hasShadow={false}
+            bgColor="scheme-main-ter"
+            p="3"
+            mb="0"
+            display="flex"
+            flexDirection="column"
+            justifyContent="space-between"
+            fullHeight
+          >
             <Paragraph textSize="7" textColor="grey">
               <Icon name="stopwatch" size="small" /> p95 latency
             </Paragraph>
             <Strong>{latency} ms</Strong>
           </Box>
-        </Column>
-        <Column>
-          <Box hasShadow={false} bgColor="scheme-main-ter" p="3" mb="0">
+        </Cell>
+        <Cell>
+          <Box
+            hasShadow={false}
+            bgColor="scheme-main-ter"
+            p="3"
+            mb="0"
+            display="flex"
+            flexDirection="column"
+            justifyContent="space-between"
+            fullHeight
+          >
             <Paragraph textSize="7" textColor="grey">
               <Icon name="bug" size="small" /> Errors
             </Paragraph>
             <Strong>0.12%</Strong>
           </Box>
-        </Column>
-      </Columns>
+        </Cell>
+      </Grid>
     </ChartPanel>
   );
 }
@@ -401,11 +433,13 @@ function NewestPanel({ newest }: { newest: Data['newest'] }) {
       }
       flush
     >
-      <Table isFullwidth aria-label="Newest workspaces" mb="0">
+      {/* On a phone the plan steps aside, as the status does, so the
+          workspace keeps its name to a line. */}
+      <Table isFullwidth isResponsive aria-label="Newest workspaces" mb="0">
         <Table.Thead>
           <Table.Tr>
             <Table.Th pl="5">Workspace</Table.Th>
-            <Table.Th>Plan</Table.Th>
+            <Table.Th displayMobile="none">Plan</Table.Th>
             <Table.Th displayMobile="none">Status</Table.Th>
             <Table.Th pr="5" textAlign="right">
               MRR
@@ -434,7 +468,7 @@ function NewestPanel({ newest }: { newest: Data['newest'] }) {
                   </Block>
                 </Flex>
               </Table.Td>
-              <Table.Td isVcentered>
+              <Table.Td isVcentered displayMobile="none">
                 <PlanTag plan={c.plan} />
               </Table.Td>
               <Table.Td isVcentered displayMobile="none">
