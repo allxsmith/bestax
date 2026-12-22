@@ -292,7 +292,7 @@ function Overview() {
           </Column>
         ))}
       </Columns>
-      <Columns vCentered gap="6" mt="5">
+      <Columns isVCentered gap="6" mt="5">
         <Column sizeTablet="7">
           <Block className="picture">
             <SofaPicture config={config} view="room" />

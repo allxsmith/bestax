@@ -12,7 +12,7 @@ import {
 } from '../sofa';
 import { Furnishings } from '../scenes/furnishings';
 import { Sofa, type SofaKind } from '../scenes/sofa';
-import { Flex, Icon } from '@allxsmith/bestax-bulma';
+import { Box, Icon } from '@allxsmith/bestax-bulma';
 
 export type View =
   'front' | 'room' | 'dimensions' | 'side' | 'detail' | 'fabric';
@@ -89,7 +89,10 @@ export function LinePicture({ line }: { line: CartLine }) {
   if (extra) return <ExtraPicture extra={extra} config={config} />;
   if (line.productId === TAKE_AWAY.id)
     return (
-      <Flex
+      <Box
+        shadow="shadowless"
+        display="flex"
+        mb="0"
         alignItems="center"
         justifyContent="center"
         bgColor="scheme-main-ter"
@@ -101,7 +104,7 @@ export function LinePicture({ line }: { line: CartLine }) {
           textSize="4"
           textColor="grey"
         />
-      </Flex>
+      </Box>
     );
   return <SofaPicture config={config} />;
 }

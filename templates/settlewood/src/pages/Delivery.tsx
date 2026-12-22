@@ -49,7 +49,7 @@ export function Delivery() {
   return (
     <>
       <Band tone="muted">
-        <Columns vCentered gap="6">
+        <Columns isVCentered gap="6">
           <Column>
             <Title as="h1" textSize="2" mb="3">
               Delivery, the trial and returns

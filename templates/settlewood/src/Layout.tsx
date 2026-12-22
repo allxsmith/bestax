@@ -8,6 +8,7 @@ import {
 } from 'react-router';
 import {
   Badge,
+  Box,
   Button,
   Container,
   Flex,
@@ -60,7 +61,11 @@ function useScrollToSection() {
 
 function Promises() {
   return (
-    <Flex
+    <Box
+      shadow="shadowless"
+      radius="radiusless"
+      display="flex"
+      mb="0"
       bgColor="scheme-main-ter"
       justifyContent="center"
       columnGap="5"
@@ -77,7 +82,7 @@ function Promises() {
       <Span>
         <Icon name="flask" size="small" /> Demo store: no real orders
       </Span>
-    </Flex>
+    </Box>
   );
 }
 
