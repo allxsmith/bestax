@@ -14,6 +14,7 @@
       "title": "Invitation"
     }
   ],
+  "scenes": ["medal", "gala-lights"],
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0"
   },

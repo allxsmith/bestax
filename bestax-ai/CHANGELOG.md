@@ -1,3 +1,16 @@
+# [1.7.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.6.1...@allxsmith/bestax-ai@1.7.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* **bestax-ai:** fit a morph's shapes into the first shape's viewBox ([6fe1bc3](https://github.com/allxsmith/bestax/commit/6fe1bc36f31c750ba8975b8ddcc7b91d527a97e7))
+* **bestax-ai:** size ThinkingMark's blur to the mark's size ([dc9b61f](https://github.com/allxsmith/bestax/commit/dc9b61ff8bcb123c5d3165969e2ab64b27b675cb))
+
+
+### Features
+
+* **bestax-ai:** add ThinkingMark, a logo that moves while the assistant thinks ([a38f112](https://github.com/allxsmith/bestax/commit/a38f1129527ebd7f9e4054536770424c348e6819)), closes [#2869](https://github.com/allxsmith/bestax/issues/2869)
+
 ## [1.6.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.6.0...@allxsmith/bestax-ai@1.6.1) (2026-12-15)
 
 
