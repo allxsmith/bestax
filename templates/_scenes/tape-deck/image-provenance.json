@@ -3,9 +3,9 @@
   "images": [
     {
       "path": "test/tape-deck.svg",
-      "sha256": "d024eafe92932ebacce826ebea58a58d7f63360c1e2a3a17399629318351d946",
+      "sha256": "53c943db1e29e480eeed350310ca92130e8b3d2b36afca0c1d503b445ddfde5b",
       "origin": "original",
-      "made": "2026-12-21",
+      "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/tape-deck/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "A reel-to-reel tape deck whose tape loops out over it, carrying three small cards marked with arrows, among scattered lights.",

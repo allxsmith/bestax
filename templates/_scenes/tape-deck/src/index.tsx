@@ -67,8 +67,11 @@ const MOTION = [
   '@keyframes tape-deck-needle{0%{transform:rotate(-24deg)}100%{transform:rotate(14deg)}}',
   '@keyframes tape-deck-flow{to{stroke-dashoffset:-44}}',
   '[data-trick] .bxs-tape-deck .tape-deck-reel{animation:tape-deck-play 1.4s cubic-bezier(.3,0,.3,1)}',
-  '[data-trick] .bxs-tape-deck .tape-deck-needle{animation:tape-deck-swing .35s ease-in-out 4 alternate}',
-  '[data-trick] .bxs-tape-deck .tape-deck-hop{animation:tape-deck-hop 1.4s ease-in-out}',
+  '[data-trick] .bxs-tape-deck .tape-deck-needle{animation:tape-deck-swing .35s ease-in-out 4 alternate;',
+  // The resting flicker's own delay, set on each needle, would cut the swing short.
+  'animation-delay:0s!important}',
+  // Short enough that the last card, which starts late, lands within the trick.
+  '[data-trick] .bxs-tape-deck .tape-deck-hop{animation:tape-deck-hop 1.16s ease-in-out}',
   '[data-trick] .bxs-tape-deck .tape-deck-lamp{animation:tape-deck-lamp 1.4s ease-in-out}',
   '@keyframes tape-deck-play{to{transform:rotate(1080deg)}}',
   '@keyframes tape-deck-swing{0%{transform:rotate(-30deg)}100%{transform:rotate(34deg)}}',
@@ -188,6 +191,9 @@ export function TapeDeck(props: SceneProps) {
   const panel = p.dark ? shade(p.body[2], -0.35) : shade(p.body[2], -0.1);
   const card = p.dark ? mix(p.field[2], p.body[1], 0.45) : p.pale;
   const cardInk = p.dark ? p.pale : p.ink;
+  // The scene stands on the page's own panel, so on a light one its lights
+  // take a darker shade than the palette's white.
+  const sky = p.dark ? p : { ...p, pale: mix(p.body[1], p.field[1], 0.3) };
   const onDeck = (x: number, y: number) =>
     (x > DECK.x - 30 && x < DECK.x + DECK.width + 30 && y > DECK.y - 30) ||
     CARDS.some(
@@ -244,7 +250,7 @@ export function TapeDeck(props: SceneProps) {
           seed={subSeed(seed, 2)}
           count={30}
           box={{ x: 16, y: 16, width: W - 32, height: H - 60 }}
-          palette={p}
+          palette={sky}
           options={{ r: [1.2, 3.4], avoid: onDeck, spacing: 34 }}
         />
       </g>
