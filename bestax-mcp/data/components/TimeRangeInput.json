@@ -1815,31 +1815,31 @@
       "css": "--bulma-timerangeinput-ends-gap",
       "sass": "$timerangeinput-ends-gap",
       "default": "1.5rem",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-timerangeinput-heading-color",
       "sass": "$timerangeinput-heading-color",
       "default": "var(--bulma-text)",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-timerangeinput-heading-size",
       "sass": "$timerangeinput-heading-size",
       "default": "var(--bulma-size-7)",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-timerangeinput-heading-weight",
       "sass": "$timerangeinput-heading-weight",
       "default": "var(--bulma-weight-semibold)",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-timerangeinput-heading-gap",
       "sass": "$timerangeinput-heading-gap",
       "default": "0.25rem",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-input-h",
