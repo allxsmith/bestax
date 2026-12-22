@@ -916,6 +916,27 @@
               "required": false
             },
             {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
               "name": "hours",
               "type": "string",
               "default": null,
@@ -1611,6 +1632,27 @@
               "type": "string",
               "default": null,
               "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
               "required": false
             },
             {

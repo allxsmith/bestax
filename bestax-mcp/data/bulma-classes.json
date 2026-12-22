@@ -13150,6 +13150,7 @@
     "lightbox": "Lightbox",
     "link-button": "LinkButton",
     "loading": "Loading",
+    "multidateinput": "MultiDateInput",
     "numberinput": "Numberinput",
     "password-input-container": "PasswordInput",
     "pin-input": "PinInput",
