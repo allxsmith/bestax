@@ -1,0 +1,437 @@
+/**
+ * A board: columns of cards, each column with its count and a figure. A card
+ * moves to another column by dragging it, or from the "Move to" menu on it,
+ * which is the way there by keyboard, by touch and with a screen reader. A
+ * phone shows one column at a time, behind tabs.
+ */
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type DragEvent,
+  type ReactNode,
+} from 'react';
+import {
+  Block,
+  Box,
+  Dropdown,
+  Flex,
+  Icon,
+  Paragraph,
+  ScrollArea,
+  Span,
+  StatusRegion,
+  Tabs,
+  Tag,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import '@fortawesome/fontawesome-free/css/all.min.css';
+import './board.css';
+
+export type BoardTone =
+  'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
+
+export interface BoardColumn<T> {
+  /** Names the column: what `onMove` is given. */
+  id: string;
+  title: string;
+  /** The color of the dot beside the title. Unset, it's gray. */
+  tone?: BoardTone;
+  /** The column's cards, in the order they show. */
+  items: T[];
+  /** How many the column holds, when it shows only some of them. */
+  count?: number;
+  /** A figure at the end of the heading, such as the column's total. */
+  figure?: ReactNode;
+  /** A line under the heading. */
+  note?: ReactNode;
+  /** What follows the cards, such as a button that shows the rest. */
+  footer?: ReactNode;
+  /** What a column with no cards says. Unset, "Nothing here". */
+  empty?: ReactNode;
+}
+
+export interface BoardProps<T> {
+  columns: BoardColumn<T>[];
+  /** What the board is, for a screen reader: "Deals by stage". */
+  label: string;
+  getId: (item: T) => string;
+  /** The card's name in its menu's label and in what a move says. */
+  getName: (item: T) => string;
+  /** What's on a card. */
+  renderCard: (item: T, column: BoardColumn<T>) => ReactNode;
+  /**
+   * Called to move a card to another column. The page changes its `columns`,
+   * and the board says the move aloud once it has. Without it nothing moves.
+   */
+  onMove?: (item: T, to: string) => void;
+  /** More for a card's menu, as `Dropdown.Item`s. */
+  renderActions?: (item: T, column: BoardColumn<T>) => ReactNode;
+  /** The column a phone shows. */
+  phoneColumn?: string;
+  /** The column a phone starts on. Unset, the first. */
+  defaultPhoneColumn?: string;
+  onPhoneColumnChange?: (id: string) => void;
+  /** The narrowest a column gets before the board scrolls, a CSS length. */
+  minColumnWidth?: string;
+  /** The level of the columns' headings. */
+  level?: 2 | 3 | 4;
+}
+
+interface Move {
+  key: string;
+  name: string;
+  to: string;
+  fromMenu: boolean;
+}
+
+interface Said {
+  id: string;
+  text: string;
+}
+
+const sayIt = (said: Said) => said.text;
+
+export function Board<T>({
+  columns,
+  label,
+  getId,
+  getName,
+  renderCard,
+  onMove,
+  renderActions,
+  phoneColumn,
+  defaultPhoneColumn,
+  onPhoneColumnChange,
+  minColumnWidth = '16rem',
+  level = 2,
+}: BoardProps<T>) {
+  const ids = useId();
+  const root = useRef<HTMLDivElement>(null);
+  const asked = useRef<Move>(null);
+  const [said, setSaid] = useState<Said[]>([]);
+  const [dragged, setDragged] = useState<{ key: string; from: string }>();
+  const [over, setOver] = useState<string>();
+  const [ownPhone, setOwnPhone] = useState(defaultPhoneColumn);
+  const wanted = phoneColumn ?? ownPhone;
+  const shown = columns.find(c => c.id === wanted) ?? columns[0];
+
+  const move = (item: T, to: string, fromMenu: boolean) => {
+    asked.current = { key: getId(item), name: getName(item), to, fromMenu };
+    onMove?.(item, to);
+  };
+
+  // A move is done once the page's columns show it, now or after a save. Then
+  // it's said aloud, and focus, which left with the card's old menu button,
+  // goes to the new one, or to the tab in view when the card went to a column
+  // a phone isn't showing. Focus that is somewhere else by then stays there.
+  useEffect(() => {
+    const done = asked.current;
+    if (!done) return;
+    const column = columns.find(c => c.id === done.to);
+    if (!column?.items.some(item => getId(item) === done.key)) return;
+    asked.current = null;
+    // Each move is said once by its id, so the next needs one of its own.
+    setSaid(([last]) => [
+      {
+        id: String(Number(last?.id ?? 0) + 1),
+        text: `Moved ${done.name} to ${column.title}`,
+      },
+    ]);
+    const board = root.current;
+    const focused = board?.ownerDocument.activeElement;
+    if (
+      !done.fromMenu ||
+      !board ||
+      (focused && focused !== board.ownerDocument.body)
+    )
+      return;
+    const card = [...board.querySelectorAll<HTMLElement>('[data-card]')].find(
+      element => element.dataset.card === done.key
+    );
+    const button = card?.querySelector<HTMLElement>('.dropdown-trigger button');
+    (button?.offsetParent
+      ? button
+      : board.querySelector<HTMLElement>('.board-tabs [aria-current]')
+    )?.focus();
+  }, [columns, getId]);
+
+  const drop = (event: DragEvent, column: BoardColumn<T>) => {
+    event.preventDefault();
+    const from = columns.find(c => c.id === dragged?.from);
+    const item = from?.items.find(one => getId(one) === dragged?.key);
+    setDragged(undefined);
+    setOver(undefined);
+    if (item !== undefined && column.id !== from?.id)
+      move(item, column.id, false);
+  };
+
+  return (
+    <div className="board" ref={root}>
+      <Tabs className="board-tabs" mb="4" displayTablet="none">
+        <ul aria-label={label}>
+          {columns.map(column => {
+            const active = column === shown;
+            return (
+              <Tabs.Item key={column.id} active={active}>
+                <a
+                  href={`#${encodeURIComponent(column.id)}`}
+                  aria-current={active ? 'true' : undefined}
+                  onClick={event => {
+                    event.preventDefault();
+                    setOwnPhone(column.id);
+                    onPhoneColumnChange?.(column.id);
+                  }}
+                >
+                  {column.title}
+                  <Tag isRounded ml="2">
+                    {column.count ?? column.items.length}
+                  </Tag>
+                </a>
+              </Tabs.Item>
+            );
+          })}
+        </ul>
+      </Tabs>
+      <ScrollArea orientation="both" aria-label={label}>
+        <div className="board-room">
+          <div
+            className="board-columns"
+            style={
+              {
+                '--board-count': columns.length,
+                '--board-min': minColumnWidth,
+              } as CSSProperties
+            }
+          >
+            {columns.map(column => {
+              const target =
+                dragged !== undefined &&
+                over === column.id &&
+                dragged.from !== column.id;
+              const headingId = `${ids}-${column.id}`;
+              return (
+                <section
+                  key={column.id}
+                  aria-labelledby={headingId}
+                  className={[
+                    'board-column',
+                    column === shown && 'is-shown',
+                    target && 'is-target',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onDragOver={event => {
+                    if (!dragged) return;
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'move';
+                    if (over !== column.id) setOver(column.id);
+                  }}
+                  onDragLeave={event => {
+                    const to = event.relatedTarget;
+                    if (
+                      !(to instanceof Node) ||
+                      !event.currentTarget.contains(to)
+                    )
+                      setOver(now => (now === column.id ? undefined : now));
+                  }}
+                  onDrop={event => dragged && drop(event, column)}
+                >
+                  <Block mb="3" px="1">
+                    <Flex alignItems="center" gap="2">
+                      <Span
+                        aria-hidden
+                        className="board-dot"
+                        backgroundColor={column.tone}
+                      />
+                      <Title
+                        as={`h${level}` as 'h2' | 'h3' | 'h4'}
+                        id={headingId}
+                        size="6"
+                        mb="0"
+                        className="board-title"
+                      >
+                        {column.title}
+                      </Title>
+                      <Tag isRounded className="board-count">
+                        {column.count ?? column.items.length}
+                      </Tag>
+                      {column.figure !== undefined && (
+                        <Span
+                          className="board-figure"
+                          textSize="7"
+                          textWeight="semibold"
+                          textColor="strong"
+                          ml="auto"
+                        >
+                          {column.figure}
+                        </Span>
+                      )}
+                    </Flex>
+                    {column.note !== undefined && (
+                      <Paragraph textSize="7" className="board-note">
+                        {column.note}
+                      </Paragraph>
+                    )}
+                  </Block>
+                  {column.items.length ? (
+                    <ul role="list" className="board-cards">
+                      {column.items.map(item => {
+                        const key = getId(item);
+                        return (
+                          <li
+                            key={key}
+                            data-card={key}
+                            className={
+                              dragged?.key === key
+                                ? 'board-item is-dragged'
+                                : 'board-item'
+                            }
+                            draggable={onMove ? true : undefined}
+                            onDragStart={
+                              onMove &&
+                              (event => {
+                                event.dataTransfer.effectAllowed = 'move';
+                                event.dataTransfer.setData(
+                                  'text/plain',
+                                  getName(item)
+                                );
+                                setDragged({ key, from: column.id });
+                              })
+                            }
+                            onDragEnd={() => {
+                              setDragged(undefined);
+                              setOver(undefined);
+                            }}
+                          >
+                            <Box p="4" mb="0" className="board-card">
+                              {(onMove || renderActions) && (
+                                <CardMenu name={getName(item)}>
+                                  {onMove && (
+                                    <MoveItems
+                                      columns={columns}
+                                      from={column.id}
+                                      onPick={to => move(item, to, true)}
+                                    />
+                                  )}
+                                  {onMove && renderActions && (
+                                    <Dropdown.Divider />
+                                  )}
+                                  {renderActions?.(item, column)}
+                                </CardMenu>
+                              )}
+                              {renderCard(item, column)}
+                            </Box>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ) : (
+                    <Block mb="0" px="1" textSize="7">
+                      {column.empty ?? 'Nothing here'}
+                    </Block>
+                  )}
+                  {target && (
+                    <Block aria-hidden mt="3" mb="0" className="board-drop">
+                      <Icon name="arrow-down" /> Drop to move here
+                    </Block>
+                  )}
+                  {column.footer && (
+                    <Block mt="3" mb="0">
+                      {column.footer}
+                    </Block>
+                  )}
+                </section>
+              );
+            })}
+          </div>
+        </div>
+      </ScrollArea>
+      <StatusRegion items={said} describe={sayIt} />
+    </div>
+  );
+}
+
+/** A card's menu, which opens upward where the board ends too soon below it. */
+function CardMenu({ name, children }: { name: string; children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [up, setUp] = useState(false);
+  useLayoutEffect(() => {
+    if (!open) {
+      setUp(false);
+      return;
+    }
+    const room = root.current?.closest('.board-room')?.getBoundingClientRect();
+    const button = root.current?.getBoundingClientRect();
+    const menu = root.current
+      ?.querySelector('.dropdown-menu')
+      ?.getBoundingClientRect();
+    if (!room || !button || !menu) return;
+    setUp(
+      button.bottom + menu.height > room.bottom &&
+        button.top - menu.height >= room.top
+    );
+  }, [open]);
+  return (
+    <div className="board-menu" ref={root}>
+      <Dropdown
+        right
+        up={up}
+        closeOnClick
+        icon="ellipsis-vertical"
+        label={`Actions for ${name}`}
+        onActiveChange={setOpen}
+      >
+        {children}
+      </Dropdown>
+    </div>
+  );
+}
+
+function MoveItems<T>({
+  columns,
+  from,
+  onPick,
+}: {
+  columns: BoardColumn<T>[];
+  from: string;
+  onPick: (to: string) => void;
+}) {
+  return (
+    <>
+      <Paragraph
+        aria-hidden
+        className="board-menu-label"
+        textSize="7"
+        textWeight="semibold"
+        mb="1"
+      >
+        Move to
+      </Paragraph>
+      {columns.map(column => (
+        <Dropdown.Item
+          as="button"
+          type="button"
+          key={column.id}
+          disabled={column.id === from}
+          aria-label={`Move to ${column.title}`}
+          onClick={() => onPick(column.id)}
+        >
+          <Flex alignItems="center" gap="2">
+            <Span
+              aria-hidden
+              className="board-dot"
+              backgroundColor={column.tone}
+            />
+            <Span flexGrow="1">{column.title}</Span>
+            {column.id === from && <Icon name="check" />}
+          </Flex>
+        </Dropdown.Item>
+      ))}
+    </>
+  );
+}
