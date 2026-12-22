@@ -194,7 +194,7 @@ function Towel({
   const spiral: Point[] = [];
   for (let k = 0; k <= 16; k++) {
     const a = rad(k * 45);
-    const rr = r * (0.18 + (k / 16) * 0.66);
+    const rr = r * (0.18 + (k / 16) * 0.56);
     spiral.push([x + cos(a) * rr, y + sin(a) * rr]);
   }
   return (
@@ -204,7 +204,7 @@ function Towel({
         cy={y}
         r={r}
         fill={cloth}
-        {...rim(shade(cloth, -0.25), 1.5, 0.6)}
+        {...rim(shade(cloth, -0.35), 1.5, 0.75)}
       />
       <path
         d={smooth(spiral, { tension: 0.6 })}
@@ -212,12 +212,15 @@ function Towel({
         stroke={shade(cloth, -0.22)}
         strokeWidth={2}
       />
-      <path
-        d={`M${n(x - r * 0.98)} ${n(y + r * 0.2)}A${r} ${r} 0 0 0 ${n(x - r * 0.2)} ${n(y + r * 0.98)}`}
+      {/* The towel's striped hem, round the outside of the roll. */}
+      <circle
+        cx={x}
+        cy={y}
+        r={n(r * 0.88)}
         fill="none"
         stroke={stripe}
-        strokeWidth={4}
-        strokeLinecap="round"
+        strokeWidth={3}
+        opacity={0.8}
       />
       <circle
         cx={n(x - r * 0.35)}
