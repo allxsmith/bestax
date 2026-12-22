@@ -96,13 +96,21 @@ a.event-list-title:hover {
 }
 
 .event-list-line.is-selected {
+  position: relative;
   background-color: var(--bulma-scheme-main-bis);
-  box-shadow: inset 3px 0 0 var(--bulma-primary);
 }
 
-/* The bar leads the line, so it changes sides where the line reads right to left. */
-.event-list-line.is-selected:dir(rtl) {
-  box-shadow: inset -3px 0 0 var(--bulma-primary);
+/*
+ * A bar where the line starts, in either direction. A logical inset, since
+ * Vite's CSS build rewrites :dir(rtl) as a list of languages.
+ */
+.event-list-line.is-selected::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background-color: var(--bulma-primary);
 }
 
 .event-list-card {
