@@ -467,6 +467,10 @@ export const isOneSize = (piece: Piece) => piece.sizes[0] === ONE_SIZE;
 export interface ShopSection {
   title: string;
   text: string;
+  /** What the breadcrumb calls it, when the title is a phrase. */
+  crumb?: string;
+  /** Two of its pieces, for a section that opens as a collection. */
+  pictures?: { id: string; color: string }[];
   has: (piece: Piece) => boolean;
 }
 
@@ -480,11 +484,19 @@ export const SECTIONS: Record<string, ShopSection> = {
   women: {
     title: 'Women',
     text: 'A long coat, a dress that likes the wind, and knits to go under both.',
+    pictures: [
+      { id: 'longmere-wool-coat', color: 'Rust' },
+      { id: 'linen-day-dress', color: 'Sky' },
+    ],
     has: piece => piece.who.includes('Women'),
   },
   men: {
     title: 'Men',
     text: 'Work jackets, heavy shirts and trousers with room to kneel.',
+    pictures: [
+      { id: 'quarry-chore-jacket', color: 'Fern' },
+      { id: 'fieldwork-overshirt', color: 'Ink' },
+    ],
     has: piece => piece.who.includes('Men'),
   },
   knitwear: {
@@ -498,8 +510,13 @@ export const SECTIONS: Record<string, ShopSection> = {
     has: piece => piece.category === 'Accessories',
   },
   sale: {
-    title: 'Sale',
-    text: 'The last sizes of colors we will not dye again. Still mended for free.',
+    title: 'Last of the run',
+    crumb: 'Sale',
+    text: 'The final sizes of colors we won’t dye again, and still mended for free.',
+    pictures: [
+      { id: 'pleated-midi-skirt', color: 'Rust' },
+      { id: 'seaglass-linen-shirt', color: 'Sky' },
+    ],
     has: piece => piece.was !== undefined,
   },
 };

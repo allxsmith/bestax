@@ -27,5 +27,6 @@ export const hemlarkHandlers = [
   http.post('/api/receipts', ({ request }) => mail(request)),
   http.post('/api/letters', ({ request }) => mail(request)),
   http.post('/api/gift-cards', ({ request }) => mail(request)),
+  http.post('/api/stock-alerts', ({ request }) => mail(request)),
   http.post('/api/questions', ({ request }) => mail(request)),
 ];
