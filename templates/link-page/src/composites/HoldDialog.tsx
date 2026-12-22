@@ -55,7 +55,7 @@ export function HoldDialog({
     const found = {
       name: name.trim() ? undefined : 'Add the name to hold them under.',
       email:
-        !asksEmail || /^\S+@\S+\.\S+$/.test(email.trim())
+        !asksEmail || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
           ? undefined
           : 'Add an address like you@example.com.',
     };
