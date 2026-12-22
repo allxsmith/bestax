@@ -7,6 +7,7 @@ import { CallToAction } from '../blocks/call-to-action';
 export function RootLetter() {
   const [email, setEmail] = useState('');
   const [problem, setProblem] = useState(false);
+  const [tries, setTries] = useState(0);
   const [joined, setJoined] = useState(false);
   const noteRef = useRef<HTMLDivElement>(null);
   // The form goes once it's sent, so its thanks take the focus.
@@ -17,6 +18,7 @@ export function RootLetter() {
   const send = (event: FormEvent) => {
     event.preventDefault();
     const good = isEmail(email);
+    setTries(tries + 1);
     setProblem(!good);
     setJoined(good);
     if (!good) document.getElementById('letter-email')?.focus();
@@ -63,6 +65,8 @@ export function RootLetter() {
           )}
           <div ref={noteRef} role="status" tabIndex={-1}>
             <Paragraph
+              // New each time, so the same words are read again.
+              key={tries}
               id="letter-note"
               textColor="white"
               textWeight={problem || joined ? 'semibold' : undefined}

@@ -289,6 +289,17 @@ export async function run({
         (await shows(page.getByText('Enter an email address'))) &&
           (await focused(email))
       );
+      // The same refusal is a new line, or a screen reader says it once only.
+      await page.locator('#letter-note').evaluate(el => {
+        el.dataset.said = 'yes';
+      });
+      await email.press('Enter');
+      record(
+        'refused again, it is said again',
+        (await shows(page.locator('#letter-note'))) &&
+          (await page.locator('#letter-note').getAttribute('data-said')) ===
+            null
+      );
       await email.fill('jordan.ellis@example.com');
       await send.click();
       record(
