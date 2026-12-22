@@ -136,7 +136,7 @@ function DealBoard({ deals, filtered }: { deals: Deal[]; filtered: boolean }) {
         getName={deal => deal.name}
         renderCard={deal => <DealCard deal={deal} />}
         onMove={(deal, stage) =>
-          void send(() => crmApi.moveDeal(deal.id, stage as Stage))
+          send(() => crmApi.moveDeal(deal.id, stage as Stage))
         }
         renderActions={deal =>
           deal.stage === 'Signed' ? null : (
