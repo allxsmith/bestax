@@ -148,9 +148,14 @@ const UNRENDERED = new Map([
   // the bestax-bulma control it binds, measured above under its own name.
   ...[
     'FormAutocomplete',
+    'FormColorInput',
+    'FormColorPicker',
+    'FormDropzone',
+    'FormFile',
     'FormInput',
     'FormPasswordInput',
     'FormPinInput',
+    'FormTaginput',
     'FormTextArea',
   ].map(bound => [
     bound,

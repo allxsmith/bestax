@@ -46,12 +46,6 @@ const NOT_BOUND_YET = [
   'DateRangeInput',
   'TimeInput',
   'DateTimeInput',
-  // The rest
-  'ColorInput',
-  'ColorPicker',
-  'Taginput',
-  'File',
-  'Dropzone',
 ];
 
 /** Modules of the folder that get no bound component, each with its reason. */
