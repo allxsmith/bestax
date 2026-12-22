@@ -14,14 +14,6 @@ export const DEFAULT_DATE_FORMAT = 'YYYY-MM-DD';
 export const DEFAULT_MONTH_FORMAT = 'YYYY-MM';
 export const DEFAULT_QUARTER_FORMAT = 'YYYY-Q';
 export const DEFAULT_YEAR_FORMAT = 'YYYY';
-/** What a picker's field writes at each granularity. A week is written as its first day. */
-export const DEFAULT_FORMATS: Record<DateGranularity, string> = {
-  day: DEFAULT_DATE_FORMAT,
-  week: DEFAULT_DATE_FORMAT,
-  month: DEFAULT_MONTH_FORMAT,
-  quarter: DEFAULT_QUARTER_FORMAT,
-  year: DEFAULT_YEAR_FORMAT,
-};
 export const DEFAULT_TIME_FORMAT_24 = 'HH:mm';
 export const DEFAULT_TIME_FORMAT_12 = 'hh:mm A';
 export const DEFAULT_DATETIME_FORMAT = 'YYYY-MM-DD HH:mm';
@@ -242,6 +234,17 @@ export function parseDate(
     return null;
   }
   return d;
+}
+
+/** The token format a time picker shows when it is given none. */
+export function defaultTimeFormat(
+  hourFormat: '12' | '24',
+  enableSeconds: boolean
+): string {
+  if (hourFormat === '12') {
+    return enableSeconds ? 'hh:mm:ss A' : DEFAULT_TIME_FORMAT_12;
+  }
+  return enableSeconds ? 'HH:mm:ss' : DEFAULT_TIME_FORMAT_24;
 }
 
 export function parseTime(s: string, fmt?: string): Date | null {

@@ -23,9 +23,18 @@ export type DateGranularity = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
  * A range of days, start first. Either end may be `null` while the range is
- * half filled, and `[null, null]` is empty.
+ * half filled, and `[null, null]` is empty. A picker whose `granularity` is a
+ * week, month, quarter or year gives each end as the first day of its period,
+ * the end's too, so the range runs on to the end of that last period.
  */
 export type DateRangeValue = [Date | null, Date | null];
+
+/**
+ * A range of times, start first. Each end is a `Date` read for its time of
+ * day. Either end may be `null` while the range is half filled, and
+ * `[null, null]` is empty.
+ */
+export type TimeRangeValue = [Date | null, Date | null];
 
 /** What `Calendar`'s `dayTemplate` is told about the day it draws. */
 export interface CalendarDayState {
@@ -45,7 +54,7 @@ export interface CalendarDayState {
 }
 
 /**
- * Translatable strings used across all four pickers. Pass via the `labels`
+ * Translatable strings used across the pickers. Pass via the `labels`
  * prop to override defaults; consumers manage their own locale-driven mapping.
  */
 export interface PickerLabels {
@@ -132,6 +141,12 @@ export interface PickerLabels {
   /** @deprecated Rendered nowhere: no picker reads it. It goes in the next major. */
   toggleAmPm?: string;
   chooseTime?: string;
+  /** Time range picking: names the start input and the start's wheels. */
+  timeRangeStart?: string;
+  /** Time range picking: names the end input and the end's wheels. */
+  timeRangeEnd?: string;
+  /** Time range picking: names the launcher and the popover. */
+  chooseTimeRange?: string;
   chooseDateTime?: string;
   // Footer buttons
   now?: string;
@@ -180,6 +195,9 @@ export const DEFAULT_PICKER_LABELS: Required<PickerLabels> = {
   decreaseSeconds: 'Decrease seconds',
   toggleAmPm: 'Toggle AM/PM',
   chooseTime: 'Choose time',
+  timeRangeStart: 'Start time',
+  timeRangeEnd: 'End time',
+  chooseTimeRange: 'Choose time range',
   chooseDateTime: 'Choose date and time',
   now: 'Now',
   today: 'Today',

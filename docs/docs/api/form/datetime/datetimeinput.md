@@ -911,6 +911,7 @@ function DateTimeInputFormDemo() {
 - Closing the year list opened from the header, with a pick or `Escape`, puts focus back on the grid's tab stop, inline as in the popover.
 - A `disabled` inline panel puts `aria-disabled="true"` on its grid and disables every button in it. A `readOnly` one puts `aria-readonly="true"` there instead, and keeps its tab stop and keys.
 - Each time wheel uses `role="spinbutton"` with `aria-valuemin`, `aria-valuemax`, `aria-valuenow`, and `aria-valuetext`, whose text is the number as the wheel shows it, in the picker's locale's digits when it has a locale. The values drawn above and below are click targets hidden from assistive technology, which reads the value from the spinbutton.
+- A wheel turned to a time the picker can't take, one `unselectableTimes` blocks with no free time to skip to or one outside `min` and `max`, goes back to the value, so its `aria-valuetext` says the time the field holds. In a 12-hour picker the AM or PM that is blocked is dimmed like any other blocked value.
 - In a 12-hour picker, AM/PM is one of those wheels, reading `AM` or `PM`, or the picker's locale's words for them when it has a locale, and it widens to fit a longer word. Its accessible name is `AM/PM` unless `labels.ampm` sets another.
 - In forced colors (Windows' contrast themes), the time wheels' band is drawn in the system's highlight color, since its fill is replaced there, and the values keep the system's text color.
 - The footer's confirm button exposes an accessible label (`Done`); the Reset button reverts your edits to the value the popover opened with, or on an `inline` picker, to the one described under [Inline](#inline).
@@ -1025,7 +1026,7 @@ The DateTimeInput prop set is the union of [DateInput](./dateinput.md) and [Time
 
 **Types:**
 
-- `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
+- `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`
   - `prevYear`: `string` — Month grid header: steps back a year.
@@ -1058,6 +1059,9 @@ The DateTimeInput prop set is the union of [DateInput](./dateinput.md) and [Time
   - `decreaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `toggleAmPm`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `chooseTime`: `string`
+  - `timeRangeStart`: `string` — Time range picking: names the start input and the start's wheels.
+  - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
+  - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
   - `now`: `string`
   - `today`: `string`

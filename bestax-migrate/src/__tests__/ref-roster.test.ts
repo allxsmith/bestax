@@ -62,6 +62,7 @@ const NAMED_INDIVIDUALLY = [
   'Dialog',
   'Dropdown',
   'EmptyState',
+  'EventCalendar',
   'Flex',
   'FloatButton',
   'FloatButton.BackToTop',
@@ -166,6 +167,8 @@ const SUMMARISED_AS_FORM_CONTROLS = [
   'TimeGrid',
   'TimeInput',
   'TimeInputBase',
+  'TimeRangeInput',
+  'TimeRangeInputBase',
   'TreeSelect',
 ] as const;
 

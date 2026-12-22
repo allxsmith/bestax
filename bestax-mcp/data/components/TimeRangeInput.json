@@ -1,0 +1,2081 @@
+{
+  "name": "TimeRangeInput",
+  "kind": "component",
+  "category": "form",
+  "slug": "form/datetime/timerangeinput",
+  "docsUrl": "https://bestax.io/docs/api/form/datetime/timerangeinput",
+  "examples": [
+    {
+      "title": "Basic TimeRangeInput",
+      "code": "function example() {\n  return <TimeRangeInput label=\"Opening hours\" placeholder=\"HH:MM\" />;\n}"
+    },
+    {
+      "title": "Controlled",
+      "code": "import type { TimeRangeValue } from '@allxsmith/bestax-bulma';\n\nfunction ControlledRange() {\n  const at = (hours: number) => {\n    const d = new Date();\n    d.setHours(hours, 0, 0, 0);\n    return d;\n  };\n  const [range, setRange] = React.useState<TimeRangeValue>([at(9), at(17)]);\n  const [start, end] = range;\n  const clock = (d: Date | null) =>\n    d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';\n  return (\n    <Block>\n      <TimeRangeInput label=\"Shift\" value={range} onChange={setRange} />\n      <Paragraph>\n        {clock(start)} to {clock(end)}\n      </Paragraph>\n      <Button size=\"small\" onClick={() => setRange([null, null])}>\n        Clear\n      </Button>\n    </Block>\n  );\n}"
+    },
+    {
+      "title": "Overnight Ranges",
+      "code": "function NightShift() {\n  const at = (hours: number) => {\n    const d = new Date();\n    d.setHours(hours, 0, 0, 0);\n    return d;\n  };\n  return (\n    <TimeRangeInput\n      label=\"Night shift\"\n      allowOvernight\n      defaultValue={[at(22), at(6)]}\n    />\n  );\n}"
+    },
+    {
+      "title": "12-hour Format and Seconds",
+      "code": "<Block>\n  <TimeRangeInput label=\"12-hour\" hourFormat=\"12\" />\n  <TimeRangeInput label=\"With seconds\" enableSeconds />\n</Block>"
+    },
+    {
+      "title": "Increment Steps",
+      "code": "<TimeRangeInput label=\"Meeting\" incrementMinutes={15} />"
+    },
+    {
+      "title": "Min, Max and Unselectable Times",
+      "code": "function Bounded() {\n  const at = (hours: number) => {\n    const d = new Date();\n    d.setHours(hours, 0, 0, 0);\n    return d;\n  };\n  return (\n    <Block>\n      <TimeRangeInput\n        label=\"Between 08:00 and 20:00\"\n        min={at(8)}\n        max={at(20)}\n      />\n      <TimeRangeInput\n        label=\"Not in the lunch hour\"\n        unselectableTimes={d => d.getHours() === 12}\n      />\n    </Block>\n  );\n}"
+    },
+    {
+      "title": "Inline",
+      "code": "<TimeRangeInput label=\"Opening hours\" inline name=\"hours\" />"
+    },
+    {
+      "title": "Typing the Times",
+      "code": "<TimeRangeInput\n  label=\"Type the times\"\n  openOnFocus={false}\n  placeholder=\"HH:MM\"\n/>"
+    },
+    {
+      "title": "Format and Locale",
+      "code": "<TimeRangeInput\n  label=\"Horaires\"\n  locale=\"fr-FR\"\n  labels={{\n    timeRangeStart: 'Ouverture',\n    timeRangeEnd: 'Fermeture',\n    rangeSeparator: 'à',\n    chooseTimeRange: 'Choisir les horaires',\n    cancel: 'Annuler',\n  }}\n/>"
+    },
+    {
+      "title": "Mobile Native",
+      "code": "<TimeRangeInput label=\"Opening hours\" mobileNative />"
+    },
+    {
+      "title": "Sizes and Colors",
+      "code": "<Block>\n  <TimeRangeInput label=\"Small\" size=\"small\" controlSize=\"small\" />\n  <TimeRangeInput label=\"Success\" color=\"success\" />\n  <TimeRangeInput label=\"Large\" size=\"large\" controlSize=\"large\" />\n</Block>"
+    },
+    {
+      "title": "Context-Aware Rendering",
+      "code": "<Field label=\"Opening hours\">\n  <Control iconLeftName=\"clock\">\n    <TimeRangeInput />\n  </Control>\n</Field>"
+    }
+  ],
+  "accessibility": "- The root is a `role=\"group\"` named by `label` through `aria-labelledby`, since the label names two inputs rather than one. Inside a labeled `Field`, that `Field`'s label names the group the same way, whether the `Field` holds `TimeRangeInput` or a `TimeRangeInputBase` you composed in a `Control` yourself, `inline` or not. An `aria-label` or `aria-labelledby` you give the group wins over either label.\n- Each input is a `role=\"combobox\"` with `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`, and its own name: \"Start time\" or \"End time\", from the `labels` keys `timeRangeStart` and `timeRangeEnd`. The separator between them is hidden from assistive technology.\n- `aria-invalid` and `aria-errormessage` go on both inputs, marking the range as a whole, while the other attributes you pass go on the group, so a screen reader hears an input is invalid when it takes focus. An `inline` picker has no input, and they stay on its group.\n- The popover is a `role=\"dialog\"` named \"Choose time range\" (`labels.chooseTimeRange`). Opening it puts focus on the hours wheel of the input you were last in, the start's when you open it from the launcher first, and closing it returns focus to that input.\n- Each end's wheels sit in a `role=\"group\"` named by the visible heading above them, \"Start time\" or \"End time\", so two wheels named \"hours\" read as the start's and the end's.\n- Each wheel is the `role=\"spinbutton\"` `TimeInput` has, with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext`. A `readOnly` inline picker puts `aria-readonly=\"true\"` on each and keeps them in the tab order, and a `disabled` one puts `aria-disabled=\"true\"` on each and takes them out of it.\n- A wheel turned to a time its end can't take goes back to the value, so its `aria-valuetext` says the time the field holds. The end's wheels dim the times before the start, AM or PM included, as they dim what `unselectableTimes` blocks.\n- An empty end's wheels rest on the start's time, and an empty start's on midnight, and that end stays empty until one of its wheels turns: Enter, OK and Done keep the range as it is. To end the range at the start's time, turn a wheel away and back, or type the time.\n- In forced colors (Windows' contrast themes), the wheels draw their selection band and focus ring in the system's highlight colors, as `TimeInput`'s do, and while an input that can't be typed in, with `readOnly` or `editable={false}`, is focused, the field around the two inputs draws an outline in Bulma's focus style and width, painted in a system color.\n- On a right-to-left page the launcher sits at the end of the line and the clock icon at the start, and the start's wheels come first in the reading direction. Each set of wheels keeps `dir=\"ltr\"`, so hours stay to the left of minutes.\n- Where the two sets of wheels don't fit side by side, as on a phone, they wrap to a column, start above end, so each keeps its width.\n- Honors `prefers-reduced-motion`, as `TimeInput` does.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it.",
+  "related": ["DateRangeInput", "Field", "TimeInput"],
+  "storybook": "https://bestax.io/storybook/?path=/story/form-timerangeinput",
+  "summary": "The `TimeRangeInput` component is a form input for a start and end time, turned on two sets of wheels in one popover or typed into two segmented inputs.",
+  "package": "@allxsmith/bestax-bulma",
+  "import": "import { TimeRangeInput } from '@allxsmith/bestax-bulma';",
+  "sourceFile": "bulma-ui/src/form/TimeRangeInput.tsx",
+  "rootClass": "timerangeinput",
+  "parts": [
+    {
+      "path": "TimeRangeInput",
+      "summary": "The `TimeRangeInput` component is a form input for a start and end time, turned on two sets of wheels in one popover or typed into two segmented inputs.",
+      "component": null,
+      "props": [
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label naming the whole range. Associated through `aria-labelledby` on the `role=\"group\"` root, since it names two inputs rather than one; uses your `labelProps.id` when provided, otherwise a generated one. Each input keeps its own name, \"Start time\" or \"End time\" (`labels.timeRangeStart` / `labels.timeRangeEnd`). Dropped inside an outer `Field`, whose own label names the group instead through `aria-labelledby` when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`). An `aria-label` or `aria-labelledby` you set on the group wins over either label, which still renders but no longer names it. An `aria-labelledby` key counts even when undefined, since it is spread over the group's own.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An `htmlFor` here is dropped, since the label names the group rather than one input.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the field with horizontal layout.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "iconLeft",
+          "type": "IconProps | React.ReactNode",
+          "default": null,
+          "description": "Icon props for the left icon. Bulma gives control icons `pointer-events: none`, so a clickable node here never receives a click. Put a button beside the field in its own addon `Control` instead.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "iconRight",
+          "type": "IconProps | React.ReactNode",
+          "default": null,
+          "description": "Icon props for the right icon. Bulma gives control icons `pointer-events: none`, so a clickable node here never receives a click. Put a button beside the field in its own addon `Control` instead.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "iconRightName",
+          "type": "string",
+          "default": null,
+          "description": "Shortcut for the right icon name.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "iconLeftSize",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Shortcut for left icon size.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "iconRightSize",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Shortcut for right icon size.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasIconsLeft",
+          "type": "boolean",
+          "default": "false",
+          "description": "Force the left icon container.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hasIconsRight",
+          "type": "boolean",
+          "default": "false",
+          "description": "Force the right icon container.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isLoading",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a loading spinner on the `Control` it renders, and hides the launcher (`triggerIcon`) while it does. Inside your own `Control` it renders none, so this draws nothing and warns in development; set `isLoading` on that `Control`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "triggerIcon",
+          "type": "boolean",
+          "default": "true",
+          "description": "Show a clickable launcher button on the right that toggles the popover. Hidden by default while a spinner shows at the same right edge: this component's `isLoading` when it renders its own `Control`, or the enclosing `Control`'s `isLoading` inside one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isExpanded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Expand the control to fill its container.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "controlSize",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size of the wrapping Control.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Color modifier for the help message.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "controlClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Control wrapper.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "value",
+          "type": "TimeRangeValue",
+          "default": null,
+          "description": "Controlled range, start first. Either end may be `null`, and `[null, null]` is empty. Each end is a `Date` whose time of day is the time, as `TimeInput`'s value is. The date part of each is kept and never compared: the two ends are ordered by time of day alone, so they needn't be on the same day.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "TimeRangeValue",
+          "default": null,
+          "description": "Initial range for uncontrolled usage.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(range: TimeRangeValue) => void",
+          "default": null,
+          "description": "Fired when the range changes, with the start first. Typing and the wheels commit one end at a time, so a range half entered arrives as `[start, null]`. An end entered into an empty field takes the start's date, or today's with no start. The end never comes before the start in the day unless `allowOvernight` is set, so a start moved past the end clears the end. A wheel or a typed time passes through values on its way, so that can report `[start, null]` and then the end again: the end comes back when the start returns to before it, until the popover closes or focus leaves the start's input or wheels.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onOpen",
+          "type": "() => void",
+          "default": null,
+          "description": "Fired when the popover opens.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "default": null,
+          "description": "Fired when the popover closes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "min",
+          "type": "Date",
+          "default": null,
+          "description": "Earliest selectable time, for either end, compared with its date as `TimeInput`'s is. A `min` before year 1 is raised to midnight on 1 January of year 1.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "max",
+          "type": "Date",
+          "default": null,
+          "description": "Latest selectable time, for either end, compared with its date.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs still submit the range, in every mode, where a disabled input submits nothing.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Make both inputs read-only and keep the popover closed. An `inline` picker's wheels keep their tab stops and carry `aria-readonly`, but no key, scroll, drag or click turns them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": null,
+          "description": "Placeholder text, shown in both inputs while they are empty.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "format",
+          "type": "Intl.DateTimeFormatOptions | string",
+          "default": "'HH:mm'",
+          "description": "Token format string or `Intl.DateTimeFormat` options, used by both inputs. Unset, it follows `hourFormat` and `enableSeconds`: `'HH:mm'`, `'hh:mm A'`, `'HH:mm:ss'` or `'hh:mm:ss A'`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "parse",
+          "type": "(s: string) => Date | null",
+          "default": null,
+          "description": "Custom parser (use when `format` is `Intl.DateTimeFormatOptions`). Enter and leaving an input call it only if the user changed its text.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "default": null,
+          "description": "BCP-47 locale tag for Intl formatting, the digits the wheels write their hours, minutes and seconds in, and the words a 12-hour wheel shows for AM and PM. Unset, it is the `locale` of a `LocaleProvider` around the picker, and with neither, `Intl` uses the runtime's own locale and the wheels keep plain digits and AM and PM. A `LocaleProvider` drops a tag `Intl` refuses, such as `\"en_US\"`, with a development warning, but this `locale` isn't checked, and formatting with such a tag can throw `Intl`'s `RangeError`. Write tags with a hyphen, `\"en-US\"`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "inline",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the two sets of wheels inline, with no inputs and no popover. The hidden form inputs still carry the range.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "mobileNative",
+          "type": "boolean | 'auto'",
+          "default": "'auto'",
+          "description": "Use two native `<input type=\"time\">`s on coarse-pointer, small-viewport devices (`'auto'`), always (`true`) or never (`false`). The end input's `min` follows the start unless `allowOvernight` is set, and a change goes through the same rules as typing.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "editable",
+          "type": "boolean",
+          "default": "true",
+          "description": "Allow segmented keyboard typing in both inputs. `false` makes the field picker-only.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "popover",
+          "type": "boolean",
+          "default": "true",
+          "description": "Whether the popover with the wheels exists. `false` makes the field input-only.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "openOnFocus",
+          "type": "boolean",
+          "default": "true",
+          "description": "Open the popover when focus arrives in the field. Moving focus between the two inputs, or back from the launcher, leaves it closed, and so does the focus a closing popover hands back. A click on either input opens it. With it off, the launcher or Alt+ArrowDown opens it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "position",
+          "type": "'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'auto'",
+          "default": "'bottom-left'",
+          "description": "Where the popover opens against the field. Left out, it opens below and lines up with the field's start edge, which is its right edge when the picker reads right to left. A corner you pass stays physical, so `bottom-left` lines up the left edges either way. A panel that would run past the viewport's left or right edge keeps its corner and moves sideways, just far enough to fit or, wider than the viewport, to the edge its text starts from.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "appendToBody",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the popover through a portal, into the `portalContainer` a `ConfigProvider` sets, else the overlay it's in that takes its popups, such as a `Modal`, else `document.body`. On a narrow screen an in-place popover spans the bottom of the viewport, while a portaled one stays on its `position` corner.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color modifier for the field, also carried by the wheels, where it colors the selection band, as in `TimeInput`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isRounded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the field with rounded corners.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hourFormat",
+          "type": "'12' | '24'",
+          "default": "'24'",
+          "description": "Hour format. `'12'` adds an AM/PM column to each set of wheels.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "enableSeconds",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show a seconds column, and order the two ends to the second. Without it they are ordered to the minute, so an end in the same minute as the start is never before it. iOS Safari's native time picker has no seconds wheel; pass `mobileNative={false}` if you need one there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "incrementHours",
+          "type": "number",
+          "default": "1",
+          "description": "Hour step for the wheels.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "incrementMinutes",
+          "type": "number",
+          "default": "1",
+          "description": "Minute step. Combine with `min`/`max` for slot-style pickers.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "incrementSeconds",
+          "type": "number",
+          "default": "1",
+          "description": "Second step.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "unselectableTimes",
+          "type": "(d: Date) => boolean",
+          "default": null,
+          "description": "Predicate returning `true` for times neither end can be. The wheels skip them and typing rejects them. The range may still run over one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "allowOvernight",
+          "type": "boolean",
+          "default": "false",
+          "description": "Let the end come before the start in the day, for a range that runs over midnight, such as a 22:00 to 06:00 shift. Off, an end before the start is refused: the end wheels skip those times, typing rejects them, and a start moved past the end clears it. A typed hour is read in the half of the day the end is in, an empty end's in the start's, so in a 12-hour picker the P comes before an afternoon hour that would fall before the start in the morning. On, the two ends are free of each other, and an end at or before the start reads as the next day's. The component adds no day to it: both ends keep the dates they have.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "iconLeftName",
+          "type": "string",
+          "default": "'clock'",
+          "description": "Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "triggerIconName",
+          "type": "string",
+          "default": "'chevron-down'",
+          "description": "Glyph for the right launcher button.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "PickerLabels",
+          "default": null,
+          "description": "Optional translatable string overrides. `timeRangeStart` and `timeRangeEnd` name the two inputs and the two sets of wheels, `rangeSeparator` sits between the inputs, and `chooseTimeRange` names the launcher and the popover.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "audioTick",
+          "type": "boolean",
+          "default": "false",
+          "description": "Play a short audible click on each wheel-item crossing, as in `TimeInput`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "haptics",
+          "type": "boolean",
+          "default": "false",
+          "description": "Auto-route platform-appropriate feedback, as in `TimeInput`: an audio tick where the runtime can't vibrate. `audioTick={true}` always wins.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "default": null,
+          "description": "Form field name. Two hidden inputs submit the range as `HH:mm`, or `HH:mm:ss` with `enableSeconds`, named `name[start]` and `name[end]`, in every mode. The visible inputs carry no name.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "startName",
+          "type": "string",
+          "default": null,
+          "description": "Name of the hidden input carrying the start, in place of `name[start]`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "endName",
+          "type": "string",
+          "default": null,
+          "description": "Name of the hidden input carrying the end, in place of `name[end]`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "default": null,
+          "description": "Form id the hidden inputs belong to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "description": "Mark both visible inputs required, so a form won't submit with either end empty. An `inline` picker has no visible input, so it is not checked there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "id",
+          "type": "React.HTMLAttributes<HTMLElement>['id']",
+          "default": null,
+          "description": "Id of the start input. The end input takes `${id}-end`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the root, the `role=\"group\"` that holds the two inputs.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLInputElement>",
+          "default": null,
+          "description": "Forwarded to the start `<input>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the root `.timerangeinput` `<div>`, with `className` and the other attributes, except that the background helpers go on the `.input` `<div>` that draws the field around the two `<input>`s, since Bulma's `.input` sets its own background. The text helpers go on the root and on both `<input>`s too, which take no alignment or case from around them. Inline they all go on the root.",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "PickerLabels",
+          "kind": "interface",
+          "summary": "Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
+          "fields": [
+            {
+              "name": "prevMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "nextMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "prevYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps back a year.",
+              "required": false
+            },
+            {
+              "name": "nextYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps forward a year.",
+              "required": false
+            },
+            {
+              "name": "chooseDate",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseWeek",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a week.",
+              "required": false
+            },
+            {
+              "name": "chooseMonth",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a month.",
+              "required": false
+            },
+            {
+              "name": "chooseQuarter",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a quarter.",
+              "required": false
+            },
+            {
+              "name": "chooseYear",
+              "type": "string",
+              "default": null,
+              "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "week",
+              "type": "string",
+              "default": "'Week'",
+              "description": "Names the week-number column `weekNumbers` adds, and with its number each week in it: \"Week 51\".",
+              "required": false
+            },
+            {
+              "name": "quarter",
+              "type": "string",
+              "default": "'Q'",
+              "description": "What a quarter is written with before its number, \"Q3\": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token.",
+              "required": false
+            },
+            {
+              "name": "rangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the start of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the end of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangePreviewEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.",
+              "required": false
+            },
+            {
+              "name": "rangeSeparator",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: shown between the start and end inputs.",
+              "required": false
+            },
+            {
+              "name": "chooseDateRange",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
+              "required": false
+            },
+            {
+              "name": "hours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "minutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "seconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ampm",
+              "type": "string",
+              "default": "'AM/PM'",
+              "description": "Time wheels: names the AM/PM column a 12-hour picker shows.",
+              "required": false
+            },
+            {
+              "name": "increaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "toggleAmPm",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "chooseTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "timeRangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the start input and the start's wheels.",
+              "required": false
+            },
+            {
+              "name": "timeRangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the end input and the end's wheels.",
+              "required": false
+            },
+            {
+              "name": "chooseTimeRange",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDateTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "now",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "today",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "clear",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "cancel",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ok",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "reset",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: text link that reverts to the value at open (like iOS).",
+              "required": false
+            },
+            {
+              "name": "done",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: aria-label for the circular checkmark commit button.",
+              "required": false
+            },
+            {
+              "name": "time",
+              "type": "string",
+              "default": null,
+              "description": "DateTimeInput footer: label preceding the selected-time display.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "TimeRangeValue",
+          "kind": "alias",
+          "definition": "[Date | null, Date | null]",
+          "summary": "A range of times, start first. Each end is a `Date` read for its time of day. Either end may be `null` while the range is half filled, and `[null, null]` is empty."
+        }
+      ]
+    },
+    {
+      "path": "TimeRangeInputBase",
+      "summary": "Raw TimeRangeInput: the two inputs and the popover's wheels without Field/Control wrapping. Use `TimeRangeInput` for the convenience wrapper. Composed in a labeled `Field`, its `role=\"group\"` root points `aria-labelledby` at that `Field`'s label, `inline` too, as the wrapper's does, and each input keeps its own name. An `aria-label` or `aria-labelledby` you give it wins over the label, and an `aria-labelledby` key counts even when undefined, since it is spread over the group's own.",
+      "component": null,
+      "props": [
+        {
+          "name": "value",
+          "type": "TimeRangeValue",
+          "default": null,
+          "description": "Controlled range, start first. Either end may be `null`, and `[null, null]` is empty. Each end is a `Date` whose time of day is the time, as `TimeInput`'s value is. The date part of each is kept and never compared: the two ends are ordered by time of day alone, so they needn't be on the same day.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "TimeRangeValue",
+          "default": null,
+          "description": "Initial range for uncontrolled usage.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(range: TimeRangeValue) => void",
+          "default": null,
+          "description": "Fired when the range changes, with the start first. Typing and the wheels commit one end at a time, so a range half entered arrives as `[start, null]`. An end entered into an empty field takes the start's date, or today's with no start. The end never comes before the start in the day unless `allowOvernight` is set, so a start moved past the end clears the end. A wheel or a typed time passes through values on its way, so that can report `[start, null]` and then the end again: the end comes back when the start returns to before it, until the popover closes or focus leaves the start's input or wheels.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onOpen",
+          "type": "() => void",
+          "default": null,
+          "description": "Fired when the popover opens.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onClose",
+          "type": "() => void",
+          "default": null,
+          "description": "Fired when the popover closes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "min",
+          "type": "Date",
+          "default": null,
+          "description": "Earliest selectable time, for either end, compared with its date as `TimeInput`'s is. A `min` before year 1 is raised to midnight on 1 January of year 1.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "max",
+          "type": "Date",
+          "default": null,
+          "description": "Latest selectable time, for either end, compared with its date.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs still submit the range, in every mode, where a disabled input submits nothing.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "readOnly",
+          "type": "boolean",
+          "default": "false",
+          "description": "Make both inputs read-only and keep the popover closed. An `inline` picker's wheels keep their tab stops and carry `aria-readonly`, but no key, scroll, drag or click turns them.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": null,
+          "description": "Placeholder text, shown in both inputs while they are empty.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "format",
+          "type": "Intl.DateTimeFormatOptions | string",
+          "default": "'HH:mm'",
+          "description": "Token format string or `Intl.DateTimeFormat` options, used by both inputs. Unset, it follows `hourFormat` and `enableSeconds`: `'HH:mm'`, `'hh:mm A'`, `'HH:mm:ss'` or `'hh:mm:ss A'`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "parse",
+          "type": "(s: string) => Date | null",
+          "default": null,
+          "description": "Custom parser (use when `format` is `Intl.DateTimeFormatOptions`). Enter and leaving an input call it only if the user changed its text.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "default": null,
+          "description": "BCP-47 locale tag for Intl formatting, the digits the wheels write their hours, minutes and seconds in, and the words a 12-hour wheel shows for AM and PM. Unset, it is the `locale` of a `LocaleProvider` around the picker, and with neither, `Intl` uses the runtime's own locale and the wheels keep plain digits and AM and PM. A `LocaleProvider` drops a tag `Intl` refuses, such as `\"en_US\"`, with a development warning, but this `locale` isn't checked, and formatting with such a tag can throw `Intl`'s `RangeError`. Write tags with a hyphen, `\"en-US\"`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "inline",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the two sets of wheels inline, with no inputs and no popover. The hidden form inputs still carry the range.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "mobileNative",
+          "type": "boolean | 'auto'",
+          "default": "'auto'",
+          "description": "Use two native `<input type=\"time\">`s on coarse-pointer, small-viewport devices (`'auto'`), always (`true`) or never (`false`). The end input's `min` follows the start unless `allowOvernight` is set, and a change goes through the same rules as typing.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "editable",
+          "type": "boolean",
+          "default": "true",
+          "description": "Allow segmented keyboard typing in both inputs. `false` makes the field picker-only.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "popover",
+          "type": "boolean",
+          "default": "true",
+          "description": "Whether the popover with the wheels exists. `false` makes the field input-only.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "openOnFocus",
+          "type": "boolean",
+          "default": "true",
+          "description": "Open the popover when focus arrives in the field. Moving focus between the two inputs, or back from the launcher, leaves it closed, and so does the focus a closing popover hands back. A click on either input opens it. With it off, the launcher or Alt+ArrowDown opens it.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "position",
+          "type": "'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'auto'",
+          "default": "'bottom-left'",
+          "description": "Where the popover opens against the field. Left out, it opens below and lines up with the field's start edge, which is its right edge when the picker reads right to left. A corner you pass stays physical, so `bottom-left` lines up the left edges either way. A panel that would run past the viewport's left or right edge keeps its corner and moves sideways, just far enough to fit or, wider than the viewport, to the edge its text starts from.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "appendToBody",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the popover through a portal, into the `portalContainer` a `ConfigProvider` sets, else the overlay it's in that takes its popups, such as a `Modal`, else `document.body`. On a narrow screen an in-place popover spans the bottom of the viewport, while a portaled one stays on its `position` corner.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color modifier for the field, also carried by the wheels, where it colors the selection band, as in `TimeInput`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size variant.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "isRounded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Render the field with rounded corners.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "hourFormat",
+          "type": "'12' | '24'",
+          "default": "'24'",
+          "description": "Hour format. `'12'` adds an AM/PM column to each set of wheels.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "enableSeconds",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show a seconds column, and order the two ends to the second. Without it they are ordered to the minute, so an end in the same minute as the start is never before it. iOS Safari's native time picker has no seconds wheel; pass `mobileNative={false}` if you need one there.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "incrementHours",
+          "type": "number",
+          "default": "1",
+          "description": "Hour step for the wheels.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "incrementMinutes",
+          "type": "number",
+          "default": "1",
+          "description": "Minute step. Combine with `min`/`max` for slot-style pickers.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "incrementSeconds",
+          "type": "number",
+          "default": "1",
+          "description": "Second step.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "unselectableTimes",
+          "type": "(d: Date) => boolean",
+          "default": null,
+          "description": "Predicate returning `true` for times neither end can be. The wheels skip them and typing rejects them. The range may still run over one.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "allowOvernight",
+          "type": "boolean",
+          "default": "false",
+          "description": "Let the end come before the start in the day, for a range that runs over midnight, such as a 22:00 to 06:00 shift. Off, an end before the start is refused: the end wheels skip those times, typing rejects them, and a start moved past the end clears it. A typed hour is read in the half of the day the end is in, an empty end's in the start's, so in a 12-hour picker the P comes before an afternoon hour that would fall before the start in the morning. On, the two ends are free of each other, and an end at or before the start reads as the next day's. The component adds no day to it: both ends keep the dates they have.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "iconLeftName",
+          "type": "string",
+          "default": null,
+          "description": "Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "triggerIcon",
+          "type": "boolean",
+          "default": "true",
+          "description": "Show a clickable launcher button on the right that toggles the popover. Hidden by default while a `Control` it sits in shows its `isLoading` spinner, which shares that right edge.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "triggerIconName",
+          "type": "string",
+          "default": "'chevron-down'",
+          "description": "Glyph for the right launcher button.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "PickerLabels",
+          "default": null,
+          "description": "Optional translatable string overrides. `timeRangeStart` and `timeRangeEnd` name the two inputs and the two sets of wheels, `rangeSeparator` sits between the inputs, and `chooseTimeRange` names the launcher and the popover.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "audioTick",
+          "type": "boolean",
+          "default": "false",
+          "description": "Play a short audible click on each wheel-item crossing, as in `TimeInput`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "haptics",
+          "type": "boolean",
+          "default": "false",
+          "description": "Auto-route platform-appropriate feedback, as in `TimeInput`: an audio tick where the runtime can't vibrate. `audioTick={true}` always wins.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "default": null,
+          "description": "Form field name. Two hidden inputs submit the range as `HH:mm`, or `HH:mm:ss` with `enableSeconds`, named `name[start]` and `name[end]`, in every mode. The visible inputs carry no name.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "startName",
+          "type": "string",
+          "default": null,
+          "description": "Name of the hidden input carrying the start, in place of `name[start]`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "endName",
+          "type": "string",
+          "default": null,
+          "description": "Name of the hidden input carrying the end, in place of `name[end]`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "default": null,
+          "description": "Form id the hidden inputs belong to.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "description": "Mark both visible inputs required, so a form won't submit with either end empty. An `inline` picker has no visible input, so it is not checked there.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "id",
+          "type": "React.HTMLAttributes<HTMLElement>['id']",
+          "default": null,
+          "description": "Id of the start input. The end input takes `${id}-end`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLInputElement>",
+          "default": null,
+          "description": "Forwarded to the underlying element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the root `.timerangeinput` `<div>`, with `className` and the other attributes, except that the background helpers go on the `.input` `<div>` that draws the field around the two `<input>`s, since Bulma's `.input` sets its own background. The text helpers go on the root and on both `<input>`s too, which take no alignment or case from around them. Inline they all go on the root.",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "PickerLabels",
+          "kind": "interface",
+          "summary": "Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
+          "fields": [
+            {
+              "name": "prevMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "nextMonth",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "prevYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps back a year.",
+              "required": false
+            },
+            {
+              "name": "nextYear",
+              "type": "string",
+              "default": null,
+              "description": "Month grid header: steps forward a year.",
+              "required": false
+            },
+            {
+              "name": "chooseDate",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "chooseWeek",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a week.",
+              "required": false
+            },
+            {
+              "name": "chooseMonth",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a month.",
+              "required": false
+            },
+            {
+              "name": "chooseQuarter",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a quarter.",
+              "required": false
+            },
+            {
+              "name": "chooseYear",
+              "type": "string",
+              "default": null,
+              "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "week",
+              "type": "string",
+              "default": "'Week'",
+              "description": "Names the week-number column `weekNumbers` adds, and with its number each week in it: \"Week 51\".",
+              "required": false
+            },
+            {
+              "name": "quarter",
+              "type": "string",
+              "default": "'Q'",
+              "description": "What a quarter is written with before its number, \"Q3\": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token.",
+              "required": false
+            },
+            {
+              "name": "rangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the start of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the end of a range, in the calendar and the field.",
+              "required": false
+            },
+            {
+              "name": "rangePreviewEnd",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.",
+              "required": false
+            },
+            {
+              "name": "rangeSeparator",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: shown between the start and end inputs.",
+              "required": false
+            },
+            {
+              "name": "chooseDateRange",
+              "type": "string",
+              "default": null,
+              "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
+              "required": false
+            },
+            {
+              "name": "hours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "minutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "seconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ampm",
+              "type": "string",
+              "default": "'AM/PM'",
+              "description": "Time wheels: names the AM/PM column a 12-hour picker shows.",
+              "required": false
+            },
+            {
+              "name": "increaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseHours",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseMinutes",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "increaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "decreaseSeconds",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "toggleAmPm",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false,
+              "deprecated": true,
+              "deprecationNote": "Rendered nowhere: no picker reads it. It goes in the next major."
+            },
+            {
+              "name": "chooseTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "timeRangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the start input and the start's wheels.",
+              "required": false
+            },
+            {
+              "name": "timeRangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the end input and the end's wheels.",
+              "required": false
+            },
+            {
+              "name": "chooseTimeRange",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDateTime",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "now",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "today",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "clear",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "cancel",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "ok",
+              "type": "string",
+              "default": null,
+              "description": "",
+              "required": false
+            },
+            {
+              "name": "reset",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: text link that reverts to the value at open (like iOS).",
+              "required": false
+            },
+            {
+              "name": "done",
+              "type": "string",
+              "default": null,
+              "description": "Mobile footer: aria-label for the circular checkmark commit button.",
+              "required": false
+            },
+            {
+              "name": "time",
+              "type": "string",
+              "default": null,
+              "description": "DateTimeInput footer: label preceding the selected-time display.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "TimeRangeValue",
+          "kind": "alias",
+          "definition": "[Date | null, Date | null]",
+          "summary": "A range of times, start first. Each end is a `Date` read for its time of day. Either end may be `null` while the range is half filled, and `[null, null]` is empty."
+        }
+      ],
+      "standalone": "base"
+    }
+  ],
+  "cssVars": [
+    {
+      "css": "--bulma-daterangeinput-gap",
+      "sass": "$daterangeinput-gap",
+      "default": "0.5em",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-daterangeinput-separator-color",
+      "sass": "$daterangeinput-separator-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-picker-popover-z-index",
+      "sass": "$picker-popover-z-index",
+      "default": "30",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-picker-popover-background",
+      "sass": "$picker-popover-background",
+      "default": "var(--bulma-scheme-main)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-picker-popover-radius",
+      "sass": "$picker-popover-radius",
+      "default": "var(--bulma-radius-large)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-picker-popover-shadow",
+      "sass": "$picker-popover-shadow",
+      "default": "0 8px 24px hsla(0, 0%, 0%, 0.18)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-picker-popover-border-color",
+      "sass": "$picker-popover-border-color",
+      "default": "var(--bulma-border)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-picker-popover-padding",
+      "sass": "$picker-popover-padding",
+      "default": "0.75rem",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-picker-popover-offset",
+      "sass": "$picker-popover-offset",
+      "default": "4px",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-picker-popover-animation-duration",
+      "sass": "$picker-popover-animation-duration",
+      "default": "0.15s",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-picker-popover-months-max-width",
+      "sass": "$picker-popover-months-max-width",
+      "default": "calc(100vw - 2rem)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-width",
+      "sass": "$timeinput-wheel-width",
+      "default": "3rem",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-item-height",
+      "sass": "$timeinput-wheel-item-height",
+      "default": "2rem",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-gap",
+      "sass": "$timeinput-wheel-gap",
+      "default": "0.4rem",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-bg",
+      "sass": "$timeinput-wheel-bg",
+      "default": "transparent",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-color",
+      "sass": "$timeinput-wheel-color",
+      "default": "var(--bulma-text)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-dim-color",
+      "sass": "$timeinput-wheel-dim-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-hover-bg",
+      "sass": "$timeinput-wheel-hover-bg",
+      "default": "hsla(0, 0%, 50%, 0.13)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-selected-bg",
+      "sass": "$timeinput-wheel-selected-bg",
+      "default": "var(--bulma-primary)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-selected-color",
+      "sass": "$timeinput-wheel-selected-color",
+      "default": "var(--bulma-primary-invert)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-radius",
+      "sass": "$timeinput-wheel-radius",
+      "default": "var(--bulma-radius)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-wheel-mask",
+      "sass": "$timeinput-wheel-mask",
+      "default": "linear-gradient(180deg, transparent 0, black 18%, black 82%, transparent 100%)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-separator-color",
+      "sass": "$timeinput-separator-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-separator-size",
+      "sass": "$timeinput-separator-size",
+      "default": "var(--bulma-size-5)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timeinput-footer-padding",
+      "sass": "$timeinput-footer-padding",
+      "default": "0.5rem 0 0",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-timerangeinput-ends-gap",
+      "sass": "$timerangeinput-ends-gap",
+      "default": "1.5rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-timerangeinput-heading-color",
+      "sass": "$timerangeinput-heading-color",
+      "default": "var(--bulma-text)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-timerangeinput-heading-size",
+      "sass": "$timerangeinput-heading-size",
+      "default": "var(--bulma-size-7)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-timerangeinput-heading-weight",
+      "sass": "$timerangeinput-heading-weight",
+      "default": "var(--bulma-weight-semibold)",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-timerangeinput-heading-gap",
+      "sass": "$timerangeinput-heading-gap",
+      "default": "0.25rem",
+      "scope": "root"
+    },
+    {
+      "css": "--bulma-input-h",
+      "sass": "$input-h",
+      "default": "var(--bulma-scheme-h)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-s",
+      "sass": "$input-s",
+      "default": "var(--bulma-scheme-s)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-l",
+      "sass": "$input-l",
+      "default": "var(--bulma-scheme-main-l)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-border-style",
+      "sass": "$input-border-style",
+      "default": "solid",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-border-width",
+      "sass": "$input-border-width",
+      "default": "var(--bulma-control-border-width)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-border-l",
+      "sass": "$input-border-l",
+      "default": "var(--bulma-border-l)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-border-l-delta",
+      "sass": "$input-border-l-delta",
+      "default": "0%",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-border-color",
+      "sass": "$input-border-color",
+      "default": "hsl(var(--bulma-input-h), var(--bulma-input-s), calc(var(--bulma-input-border-l) + var(--bulma-input-border-l-delta)))",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-hover-border-l-delta",
+      "sass": "$input-hover-border-l-delta",
+      "default": "var(--bulma-hover-border-l-delta)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-active-border-l-delta",
+      "sass": "$input-active-border-l-delta",
+      "default": "var(--bulma-active-border-l-delta)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-focus-h",
+      "sass": "$input-focus-h",
+      "default": "var(--bulma-focus-h)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-focus-s",
+      "sass": "$input-focus-s",
+      "default": "var(--bulma-focus-s)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-focus-l",
+      "sass": "$input-focus-l",
+      "default": "var(--bulma-focus-l)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-focus-shadow-size",
+      "sass": "$input-focus-shadow-size",
+      "default": "var(--bulma-focus-shadow-size)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-focus-shadow-alpha",
+      "sass": "$input-focus-shadow-alpha",
+      "default": "var(--bulma-focus-shadow-alpha)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-color-l",
+      "sass": "$input-color-l",
+      "default": "var(--bulma-text-strong-l)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-background-l",
+      "sass": "$input-background-l",
+      "default": "var(--bulma-scheme-main-l)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-background-l-delta",
+      "sass": "$input-background-l-delta",
+      "default": "0%",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-height",
+      "sass": "$input-height",
+      "default": "var(--bulma-control-height)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-shadow",
+      "sass": "$input-shadow",
+      "default": "inset 0 0.0625em 0.125em hsla(var(--bulma-scheme-h), var(--bulma-scheme-s), var(--bulma-scheme-invert-l), 0.05)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-placeholder-color",
+      "sass": "$input-placeholder-color",
+      "default": "hsla(var(--bulma-text-h), var(--bulma-text-s), var(--bulma-text-strong-l), 0.3)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-disabled-color",
+      "sass": "$input-disabled-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-disabled-background-color",
+      "sass": "$input-disabled-background-color",
+      "default": "var(--bulma-background)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-disabled-border-color",
+      "sass": "$input-disabled-border-color",
+      "default": "var(--bulma-background)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-disabled-placeholder-color",
+      "sass": "$input-disabled-placeholder-color",
+      "default": "hsla(var(--bulma-text-h), var(--bulma-text-s), var(--bulma-text-weak-l), 0.3)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-arrow",
+      "sass": "$input-arrow",
+      "default": "var(--bulma-link)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-icon-color",
+      "sass": "$input-icon-color",
+      "default": "var(--bulma-text-light)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-icon-hover-color",
+      "sass": "$input-icon-hover-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-icon-focus-color",
+      "sass": "$input-icon-focus-color",
+      "default": "var(--bulma-link)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-input-radius",
+      "sass": "$input-radius",
+      "default": "var(--bulma-radius)",
+      "scope": "element"
+    }
+  ]
+}

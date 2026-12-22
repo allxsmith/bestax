@@ -40,6 +40,7 @@ import { TimeInput } from '../form/TimeInput';
 import { DateTimeInput } from '../form/DateTimeInput';
 import { DateRangeInput } from '../form/DateRangeInput';
 import { MultiDateInput } from '../form/MultiDateInput';
+import { TimeRangeInput } from '../form/TimeRangeInput';
 import { TreeSelect } from '../form/TreeSelect';
 import { Cascader } from '../form/Cascader';
 
@@ -208,6 +209,7 @@ const cases: Array<[string, React.ReactElement]> = [
   ['DateTimeInput', <DateTimeInput key="datetime" label="When" />],
   ['DateRangeInput', <DateRangeInput key="range" label="Dates" />],
   ['MultiDateInput', <MultiDateInput key="multi" label="Days" />],
+  ['TimeRangeInput', <TimeRangeInput key="timerange" label="Hours" />],
   [
     // Open, so the panel and the tree in it render on the server too.
     'TreeSelect',

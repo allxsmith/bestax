@@ -193,7 +193,7 @@ them with no wiring.
 
 ## Date / time inputs
 
-`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `MultiDateInput` (convenience) and their `*Base`
+`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `TimeRangeInput`, `MultiDateInput` (convenience) and their `*Base`
 variants. Field/Control composition like the other convenience inputs, with picker UIs (native
 with custom fallback). An `inline` picker renders no `Control` anywhere, so leave its
 Control-level props out: they do nothing there and warn in development.
@@ -298,6 +298,14 @@ rename them). `label` names the whole field as a group; the two inputs are named
 `labels.rangeStart` / `labels.rangeEnd`. `monthsToShow={2}` shows two months side by side, in
 the popover and `inline`, for ranges that often cross a month's end, such as stays.
 
+For a range of weeks, months, quarters or years (a report period, a contract term), set the
+same `granularity` as on `DateInput`. Each end is the first day of its period, **and so is the
+end's**: June to August 2026 is `[1 June, 1 August]`, not 31 August. So filter with
+`d >= start && d < firstDayAfter(end)`, where for months that day is
+`new Date(end.getFullYear(), end.getMonth() + 1, 1)`, and never with `d <= end`. The hidden
+inputs submit `YYYY-MM` at `"month"`, `YYYY` at `"year"`, and the first day at `"week"` and
+`"quarter"`.
+
 ```tsx
 const [stay, setStay] = useState<DateRangeValue>([null, null]);
 
@@ -334,13 +342,38 @@ const [days, setDays] = useState<Date[]>([]);
 />;
 ```
 
+For a start and an end time (opening hours, a shift, a meeting slot), use `TimeRangeInput`
+rather than two `TimeInput`s. Its value is the same `[start, end]` pair of `Date | null`
+(`TimeRangeValue`), each end read for its time of day, and it takes `TimeInput`'s time props
+(`hourFormat`, `enableSeconds`, `incrementMinutes`, `min`, `max`, `unselectableTimes`) for both
+ends. The ends are ordered by time of day alone, whatever dates they carry. The end can't come
+before the start, and a start moved past the end clears the end, so handle `[start, null]`
+(the end comes back if the start returns to before it during the same edit).
+For a range over midnight (a night shift) pass `allowOvernight`: the end may then come before
+the start and reads as the next day's, but the component adds no day to it. With a `name`, two
+hidden inputs submit `name[start]` and `name[end]` as `HH:mm` (`HH:mm:ss` with
+`enableSeconds`). `label` names the whole field as a group; the two inputs are named by
+`labels.timeRangeStart` / `labels.timeRangeEnd`.
+
+```tsx
+const [hours, setHours] = useState<TimeRangeValue>([null, null]);
+
+<TimeRangeInput
+  label="Opening hours"
+  name="hours"
+  incrementMinutes={15}
+  value={hours}
+  onChange={setHours}
+/>;
+```
+
 For months on the page that say something about each day (free slots, fares, holidays, an
 agenda), use `Calendar` rather than an `inline` picker with content drawn over it. It's the
 pickers' grid with no `Field`, label or hidden input, so a form that posts a date still uses
 `DateInput inline`. A click picks: `selectionMode` is `'single'` (`Date | null`, as on
-`DateInput`, with `granularity` for a week, a month, a quarter or a year), `'multiple'` (`Date[]`, as on
-`MultiDateInput`, with `granularity` and `maxSelected`) or `'range'` (`[start, end]`, as on
-`DateRangeInput`, reported once both ends are picked). `readOnly` reads days without picking
+`DateInput`), `'multiple'` (`Date[]`, as on `MultiDateInput`, capped by `maxSelected`) or `'range'`
+(`[start, end]`, as on `DateRangeInput`, reported once both ends are picked), and each takes
+`granularity` for weeks, months, quarters or years. `readOnly` reads days without picking
 them and `disabled` stops both. `dayTemplate(date, state)` draws short content under a day's
 number, and because a day's name is its full date, which a screen reader reads instead, pair it
 with `getDayLabel(date, label, shownNumber)` to say the same thing: `shownNumber` (the day's

@@ -934,3 +934,91 @@ describe.each([
     );
   });
 });
+
+// Ranges of weeks, months, quarters and years (#2971): a preset's ends are
+// read as the periods they fall in, as the calendar's picks are.
+describe.each([
+  ['Calendar', (p: object) => <Calendar selectionMode="range" {...p} />],
+  ['DateRangeInput', (p: object) => <DateRangeInput inline {...p} />],
+])('a range preset with granularity, on %s', (_name, make) => {
+  const day = (month: number, d: number, hours = 0) =>
+    new Date(2024, month, d, hours);
+  const summer: DateRangeValue = [day(5, 10, 9), day(7, 20)];
+
+  it.each([
+    ['month', [day(5, 1), day(7, 1)], ['Jun', 'Jul', 'Aug']],
+    ['quarter', [day(3, 1), day(6, 1)], ['Q2', 'Q3']],
+    ['year', [day(0, 1), day(0, 1)], ['2024']],
+  ])('picks the first day of each %s', (granularity, ends, cells) => {
+    const onChange = vi.fn();
+    render(
+      make({
+        granularity,
+        onChange,
+        presets: [{ label: 'Summer', value: summer }],
+      })
+    );
+    fireEvent.click(button('Summer'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(ends);
+    expect(picked()).toEqual(cells);
+  });
+
+  it('picks whole weeks, by the day the week starts on', () => {
+    const onChange = vi.fn();
+    render(
+      make({
+        granularity: 'week',
+        firstDayOfWeek: 1,
+        onChange,
+        presets: [{ label: 'Fortnight', value: [june(5), june(12)] }],
+      })
+    );
+    fireEvent.click(button('Fortnight'));
+    expect(onChange).toHaveBeenCalledWith([june(3), june(10)]);
+    expect(picked()).toEqual(
+      Array.from({ length: 14 }, (_, i) => String(3 + i))
+    );
+  });
+
+  it('is ruled out by whole periods, not by one day in them', () => {
+    render(
+      make({
+        granularity: 'month',
+        min: day(5, 15),
+        shouldDisableDate: (d: Date) =>
+          d.getMonth() === 9 || d.getDate() === 20,
+        presets: [
+          { label: 'Summer', value: summer },
+          { label: 'Out of order in a month', value: [day(6, 20), day(6, 5)] },
+          { label: 'Past October', value: [day(8, 1), day(10, 1)] },
+          { label: 'Spring', value: [day(3, 1), day(5, 30)] },
+        ],
+      })
+    );
+    expect(button('Summer')).toBeEnabled();
+    expect(button('Out of order in a month')).toBeEnabled();
+    expect(button('Past October')).toBeDisabled();
+    expect(button('Spring')).toBeDisabled();
+  });
+});
+
+it('writes a range preset in the format of its granularity', () => {
+  render(
+    <DateRangeInput
+      granularity="quarter"
+      labels={{ quarter: 'T' }}
+      presets={[
+        { label: 'First half', value: [new Date(2024, 1, 9), june(30)] },
+      ]}
+    />
+  );
+  const [start, end] = screen.getAllByRole<HTMLInputElement>('combobox');
+  fireEvent.click(button('Choose date range'));
+  fireEvent.click(button('First half'));
+  expect([start.value, end.value]).toEqual(['2024-T1', '2024-T2']);
+  // Picked again it changes no date, and the inputs still show it.
+  fireEvent.click(button('Choose date range'));
+  fireEvent.click(button('First half'));
+  expect([start.value, end.value]).toEqual(['2024-T1', '2024-T2']);
+});

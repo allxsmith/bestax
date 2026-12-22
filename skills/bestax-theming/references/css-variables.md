@@ -829,6 +829,38 @@ from Bulma's scheme tokens, so the circle follows dark mode with no override. Th
 `--bulma-empty-state-indicator-radius`, `--bulma-empty-state-indicator-size`,
 `--bulma-empty-state-padding`, `--bulma-empty-state-title-size`
 
+### EventCalendar
+
+Declared on the root, `.event-calendar`. The accent, which draws the events, today's mark and
+the focus ring, is the hue, saturation and lightness in `--bulma-event-calendar-h`, `-s` and
+`-l`, with `-invert-l` and `-on-scheme-l` for text on it, and each lightness an event draws at is
+one of Bulma's scheme tokens, so events follow dark mode with no override. The root's `color`
+class and an event's own set those from that Bulma color, so retheme a color through Bulma's
+(`--bulma-primary-h` and the rest) and not here. Sizes are in `em`, so `textSize` scales them.
+`--bulma-event-calendar-slot-height` is the height of one slot of the time grid, and with the
+number of slots it sets the grid's height. `--bulma-event-calendar-day-min-height` is a month
+view day's.
+
+`--bulma-event-calendar-background-color`, `--bulma-event-calendar-border-color`,
+`--bulma-event-calendar-border-width`, `--bulma-event-calendar-day-min-height`,
+`--bulma-event-calendar-day-number-size`, `--bulma-event-calendar-event-inset`,
+`--bulma-event-calendar-event-radius`, `--bulma-event-calendar-event-size`,
+`--bulma-event-calendar-event-stripe-width`, `--bulma-event-calendar-event-time-color`,
+`--bulma-event-calendar-gutter-color`, `--bulma-event-calendar-gutter-size`,
+`--bulma-event-calendar-gutter-width`, `--bulma-event-calendar-h`,
+`--bulma-event-calendar-header-gap`, `--bulma-event-calendar-header-padding`,
+`--bulma-event-calendar-hour-line-color`, `--bulma-event-calendar-invert-l`,
+`--bulma-event-calendar-l`, `--bulma-event-calendar-lane-gap`,
+`--bulma-event-calendar-lane-height`, `--bulma-event-calendar-loading-opacity`,
+`--bulma-event-calendar-more-color`, `--bulma-event-calendar-now-color`,
+`--bulma-event-calendar-now-width`, `--bulma-event-calendar-on-scheme-l`,
+`--bulma-event-calendar-outside-color`, `--bulma-event-calendar-radius`,
+`--bulma-event-calendar-s`, `--bulma-event-calendar-slot-height`,
+`--bulma-event-calendar-slot-hover-background`, `--bulma-event-calendar-slot-line-color`,
+`--bulma-event-calendar-title-color`, `--bulma-event-calendar-title-size`,
+`--bulma-event-calendar-title-weight`, `--bulma-event-calendar-weekday-color`,
+`--bulma-event-calendar-weekday-size`
+
 ### Fieldset
 
 Declared on the root, `.fieldset`. The surfaces and the border come from Bulma's scheme tokens, so
@@ -1041,7 +1073,7 @@ in `em`, so they follow the size of the boxes, and the caret is `currentColor`, 
 `--bulma-pin-input-caret-color`, `--bulma-pin-input-caret-height`, `--bulma-pin-input-caret-width`,
 `--bulma-pin-input-gap`
 
-### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / MultiDateInput / ColorInput / TreeSelect / Cascader)
+### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / TimeRangeInput / MultiDateInput / ColorInput / TreeSelect / Cascader)
 
 ColorInput's, TreeSelect's and Cascader's panels take the `--bulma-picker-popover-*` variables here. The `--bulma-picker-trigger-*`
 ones are the date and time pickers' launcher, which sits at the inline end, with the calendar or
@@ -1370,6 +1402,16 @@ focus ring in the color made to read on it, whatever `--bulma-timeinput-wheel-se
 `--bulma-timeinput-wheel-selected-color` say, and the values take the system's text color. On a
 disabled picker the band and the values take its color for a disabled control, and so does a
 value the picker blocks. The wheels in `DateTimeInput` are these.
+
+### TimeRangeInput
+
+The panel's two sets of wheels and their headings. Its field is `DateRangeInput`'s, with
+`--bulma-daterangeinput-gap` and `--bulma-daterangeinput-separator-color`, and its wheels are
+`TimeInput`'s, with the variables above.
+
+`--bulma-timerangeinput-ends-gap`, `--bulma-timerangeinput-heading-color`,
+`--bulma-timerangeinput-heading-gap`, `--bulma-timerangeinput-heading-size`,
+`--bulma-timerangeinput-heading-weight`
 
 ### Timeline
 

@@ -19,12 +19,12 @@ import {
   mergeLabels,
 } from './_pickerInternals/pickerTypes';
 import {
+  defaultTimeFormat,
   formatTime,
   hourCycleFromFormat,
   parseTime,
   DateFormatOption,
   DEFAULT_TIME_FORMAT_24,
-  DEFAULT_TIME_FORMAT_12,
 } from './_pickerInternals/formatters';
 import {
   setTimeOfDay,
@@ -330,14 +330,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     );
 
     const defaultFormat: DateFormatOption =
-      format ??
-      (hourFormat === '12'
-        ? enableSeconds
-          ? 'hh:mm:ss A'
-          : DEFAULT_TIME_FORMAT_12
-        : enableSeconds
-          ? 'HH:mm:ss'
-          : DEFAULT_TIME_FORMAT_24);
+      format ?? defaultTimeFormat(hourFormat, enableSeconds);
 
     // The displayed format is the source of truth for the hour cycle: an
     // explicit 12-hour `format` must drive a 12-hour wheel even when

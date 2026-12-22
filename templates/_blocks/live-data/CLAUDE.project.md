@@ -6,6 +6,7 @@ first render is the same on every load, and a clock moves it on every few second
 - `LiveProvider` holds the clock, near the top of the app. `useLive()` reads its tick count and
   whether it's paused, `useLiveValue` keeps one figure moving and `useLiveSeries` a window of
   values for a chart.
+- `useLive().advance()` ticks the clock once by hand, paused or not, as a Refresh button does.
 - `LiveToggle` pauses and restarts the clock. Content that changes on its own needs a way to stop
   it, so keep one wherever live numbers show.
 - `seeded(seed)` gives a stream of numbers, and `walk` and `series` turn it into a random walk.

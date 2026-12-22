@@ -17,12 +17,12 @@ import {
   PickerLabels,
   mergeLabels,
 } from './_pickerInternals/pickerTypes';
+import type { DateFormatOption } from './_pickerInternals/formatters';
 import {
   DEFAULT_FORMATS,
-  DateFormatOption,
-  formatDate,
-  toIsoValue,
-} from './_pickerInternals/formatters';
+  toFormValue,
+  usePeriodFormat,
+} from './_pickerInternals/granularity';
 import {
   clampFocus,
   pickedPeriods,
@@ -297,11 +297,9 @@ export const MultiDateInputBase = forwardRef<
     () => pickedPeriods(held, granularity, firstDayOfWeek),
     [held, granularity, firstDayOfWeek]
   );
-  // A quarter picker reads `Q` in its format as the quarter, written with the
-  // letter its grid shows.
-  const quarterLetter = granularity === 'quarter' ? t.quarter : undefined;
+  const { formatValue } = usePeriodFormat(granularity, t.quarter);
   const text = dates
-    .map(d => formatDate(d, resolvedFormat, locale, quarterLetter))
+    .map(d => formatValue(d, resolvedFormat, locale))
     .join(t.dateSeparator);
 
   // The dates picked are midnights, so a `min` of `new Date()` has to be one
@@ -367,7 +365,7 @@ export const MultiDateInputBase = forwardRef<
     format: resolvedFormat,
     value: null,
     commitValue: ignore,
-    formatFn: formatDate,
+    formatFn: formatValue,
     tryParse: noDate,
     text,
     setText: ignore,
@@ -482,11 +480,7 @@ export const MultiDateInputBase = forwardRef<
   const hiddenInputs = (
     <HiddenValues
       name={name}
-      // A week goes as its first day, as on DateInput: only a week that
-      // starts on Monday has an ISO week to write.
-      values={dates.map(d =>
-        toIsoValue(d, granularity === 'week' ? 'day' : granularity)
-      )}
+      values={dates.map(d => toFormValue(d, granularity))}
       form={form}
       disabled={disabled}
     />

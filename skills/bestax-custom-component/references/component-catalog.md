@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-173 documented components. Generated from the API docs — every exported
+175 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -106,6 +106,7 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [Dialog](https://bestax.io/docs/api/components/dialog) — The `Dialog` component provides ready-made confirm and alert dialogs, so a destructive action stays one `await dialog.confirm()` call away.
 - [Dropdown](https://bestax.io/docs/api/components/dropdown) — The `Dropdown` component provides Bulma's versatile dropdown menu for your Bulma React UI.
 - [EmptyState](https://bestax.io/docs/api/components/emptystate) — The `EmptyState` component renders the block an app shows where content would be: an empty list, a search with no results, or a first-run screen.
+- [EventCalendar](https://bestax.io/docs/api/components/eventcalendar) — The `EventCalendar` component draws events on a month, a week or a day, with a header that moves between periods and switches the view.
 - [FloatButton](https://bestax.io/docs/api/components/floatbutton) — The `FloatButton` component renders a round icon button that floats in a corner of the screen, with its name as a tooltip.
 - [FloatButtons](https://bestax.io/docs/api/components/floatbuttons) — The `FloatButtons` component stacks several float buttons in one corner of the screen, so none covers another.
 - [HoverCard](https://bestax.io/docs/api/components/hovercard) — The `HoverCard` component shows a card previewing what's behind a link or a button while the pointer rests on it or keyboard focus is on it.
@@ -199,6 +200,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [TextArea](https://bestax.io/docs/api/form/textarea) — The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states…
 - [TimeGrid](https://bestax.io/docs/api/form/datetime/timegrid) — The `TimeGrid` component renders a grid of time slots as buttons where one can be picked, the way a booking flow offers its free times.
 - [TimeInput](https://bestax.io/docs/api/form/datetime/timeinput) — The `TimeInput` component is a form input that opens a popover spinner for time-of-day selection.
+- [TimeRangeInput](https://bestax.io/docs/api/form/datetime/timerangeinput) — The `TimeRangeInput` component is a form input for a start and end time, turned on two sets of wheels in one popover or typed into two segmented inputs.
 - [TreeSelect](https://bestax.io/docs/api/form/treeselect) — The `TreeSelect` component is a form field whose options are a tree, such as categories, places or teams: it opens a panel holding a real `TreeView`…
 
 ## Columns

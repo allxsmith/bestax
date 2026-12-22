@@ -23,6 +23,7 @@ import { PinInput } from '../form/PinInput';
 import { Taginput } from '../form/Taginput';
 import { TextAreaBase } from '../form/TextAreaBase';
 import { TimeInput } from '../form/TimeInput';
+import { TimeRangeInput } from '../form/TimeRangeInput';
 import { Splitter } from '../layout/Splitter';
 import { Command } from '../components/Command';
 import { Lightbox } from '../components/Lightbox';
@@ -214,6 +215,7 @@ const CASES: Record<string, Case> = {
     target: one('textarea'),
   },
   TimeInput: { el: ref => <TimeInput ref={ref} />, target: input() },
+  TimeRangeInput: { el: ref => <TimeRangeInput ref={ref} />, target: input() },
   TreeView: {
     el: ref => (
       <TreeView aria-label="Files" ref={ref}>

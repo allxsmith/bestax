@@ -590,7 +590,7 @@ describe('week numbers, week rows and the quarter row', () => {
       const hover = rules().find(r => r.selectorText.includes(':hover'))!;
       expect(hover.selectorText).toBe(
         `.${prefix}dateinput.${prefix}is-week-granularity .${prefix}dateinput-week:hover ` +
-          `.${prefix}dateinput-cell:not(:disabled):not(.${prefix}is-selected):not(.${prefix}is-in-range):not(.${prefix}is-disabled)`
+          `.${prefix}dateinput-cell:not(:disabled):not(.${prefix}is-selected):not(.${prefix}is-in-range):not(.${prefix}is-preview):not(.${prefix}is-disabled)`
       );
       expect(hover.style.getPropertyValue('background-color')).toBe(
         'var(--bulma-dateinput-cell-hover-bg)'

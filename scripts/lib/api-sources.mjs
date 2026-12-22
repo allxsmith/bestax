@@ -233,6 +233,9 @@ export const SCSS_SOURCES = {
   EmptyState: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_emptystate.scss' },
   ],
+  EventCalendar: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/components/_eventcalendar.scss' },
+  ],
   Field: [{ pkg: 'bulma', path: 'sass/form/tools.scss' }],
   Fieldset: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_fieldset.scss' }],
   Figure: [],
@@ -404,6 +407,20 @@ export const SCSS_SOURCES = {
   TimeInputBase: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
     { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timeinput.scss' },
+    { pkg: 'bulma', path: 'sass/form/shared.scss' },
+  ],
+  TimeRangeInput: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_daterangeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timerangeinput.scss' },
+    { pkg: 'bulma', path: 'sass/form/shared.scss' },
+  ],
+  TimeRangeInputBase: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_daterangeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timeinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_timerangeinput.scss' },
     { pkg: 'bulma', path: 'sass/form/shared.scss' },
   ],
   Timeline: [
