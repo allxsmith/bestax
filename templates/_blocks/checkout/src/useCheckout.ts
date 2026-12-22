@@ -3,7 +3,7 @@
  * with it, and sending it. The parts in ./form draw it, and a page can read
  * it for anything of its own.
  */
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { cartTotals, useCart, type CartStore } from '../store-kit';
 import {
   EMPTY_CARD,
@@ -169,6 +169,18 @@ const OWN_FIELDS = new Set<string>([
   ...Object.keys(CARD_IDS),
 ]);
 
+/** What one of the block's own fields holds. Undefined for any other field. */
+function valueOf(values: CheckoutValues, field = '') {
+  if (field === 'email') return values.email;
+  if (field in EMPTY_ADDRESS) return values.address[field as AddressKey];
+  if (field.startsWith('billing-'))
+    return values.billing[field.slice('billing-'.length) as AddressKey];
+  const card = (['number', 'expiry', 'code'] as const).find(
+    key => CARD_FIELDS[key] === field
+  );
+  return card && values.card[card];
+}
+
 const FAILED: CheckoutProblem = {
   message:
     "The order didn't go through, and nothing was placed. Try again in a moment.",
@@ -194,10 +206,8 @@ export function useCheckout({
   // fills the rest.
   const [typed, setTyped] = useState<Typed>({ address: {}, billing: {} });
   const [found, setProblems] = useState<CheckoutProblem[]>([]);
-  // The email and the address those problems were found in.
-  const [checked, setChecked] = useState<Pick<Typed, 'email' | 'address'>>({
-    address: {},
-  });
+  // What the fields held when those problems were shown.
+  const [checked, setChecked] = useState<CheckoutValues>();
   // Counts the tries that found something, so the summary takes focus on each.
   const [tries, setTries] = useState(0);
   const [sending, setSending] = useState(false);
@@ -216,6 +226,11 @@ export function useCheckout({
     billing: { ...EMPTY_ADDRESS, ...typed.billing },
     card: typed.card ?? EMPTY_CARD,
   };
+  // What the page holds now, for an answer that comes back to it later.
+  const valuesRef = useRef(values);
+  useEffect(() => {
+    valuesRef.current = values;
+  });
   const wanted = typed.shipping ?? initial?.shipping;
   const shipping =
     shippingOptions.find(option => option.id === wanted) ?? shippingOptions[0];
@@ -249,11 +264,8 @@ export function useCheckout({
   // A field that has left the page takes its problem with it, and so does one
   // filled since, as an account that loads late does.
   const problems = found.filter(({ field = '' }) => {
-    if (field === 'email') return values.email === checked.email;
-    if (field in EMPTY_ADDRESS) {
-      const key = field as AddressKey;
-      return values.address[key] === checked.address[key];
-    }
+    if (checked && valueOf(values, field) !== valueOf(checked, field))
+      return false;
     if (field.startsWith('billing-')) return due > 0 && !values.sameBilling;
     return due > 0 || !(field in CARD_IDS);
   });
@@ -293,7 +305,7 @@ export function useCheckout({
 
   const show = (next: CheckoutProblem[]) => {
     setProblems(next);
-    setChecked({ email: values.email, address: values.address });
+    setChecked(valuesRef.current);
     if (next.length) setTries(count => count + 1);
   };
 
@@ -335,7 +347,14 @@ export function useCheckout({
     sendingRef.current = false;
     setSending(false);
     if (!result.ok) {
-      show(result.problems.length ? result.problems : [FAILED]);
+      // A field changed while the order was sending isn't wrong any more, but
+      // the buyer still hears why nothing was placed.
+      const answered = result.problems.map(each =>
+        valueOf(valuesRef.current, each.field) === valueOf(values, each.field)
+          ? each
+          : { ...each, field: undefined }
+      );
+      show(answered.length ? answered : [FAILED]);
       return;
     }
     setOrder(result.order);
