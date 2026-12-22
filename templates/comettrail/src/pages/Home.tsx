@@ -124,11 +124,7 @@ export function Home() {
                   >
                     Spend demo dollars, earn 2% back in coins
                   </Title>
-                  <Paragraph
-                    mb="4"
-                    textColor="primary"
-                    colorShade="bold"
-                  >
+                  <Paragraph mb="4" textColor="primary" colorShade="bold">
                     Pick the coin your cashback lands in, and freeze the card
                     with a switch when you can't find it.
                   </Paragraph>

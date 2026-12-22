@@ -13,15 +13,11 @@ import {
   Th,
   Thead,
   Tr,
+  Span,
 } from '@allxsmith/bestax-bulma';
 import { Sparkline } from '../blocks/chart-panel';
 import { useLive } from '../blocks/live-data';
-import {
-  Change,
-  candlesAt,
-  formatPrice,
-  quoteAt,
-} from '../blocks/market-data';
+import { Change, candlesAt, formatPrice, quoteAt } from '../blocks/market-data';
 import { COINS, type Coin } from '../data/coins';
 import { CoinName } from './CoinMark';
 
@@ -47,7 +43,7 @@ export function MarketsTable({
     quote: quoteAt(coin, tick),
   })).filter(({ coin, quote }) =>
     show === 'up'
-      ? quote.change >= 0
+      ? quote.change > 0
       : show === 'down'
         ? quote.change < 0
         : show !== 'watched' || watched?.includes(coin.symbol)
@@ -91,34 +87,30 @@ export function MarketsTable({
             <Tbody>
               {rows.map(({ coin, rank, quote }) => (
                 <Tr key={coin.symbol}>
-                  <Td verticalAlign="middle" textColor="grey">
-                    {rank}
+                  <Td isVcentered>
+                    <Span textColor="grey">{rank}</Span>
                   </Td>
                   <Th scope="row">
                     <CoinName coin={coin} />
                   </Th>
                   <Td
-                    verticalAlign="middle"
+                    isVcentered
                     textAlign="right"
                     textWeight="semibold"
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     ${formatPrice(coin, quote.price)}
                   </Td>
-                  <Td verticalAlign="middle" textAlign="right">
+                  <Td isVcentered textAlign="right">
                     <Change value={quote.change} />
                   </Td>
-                  <Td verticalAlign="middle" style={{ minWidth: '8rem' }}>
+                  <Td isVcentered style={{ minWidth: '8rem' }}>
                     <Week coin={coin} tick={tick} />
                   </Td>
-                  <Td
-                    verticalAlign="middle"
-                    textAlign="right"
-                    textColor="grey"
-                  >
-                    {coin.cap}
+                  <Td isVcentered textAlign="right">
+                    <Span textColor="grey">{coin.cap}</Span>
                   </Td>
-                  <Td verticalAlign="middle">
+                  <Td isVcentered>
                     <Button
                       as={Link}
                       to={`/app/trade/${coin.symbol}`}

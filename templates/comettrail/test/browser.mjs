@@ -76,9 +76,7 @@ const SCENARIOS = {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/trade/BMTH');
     const before = await account(page);
-    const market = page.getByRole('radio', { name: 'Market', exact: true });
-    await market.focus();
-    await market.press('Space');
+    await page.getByLabel('Order type').selectOption('Market');
     await amount(page).fill('10');
     await submit(page, 'Buy').click();
     await page.getByText(/^Filled at/).waitFor();
@@ -101,9 +99,12 @@ const SCENARIOS = {
     await page
       .getByRole('button', { name: 'Cancel the order to buy 20 BMTH' })
       .click();
-    expect('cancelling it takes', await settles(
+    expect(
+      'cancelling it takes',
+      await settles(
         async () => (await account(page)).orders[0].status === 'cancelled'
-      ));
+      )
+    );
   },
 
   async 'an-order-over-the-balance-is-refused'({ browser, app, expect }) {
@@ -113,7 +114,10 @@ const SCENARIOS = {
     await amount(page).fill('999999');
     await submit(page, 'Buy').click();
     await page.getByText(/^The most you can buy is/).waitFor();
-    expect('no order is placed', (await account(page)).orders.length === orders.length);
+    expect(
+      'no order is placed',
+      (await account(page)).orders.length === orders.length
+    );
     const status = await page.evaluate(async () => {
       const answer = await fetch('/api/exchange/orders', {
         method: 'POST',
@@ -137,7 +141,10 @@ const SCENARIOS = {
     await open(page, app, '/app/markets');
     const cells = () => page.locator('tbody').first().innerText();
     const first = await cells();
-    expect('the prices move', await settles(async () => (await cells()) !== first));
+    expect(
+      'the prices move',
+      await settles(async () => (await cells()) !== first)
+    );
     await page.getByRole('button', { name: /Live/ }).click();
     const paused = await cells();
     await page.waitForTimeout(6000);
@@ -150,9 +157,15 @@ const SCENARIOS = {
     const freeze = page.getByLabel('Freeze the card');
     await freeze.focus();
     await freeze.press('Space');
-    expect('the card freezes', await settles(async () => (await account(page)).frozen));
+    expect(
+      'the card freezes',
+      await settles(async () => (await account(page)).frozen)
+    );
     await page.getByRole('button', { name: 'Reset the data' }).click();
-    expect('and Reset thaws it', await settles(async () => !(await account(page)).frozen));
+    expect(
+      'and Reset thaws it',
+      await settles(async () => !(await account(page)).frozen)
+    );
   },
 };
 

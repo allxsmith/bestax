@@ -65,9 +65,7 @@ function Market({ coin, account }: { coin: Coin; account: ExchangeState }) {
   const points = useCandles(coin, range);
   const quote = useQuote(coin);
   const book = useBook(coin);
-  const [limit, setLimit] = useState(() =>
-    quote.price.toFixed(coin.decimals)
-  );
+  const [limit, setLimit] = useState(() => quote.price.toFixed(coin.decimals));
   const write = (price: number) => formatPrice(coin, price);
   const mine = account.orders.filter(({ status }) => status === 'open');
   return (
@@ -176,11 +174,7 @@ function Header({
             </option>
           ))}
         </Select>
-        <Figure
-          label="Price"
-          value={formatPrice(coin, quote.price)}
-          size="4"
-        />
+        <Figure label="Price" value={formatPrice(coin, quote.price)} size="4" />
         <Figure label="Today" value={<Change value={quote.change} />} />
         <Figure label="24h high" value={formatPrice(coin, quote.high)} />
         <Figure label="24h low" value={formatPrice(coin, quote.low)} />

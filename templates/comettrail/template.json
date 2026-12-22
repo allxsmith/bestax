@@ -3,18 +3,10 @@
   "title": "Comettrail",
   "description": "An invented exchange for invented coins: a public site with live mock prices, and a trading app with an order book, a candlestick chart, an order ticket that fills, and a card that pays back in coins. A demo, with no real money.",
   "kind": "dashboard/finance",
-  "industries": [
-    "finance/investing",
-    "finance/fintech"
-  ],
-  "style": [
-    "corporate"
-  ],
+  "industries": ["finance/investing", "finance/fintech"],
+  "style": ["corporate"],
   "scheme": "both",
-  "layout": [
-    "top-navbar",
-    "sidebar"
-  ],
+  "layout": ["top-navbar", "sidebar"],
   "level": "complete",
   "pages": [
     {
@@ -73,10 +65,7 @@
     "site-footer",
     "site-navbar"
   ],
-  "scenes": [
-    "card-art",
-    "comet-coin"
-  ],
+  "scenes": ["card-art", "comet-coin"],
   "dependencies": {
     "@fontsource/inter": "^5.3.1"
   },

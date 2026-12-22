@@ -59,7 +59,11 @@ export function Dashboard() {
       value: Math.round(worth * 100) / 100,
       color,
     })),
-    { name: 'DDLR', value: Math.round(account.cash * 100) / 100, color: 'link-light' },
+    {
+      name: 'DDLR',
+      value: Math.round(account.cash * 100) / 100,
+      color: 'link-light',
+    },
   ];
   return (
     <>
@@ -153,18 +157,14 @@ export function Dashboard() {
                           <CoinName coin={coin} />
                         </Link>
                       </Th>
-                      <Td textAlign="right" verticalAlign="middle">
+                      <Td textAlign="right" isVcentered>
                         {amount.toLocaleString('en-US')}
                       </Td>
-                      <Td textAlign="right" verticalAlign="middle">
+                      <Td textAlign="right" isVcentered>
                         <Paragraph>{formatPrice(coin, quote.price)}</Paragraph>
                         <Change value={quote.change} />
                       </Td>
-                      <Td
-                        textAlign="right"
-                        verticalAlign="middle"
-                        textWeight="semibold"
-                      >
+                      <Td textAlign="right" isVcentered textWeight="semibold">
                         {money(worth)}
                       </Td>
                     </Tr>
