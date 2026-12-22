@@ -118,7 +118,7 @@ function ReportForm() {
 
 The list shows what the form holds, so `form.reset()` and `form.setValue` change it. A line about a
 refused file stays through a `form.reset()`, since the form never knew of that file. It goes away
-at the next pick or drop.
+at the next pick or drop, or with a reset button.
 
 ```tsx live
 import { z } from 'zod';
@@ -142,10 +142,8 @@ function AttachForm() {
 }
 ```
 
-If the form starts with files, reset it with the values, `form.reset(defaultValues)`. A
-`<button type="reset">` resets the browser's form as well, and so does `form.reset()` with no
-argument when the form also has a plain input from `form.register`. `Dropzone` answers a reset of
-the browser's form by emptying its list, so the files the form started with go too.
+A `<button type="reset">` puts the form's default files back too, through the
+[`Form`](./form.md#resetting).
 
 It's bound through `onFilesChange`, so one of yours runs before the form's. `onChange` stays the
 input's own `change` event.
