@@ -81,8 +81,8 @@ const SCENARIOS = {
       { four, now: await count.first().textContent() }
     );
     await page
-      .locator('main label', { hasText: /^Rent$/ })
-      .first()
+      .getByRole('radiogroup', { name: 'Buy or rent' })
+      .getByRole('radio', { name: 'Rent' })
       .click();
     await page.waitForURL(/for=rent/);
     expect('the switch shows the homes to rent', true);
