@@ -162,11 +162,11 @@ describe('the list of presets', () => {
     vi.useFakeTimers({ now: june(10), toFake: ['Date'] });
     const onChange = vi.fn();
     render(
-      <DateInput
+      <MultiDateInput
         inline
         max={june(10)}
         onChange={onChange}
-        presets={[{ label: 'Today', value: () => new Date() }]}
+        presets={[{ label: 'Today', value: () => [new Date()] }]}
       />
     );
     expect(button('Today')).toBeEnabled();

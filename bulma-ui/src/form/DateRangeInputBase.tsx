@@ -867,10 +867,6 @@ export const DateRangeInputBase = forwardRef<
       !!to &&
       !canCloseRange(from, to, constraints, allowDisabledInRange));
   const handlePreset = ([from, to]: DateRangeValue) => {
-    // Text typed and not committed gives way to the pick, which can be the
-    // range the picker has already and so change nothing itself.
-    setStartText(start ? formatDate(start, resolvedFormat, locale) : '');
-    setEndText(end ? formatDate(end, resolvedFormat, locale) : '');
     setPresetPicks(n => n + 1);
     commitRange([from && startOfDay(from), to && startOfDay(to)]);
     const shown = from ?? to;
