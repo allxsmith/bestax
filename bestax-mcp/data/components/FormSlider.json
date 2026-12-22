@@ -22,7 +22,7 @@
       "code": "function Tip() {\n  const form = useForm({ defaultValues: { tip: 15 } });\n  const tip = form.watch('tip');\n\n  return (\n    <Form form={form} aria-label=\"Tip\" onSubmit={() => {}}>\n      <FormSlider name=\"tip\" label=\"Tip\" max={30} step={5} ticks />\n      <Paragraph>\n        {tip}% of $80 is ${(80 * tip) / 100}\n      </Paragraph>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- **The error is the slider's description.** `Slider` ties its `message` to its `<input>` with\n  `aria-describedby`, both thumbs' in a range, so a screen reader reads the error when a thumb\n  takes focus.\n- **`aria-invalid` is set on the input while the field has an error.** In a range it's on the low\n  thumb only ([#2930](https://github.com/allxsmith/bestax/issues/2930)). The high one still reads\n  the message.\n- **A failed submit moves focus to the thumb,** the low one in a range, when it's the first field\n  with an error.\n- **In a range, leaving from the low thumb is what counts as a blur**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)). A form with `mode: 'onBlur'` checks\n  the pair on the way from the low thumb to the high one, and not on the way out of the high one.\n  `mode: 'onChange'`, or the default, which checks on submit, doesn't depend on it.\n- Everything on the [`Slider` page](https://bestax.io/docs/api/form/slider#accessibility) applies.",
+  "accessibility": "- **The error is the slider's description.** `Slider` ties its `message` to its `<input>` with\n  `aria-describedby`, both thumbs' in a range, so a screen reader reads the error when a thumb\n  takes focus.\n- **`aria-invalid` is set on the input while the field has an error,** and on both thumbs in a\n  range.\n- **A failed submit moves focus to the thumb,** the low one in a range, when it's the first field\n  with an error.\n- **In a range, leaving from the low thumb is what counts as a blur**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)). A form with `mode: 'onBlur'` checks\n  the pair on the way from the low thumb to the high one, and not on the way out of the high one.\n  `mode: 'onChange'`, or the default, which checks on submit, doesn't depend on it.\n- Everything on the [`Slider` page](https://bestax.io/docs/api/form/slider#accessibility) applies.",
   "related": [
     "Form",
     "FormField",
@@ -371,7 +371,7 @@
         }
       ],
       "catchAll": "All standard <input> attributes and Bulma helper props",
-      "helperPropsNote": "Helper props go on the `.slider` wrapper `<div>`, with `className`. The other attributes go on the `<input>`, the low thumb's in range mode.",
+      "helperPropsNote": "Helper props go on the `.slider` wrapper `<div>`, with `className`. The other attributes go on the `<input>`, the low thumb's in range mode, where `aria-invalid` and `aria-errormessage` go on both thumbs.",
       "types": [],
       "typeDefs": []
     }
