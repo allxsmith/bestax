@@ -53,7 +53,7 @@ export async function run({
       record(
         'a longer event says both its days',
         /Monday, December 14 to Friday, December 18/.test(words) &&
-          /Through Fri, Dec 18, 10:00 to 4:00/.test(words)
+          /Through Fri, Dec 18, 10 AM to 4 PM/.test(words)
       );
       record(
         'an event with a page links to it',
@@ -83,7 +83,7 @@ export async function run({
         (await rows
           .nth(2)
           .getByRole('button', {
-            name: 'Join the waitlist: Dye pots and wool, Saturday, January 16, 1:00 to 4:00',
+            name: 'Join the waitlist: Dye pots and wool, Saturday, January 16, 1 to 4 PM',
           })
           .count()) === 1
       );
@@ -111,13 +111,13 @@ export async function run({
       );
       await page
         .getByRole('button', {
-          name: 'Sign up: Door, Thursday, December 17, 9:30 to 11:30',
+          name: 'Sign up: Door, Thursday, December 17, 9:30 to 11:30 AM',
         })
         .click();
       const dialog = page.getByRole('dialog', { name: 'Sign up' });
       record(
         'the dialog names the event',
-        /Door[\s\S]*Thursday, December 17[\s\S]*9:30 to 11:30/.test(
+        /Door[\s\S]*Thursday, December 17[\s\S]*9:30 to 11:30 AM/.test(
           await dialog.innerText()
         )
       );

@@ -12,7 +12,7 @@ export interface EventItem {
   date?: string;
   /** The last day it runs, for one longer than a day. */
   end?: string;
-  /** When, in the page's own words: "6:00 PM", "8:00 to 3:30". */
+  /** When, in the page's own words: "6 PM", "8 AM to 3:30 PM". */
   time?: string;
   place?: string;
   /** A line about it. Lines leave it out. */
