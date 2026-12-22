@@ -2,7 +2,8 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import type { WebAuthnCredential } from '@simplewebauthn/server';
 import { authConfig } from '../config.ts';
 import type { Role } from '../api/auth.ts';
-import { demoUsers } from './seed.ts';
+import { hashPassword, verifyPassword } from './password.ts';
+import { DEMO_ACCOUNTS, demoUsers } from './seed.ts';
 
 // The mock API's storage. Everything the "server" knows lives in IndexedDB,
 // so accounts, passkeys and sessions survive a reload. Only the mock opens
@@ -240,6 +241,9 @@ export function db() {
       }
     },
   }).then(async database => {
+    // The move goes first, so the seed finds the owner at the new address
+    // and doesn't add a second one.
+    await moveDemoOwner(database);
     await seedOnce(database);
     return database;
   });
@@ -284,6 +288,53 @@ async function seedOnce(database: MockDb) {
         await store.put(user);
     await tx.objectStore('meta').put({ key: 'seeded', value: Date.now() });
   }
+  await tx.done;
+}
+
+// The demo owner's first address and password were long. A database seeded
+// with them gets the short ones the sign-in page now offers, once: the
+// address if nobody has the new one, and the password only if it is still
+// the seeded one, so a visitor's own change stands.
+const FIRST_OWNER = {
+  email: 'avery.okonjo@example.com',
+  password: 'lantern-harbor-42',
+};
+const OWNER_MOVED = 'demo-owner-moved';
+
+async function moveDemoOwner(database: MockDb) {
+  if (await database.get('meta', OWNER_MOVED)) return;
+  const now = DEMO_ACCOUNTS[0];
+  const old = await database.getFromIndex('users', 'email', FIRST_OWNER.email);
+  // Hashing can't happen inside the transaction, which won't wait on
+  // WebCrypto.
+  const seeded =
+    old?.passwordHash &&
+    old.passwordSalt &&
+    (await verifyPassword(
+      FIRST_OWNER.password,
+      old.passwordHash,
+      old.passwordSalt
+    ))
+      ? await hashPassword(now.password)
+      : undefined;
+  const tx = database.transaction(['users', 'meta'], 'readwrite');
+  const users = tx.objectStore('users');
+  const meta = tx.objectStore('meta');
+  const user = old && (await users.get(old.id));
+  if (
+    !(await meta.get(OWNER_MOVED)) &&
+    user?.email === FIRST_OWNER.email &&
+    !(await users.index('email').getKey(now.email)) &&
+    !(await holderOf(meta, now.email))
+  ) {
+    user.email = now.email;
+    if (seeded && user.passwordHash === old?.passwordHash) {
+      user.passwordHash = seeded.hash;
+      user.passwordSalt = seeded.salt;
+    }
+    await users.put(user);
+  }
+  await meta.put({ key: OWNER_MOVED, value: Date.now() });
   await tx.done;
 }
 

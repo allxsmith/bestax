@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Cocktail bar",
+  "description": "A bar counter with stools before it and two cocktails and a shaker on its top, in front of lit shelves of bottles.",
+  "scenes": ["scene-kit"]
+}
