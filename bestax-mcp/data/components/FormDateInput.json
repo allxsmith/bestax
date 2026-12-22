@@ -11,7 +11,7 @@
     },
     {
       "title": "Limits on the Date",
-      "code": "import { z } from 'zod';\n\nfunction DeliveryForm() {\n  const isWeekend = day => day.getDay() === 0 || day.getDay() === 6;\n  const schema = z.object({\n    day: z\n      .date('Pick a delivery day')\n      .refine(day => !isWeekend(day), 'We deliver Monday to Friday'),\n  });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Delivery\" onSubmit={() => {}}>\n      <FormDateInput\n        name=\"day\"\n        label=\"Delivery day\"\n        min={new Date()}\n        shouldDisableDate={isWeekend}\n        message=\"Monday to Friday\"\n      />\n      <FormSubmit>Order</FormSubmit>\n    </Form>\n  );\n}"
+      "code": "import { z } from 'zod';\n\nfunction DeliveryForm() {\n  const weekend = [0, 6];\n  const schema = z.object({\n    day: z\n      .date('Pick a delivery day')\n      .refine(\n        day => !weekend.includes(day.getDay()),\n        'We deliver Monday to Friday'\n      ),\n  });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Delivery\" onSubmit={() => {}}>\n      <FormDateInput\n        name=\"day\"\n        label=\"Delivery day\"\n        min={new Date()}\n        shouldDisableDate={day => weekend.includes(day.getDay())}\n        message=\"Monday to Friday\"\n      />\n      <FormSubmit>Order</FormSubmit>\n    </Form>\n  );\n}"
     },
     {
       "title": "Emptying It Again",
