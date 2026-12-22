@@ -76,6 +76,9 @@ export type FormTreeSelectProps<
  * empty one from `null` rather than `""`, which `TreeSelect` takes for an
  * item's value.
  *
+ * Opening the panel moves focus into it, which `TreeSelect` reports as a
+ * blur, so the field is marked touched then (#2918).
+ *
  * @function
  * @param {FormTreeSelectProps} props - Props for FormTreeSelect.
  * @param {React.Ref<HTMLInputElement>} ref - Forwarded to the field, the read-only `<input role="combobox">`, along with the form's own ref.
