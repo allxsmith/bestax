@@ -146,6 +146,78 @@ const SCENARIOS = {
     }
   },
 
+  // The big icon goes by its cover's width, so it clears the wordmark on a
+  // narrow cover in a wide window, and an opening cover has its own padding.
+  async 'a-cover-fits-its-big-icon'({ browser, url, expect }) {
+    for (const width of [320, PHONE, 820, TABLET, DESKTOP]) {
+      const page = await open(browser, url, width);
+      const covers = await page.evaluate(() =>
+        [...document.querySelectorAll('.work-cover')].map(cover => {
+          const mark = cover
+            .querySelector('.work-cover-mark')
+            .getBoundingClientRect();
+          const words = document.createRange();
+          words.selectNodeContents(cover.querySelector('.work-cover-wordmark'));
+          return {
+            words: words.toString(),
+            meets: [...words.getClientRects()].some(
+              r =>
+                r.right > mark.left &&
+                r.left < mark.right &&
+                r.bottom > mark.top &&
+                r.top < mark.bottom
+            ),
+          };
+        })
+      );
+      for (const { words, meets } of covers)
+        expect(`"${words}" clears its big icon, ${width}`, !meets);
+      const padding = await page.evaluate(
+        () =>
+          getComputedStyle(document.querySelector('#hero .work-cover'))
+            .paddingLeft
+      );
+      expect(
+        `an opening cover has its own padding, ${width}`,
+        padding === (width < 769 ? '24px' : '48px'),
+        padding
+      );
+      await page.close();
+    }
+  },
+
+  // A link or a control in the cover, the title's tag or the description is
+  // pressed itself, not the link that lies over the card.
+  async 'a-control-in-the-card-is-its-own'({ browser, url, expect }) {
+    const page = await open(browser, url, DESKTOP);
+    const tops = await page.evaluate(() => {
+      const card = document.querySelector('#tools .card');
+      const controls = [...card.querySelectorAll('a, button')].filter(
+        el => !el.classList.contains('is-overlay')
+      );
+      return controls.map(el => {
+        el.scrollIntoView({ block: 'center' });
+        const box = el.getBoundingClientRect();
+        const top = document.elementFromPoint(
+          box.left + box.width / 2,
+          box.top + box.height / 2
+        );
+        return {
+          name: el.getAttribute('aria-label') ?? el.textContent.trim(),
+          own: el.contains(top),
+        };
+      });
+    });
+    expect(
+      'the first Card has its copy button, title, kind, link and two actions',
+      tops.length === 6,
+      tops
+    );
+    for (const { name, own } of tops)
+      expect(`"${name}" is on top of the card's link`, own);
+    await page.close();
+  },
+
   // A click on the cover opens the card's page; the title is the one link
   // in the tab order; a footer's button is pressed without leaving.
   async 'a-click-anywhere-opens-the-card'({ browser, url, expect }) {

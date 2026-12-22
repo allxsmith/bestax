@@ -2,7 +2,8 @@
 
 `src/blocks/work-grid/` holds `WorkGrid` and the parts of a project's card. `WorkGrid` takes the
 projects (`items`, with `itemKey`) and a function that renders one, and sets them two across, or
-three with `columns={3}`, fewer on a tablet and one on a phone.
+three with `columns={3}`, fewer on a tablet and one on a phone, counted by the grid's own width as
+Bulma's fixed grid does.
 
 - A card is `WorkCard`: its `cover`, then its words. `surface="bare"` sets them on the page, and
   `"card"` in a shadowed `Card` laid out as a column, so the footers along a row line up.
@@ -16,7 +17,8 @@ three with `columns={3}`, fewer on a tablet and one on a phone.
   (an icon or a colored dot, then words) and `WorkFooter` for actions.
 - `WorkCard`'s `to` makes a click anywhere on the card open that route. Pass the title the same
   `to`: the title is the link a keyboard and a screen reader meet, and the arrow is decoration.
-  A `WorkFooter`'s buttons stay their own.
+  A link or a control anywhere in the card, such as in the title's `tag` or a `WorkFooter`, stays
+  its own.
 - Filtering is the page's. Keep the chosen kind in the page's state, hand `WorkGrid` the projects
   left, and put the controls, the "Showing n of m" line and the empty state above it.
 - Fonts are the template's: `PaletteCover` and `WorkTitle` take a `className`.
