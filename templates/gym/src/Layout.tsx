@@ -32,18 +32,16 @@ function usePageTitle() {
  * and Forward return to where the visitor was, which ScrollRestoration does.
  */
 function useScrollToSection() {
-  const { hash, key } = useLocation();
+  const { hash, key, pathname } = useLocation();
   const type = useNavigationType();
-  const isFirstRef = useRef(true);
+  const lastRef = useRef(pathname);
   useEffect(() => {
-    // A plain link to a section, `#main`, is a POP too, and leaves no state
-    // where the router's own pages have some.
-    const returning =
-      type === 'POP' && !isFirstRef.current && window.history.state !== null;
-    isFirstRef.current = false;
+    // A plain link to a section, `#main`, is a POP too, on its own page.
+    const returning = type === 'POP' && lastRef.current !== pathname;
+    lastRef.current = pathname;
     if (!hash || returning) return;
     document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key, type]);
+  }, [hash, key, pathname, type]);
 }
 
 /** Every page: its own dark band and sections, then the footer. */

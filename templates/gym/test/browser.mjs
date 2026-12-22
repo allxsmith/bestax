@@ -8,7 +8,7 @@
  * `pnpm --filter @allxsmith/bestax-docs browser-test gym` runs it against a
  * build of the template's project.
  */
-/* global document, getComputedStyle, window */
+/* global document, getComputedStyle, requestAnimationFrame, window */
 import { readFile } from 'node:fs/promises';
 
 const SCENARIOS = [
@@ -321,6 +321,65 @@ export async function run({
           () => page.evaluate(() => window.scrollY)
         );
       record('Back returns to where the page was', at === 1600, `${at}`);
+      const settled = test =>
+        page.waitForFunction(test, null, { timeout: 5000 }).then(
+          () => true,
+          () => false
+        );
+
+      // The same where a plain link on the page reached the section.
+      await page.addInitScript(() => window.sessionStorage.clear());
+      await page.goto(`${base}memberships`);
+      await page.locator('#passes').waitFor();
+      await page.evaluate(() => {
+        window.location.hash = '#passes';
+      });
+      await settled(() => window.scrollY > 0);
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await settled(() => window.scrollY === 150);
+      await page
+        .locator('a[href="/timetable"]')
+        .first()
+        .evaluate(link => link.click());
+      await page.waitForURL('**/timetable');
+      await settled(() => window.scrollY === 0);
+      await page.goBack();
+      await page.locator('#passes').waitFor();
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+      await settled(() => Math.abs(window.scrollY - 150) <= 1);
+      const then = await page.evaluate(() => window.scrollY);
+      record(
+        'Back returns to it after a plain link too',
+        Math.abs(then - 150) <= 1,
+        `${then}`
+      );
+
+      // Back from one section of a page to another moves the page with it.
+      await page.goto('about:blank');
+      await page.goto(`${base}memberships#passes`);
+      await settled(() => window.scrollY > 0);
+      await page.evaluate(() => {
+        window.location.hash = '#main';
+      });
+      await settled(
+        () => document.getElementById('main').getBoundingClientRect().top > -5
+      );
+      await page.goBack();
+      record(
+        'Back between two sections moves to the first',
+        await settled(
+          () =>
+            window.scrollY > 0 &&
+            Math.abs(
+              document.getElementById('passes').getBoundingClientRect().top
+            ) < 200
+        )
+      );
       await page.close();
     }
 
