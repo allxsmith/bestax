@@ -124,6 +124,16 @@ export async function run({
         await page.getByText('Enter a whole email address').isVisible()
       );
       record('focus is on the field', await focused(field));
+      // The same refusal is a new line, or a screen reader says it once only.
+      await page.getByRole('alert').evaluate(el => {
+        el.dataset.said = 'yes';
+      });
+      await field.press('Enter');
+      record(
+        'refused again, it is said again',
+        (await page.getByRole('alert').isVisible()) &&
+          (await page.getByRole('alert').getAttribute('data-said')) === null
+      );
       await field.fill('refused@example.com');
       record(
         'typing takes the error away',
