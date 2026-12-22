@@ -57,6 +57,33 @@ export interface BoundControlCase {
   className: string;
   /** The element that has `className` and the color class. By default, the control. */
   styled?: (control: HTMLElement) => Element;
+  /**
+   * The element that carries `name`. By default, the control. A group that
+   * posts through a hidden input gives that input.
+   */
+  named?: (control: HTMLElement) => Element;
+  /**
+   * Asserts the control is disabled. By default,
+   * `expect(control).toBeDisabled()`. A group asserts it of its inputs, or
+   * of its `aria-disabled`.
+   */
+  isDisabled?: (control: HTMLElement) => void;
+  /**
+   * Puts focus in the control, for the blur lines. By default,
+   * `control.focus()`. A group focuses one of its inputs.
+   */
+  focus?: (control: HTMLElement) => void;
+  /**
+   * Asserts focus is in the control after a failed submit. By default,
+   * `expect(control).toHaveFocus()`. A group asserts it of the input that
+   * takes focus.
+   */
+  isFocused?: (control: HTMLElement) => void;
+  /**
+   * The element the caller's ref gets. By default, the control. A control
+   * whose ref is another element than the one its label names gives it.
+   */
+  refTarget?: (control: HTMLElement) => Element | null;
 }
 
 /** Runs the lines every bound control is held to. */
@@ -66,6 +93,13 @@ export function describeBoundControl(c: BoundControlCase) {
     c.shown ?? ((control: HTMLElement) => (control as HTMLInputElement).value);
   const display = c.display ?? ((value: unknown) => value);
   const styled = c.styled ?? ((control: HTMLElement) => control);
+  const named = c.named ?? ((control: HTMLElement) => control);
+  const isDisabled =
+    c.isDisabled ?? ((control: HTMLElement) => expect(control).toBeDisabled());
+  const focus = c.focus ?? ((control: HTMLElement) => control.focus());
+  const isFocused =
+    c.isFocused ?? ((control: HTMLElement) => expect(control).toHaveFocus());
+  const refTarget = c.refTarget ?? ((control: HTMLElement) => control);
 
   let form!: UseFormReturn<Values>;
   const submitted = vi.fn();
@@ -74,12 +108,21 @@ export function describeBoundControl(c: BoundControlCase) {
     field,
     children,
     inForm = true,
+    both = false,
   }: {
     field: unknown;
+    /**
+     * Starts `first` from the same value as `field`, for a test that binds
+     * a second control to it. Otherwise `first` holds `''`, which only a
+     * text control can show.
+     */
+    both?: boolean;
     children: (form: UseFormReturn<Values>) => React.ReactNode;
     inForm?: boolean;
   }) {
-    const made = useForm<Values>({ defaultValues: { first: '', field } });
+    const made = useForm<Values>({
+      defaultValues: { first: both ? field : '', field },
+    });
     form = made;
     if (!inForm) return <>{children(made)}</>;
     return (
@@ -105,7 +148,7 @@ export function describeBoundControl(c: BoundControlCase) {
     it("shows the field's value", () => {
       render(<Host field={c.sample}>{() => one()}</Host>);
       expect(shown(find('Field'))).toEqual(display(c.sample));
-      expect(find('Field')).toHaveAttribute('name', 'field');
+      expect(named(find('Field'))).toHaveAttribute('name', 'field');
     });
 
     it.each([undefined, null])('shows a field holding %s as empty', held => {
@@ -131,7 +174,7 @@ export function describeBoundControl(c: BoundControlCase) {
       const user = userEvent.setup();
       render(<Host field={c.sample}>{() => one()}</Host>);
       expect(form.getFieldState('field').isTouched).toBe(false);
-      act(() => find('Field').focus());
+      act(() => focus(find('Field')));
       await user.tab();
       expect(form.getFieldState('field').isTouched).toBe(true);
     });
@@ -166,7 +209,7 @@ export function describeBoundControl(c: BoundControlCase) {
     it('takes focus on a failed submit when it is the first invalid field', async () => {
       const user = userEvent.setup();
       render(
-        <Host field={c.empty}>
+        <Host field={c.empty} both>
           {() => (
             <>
               {one({ rules: required })}
@@ -176,13 +219,13 @@ export function describeBoundControl(c: BoundControlCase) {
         </Host>
       );
       await user.click(screen.getByRole('button', { name: 'Save' }));
-      expect(find('Field')).toHaveFocus();
+      isFocused(find('Field'));
     });
 
     it('is disabled by `disabled`, and its value is left out of the submit', async () => {
       const user = userEvent.setup();
       render(<Host field={c.sample}>{() => one({ disabled: true })}</Host>);
-      expect(find('Field')).toBeDisabled();
+      isDisabled(find('Field'));
       await user.click(screen.getByRole('button', { name: 'Save' }));
       expect(submitted).toHaveBeenCalledWith({ first: '', field: undefined });
     });
@@ -213,8 +256,8 @@ export function describeBoundControl(c: BoundControlCase) {
       const onBlur = vi.fn();
       const ref = createRef<HTMLElement>();
       render(<Host field={c.sample}>{() => one({ onBlur, ref })}</Host>);
-      expect(ref.current).toBe(find('Field'));
-      act(() => find('Field').focus());
+      expect(ref.current).toBe(refTarget(find('Field')));
+      act(() => focus(find('Field')));
       await user.tab();
       expect(onBlur).toHaveBeenCalled();
       expect(form.getFieldState('field').isTouched).toBe(true);
