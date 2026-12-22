@@ -156,7 +156,7 @@
           "name": "indicator",
           "type": "React.ReactNode",
           "default": null,
-          "description": "What a reply on its way draws in place of the three dots, such as a `ThinkingMark` of your logo. It shows while the status is `pending` or `streaming`, under any message but a user's. It's decoration, inside a paragraph: give it an inline element with no name of its own, since `labels.replying` is still said beside it.",
+          "description": "What a reply on its way draws in place of the three dots, such as a `ThinkingMark` of your logo. It shows while the status is `pending` or `streaming`, under any message but a user's. It's decoration, inside a paragraph: give it an inline element with no name of its own, since `labels.replying` is still said beside it. Pass `null` or `false` to keep the dots. An element takes their place even if it renders nothing.",
           "required": false,
           "inherited": false,
           "deprecated": false
