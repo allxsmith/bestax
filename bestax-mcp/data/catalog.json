@@ -48,7 +48,7 @@
       "homepage": "https://bestax.io/docs/api/forms/form",
       "install": [
         { "name": "@allxsmith/bestax-forms" },
-        { "name": "react-hook-form", "range": "^7.55.0" }
+        { "name": "react-hook-form", "range": "^7.88.0" }
       ],
       "needs": [
         { "name": "@allxsmith/bestax-bulma", "range": "^5.90.1" },
