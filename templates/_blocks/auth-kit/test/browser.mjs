@@ -23,6 +23,7 @@
  * `page-viewer` runs the page viewer over the kit, in Chromium: signing in
  * and out as a demo account from it, the page list following the session,
  * the inbox showing the code the mock sent, and the reset.
+ * `viewer-without-accounts` runs it on a demo with an inbox and no accounts.
  *
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules, and takes the QR decoder from the build's own
@@ -80,6 +81,7 @@ export const SCENARIOS = [
   'firefox',
   'webkit',
   'page-viewer',
+  'viewer-without-accounts',
 ];
 
 /**
@@ -127,12 +129,14 @@ export async function run({
       await browser.close();
     }
   }
-  if (scenarios.includes('page-viewer')) {
+  for (const [name, flow] of [
+    ['page-viewer', pageViewer],
+    ['viewer-without-accounts', viewerWithoutAccounts],
+  ]) {
+    if (!scenarios.includes(name)) continue;
     const browser = await playwright.chromium.launch();
     try {
-      await guarded(record, 'page-viewer', () =>
-        pageViewer('page-viewer', { browser, app, record })
-      );
+      await guarded(record, name, () => flow(name, { browser, app, record }));
     } finally {
       await browser.close();
     }
@@ -290,9 +294,11 @@ const errorIn = place =>
       () => ''
     );
 
+// The error on the page now, or ''. Read in one step: the address changes
+// before the last page goes, so its error can be there and gone a moment on.
 async function errorText(frame) {
-  const error = frame.getByTestId('error');
-  return (await error.count()) ? (await error.textContent()).trim() : '';
+  const [text = ''] = await frame.getByTestId('error').allTextContents();
+  return text.trim();
 }
 
 /** A Chromium scenario, with a virtual authenticator. */
@@ -1459,6 +1465,41 @@ async function securityFlows(
   );
   await forgetFreshCheck();
 
+  // Leaving the page while the check is being answered stops the change, as
+  // Cancel does. Both pages are reached by link, so Back stays in the app.
+  const follow = async (name, path) => {
+    await frame.getByRole('link', { name, exact: true }).first().click();
+    await waitForPath(frame, u => u.pathname === path);
+  };
+  // Goes back from a page that waits, lets the answer come, and gives what
+  // follows it the time to be sent.
+  const leave = async (path, back = 1) => {
+    await frame.evaluate(steps => window.history.go(-steps), back);
+    const left = await waitForPath(frame, u => u.pathname === path);
+    await frame.evaluate(() => window.held.release());
+    await frame.waitForTimeout(1000);
+    return left.pathname === path;
+  };
+  await go('/app/account/security');
+  await follow('Dashboard', '/app');
+  await holdAnswer(frame, '/api/account/step-up');
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  await stepUpWithPassword(changed);
+  await frame.waitForFunction(() => window.held.waiting);
+  // Its form posts to the index route, `/app?index`, which is an entry of its
+  // own in the history, so the page before is two back.
+  const leftApp = await leave('/app/account/security', 2);
+  const keysAsked = await requestsTo(frame, '/api/workspace/export-key');
+  record(
+    scenario,
+    "leaving an app's own page during the check stops the change",
+    leftApp && keysAsked === 1,
+    `${keysAsked} request for the key`
+  );
+  await forgetFreshCheck();
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+
   if (!passkeys) return;
   // A passkey: added after a fresh check, named, then removed.
   await frame.getByRole('button', { name: 'Add a passkey' }).click();
@@ -1638,7 +1679,81 @@ async function securityFlows(
     /cancelled/.test(late) && keptLate,
     `${late || 'no error in the dialog'}, ${removals} removals sent`
   );
-  // The API took that check, which would cover the next change.
+  // Leaving the security center during a passkey check stops its change too.
+  const removeTestKey = async () => {
+    await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+    await frame.getByRole('menuitem', { name: 'Remove' }).click();
+    await frame.getByRole('button', { name: 'Remove passkey' }).click();
+    await checkingDialog.waitFor();
+  };
+  await forgetFreshCheck();
+  await go('/app');
+  await follow('Security', '/app/account/security');
+  await holdAnswer(frame, '/api/account/step-up');
+  await removeTestKey();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  const leftAnswer = await leave('/app');
+  const removed = await requestsTo(frame, '/api/account/passkeys/remove');
+  record(
+    scenario,
+    "leaving while the passkey's check is being answered stops the change",
+    leftAnswer && removed === 1,
+    `${removed} removals sent`
+  );
+  // With the browser's prompt still open, leaving closes it: the request the
+  // page made of the browser is aborted.
+  const watchPrompts = () =>
+    frame.evaluate(() => {
+      window.prompts = [];
+      for (const name of ['get', 'create']) {
+        const ask = navigator.credentials[name].bind(navigator.credentials);
+        navigator.credentials[name] = options => {
+          window.prompts.push(options.signal);
+          return ask(options);
+        };
+      }
+    });
+  const promptOpens = () =>
+    frame.waitForFunction(() => window.prompts.length === 1);
+  const promptClosed = () => frame.evaluate(() => window.prompts[0].aborted);
+  await forgetFreshCheck();
+  await go('/app');
+  await follow('Security', '/app/account/security');
+  await holdAnswer(frame, '/api/account/step-up');
+  await removeTestKey();
+  await watchPrompts();
+  await presence(false);
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await promptOpens();
+  const leftPrompt = await leave('/app');
+  const checkClosed = await promptClosed();
+  const answered = await requestsTo(frame, '/api/account/step-up');
+  record(
+    scenario,
+    'leaving with the passkey prompt open closes it',
+    leftPrompt && checkClosed && answered === 0,
+    `closed ${checkClosed}, ${answered} checks sent`
+  );
+  // The same for the prompt that adds a passkey, after its check.
+  await go('/app');
+  await follow('Security', '/app/account/security');
+  await holdAnswer(frame, '/api/account/passkeys');
+  await watchPrompts();
+  await frame.getByRole('button', { name: 'Add a passkey' }).click();
+  await stepUpWithPassword(changed);
+  await promptOpens();
+  const leftAdding = await leave('/app');
+  const addClosed = await promptClosed();
+  const addsSent = await requestsTo(frame, '/api/account/passkeys');
+  await presence(true);
+  record(
+    scenario,
+    'leaving while a passkey is being added closes its prompt',
+    leftAdding && addClosed && addsSent === 0,
+    `closed ${addClosed}, ${addsSent} passkeys sent`
+  );
+  // The API took a check above, which would cover the next change.
   await forgetFreshCheck();
   await go('/app/account/security');
   await frame.getByRole('heading', { name: 'Security' }).waitFor();
@@ -4719,6 +4834,90 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await coverArt(scenario, { browser, app, record });
   await longAddresses(scenario, { browser, app, record });
   await personalAccounts(scenario, { browser, app, record });
+}
+
+// The viewer on a demo with an inbox and no accounts, as a store that signs
+// no one in has. The kit's mock runs, and the page is told it has none.
+async function viewerWithoutAccounts(scenario, { browser, app, record }) {
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+  });
+  await context.addInitScript(() => {
+    const real = window.fetch;
+    window.fetch = (input, init) => {
+      const path = new URL(input.url ?? String(input), location.href).pathname;
+      return path === '/api/demo/accounts' && !window.accountsAreBack
+        ? Promise.resolve(Response.json({ accounts: [] }))
+        : real.call(window, input, init);
+    };
+  });
+  const page = await context.newPage();
+  const frame = page.mainFrame();
+  const panel = page.getByRole('dialog', { name: 'Auth kit' });
+  try {
+    await frame.goto(`${app}/sign-up`);
+    await frame.getByLabel('Name').fill('Juniper Vale');
+    await frame.getByLabel('Email').fill('juniper.viewer@example.com');
+    await agreeToTerms(frame);
+    await frame.getByRole('button', { name: 'Continue' }).click();
+    await waitForPath(frame, u => u.pathname === '/sign-up/verify');
+    await page.getByRole('button', { name: /1 new message/ }).click();
+    await panel.getByRole('tab', { name: /Inbox/ }).waitFor();
+    const tabs = await panel.getByRole('tab').allTextContents();
+    record(
+      scenario,
+      'lists the pages and the inbox, and no accounts',
+      tabs.length === 2 && !tabs.some(name => /account/i.test(name)),
+      tabs
+    );
+    record(
+      scenario,
+      'says nothing of being signed out',
+      (await panel.getByText('Signed out', { exact: true }).count()) === 0
+    );
+    await panel.getByRole('tab', { name: /Inbox/ }).click();
+    record(
+      scenario,
+      'the inbox shows what was sent',
+      (await panel.getByTestId('viewer-message').count()) === 1
+    );
+    const about = /account|passkey|signs? (you )?(in|out)/i;
+    const reset = panel.getByTestId('viewer-reset');
+    const words = await reset.textContent({ timeout: 5000 });
+    await reset.getByRole('button', { name: 'Reset the demo' }).click();
+    const dialog = page.getByRole('alertdialog');
+    const asked = await dialog.textContent();
+    record(
+      scenario,
+      'the reset speaks of no account',
+      !about.test(words) && !about.test(asked),
+      { words, asked }
+    );
+    await dialog.getByRole('button', { name: 'Reset the demo' }).click();
+    const empty = panel.getByTestId('inbox-empty');
+    await empty.waitFor();
+    record(
+      scenario,
+      'the reset clears the inbox, whose empty words speak of none either',
+      !about.test(await empty.textContent()),
+      await empty.textContent()
+    );
+    await page.evaluate(() => {
+      window.accountsAreBack = true;
+    });
+    await reset.getByRole('button', { name: 'Reset the demo' }).click();
+    await dialog.getByRole('button', { name: 'Reset the demo' }).click();
+    await panel.getByRole('tab', { name: /Accounts/ }).waitFor();
+    record(
+      scenario,
+      'accounts that come back leave the inbox showing',
+      (await panel
+        .getByRole('tab', { name: /Inbox/ })
+        .getAttribute('aria-selected')) === 'true' && (await empty.isVisible())
+    );
+  } finally {
+    await context.close();
+  }
 }
 
 /** The page viewer over the kit: the demo accounts, the inbox, the reset. */
