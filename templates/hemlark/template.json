@@ -1,0 +1,76 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Hemlark",
+  "description": "An invented clothing label's store, from the shop's filters to the order: colors and sizes with stock, a bag, saved pieces, reviews, a checkout and accounts.",
+  "kind": "store/storefront",
+  "industries": ["retail/fashion"],
+  "style": ["editorial", "minimal"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/shop", "title": "All clothing" },
+    { "path": "/shop/sale", "title": "Shop a section" },
+    { "path": "/products/fieldwork-overshirt", "title": "Product" },
+    { "path": "/bag", "title": "Your bag" },
+    { "path": "/checkout", "title": "Checkout" },
+    { "path": "/order/HL-23960", "title": "Order" },
+    { "path": "/saved", "title": "Saved" },
+    { "path": "/account/orders", "title": "Orders" },
+    { "path": "/help", "title": "Help" },
+    { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/sign-up", "title": "Sign up" },
+    { "path": "/account/security", "title": "Security" }
+  ],
+  "blocks": [
+    "auth-kit",
+    "cart",
+    "checkout",
+    "color-scheme",
+    "faq",
+    "filter-panel",
+    "inquiry-form",
+    "marketing-kit",
+    "media-gallery",
+    "product-card",
+    "results-bar",
+    "reviews",
+    "saved-items",
+    "site-footer",
+    "site-navbar",
+    "steps",
+    "store-kit",
+    "variant-picker"
+  ],
+  "scenes": ["garment"],
+  "dependencies": {
+    "@allxsmith/bestax-charts": "^1.8.0",
+    "@fontsource/instrument-serif": "^5.3.1",
+    "react-is": "^19.2.7",
+    "recharts": "^3.11.3"
+  },
+  "tags": [
+    "ecommerce",
+    "shop",
+    "clothing",
+    "cart",
+    "checkout",
+    "product-page",
+    "filters",
+    "size-guide",
+    "reviews",
+    "wishlist",
+    "orders",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}

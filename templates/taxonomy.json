@@ -628,7 +628,8 @@
         {
           "id": "fashion",
           "label": "Fashion",
-          "description": "Clothes, shoes and accessories."
+          "description": "Clothes, shoes and accessories.",
+          "intro": "Clothes, shoes and accessories. A shopper can't try anything on, so the pictures, the sizes and what others say about the fit do that work: Cards for the pieces, checkboxes and radios for size and color, a Table for the size guide and a Rating on each review."
         },
         {
           "id": "grocery",
