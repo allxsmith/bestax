@@ -492,7 +492,7 @@ export const STORIES: Story[] = [
         p: 'The diaries filled two shelves, and not one of us could read a line. My father had learned shorthand as a court clerk and then bent it, year by year, into something private.',
       },
       {
-        p: 'The key was in a seed catalogue: one page of ordinary words beside their marks, in his hand, labelled “in case.”',
+        p: 'The key was in a seed catalog: one page of ordinary words beside their marks, in his hand, labeled “in case.”',
       },
     ],
   },
