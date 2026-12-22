@@ -6,8 +6,9 @@
  * Its rules on `#carousel-demo` and `#card-product-description` are on
  * classes here, since those ids were on several elements, and its
  * `#fresh-fruits-section` rule, which matched nothing, is left out. The banner
- * and the contact section take pictures drawn for this port, where the
- * original loads photos from another site; README.md says how they were made.
+ * and the contact section take scenes from the bestax scene library, where
+ * the original loads photos from another site, so their background pictures
+ * are components now; README.md says what each draws.
  */
 
 /*
@@ -146,9 +147,17 @@
   color: orange;
 }
 
+/*
+ * The services cards' icon, in the box the original's picture of an orange
+ * took, and in the cards' orange.
+ */
+.card-product-icon {
+  width: 75px;
+  height: 74px;
+  color: orange;
+}
+
 #tasty-fruits-section {
-  background-image: url('/images/tasty-banner.svg');
-  background-repeat: no-repeat;
   height: 400px;
   align-items: center;
   justify-content: center;
@@ -167,22 +176,43 @@
   text-transform: uppercase;
 }
 
-.is-256x256 {
-  width: 256px !important;
-  height: 256px !important;
-}
-
 #contact-section {
-  background-image: url('/images/orange-dish.svg');
-  background-repeat: no-repeat;
   height: 500px;
   align-items: center;
   justify-content: center;
   display: flex;
   margin-top: 50px;
   margin-bottom: 100px;
-  background-position: right center;
   overflow: hidden;
+}
+
+/*
+ * The bowl of fruit at the contact section's right edge, at its own size,
+ * centered on the edge so half of it shows, as the original's plate sat there.
+ * Below the tablet width it is as wide as the plate showed, and narrows with a
+ * phone, so its sparkles stay clear of the heading.
+ */
+.contact-plate {
+  top: 50%;
+  right: 0;
+  width: 624px;
+  transform: translate(50%, -50%);
+}
+
+@media screen and (max-width: 768px) {
+  .contact-plate {
+    width: min(520px, 87vw);
+  }
+}
+
+/*
+ * The bowl holds still behind the form. Its `still` leaves out its own motion
+ * rules, but the home page's moving bowls bring them to the page, and they
+ * reach this one too (#2850), so its animations stop here.
+ */
+.contact-plate .bxs,
+.contact-plate .bxs * {
+  animation: none !important;
 }
 
 input.is-custom-field {

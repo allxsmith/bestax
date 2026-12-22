@@ -25,6 +25,7 @@ import type {
 } from './_pickerInternals/pickerTypes';
 import {
   clampDate,
+  clampFocus,
   fitPage,
   floorMin,
   monthFromIndex,
@@ -68,8 +69,9 @@ interface CalendarBaseProps
    * The month on show when you hold the state: any day in it, read as the
    * month. With `monthsToShow`, the first of the months. Changing it from
    * inside only calls `onMonthChange`, and nothing moves until you pass the
-   * new month. At `granularity="month"` it's read as its year, the year the
-   * month grid shows, and at `"year"` it's the year the list opens on.
+   * new month. At `granularity="month"` or `"quarter"` it's read as its
+   * year, the year the month or quarter grid shows, and at `"year"` it's the
+   * year the list opens on.
    */
   month?: Date;
   /**
@@ -87,16 +89,17 @@ interface CalendarBaseProps
    * PageUp or PageDown, Home or End) crossing a month's edge, a click on a
    * nearby month's day, or a pick in the year list. Load that month's data
    * from here. At
-   * `granularity="month"` it's called as the year on show changes, with
-   * 1 January of that year, and at `"year"` it isn't called, since the list
-   * shows every year.
+   * `granularity="month"` or `"quarter"` it's called as the year on show
+   * changes, with 1 January of that year, and at `"year"` it isn't called,
+   * since the list shows every year.
    */
   onMonthChange?: (month: Date) => void;
   /**
    * How many months show side by side, over the day grid. They wrap to a
    * column where the width runs out, one previous and next pair moves them
    * all by this many, and the arrow keys cross from one month into the next.
-   * The month grid and the year list show one panel whatever it is.
+   * The month and quarter grids and the year list show one panel whatever
+   * it is.
    * @defaultValue 1
    */
   monthsToShow?: number;
@@ -188,6 +191,16 @@ interface CalendarBaseProps
   /** Shows the dimmed days of the months before and after, to fill each week. */
   nearbyMonthDays?: boolean;
   /**
+   * Adds a column of week numbers before the days of each month on show. A
+   * week that starts on Monday is numbered as ISO 8601 numbers it, where
+   * week 1 is the one holding 4 January, so the first days of January can
+   * fall in week 52 or 53. With any other `firstDayOfWeek`, week 1 is the
+   * one holding 1 January. The numbers aren't buttons: at
+   * `granularity="week"` a week is picked by any of its days.
+   * @defaultValue false
+   */
+  weekNumbers?: boolean;
+  /**
    * Bulma color for the picked days. Today and the focus ring take its
    * `-on-scheme` variant. Unset, the `--bulma-dateinput-*` variables decide,
    * and they follow `primary`. Forced colors (Windows' contrast themes)
@@ -208,7 +221,7 @@ interface CalendarBaseProps
   className?: string | undefined;
 }
 
-/** Props for a Calendar that picks one day, or one month or year with `granularity`. */
+/** Props for a Calendar that picks one day, or one week, month, quarter or year with `granularity`. */
 export interface CalendarSingleProps extends CalendarBaseProps {
   /**
    * How a click, Enter or Space picks: `'single'` picks one day, and
@@ -234,9 +247,13 @@ export interface CalendarSingleProps extends CalendarBaseProps {
    */
   onChange?: ((value: Date | null) => void) | undefined;
   /**
-   * `'month'` shows a year's months and `'year'` the year list, and a pick is
-   * the first day of that month or year, as on `DateInput`. Only a Calendar
-   * that picks one day takes it.
+   * `'week'` keeps the day grid, where a pick takes the whole week and every
+   * day of the picked week is selected, `'month'` shows a year's months,
+   * `'quarter'` its four quarters and `'year'` the year list. A pick is the
+   * first day of that period, as on `DateInput`: for a week, the day it
+   * starts on by `firstDayOfWeek`. A week can be picked while any day in it
+   * can, so a day that is disabled on its own still picks its week. Only a
+   * Calendar that picks one day takes it.
    * @defaultValue 'day'
    */
   granularity?: DateGranularity;
@@ -338,6 +355,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       dayNames,
       monthNames,
       nearbyMonthDays = true,
+      weekNumbers = false,
       color,
       size,
       labels,
@@ -391,7 +409,8 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     const firstMonth = () => {
       if (defaultMonth) return startOfMonth(defaultMonth);
       const start = valueStart ?? clampDate(new Date(), lowerBound, max);
-      const count = granularity === 'day' ? pageMonthCount(monthsToShow) : 1;
+      const showsDays = granularity === 'day' || granularity === 'week';
+      const count = showsDays ? pageMonthCount(monthsToShow) : 1;
       return monthFromIndex(fitPage(monthIndex(start), count, lowerBound, max));
     };
     const [month, setOwnMonth] = useControlled<Date>(monthProp, firstMonth());
@@ -418,10 +437,10 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     // cost no extra render.
     useEffect(() => {
       setFocusedDate(prev => {
-        const next = clampDate(prev, lowerBound, max);
+        const next = clampFocus(prev, min, max, granularity, firstDayOfWeek);
         return next.getTime() === prev.getTime() ? prev : next;
       });
-    }, [lowerBound, max]);
+    }, [min, max, granularity, firstDayOfWeek]);
 
     const handleMonthChange = useCallback(
       (next: Date) => {
@@ -484,6 +503,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       dayNames,
       monthNames,
       nearbyMonthDays,
+      weekNumbers,
       color,
       size,
       labels,
