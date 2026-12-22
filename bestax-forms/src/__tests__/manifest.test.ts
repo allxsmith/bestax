@@ -4,6 +4,7 @@
  * packages an install brings with it are the resolver and the types it's
  * written against.
  */
+import resolvers from '@hookform/resolvers/package.json';
 import manifest from '../../package.json';
 
 describe('the @allxsmith/bestax-forms manifest', () => {
@@ -20,6 +21,15 @@ describe('the @allxsmith/bestax-forms manifest', () => {
   it('takes React Hook Form over one caret arm', () => {
     expect(manifest.peerDependencies['react-hook-form']).toMatch(
       /^\^\d+\.\d+\.\d+$/
+    );
+  });
+
+  it('asks for the React Hook Form the resolver it installs asks for', () => {
+    // The resolver is a dependency, so its peer range binds an app whatever
+    // this package says. A lower floor here would promise a React Hook Form
+    // the resolver refuses.
+    expect(manifest.peerDependencies['react-hook-form']).toBe(
+      resolvers.peerDependencies['react-hook-form']
     );
   });
 

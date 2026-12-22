@@ -1,0 +1,190 @@
+{
+  "name": "FormField",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formfield",
+  "docsUrl": "https://bestax.io/docs/api/forms/formfield",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Newsletter() {\n  const schema = z.object({ email: z.email('Enter an email address') });\n  const form = useForm({\n    schema,\n    defaultValues: { email: '' },\n    mode: 'onTouched',\n  });\n\n  return (\n    <Form form={form} aria-label=\"Newsletter\" onSubmit={() => {}}>\n      <FormField\n        name=\"email\"\n        render={({ field }) => <Input label=\"Email\" type=\"email\" {...field} />}\n      />\n      <FormSubmit>Subscribe</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Help Text and the Error",
+      "code": "import { z } from 'zod';\n\nfunction Username() {\n  const schema = z.object({\n    username: z.string().min(3, 'Use at least 3 characters'),\n  });\n  const form = useForm({\n    schema,\n    defaultValues: { username: '' },\n    mode: 'onChange',\n  });\n\n  return (\n    <Form form={form} aria-label=\"Profile\" onSubmit={() => {}}>\n      <FormField\n        name=\"username\"\n        render={({ field }) => (\n          <Input\n            label=\"Username\"\n            message=\"Shown on your profile\"\n            messageColor=\"info\"\n            {...field}\n          />\n        )}\n      />\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Controls That Pass a Value",
+      "code": "import { z } from 'zod';\n\nfunction Booking() {\n  const schema = z.object({\n    guests: z.number().min(1, 'At least one guest').max(8, 'Eight at most'),\n    nights: z.number().min(2, 'The minimum stay is two nights'),\n  });\n  const form = useForm({ schema, defaultValues: { guests: 2, nights: 1 } });\n\n  return (\n    <Form form={form} aria-label=\"Booking\" onSubmit={() => {}}>\n      <FormField\n        name=\"guests\"\n        render={({ field }) => <Numberinput label=\"Guests\" {...field} />}\n      />\n      <FormField\n        name=\"nights\"\n        render={({ field }) => (\n          <Slider label=\"Nights\" min={1} max={14} {...field} />\n        )}\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Checkboxes and Switches",
+      "code": "import { z } from 'zod';\n\nfunction Terms() {\n  const schema = z.object({\n    terms: z.boolean().refine(agreed => agreed, 'Accept the terms to go on'),\n  });\n  const form = useForm({ schema, defaultValues: { terms: false } });\n  const [done, setDone] = useState(false);\n\n  return (\n    <Form form={form} aria-label=\"Terms\" onSubmit={() => setDone(true)}>\n      <FormField\n        name=\"terms\"\n        render={({ field: { value, message, messageColor, ...field } }) => (\n          <Field>\n            <Checkbox\n              checked={value}\n              aria-describedby={message ? 'terms-error' : undefined}\n              {...field}\n            >\n              I accept the terms\n            </Checkbox>\n            {message && (\n              <Paragraph id=\"terms-error\" textColor={messageColor}>\n                {message}\n              </Paragraph>\n            )}\n          </Field>\n        )}\n      />\n      <FormSubmit>Continue</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {done && 'Thanks.'}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Typing the Name",
+      "code": "const form = useForm({ schema, defaultValues: { email: '', age: 18 } });\n\n<FormField\n  name=\"email\" // checked against the schema's fields\n  control={form.control}\n  render={({ field }) => <Input label=\"Email\" {...field} />} // field.value is a string\n/>;"
+    },
+    {
+      "title": "Outside a Form",
+      "code": "function Filters() {\n  const form = useForm({ defaultValues: { query: '' } });\n  const query = form.watch('query');\n\n  return (\n    <Block>\n      <FormField\n        name=\"query\"\n        control={form.control}\n        render={({ field }) => (\n          <Input label=\"Filter\" placeholder=\"Type to filter\" {...field} />\n        )}\n      />\n      <Paragraph role=\"status\">\n        {query ? `Showing matches for ${query}` : 'Showing everything'}\n      </Paragraph>\n    </Block>\n  );\n}"
+    },
+    {
+      "title": "Rules Without a Schema",
+      "code": "function Discount() {\n  const form = useForm({ defaultValues: { code: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Discount\" onSubmit={() => {}}>\n      <FormField\n        name=\"code\"\n        rules={{\n          required: 'Enter the code',\n          pattern: { value: /^[A-Z]{4}\\d{2}$/, message: 'Like SAVE10' },\n        }}\n        render={({ field }) => <Input label=\"Discount code\" {...field} />}\n      />\n      <FormSubmit>Apply</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "A Native Element",
+      "code": "<FormField\n  name=\"email\"\n  render={({ field: { message, messageColor, color, ...field } }) => (\n    <label>\n      Email\n      <input {...field} aria-describedby=\"email-error\" />\n      <span id=\"email-error\">{message}</span>\n    </label>\n  )}\n/>"
+    }
+  ],
+  "accessibility": "- **The error is the control's description.** A bestax control ties its `message` to the element\n  its label names with `aria-describedby`, so a screen reader reads the error after the label\n  when the control takes focus, which is where a failed submit puts it.\n- **`aria-invalid` is set while the field has an error,** on the element the label names, and\n  taken away when the error goes. The red border is never the only signal.\n- **An error that appears while the user is still in the field isn't announced on its own:** the\n  description of a focused control changing is not something screen readers reliably speak. The\n  default, validating on submit and then as the user fixes each field, avoids that. With\n  `mode: 'onChange'`, put the error in a live region of your own if it has to be heard at once.\n- **Spread `field` after your own props,** so the error's `message` and `aria-invalid` are the\n  ones that reach the control.\n- **`field.ref` has to reach the element that takes focus,** which every bestax form control's ref\n  does. It's how the form moves focus to the first invalid field.\n- **A control with no `message` of its own,** such as [`Checkbox`](https://bestax.io/docs/api/form/checkbox), needs the\n  error rendered beside it and tied to it with `aria-describedby`, as the\n  [checkbox example](https://bestax.io/docs/api/forms/formfield#checkboxes-and-switches) does.",
+  "related": [
+    "Field",
+    "Form",
+    "Input",
+    "Numberinput",
+    "useForm",
+    "useFormField"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formfield--default",
+  "summary": "The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them. It's React Hook Form's `Controller` for bestax controls. The control's `onChange` can pass an event, as `Input` does, or the new value, as `Numberinput` does. Inside a `Form` it finds the form itself, and outside one it takes the form's `control`.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormField } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormField.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormField",
+      "summary": "The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them. It's React Hook Form's `Controller` for bestax controls. The control's `onChange` can pass an event, as `Input` does, or the new value, as `Numberinput` does. Inside a `Form` it finds the form itself, and outside one it takes the form's `control`.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). It's checked against the form's fields when `control` is passed, or the type arguments are. With neither, any string is taken and `field.value` is `any`.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name` and `field.value`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `min`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control, through `field.disabled`. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "render",
+          "type": "( props: UseFormFieldReturn<TFieldValues, TName, FormFieldCallerProps> ) => React.ReactElement",
+          "default": null,
+          "description": "Renders the control. `field` is ready to spread on a bestax form control: `name`, `value`, `onChange`, `onBlur`, `ref` and `disabled`, plus `color=\"danger\"`, `aria-invalid` and the error's `message` while the field has an error. Spread it after the control's own props, so the error takes the place of a help `message` of yours and the help comes back once the error is gone. `fieldState` and `formState` are React Hook Form's.",
+          "required": true,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [],
+      "catchAll": null,
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "FormFieldCallerProps",
+          "kind": "interface",
+          "summary": "The props of a control that `useFormField` merges with the field's: the caller's own handlers and ref, and anything else the control takes.",
+          "fields": [
+            {
+              "name": "onChange",
+              "type": "(...event: any[]) => void",
+              "default": null,
+              "description": "Runs before the form's own, with the same arguments.",
+              "required": false
+            },
+            {
+              "name": "onBlur",
+              "type": "(...event: any[]) => void",
+              "default": null,
+              "description": "Runs before the form's own, with the same arguments.",
+              "required": false
+            },
+            {
+              "name": "ref",
+              "type": "React.Ref<any>",
+              "default": null,
+              "description": "Gets the control's element, as the form does.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "UseFormFieldReturn",
+          "kind": "interface",
+          "summary": "What `useFormField` returns, and what `FormField` hands its `render`.",
+          "fields": [
+            {
+              "name": "field",
+              "type": "Omit<TProps, keyof FormFieldControlProps> & FormFieldControlProps<TFieldValues, TName>",
+              "default": null,
+              "description": "Props to spread on a bestax form control: the binding, the error while there is one, and the control's own props when they were passed in.",
+              "required": true
+            },
+            {
+              "name": "fieldState",
+              "type": "ControllerFieldState",
+              "default": null,
+              "description": "React Hook Form's state of the field: `invalid`, `isTouched`, `isDirty`, `isValidating` and `error`.",
+              "required": true
+            },
+            {
+              "name": "formState",
+              "type": "UseFormStateReturn<TFieldValues>",
+              "default": null,
+              "description": "React Hook Form's state of the whole form.",
+              "required": true
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}

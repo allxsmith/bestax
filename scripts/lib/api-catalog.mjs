@@ -31,6 +31,7 @@ export const CATEGORY_ORDER = [
   ['charts', 'Charts'],
   ['ai', 'AI kit'],
   ['form', 'Form'],
+  ['forms', 'Forms'],
   ['columns', 'Columns'],
   ['grid', 'Grid'],
   ['layout', 'Layout'],

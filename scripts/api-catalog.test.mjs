@@ -178,6 +178,7 @@ test('the guard reads every package barrel against the same pages', async t => {
     'charts/barchart.md': page('BarChart'),
     'ai/markdown.md': page('Markdown'),
     'ai/overview.md': page('AI kit'),
+    'forms/form.md': page('Form'),
   });
   const barrels = {
     'bulma-ui': "export * from './components/Card';",
@@ -186,17 +187,22 @@ test('the guard reads every package barrel against the same pages', async t => {
       "export * from './charts/LineChart';",
     ].join('\n'),
     'bestax-ai': "export * from './ai/Markdown';",
+    'bestax-forms': [
+      "export * from './forms/Form';",
+      "export * from './forms/FormField';",
+    ].join('\n'),
   };
   const read = async pkg => barrels[pkg.dir];
   const categories = await readApiPages(dir);
   assert.deepEqual(await missingPackagePages(categories, read), [
     'charts/LineChart',
+    'forms/FormField',
   ]);
   // The catalogs list the AI kit's pages too (#2605), its overview aside, so
   // its export has its page either way.
   assert.deepEqual(
     await missingPackagePages(catalogCategories(categories), read),
-    ['charts/LineChart']
+    ['charts/LineChart', 'forms/FormField']
   );
 });
 
@@ -255,6 +261,8 @@ test("a category's package is the one whose barrel exports from it", async () =>
   const dirOf = cat => packages.get(cat)?.dir;
   assert.equal(dirOf('charts'), 'bestax-charts');
   assert.equal(dirOf('ai'), 'bestax-ai');
+  // `forms`, the package's folder, beside `form`, the library's controls.
+  assert.equal(dirOf('forms'), 'bestax-forms');
   for (const cat of ['elements', 'components', 'form', 'helpers']) {
     assert.equal(packages.get(cat), LIBRARY, cat);
   }
@@ -271,6 +279,7 @@ test('a category two barrels export from stops the build', async () => {
     ].join('\n'),
     'bestax-charts': "export * from './components/BarChart';",
     'bestax-ai': 'export {};',
+    'bestax-forms': 'export {};',
   };
   await assert.rejects(
     categoryPackages(async pkg => barrels[pkg.dir]),

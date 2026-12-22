@@ -10,8 +10,9 @@
  * package its component comes from.
  *
  * The library comes first, and a package builds only on ones listed before
- * it, the ones its `buildsOn` names: the charts and the AI kit take their
- * helper props from the library, and neither builds on the other. A reader
+ * it, the ones its `buildsOn` names: the charts, the AI kit and the forms
+ * package take their helper props from the library, and none builds on
+ * another. A reader
  * that looks a name up across packages searches the package itself before
  * the ones it builds on, so a declaration of its own wins, and never searches
  * a package its code cannot import from.
@@ -29,6 +30,11 @@ export const API_PACKAGES = [
     buildsOn: ['bulma-ui'],
   },
   { dir: 'bestax-ai', name: '@allxsmith/bestax-ai', buildsOn: ['bulma-ui'] },
+  {
+    dir: 'bestax-forms',
+    name: '@allxsmith/bestax-forms',
+    buildsOn: ['bulma-ui'],
+  },
 ];
 
 /**
