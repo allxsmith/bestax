@@ -1,6 +1,8 @@
 // What Comettrail's demo starts from: one invented customer's coins, orders
 // and card, on the demo's own "today", the last day of
-// the market-data block's invented year, where its charts end.
+// the market-data block's invented year, where its charts end. What filled did
+// so at a price that day's chart shows: a new seed or price in coins.ts means
+// new ones here.
 export const TODAY = 'Dec 31';
 
 export type Side = 'buy' | 'sell';
@@ -70,7 +72,7 @@ export const seedState = (): ExchangeState => ({
       symbol: 'MPTL',
       side: 'buy',
       type: 'Market',
-      price: 37.85,
+      price: 40.75,
       amount: 18,
       status: 'filled',
       when: 'Dec 27',
@@ -80,7 +82,7 @@ export const seedState = (): ExchangeState => ({
       symbol: 'PDLS',
       side: 'sell',
       type: 'Market',
-      price: 0.0412,
+      price: 0.0378,
       amount: 9000,
       status: 'filled',
       when: 'Dec 24',
@@ -100,7 +102,7 @@ export const seedState = (): ExchangeState => ({
       symbol: 'BMTH',
       side: 'buy',
       type: 'Market',
-      price: 4.105,
+      price: 4.48,
       amount: 840,
       status: 'filled',
       when: 'Dec 13',
@@ -135,7 +137,7 @@ export const CASHBACK: Cashback[] = [
     title: 'Tinplate Coffee',
     when: 'Dec 26',
     spent: 5.4,
-    coins: 0.0028,
+    coins: 0.0026,
     symbol: 'MPTL',
   },
   {
