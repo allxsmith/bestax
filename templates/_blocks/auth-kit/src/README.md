@@ -77,6 +77,8 @@ export function createAppRouter() {
   `/app`, the security center is at `/app/account/security`.
 - `configureAuth({ teamPath: '/app/team' })` names the app's team page, where the security
   center sends the team's only owner to make someone else an owner before deleting the account.
+  Leave it out of an app with no team page, and the security center says only that a team always
+  keeps an owner.
   `teamName: 'Harbor Team'` names the team in invitations; without it they say "the team".
   `securityPath: '/app/account/security'` says where those account routes are mounted, so the
   page a new member lands on can link to the security center.
@@ -204,7 +206,8 @@ by that address.
 goes with its passkeys, sessions, links and activity, in one transaction; the browser is told to
 forget its passkeys; and the visitor lands, signed out, on a page that says so. The address gets a
 last email, in case it wasn't them. The team's only owner can't delete their account: the security
-center says why, and links to `teamPath` to make someone else an owner first.
+center says why, and links to `teamPath`, when the app gives one, to make someone else an owner
+first.
 
 **The team.** The mock keeps no team record: every account is on the one team, and its role
 (owner, admin or member) says what it may do there. `teamApi.members()` lists the team for owners

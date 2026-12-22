@@ -274,7 +274,11 @@ export function AuthLayout({
                     {title}
                   </Title>
                   {intro && (
-                    <Paragraph textColor="grey" mb="5">
+                    <Paragraph
+                      textColor="grey"
+                      mb="5"
+                      style={{ overflowWrap: 'anywhere' }}
+                    >
                       {intro}
                     </Paragraph>
                   )}
@@ -304,7 +308,7 @@ export function BackLink({
 }) {
   return (
     <Link to={to}>
-      <Icon name="arrow-left" size="small" />
+      <Icon name="arrow-left" size="small" mr="2" />
       {children}
     </Link>
   );
@@ -393,8 +397,10 @@ export function Callout({
   );
 }
 
-// An account as a row: its initials, its name and its email, and something
-// at its end, such as its role, if `trailing` gives it.
+// An account as a row: its initials, its name and its email, beside the
+// middle of the initials when there is no name, and something at its end,
+// such as its role, if `trailing` gives it. A long name or email wraps
+// inside the row.
 export function AccountRow({
   name,
   email,
@@ -405,8 +411,8 @@ export function AccountRow({
   trailing?: ReactNode;
 }) {
   return (
-    <Box p="3" mb="4">
-      <Media>
+    <Box p="3" mb="4" data-testid="account-row">
+      <Media display="flex" alignItems="center">
         <Media.Left>
           <Avatar
             name={name ?? email}
@@ -415,9 +421,9 @@ export function AccountRow({
             aria-hidden
           />
         </Media.Left>
-        <Media.Content>
+        <Media.Content style={{ overflowWrap: 'anywhere' }}>
           {name && <Paragraph textWeight="semibold">{name}</Paragraph>}
-          <Paragraph textColor="grey">{email}</Paragraph>
+          <Paragraph textColor="grey">{breakable(email)}</Paragraph>
         </Media.Content>
         {trailing && <Media.Right>{trailing}</Media.Right>}
       </Media>

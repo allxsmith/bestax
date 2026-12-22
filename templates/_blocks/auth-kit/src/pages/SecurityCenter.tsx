@@ -696,9 +696,9 @@ export function SecurityCenter() {
               mb={authConfig.teamPath ? '4' : undefined}
               data-testid="last-owner"
             >
-              Make someone else an owner
-              {authConfig.teamPath ? ' on the Team page' : ''} first, so the
-              team isn't left without one. Then you can delete your account.
+              {authConfig.teamPath
+                ? "Make someone else an owner on the Team page first, so the team isn't left without one. Then you can delete your account."
+                : "A team always keeps an owner, so this account can't be deleted while it's the only one."}
             </Callout>
             {authConfig.teamPath && (
               <Button as={Link} to={authConfig.teamPath} size="small">
