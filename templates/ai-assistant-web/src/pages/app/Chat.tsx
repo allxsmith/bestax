@@ -65,6 +65,23 @@ function Conversation({ chat }: { chat: Chat }) {
   // page, or "Write it again" while the reply is written.
   const threadRef = useRef<HTMLDivElement>(null);
   const { count, takeFirst, settle, patch } = store;
+  // A press that asks for a reply takes its own button away, so the thread
+  // holds the focus until the reply is there to have it.
+  const awaitingRef = useRef(false);
+  const holdFocus = () => {
+    awaitingRef.current = true;
+    threadRef.current?.focus({ preventScroll: true });
+  };
+  const latest = messages.at(-1);
+  const coming = busy && latest?.role === 'assistant' ? latest.id : undefined;
+  useEffect(() => {
+    if (!coming || !awaitingRef.current) return;
+    awaitingRef.current = false;
+    if (document.activeElement === threadRef.current)
+      threadRef.current
+        ?.querySelector<HTMLElement>(`[data-message="${CSS.escape(coming)}"]`)
+        ?.focus({ preventScroll: true });
+  }, [coming]);
   const deliver = useCallback(
     (message: { text: string; files: File[] }) => {
       count(modelId);
@@ -171,7 +188,7 @@ function Conversation({ chat }: { chat: Chat }) {
               message.id !== messages.at(-1)?.id
                 ? undefined
                 : () => {
-                    threadRef.current?.focus({ preventScroll: true });
+                    holdFocus();
                     count(modelId);
                     void regenerate(message.id);
                   }
@@ -186,11 +203,13 @@ function Conversation({ chat }: { chat: Chat }) {
               queued !== null ||
               message.id !== messages.at(-1)?.id
                 ? undefined
-                : () =>
+                : () => {
+                    holdFocus();
                     deliver({
                       text: 'Carry on from where you stopped.',
                       files: [],
-                    })
+                    });
+                  }
             }
             onShare={() => share(chat.id)}
           />
@@ -225,7 +244,10 @@ function Conversation({ chat }: { chat: Chat }) {
                 key={prompt.prompt}
                 size="small"
                 isRounded
-                onClick={() => onSend({ text: prompt.prompt, files: [] })}
+                onClick={() => {
+                  holdFocus();
+                  onSend({ text: prompt.prompt, files: [] });
+                }}
               >
                 <Icon name={prompt.icon} />
                 <span>{prompt.prompt}</span>

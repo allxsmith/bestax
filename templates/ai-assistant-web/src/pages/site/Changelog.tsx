@@ -20,6 +20,8 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Band } from '../../blocks/marketing-kit';
 import { PageHead } from '../../composites/site/PageHead.tsx';
+import { pageOf, useAddress } from '../../composites/useAddress.ts';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { CHANGES, type ChangeKind } from '../../site/content.ts';
 
 const PER_PAGE = 4;
@@ -34,9 +36,11 @@ const ICON = { New: 'star', Improved: 'arrow-up', Fixed: 'wrench' } as const;
 /** The changelog by email: an address, then a word that it was taken. */
 function Subscribe() {
   const [sent, setSent] = useState(false);
+  const keepFocus = useKeepFocus();
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setSent(true);
+    keepFocus('#subscribed');
   };
   return (
     <Box hasShadow={false} bgColor="scheme-main-bis" mt="6" mb="0">
@@ -44,7 +48,13 @@ function Subscribe() {
         Get the changelog by email, once a month
       </Title>
       {sent ? (
-        <Notification color="success" isLight mb="0" role="status">
+        <Notification
+          id="subscribed"
+          tabIndex={-1}
+          color="success"
+          isLight
+          mb="0"
+        >
           You’re on the list. This demo sends nothing.
         </Notification>
       ) : (
@@ -72,13 +82,13 @@ function Subscribe() {
 }
 
 export function Changelog() {
-  const [kind, setKind] = useState<(typeof KINDS)[number]>('All');
-  const [page, setPage] = useState(1);
+  const [chosen, choose] = useAddress('kind', 'page');
+  const kind = KINDS.find(each => each === chosen.kind) ?? 'All';
   const shown = CHANGES.filter(
     change => kind === 'All' || change.kind === kind
   );
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-  const current = Math.min(page, pages);
+  const current = Math.min(pageOf(chosen.page), pages);
   return (
     <>
       <PageHead
@@ -92,10 +102,9 @@ export function Changelog() {
           color="primary"
           isCentered
           value={kind}
-          onChange={next => {
-            setKind(KINDS.find(each => each === next) ?? 'All');
-            setPage(1);
-          }}
+          onChange={next =>
+            choose({ kind: next === 'All' ? '' : String(next), page: '' })
+          }
         >
           {KINDS.map(each => (
             <SegmentedControl.Segment key={each} value={each}>
@@ -141,7 +150,7 @@ export function Changelog() {
               align="centered"
               total={pages}
               current={current}
-              onPageChange={setPage}
+              onPageChange={next => choose({ page: String(next) }, true)}
               previousLabel="Newer"
               nextLabel="Older"
             />

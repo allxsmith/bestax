@@ -54,7 +54,7 @@ export function CheckoutDone() {
           p="5"
           mb="4"
         />
-        <Title as="h1" textSize="3" mb="2">
+        <Title as="h1" tabIndex={-1} textSize="3" mb="2">
           You’re on {plan.name}
         </Title>
         <Paragraph mb="5">

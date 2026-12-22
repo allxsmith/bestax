@@ -33,6 +33,7 @@ import { ThinkingMark } from '../../composites/ThinkingMark.tsx';
 import { CheckList } from '../../composites/site/CheckList.tsx';
 import { ModelCards } from '../../composites/site/ModelCards.tsx';
 import { PageHead } from '../../composites/site/PageHead.tsx';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { MODELS } from '../../chat/seed.ts';
 import {
   MEMORIES,
@@ -126,6 +127,17 @@ function FilesArt() {
 /** The memory list, which forgets a note when its bin is pressed. */
 function MemoryArt() {
   const [notes, setNotes] = useState(MEMORIES);
+  const keepFocus = useKeepFocus();
+  const forget = (note: string) => {
+    const at = notes.indexOf(note);
+    // The next one down, else the one above, else the button that undoes it.
+    const near = notes[at + 1] ?? notes[at - 1];
+    keepFocus(
+      ...(near ? [`[data-forget="${CSS.escape(near)}"]`] : []),
+      '#put-back'
+    );
+    setNotes(notes.filter(kept => kept !== note));
+  };
   return (
     <Box mb="0" p="2">
       <Stack as="ul" gap="0">
@@ -143,7 +155,8 @@ function MemoryArt() {
                 aria-label={`Forget: ${note}`}
                 size="small"
                 color="ghost"
-                onClick={() => setNotes(notes.filter(kept => kept !== note))}
+                data-forget={note}
+                onClick={() => forget(note)}
               />
             </Flex>
           </li>
@@ -156,7 +169,14 @@ function MemoryArt() {
             <Emphasis textColor="grey">
               {notes.length === 0 ? 'Nothing remembered.' : 'Forgotten.'}
             </Emphasis>
-            <Button size="small" onClick={() => setNotes(MEMORIES)}>
+            <Button
+              id="put-back"
+              size="small"
+              onClick={() => {
+                setNotes(MEMORIES);
+                keepFocus('[data-forget]');
+              }}
+            >
               Put them back
             </Button>
           </Flex>

@@ -1,5 +1,11 @@
-import { useState, type MouseEvent } from 'react';
-import { useLocation, useSearchParams } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Link,
+  useHref,
+  useLinkClickHandler,
+  useNavigate,
+  useSearchParams,
+} from 'react-router';
 import {
   Autocomplete,
   Badge,
@@ -37,6 +43,11 @@ import {
   type HelpArticle,
 } from '../../site/content.ts';
 
+/** Where each list and article is, so Back and a shared link open it. */
+const HOME = '/help#answers';
+const topicAt = (id: string) => `/help?topic=${id}#answers`;
+const articleAt = (id: string) => `/help?article=${id}#answers`;
+
 const THANKS = [
   'Sorry about that. We’ll rewrite it.',
   'Thanks. We’ll make it clearer.',
@@ -46,28 +57,18 @@ const THANKS = [
 ];
 
 /** One article, with where it sits and a way to say whether it helped. */
-function Article({
-  article,
-  onTopic,
-  onHome,
-}: {
-  article: HelpArticle;
-  onTopic: (id: string) => void;
-  onHome: () => void;
-}) {
+function Article({ article }: { article: HelpArticle }) {
   const [stars, setStars] = useState(0);
   const topic = HELP_TOPICS.find(each => each.id === article.topic);
   return (
     <Box>
       <Breadcrumb aria-label="Where this article sits">
         <li>
-          <LinkButton onClick={onHome}>Help center</LinkButton>
+          <Link to={HOME}>Help center</Link>
         </li>
         {topic && (
           <li>
-            <LinkButton onClick={() => onTopic(topic.id)}>
-              {topic.title}
-            </LinkButton>
+            <Link to={topicAt(topic.id)}>{topic.title}</Link>
           </li>
         )}
         <li>
@@ -77,7 +78,7 @@ function Article({
         </li>
       </Breadcrumb>
       <Content>
-        <Title as="h2" id="article" textSize="4">
+        <Title as="h2" id="article" tabIndex={-1} textSize="4">
           {article.title}
         </Title>
         {article.body.map(text => (
@@ -101,6 +102,19 @@ function Article({
   );
 }
 
+/** An article's row in the list. Panel.Block takes an `a`, not the router's Link. */
+function ArticleLink({ article }: { article: HelpArticle }) {
+  const to = articleAt(article.id);
+  const follow = useLinkClickHandler<HTMLAnchorElement>(to);
+  return (
+    <Panel.Block as="a" href={useHref(to)} onClick={follow}>
+      <Panel.Icon name="file-lines" />
+      <Span style={{ flex: 1 }}>{article.title}</Span>
+      <Icon name="chevron-right" size="small" textColor="grey" />
+    </Panel.Block>
+  );
+}
+
 /** The articles as the search has them: each title, and every word under it. */
 const SEARCHED = HELP_ARTICLES.map(article => ({
   value: article.title,
@@ -118,33 +132,44 @@ function countOf(topic: string) {
 }
 
 export function Help() {
-  // The topic is in the address, so a link can open the page at one, as the
-  // API page's docs button does, and Back and the navbar's link agree with
-  // what is listed.
-  const [params, setParams] = useSearchParams();
+  // The topic and the article are in the address, so a link can open the page
+  // at one, as the API page's docs button does, and Back and the navbar's
+  // link agree with what is shown.
+  const [params] = useSearchParams();
+  const navigate = useNavigate();
+  const open = HELP_ARTICLES.find(each => each.id === params.get('article'));
   const topic =
     HELP_TOPICS.find(each => each.id === params.get('topic'))?.id ?? null;
-  const [open, setOpen] = useState<HelpArticle | null>(null);
   const [query, setQuery] = useState('');
   const listed = HELP_ARTICLES.filter(
     article => topic === null || article.topic === topic
   );
-  // An article closes when a link is followed, back to this page included.
-  const { key } = useLocation();
-  const [shownAt, setShownAt] = useState(key);
-  if (shownAt !== key) {
-    setShownAt(key);
-    setOpen(null);
-  }
-  const read = (article: HelpArticle | null) => {
-    setOpen(article);
-    if (article) document.getElementById('answers')?.scrollIntoView();
+  // What was asked for takes the focus: the article's title, or the list's.
+  const askedRef = useRef(false);
+  const focusAnswers = () => {
+    askedRef.current = false;
+    document
+      .querySelector<HTMLElement>('#article, #read-title')
+      ?.focus({ preventScroll: true });
   };
-  const browse = (id: string | null) => {
-    setOpen(null);
-    if (id !== topic)
-      setParams(id ? { topic: id } : {}, { preventScrollReset: true });
-    document.getElementById('answers')?.scrollIntoView();
+  const shown = open ? articleAt(open.id) : topic ? topicAt(topic) : HOME;
+  const shownRef = useRef(shown);
+  useEffect(() => {
+    if (shownRef.current === shown) return;
+    shownRef.current = shown;
+    // A link in the list goes with it, and leaves the focus nowhere.
+    if (askedRef.current || document.activeElement === document.body)
+      focusAnswers();
+  }, [shown]);
+  /** Opens one from the search or a topic's card, which stay on the page. */
+  const show = (at: string) => {
+    if (at === shown) {
+      document.getElementById('answers')?.scrollIntoView();
+      focusAnswers();
+      return;
+    }
+    askedRef.current = true;
+    navigate(at);
   };
   return (
     <>
@@ -172,9 +197,8 @@ export function Help() {
             onSelect={item => {
               const title = titleOf(item);
               setQuery(title);
-              read(
-                HELP_ARTICLES.find(article => article.title === title) ?? null
-              );
+              const found = HELP_ARTICLES.find(each => each.title === title);
+              if (found) show(articleAt(found.id));
             }}
           />
         </Block>
@@ -197,7 +221,7 @@ export function Help() {
                       <Paragraph mb="2">{each.text}</Paragraph>
                       <LinkButton
                         size="small"
-                        onClick={() => browse(each.id)}
+                        onClick={() => show(topicAt(each.id))}
                         aria-label={`${each.title}: ${countOf(each.id)}`}
                       >
                         {countOf(each.id)}
@@ -215,33 +239,21 @@ export function Help() {
         <Columns gap="6">
           <Column size="three-fifths">
             {open ? (
-              <Article
-                key={open.id}
-                article={open}
-                onTopic={browse}
-                onHome={() => browse(null)}
-              />
+              <Article key={open.id} article={open} />
             ) : (
               <Panel aria-labelledby="read-title">
-                <Panel.Heading id="read-title" role="heading" aria-level={2}>
+                <Panel.Heading
+                  id="read-title"
+                  tabIndex={-1}
+                  role="heading"
+                  aria-level={2}
+                >
                   {topic === null
                     ? 'Most read'
                     : HELP_TOPICS.find(each => each.id === topic)?.title}
                 </Panel.Heading>
                 {listed.map(article => (
-                  <Panel.Block
-                    key={article.id}
-                    as="a"
-                    href="#article"
-                    onClick={(event: MouseEvent) => {
-                      event.preventDefault();
-                      read(article);
-                    }}
-                  >
-                    <Panel.Icon name="file-lines" />
-                    <Span style={{ flex: 1 }}>{article.title}</Span>
-                    <Icon name="chevron-right" size="small" textColor="grey" />
-                  </Panel.Block>
+                  <ArticleLink key={article.id} article={article} />
                 ))}
                 {listed.length === 0 && (
                   <Panel.Block>
@@ -250,7 +262,7 @@ export function Help() {
                 )}
                 {topic !== null && (
                   <Panel.Block>
-                    <Button isFullwidth onClick={() => browse(null)}>
+                    <Button as={Link} to={HOME} isFullwidth>
                       Show the most read
                     </Button>
                   </Panel.Block>
@@ -291,7 +303,9 @@ export function Help() {
         </Columns>
       </Band>
 
-      {/* On the left, clear of the page viewer's button on the right. */}
+      {/* On the left, clear of the page viewer's button on the right. A phone
+          has no room for it beside the cards, and the box above has the same
+          link. */}
       <FloatButtons position="bottom-left">
         <FloatButton
           as="a"
@@ -299,6 +313,7 @@ export function Help() {
           icon="envelope"
           aria-label="Write to support"
           color="primary"
+          displayMobile="none"
         />
         <FloatButton.BackToTop visibilityHeight={400} />
       </FloatButtons>

@@ -8,6 +8,10 @@ export interface FileExcerpt {
   /** Its words, as Markdown, tables included. */
   text?: string;
   image?: { src: string; alt: string };
+  /** Its words as they are, for a file that isn't Markdown. */
+  code?: string;
+  /** Where the file itself is, for one attached in the visit. */
+  url?: string;
 }
 
 const EXCERPTS: Record<string, FileExcerpt> = {

@@ -14,6 +14,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { useState } from 'react';
 import { fileIcon, textOf } from '../blocks/chat-demo';
+import { attachedFile } from '../chat/attached.ts';
 import { excerptOf, type FileExcerpt } from '../chat/files.ts';
 import type { ChartData, DocumentData } from '../chat/parts.ts';
 import { Mark } from './Brand.tsx';
@@ -173,24 +174,41 @@ export function MessageView({
       <ChatEntry sender="user" time={message.createdAt}>
         {!hideFiles && files.length > 0 && (
           <Flex gap="2" flexWrap="wrap" justifyContent="flex-end" mb="2">
-            {files.map(part =>
-              part.mediaType.startsWith('image/') && !part.url ? (
-                <ReceiptPhoto key={part.id} name={part.name ?? 'photo'} />
-              ) : (
+            {files.map(part => {
+              const isImage = part.mediaType.startsWith('image/');
+              // A file attached in the visit carries its own address.
+              const { url, name = 'file' } = part;
+              if (isImage && !url)
+                return (
+                  <ReceiptPhoto key={part.id} name={part.name ?? 'photo'} />
+                );
+              return (
                 <FileCard
                   key={part.id}
                   file={{
                     name: part.name,
                     size: part.size,
                     mediaType: part.mediaType,
-                    // A file attached in the visit carries its own address.
-                    url: part.url,
+                    // Only a picture needs it, for its thumbnail: with one the
+                    // card is a link, and without one a button.
+                    url: isImage ? url : undefined,
                   }}
-                  onOpen={part.url ? undefined : openFile(part.name)}
+                  labels={{ download: '(opens a preview)' }}
+                  onOpen={
+                    url
+                      ? event => {
+                          event.preventDefault();
+                          setOpened({
+                            name,
+                            file: attachedFile({ ...part, url }),
+                          });
+                        }
+                      : openFile(part.name)
+                  }
                   icon={<Icon name={fileIcon(part.name ?? '')} />}
                 />
-              )
-            )}
+              );
+            })}
           </Flex>
         )}
         <Markdown content={textOf(message)} codeBlockProps={CODE_BLOCKS} />
@@ -206,6 +224,9 @@ export function MessageView({
   return (
     <ChatEntry
       sender="assistant"
+      // Where the page puts the focus once this reply is asked for.
+      data-message={message.id}
+      tabIndex={-1}
       name={
         <>
           Skimstone

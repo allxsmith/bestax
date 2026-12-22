@@ -114,7 +114,12 @@ export function SettingsTeam() {
   const seats = Math.max(paidSeats, used);
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
   const invite = () => {
-    if (!valid || used >= seats) return;
+    if (used >= seats) return;
+    // Enter gets here with the button resting.
+    if (!valid) {
+      setNote('Enter a whole email address, like name@example.com');
+      return;
+    }
     // One seat a person: nobody already here or already asked is asked again.
     const to = email.trim().toLowerCase();
     if (people.some(person => person.email.toLowerCase() === to)) {

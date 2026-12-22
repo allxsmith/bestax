@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { Link, Outlet } from 'react-router';
+import { useEffect, type ReactNode } from 'react';
+import { Link, Outlet, useNavigationType } from 'react-router';
 import {
   Box,
   Button,
@@ -32,6 +32,13 @@ export function SetupFrame({
   step?: number;
   children: ReactNode;
 }) {
+  // The button that led here went with its page, so the focus goes to this
+  // page's title. A page the browser loaded or went back to keeps its own.
+  const type = useNavigationType();
+  useEffect(() => {
+    if (type !== 'POP' && document.activeElement === document.body)
+      document.querySelector<HTMLElement>('main h1')?.focus();
+  }, [type]);
   return (
     <Box
       hasShadow={false}

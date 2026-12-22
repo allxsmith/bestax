@@ -64,7 +64,7 @@ export function Plan() {
   return (
     <SetupFrame step={1}>
       <Block mx="auto" style={{ maxWidth: '36rem' }}>
-        <Title as="h1" textSize="3" mb="2">
+        <Title as="h1" tabIndex={-1} textSize="3" mb="2">
           Pick a plan, {first}
         </Title>
         <Paragraph mb="4">

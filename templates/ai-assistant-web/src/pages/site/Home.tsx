@@ -42,6 +42,7 @@ import { CheckList } from '../../composites/site/CheckList.tsx';
 import { ModelCards } from '../../composites/site/ModelCards.tsx';
 import { ProductShot } from '../../composites/site/ProductShot.tsx';
 import { PromptBox } from '../../composites/site/PromptBox.tsx';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { MODELS } from '../../chat/seed.ts';
 import {
   FEATURES,
@@ -54,13 +55,37 @@ import {
 
 const HEADWATER = MODELS[MODELS.length - 1];
 
-/** The news above the hero, which a visitor can close. */
+/** The news on show, and where the browser keeps the last one closed. */
+const NEWS = 'headwater';
+const NEWS_KEY = 'skimstone-news-closed';
+
+/** Whether this news was closed, on this visit or an earlier one. */
+function wasClosed() {
+  try {
+    return localStorage.getItem(NEWS_KEY) === NEWS;
+  } catch {
+    // The browser keeps nothing, so the news shows.
+    return false;
+  }
+}
+
+/** The news above the hero, which stays closed once a visitor closes it. */
 function Announcement() {
-  const [shown, setShown] = useState(true);
+  const [shown, setShown] = useState(() => !wasClosed());
+  const keepFocus = useKeepFocus();
   if (!shown) return null;
+  const close = () => {
+    try {
+      localStorage.setItem(NEWS_KEY, NEWS);
+    } catch {
+      // Closed until the page is loaded again.
+    }
+    setShown(false);
+    keepFocus('#home-title');
+  };
   return (
     <Notification color="primary" isLight radius="radiusless" mb="0" py="3">
-      <Delete ariaLabel="Close this news" onClick={() => setShown(false)} />
+      <Delete ariaLabel="Close this news" onClick={close} />
       <Container textAlign="centered">
         <Icon name="mountain-sun" />{' '}
         <Span>
@@ -148,7 +173,14 @@ export function Home() {
 
       <Section bgColor="primary" backgroundColorShade="soft" pb="0">
         <Container textAlign="centered">
-          <Title as="h1" textSize="1" textWeight="bold" mb="5">
+          <Title
+            as="h1"
+            id="home-title"
+            tabIndex={-1}
+            textSize="1"
+            textWeight="bold"
+            mb="5"
+          >
             Think it through
             <br />
             with Skimstone
