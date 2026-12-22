@@ -10,7 +10,8 @@ block's clock: prices, the candles behind them and an order book round the last 
   and `useBook(instrument)` the asks and bids round the price. All three read the clock, so they
   need live-data's `LiveProvider` above them, and a `LiveToggle` on the page to stop it.
 - Everything comes from the seed and the clock's tick, so two parts of a page that show one
-  instrument agree, and a reload starts from the same market. Never draw a price from
+  instrument agree, and a reload starts from the same market. Every span adds up the same steps
+  of 15 minutes, so a candle's `minutes` is a multiple of 15. Never draw a price from
   `Math.random`.
 - `candles`, `priceAt`, `quoteAt`, `candlesAt` and `bookAt` are the same sums without the clock,
   for a mock API or a list that doesn't move.
