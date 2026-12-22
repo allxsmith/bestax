@@ -50,7 +50,8 @@
         {
           "id": "agency",
           "label": "Agency",
-          "description": "An agency or studio's site, with its work, services and team."
+          "description": "An agency or studio's site, with its work, services and team.",
+          "intro": "A studio's own site, which has to show the work before it says a word about itself. It leans on a grid of projects a visitor can narrow by kind, a case study with the figures the work moved, the services with what each hands over, the people, and a brief form that asks only what the studio needs, built from SegmentedControl, CheckboxCard, DescriptionList and Avatar."
         },
         {
           "id": "small-business",
@@ -94,6 +95,7 @@
       "id": "blog",
       "label": "Blog and editorial",
       "description": "Sites built around writing: posts, articles and episodes.",
+      "intro": "Sites built around writing. A front page leads with the newest or the biggest piece, each piece has a page set for reading, and lists by section, writer or tag lead to the rest, built from Card, Pagination, Tabs, Content and a table of contents beside a long piece.",
       "children": [
         {
           "id": "blog",
@@ -103,7 +105,8 @@
         {
           "id": "magazine",
           "label": "Magazine",
-          "description": "Articles in sections, with a front page that leads with the biggest stories."
+          "description": "Articles in sections, with a front page that leads with the biggest stories.",
+          "intro": "A magazine on the web: a front page with a lead story and the week's others, a page per section with topics to filter by, long reads with a contents rail, pull quotes and charts, writers' pages, a search and a subscribe page, built from Tabs, Pagination, TableOfContents, SegmentedControl and Content."
         },
         {
           "id": "newsletter",
@@ -308,6 +311,13 @@
       ]
     },
     {
+      "id": "community",
+      "label": "Community",
+      "description": "A site for a group that meets: what it is doing now, when it meets next, and a way to join.",
+      "intro": "Sites for a group of people who meet: a club, a team, a circle of neighbors. They have to tell a visitor what the group is up to this month and when it meets next, and give a member somewhere to answer, vote and catch up, so they lean on Card and Timeline for what is coming, Progress and RadioCard for a vote, Avatar for the people, and a sign-in for the pages only members see.",
+      "children": []
+    },
+    {
       "id": "single-pages",
       "label": "Single pages",
       "description": "One-off pages a site needs, such as a coming soon page or a 404.",
@@ -415,6 +425,7 @@
       "id": "business",
       "label": "Business services",
       "description": "Firms that sell their expertise to businesses and people.",
+      "intro": "Sites for firms whose product is their people: what they do, who does it, what it has done for others, and how to start. A visitor is choosing who to trust, so these lean on the team with names and roles, proof in figures and clients' words, plain prices or ranges, and a contact form that says what happens next.",
       "children": [
         {
           "id": "consulting",
@@ -434,7 +445,8 @@
         {
           "id": "agency",
           "label": "Agency",
-          "description": "Design, marketing and creative agencies."
+          "description": "Design, marketing and creative agencies.",
+          "intro": "Sites for design, marketing and creative studios, where the site is itself a sample of the work. They lean on big type, project covers in a grid, case studies with charts of what changed, and a brief form with a budget range and a file to attach."
         },
         {
           "id": "recruiting",
@@ -677,6 +689,7 @@
       "id": "creative",
       "label": "Creative and media",
       "description": "Making and sharing pictures, sound, film and words.",
+      "intro": "Sites for people who make things and want them seen, heard or read. The work comes first: big pictures, a player or a page set for reading, with the maker's name close by and one clear way to follow, book or subscribe, built from Card, Image, Content and Tabs.",
       "children": [
         {
           "id": "photography",
@@ -696,7 +709,8 @@
         {
           "id": "writing",
           "label": "Writing",
-          "description": "Writers, publishers and journals."
+          "description": "Writers, publishers and journals.",
+          "intro": "Sites for writers and the places that publish them: the writing set in a reading face at a comfortable measure, lists of pieces by section and by writer, and a letter or a subscription to sign up for, built from Content, Card, Pagination and a form with one field."
         },
         {
           "id": "art",
@@ -709,6 +723,13 @@
           "description": "Games, studios and players."
         }
       ]
+    },
+    {
+      "id": "books",
+      "label": "Books and reading",
+      "description": "Book clubs, libraries, bookshops and anyone whose site is about what people read.",
+      "intro": "Sites about what people read: a book club, a library, a bookshop. A book needs its cover, its author and a few honest lines, a shelf needs to be searched and filtered, and readers want to say what they thought, so these lean on a grid of Columns for the shelf, Tag and Rate for a genre and a rating, Tabs for a book’s questions and notes, and charts for what the shelf adds up to.",
+      "children": []
     },
     {
       "id": "community",

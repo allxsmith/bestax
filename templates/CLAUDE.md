@@ -664,6 +664,11 @@ its own stylesheet:
   README, LICENSE) may link anywhere but shows no outside image, no SVG draws anything from
   outside its own file (each `href`, `src` and `url()` points at a `#fragment` of it), and a
   `data:image/` URI fails in any of them.
+- **`scripts/template-icons.test.mjs`**, in `pnpm test:scripts`: each icon a template, a part or
+  the base names in its code is one Font Awesome Free draws, in the style it asks for. A wrong name
+  draws nothing and fails nothing else. The names come from the installed package's stylesheet, and
+  the header of `scripts/lib/template-icons.mjs` lists what it reads. A name built at run time isn't
+  seen, so look at those on the page.
 - **`scripts/template-file-save.test.mjs`**, in `pnpm test:scripts`: the file-save block's
   `saveFile` clicks its link in the page and keeps the file's address a minute, and no other
   template or part sets a link's `download` in its code. So every file a template saves goes
