@@ -9,8 +9,7 @@ import {
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { IconTile } from '../blocks/marketing-kit';
-import { formatTime } from '../blocks/booking-form';
-import { nextOpening } from '../schedule';
+import { clockTime, nextOpening } from '../schedule';
 
 const dayWord = (offset: number, day: Date) =>
   offset === 0
@@ -32,7 +31,7 @@ export function NextVisit() {
             Next free visit
           </Paragraph>
           <Strong>
-            {dayWord(next.offset, next.day)}, {formatTime(next.time)}
+            {dayWord(next.offset, next.day)}, {clockTime(next.time)}
           </Strong>
         </Block>
         <Button

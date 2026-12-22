@@ -1,13 +1,16 @@
 import {
+  Block,
   Column,
   Columns,
   Container,
   Hero,
+  Image,
   Link,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
-import ListingCard from './ListingCard.tsx';
+import ListingCard, { homeFor } from './ListingCard.tsx';
+import { TownMap } from './scenes/town-map';
 
 const LISTINGS = [
   {
@@ -62,9 +65,9 @@ function Listings() {
           <Columns isCentered>
             <Column size="10">
               <Columns isMultiline>
-                {LISTINGS.map(listing => (
+                {LISTINGS.map((listing, index) => (
                   <Column key={listing.title} size="one-third">
-                    <ListingCard alt={listing.title}>
+                    <ListingCard alt={listing.title} home={homeFor(index)}>
                       <Title
                         as="h3"
                         textSize="6"
@@ -88,11 +91,23 @@ function Listings() {
               </Columns>
             </Column>
           </Columns>
-          <img
+          {/* A map of a town, drawn by the scene library at the width of
+              the original's picture, in a 2:1 frame it fills. */}
+          <Block
             className="m-t-50"
-            src="/media/city-day.svg"
-            alt="Rental listings"
-          />
+            mx="auto"
+            radius="large"
+            overflow="hidden"
+            style={{ maxWidth: 660 }}
+          >
+            <Image size="2by1">
+              <TownMap
+                className="has-ratio"
+                fit="cover"
+                label="Rental listings"
+              />
+            </Image>
+          </Block>
         </Container>
       </Hero.Body>
     </Hero>
