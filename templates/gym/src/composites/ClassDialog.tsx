@@ -202,7 +202,8 @@ export function ClassDialog({
       document.getElementById(`class-${wrong}`)?.focus();
       return;
     }
-    takeSpot(session.id, full ? 'waiting' : 'booked', isFirst);
+    // A place on a waitlist isn't a class yet, so it isn't the free one.
+    takeSpot(session.id, full ? 'waiting' : 'booked', isFirst && !full);
     setSays(null);
     setFresh(session.id);
   };
@@ -402,7 +403,7 @@ export function ClassDialog({
                   />
                 </Column>
               </Columns>
-              {!firstClass && (
+              {!firstClass && !full && (
                 <Checkbox
                   checked={isFirst}
                   onChange={event => setSays(event.target.checked)}

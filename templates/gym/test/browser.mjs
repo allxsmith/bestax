@@ -172,6 +172,25 @@ export async function run({
         await shows(dialog.getByText('You’re 4th on the waitlist'))
       );
       await page.close();
+
+      const newcomer = await open(
+        'timetable?class=2026-12-16-1830-strong-45&first=1'
+      );
+      const box = newcomer.getByText('This is my first class');
+      await newcomer.getByLabel('Name').fill('Sam Rivera');
+      await newcomer.getByLabel('Email').fill('sam.rivera@example.com');
+      const offered = await box.count();
+      await newcomer.getByRole('button', { name: 'Join the waitlist' }).click();
+      await shows(newcomer.getByText('You’re 4th on the waitlist'));
+      await newcomer.keyboard.press('Escape');
+      await gone(newcomer.getByRole('dialog'));
+      await tiles(newcomer).filter({ hasText: '5 open' }).first().click();
+      record(
+        'a waitlist leaves the free first class for one that is booked',
+        offered === 0 && (await shows(box)),
+        `${offered} boxes on the waitlist form`
+      );
+      await newcomer.close();
     }
 
     if (scenarios.includes('filters')) {
