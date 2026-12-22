@@ -1,0 +1,178 @@
+/* Hemlark's own touches, in Bulma's variables, so no Bulma color changes. */
+
+/* Links, and what Bulma draws in its link color, take the shop's blue. */
+:root,
+[data-theme] {
+  --bulma-link-h: var(--bulma-primary-h);
+  --bulma-link-s: var(--bulma-primary-s);
+  --bulma-link-l: var(--bulma-primary-l);
+  --bulma-link-invert-l: var(--bulma-primary-invert-l);
+  --bulma-link-on-scheme-l: var(--bulma-primary-on-scheme-l);
+}
+
+/* The display face, for page titles, section titles and the brand. No helper
+   sets a font family that isn't Bulma's. */
+.is-display {
+  font-family: 'Instrument Serif', Georgia, serif;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+/* The front page's headline, larger than Bulma's largest size. */
+.is-headline {
+  font-size: clamp(3rem, 6vw, 4.75rem);
+}
+
+/* The name reads in the scheme's strong text, whatever link holds it. */
+.brand {
+  color: var(--bulma-text-strong);
+  font-size: 1.875rem;
+}
+
+/* The page fills the window, so a short one keeps its footer at the bottom. */
+.shop-frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.shop-frame > main {
+  flex: 1;
+}
+
+/* The checkout's form sits on the scheme's second shade. */
+.checkout-main {
+  background: var(--bulma-scheme-main-bis);
+}
+
+/* The sale's link in the navbar takes the danger color, which the navbar
+   block has no prop for. */
+.shop-navbar .navbar-start a[href='/shop/sale'] {
+  color: hsl(
+    var(--bulma-danger-h),
+    var(--bulma-danger-s),
+    var(--bulma-danger-on-scheme-l)
+  );
+}
+
+/* On a phone, the footer's lists stand two across under the brand. */
+@media (max-width: 768px) {
+  .shop-footer .columns {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .shop-footer .column {
+    flex: none;
+    width: 50%;
+  }
+
+  .shop-footer .column:first-child {
+    width: 100%;
+  }
+}
+
+/* Bulma keeps a dialog's title on one line, under the close button when the
+   name is long. This one wraps. */
+.modal-card .modal-card-title {
+  flex-shrink: 1;
+  line-height: 1.2;
+}
+
+/* A picture cut to rounded corners, which a scene has no prop for. */
+.framed {
+  border-radius: var(--bulma-radius-large);
+  overflow: hidden;
+  position: relative;
+}
+
+.framed svg {
+  display: block;
+}
+
+/* The repairs card on the front page, on the scheme's second shade. */
+.mended-card {
+  background: var(--bulma-scheme-main-bis);
+}
+
+/* Set here since the card's room changes with the screen. */
+.mended-card .mended-text {
+  padding: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .mended-card .mended-text {
+    padding: 3rem;
+  }
+}
+
+/* The page you are on, last in the breadcrumbs, isn't a way anywhere. */
+.breadcrumb li.is-active a {
+  color: var(--bulma-text-strong);
+}
+
+/* The name of a category, on a card over the foot of its picture. */
+.category-name {
+  bottom: 0.75rem;
+  left: 0.75rem;
+  padding: 0.75rem;
+  position: absolute;
+  right: 0.75rem;
+}
+
+/* Two to a row on a phone, the longest name needs the room. */
+@media screen and (max-width: 768px) {
+  .category-name {
+    bottom: 0.5rem;
+    left: 0.5rem;
+    padding: 0.5rem;
+    right: 0.5rem;
+  }
+}
+
+.search-picture {
+  border-radius: var(--bulma-radius);
+  overflow: hidden;
+  width: 2.5rem;
+}
+
+/* Small pictures in a row, as an order lists its pieces. */
+.order-pictures > * {
+  border-radius: var(--bulma-radius);
+  flex: none;
+  overflow: hidden;
+  width: 3.5rem;
+}
+
+/* A sticky side: the product's pictures beside a longer column, and the
+   checkout's summary beside its form. */
+@media (min-width: 1024px) {
+  .stays-in-view {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* The product's name and its add button, held to the foot of a phone. */
+.buy-bar {
+  background: var(--bulma-scheme-main);
+  border-top: 1px solid var(--bulma-border-weak);
+  bottom: 0;
+  position: sticky;
+  z-index: 20;
+}
+
+/* A row of pills that scrolls sideways on a phone rather than wrapping. */
+.pill-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pill-row > * {
+  flex: none;
+}
+
+/* An order list's tabs line up with the page's title. */
+.tabs-root {
+  --bulma-tabs-content-padding: 1rem 0;
+}

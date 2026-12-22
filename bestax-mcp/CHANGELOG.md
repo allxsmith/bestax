@@ -1,3 +1,23 @@
+## [1.20.11](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.10...bestax-mcp@1.20.11) (2026-12-22)
+
+
+### Bug Fixes
+
+* **bestax-charts:** keep value labels when a parent renders with equal values ([37a67f6](https://github.com/allxsmith/bestax/commit/37a67f651538b3cb62c23849a336baa80bd7850a))
+* **bulma-ui:** clear a native range end only when its input is empty ([795a4d4](https://github.com/allxsmith/bestax/commit/795a4d4f1f1400818f942e828b6563555c735bda))
+* **bulma-ui:** drop a Numberinput's draft once it's readOnly ([f97fa72](https://github.com/allxsmith/bestax/commit/f97fa720a806dc52dca195d2597c4e59be1542a3))
+* **bulma-ui:** keep a pending week the week of the day picked ([1bd9c7a](https://github.com/allxsmith/bestax/commit/1bd9c7aeba1facfdc12053adae7a55af3f1632c1))
+* **bulma-ui:** leave value off a Checkbox or Radio that has none ([1893b30](https://github.com/allxsmith/bestax/commit/1893b30ea90dba70f419f1e771a75a88ee153dde)), closes [#3035](https://github.com/allxsmith/bestax/issues/3035)
+* **bulma-ui:** mark both thumbs of an invalid range Slider ([c327bb5](https://github.com/allxsmith/bestax/commit/c327bb540096037deae49462f7eaf60f701ea76b)), closes [#2930](https://github.com/allxsmith/bestax/issues/2930)
+* **bulma-ui:** post nothing from a disabled Rate or Taginput ([4256e26](https://github.com/allxsmith/bestax/commit/4256e265795b020a24fbea1e832c941e2c9e36ef)), closes [#2921](https://github.com/allxsmith/bestax/issues/2921)
+* **bulma-ui:** stop a readOnly Numberinput's buttons and arrow keys ([04af618](https://github.com/allxsmith/bestax/commit/04af61811c3d89ff8ac11dfd31224689201a5fb7)), closes [#2925](https://github.com/allxsmith/bestax/issues/2925)
+
+
+### Features
+
+* **bulma-ui:** add EventCalendar, events on a month, a week or a day ([c15dd45](https://github.com/allxsmith/bestax/commit/c15dd450b440d0eb9bafbeae503867f6023a06a9)), closes [#2908](https://github.com/allxsmith/bestax/issues/2908)
+* **bulma-ui:** pick a range of weeks, months, quarters or years ([5a348b8](https://github.com/allxsmith/bestax/commit/5a348b8af777bdb08fd5868199120c324ddd224e))
+
 ## [1.20.10](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.9...bestax-mcp@1.20.10) (2026-12-22)
 
 
