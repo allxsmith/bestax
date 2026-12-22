@@ -79,6 +79,9 @@ export const REQUIRED_FILES = [
   'vite.config.ts',
 ];
 
+/** A project's Vite config, in any extension Vite reads. */
+const VITE_CONFIG = /^vite\.config\.[cm]?[jt]s$/;
+
 /** Whoever opens a template installs it, from its registry ranges alone. */
 export const LOCKFILES = [
   'bun.lock',
@@ -566,6 +569,61 @@ export function undeclaredProblems(at, pkg, sources) {
   return problems;
 }
 
+/**
+ * The Vite option that keeps a build's CSS in one file, in the order the code
+ * imports it, as templates/_base/vite.config.ts writes it. Without it a build
+ * gives the parts it splits off stylesheets of their own, which can load ahead
+ * of Bulma's.
+ */
+export const STYLES_GROUP =
+  'rolldownOptions: { output: { codeSplitting: { ' +
+  "groups: [{ name: 'styles', test: /\\.css$/ }";
+
+/** Code without its comments, its whitespace or its trailing commas. */
+const bareCode = source =>
+  source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|\s)\/\/[^\n]*/g, '$1')
+    .replace(/\s+/g, '')
+    .replace(/,(?=[}\]])/g, '');
+
+/**
+ * Problems with the order the project `label` loads its stylesheets in, which
+ * must start with Bulma's, or Bulma's rules win over the project's own. Its
+ * `src/main.tsx` imports the library's stylesheet ahead of any other and of
+ * the project's own code, which brings its own, and its Vite config keeps
+ * that order in a build (STYLES_GROUP). `sources` are `[path, file, text]`,
+ * `path` in the project and `file` the repo path a message names. Read with
+ * patterns, as importSpecifiers is, so it needs no install or build.
+ */
+export function stylesheetOrderProblems(label, sources) {
+  const problems = [];
+  for (const [path, file, text] of sources) {
+    if (path === 'src/main.tsx') {
+      const first = importSpecifiers(text).find(
+        specifier => specifier.startsWith('.') || STYLE_FILE.test(specifier)
+      );
+      if (!first?.startsWith(`${LIBRARY}/`)) {
+        problems.push(
+          `${file} must import ${LIBRARY}/bestax.css ahead of any other ` +
+            "stylesheet and of the project's own code, so its rules win " +
+            "over Bulma's"
+        );
+      }
+    } else if (
+      VITE_CONFIG.test(path) &&
+      !bareCode(text).includes(bareCode(STYLES_GROUP))
+    ) {
+      problems.push(
+        `${file}, which ${label} ships, must keep a build's stylesheets in ` +
+          "one file, or Bulma's can load after the project's own: give its " +
+          `\`build\` the \`rolldownOptions\` ${BASE_DIR}/vite.config.ts has`
+      );
+    }
+  }
+  return problems;
+}
+
 /** lstat, or null for a path that is not there. */
 function lstatOrNull(path) {
   try {
@@ -675,7 +733,7 @@ function planText(root, file) {
  * Problems with the standalone project `label` ships, as composeProject
  * plans it (`project`): every file in `required` is there, and its
  * package.json is one StackBlitz installs and runs, declaring every package
- * its code imports.
+ * its code imports, and Bulma's stylesheet loads first.
  */
 export function projectProblems(
   root,
@@ -748,11 +806,18 @@ export function projectProblems(
       file =>
         file.source !== undefined &&
         ((/^(?:src|test)\//.test(file.path) && SOURCE_FILE.test(file.path)) ||
-          /^vite\.config\.[cm]?[jt]s$/.test(file.path))
+          VITE_CONFIG.test(file.path))
     )
-    .map(file => [file.source, planText(root, file)])
-    .filter(([, text]) => text !== undefined);
-  problems.push(...undeclaredProblems(at, pkg, sources));
+    .map(file => [file.path, file.source, planText(root, file)])
+    .filter(([, , text]) => text !== undefined);
+  problems.push(
+    ...undeclaredProblems(
+      at,
+      pkg,
+      sources.map(([, file, text]) => [file, text])
+    ),
+    ...stylesheetOrderProblems(label, sources)
+  );
   return problems;
 }
 
@@ -2178,9 +2243,10 @@ export const hasPreview = part =>
   (part.kind === 'scene' && part.id !== SCENE_KIT);
 
 /**
- * The page of a written scene preview that shows the scene alone, at its
- * first seed, across the window: the picture the gallery's Blocks page
- * shows for the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`).
+ * The page of a scene's preview that shows the scene alone, at its first
+ * seed, across the window: the picture the gallery's Blocks page shows for
+ * the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`). A preview a
+ * scene writes itself answers it too.
  */
 export const CARD_PAGE = '/#card';
 
@@ -2189,8 +2255,8 @@ export const CARD_PAGE = '/#card';
  * captures like a template's: a part with a preview/, and every scene, whose
  * preview is written when it has none. `{ slug, target, dir, title,
  * description, pages, scheme, viewports, parts }`, with `slug` its partSlug,
- * `target` its name, its page at `/` and, for a written scene preview, its
- * card's (CARD_PAGE), both color schemes, and `parts` the parts it needs,
+ * `target` its name, its page at `/` and, for a scene, its card's (CARD_PAGE),
+ * both color schemes, and `parts` the parts it needs,
  * so projectDirs names every folder its project comes from.
  */
 export function partPreviews(shared) {
@@ -2202,7 +2268,7 @@ export function partPreviews(shared) {
     description: part.description,
     pages: [
       { path: '/', title: part.title },
-      ...(writtenPreview(part)
+      ...(part.kind === 'scene'
         ? [{ path: CARD_PAGE, title: `${part.title}, alone` }]
         : []),
     ],

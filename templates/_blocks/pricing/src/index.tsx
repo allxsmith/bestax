@@ -130,7 +130,7 @@ function PlanBody({
   const lines = [
     bills &&
       (period === 'yearly'
-        ? `$${yearlyTotal(plan, scale)} billed once a year`
+        ? `$${yearlyTotal(plan, scale).toLocaleString('en-US')} billed once a year`
         : 'Billed monthly, cancel any time'),
     plan.note,
   ].filter((line): line is string => Boolean(line));
@@ -182,7 +182,7 @@ function PlanBody({
           textWeight="bold"
           textColor={on ? 'white' : undefined}
         >
-          ${price}
+          ${price.toLocaleString('en-US')}
         </Span>{' '}
         <Span {...weak}>{plan.unit ?? unit}</Span>
       </Paragraph>
