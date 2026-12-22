@@ -61,7 +61,7 @@ export function Home() {
             <Title as="h1" textSize="1" textColor="white" mt="4" isSpaced>
               {SHOW.name}
             </Title>
-            <Paragraph textSize="5" textColor="white">
+            <Paragraph textSize="5" textColor="white" mb="5">
               Musicians take apart one song they made, from the first hum to the
               last fade, with the stems, the demos and the takes that didn’t
               make it.

@@ -50,7 +50,7 @@ export function FollowDialog({ onClose }: { onClose: () => void }) {
       <Paragraph mb="1">
         <Strong>In your podcast app</Strong>
       </Paragraph>
-      <Paragraph textSize="7">
+      <Paragraph textSize="7" mb="4">
         Paste this feed into any podcast app, and new episodes arrive on their
         own.
       </Paragraph>
