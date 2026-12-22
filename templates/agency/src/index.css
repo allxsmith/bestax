@@ -1,0 +1,67 @@
+/*
+ * The rules the components can't set. Each takes its values from Bulma's
+ * own variables, so it follows the color scheme.
+ */
+
+/*
+ * Primary's shade for text. Theme moves primary to the studio's indigo, and
+ * Bulma works this shade out when its stylesheet is built, for its own
+ * primary, so it is set here, once for each scheme, the way Bulma sets it:
+ * the lightness its own indigo link takes.
+ */
+:root,
+[data-theme='light'] {
+  --bulma-primary-on-scheme-l: 58%;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bulma-primary-on-scheme-l: 73%;
+  }
+}
+
+[data-theme='dark'] {
+  --bulma-primary-on-scheme-l: 73%;
+}
+
+/*
+ * Titles in Bricolage Grotesque, set tight. Bulma sets a title's family on
+ * .title itself, so neither Theme nor a family helper reaches it. A project
+ * cover's line takes the same face.
+ */
+.title,
+.work-cover-line {
+  font-family: 'Bricolage Grotesque Variable', var(--bulma-family-primary);
+  letter-spacing: -0.02em;
+}
+
+/*
+ * Two display sizes past Bulma's largest, which grow with the window: the
+ * home page's opening line, and every other page's heading.
+ */
+.title.is-display-1 {
+  font-size: clamp(3rem, 7.2vw, 5.5rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+
+.title.is-display-2 {
+  font-size: clamp(2.5rem, 5.4vw, 4rem);
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+/*
+ * The studio's picture: a band that is four by three on a phone and wide and
+ * short from a tablet up. The aspect-ratio helper sets one shape for every
+ * width, so the two are set here.
+ */
+.studio-scene {
+  aspect-ratio: 4 / 3;
+}
+
+@media screen and (min-width: 769px) {
+  .studio-scene {
+    aspect-ratio: 21 / 9;
+  }
+}
