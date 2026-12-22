@@ -86,6 +86,20 @@ const SCENARIOS = {
     );
   },
 
+  // A step finer than the price's last decimal would put a bid on the price.
+  async 'a-fine-step-stays-off-the-price'({ page, url, expect }) {
+    await page.goto(`${url}?every=3600000`);
+    await page.locator('#tick').waitFor();
+    const price = num(await out(page, 'price'));
+    const bid = num(await out(page, 'fine-bid'));
+    const ask = num(await out(page, 'fine-ask'));
+    expect('the book sits either side of it', bid < price && price < ask, {
+      bid,
+      price,
+      ask,
+    });
+  },
+
   // The clock moves the prices, the parts still agree, and the switch stops
   // them.
   async 'prices-tick-and-pause'({ page, url, expect }) {
@@ -151,6 +165,20 @@ const SCENARIOS = {
         num(await out(page, 'dust-low')) > 0,
       [await out(page, 'dust-bids'), await out(page, 'dust-low')]
     );
+  },
+
+  async 'fits-a-phone'({ page, url, expect }) {
+    await page.setViewportSize({ width: 320, height: 700 });
+    await page.goto(url);
+    await page.locator('#tick').waitFor();
+    const [scroll, client] = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.clientWidth,
+    ]);
+    expect('the page does not pan sideways', scroll <= client, {
+      scroll,
+      client,
+    });
   },
 
   // A move says which way in words, beside its color.
