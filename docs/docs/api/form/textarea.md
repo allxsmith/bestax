@@ -285,6 +285,8 @@ Inside a `Control` with no `Field` around it, `TextArea` renders no `Field` of i
 [`FormTextArea`](../forms/formtextarea.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the text, validates it with a schema, and shows the field's error as the text area's `color` and `message`.
 
 ```tsx live
+import { z } from 'zod';
+
 function Feedback() {
   const schema = z.object({
     feedback: z.string().min(10, 'Tell us a little more'),

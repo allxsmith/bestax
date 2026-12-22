@@ -1,0 +1,462 @@
+{
+  "name": "FormAutocomplete",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formautocomplete",
+  "docsUrl": "https://bestax.io/docs/api/forms/formautocomplete",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Delivery() {\n  const cities = ['Bergen', 'Oslo', 'Stavanger', 'Trondheim'];\n  const schema = z.object({\n    city: z.string().refine(city => cities.includes(city), {\n      message: 'Pick a city from the list',\n    }),\n  });\n  const form = useForm({ schema, defaultValues: { city: '' } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Delivery\"\n      onSubmit={values => setSaved(values.city)}\n    >\n      <FormAutocomplete\n        name=\"city\"\n        label=\"City\"\n        data={cities}\n        openOnFocus\n        clearable\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Delivering to ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Free Text With Suggestions",
+      "code": "import { z } from 'zod';\n\nfunction Role() {\n  const schema = z.object({ role: z.string().min(2, 'Enter your role') });\n  const form = useForm({ schema, defaultValues: { role: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Role\" onSubmit={() => {}}>\n      <FormAutocomplete\n        name=\"role\"\n        label=\"Role\"\n        message=\"Pick one or type your own\"\n        data={['Designer', 'Developer', 'Product manager', 'Writer']}\n        openOnFocus\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Keeping an Id Beside the Text",
+      "code": "import { z } from 'zod';\n\nfunction Assignee() {\n  const people = [\n    { value: 'u1', label: 'Ada Lovelace' },\n    { value: 'u2', label: 'Grace Hopper' },\n    { value: 'u3', label: 'Katherine Johnson' },\n  ];\n  const schema = z.object({\n    assignee: z.string(),\n    assigneeId: z.string().min(1, 'Pick someone from the list'),\n  });\n  const form = useForm({\n    schema,\n    defaultValues: { assignee: '', assigneeId: '' },\n  });\n  const id = form.watch('assigneeId');\n\n  return (\n    <Form form={form} aria-label=\"Assign\" onSubmit={() => {}}>\n      <FormAutocomplete\n        name=\"assignee\"\n        label=\"Assignee\"\n        data={people}\n        clearable\n        onInput={() => form.setValue('assigneeId', '')}\n        onSelect={item =>\n          form.setValue(\n            'assigneeId',\n            item && typeof item !== 'string' ? item.value : ''\n          )\n        }\n      />\n      <Paragraph role=\"status\">{id ? `Id ${id}` : 'Nobody picked'}</Paragraph>\n      <FormSubmit>Assign</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the input's description.** `Autocomplete` ties its `message` to the text input\n  with `aria-describedby`, and puts `aria-invalid` on that input, not on the wrapper.\n- **A failed submit moves focus to the input** when it's the first field with an error. With\n  `openOnFocus`, that opens the suggestions too.\n- **Picking a suggestion with the mouse keeps focus in the input,** so the field isn't marked\n  touched, or validated on blur, until focus leaves it for real.\n- **Say in the label or the help text when the value has to come from the list,** so the error\n  isn't the first place it's said.\n- Everything on the [`Autocomplete` page](https://bestax.io/docs/api/form/autocomplete#accessibility) applies.",
+  "related": ["Autocomplete", "Form", "FormField", "FormInput", "useForm"],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formautocomplete--default",
+  "summary": "The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field, whether typed or picked from the suggestions, and the field's error shows as its own `color` and `message`. The field's value is the text in the input, a string: typing sets it, a pick sets it to the picked suggestion's text, and the clear button sets it to `\"\"`. It's bound through `onInput`, which reports all three, so an `onInput` of yours runs before the form's. `onChange` stays what it is on `Autocomplete`, the DOM `change` event bubbling to the wrapper, and the form doesn't listen to it. Anything can be typed, so a field that has to be one of the suggestions needs the schema to say so (`z.enum(options)`). `onSelect` still reports the picked item, for a form that keeps an id beside the text.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormAutocomplete } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormAutocomplete.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormAutocomplete",
+      "summary": "The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field, whether typed or picked from the suggestions, and the field's error shows as its own `color` and `message`. The field's value is the text in the input, a string: typing sets it, a pick sets it to the picked suggestion's text, and the clear button sets it to `\"\"`. It's bound through `onInput`, which reports all three, so an `onInput` of yours runs before the form's. `onChange` stays what it is on `Autocomplete`, the DOM `change` event bubbling to the wrapper, and the form doesn't listen to it. Anything can be typed, so a field that has to be one of the suggestions needs the schema to say so (`z.enum(options)`). `onSelect` still reports the picked item, for a form that keeps an id beside the text.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label, associated with the text input via `htmlFor`: through your `id` when provided, otherwise a generated one. Dropped inside an outer `Field`, whose label names the input instead when it points at it. The `Field` points its label there itself when the Autocomplete has no `id` and no inner `Field` sits between them (and the `Field` is not `grouped` or `hasAddons`); a label you wire by hand with `labelProps.htmlFor` points at the input with that `id`. The label naming the input also names the open suggestion list, through `aria-labelledby`, when it has an id: this label always does, and an outer `Field`'s does unless you wired it by hand without an `id` in its `labelProps`. Otherwise the list is named \"Suggestions\", or `labels.suggestions`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `htmlFor` here overrides the automatic association (the input then gets no generated id). While the label names the input, the suggestion list's `aria-labelledby` points at it, through an `id` here when you give one and a generated one otherwise.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "id",
+          "type": "React.HTMLAttributes<HTMLElement>['id']",
+          "default": null,
+          "description": "Applied to the inner text input (the labellable control), not the wrapper div.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "data",
+          "type": "AutocompleteItem[] | string[]",
+          "default": "[]",
+          "description": "The options data to display. The list shows the options that contain what's typed, ignoring case, and inside a `LocaleProvider` with a `locale`, ignoring accents too where that language does, so \"cafe\" finds \"Café\".",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "selected",
+          "type": "AutocompleteItem | string | null",
+          "default": null,
+          "description": "Does nothing: Autocomplete doesn't read it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": true,
+          "deprecationNote": "Nothing reads it, and `onSelect` is what reports a pick. It will be removed in the next major version."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": null,
+          "description": "Placeholder text for the input.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "field",
+          "type": "string",
+          "default": "'label'",
+          "description": "Object property to use as the display field.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Whether to show a clear button while the input holds a value. It hides while the input is disabled, and gives way to a loading spinner at the same right edge: the one `loading` draws, or that of a `Control` with `isLoading` around the Autocomplete. It's named \"Clear\", or `labels.clear`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "{ clear?: string; suggestions?: string }",
+          "default": null,
+          "description": "The accessible names it gives its parts, in your app's language. A `LocaleProvider` doesn't change them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "openOnFocus",
+          "type": "boolean",
+          "default": "false",
+          "description": "Open dropdown when input is focused.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "keepFirst",
+          "type": "boolean",
+          "default": "false",
+          "description": "Keep the first option highlighted whenever the list opens, Up Arrow and Alt+Down Arrow included, and whenever the text in the field changes. While the list is open on a highlighted option that isn't disabled, Enter picks it rather than submitting a form around the field.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "keepOpen",
+          "type": "boolean",
+          "default": "false",
+          "description": "Keep dropdown open after selection.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "selectOnClickOutside",
+          "type": "boolean",
+          "default": "false",
+          "description": "Select highlighted item on click outside.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "maxHeight",
+          "type": "number",
+          "default": "200",
+          "description": "Maximum dropdown height in pixels.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "dropdown",
+          "type": "boolean",
+          "default": "false",
+          "description": "Does nothing: Autocomplete doesn't read it, and always shows its suggestions in a dropdown.",
+          "required": false,
+          "inherited": true,
+          "deprecated": true,
+          "deprecationNote": "It will be removed in the next major version, with nothing in its place."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "default": "false",
+          "description": "Show a loading spinner in the input. Under `prefers-reduced-motion: reduce` the spinner stops and stays drawn (with bestax's CSS loaded).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "checkInfiniteScroll",
+          "type": "boolean",
+          "default": "false",
+          "description": "Enables infinite scroll detection in the dropdown.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "infiniteScrollDistance",
+          "type": "number",
+          "default": "50",
+          "description": "Distance in pixels from the bottom to trigger `onInfiniteScroll`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Input color variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size variant.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "default": null,
+          "description": "Optional id of the form the input belongs to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "description": "Marks the field as required for native HTML form validation.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onInput",
+          "type": "(value: string) => void",
+          "default": null,
+          "description": "Callback when input value changes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onSelect",
+          "type": "(item: AutocompleteItem | string | null) => void",
+          "default": null,
+          "description": "Callback when item is selected.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onActiveChange",
+          "type": "(active: boolean) => void",
+          "default": null,
+          "description": "Callback when dropdown active state changes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onInfiniteScroll",
+          "type": "() => void",
+          "default": null,
+          "description": "Callback when scrolled to bottom (infinite scroll).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "itemTemplate",
+          "type": "(item: AutocompleteItem | string) => React.ReactNode",
+          "default": null,
+          "description": "Custom render for items.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "header",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Custom header at the top of the dropdown. It sits above the list of options rather than in it, so assistive technology doesn't count it as one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "footer",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Custom footer at the bottom of the dropdown. It sits below the list of options rather than in it, so assistive technology doesn't count it as one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "empty",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "A message the dropdown shows in place of the options when nothing matches. Keep it to text: `Tab` closes the list, so a keyboard user can't reach a link or button in it. It sits beside the list of options rather than in it, so the input's `aria-expanded` stays false while it shows. When the user's typing leaves nothing that matches, a polite status region announces its text: once each time the matches run out. The text is read when they first run out, and isn't read again as it changes while they stay out, so a message that names the query is heard for that first query only. Keep it static. Opening the list without typing, or emptying the field, announces nothing. While `loading`, or a `Control` with `isLoading` around the Autocomplete, is on, it waits, and it's announced once loading ends with nothing matching. Without `empty`, the dropdown closes when nothing matches and nothing is announced.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLInputElement>",
+          "default": null,
+          "description": "Ref forwarded to the input element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "AutocompleteItem",
+          "kind": "interface",
+          "summary": "An item in the Autocomplete dropdown list.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "string",
+              "default": null,
+              "description": "The value used for filtering and selection.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "Display label (optional).",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Whether the item is disabled and unselectable.",
+              "required": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}
