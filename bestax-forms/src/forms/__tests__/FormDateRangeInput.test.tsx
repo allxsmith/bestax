@@ -1,5 +1,9 @@
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { z } from 'zod';
+import { Form } from '../Form';
 import { FormDateRangeInput } from '../FormDateRangeInput';
+import { useForm } from '../useForm';
 import { describeBoundControl } from './boundControl';
 
 const two = (part: number) => String(part).padStart(2, '0');
@@ -31,6 +35,8 @@ describeBoundControl({
   className: 'input',
   styled: group => group.querySelector('.input, .bx-input')!,
   named: group => group.querySelector('input[type="hidden"]')!,
+  // The message is on the group, and `aria-invalid` on its inputs.
+  invalid: group => inputs(group)[0],
   isDisabled: group => {
     for (const input of inputs(group)) expect(input).toBeDisabled();
   },
@@ -38,4 +44,31 @@ describeBoundControl({
   isFocused: group => expect(inputs(group)[0]).toHaveFocus(),
   refTarget: group => inputs(group)[0],
   onChange: 'value',
+});
+
+describe('FormDateRangeInput', () => {
+  it("shows one date's error on the control as a whole", async () => {
+    const user = userEvent.setup();
+    const schema = z.object({
+      stay: z.tuple([z.date('Pick a start'), z.date('Pick an end')]),
+    });
+    function Probe() {
+      const form = useForm({ schema });
+      return (
+        <Form form={form} onSubmit={() => {}}>
+          <FormDateRangeInput name="stay" label="Stay" popover={false} />
+          <button type="submit">Book</button>
+        </Form>
+      );
+    }
+    render(<Probe />);
+    const stay = screen.getByRole('group', { name: 'Stay' });
+    await user.click(inputs(stay)[0]);
+    await user.keyboard('{Home}20260616');
+    await user.click(screen.getByRole('button', { name: 'Book' }));
+    expect(stay).toHaveAccessibleDescription('Pick an end');
+    for (const input of inputs(stay)) {
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+    }
+  });
 });
