@@ -19,23 +19,28 @@ const SIZES = [
 /** The least room between a panel's edge and its content, in pixels. */
 const ROOM = 7;
 
-/** A page at `size`, signed in as the demo's first account. */
-async function signedIn(browser, app, size, reducedMotion = 'reduce') {
+/** A page at `size`, signed in as the demo account `email` names, or the first. */
+async function signedIn(
+  browser,
+  app,
+  size,
+  { reducedMotion = 'reduce', email } = {}
+) {
   const page = await browser.newPage({ viewport: size, reducedMotion });
   page.setDefaultTimeout(20_000);
   await page.goto(`${app}/`);
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  const problem = await page.evaluate(async () => {
+  const problem = await page.evaluate(async email => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
     if (!first) return 'the demo lists no account';
     const signed = await fetch('/api/demo/sign-in-as', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ email: first.email }),
+      body: JSON.stringify({ email: email ?? first.email }),
     });
     return signed.ok ? null : `signing in answered ${signed.status}`;
-  });
+  }, email);
   if (problem) throw new Error(problem);
   return page;
 }
@@ -151,14 +156,16 @@ const SCENARIOS = {
       await panelFits(page, expect, `the last chat's menu, ${size.width}`);
 
       await page.goto(`${app}/app/settings/team`);
-      await press(page, /^Yuna Sato:/).click();
+      await press(page, /^Rosa Lindqvist:/).click();
       await panelFits(page, expect, `the last person's role, ${size.width}`);
       await page.locator(PANEL).getByRole('button', { name: 'Admin' }).click();
-      const role = await press(page, /^Yuna Sato:/).getAttribute('aria-label');
+      const role = page.getByRole('button', { name: 'Rosa Lindqvist: Admin' });
       expect(
         `the role picked is the role shown, ${size.width}`,
-        role === 'Yuna Sato: Admin',
-        role
+        await role.waitFor().then(
+          () => true,
+          () => false
+        )
       );
 
       await page.goto(`${app}/app`);
@@ -330,11 +337,128 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // One place says what plan a person is on: paying changes the header, the
+  // caps and what was paid, and Billing cancels it, or keeps it after all.
+  // A new account starts on Free with nothing sent.
+  async 'the-plan-is-one-everywhere'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    const has = (step, locator) =>
+      locator
+        .first()
+        .waitFor()
+        .then(
+          () => expect(step, true),
+          () => expect(step, false)
+        );
+    await page.goto(`${app}/plan?plan=pro`);
+    await press(page, 'Continue with Pro').click();
+    await press(page, /^Pay /).click();
+    const held = await page.evaluate(() => document.activeElement.id);
+    expect(
+      'an empty checkout sends focus to the card number',
+      held === 'checkout-card-number',
+      held
+    );
+    expect(
+      'checkout has a main landmark',
+      (await page.getByRole('main').count()) === 1
+    );
+    await page.getByLabel(/card number/i).fill('0000 0000 0000 0000');
+    await page.getByLabel(/expir/i).fill('12/30');
+    await page.locator('#checkout-card-code').fill('123');
+    await page.getByLabel('Postcode').fill('DM1 2AB');
+    await page.getByRole('checkbox').press('Space');
+    await press(page, /^Pay /).click();
+    await page.getByRole('heading', { name: 'You’re on Pro' }).waitFor();
+    await page.getByRole('link', { name: 'See billing' }).click();
+    await has('the header says Pro', page.getByText('Pro plan'));
+    await page.getByRole('link', { name: 'Usage' }).click();
+    await has("Usage has Pro's caps", page.getByText('of 200 messages'));
+    await page.getByRole('link', { name: 'Billing' }).click();
+    await press(page, 'Cancel plan').click();
+    await page
+      .getByRole('alertdialog')
+      .or(page.getByRole('dialog'))
+      .getByRole('button', { name: 'Cancel plan' })
+      .click();
+    await has('a cancelled plan says when it ends', page.getByText(/^Ends /));
+    await press(page, 'Keep Pro').click();
+    await has('keeping it renews it', page.getByText(/^Renews /));
+    await page.close();
+  },
+
+  // A member can open neither Billing nor Team, an admin sees the team and
+  // sets no roles, and an owner sets them for real.
+  async 'roles-hold'({ browser, app, expect }) {
+    const member = await signedIn(browser, app, SIZES[0], {
+      email: 'rosa.lindqvist@example.com',
+    });
+    await member.goto(`${app}/app/settings`);
+    await member.getByRole('link', { name: 'Usage' }).waitFor();
+    const links = await member
+      .getByRole('link', { name: /^(Billing|Team)$/ })
+      .count();
+    expect('a member sees no link to Billing or Team', links === 0, links);
+    for (const path of ['/app/settings/billing', '/app/settings/team']) {
+      await member.goto(`${app}${path}`);
+      await member.getByText('403').first().waitFor();
+      expect(`a member is refused ${path}`, true);
+    }
+    await member.close();
+
+    const admin = await signedIn(browser, app, SIZES[0], {
+      email: 'mateo.ferreira@example.com',
+    });
+    await admin.goto(`${app}/app/settings/team`);
+    await admin.getByText('Mateo Ferreira (you)').waitFor();
+    await press(admin, /^Rosa Lindqvist:/).click();
+    const choices = await admin
+      .locator(PANEL)
+      .getByRole('button')
+      .allInnerTexts();
+    expect(
+      'an admin can remove a member and sets no roles',
+      choices.join() === 'Remove from the team',
+      choices
+    );
+    await admin.goto(`${app}/plan?plan=pro`);
+    await admin.getByText('Your team has you covered').waitFor();
+    expect('an admin is told the team pays', true);
+    await admin.close();
+
+    const owner = await signedIn(browser, app, SIZES[0]);
+    await owner.goto(`${app}/app/settings/team`);
+    await press(owner, /^Rosa Lindqvist:/).click();
+    await owner.locator(PANEL).getByRole('button', { name: 'Owner' }).click();
+    await owner
+      .getByRole('button', { name: 'Rosa Lindqvist: Owner' })
+      .waitFor();
+    // What the page holds itself is there after leaving it, too.
+    await owner.getByLabel('Their email').fill('someone@example.com');
+    const seats = owner.getByRole('spinbutton', { name: 'Seats' });
+    await seats.fill('7');
+    await seats.press('Tab');
+    await press(owner, 'Send invitation').click();
+    await owner.getByRole('link', { name: 'Usage' }).click();
+    await owner.getByText('This 5-hour window').waitFor();
+    await owner.getByRole('link', { name: 'Team' }).click();
+    await owner.getByText('someone@example.com', { exact: true }).waitFor();
+    const kept = await seats.inputValue();
+    expect('invitations and seats outlast the page', kept === '7', kept);
+    await owner.goto(`${app}/app/account/security`);
+    await owner.locator('main h1').first().waitFor();
+    await owner.getByRole('button', { name: /Delete account/ }).waitFor();
+    expect('with a second owner, the first can leave', true);
+    await owner.close();
+  },
+
   // A screen reader hears that a stopped reply stopped, not that it
   // finished.
   async 'a-stopped-reply-says-so'({ browser, app, expect }) {
     // With reduced motion a reply lands whole, with nothing to stop.
-    const page = await signedIn(browser, app, SIZES[0], 'no-preference');
+    const page = await signedIn(browser, app, SIZES[0], {
+      reducedMotion: 'no-preference',
+    });
     await page.goto(`${app}/app`);
     await press(page, /Draft a firm/).click();
     await page.getByRole('button', { name: /^Stop/ }).click();

@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import {
   Box,
@@ -68,7 +68,7 @@ export function Checkout() {
   const [kept] = useState(() => readPick(whoOf(session)));
   // Changing a card is for the plan already paid for, not the one being
   // chosen.
-  const pick = changing ? paidOf(kept) : kept;
+  const pick = changing ? paidOf(kept, session) : kept;
   const plan = planById(pick.plan);
   const price = priceOf(plan, pick.cycle);
 
@@ -78,17 +78,30 @@ export function Checkout() {
   const [postcode, setPostcode] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [tried, setTried] = useState(false);
+  // Each press of Pay that something held up sends focus to the first field
+  // that needs a change, once the page marks it.
+  const formRef = useRef<HTMLFormElement>(null);
+  const [heldUp, setHeldUp] = useState(0);
+  useEffect(() => {
+    if (heldUp > 0)
+      formRef.current
+        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
+        ?.focus();
+  }, [heldUp]);
   const [problems, setProblems] = useState<CardProblems>({});
   const [declined, setDeclined] = useState<string | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
 
+  // A plan that is ending has no next payment for a new card to make.
+  if (changing && paidOf(kept, session).isEnding)
+    return <Navigate to="/app/settings/billing" replace />;
   // Free has nothing to pay for.
   if (plan.monthly === 0) return <Navigate to="/plan" replace />;
 
   const done = (number: string) => {
     // What was paid is written only here, once a card goes through. A
     // changed card keeps the plan it pays for.
-    const paid = paidOf(kept);
+    const paid = paidOf(kept, session);
     savePick(
       {
         ...kept,
@@ -110,9 +123,13 @@ export function Checkout() {
     setDeclined(null);
     const checked = checkTestCard(card, CARDS);
     setProblems(checked.problems);
-    if (!checked.card || !name.trim() || !postcode.trim() || !agreed) return;
+    if (!checked.card || !name.trim() || !postcode.trim() || !agreed) {
+      setHeldUp(times => times + 1);
+      return;
+    }
     if (checked.card.outcome === 'declined') {
       setDeclined(lastFour(card.number));
+      setHeldUp(times => times + 1);
       setProblems({
         number: `Declined. Use ${CARDS[0].number.replace(/(.{4})(?=.)/g, '$1 ')} to see it go through.`,
       });
@@ -174,7 +191,7 @@ export function Checkout() {
             </Notification>
           )}
           <Box>
-            <form onSubmit={pay} noValidate>
+            <form ref={formRef} onSubmit={pay} noValidate>
               <TestCardField
                 id="checkout-card"
                 value={card}
@@ -192,6 +209,7 @@ export function Checkout() {
                 required
                 value={name}
                 onChange={event => setName(event.target.value)}
+                aria-invalid={tried && !name.trim() ? true : undefined}
                 color={tried && !name.trim() ? 'danger' : undefined}
                 message={tried && !name.trim() ? 'Enter a name' : undefined}
                 messageColor="danger"
@@ -218,6 +236,7 @@ export function Checkout() {
                     required
                     value={postcode}
                     onChange={event => setPostcode(event.target.value)}
+                    aria-invalid={tried && !postcode.trim() ? true : undefined}
                     color={tried && !postcode.trim() ? 'danger' : undefined}
                     message={
                       tried && !postcode.trim()
