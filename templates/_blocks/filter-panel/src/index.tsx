@@ -3,7 +3,7 @@
 // them. Below a desktop the column becomes a sheet a Filters button opens,
 // and the bar keeps its first choices and folds the rest behind More
 // filters. `./filters` holds what the filters mean; this file draws them.
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   Block,
   Button,
@@ -424,16 +424,43 @@ export function ActiveFilters({
   onClear,
 }: ActiveFiltersProps) {
   const active = activeFilters(facets, values);
-  if (active.length === 0) return null;
+  const listRef = useRef<HTMLUListElement>(null);
+  const emptyRef = useRef<HTMLDivElement>(null);
+  // Which button was pressed, until the page has taken its filter off. The
+  // button goes with its tag, so focus moves to the one that takes its
+  // place, or to a line that says none are left.
+  const pressedRef = useRef<number | null>(null);
+  const [emptied, setEmptied] = useState(false);
+  const count = active.length;
+  useEffect(() => {
+    const pressed = pressedRef.current;
+    if (pressed === null) return;
+    pressedRef.current = null;
+    const buttons = listRef.current?.querySelectorAll('button') ?? [];
+    const next = buttons[Math.min(pressed, buttons.length - 1)];
+    (next ?? emptyRef.current)?.focus();
+  }, [count]);
+  const press = (index: number) => {
+    pressedRef.current = index;
+    setEmptied(true);
+  };
+  if (count === 0) {
+    return emptied ? (
+      <Flex ref={emptyRef} tabIndex={-1} visibility="sr-only">
+        No filters set
+      </Flex>
+    ) : null;
+  }
   return (
     <Flex
+      ref={listRef}
       as="ul"
       alignItems="center"
       flexWrap="wrap"
       gap="1"
       aria-label="Filters set"
     >
-      {active.map(filter => (
+      {active.map((filter, index) => (
         <li key={filter.key}>
           <Tag
             isRounded
@@ -447,7 +474,10 @@ export function ActiveFilters({
             <Delete
               size="small"
               aria-label={`Remove ${filter.label}`}
-              onClick={() => onChange(filter.without)}
+              onClick={() => {
+                press(index);
+                onChange(filter.without);
+              }}
             />
           </Tag>
         </li>
@@ -457,7 +487,11 @@ export function ActiveFilters({
           type="button"
           color="ghost"
           size="small"
-          onClick={onClear ?? (() => onChange({}))}
+          onClick={() => {
+            press(count);
+            if (onClear) onClear();
+            else onChange({});
+          }}
         >
           {clearLabel}
         </Button>
