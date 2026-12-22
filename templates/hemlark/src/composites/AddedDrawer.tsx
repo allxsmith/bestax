@@ -95,7 +95,7 @@ export function AddedDrawer({
             name={pairing.name}
             price={pairing.price}
             onAdd={() => {
-              quickAdd(pairing);
+              quickAdd(pairing, pairing.colors[0].name);
             }}
           />
         </Block>

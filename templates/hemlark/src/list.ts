@@ -15,14 +15,19 @@ export function createKept<T>(
   read: (held: unknown) => T
 ): Kept<T> {
   let value: T | undefined;
+  // What storage held when it was read, so the same words give the same value.
+  let held: string | null = null;
   // Whether storage refused the last write, so the value lives in memory.
   let unsaved = false;
   const listeners = new Set<() => void>();
   const load = (): T => {
     try {
-      return read(JSON.parse(localStorage.getItem(key) ?? 'null') as unknown);
+      const now = localStorage.getItem(key);
+      if (value !== undefined && now === held) return value;
+      held = now;
+      return (value = read(JSON.parse(now ?? 'null') as unknown));
     } catch {
-      return read(null);
+      return (value ??= read(null));
     }
   };
   const follow = (event: StorageEvent) => {
@@ -31,11 +36,18 @@ export function createKept<T>(
     listeners.forEach(listener => listener());
   };
   return {
-    get: () => (value ??= load()),
+    // With nothing listening, another tab's write goes unheard, so it's read
+    // again. A write storage refused lives here alone.
+    get: () =>
+      value === undefined || (listeners.size === 0 && !unsaved)
+        ? load()
+        : value,
     set: next => {
       value = next;
       try {
-        localStorage.setItem(key, JSON.stringify(next));
+        const written = JSON.stringify(next);
+        localStorage.setItem(key, written);
+        held = written;
         unsaved = false;
       } catch {
         unsaved = true;
@@ -45,8 +57,6 @@ export function createKept<T>(
     subscribe: listener => {
       if (listeners.size === 0) {
         window.addEventListener('storage', follow);
-        // Another tab may have written while nothing here was listening.
-        if (!unsaved) value = undefined;
       }
       listeners.add(listener);
       return () => {

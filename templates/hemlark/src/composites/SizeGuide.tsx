@@ -19,7 +19,8 @@ import { AskUs } from '../blocks/faq';
 import type { Piece } from '../data/products';
 import type { SizeChart } from '../data/sizes';
 
-const inches = (cm: number) => (Math.round((cm / 2.54) * 2) / 2).toString();
+// To a tenth, since a shoe's sizes are less than half an inch apart.
+const inches = (cm: number) => (Math.round((cm / 2.54) * 10) / 10).toString();
 const centimeters = (cm: number) => (Math.round(cm * 10) / 10).toString();
 
 /** A piece's size chart, in centimeters or inches, and how to measure for it. */

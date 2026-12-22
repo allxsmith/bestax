@@ -86,11 +86,7 @@ export function PieceCard({
       }
       saved={saved.has(piece.id)}
       onSavedChange={() => saved.toggle(piece.id)}
-      onQuickAdd={
-        available
-          ? () => quickAdd(piece, inStock(piece, color) ? color : undefined)
-          : undefined
-      }
+      onQuickAdd={available ? () => quickAdd(piece, color) : undefined}
     />
   );
 }

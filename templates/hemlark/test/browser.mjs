@@ -11,6 +11,10 @@
  *             afterwards, with its receipt in the outbox
  *   account   the demo account sees its orders, and a repair starts from one
  *   keeps     a review and a saved piece are there after a reload
+ *   finds     what a search, a filter and a quick add bring is what was asked for
+ *   writes    a message outlives the page's own links, and a review says only what
+ *             was answered
+ *   tabs      stock another tab sold stays sold
  *   focus     a button that goes once it's pressed hands the keyboard on
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
@@ -57,6 +61,21 @@ async function add(page, app, path, size) {
   await page.locator('#size label', { hasText: size }).first().click();
   await page.getByRole('button', { name: /^Add to bag/ }).click();
   await page.getByRole('dialog').waitFor();
+}
+
+/** Fills in the checkout, all but the card. */
+async function fillCheckout(page) {
+  for (const [label, value] of [
+    ['Email', 'wren.adair@example.com'],
+    ['First name', 'Wren'],
+    ['Last name', 'Adair'],
+    ['Street address', '12 Fuller Lane'],
+    ['City', 'Juniper Flats'],
+    ['ZIP code', '97488'],
+    [/^Phone/, '(555) 014-2290'],
+  ])
+    await page.getByLabel(label).first().fill(value);
+  await page.getByLabel('State').first().selectOption('OR');
 }
 
 const laptop = browser =>
@@ -145,17 +164,7 @@ const SCENARIOS = {
     await place.click();
     const problems = page.getByRole('group', { name: /need a look/ });
     await problems.waitFor();
-    for (const [label, value] of [
-      ['Email', 'wren.adair@example.com'],
-      ['First name', 'Wren'],
-      ['Last name', 'Adair'],
-      ['Street address', '12 Fuller Lane'],
-      ['City', 'Juniper Flats'],
-      ['ZIP code', '97488'],
-      [/^Phone/, '(555) 014-2290'],
-    ])
-      await page.getByLabel(label).first().fill(value);
-    await page.getByLabel('State').first().selectOption('OR');
+    await fillCheckout(page);
     const cards = page.getByRole('button', { name: /declined/i });
     await cards.first().click();
     await place.click();
@@ -204,6 +213,140 @@ const SCENARIOS = {
     expect('a repair opens with its order', /^HL-\d+$/.test(number), {
       number,
     });
+    await page.close();
+  },
+
+  async finds({ browser, app, expect }) {
+    const page = await laptop(browser);
+    const names = async () =>
+      (await page.locator('#pieces .product-card-link').allTextContents()).map(
+        name => name.trim()
+      );
+    await open(page, app, '/shop?q=men');
+    const men = await names();
+    expect(
+      'men brings no piece cut only for women',
+      men.length > 0 && !men.includes('Linen Day Dress'),
+      { men }
+    );
+    await open(page, app, '/shop?color=Plum&size=XXL');
+    const plum = await page.locator('.product-card').count();
+    expect('a color sold out in a size is not in it', plum === 0, { plum });
+    await open(page, app, '/shop?color=Fern');
+    const beanie = page
+      .locator('.product-card')
+      .filter({ hasText: 'Fisherman Beanie' });
+    await beanie.hover();
+    await beanie.getByRole('button', { name: /quick add/i }).click();
+    expect(
+      'quick add asks where the color shown is sold out',
+      await page
+        .getByRole('dialog', { name: 'Fisherman Beanie' })
+        .waitFor({ timeout: 3000 })
+        .then(() => true)
+        .catch(() => false),
+      {}
+    );
+    await open(page, app, '/help');
+    await page.keyboard.press('Control+K');
+    const box = page.getByRole('dialog').getByRole('combobox');
+    await box.fill('zeppelin');
+    await page.getByText('Nothing matches “zeppelin”').waitFor();
+    await page.keyboard.press('Escape');
+    await box.waitFor({ state: 'hidden' });
+    await page.keyboard.press('Control+K');
+    expect(
+      'the search opens afresh',
+      await page.getByText('Most loved').first().isVisible(),
+      {}
+    );
+    await box.fill('care for linen');
+    await page
+      .getByRole('option', { name: 'How should I care for linen?' })
+      .click();
+    await page.waitForURL(/q=/);
+    const held = page.getByRole('searchbox', { name: 'Search help' });
+    await page.waitForTimeout(300);
+    expect(
+      'an answer picked on the help page shows there',
+      (await held.inputValue()) === 'How should I care for linen?',
+      { held: await held.inputValue() }
+    );
+    await page.close();
+  },
+
+  async writes({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await open(page, app, '/help?order=HL-23960&topic=Repairs#write');
+    const text = page.locator('#write-text');
+    await text.fill('The left cuff has come undone.');
+    await page.getByRole('button', { name: 'Answers on shipping' }).click();
+    await page.waitForURL(/topic=Shipping/);
+    await page.waitForTimeout(300);
+    expect(
+      'a topic leaves the message and its order alone',
+      (await text.inputValue()).includes('left cuff') &&
+        (await page.locator('#write-order').inputValue()) === 'HL-23960',
+      { text: await text.inputValue() }
+    );
+    await open(page, app, '/products/cobble-low-trainer');
+    await page.getByRole('button', { name: 'Size guide' }).click();
+    const guide = page.getByRole('dialog');
+    await guide.getByText('in', { exact: true }).click();
+    const lengths = await guide
+      .locator('tbody td:nth-child(2)')
+      .allTextContents();
+    expect(
+      'no two shoe sizes read the same in inches',
+      lengths.length > 1 && new Set(lengths).size === lengths.length,
+      { lengths }
+    );
+    await open(page, app, PIECE);
+    await page.getByRole('button', { name: 'Write a review' }).click();
+    const form = page.getByRole('dialog');
+    const answers = [
+      await form.getByLabel('Size bought').inputValue(),
+      await form.getByLabel('How it fits').inputValue(),
+    ];
+    expect(
+      'a review starts with nothing said on size or fit',
+      answers.every(answer => answer === 'Rather not say'),
+      { answers }
+    );
+    await page.close();
+  },
+
+  async tabs({ browser, app, expect }) {
+    const page = await laptop(browser);
+    await add(page, app, PIECE, 'M');
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Checkout' })
+      .click();
+    await page.waitForURL(/\/checkout/);
+    // What another tab writes when it sells the last skirt.
+    await page.evaluate(() =>
+      localStorage.setItem(
+        'hemlark-sold',
+        JSON.stringify({ 'pleated-midi-skirt:Sky:M': 1 })
+      )
+    );
+    await fillCheckout(page);
+    await page
+      .getByRole('button', { name: /goes through/i })
+      .first()
+      .click();
+    await page.getByRole('button', { name: /^Place order/ }).click();
+    await page.waitForURL(/\/order\/HL-\d+/);
+    const sold = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('hemlark-sold'))
+    );
+    expect(
+      'an order here keeps what another tab sold',
+      sold['pleated-midi-skirt:Sky:M'] === 1 &&
+        sold['fieldwork-overshirt:Clay:M'] === 1,
+      { sold }
+    );
     await page.close();
   },
 

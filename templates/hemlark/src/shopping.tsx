@@ -16,8 +16,11 @@ import { bag, lineId, useStock } from './stores';
 interface Shopping {
   /** Puts one in the bag and opens the drawer. */
   add: (piece: Piece, color: string, size: string) => void;
-  /** Adds a piece that comes in one size, or asks for a size. */
-  quickAdd: (piece: Piece, color?: string) => void;
+  /**
+   * Adds a piece that comes in one size, or asks for a size. It asks too when
+   * the color wanted is gone, so nobody gets a color they didn't pick.
+   */
+  quickAdd: (piece: Piece, color: string) => void;
 }
 
 const ShoppingContext = createContext<Shopping | null>(null);
@@ -58,18 +61,18 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
     () => ({
       add,
       quickAdd: (piece, color) => {
-        const picked =
-          color ??
-          piece.colors.find(each =>
-            piece.sizes.some(size => stock(piece, each.name, size) > 0)
-          )?.name;
-        if (
-          isOneSize(piece) &&
-          picked !== undefined &&
-          stock(piece, picked, ONE_SIZE) > 0
-        ) {
-          add(piece, picked, ONE_SIZE);
-        } else setAsking({ piece, color: picked });
+        if (isOneSize(piece) && stock(piece, color, ONE_SIZE) > 0) {
+          add(piece, color, ONE_SIZE);
+          return;
+        }
+        const left = (name: string) =>
+          piece.sizes.some(size => stock(piece, name, size) > 0);
+        setAsking({
+          piece,
+          color: left(color)
+            ? color
+            : piece.colors.find(each => left(each.name))?.name,
+        });
       },
     }),
     [add, stock]

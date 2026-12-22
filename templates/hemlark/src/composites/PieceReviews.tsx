@@ -29,6 +29,8 @@ import { DisplayTitle } from './DisplayTitle';
 const FitChart = lazy(() => import('./FitChart'));
 
 const FIT_ANSWERS = ['Runs small', 'True to size', 'Runs large'];
+// The form starts on each question's first choice, so that one answers nothing.
+const UNSAID = 'Rather not say';
 const FEW = 3;
 
 /** What buyers think of a piece: the ratings, how it fits, their words, and a form for yours. */
@@ -64,7 +66,7 @@ export function PieceReviews({ piece }: { piece: Piece }) {
         stars: draft.stars,
         title: draft.title,
         text: draft.text,
-        details: size && !isOneSize(piece) ? `Bought ${size}` : undefined,
+        details: piece.sizes.includes(size) ? `Bought ${size}` : undefined,
         // The day here, which the block reads as written.
         date: [
           now.getFullYear(),
@@ -161,8 +163,16 @@ export function PieceReviews({ piece }: { piece: Piece }) {
           isOneSize(piece)
             ? undefined
             : [
-                { name: 'size', label: 'Size bought', options: piece.sizes },
-                { name: 'fit', label: 'How it fits', options: FIT_ANSWERS },
+                {
+                  name: 'size',
+                  label: 'Size bought',
+                  options: [UNSAID, ...piece.sizes],
+                },
+                {
+                  name: 'fit',
+                  label: 'How it fits',
+                  options: [UNSAID, ...FIT_ANSWERS],
+                },
               ]
         }
         onSubmit={send}

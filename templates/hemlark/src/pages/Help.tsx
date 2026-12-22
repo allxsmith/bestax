@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import {
+  Link,
+  useLocation,
+  useSearchParams,
+  type Location,
+} from 'react-router';
 import {
   Box,
   Button,
@@ -43,18 +48,39 @@ const REPAIR = [
 export function Help() {
   const [params, setParams] = useSearchParams();
   const topic = TOPICS.find(each => each.topic === params.get('topic'))?.topic;
+  const { key, state } = useLocation() as Location<{ filtered?: true } | null>;
+  // Each visit brings its own search, such as an answer picked in the shop's
+  // search while this page is already open.
   const [query, setQuery] = useState(params.get('q') ?? '');
+  const [visit, setVisit] = useState(key);
+  if (visit !== key) {
+    setVisit(key);
+    setQuery(params.get('q') ?? '');
+  }
+  // The form fills in again only for a link from an order, so what someone
+  // has written outlives the topics and the footer's links.
+  const order = params.get('order') ?? '';
+  const asks = order && !state?.filtered ? `${order}/${topic ?? ''}` : '';
+  const [filled, setFilled] = useState(asks);
+  if (asks && asks !== filled) setFilled(asks);
   const words = query.trim().toLowerCase();
   const found = ANSWERS.filter(
     each =>
       (!topic || each.topic === topic) &&
       `${each.question} ${each.answer}`.toLowerCase().includes(words)
   );
-  const showTopic = (next?: string) =>
-    setParams(next ? { topic: next } : {}, {
+  const show = (next: { topic?: string; query: string }) => {
+    const kept = new URLSearchParams(params);
+    kept.delete('topic');
+    kept.delete('q');
+    if (next.topic) kept.set('topic', next.topic);
+    if (next.query) kept.set('q', next.query);
+    setParams(kept, {
       replace: true,
       preventScrollReset: true,
+      state: { filtered: true },
     });
+  };
   return (
     <>
       <Section bgColor="scheme-main-bis">
@@ -100,7 +126,10 @@ export function Help() {
                     color={topic === each.topic ? 'primary' : undefined}
                     aria-label={`Answers on ${each.topic.toLowerCase()}`}
                     onClick={() =>
-                      showTopic(topic === each.topic ? undefined : each.topic)
+                      show({
+                        topic: topic === each.topic ? undefined : each.topic,
+                        query,
+                      })
                     }
                   >
                     Answers
@@ -150,8 +179,7 @@ export function Help() {
               description="Try another word, or write to us below."
               clearLabel="Show every question"
               onClear={() => {
-                setQuery('');
-                showTopic();
+                show({ query: '' });
                 focusOn('help-search');
               }}
             />
@@ -168,11 +196,7 @@ export function Help() {
       </Section>
       <Section id="write" bgColor="scheme-main-bis">
         <Container breakpoint="tablet" isMax>
-          <WriteToUs
-            key={params.toString()}
-            topic={topic}
-            order={params.get('order') ?? ''}
-          />
+          <WriteToUs key={filled} topic={topic} order={order} />
         </Container>
       </Section>
     </>
