@@ -125,7 +125,7 @@
           "name": "maxSelected",
           "type": "number",
           "default": null,
-          "description": "With `selectionMode=\"multiple\"`, how many days can be picked. Once that many are, the others show disabled and can't be picked, though the keys still move through them, until one is taken out. A `value` with more keeps them all.",
+          "description": "With `selectionMode=\"multiple\"`, how many days can be picked. Once that many are, the others show disabled and can't be picked, though the keys still move through them, until one is taken out. A `value` with more keeps them all. A picked day that `min`, `max` or a disabled-day prop rules out counts too, and can't be taken out here, so leave room for any your `value` starts with.",
           "required": false,
           "inherited": true,
           "deprecated": false

@@ -87,7 +87,7 @@
           "name": "maxSelected",
           "type": "number",
           "default": null,
-          "description": "How many dates can be picked. Once that many are, the others show disabled and can't be picked, though the keys still move through them, until one is taken out. A `value` with more keeps them all.",
+          "description": "How many dates can be picked. Once that many are, the others show disabled and can't be picked, though the keys still move through them, until one is taken out. A `value` with more keeps them all. A picked date that `min`, `max` or a disabled-date prop rules out counts too, and can't be taken out here, so leave room for any your `value` starts with.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -915,7 +915,7 @@
           "name": "maxSelected",
           "type": "number",
           "default": null,
-          "description": "How many dates can be picked. Once that many are, the others show disabled and can't be picked, though the keys still move through them, until one is taken out. A `value` with more keeps them all.",
+          "description": "How many dates can be picked. Once that many are, the others show disabled and can't be picked, though the keys still move through them, until one is taken out. A `value` with more keeps them all. A picked date that `min`, `max` or a disabled-date prop rules out counts too, and can't be taken out here, so leave room for any your `value` starts with.",
           "required": false,
           "inherited": false,
           "deprecated": false
