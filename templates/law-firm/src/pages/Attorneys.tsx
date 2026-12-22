@@ -47,6 +47,13 @@ export function Attorneys() {
     search: person => person.name,
   });
   const { results, facets, values, setValues, query, setQuery } = filters;
+  // The button goes with the empty state, so focus moves to the search box.
+  const clear = () => {
+    filters.clearAll();
+    document
+      .querySelector<HTMLInputElement>('#attorney-filters input[type="search"]')
+      ?.focus();
+  };
   return (
     <>
       <PageBand
@@ -57,7 +64,7 @@ export function Attorneys() {
       />
       <Section>
         <Container>
-          <Block mb="4">
+          <Block id="attorney-filters" mb="4">
             <FilterPanel
               layout="bar"
               title="Filter the attorneys"
@@ -91,7 +98,7 @@ export function Attorneys() {
               icon="user-slash"
               title="No attorneys match"
               description="Clear the filters, or call and we’ll find the right person."
-              onClear={filters.clearAll}
+              onClear={clear}
             >
               <CallButton />
             </ResultsEmpty>

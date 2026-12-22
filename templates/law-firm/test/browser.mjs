@@ -89,6 +89,10 @@ const SCENARIOS = {
     expect('and a wrong one none', await shows(page, PEOPLE, 0));
     await page.getByRole('button', { name: 'Clear filters' }).click();
     expect('clearing brings them back', await shows(page, PEOPLE, 12));
+    expect(
+      'and puts focus in the search box',
+      await search.evaluate(node => node === document.activeElement)
+    );
     await page.close();
   },
 
