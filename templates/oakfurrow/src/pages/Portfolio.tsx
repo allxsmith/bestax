@@ -23,7 +23,7 @@ import { SectionBox } from '../blocks/section-box';
 import { brokerApi } from '../api';
 import { StockName } from '../composites/StockName';
 import { StocksTable } from '../composites/StocksTable';
-import { LISTED } from '../data/stocks';
+import { LISTED, writeShares } from '../data/stocks';
 
 export async function portfolioLoader() {
   return brokerApi.account();
@@ -183,9 +183,7 @@ export function Portfolio() {
                     </Link>
                   </Th>
                   <Td textAlign="right" isVcentered>
-                    {shares.toLocaleString('en-US', {
-                      maximumFractionDigits: 4,
-                    })}
+                    {writeShares(shares)}
                   </Td>
                   <Td textAlign="right" isVcentered>
                     ${formatPrice(stock, quote.price)}

@@ -11,6 +11,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { StatusTag, PageHeader, money } from '../blocks/fintech-kit';
 import { brokerApi } from '../api';
+import { writeShares } from '../data/stocks';
 
 export async function activityLoader() {
   return brokerApi.account();
@@ -54,7 +55,7 @@ export function Activity() {
                       {side === 'buy' ? 'Buy' : 'Sell'}
                     </StatusTag>
                   </Td>
-                  <Td textAlign="right">{shares.toLocaleString('en-US')}</Td>
+                  <Td textAlign="right">{writeShares(shares)}</Td>
                   <Td textAlign="right">{money(price)}</Td>
                   <Td textAlign="right" textWeight="semibold">
                     {money(shares * price)}

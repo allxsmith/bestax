@@ -114,3 +114,7 @@ export const LISTED: Stock[] = [INDEX, ...STOCKS];
 
 export const stockOf = (symbol: string | undefined) =>
   LISTED.find(stock => stock.symbol === symbol);
+
+/** A number of shares, to the four decimals they're kept to. */
+export const writeShares = (shares: number) =>
+  shares.toLocaleString('en-US', { maximumFractionDigits: 4 });

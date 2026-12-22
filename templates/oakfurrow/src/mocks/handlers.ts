@@ -39,6 +39,7 @@ const round = (value: number, scale: number) =>
 function traded(data: BrokerState, trade: Trade): BrokerState | string {
   const { symbol, side, shares, price } = trade;
   const comes = round(shares * price, 100);
+  if (comes < 0.01) return 'That comes to less than a cent.';
   const held = data.holdings[symbol] ?? { shares: 0, cost: 0 };
   if (side === 'buy' && comes > data.cash) {
     return "That's more than the demo dollars you have.";

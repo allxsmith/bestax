@@ -31,24 +31,33 @@ import {
 import { useLive } from '../blocks/live-data';
 import {
   Change,
+  DAY,
   candlesAt,
   formatPrice,
+  quoteAt,
   useCandles,
   useQuote,
 } from '../blocks/market-data';
 import { OrderTicket } from '../blocks/order-ticket';
 import { brokerApi, type BrokerState, type Side } from '../api';
 import { StockName } from '../composites/StockName';
-import { INDEX, STOCKS, stockOf, type Stock } from '../data/stocks';
+import {
+  INDEX,
+  STOCKS,
+  stockOf,
+  writeShares,
+  type Stock,
+} from '../data/stocks';
 
 export async function stockLoader({ params }: LoaderFunctionArgs) {
   const stock = stockOf(params.symbol);
   if (!stock) throw data("That isn't listed here.", { status: 404 });
-  return { symbol: stock.symbol, account: await brokerApi.account() };
+  return { symbol: stock.symbol, account: await brokerApi.acwriteShares() };
 }
 
 const RANGES = [
-  { id: '1D', count: 78, minutes: 5 },
+  // The day the quote covers, so the chart opens where it does.
+  { id: '1D', ...DAY },
   { id: '1M', count: 22, minutes: 1440 },
   { id: '3M', count: 66, minutes: 1440 },
   { id: '1Y', count: 252, minutes: 1440 },
@@ -214,8 +223,6 @@ function Price({ stock }: { stock: Stock }) {
 
 const down = (value: number, scale: number) =>
   Math.floor(value * scale + 1e-6) / scale;
-const count = (shares: number) =>
-  shares.toLocaleString('en-US', { maximumFractionDigits: 4 });
 
 function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
   const { price } = useQuote(stock);
@@ -250,11 +257,13 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
     ? 'Enter an amount over zero.'
     : asked > max
       ? `The most you can ${side} is ${
-          inDollars ? money(max) : `${count(max)} shares`
+          inDollars ? money(max) : `${writeShares(max)} shares`
         }.`
       : shares === 0
         ? "That's less than the smallest part of a share."
-        : undefined;
+        : shares * price < 0.01
+          ? 'That comes to less than a cent.'
+          : undefined;
   const change = (next: string) => {
     setWritten(next);
     setIsMost(next !== '' && next === write(max));
@@ -276,7 +285,7 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
         balance={
           side === 'buy'
             ? `Buying power ${money(account.cash)}`
-            : `You hold ${count(holds)}`
+            : `You hold ${writeShares(holds)}`
         }
         amount={amount}
         onAmount={change}
@@ -298,7 +307,7 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
         onShare={share => change(write((max * share) / 100))}
         summary={[
           { label: 'Price', value: `$${formatPrice(stock, price)}` },
-          { label: 'Shares', value: count(shares) },
+          { label: 'Shares', value: writeShares(shares) },
           { label: 'Fee', value: '$0.00' },
           { label: 'Total', value: money(shares * price), strong: true },
         ]}
@@ -316,7 +325,7 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
           if (!made) throw new Error('not traded');
           change('');
           setSaid(
-            `${side === 'buy' ? 'Bought' : 'Sold'} ${count(shares)} ${stock.symbol} at $${formatPrice(stock, price)}.`
+            `${side === 'buy' ? 'Bought' : 'Sold'} ${writeShares(shares)} ${stock.symbol} at $${formatPrice(stock, price)}.`
           );
         }}
         notice="The company is invented, and nothing is bought."
@@ -356,11 +365,18 @@ const TWO_WEEKS = { count: 10, minutes: 1440 };
 function Sectors() {
   const { tick } = useLive();
   const cells = STOCKS.flatMap(stock =>
-    candlesAt(stock, tick, TWO_WEEKS).map(({ time, open, close }) => ({
-      sector: stock.sector,
-      time,
-      move: Math.round(((close - open) / open) * 1000) / 10,
-    }))
+    candlesAt(stock, tick, TWO_WEEKS).map(({ time, open, close }, at, days) => {
+      // The last day is today, which moved as the quote says.
+      const change =
+        at === days.length - 1
+          ? quoteAt(stock, tick).change
+          : ((close - open) / open) * 100;
+      return {
+        sector: stock.sector,
+        time,
+        move: Math.round(change * 10) / 10,
+      };
+    })
   );
   return (
     <ChartPanel

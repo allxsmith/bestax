@@ -7,7 +7,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const SIGNED_IN = [
@@ -124,6 +124,66 @@ const SCENARIOS = {
       return answer.status;
     });
     expect('and the mock refuses one as well', status === 400, status);
+  },
+
+  async 'a-trade-under-a-cent-is-refused'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/PLQF');
+    const { trades } = await account(page);
+    await page.getByRole('radio', { name: 'Shares' }).focus();
+    await page.keyboard.press('Space');
+    await amount(page).fill('0.0001');
+    await page.getByRole('button', { name: 'Buy PLQF' }).click();
+    await page.getByText('That comes to less than a cent.').waitFor();
+    const status = await page.evaluate(async () => {
+      const answer = await fetch('/api/broker/trades', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          symbol: 'PLQF',
+          side: 'buy',
+          shares: 0.0001,
+          price: 28.14,
+        }),
+      });
+      return answer.status;
+    });
+    expect('the mock refuses it as well', status === 400, status);
+    expect(
+      'and no trade is made',
+      (await account(page)).trades.length === trades.length
+    );
+  },
+
+  async 'quick-picks-keep-the-last'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const cards = page.getByRole('radiogroup', { name: 'Rewards buy' });
+    await cards.getByRole('radio').first().focus();
+    // Every choice shown from here on, to catch one that jumps back.
+    await cards.evaluate(group => {
+      const seen = (window.seen = []);
+      const look = () => {
+        const at = group.querySelector('input:checked')?.value;
+        if (at && at !== seen.at(-1)) seen.push(at);
+        window.requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    const third = await cards.getByRole('radio').nth(2).inputValue();
+    expect(
+      'the last pick is saved',
+      await settles(async () => (await account(page)).rewardsBuy === third)
+    );
+    await page.waitForTimeout(500);
+    const seen = await page.evaluate(() => window.seen);
+    expect(
+      'and the choice never jumps back',
+      seen.at(-1) === third && new Set(seen).size === seen.length,
+      seen
+    );
   },
 
   async 'the-clock-pauses'({ browser, app, expect }) {
