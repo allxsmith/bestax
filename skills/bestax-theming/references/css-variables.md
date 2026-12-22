@@ -731,6 +731,9 @@ built from `useDataTable`'s props looks the same with no `.data-table` around it
 `--bulma-dateinput-header-padding`, `--bulma-dateinput-min-width`,
 `--bulma-dateinput-nav-button-size`
 
+`MultiDateInput` registers no variables of its own: its calendar is this one, and its field is
+Bulma's `.input`.
+
 The two `range` variables paint a range calendar (`DateRangeInput`): the band between a range's
 ends, and the fainter band shown while the end is still being picked. Both are mixed from
 `--bulma-dateinput-cell-selected-bg`, so `color` and an override of the selected fill re-tint
@@ -1030,7 +1033,7 @@ in `em`, so they follow the size of the boxes, and the caret is `currentColor`, 
 `--bulma-pin-input-caret-color`, `--bulma-pin-input-caret-height`, `--bulma-pin-input-caret-width`,
 `--bulma-pin-input-gap`
 
-### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / ColorInput / TreeSelect / Cascader)
+### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / MultiDateInput / ColorInput / TreeSelect / Cascader)
 
 ColorInput's, TreeSelect's and Cascader's panels take the `--bulma-picker-popover-*` variables here. The `--bulma-picker-trigger-*`
 ones are the date and time pickers' launcher, which sits at the inline end, with the calendar or

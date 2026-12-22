@@ -193,7 +193,7 @@ them with no wiring.
 
 ## Date / time inputs
 
-`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput` (convenience) and their `*Base`
+`DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `MultiDateInput` (convenience) and their `*Base`
 variants. Field/Control composition like the other convenience inputs, with picker UIs (native
 with custom fallback). An `inline` picker renders no `Control` anywhere, so leave its
 Control-level props out: they do nothing there and warn in development.
@@ -312,11 +312,34 @@ const [stay, setStay] = useState<DateRangeValue>([null, null]);
 />;
 ```
 
+For several dates that don't run together (days off, shifts, the dates of a class), use
+`MultiDateInput` rather than a list of `DateInput`s or a `DateInput` with an "Add" button. Its value
+is a `Date[]`: a click adds a day and another takes it out, and `onChange` gets the whole list,
+earliest first. `maxSelected` caps it, and `granularity` picks weeks, months, quarters or years
+instead. The field shows the dates and takes no typing, with no native mode for phones, and the
+popover stays open between picks unless you set `closeOnSelect`. With a `name`, each date submits
+under it, so read them with `formData.getAll('days')`. On the page, use its `inline`, or
+`Calendar selectionMode="multiple"` outside a form.
+
+```tsx
+const [days, setDays] = useState<Date[]>([]);
+
+<MultiDateInput
+  label="Days off"
+  name="days"
+  message="Pick up to five."
+  maxSelected={5}
+  value={days}
+  onChange={setDays}
+/>;
+```
+
 For months on the page that say something about each day (free slots, fares, holidays, an
 agenda), use `Calendar` rather than an `inline` picker with content drawn over it. It's the
 pickers' grid with no `Field`, label or hidden input, so a form that posts a date still uses
 `DateInput inline`. A click picks: `selectionMode` is `'single'` (`Date | null`, as on
-`DateInput`, with `granularity` for a week, a month, a quarter or a year) or `'range'` (`[start, end]`, as on
+`DateInput`, with `granularity` for a week, a month, a quarter or a year), `'multiple'` (`Date[]`, as on
+`MultiDateInput`, with `granularity` and `maxSelected`) or `'range'` (`[start, end]`, as on
 `DateRangeInput`, reported once both ends are picked). `readOnly` reads days without picking
 them and `disabled` stops both. `dayTemplate(date, state)` draws short content under a day's
 number, and because a day's name is its full date, which a screen reader reads instead, pair it

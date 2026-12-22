@@ -136,7 +136,8 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `ColorInput` (+ `ColorInputBase`) / `ColorPicker`       | A color as a CSS string, HSL by default: a field with a popover / a panel. |
 | `DateInput` / `TimeInput` / `DateTimeInput` (+ `*Base`) | Date / time / datetime pickers; week to year via `granularity`.            |
 | `DateRangeInput` (+ `*Base`)                            | Start and end date: `[Date \| null, Date \| null]`, one calendar.          |
-| `Calendar`                                              | Months on the page that pick a day or a range, with content in each day.   |
+| `MultiDateInput` (+ `*Base`)                            | Several dates, `Date[]`, one calendar; caps with `maxSelected`.            |
+| `Calendar`                                              | Months on the page: pick a day, several or a range; content in each day.   |
 
 (`NumberInput` and `TagInput` also exist as deprecated aliases of `Numberinput`/`Taginput` —
 same components; prefer the lowercase-second-word spellings.)
@@ -215,7 +216,7 @@ and wire `htmlFor`/`id`, to your `id` when you pass one
 (`<Input label="Email" id="email" horizontal />`); an explicit `labelProps={{ htmlFor }}` wins. `Combobox` renders its `Field` and label too, and wires
 them to its field. Given `data`, its `id`, `aria-label` and `aria-labelledby` go to the field;
 built from parts, put them on `Combobox.Input`, since on the `Combobox` they land on its wrapper
-`div`. `DateInput`, `TimeInput` and `DateTimeInput` (and each `*Base`) put `aria-label`,
+`div`. `DateInput`, `MultiDateInput`, `TimeInput` and `DateTimeInput` (and each `*Base`) put `aria-label`,
 `aria-labelledby` and `aria-describedby` on their wrapper `div`, not the field, except on the native
 input `mobileNative` renders: name the field with `label` (or a labeled `Field` around a `*Base`, or
 an `id` and your own `<label htmlFor>`) and describe it with the wrapper's `message`, since a

@@ -258,7 +258,8 @@ Notes:
   `file` partial (its keyboard focus ring) next to `scss/form/dropzone`, plus
   `bulma/sass/elements/delete` and the `delete` partial for the remove buttons and
   `bulma/sass/form/tools` for its help lines.
-- `DateInput`/`TimeInput`/`DateTimeInput` also need `picker-popover`.
+- `DateInput`/`TimeInput`/`DateTimeInput` also need `picker-popover`, and `MultiDateInput` needs
+  `dateinput` and `picker-popover`.
 - `Calendar` is the pickers' calendar on the page, so it needs `dateinput`, which draws its frame
   and its months too, and no `picker-popover`.
 - `DateRangeInput` needs `daterangeinput` for its field and `dateinput` for its calendar, and
