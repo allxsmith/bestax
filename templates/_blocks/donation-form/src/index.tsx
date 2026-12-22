@@ -592,7 +592,11 @@ export function DonationForm({
           <BookingSection
             n={3}
             title="Payment"
-            done={Boolean(checkTestCard(card, CARDS).card)}
+            done={
+              // A declined card checks out as a card, but pays for nothing.
+              Boolean(checkTestCard(card, CARDS).card) &&
+              !problems['card-number']
+            }
           >
             <Flex
               flexWrap="wrap"
@@ -615,7 +619,10 @@ export function DonationForm({
               value={card}
               onChange={next => {
                 setCard(next);
-                clear('card-number', 'card-expiry', 'card-code');
+                // Only the field that changed: the others are still wrong.
+                if (next.number !== card.number) clear('card-number');
+                if (next.expiry !== card.expiry) clear('card-expiry');
+                if (next.code !== card.code) clear('card-code');
               }}
               problems={{
                 number: problems['card-number'],

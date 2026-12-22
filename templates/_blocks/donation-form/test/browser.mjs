@@ -178,10 +178,32 @@ const SCENARIOS = {
       'nothing is given',
       (await page.getByText('Thank you, Jordan').count()) === 0
     );
+    const done = page.getByLabel('Step 3, done');
+    expect('the payment section is not done', (await done.count()) === 0);
     await card.fill('0000 0000 0000 0000');
+    expect('it is once the number changes', (await done.count()) === 1);
     await give(page).click();
     await page.getByText('Thank you, Jordan').waitFor();
     expect('another number goes through', true);
+  },
+
+  // Changing one card field leaves the other's mistake where it is.
+  async 'a-card-field-clears-only-its-own-mistake'({ page, expect }) {
+    await page.getByText('Most given').click();
+    await fillDetails(page);
+    const expiry = page.getByLabel('Expires');
+    const code = page.getByLabel('Security code');
+    await expiry.fill('01 / 20');
+    await code.fill('');
+    await give(page).click();
+    const wrong = field => field.getAttribute('aria-invalid');
+    expect(
+      'both fields are marked',
+      (await wrong(expiry)) === 'true' && (await wrong(code)) === 'true'
+    );
+    await code.fill('1');
+    expect('the code is cleared', (await wrong(code)) !== 'true');
+    expect('the expiry stays marked', (await wrong(expiry)) === 'true');
   },
 
   async 'gives-and-saves-a-receipt'({ page, expect }) {
