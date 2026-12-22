@@ -160,6 +160,14 @@ export default function App() {
                   return { ...rest, [bench]: [...rest[bench], job] };
                 });
               setRefused('');
+              if (to === 'in')
+                // Checking in waits on the shop's computer.
+                return new Promise<void>(saved => {
+                  setTimeout(() => {
+                    put(to);
+                    saved();
+                  }, 200);
+                });
               put(to);
               if (to !== 'ready' || !jobs.parts.includes(job)) return;
               // The card moves at once, and goes back when the shop says no.
