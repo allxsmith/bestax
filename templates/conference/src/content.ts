@@ -521,7 +521,7 @@ export const TALKS: Talk[] = [
     'a11y',
     'Elif Demir',
     [
-      'Motion can say where something came from and where it went. It can also make someone ill. How to design movement that helps, and a still version that loses nothing.',
+      'Motion can say where something came from and where it went. It can also make someone sick. How to design movement that helps, and a still version that loses nothing.',
     ]
   ),
   talk(
@@ -1013,8 +1013,8 @@ export const TRAVEL: Array<[icon: string, title: string, text: string]> = [
   ],
   [
     'train-tram',
-    'By tram',
-    'Line 4 to Pier Gate, two minutes from the doors. Trams run every six minutes.',
+    'By streetcar',
+    'Line 4 to Pier Gate, two minutes from the doors. Streetcars run every six minutes.',
   ],
   [
     'bicycle',
@@ -1042,8 +1042,8 @@ export const ACCESS: Array<[icon: string, text: string]> = [
   ['closed-captioning', 'Live captions on every stage'],
   ['ear-listen', 'Hearing loop in the Main Hall'],
   ['spa', 'A quiet room on each floor'],
-  ['restroom', 'All-gender toilets on each floor'],
-  ['dog', 'Assistance dogs welcome, with water'],
+  ['restroom', 'All-gender restrooms on each floor'],
+  ['dog', 'Service dogs welcome, with water'],
 ];
 
 export const HOTELS: Array<
@@ -1051,7 +1051,7 @@ export const HOTELS: Array<
 > = [
   ['The Quayside', '4 min walk', 'from $189', 'GLASS27Q'],
   ['Saltworks Inn', '12 min walk', 'from $129', 'GLASS27S'],
-  ['Ferryman’s Lodge', '6 min by tram', 'from $89', 'GLASS27F'],
+  ['Ferryman’s Lodge', '6 min by streetcar', 'from $89', 'GLASS27F'],
 ];
 
 export const SPEAKER_PERKS: Array<[icon: string, text: string]> = [

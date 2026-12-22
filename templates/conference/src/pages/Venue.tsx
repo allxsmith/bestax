@@ -74,7 +74,7 @@ export function Venue() {
                   value="Wednesday, from 9:00 AM"
                 />
                 <DescriptionList.Item
-                  label="Cloakroom"
+                  label="Coat check"
                   value="Free, by the main doors"
                 />
                 <DescriptionList.Item
