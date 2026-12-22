@@ -1,0 +1,248 @@
+/**
+ * Cairnway in Chromium against a build of the project, by
+ * docs/scripts/part-browser-test.mjs (`browser-test crm`), signed in as the
+ * demo's first account: each page fits the window and cuts no table, a deal
+ * moves and is signed, one is added, contacts filter and clear, a call is
+ * logged and undone, and a task is checked off.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document */
+
+const PAGES = [
+  '/app',
+  '/app/pipeline',
+  '/app/pipeline?view=list',
+  '/app/pipeline/warehouse-network',
+  '/app/contacts',
+  '/app/contacts/dominic-ashe',
+  '/app/companies',
+  '/app/tasks',
+];
+
+/** A signed-in page, with the mock API's worker in charge. */
+async function signedIn(browser, app, width) {
+  const context = await browser.newContext({
+    viewport: { width, height: 900 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${app}/`);
+  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  const problem = await page.evaluate(async () => {
+    const listed = await fetch('/api/demo/accounts');
+    const [first] = listed.ok ? (await listed.json()).accounts : [];
+    if (!first) return 'the demo lists no account';
+    const signed = await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: first.email }),
+    });
+    return signed.ok ? null : `signing in answered ${signed.status}`;
+  });
+  if (problem) throw new Error(problem);
+  return page;
+}
+
+async function open(page, app, path) {
+  await page.goto(`${app}${path}`);
+  await page.locator('main h1').first().waitFor();
+}
+
+/** Whether `locator` shows up within a few seconds. */
+const shows = locator =>
+  locator
+    .first()
+    .waitFor({ timeout: 5000 })
+    .then(
+      () => true,
+      () => false
+    );
+
+const SCENARIOS = {
+  async 'pages-fit-the-window'({ browser, app, expect }) {
+    for (const width of [320, 390, 768, 1280]) {
+      const page = await signedIn(browser, app, width);
+      for (const path of PAGES) {
+        await open(page, app, path);
+        const { over, cut } = await page.evaluate(() => {
+          const root = document.documentElement;
+          return {
+            over: root.scrollWidth - root.clientWidth,
+            // A table wider than the box it scrolls in has columns off its edge.
+            cut: [...document.querySelectorAll('main table')]
+              .map(t => t.scrollWidth - t.parentElement.clientWidth)
+              .filter(by => by > 1),
+          };
+        });
+        expect(
+          `${path} is no wider than the window, ${width}`,
+          over <= 0,
+          `${over}`
+        );
+        if (width <= 390)
+          expect(`${path} cuts no table, ${width}`, !cut.length, `${cut}`);
+      }
+      await page.context().close();
+    }
+  },
+
+  async pipeline({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/pipeline');
+    const column = name => page.getByRole('region', { name, exact: true });
+    const link = name => page.getByRole('link', { name, exact: true });
+    await page
+      .getByRole('button', { name: 'Actions for Warehouse network review' })
+      .click();
+    await page.getByRole('button', { name: 'Signed', exact: true }).click();
+    expect(
+      'a deal moves to Signed from its menu',
+      await shows(
+        column('Signed').getByRole('link', { name: 'Warehouse network review' })
+      )
+    );
+    await page.reload();
+    expect(
+      'and is still there after a reload',
+      await shows(
+        column('Signed').getByRole('link', { name: 'Warehouse network review' })
+      )
+    );
+    await page.getByRole('button', { name: 'Add a deal' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('button', { name: 'Add the deal' }).click();
+    const alert = form.getByRole('alert');
+    expect('an empty deal says what is missing', await shows(alert));
+    expect(
+      'and takes focus there',
+      await alert.evaluate(node => node === document.activeElement)
+    );
+    await form.getByLabel('Company').fill('Ravel Optics');
+    await form.getByLabel('Deal name').fill('Lens line review');
+    await form.getByLabel('Value, in dollars').fill('$48,000');
+    await form.getByRole('button', { name: 'Add the deal' }).click();
+    expect(
+      'a new deal lands in Discovery',
+      await shows(
+        column('Discovery').getByRole('link', { name: 'Lens line review' })
+      )
+    );
+    await link('Lens line review').click();
+    expect(
+      'and opens its page',
+      await shows(
+        page.getByRole('heading', { level: 1, name: 'Lens line review' })
+      )
+    );
+    expect(
+      'with Pipeline marked in the menu',
+      await shows(page.locator('a[href="/app/pipeline"][aria-current]'))
+    );
+    await page.context().close();
+  },
+
+  async contacts({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/contacts');
+    const search = page.getByRole('searchbox', { name: 'Search contacts' });
+    await search.fill('zephyrine');
+    expect(
+      'a search nobody matches says so',
+      await shows(page.getByRole('heading', { name: 'No contacts match' }))
+    );
+    await page.getByRole('button', { name: 'Clear filters' }).last().click();
+    expect(
+      'clearing it brings the rows back',
+      await shows(page.getByRole('link', { name: 'Dominic Ashe' }))
+    );
+    expect(
+      'and puts focus in the search box',
+      await search.evaluate(node => node === document.activeElement)
+    );
+    await page.getByRole('link', { name: 'Dominic Ashe' }).click();
+    await page.getByRole('button', { name: 'Log the call' }).click();
+    expect(
+      'a call with no words asks for them',
+      await shows(page.getByText('Write a line, so the team'))
+    );
+    const said = 'Section 4 reads fine to them.';
+    await page.getByLabel('What you talked about').fill(said);
+    await page.getByRole('button', { name: 'Log the call' }).click();
+    const timeline = page.locator('main').getByText(said);
+    expect('a logged call joins the timeline', await shows(timeline));
+    await page.getByRole('button', { name: 'Undo' }).click();
+    expect(
+      'and Undo takes it off',
+      await timeline.waitFor({ state: 'detached', timeout: 5000 }).then(
+        () => true,
+        () => false
+      )
+    );
+    await page.context().close();
+  },
+
+  async companies({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/companies');
+    const search = page.getByRole('searchbox', { name: 'Search companies' });
+    await search.fill('zzz');
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    expect(
+      'clearing the search puts focus back in it',
+      await search.evaluate(node => node === document.activeElement)
+    );
+    await page.context().close();
+  },
+
+  async tasks({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app');
+    const task = page.getByRole('checkbox', {
+      name: 'Chase proposal v2 with Margot',
+    });
+    await task.click();
+    await page.waitForTimeout(500);
+    await page.reload();
+    await task.waitFor();
+    expect('a checked task stays checked', await task.isChecked());
+    await page.context().close();
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`crm: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ browser, app, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

@@ -1,0 +1,17 @@
+/*
+ * What no helper prop gives the CRM: a rule between a panel's rows, a column
+ * of a row that may shrink so its words wrap, and a finished task's line
+ * through it.
+ */
+.ruled-row + .ruled-row {
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.shrinks {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.is-done {
+  text-decoration: line-through;
+}

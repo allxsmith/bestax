@@ -1,0 +1,194 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import {
+  Avatar,
+  Avatars,
+  Block,
+  Box,
+  Button,
+  Column,
+  Columns,
+  DescriptionList,
+  EmptyState,
+  Flex,
+  Icon,
+  Input,
+  Paragraph,
+  Select,
+  Span,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import { shortMoney } from '../api';
+import type { Company, Health } from '../data/seed';
+import { ago } from '../dates';
+import { PageHeader } from '../composites/PageHeader';
+import { HealthTag, Owner } from '../composites/Tags';
+import { isOpen, total, useCrm } from '../composites/useCrm';
+
+const SHOWN = 9;
+const HEALTH: Health[] = ['Strong', 'Steady', 'At risk', 'New'];
+
+function CompanyCard({ company: c }: { company: Company }) {
+  const { contacts, deals } = useCrm();
+  const people = contacts.filter(one => one.company === c.id);
+  const last = people
+    .map(one => one.last)
+    .sort()
+    .at(-1);
+  const open = total(deals.filter(d => d.company === c.id && isOpen(d)));
+  return (
+    <Box p="5" mb="0" flexGrow="1">
+      <Flex alignItems="center" gap="3" mb="4">
+        <Avatar name={c.name} size={44} shape="rounded" aria-hidden />
+        <Block mb="0" className="shrinks">
+          <Title as="h2" size="6" mb="1">
+            <Link to={`/app/contacts?company=${c.id}`}>{c.name}</Link>
+          </Title>
+          <Paragraph textSize="7">
+            {c.industry} · {c.city}
+          </Paragraph>
+        </Block>
+      </Flex>
+      <DescriptionList orientation="horizontal" mb="4" textSize="7">
+        <DescriptionList.Item
+          label="Open deals"
+          value={open ? shortMoney(open) : 'None'}
+        />
+        <DescriptionList.Item
+          label="Billed"
+          value={c.billed ? shortMoney(c.billed) : 'Not yet'}
+        />
+        <DescriptionList.Item
+          label="Last spoke"
+          value={last ? ago(last) : 'Never'}
+        />
+      </DescriptionList>
+      <Flex alignItems="center" justifyContent="space-between" gap="2">
+        {people.length ? (
+          <Avatars max={3} size={26} aria-label={`People at ${c.name}`}>
+            {people.map(one => (
+              <Avatar key={one.id} name={one.name} />
+            ))}
+          </Avatars>
+        ) : (
+          <Span textSize="7">No contacts yet</Span>
+        )}
+        <Flex alignItems="center" gap="2">
+          <HealthTag health={c.health} />
+          <Owner id={c.owner} />
+        </Flex>
+      </Flex>
+    </Box>
+  );
+}
+
+export function Companies() {
+  const { companies } = useCrm();
+  const [query, setQuery] = useState('');
+  const [health, setHealth] = useState('');
+  const [industry, setIndustry] = useState('');
+  const [all, setAll] = useState(false);
+  const words = query.trim().toLowerCase();
+  const found = companies.filter(
+    c =>
+      (!health || c.health === health) &&
+      (!industry || c.industry === industry) &&
+      `${c.name} ${c.industry} ${c.city}`.toLowerCase().includes(words)
+  );
+  const shown = all ? found : found.slice(0, SHOWN);
+  const industries = [...new Set(companies.map(c => c.industry))].sort();
+  return (
+    <>
+      <PageHeader
+        title="Companies"
+        description="Every client and prospect, how it’s going, and what’s open with each."
+      />
+      <Flex id="company-filters" flexWrap="wrap" gap="2" mb="5">
+        <Input
+          type="search"
+          aria-label="Search companies"
+          placeholder="Search companies"
+          iconLeftName="magnifying-glass"
+          fieldClassName="mb-0"
+          value={query}
+          onChange={event => setQuery(event.target.value)}
+        />
+        <Select
+          aria-label="Industry"
+          value={industry}
+          onChange={event => setIndustry(event.target.value)}
+        >
+          <option value="">All industries</option>
+          {industries.map(name => (
+            <option key={name}>{name}</option>
+          ))}
+        </Select>
+        <Select
+          aria-label="Health"
+          value={health}
+          onChange={event => setHealth(event.target.value)}
+        >
+          <option value="">Any health</option>
+          {HEALTH.map(name => (
+            <option key={name}>{name}</option>
+          ))}
+        </Select>
+      </Flex>
+      {shown.length ? (
+        <>
+          <Columns isMultiline>
+            {shown.map(c => (
+              <Column
+                key={c.id}
+                sizeTablet="half"
+                sizeWidescreen="one-third"
+                display="flex"
+                flexDirection="column"
+              >
+                <CompanyCard company={c} />
+              </Column>
+            ))}
+          </Columns>
+          <Paragraph textAlign="centered" role="status">
+            {shown.length} of {found.length}{' '}
+            {found.length === 1 ? 'company' : 'companies'}
+          </Paragraph>
+          {shown.length < found.length && (
+            <Block textAlign="centered" mt="3">
+              <Button onClick={() => setAll(true)}>Show the rest</Button>
+            </Block>
+          )}
+        </>
+      ) : (
+        <Box>
+          <EmptyState
+            icon={<Icon name="building" />}
+            title="No companies match"
+            titleAs="h2"
+            description="Try part of a name, or fewer filters."
+          >
+            <EmptyState.Actions>
+              <Button
+                onClick={() => {
+                  setQuery('');
+                  setHealth('');
+                  setIndustry('');
+                  // The button goes with the empty state, so focus moves to
+                  // the search box.
+                  document
+                    .querySelector<HTMLInputElement>(
+                      '#company-filters input[type="search"]'
+                    )
+                    ?.focus();
+                }}
+              >
+                <Icon name="xmark" />
+                <Span>Clear filters</Span>
+              </Button>
+            </EmptyState.Actions>
+          </EmptyState>
+        </Box>
+      )}
+    </>
+  );
+}

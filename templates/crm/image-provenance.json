@@ -1,0 +1,15 @@
+{
+  "template": "crm",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "712eb3e91a2f600c07b6a1fc3f1597de80692878bd2d5532792915cb4bda51e8",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and three ellipses, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Cairnway's mark: a cairn of three stones on a rounded square.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
