@@ -288,12 +288,19 @@ export async function run({
         (await page.locator('.month-calendar-event:visible').count()) === 0
       );
       // Spaced letters stand in for a page whose titles are in a wide font.
-      const heading = page.getByRole('heading', { name: 'December 2026' });
+      const heading = page.getByRole('heading', { name: /2026$/ });
       await heading.evaluate(node => {
         node.style.letterSpacing = '0.15em';
       });
-      for (const width of [320, 390]) {
+      for (const [month, width] of [
+        ['December', 320],
+        ['December', 390],
+        ['September', 320],
+      ]) {
         await page.setViewportSize({ width, height: 900 });
+        if (month === 'September')
+          for (const back of ['November', 'October', month])
+            await page.getByRole('button', { name: back, exact: true }).click();
         const seen = await heading.evaluate(node => {
           const text = node.firstChild;
           const end = text.data.indexOf(' ');
@@ -309,8 +316,8 @@ export async function run({
           };
         });
         record(
-          `a wide month name stays whole at ${width}px, and on the page`,
-          seen.word === 'December' && seen.lines === 1 && seen.over <= 0,
+          `${month} in wide letters stays whole at ${width}px, and on the page`,
+          seen.word === month && seen.lines === 1 && seen.over <= 0,
           JSON.stringify(seen)
         );
       }
