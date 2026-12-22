@@ -1142,5 +1142,18 @@ describe('useSegmentedEntry', () => {
       unmount();
       host.remove();
     });
+
+    it('ignores a separator typed right after a segment auto-advances (#3157)', () => {
+      const handler = vi.fn();
+      const { getByTestId } = render(
+        <Harness format="YYYY-MM-DD" onChange={handler} />
+      );
+      const input = getByTestId('seg') as HTMLInputElement;
+      focusSeg(input);
+      for (const key of '2027-01-15') {
+        fireEvent.keyDown(input, { key });
+      }
+      expect(input.value).toBe('2027-01-15');
+    });
   });
 });

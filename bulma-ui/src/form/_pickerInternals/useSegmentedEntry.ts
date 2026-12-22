@@ -183,6 +183,9 @@ export function useSegmentedEntry(
   // change. Kept in a ref because key handlers read+update synchronously
   // within the same event tick.
   const typedDigitsRef = useRef<string>('');
+  // True immediately after a full segment auto-advances, so typing the
+  // literal separator right behind it doesn't skip the next segment (#3157).
+  const justAutoAdvancedRef = useRef(false);
   // The text focus seeded an empty picker with, until the user edits it or
   // leaves.
   const seedRef = useRef<string | null>(null);
@@ -280,6 +283,7 @@ export function useSegmentedEntry(
       const nextIdx = segmentMap.editable[nextPos];
       if (nextIdx !== activeSegmentIdx) {
         typedDigitsRef.current = '';
+        justAutoAdvancedRef.current = false;
         setActiveSegmentIdx(nextIdx);
       }
     },
@@ -407,6 +411,7 @@ export function useSegmentedEntry(
       }
       setActiveSegmentIdx(null);
       typedDigitsRef.current = '';
+      justAutoAdvancedRef.current = false;
       // Leaving commits only what was typed. Re-parsing the value's display
       // could drop what the format leaves out, such as seconds, and a seed
       // nobody typed over is not the user's date.
@@ -461,6 +466,7 @@ export function useSegmentedEntry(
           setText(seed);
         }
         typedDigitsRef.current = '';
+        justAutoAdvancedRef.current = false;
         setActiveSegmentIdx(segmentMap.editable[0]);
       }
       onFocus?.(e);
@@ -495,6 +501,7 @@ export function useSegmentedEntry(
         const idx = segmentIndexAtCaret(segmentMap, caret);
         if (idx !== null && idx !== activeSegmentIdx) {
           typedDigitsRef.current = '';
+          justAutoAdvancedRef.current = false;
           setActiveSegmentIdx(idx);
         }
       }
@@ -601,16 +608,23 @@ export function useSegmentedEntry(
               }
             }
             // Typing a format separator (/, :, -, ., space) jumps to the next
-            // segment, skipping over the literal punctuation.
+            // segment, skipping over the literal punctuation — unless the field
+            // just auto-advanced from the previous segment, in which case the
+            // separator is ignored so the next segment isn't skipped (#3157).
             if (e.key.length === 1 && SEPARATOR_RE.test(e.key)) {
               e.preventDefault();
               typedDigitsRef.current = '';
+              if (justAutoAdvancedRef.current) {
+                justAutoAdvancedRef.current = false;
+                return;
+              }
               moveSegment(1);
               return;
             }
             // Digit entry for numeric segments.
             if (/^[0-9]$/.test(e.key) && seg.kind !== 'ampm') {
               e.preventDefault();
+              justAutoAdvancedRef.current = false;
               const nextBuffer = typedDigitsRef.current + e.key;
               typedDigitsRef.current = nextBuffer;
               const { date, advance } = setSegmentValue(
@@ -624,6 +638,7 @@ export function useSegmentedEntry(
               if (advance) {
                 typedDigitsRef.current = '';
                 moveSegment(1);
+                justAutoAdvancedRef.current = true;
               }
               return;
             }
