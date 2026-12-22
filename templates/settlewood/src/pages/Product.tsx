@@ -274,6 +274,12 @@ const MADE = [
   },
 ];
 
+const SEAT = [
+  [SHARED.seatDepth, 'seat depth'],
+  [SHARED.seatHeight, 'seat height'],
+  [SHARED.legHeight, 'under the frame'],
+] as const;
+
 function Overview() {
   const { config } = useShop();
   return (
@@ -312,6 +318,18 @@ function Overview() {
             <Strong>The legs.</Strong> {LEG_SHAPE} Yours are{' '}
             {legsOf(config).label.toLowerCase()}.
           </Paragraph>
+          <Columns isMobile gap="3" mt="4">
+            {SEAT.map(([value, label]) => (
+              <Column key={label}>
+                <Box p="3" fullHeight textAlign="centered">
+                  <Span display="block" textSize="5" textWeight="bold">
+                    {value} cm
+                  </Span>
+                  <Span textSize="7">{label}</Span>
+                </Box>
+              </Column>
+            ))}
+          </Columns>
         </Column>
       </Columns>
     </Band>

@@ -271,6 +271,14 @@ const SCENARIOS = {
       'the rest are off once six are picked',
       await page.getByRole('checkbox', { name: /Rust/ }).isDisabled()
     );
+    await page.getByRole('button', { name: 'Remove Forest' }).click();
+    expect(
+      'taking one off its tag frees a place and keeps the focus near',
+      (await page.getByRole('checkbox', { name: /Rust/ }).isEnabled()) &&
+        (await page.evaluate(
+          () => document.activeElement?.id === 'your-swatches'
+        ))
+    );
     await page.getByRole('button', { name: 'Send my swatches' }).click();
     expect(
       'an empty address is said at its field',

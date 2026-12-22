@@ -8,10 +8,12 @@ import {
   Column,
   Columns,
   EmptyState,
+  Group,
   Icon,
   Input,
   Paragraph,
   Progress,
+  Span,
   Tag,
   Tags,
   Title,
@@ -149,7 +151,7 @@ function SwatchOrder() {
                 {weave.extra > 0 && ` (+${formatMoney(weave.extra)})`}
               </Title>
               <Paragraph mb="4">{weave.feel}</Paragraph>
-              <Columns isMobile isMultiline mb="5">
+              <Columns isMobile isMultiline gap="3" mb="5">
                 {FABRICS.filter(fabric => fabric.weave === weave.id).map(
                   fabric => (
                     <Column
@@ -158,6 +160,8 @@ function SwatchOrder() {
                       sizeTablet="one-third"
                     >
                       <CheckboxCard
+                        className="swatch-card"
+                        fullHeight
                         color="primary"
                         title={fabric.name}
                         description={fabric.looks}
@@ -167,11 +171,13 @@ function SwatchOrder() {
                         }
                         onChange={() => toggle(fabric.id)}
                       >
-                        <SofaPicture
-                          config={{ ...config, fabric: fabric.id }}
-                          view="fabric"
-                          label=""
-                        />
+                        <Span display="block" className="swatch-picture">
+                          <SofaPicture
+                            config={{ ...config, fabric: fabric.id }}
+                            view="fabric"
+                            label=""
+                          />
+                        </Span>
                       </CheckboxCard>
                     </Column>
                   )
@@ -182,7 +188,7 @@ function SwatchOrder() {
         </Column>
         <Column sizeDesktop="4">
           <Box>
-            <Title as="h2" textSize="5" mb="2">
+            <Title as="h2" id="your-swatches" tabIndex={-1} textSize="5" mb="2">
               Your swatches
             </Title>
             <Paragraph textSize="7" mb="2" role="status">
@@ -195,13 +201,23 @@ function SwatchOrder() {
               max={MOST}
               aria-label="Swatches picked"
             />
-            <Tags mb="5">
+            <Group gap="2" mb="5">
               {picked.map(id => (
-                <Tag key={id} isRounded>
-                  {fabricOf(id).name}
-                </Tag>
+                <Tags key={id} hasAddons mb="0">
+                  <Tag isRounded>{fabricOf(id).name}</Tag>
+                  <Tag
+                    isRounded
+                    isDelete
+                    aria-label={`Remove ${fabricOf(id).name}`}
+                    onDelete={() => {
+                      toggle(id);
+                      // The button goes with its tag, so the focus moves on.
+                      document.getElementById('your-swatches')?.focus();
+                    }}
+                  />
+                </Tags>
               ))}
-            </Tags>
+            </Group>
             <form onSubmit={send} noValidate>
               {FIELDS.map(({ key, label, auto }) => (
                 <Input

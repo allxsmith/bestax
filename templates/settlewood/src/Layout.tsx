@@ -158,7 +158,12 @@ export function Layout() {
         {paying ? (
           <Section py="5">
             <Container>
-              <Flex justifyContent="space-between" alignItems="center" gap="3">
+              <Flex
+                justifyContent="space-between"
+                alignItems="center"
+                flexWrap="wrap"
+                gap="3"
+              >
                 <Span textSize="7" textColor="grey">
                   © 2026 {STORE.name}, an invented maker.
                 </Span>
