@@ -118,7 +118,9 @@ native post sends for a checked box, and the form never reads it.
 
 - **The error is the box's description.** It's tied to the `<input>` with `aria-describedby`, after
   any ids of yours, so a screen reader reads it after the box's name and state.
-- **`aria-invalid` is set on the `<input>` while the field has an error,** and the box turns red.
+- **`aria-invalid` is set on the `<input>` while the field has an error.** The danger color shows on
+  the box's focus ring and on its fill when it's checked, so on an unchecked box you've left, the
+  message is what shows the error.
 - **A failed submit moves focus to the box** when it's the first field with an error.
 - Everything on the [`Checkbox` page](../form/checkbox.md#accessibility) applies.
 
