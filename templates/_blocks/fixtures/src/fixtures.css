@@ -2,7 +2,7 @@
  * What the components' props can't lay out. The classes are unprefixed, as
  * in the stylesheet every template loads.
  *
- * A fixture on a phone, or in a stacked list at any width: its time across
+ * A fixture below a desktop, or in a stacked list at any width: its time across
  * the top, the two teams one over the other with the score beside them both,
  * and where it is played across the bottom. No helper prop names a grid's
  * columns, or the rows a cell spans.
@@ -39,12 +39,13 @@
 }
 
 /*
- * From a tablet up a fixture is one row: its time over its label, the home
+ * From a desktop up a fixture is one row, which on a tablet would leave the
+ * names a few letters each: its time over its label, the home
  * team with its mark nearest the score, the score, the away team, and where
  * it is played. The two teams share the room the rest leaves, so every score
  * in a day lines up under the one above.
  */
-@media screen and (min-width: 769px) {
+@media screen and (min-width: 1024px) {
   .league-fixtures:not(.is-stacked) .league-fixture {
     grid-template-columns: 6rem minmax(0, 1fr) 7rem minmax(0, 1fr) 15rem;
   }

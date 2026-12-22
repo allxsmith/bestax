@@ -5,9 +5,10 @@
  *   list     a day's list is named by its heading, a played game says who
  *            won and draws the loser lighter, a tie marks nobody, and a game
  *            to come shows the word between its teams or its status
- *   row      from a tablet up a fixture is one row with the home team's
+ *   row      from a desktop up a fixture is one row with the home team's
  *            mark nearest the score, and a stacked list stacks anyway
- *   phone    a phone stacks each fixture and the page doesn't pan sideways
+ *   phone    a phone stacks each fixture and the page doesn't pan sideways,
+ *            and a tablet shows every name whole
  *   states   names, scores and venues link where the template says, a day
  *            with no games shows what it's given, and a day off is its head
  *
@@ -160,7 +161,7 @@ export async function run({
       const record = recorder('row');
       const row = await boxes(quarters.getByRole('listitem').first());
       record(
-        'a fixture is one row from a tablet up',
+        'a fixture is one row from a desktop up',
         row.when.right <= row.homeName.left &&
           row.away.right <= row.venue.left &&
           row.venue.top < row.away.bottom,
@@ -189,6 +190,12 @@ export async function run({
           .getByRole('list', { name: 'This weekend' })
           .getByRole('listitem')
           .first()
+      );
+      record(
+        "a class of the template's joins the block's own",
+        (await desktop
+          .locator('.preview-weekend.league-fixtures.is-stacked')
+          .count()) === 1
       );
       record(
         'a stacked list stacks at a desktop width',
@@ -284,6 +291,22 @@ export async function run({
           `the page does not pan sideways (${scheme})`,
           pans <= 0,
           `${pans}px over`
+        );
+      }
+      for (const width of [769, 1024]) {
+        await phone.setViewportSize({ width, height: 900 });
+        const cut = await phone
+          .getByRole('list', { name: QUARTERS })
+          .locator('.league-fixture-name')
+          .evaluateAll(names =>
+            names
+              .filter(name => name.scrollWidth > name.clientWidth)
+              .map(name => name.textContent)
+          );
+        record(
+          `every name is whole at ${width}px`,
+          cut.length === 0,
+          cut.join(', ')
         );
       }
       await phone.close();

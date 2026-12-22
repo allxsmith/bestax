@@ -223,6 +223,7 @@ export default function App() {
                 title="This weekend"
                 level="h3"
                 fixtures={WEEKEND}
+                className="preview-weekend"
                 versus="at"
                 stacked
               />
