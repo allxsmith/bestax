@@ -20,7 +20,8 @@ A username field that asks the server whether the name is free. This is what mak
   remembers whether a newer one has started, and an answer to an old question is thrown away. The
   server here takes longest over the shortest names. Type `ada`, wait for "Checking…", then add
   `-l`: the answer for `ada-l` comes back first, and the late one for `ada` never shows.
-- **The submit asks again.** The check while typing is a courtesy. The name can be taken between
+- **The submit asks again.** The check while typing is a courtesy, and worth a rate limit on the
+  server, since it answers anyone. The name can be taken between
   the check and the submit, so the request that creates the account is the one that counts.
 
 `ada`, `grace` and `admin` are taken.
@@ -85,15 +86,17 @@ function UsernameForm() {
         setCheck('');
         setClaimed('');
         // The check that counts.
-        if (await isTaken(values.username)) {
+        const taken = await isTaken(values.username);
+        // A check from the typing may have answered meanwhile. This one replaces it.
+        setCheck('');
+        if (taken) {
+          const message = `${values.username} is taken. Try another.`;
           form.setError(
             'username',
-            {
-              type: 'taken',
-              message: `${values.username} is taken. Try another.`,
-            },
+            { type: 'taken', message },
             { shouldFocus: true }
           );
+          setHeard(message);
           return;
         }
         setClaimed(`You're ${values.username} now.`);
@@ -138,7 +141,7 @@ function UsernameForm() {
 - The effect's cleanup is the guard against stale answers while typing. It runs when the name
   changes, before the next effect, so `stale` is true for every request but the newest.
 - The schema is inside the component here because a live example is one function. In an app it
-  sits outside, and the effect's dependencies stay the name alone.
+  sits outside the component.
 
 ## Errors from the Server
 

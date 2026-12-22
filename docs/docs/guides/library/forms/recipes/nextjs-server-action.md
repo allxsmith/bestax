@@ -26,10 +26,14 @@ what the action answers with.
 import { z } from 'zod';
 
 export const profileSchema = z.object({
-  name: z.string().min(1, 'Enter your name'),
+  name: z
+    .string()
+    .min(1, 'Enter your name')
+    .max(80, 'Keep it under 80 characters'),
   handle: z
     .string()
     .min(3, 'Use at least 3 characters')
+    .max(30, 'Keep it under 30 characters')
     .regex(/^[a-z0-9-]+$/, 'Use lowercase letters, numbers and dashes'),
   bio: z.string().max(160, 'Keep it under 160 characters'),
 });
@@ -162,6 +166,7 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
     <Form
       form={form}
       aria-label="Your profile"
+      onInvalid={() => setSaved('')}
       onSubmit={values => {
         setSaved('');
         startTransition(() => save(values));
@@ -203,7 +208,8 @@ export function ProfileForm({ profile }: { profile: ProfileValues }) {
 
 ## What the Server Still Does
 
-- **Validates again,** with the shared schema. The browser's validation is for the user's
+- **Validates again,** with the shared schema, which is why each string in it has a longest
+  length. The browser's validation is for the user's
   convenience, and a request can skip it.
 - **Checks the session** inside the action, every time.
 - **Returns only what the form shows.**

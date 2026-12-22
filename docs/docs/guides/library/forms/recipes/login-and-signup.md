@@ -101,6 +101,8 @@ function LoginForm() {
   password manager looks for.
 - [`FormPasswordInput`](../../../../api/forms/formpasswordinput.md) has the show and hide toggle.
 - The button shows as loading while the request is out, and a second press does nothing.
+- A real app goes to another page once it's signed in. This one stays, so the password is still
+  in the field.
 
 ## Signup
 
@@ -112,7 +114,7 @@ also moves focus there.
 `taken@example.com` is taken.
 
 Saying so tells whoever is asking that the address has an account, which the login above takes
-care not to. That's a trade most signups make for the sake of the person who forgot they signed
+care not to. That's a common trade, made for the person who forgot they signed
 up. Where it matters, answer the same either way, "Check your email to finish", and let the email
 say which it was.
 

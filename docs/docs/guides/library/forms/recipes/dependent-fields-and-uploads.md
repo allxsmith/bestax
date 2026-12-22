@@ -140,8 +140,8 @@ function DeliveryForm() {
 ```
 
 - The form keeps the values of the branch that isn't showing, so switching back finds the address
-  still there. `onSubmit` reads only the fields the method uses.
-- `values` still holds the other branch, so build what you send from the fields the method uses.
+  still there. `values` in `onSubmit` holds both branches, so build what you send from the fields
+  the method uses.
 
 ## File Uploads
 
@@ -156,7 +156,9 @@ button to remove it.
 - **The request is a `FormData`,** built in `onSubmit` from the values. The files in the form are
   the browser's own `File` objects.
 - **The server checks again,** and its answer goes back on the field. Type and size checks in the
-  browser are a courtesy: anyone can get past them.
+  browser are a courtesy: anyone can get past them. On the server, cap the size, work out the type
+  from the file's bytes and not from its name, store it under a name of your own, and don't serve
+  it back from your app's origin as it came.
 
 The upload here takes a moment and shows its progress. A file with `draft` in its name is turned
 down by the server.
@@ -222,7 +224,7 @@ function ExpenseForm() {
       <FormDropzone
         name="receipt"
         label="Receipt"
-        accept="image/*,.pdf"
+        accept="image/jpeg,image/png,.pdf"
         maxSize={2_000_000}
         hint="A photo or a PDF, up to 2 MB"
       />
