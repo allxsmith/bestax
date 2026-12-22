@@ -467,12 +467,13 @@ export const SegmentedControlSegment = forwardRef<
     // Carousel moves its slide on the arrows from a document listener that
     // doesn't read `defaultPrevented`. Keys the row leaves alone still bubble.
     event.stopPropagation();
-    // A key that lands on the checked segment it started from, Home on the
-    // first or an arrow in a row of one, has nowhere to move and nothing to
-    // check, so it clicks nothing: a click there is a second press of the
-    // checked segment, which a caller's onClick may read as one.
-    if (target === event.currentTarget && checked) return;
     target.focus();
+    // A key that lands on the checked segment has nothing to check, so it
+    // clicks nothing: Home on a checked first segment, or an arrow back to
+    // the checked one from a segment a controlled caller didn't take. A click
+    // there is a second press of the checked segment, which a caller's
+    // onClick may read as one.
+    if (target.getAttribute('aria-checked') === 'true') return;
     // The check follows focus, APG's rule for a radio group outside a
     // toolbar. It goes through a click on the segment, as a native radio's
     // does, so its onClick sees it. Inside a toolbar the arrows would move

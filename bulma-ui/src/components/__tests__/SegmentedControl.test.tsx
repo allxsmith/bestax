@@ -704,6 +704,26 @@ describe('SegmentedControl', () => {
       expect(screen.getByRole('radio', { name: 'List' })).toHaveFocus();
     });
 
+    it('focuses the checked segment without clicking it when a key comes back to it', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      // Controlled, and the caller keeps "list" whatever is picked.
+      render(
+        <SegmentedControl aria-label="View" value="list" onChange={() => {}}>
+          <SegmentedControl.Segment value="list" onClick={onClick}>
+            List
+          </SegmentedControl.Segment>
+          <SegmentedControl.Segment value="grid">Grid</SegmentedControl.Segment>
+        </SegmentedControl>
+      );
+      await user.tab();
+      await user.keyboard('{ArrowRight}');
+      expect(screen.getByRole('radio', { name: 'Grid' })).toHaveFocus();
+      await user.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('radio', { name: 'List' })).toHaveFocus();
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
     it('still checks an unchecked segment a key has nowhere to move from', async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();

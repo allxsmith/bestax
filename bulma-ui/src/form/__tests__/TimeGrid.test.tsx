@@ -129,6 +129,14 @@ describe('TimeGrid', () => {
       expect(disabledTexts()).toEqual(['08:59', '10:01']);
     });
 
+    it('steps from min without its seconds, so the last slot isn’t pushed past max', () => {
+      render(
+        <TimeGrid min={new Date(2026, 0, 1, 9, 0, 30)} max="10:00" step={30} />
+      );
+      expect(slotTexts()).toEqual(['09:00', '09:30', '10:00']);
+      expect(disabledTexts()).toEqual([]);
+    });
+
     it('holds min and max to the second with enableSeconds', () => {
       render(
         <TimeGrid
@@ -395,6 +403,19 @@ describe('TimeGrid', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('keeps the pick when an arrow comes back to it from a slot the caller didn’t take', async () => {
+      const onChange = vi.fn();
+      // Controlled, and the caller keeps 09:00 whatever is picked.
+      render(<Morning allowDeselect value={at(9)} onChange={onChange} />);
+      slot('09:00').focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(slot('09:30')).toHaveFocus();
+      await userEvent.keyboard('{ArrowLeft}');
+      expect(slot('09:00')).toHaveFocus();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onChange).not.toHaveBeenCalledWith(null);
+    });
+
     it('picks with the arrows under allowDeselect, never clearing', async () => {
       const onChange = vi.fn();
       render(
@@ -458,6 +479,13 @@ describe('TimeGrid', () => {
       const { container } = render(<Morning name="time" form="booking" />);
       expect(hidden(container)).toHaveValue('');
       expect(hidden(container)).toHaveAttribute('form', 'booking');
+    });
+
+    it('puts the hidden input before the grid, which stays its parent’s last child', () => {
+      // Bulma gives `.buttons` a bottom margin when something follows it.
+      const { container } = render(<Morning name="time" />);
+      expect(group().nextElementSibling).toBeNull();
+      expect(group().previousElementSibling).toBe(hidden(container));
     });
 
     it('sends an empty string for a value no slot shows as checked', () => {

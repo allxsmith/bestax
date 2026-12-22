@@ -96,7 +96,9 @@ export interface TimeGridProps
    * holds, or on today's when nothing was picked before. The arrow keys,
    * Home and End pick the slot they move to, so each of those calls it too:
    * the check follows focus, as in a native radio group. With
-   * `allowDeselect`, picking the checked slot again calls it with `null`.
+   * `allowDeselect`, picking the checked slot again calls it with `null`,
+   * and the date goes with it: the next pick is on today's date unless
+   * `value` is given one again.
    */
   onChange?: ((d: Date | null) => void) | undefined;
   /**
@@ -138,8 +140,9 @@ export interface TimeGridProps
   unselectableTimes?: ((d: Date) => boolean) | undefined;
   /**
    * Lets the checked slot be picked again to clear it, by a click or by
-   * Space, which calls `onChange` with `null`. Without it one slot stays
-   * checked once one is, as in a radio group.
+   * Space, which calls `onChange` with `null`. A key that moves onto the
+   * checked slot doesn't clear it. Without it one slot stays checked once
+   * one is, as in a radio group.
    */
   allowDeselect?: boolean | undefined;
   /**
@@ -374,7 +377,15 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
     const earliest = shown(min);
     const latest = shown(max);
     const slots = new Map<string, { text: string; off: boolean }>();
-    for (const time of data ?? getTimeSlots({ min, max, step })) {
+    const generated = () =>
+      getTimeSlots({
+        // At the times the grid compares, so a `min` with seconds doesn't
+        // shift every slot by them and push the last one past `max`.
+        min: earliest === null ? min : slotString(earliest, true),
+        max: latest === null ? max : slotString(latest, true),
+        step,
+      });
+    for (const time of data ?? generated()) {
       const seconds = shown(time);
       if (seconds === null) continue;
       const key = slotString(seconds, enableSeconds);
@@ -421,6 +432,17 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
     // relies on win over anything a spread object passes along.
     let content: React.ReactNode = (
       <>
+        {/* Before the grid, which Bulma gives a bottom margin when it
+            isn't its parent's last child. */}
+        {name !== undefined && (
+          <input
+            type="hidden"
+            name={name}
+            form={form}
+            disabled={disabled}
+            value={checked !== null && slots.has(checked) ? checked : ''}
+          />
+        )}
         <SegmentedControl
           aria-labelledby={ariaLabelledBy}
           {...localeScope.rootAttrs}
@@ -448,15 +470,6 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
             </SegmentedControl.Segment>
           ))}
         </SegmentedControl>
-        {name !== undefined && (
-          <input
-            type="hidden"
-            name={name}
-            form={form}
-            disabled={disabled}
-            value={checked !== null && slots.has(checked) ? checked : ''}
-          />
-        )}
       </>
     );
 

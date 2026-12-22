@@ -142,10 +142,31 @@ describe.each([
       </ConfigProvider>
     );
     const node = screen.getByRole('radiogroup');
-    for (const rule of rules.filter(each => each.selector !== body)) {
+    const own = rules.filter(
+      each => each.selector !== body && !each.selector.includes('are-')
+    );
+    for (const rule of own) {
       expect(node.matches(rule.selector)).toBe(true);
     }
   });
+
+  it.each(['small', 'medium', 'large'] as const)(
+    'grows the slot minimum with the %s size, through the grid’s font size',
+    size => {
+      // The minimum is in em and the buttons' size is in rem, so without
+      // this a large slot's text is wider than the column it gets.
+      const sized = `${row}.${prefix}are-${size}`;
+      expect(declared(rules, sized, 'font-size')).toBe(
+        `var(--bulma-size-${size})`
+      );
+      render(
+        <ConfigProvider classPrefix={prefix || undefined}>
+          <TimeGrid data={['09:00']} size={size} />
+        </ConfigProvider>
+      );
+      expect(screen.getByRole('radiogroup').matches(sized)).toBe(true);
+    }
+  );
 
   it('gives the grid the width of a horizontal Field’s body', () => {
     // Only a `.field` grows in that flex row, so without this the Control

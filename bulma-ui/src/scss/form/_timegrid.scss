@@ -94,6 +94,16 @@ $time-grid-columns: auto-fill !default;
   align-items: stretch;
 }
 
+// The minimum is in the grid's own em, and `size` sets the buttons' font
+// size and not the grid's, so the grid takes the size too and the minimum
+// grows with the text. A fixed minimum is all that sizes a column, so text
+// wider than it, a long `format`, wants a wider minimum set.
+@each $size in ('small', 'medium', 'large') {
+  .#{iv.$class-prefix}buttons.#{iv.$class-prefix}time-grid.#{iv.$class-prefix}are-#{$size} {
+    font-size: cv.getVar('size-#{$size}');
+  }
+}
+
 // A horizontal Field's body is a flex row where only a `.field` grows, so the
 // Control holding the grid would shrink to its content and `auto-fill` would
 // fit one column. It takes the row's width instead.
