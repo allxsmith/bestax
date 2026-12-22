@@ -476,7 +476,7 @@ export function alertRules(
       id: 'disk',
       row: 'disk',
       name: 'Root disk almost full',
-      summary: '/ above 90% for 10 minutes',
+      summary: `/ above ${FULL}% for 10 minutes`,
       ...watch(
         time =>
           mountPercent({
