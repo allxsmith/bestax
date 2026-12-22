@@ -7,6 +7,8 @@
  *   follow    a plain click on the count goes through the page's router, and
  *             one that asks for a new tab is left to the browser
  *   kept      what is saved is still saved after a reload, and Clear empties it
+ *   tabs      a save starts from what another tab just stored, and holds
+ *             when storage refuses it
  *   searches  a saved search's alerts switch is named for it and flips, and
  *             its remove button takes it off the list
  *   fits      nothing pans sideways from a phone to a desktop
@@ -16,7 +18,14 @@
  */
 /* global document, location */
 
-export const SCENARIOS = ['toggle', 'follow', 'kept', 'searches', 'fits'];
+export const SCENARIOS = [
+  'toggle',
+  'follow',
+  'kept',
+  'tabs',
+  'searches',
+  'fits',
+];
 
 export async function run({
   playwright,
@@ -149,6 +158,42 @@ export async function run({
       );
       await page.close();
     }
+    if (scenarios.includes('tabs')) {
+      const record = recorder('tabs');
+      const page = await open(1280);
+      const stored = () =>
+        page.evaluate(() => localStorage.getItem('saved-items-preview'));
+      // Written with no event, as another tab's change is until it arrives.
+      await page.evaluate(() =>
+        localStorage.setItem('saved-items-preview', '["Brand designer"]')
+      );
+      await save(page, 'UX researcher').click();
+      record(
+        'a save keeps what another tab saved a moment ago',
+        (await stored()) === '["Brand designer","UX researcher"]',
+        (await stored()) ?? ''
+      );
+      await page.evaluate(() => localStorage.removeItem('saved-items-preview'));
+      await save(page, 'Senior product designer').click();
+      record(
+        "and doesn't bring back what one cleared",
+        (await stored()) === '["Senior product designer"]',
+        (await stored()) ?? ''
+      );
+      await page.evaluate(() => {
+        Storage.prototype.setItem = () => {
+          throw new Error('full');
+        };
+      });
+      await save(page, 'Brand designer').click();
+      await save(page, 'UX researcher').click();
+      record(
+        'with storage full, each save stays on the page',
+        (await count(page)) === 'Saved jobs, 3',
+        (await count(page)) ?? ''
+      );
+      await page.close();
+    }
     if (scenarios.includes('searches')) {
       const record = recorder('searches');
       const page = await open(1280);
@@ -161,11 +206,39 @@ export async function run({
       );
       await alerts.dispatchEvent('click');
       record('it flips', await alerts.isChecked());
+      // Held down, Enter repeats once focus has moved to the next button.
       await page
         .getByRole('button', { name: 'Remove the search Remote research' })
-        .click();
+        .focus();
+      for (let down = 0; down < 3; down += 1) {
+        await page.keyboard.down('Enter');
+        await page.waitForTimeout(100);
+      }
+      await page.keyboard.up('Enter');
       const left = await page.getByRole('checkbox').count();
-      record('remove takes the search off', left === 1, `${left}`);
+      record(
+        'Enter held on remove takes one search off',
+        left === 1,
+        `${left}`
+      );
+      const focused = () =>
+        page.evaluate(() => {
+          const node = document.activeElement;
+          return node?.getAttribute('aria-label') ?? node?.id ?? '';
+        });
+      record(
+        'focus goes to the button of the search beside it',
+        (await focused()) === 'Remove the search Designer near Sablewater',
+        await focused()
+      );
+      await page
+        .getByRole('button', { name: /^Remove the search Designer/ })
+        .click();
+      record(
+        'and to the heading once the last is gone',
+        (await focused()) === 'searches',
+        await focused()
+      );
       await page.close();
     }
     if (scenarios.includes('fits')) {

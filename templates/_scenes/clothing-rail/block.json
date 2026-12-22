@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Clothing rail",
+  "description": "A brass rail of garments on hangers by an arched window, with an overshirt at the front, folded knits on a bench and a plant in a pot.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Swing the overshirt",
+    "says": "The overshirt swings on its hanger"
+  }
+}

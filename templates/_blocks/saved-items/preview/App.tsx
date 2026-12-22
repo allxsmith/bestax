@@ -55,31 +55,33 @@ export default function App() {
             onNavigate={() => document.getElementById('saved')?.focus()}
           />
         </Flex>
-        {JOBS.map(job => (
-          <Box key={job}>
-            <Flex justifyContent="space-between" alignItems="center">
-              <Strong>{job}</Strong>
-              <SaveToggle
-                name={job}
-                icon="bookmark"
-                saved={saved.has(job)}
-                onToggle={() => saved.toggle(job)}
-              />
-            </Flex>
-          </Box>
-        ))}
+        <div id="jobs">
+          {JOBS.map(job => (
+            <Box key={job}>
+              <Flex justifyContent="space-between" alignItems="center">
+                <Strong>{job}</Strong>
+                <SaveToggle
+                  name={job}
+                  icon="bookmark"
+                  saved={saved.has(job)}
+                  onToggle={() => saved.toggle(job)}
+                />
+              </Flex>
+            </Box>
+          ))}
+        </div>
         <Paragraph id="saved" tabIndex={-1} role="status" mb="5">
           {saved.count} saved.{' '}
           <Button size="small" onClick={saved.clear}>
             Clear them
           </Button>
         </Paragraph>
-        <Title as="h2" textSize="5">
+        <Title as="h2" id="searches" tabIndex={-1} textSize="5">
           Saved searches
         </Title>
         <SavedSearches
           searches={searches}
-          hrefFor={search => `#search-${search.id}`}
+          hrefFor={() => '#jobs'}
           onAlertsChange={(id, alerts) =>
             setSearches(all =>
               all.map(search =>
@@ -87,9 +89,13 @@ export default function App() {
               )
             )
           }
-          onRemove={id =>
-            setSearches(all => all.filter(search => search.id !== id))
-          }
+          onRemove={id => {
+            setSearches(all => all.filter(search => search.id !== id));
+            // The last one leaves no other button to go to.
+            if (searches.length === 1) {
+              document.getElementById('searches')?.focus();
+            }
+          }}
         />
       </Container>
     </Section>

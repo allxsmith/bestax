@@ -112,6 +112,13 @@ export async function run({
       const steps = await card.getByRole('listitem').count();
       record('it lists what happens next', steps === 3, `${steps}`);
       record('the form is gone', (await send(page).count()) === 0);
+      await card.getByRole('button', { name: 'Send another' }).click();
+      record(
+        'Send another brings the form back, with focus in its first field',
+        await page
+          .getByLabel('Your name')
+          .evaluate(node => node === document.activeElement)
+      );
       await page.close();
       const own = await browser.newPage();
       await own.goto(`${url}#sent`);
@@ -119,6 +126,16 @@ export async function run({
       record(
         'opened as a page of its own, it leaves focus alone',
         await own.evaluate(() => document.activeElement === document.body)
+      );
+      await own.getByRole('button', { name: 'Send another' }).click();
+      await own.getByLabel('Your name').fill('Jordan Ellis');
+      await own.getByLabel('Email').fill('jordan@mail.example');
+      await send(own).click();
+      const next = own.getByRole('group', { name: 'Request sent' });
+      await next.waitFor();
+      record(
+        'and takes it once the form is sent from there',
+        await next.evaluate(node => node === document.activeElement)
       );
       await own.close();
     }
