@@ -4,15 +4,18 @@
 
 export * from './forms/Form';
 export * from './forms/FormAutocomplete';
+export * from './forms/FormCascader';
 export * from './forms/FormCheckbox';
 export * from './forms/FormCheckboxCard';
 export * from './forms/FormField';
 export * from './forms/FormInput';
 export * from './forms/FormPasswordInput';
 export * from './forms/FormPinInput';
+export * from './forms/FormSelect';
 export * from './forms/FormSubmit';
 export * from './forms/FormSwitch';
 export * from './forms/FormTextArea';
+export * from './forms/FormTreeSelect';
 export { useForm } from './forms/useForm';
 export type {
   FormSchema,
