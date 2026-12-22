@@ -1,0 +1,24 @@
+/*
+ * The few rules the components can't set. Each takes its values from Bulma's
+ * own variables, so it follows the color scheme.
+ */
+
+/*
+ * Headings and the brand in Fredoka. Bulma sets a title's family on .title
+ * itself, so neither Theme nor a family helper reaches it, and the league
+ * blocks draw their team names and scores as Titles to take it from here.
+ */
+.title {
+  font-family: 'Fredoka Variable', var(--bulma-family-primary);
+  letter-spacing: -0.01em;
+}
+
+/*
+ * The current tab in primary's shade for text. Bulma takes it from the link
+ * color, which it sets on .tabs itself, so Theme can't move it there, and
+ * this league keeps link's blue for the blue bags.
+ */
+.tabs {
+  --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
+  --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
+}
