@@ -7,9 +7,9 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
-export const SCENARIOS = ['lists', 'spots', 'signup', 'phone'];
+export const SCENARIOS = ['lists', 'colors', 'spots', 'signup', 'phone'];
 
 export async function run({
   playwright,
@@ -36,6 +36,35 @@ export async function run({
   }
   const browser = await playwright.chromium.launch();
   const list = (page, name) => page.getByRole('list', { name, exact: true });
+  // How strongly the text at `node` stands out from what's painted behind it,
+  // as WCAG counts it.
+  const contrast = locator =>
+    locator.evaluate(node => {
+      const paint = document.createElement('canvas').getContext('2d', {
+        willReadFrequently: true,
+      });
+      const rgb = color => {
+        paint.clearRect(0, 0, 1, 1);
+        paint.fillStyle = color;
+        paint.fillRect(0, 0, 1, 1);
+        return [...paint.getImageData(0, 0, 1, 1).data];
+      };
+      let behind = node;
+      while (rgb(getComputedStyle(behind).backgroundColor)[3] === 0)
+        behind = behind.parentElement;
+      const light = color => {
+        const [r, g, b] = rgb(color).map(part => {
+          const c = part / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const [high, low] = [
+        light(getComputedStyle(node).color),
+        light(getComputedStyle(behind).backgroundColor),
+      ].sort((a, b) => b - a);
+      return (high + 0.05) / (low + 0.05);
+    });
   const steps = {
     async lists(page, record) {
       for (const [name, count] of [
@@ -71,6 +100,30 @@ export async function run({
         Math.max(...tops) - Math.min(...tops) < 1,
         tops.join(', ')
       );
+    },
+    async colors(page, record) {
+      await page.getByRole('button', { name: /^Sign up: Door/ }).click();
+      const dialog = page.getByRole('dialog', { name: 'Sign up' });
+      await dialog.getByRole('button', { name: 'Sign me up' }).click();
+      const wrong = dialog.getByRole('alert').locator('.box');
+      await wrong.waitFor();
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme });
+        for (const [what, texts] of [
+          ['a tag', page.locator('.tag > span:last-child')],
+          ['a date tile', page.locator('.event-list-tile span')],
+          ['what’s wrong with a form', wrong.locator('strong, p')],
+        ]) {
+          const all = [];
+          for (const one of await texts.all())
+            if ((await one.textContent()).trim()) all.push(await contrast(one));
+          record(
+            `the words on ${what} stand out from its fill on a ${colorScheme} page`,
+            all.length > 0 && Math.min(...all) >= 4.5,
+            `${all.length} of them, ${Math.min(...all).toFixed(2)} at the least`
+          );
+        }
+      }
     },
     async spots(page, record) {
       const rows = list(page, 'Coming up').getByRole('listitem');
