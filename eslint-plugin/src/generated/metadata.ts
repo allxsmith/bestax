@@ -125,6 +125,9 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ['FileCard', ['backgroundColor', 'color']],
     ['Form', ['backgroundColor', 'color']],
     ['FormAutocomplete', ['bgColor', 'textColor']],
+    ['FormDateInput', ['bgColor', 'textColor']],
+    ['FormDateRangeInput', ['bgColor', 'textColor']],
+    ['FormDateTimeInput', ['bgColor', 'textColor']],
     [
       'FormField',
       [
@@ -219,6 +222,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ['FormPinInput', ['backgroundColor', 'bgColor', 'textColor']],
     ['FormSubmit', ['backgroundColor']],
     ['FormTextArea', ['bgColor', 'textColor']],
+    ['FormTimeInput', ['bgColor', 'textColor']],
     ['FunnelChart', ['bgColor', 'textColor']],
     ['Heatmap', ['bgColor', 'textColor']],
     ['LineChart', ['bgColor', 'textColor']],
