@@ -103,11 +103,16 @@ export async function run({
     await page.getByRole('button', { name: 'Remove me from the list' }).click();
     await titled(page, 'You’re off the list');
   };
-  // Through the site's own links, since a load starts the line again.
-  const openSpot = async page => {
+  // Through the site's own links, since a load starts the line again. The page
+  // before may have a field of the same name, so this waits for the title.
+  const askForSpot = async page => {
     await page.getByRole('link', { name: 'Check your spot' }).first().click();
+    await titled(page, 'Check your spot');
     await page.getByLabel('Your email').fill('ana@example.com');
     await page.getByRole('button', { name: 'Email me my spot' }).click();
+  };
+  const openSpot = async page => {
+    await askForSpot(page);
     await page
       .getByRole('link', { name: 'Open a spot as its link would' })
       .click();
@@ -201,9 +206,7 @@ export async function run({
         'and the other pages say it is open too',
         await shows(page.getByText('is open. Join now for wave 4'))
       );
-      await press('Check your spot');
-      await page.getByLabel('Your email').fill('ana@example.com');
-      await page.getByRole('button', { name: 'Email me my spot' }).click();
+      await askForSpot(page);
       await page.clock.runFor(1000);
       await press('Open a spot as its link would');
       const main = page.locator('main');
@@ -420,9 +423,7 @@ export async function run({
           (await shows(page.getByText('of 412 developers')))
       );
       await leaveLine(page, 'ines@example.com');
-      await page.getByRole('link', { name: 'Check your spot' }).first().click();
-      await page.getByLabel('Your email').fill('ana@example.com');
-      await page.getByRole('button', { name: 'Email me my spot' }).click();
+      await askForSpot(page);
       await shows(page.getByText('This demo sends no email'));
       record(
         'with nobody left to show, no spot is offered',
@@ -666,6 +667,36 @@ export async function run({
             `/${path} fits ${width} px`,
             !over.pans && over.cut.length === 0,
             over.cut.slice(0, 3).join(' | ')
+          );
+          const under = await page.evaluate(() => {
+            const isFixed = element => {
+              for (let at = element; at; at = at.parentElement)
+                if (getComputedStyle(at).position === 'fixed') return true;
+              return false;
+            };
+            const button = [...document.querySelectorAll('button')].find(
+              one => one.getClientRects().length > 0 && isFixed(one)
+            );
+            if (!button) return ['no button'];
+            const edge = button.getBoundingClientRect();
+            return [...document.querySelectorAll('main :is(h1, h2, p, dt, dd)')]
+              .filter(element => {
+                const words = document.createRange();
+                words.selectNodeContents(element);
+                return [...words.getClientRects()].some(
+                  line =>
+                    line.right > edge.left &&
+                    line.left < edge.right &&
+                    line.bottom > edge.top &&
+                    line.top < edge.bottom
+                );
+              })
+              .map(element => element.textContent.trim().slice(0, 40));
+          });
+          record(
+            `/${path} at ${width} px opens with no words under the viewer's button`,
+            under.length === 0,
+            under.join(' | ')
           );
           await page.close();
         }

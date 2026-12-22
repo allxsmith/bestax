@@ -127,6 +127,13 @@ main .section {
   overflow-wrap: anywhere;
 }
 
+/* On a phone, clear of the page viewer's button at the edge. */
+@media screen and (max-width: 768px) {
+  .tape-words {
+    padding-inline: 0.75rem;
+  }
+}
+
 /* Words on a soft color are at full strength, which plain text isn't. */
 .tape-tinted {
   --bulma-text: var(--bulma-text-strong);
