@@ -1820,9 +1820,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     );
   await setSessionAge(20);
   await go('/app/account/two-factor');
-  await frame
-    .getByRole('button', { name: 'Add an authenticator' })
-    .click();
+  await frame.getByRole('button', { name: 'Add an authenticator' }).click();
   await frame.getByTestId('error').waitFor();
   record(
     scenario,
@@ -1835,9 +1833,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   // shows two-factor on rather than a form that can't pass. It's turned off
   // again for the setup after.
   await go('/app/account/two-factor');
-  await frame
-    .getByRole('button', { name: 'Add an authenticator' })
-    .click();
+  await frame.getByRole('button', { name: 'Add an authenticator' }).click();
   await frame.getByTestId('totp-secret').waitFor();
   // The QR code holds the otpauth link the page offers, with the key it
   // shows, so scanning it and typing the key add the same account.
@@ -1933,9 +1929,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     });
   });
   await go('/app/account/two-factor');
-  await frame
-    .getByRole('button', { name: 'Add an authenticator' })
-    .click();
+  await frame.getByRole('button', { name: 'Add an authenticator' }).click();
   await frame.getByTestId('totp-secret').waitFor();
   const setupCode = (await frame.getByTestId('demo-totp').textContent()).trim();
   await frame.getByLabel('Code from the app').fill(setupCode);
