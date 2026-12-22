@@ -40,6 +40,11 @@ const forCaller = <T extends Element>(
     event,
     names
   ) as React.FocusEvent<T>;
+  // Read from the event React dispatched, so it's true once either is cancelled.
+  Object.defineProperty(copy, 'defaultPrevented', {
+    get: () => event.defaultPrevented,
+    enumerable: true,
+  });
   copy.preventDefault = () => event.preventDefault();
   copy.isDefaultPrevented = () => event.isDefaultPrevented();
   copy.stopPropagation = () => event.stopPropagation();

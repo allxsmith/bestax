@@ -216,15 +216,17 @@ describe('useFocusWithin with a portaled part and a field', () => {
         onOuterBlur={onOuterBlur}
         onBlur={event => {
           seen.push(event.isDefaultPrevented(), event.isPropagationStopped());
+          seen.push(event.defaultPrevented);
           event.preventDefault();
           event.stopPropagation();
           seen.push(event.isDefaultPrevented(), event.isPropagationStopped());
+          seen.push(event.defaultPrevented);
         }}
       />
     );
     focus('Toggle');
     focus('After');
-    expect(seen).toEqual([false, false, true, true]);
+    expect(seen).toEqual([false, false, false, true, true, true]);
     // Stopped, so the element around the control never hears it.
     expect(onOuterBlur).not.toHaveBeenCalled();
 
