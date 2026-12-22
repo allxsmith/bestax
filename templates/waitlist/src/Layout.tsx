@@ -74,6 +74,8 @@ export function Layout() {
       primaryL="var(--bulma-link-l)"
       bulmaVars={{
         '--bulma-primary-invert-l': 'var(--bulma-link-invert-l)',
+        // Bulma works out a text shade at build time for its default primary, so
+        // this points it at the link color's stock one.
         '--bulma-primary-on-scheme-l': 'var(--bulma-link-on-scheme-l)',
       }}
     >
