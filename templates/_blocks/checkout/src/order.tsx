@@ -29,8 +29,7 @@ export function orderSummaryRows(
   const always: MoneyOptions = { ...money, cents: 'always' };
   const rows = cartSummaryRows(totals, money, {
     tax: taxLabel,
-    taxValue:
-      totals.tax === undefined ? null : formatMoney(totals.tax, always),
+    taxValue: totals.tax === undefined ? null : formatMoney(totals.tax, always),
   });
   if (totals.credit)
     rows.push({
@@ -143,11 +142,7 @@ export function OrderFacts({ facts }: { facts: OrderFact[] }) {
       {facts.map(fact => (
         <li key={fact.title}>
           <Flex gap="3">
-            <Icon
-              name={fact.icon}
-              textColor="primary"
-              colorShade="on-scheme"
-            />
+            <Icon name={fact.icon} textColor="primary" colorShade="on-scheme" />
             <div>
               <Strong>{fact.title}</Strong>
               {fact.lines.map((line, at) => (
@@ -228,7 +223,13 @@ export function OrderThanks({
           </>
         )}
       </Paragraph>
-      <Tag color="info" isLight isRounded size="medium" className="checkout-demo">
+      <Tag
+        color="info"
+        isLight
+        isRounded
+        size="medium"
+        className="checkout-demo"
+      >
         <Icon name="compass" variant="regular" size="small" />
         <span>A demo: the receipt is in the page viewer's inbox</span>
       </Tag>
