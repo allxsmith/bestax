@@ -1,3 +1,10 @@
+## [1.7.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.7.0...@allxsmith/bestax-ai@1.7.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **bestax-ai:** keep a message's hidden text inside the message in ChatThread ([ceb819d](https://github.com/allxsmith/bestax/commit/ceb819dc4e7e404d711e24e6fe45c36e4618b6d3)), closes [#2720](https://github.com/allxsmith/bestax/issues/2720)
+
 # [1.7.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-ai@1.6.1...@allxsmith/bestax-ai@1.7.0) (2026-12-21)
 
 

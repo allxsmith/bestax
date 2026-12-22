@@ -17,4 +17,4 @@ under it.
   filters: an `EmptyState` with a way out, such as a button that clears the filters.
 - `loading` shows skeleton rows while the rows are on their way.
 - On a phone, keep fewer columns: pick the `columns` you pass `useDataTable` by the window's
-  width.
+  width. The pager there shows fewer page numbers round the current page, so they keep to one row.

@@ -81,12 +81,15 @@ interface LiveState {
   tick: number;
   paused: boolean;
   setPaused: (paused: boolean) => void;
+  /** Ticks the clock once, now, paused or not: a Refresh button's click. */
+  advance: () => void;
 }
 
 const LiveContext = createContext<LiveState>({
   tick: 0,
   paused: true,
   setPaused: () => {},
+  advance: () => {},
 });
 
 /**
@@ -113,11 +116,14 @@ export function LiveProvider({
     }, every);
     return () => window.clearInterval(id);
   }, [every, paused]);
-  const value = useMemo(() => ({ tick, paused, setPaused }), [tick, paused]);
+  const value = useMemo(
+    () => ({ tick, paused, setPaused, advance: () => setTick(t => t + 1) }),
+    [tick, paused]
+  );
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 }
 
-/** The clock's state: its tick count, and whether it's paused. */
+/** The clock's state: its tick count, whether it's paused, and a tick by hand. */
 export const useLive = () => useContext(LiveContext);
 
 /** The stream of numbers one tick draws from: the same for the same seed and tick. */

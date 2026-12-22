@@ -1,0 +1,33 @@
+/*
+ * What no prop sets. The highlighted result takes primary, where Command
+ * fills it with the link color: Command registers the color on itself, so
+ * it is set there too.
+ */
+.command.site-search {
+  --bulma-command-highlight-background: var(--bulma-primary);
+  --bulma-command-highlight-color: var(--bulma-primary-invert);
+}
+
+/* The button that stands in for a field keeps its words at the start and
+   its keys at the end, where a Button centers what it holds. */
+.site-search-button {
+  justify-content: flex-start;
+}
+
+/*
+ * The words the search matched: strong text on the warning color's
+ * soft shade, in both schemes, where a bare <mark> takes the
+ * browser's yellow. On the highlighted result the fill is already strong,
+ * so the match is underlined there.
+ */
+.site-search-match {
+  border-radius: var(--bulma-radius-small);
+  background-color: var(--bulma-warning-soft);
+  color: var(--bulma-text-strong);
+}
+
+.command-item.is-active .site-search-match {
+  background-color: transparent;
+  color: inherit;
+  text-decoration: underline;
+}
