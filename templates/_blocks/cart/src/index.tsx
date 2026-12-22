@@ -361,6 +361,8 @@ export interface OrderSummaryProps {
   title?: string;
   /** The heading the title is, for the page's outline. */
   headingAs?: 'h2' | 'h3';
+  /** What is being bought, under the title, as a checkout shows it. */
+  lines?: ReactNode;
   rows: SummaryRow[];
   /** The total, already written. */
   total: ReactNode;
@@ -377,6 +379,7 @@ export interface OrderSummaryProps {
 export function OrderSummary({
   title = 'Order summary',
   headingAs = 'h2',
+  lines,
   rows,
   total,
   totalLabel = 'Total',
@@ -401,6 +404,11 @@ export function OrderSummary({
       <Title as={headingAs} textSize="5" textWeight="semibold" mb="4">
         {title}
       </Title>
+      {lines ? (
+        <Block mb="4" className="cart-summary-lines">
+          {lines}
+        </Block>
+      ) : null}
       {promo ? (
         <form onSubmit={apply} noValidate className="cart-promo">
           <Field hasAddons mb="0">
