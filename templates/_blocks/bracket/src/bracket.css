@@ -29,6 +29,7 @@
  */
 .league-bracket-round,
 .league-bracket-champion {
+  display: grid;
   grid-row: 1 / 3;
   grid-template-rows: subgrid;
   min-width: 0;
