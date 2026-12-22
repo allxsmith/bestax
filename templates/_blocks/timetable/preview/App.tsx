@@ -100,41 +100,58 @@ const DAYS = [
   { id: 'fri', label: 'Fri 18' },
 ];
 
-const PERIODS = ['9:00', '10:00', '11:00', '12:00', '1:00'].map(time => ({
-  id: time,
-  label: time,
-}));
+const PERIODS = [
+  '9:00 AM',
+  '10:00 AM',
+  '11:00 AM',
+  '12:00 PM',
+  '1:00 PM',
+  '2:00 PM',
+].map(time => ({ id: time, label: time }));
 
 const LESSONS: Lesson[] = [
-  { id: 'm1', row: '9:00', column: 'mon', title: 'Math', color: 'info' },
-  { id: 'm2', row: '10:00', column: 'mon', title: 'Reading' },
-  { id: 't1', row: '9:00', column: 'tue', title: 'Science', color: 'success' },
+  { id: 'm1', row: '9:00 AM', column: 'mon', title: 'Math', color: 'info' },
+  { id: 'm2', row: '10:00 AM', column: 'mon', title: 'Reading' },
+  {
+    id: 't1',
+    row: '9:00 AM',
+    column: 'tue',
+    title: 'Science',
+    color: 'success',
+  },
   {
     id: 't2',
-    row: '10:00',
+    row: '10:00 AM',
     column: 'tue',
     title: 'Art, a double lesson',
     color: 'warning',
     rowSpan: 2,
   },
-  { id: 'w1', row: '9:00', column: 'wed', title: 'Math', color: 'info' },
-  { id: 'w2', row: '10:00', column: 'wed', title: 'Music' },
+  { id: 'w1', row: '9:00 AM', column: 'wed', title: 'Math', color: 'info' },
+  { id: 'w2', row: '10:00 AM', column: 'wed', title: 'Music' },
   {
     id: 'w3',
-    row: '12:00',
+    row: '12:00 PM',
     column: 'wed',
     title: 'Early release',
     rowSpan: 2,
     fill: true,
   },
-  { id: 'h1', row: '11:00', column: 'thu', title: 'Reading' },
-  { id: 'f1', row: '9:00', column: 'fri', title: 'Assembly' },
-  { id: 'f2', row: '1:00', column: 'fri', title: 'Games', color: 'success' },
+  { id: 'h1', row: '11:00 AM', column: 'thu', title: 'Reading' },
+  { id: 'f1', row: '9:00 AM', column: 'fri', title: 'Assembly' },
+  {
+    id: 'h2',
+    row: '2:00 PM',
+    column: 'thu',
+    title: 'Closed for staff training',
+    fill: true,
+  },
+  { id: 'f2', row: '1:00 PM', column: 'fri', title: 'Games', color: 'success' },
 ];
 
 // The block on its own: a conference day by room, with breaks across every
 // room and two talks sharing a slot; a school week by day, ruled, with
-// today's column marked, a double lesson and a slot filled to its edges;
+// today's column marked, a double lesson and slots filled to their edges;
 // and a timetable with nothing in it. On a phone each folds into a list by
 // time: the first names each talk's room, the second lists today alone.
 export default function App() {
