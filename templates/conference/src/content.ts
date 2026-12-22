@@ -926,15 +926,18 @@ export const AUDIENCE = [
   { role: 'Students', share: 5 },
 ];
 
-/** Early bird tickets sold by the end of each week since sales opened. */
+/**
+ * Early bird tickets sold by the end of each week since sales opened, counted
+ * in weeks rather than dates, so no point is ever still to come.
+ */
 export const EARLY_SALES = [
-  { week: 'Dec 1', sold: 96 },
-  { week: 'Dec 8', sold: 148 },
-  { week: 'Dec 15', sold: 187 },
-  { week: 'Dec 22', sold: 204 },
-  { week: 'Dec 29', sold: 215 },
-  { week: 'Jan 5', sold: 238 },
-  { week: 'Jan 12', sold: 252 },
+  { week: 'Week 1', sold: 96 },
+  { week: 'Week 2', sold: 148 },
+  { week: 'Week 3', sold: 187 },
+  { week: 'Week 4', sold: 204 },
+  { week: 'Week 5', sold: 215 },
+  { week: 'Week 6', sold: 238 },
+  { week: 'Week 7', sold: 252 },
 ];
 
 export const PARTNERS = [

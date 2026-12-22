@@ -75,16 +75,16 @@ export function Tickets() {
               Early bird is going
             </Title>
             <Paragraph>
-              300 early bird tickets went on sale on December 1. They sell
-              fastest in the first two weeks and again in the last week, so the
-              48 left won’t see February.
+              There are 300 early bird tickets. Nearly half went in the first
+              two weeks, and sales have picked up again since the quiet of week
+              five, so the 48 left may not last until January 31.
             </Paragraph>
           </Column>
           <Column>
             <ChartPanel
               icon="chart-line"
               title="Early bird tickets sold"
-              note="Running total by week, of 300"
+              note="Running total by week since sales opened, of 300"
               figure={sold}
               figureLabel="sold so far"
               level="h3"
