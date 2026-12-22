@@ -11,7 +11,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, window */
 
 const WIDTHS = [320, 390, 768, 1280];
 const GOOD = '0000 0000 0000 0000';
@@ -70,6 +70,11 @@ const focused = page =>
   page.evaluate(() => {
     const id = document.activeElement?.id;
     return id ? document.querySelector(`label[for="${id}"]`)?.textContent : '';
+  });
+const inbox = page =>
+  page.evaluate(async () => {
+    const answer = await window.fetch('/api/demo/outbox');
+    return (await answer.json()).messages;
   });
 const stored = page => page.evaluate(() => JSON.stringify({ ...localStorage }));
 
@@ -272,6 +277,70 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'an-account-with-gaps'({ browser, url, expect }) {
+    const page = await open(browser, url, { query: '?known=part' });
+    await page.waitForFunction(
+      () =>
+        document.querySelector('input[type="email"]').value ===
+        'wren.adair@example.com'
+    );
+    await page.getByLabel('If nobody is in').selectOption('In the porch');
+    await fillCard(page, GOOD);
+    await place(page).click();
+    await problems(page).waitFor();
+    const found = await problems(page).getByRole('link').allTextContents();
+    expect(
+      'a state the form does not offer and a missing phone are asked for',
+      found.length === 2 &&
+        found[0] === 'Pick a state.' &&
+        found[1].includes('phone'),
+      found
+    );
+    await page.context().close();
+  },
+
+  async 'what-comes-after-an-order'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await fill(page);
+    await place(page).click();
+    // Another tab adds to the cart while the order is being sent.
+    await page.evaluate(() => {
+      const key = 'checkout-preview-cart';
+      const held = JSON.parse(localStorage.getItem(key));
+      const late = { ...held.lines[0], id: 'late', name: 'Late Leaf' };
+      localStorage.setItem(
+        key,
+        JSON.stringify({ ...held, lines: [...held.lines, late] })
+      );
+    });
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    const left = await page.evaluate(() =>
+      JSON.parse(localStorage.getItem('checkout-preview-cart')).lines.map(
+        line => line.id
+      )
+    );
+    expect(
+      'only what was ordered leaves the cart',
+      left.join() === 'late',
+      left
+    );
+    const [first] = await inbox(page);
+    await page.evaluate(() =>
+      window.fetch('/api/demo/reset', { method: 'POST' })
+    );
+    expect('a reset empties the inbox', (await inbox(page)).length === 0);
+    await page.reload();
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    await fill(page);
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    expect(
+      'and the next receipt still counts as new',
+      (await inbox(page))[0].id > first.id
+    );
+    await page.context().close();
+  },
+
   async 'nothing-left-to-pay'({ browser, url, expect }) {
     const page = await open(browser, url, { query: '?covered' });
     expect(
@@ -287,6 +356,15 @@ const SCENARIOS = {
     expect(
       'the order goes through with no card',
       (await page.getByText('No card needed').count()) === 1
+    );
+    expect(
+      'its sums end at what was left, and the receipt says what covered it',
+      /Already covered-\$66\.96.*Total\$0\.00/s.test(
+        await page
+          .locator('.box', { hasText: 'What is coming' })
+          .last()
+          .textContent()
+      ) && (await inbox(page))[0].text.includes('Already covered: $66.96.')
     );
     await page.context().close();
   },
@@ -311,6 +389,11 @@ const SCENARIOS = {
     expect(
       'and it asks for no phone',
       (await billing.getByRole('textbox', { name: /Phone/ }).count()) === 0
+    );
+    await page.getByText('Billing address is the same as delivery').click();
+    expect(
+      'its problems leave the list with it',
+      (await problems(page).count()) === 0
     );
     await page.context().close();
   },
