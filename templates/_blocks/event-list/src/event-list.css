@@ -100,6 +100,11 @@ a.event-list-title:hover {
   box-shadow: inset 3px 0 0 var(--bulma-primary);
 }
 
+/* The bar leads the line, so it changes sides in a right-to-left page. */
+[dir='rtl'] .event-list-line.is-selected {
+  box-shadow: inset -3px 0 0 var(--bulma-primary);
+}
+
 .event-list-card {
   display: flex;
   flex-direction: column;

@@ -53,7 +53,7 @@ export async function run({
       record(
         'a longer event says both its days',
         /Monday, December 14 to Friday, December 18/.test(words) &&
-          /Through Fri, Dec 18, 10:00 to 4:00/.test(words)
+          /Through Fri, Dec 18, 10 AM to 4 PM/.test(words)
       );
       record(
         'an event with a page links to it',
@@ -83,7 +83,7 @@ export async function run({
         (await rows
           .nth(2)
           .getByRole('button', {
-            name: 'Join the waitlist: Dye pots and wool, Saturday, January 16, 1:00 to 4:00',
+            name: 'Join the waitlist: Dye pots and wool, Saturday, January 16, 1 to 4 PM',
           })
           .count()) === 1
       );
@@ -101,6 +101,30 @@ export async function run({
           /Full/.test(full) &&
           (await shifts.last().getByRole('button').count()) === 0
       );
+      const card = list(page, 'As cards').getByRole('listitem').last();
+      const bar = card.getByRole('progressbar');
+      record(
+        'a full event says Full on a list with no sign-up, in red',
+        /^Full$/m.test(await card.innerText()) &&
+          (await bar.evaluate(node => node.classList.contains('is-danger')))
+      );
+      const line = list(page, 'In short').getByRole('listitem').first();
+      const edges = await line.evaluate(node => {
+        const shown =
+          node.closest('.event-list-line') ??
+          node.querySelector('.event-list-line');
+        shown.classList.add('is-selected');
+        const edge = dir => {
+          document.documentElement.dir = dir;
+          return document.defaultView.getComputedStyle(shown).boxShadow;
+        };
+        return { ltr: edge('ltr'), rtl: edge('rtl') };
+      });
+      record(
+        'the selected line is marked where the line starts, either way it reads',
+        / 3px 0px/.test(edges.ltr) && / -3px 0px/.test(edges.rtl),
+        `${edges.ltr} / ${edges.rtl}`
+      );
     },
     async signup(page, record) {
       record(
@@ -111,13 +135,13 @@ export async function run({
       );
       await page
         .getByRole('button', {
-          name: 'Sign up: Door, Thursday, December 17, 9:30 to 11:30',
+          name: 'Sign up: Door, Thursday, December 17, 9:30 to 11:30 AM',
         })
         .click();
       const dialog = page.getByRole('dialog', { name: 'Sign up' });
       record(
         'the dialog names the event',
-        /Door[\s\S]*Thursday, December 17[\s\S]*9:30 to 11:30/.test(
+        /Door[\s\S]*Thursday, December 17[\s\S]*9:30 to 11:30 AM/.test(
           await dialog.innerText()
         )
       );
