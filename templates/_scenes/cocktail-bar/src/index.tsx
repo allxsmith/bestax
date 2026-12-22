@@ -484,13 +484,13 @@ export function CocktailBar(props: SceneProps) {
         ))}
         {/* The straw, standing in the drink. */}
         <path
-          d={`M676 ${TOP - 34}L700 ${TOP - 170}`}
+          d={`M676 ${TOP - 34}L697 ${TOP - 153}`}
           stroke={p.pale}
           strokeWidth={6}
           strokeLinecap="round"
         />
         <path
-          d={`M676 ${TOP - 34}L700 ${TOP - 170}`}
+          d={`M676 ${TOP - 34}L697 ${TOP - 153}`}
           stroke={p.glow}
           strokeWidth={6}
           strokeLinecap="round"
