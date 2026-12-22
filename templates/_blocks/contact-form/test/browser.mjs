@@ -1,0 +1,175 @@
+/**
+ * The contact form in Chromium against a build of its preview, by
+ * docs/scripts/part-browser-test.mjs (`browser-test block:contact-form`):
+ * an empty send, a field fixed, a topic that needs a date, a good send with
+ * its thanks, one that fails, and a phone.
+ *
+ * The runner hands in Playwright and the build, so this file imports
+ * nothing.
+ */
+/* global document */
+
+export const SCENARIOS = ['problems', 'topic', 'sent', 'failed', 'phone'];
+
+export async function run({
+  playwright,
+  url,
+  scenarios = SCENARIOS,
+  log = console.log,
+}) {
+  const results = [];
+  const recorder =
+    scenario =>
+    (step, ok, detail = '') => {
+      results.push({ scenario, step, ok, detail });
+      log(
+        `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
+      );
+    };
+  const unknown = scenarios.filter(name => !SCENARIOS.includes(name));
+  if (unknown.length) {
+    recorder('runner')(
+      `the scenarios asked for exist: ${unknown.join(', ')}`,
+      false
+    );
+    return results;
+  }
+  const browser = await playwright.chromium.launch();
+  const focused = page =>
+    page.evaluate(() => document.activeElement?.textContent ?? '');
+  const fill = async (form, message) => {
+    await form.getByLabel('Your name').fill('Ona Birch');
+    await form.getByLabel('Email').fill('ona@example.com');
+    await form.getByLabel('Message').fill(message);
+  };
+  const press = form => form.getByRole('button', { name: 'Send message' });
+  const steps = {
+    async problems(page, [, shop], record) {
+      await press(shop).click();
+      const alert = shop.getByRole('alert');
+      await alert.waitFor();
+      record(
+        'an empty send counts what is missing, and leaves the topic be',
+        /Three things need a look/.test(await alert.innerText()),
+        await alert.innerText()
+      );
+      await page.waitForTimeout(100);
+      record(
+        'and takes focus there',
+        /Three things need/.test(await focused(page))
+      );
+      const email = shop.getByLabel('Email');
+      record(
+        'a field with a problem says so',
+        (await email.getAttribute('aria-invalid')) === 'true' &&
+          (await shop.getByText('We need an email to answer you.').count()) ===
+            1
+      );
+      await email.fill('ona@example');
+      record(
+        'fixing it drops the problem',
+        (await email.getAttribute('aria-invalid')) === null &&
+          /Two things need/.test(await alert.innerText())
+      );
+      await press(shop).click();
+      record(
+        'an email with no domain is told apart from none',
+        (await shop.getByText(/needs a name, an @ and a domain/).count()) === 1
+      );
+    },
+    async topic(page, [tuner], record) {
+      await fill(tuner, 'A small upright.');
+      await press(tuner).click();
+      record(
+        'a topic that is needed is asked for',
+        (await tuner.getByText('Pick a topic.').count()) === 1
+      );
+      await tuner.getByRole('radio', { name: /A tuning/ }).check();
+      await press(tuner).click();
+      record(
+        'a tuning needs its day',
+        (await tuner.getByText('Fill in day.').count()) === 1
+      );
+      await tuner.getByRole('radio', { name: /A repair/ }).check();
+      await press(tuner).click();
+      await page.getByText('Thanks, Ona.').waitFor();
+      record('and a repair does not', true);
+    },
+    async sent(page, [tuner, shop], record) {
+      await tuner.getByRole('radio', { name: /A repair/ }).check();
+      await fill(tuner, 'The low E buzzes.');
+      await press(tuner).click();
+      await page.getByText('Thanks, Ona.').waitFor();
+      await page.waitForTimeout(100);
+      const words = await focused(page);
+      record(
+        'the thanks name the sender, the address and a reference, with focus',
+        /Thanks, Ona\./.test(words) &&
+          /ona@example\.com within two days/.test(words) &&
+          /KP-20418/.test(words),
+        words
+      );
+      await page.getByRole('button', { name: 'Write another' }).click();
+      const name = page.getByLabel('Your name').first();
+      record(
+        'another starts empty, with focus in the form',
+        (await name.inputValue()) === '' &&
+          (await page.evaluate(
+            () => document.activeElement.closest('form') !== null
+          ))
+      );
+      await fill(shop, 'Hello.');
+      await press(shop).click();
+      const back = page.getByRole('link', { name: 'Back to the shop' });
+      await back.waitFor();
+      record(
+        'the thanks can link on instead, with no reference to show',
+        (await back.getAttribute('href')) === '/' &&
+          (await page.getByText('Reference').count()) === 0
+      );
+    },
+    async failed(page, [tuner], record) {
+      await tuner.getByRole('radio', { name: /A repair/ }).check();
+      await fill(tuner, 'This should fail.');
+      await press(tuner).click();
+      await tuner.getByText('That didn’t send').waitFor();
+      record(
+        'a send that fails keeps what was typed',
+        (await tuner.getByLabel('Message').inputValue()) === 'This should fail.'
+      );
+    },
+    async phone(page, [tuner], record) {
+      const wide = await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth -
+          document.documentElement.clientWidth
+      );
+      record('nothing pans sideways', wide <= 0, `${wide}px`);
+      const name = await tuner.getByLabel('Your name').boundingBox();
+      const email = await tuner.getByLabel('Email').boundingBox();
+      record('the fields stack', email.y > name.y + name.height);
+    },
+  };
+  try {
+    for (const name of scenarios) {
+      const record = recorder(name);
+      const page = await browser.newPage({
+        viewport: { width: name === 'phone' ? 390 : 1280, height: 900 },
+        locale: 'en-US',
+        reducedMotion: 'reduce',
+      });
+      try {
+        await page.goto(url);
+        const forms = page.locator('form');
+        await forms.first().waitFor();
+        await steps[name](page, [forms.nth(0), forms.last()], record);
+      } catch (error) {
+        record('a step threw', false, String(error?.message ?? error));
+      }
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

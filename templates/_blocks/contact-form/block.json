@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Contact form",
+  "description": "A form to write to someone: name, email, a topic, fields of your own and a message, with its problems summed up and a thank-you once it's sent.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}
