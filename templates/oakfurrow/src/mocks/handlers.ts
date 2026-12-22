@@ -8,6 +8,7 @@ import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
   REWARDS,
+  TODAY,
   seedState,
   type BrokerState,
   type Trade,
@@ -85,7 +86,7 @@ export const brokerHandlers = [
         side: asked.side === 'sell' ? 'sell' : 'buy',
         shares,
         price,
-        when: 'Dec 16',
+        when: TODAY,
       };
       const next = traded(data, trade);
       if (typeof next === 'string') {

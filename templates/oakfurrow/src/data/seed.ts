@@ -1,5 +1,8 @@
 // What Oakfurrow's demo starts from: one invented customer's shares, trades
-// and card, on the demo's own "today", December 16, 2026.
+// and card, on the demo's own "today", the last day of
+// the market-data block's invented year, where its charts end.
+export const TODAY = 'Dec 31';
+
 export type Side = 'buy' | 'sell';
 
 export interface Holding {
@@ -55,7 +58,7 @@ export const seedState = (): BrokerState => ({
       side: 'buy',
       shares: 2.5,
       price: 178.3,
-      when: 'Dec 11',
+      when: 'Dec 26',
     },
     {
       id: 't4',
@@ -63,7 +66,7 @@ export const seedState = (): BrokerState => ({
       side: 'buy',
       shares: 40,
       price: 47.8,
-      when: 'Dec 3',
+      when: 'Dec 18',
     },
     {
       id: 't3',
@@ -71,7 +74,7 @@ export const seedState = (): BrokerState => ({
       side: 'sell',
       shares: 30,
       price: 27.65,
-      when: 'Nov 24',
+      when: 'Dec 9',
     },
     {
       id: 't2',
@@ -79,7 +82,7 @@ export const seedState = (): BrokerState => ({
       side: 'buy',
       shares: 18,
       price: 68.05,
-      when: 'Nov 10',
+      when: 'Nov 25',
     },
     {
       id: 't1',
@@ -87,7 +90,7 @@ export const seedState = (): BrokerState => ({
       side: 'buy',
       shares: 10,
       price: 162.3,
-      when: 'Oct 29',
+      when: 'Nov 13',
     },
   ],
   watched: ['OLSW', 'LRWY', 'TZBT'],
@@ -101,7 +104,7 @@ export const REWARDS: Reward[] = [
   {
     id: 'r1',
     title: 'Marrow & Vine Market',
-    when: 'Dec 15',
+    when: 'Dec 30',
     spent: 64.18,
     shares: 0.0023,
     symbol: 'BMDX',
@@ -109,7 +112,7 @@ export const REWARDS: Reward[] = [
   {
     id: 'r2',
     title: 'Thornbury Books',
-    when: 'Dec 12',
+    when: 'Dec 27',
     spent: 38.5,
     shares: 0.0014,
     symbol: 'BMDX',
@@ -117,7 +120,7 @@ export const REWARDS: Reward[] = [
   {
     id: 'r3',
     title: 'Northwick Power & Light',
-    when: 'Dec 8',
+    when: 'Dec 23',
     spent: 92.6,
     shares: 0.0034,
     symbol: 'BMDX',
@@ -125,7 +128,7 @@ export const REWARDS: Reward[] = [
   {
     id: 'r4',
     title: 'Tinplate Coffee',
-    when: 'Dec 6',
+    when: 'Dec 21',
     spent: 5.4,
     shares: 0.0018,
     symbol: 'SNML',

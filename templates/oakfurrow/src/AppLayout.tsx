@@ -13,6 +13,7 @@ import { DemoNote, DemoTag, ResetButton, money } from './blocks/fintech-kit';
 import { LiveToggle } from './blocks/live-data';
 import { brokerApi } from './api';
 import { AppBrand } from './composites/Brand';
+import { TODAY } from './data/seed';
 import { LISTED } from './data/stocks';
 
 const NAV: NavGroup[] = [
@@ -101,7 +102,7 @@ export function AppLayout() {
                 color: side === 'buy' ? 'success' : 'info',
                 text: `${side === 'buy' ? 'Bought' : 'Sold'} ${shares} ${symbol} at ${money(price)}.`,
                 when,
-                unread: when === 'Dec 16',
+                unread: when === TODAY,
               }))}
           />
           <Block mb="0" displayMobile="none">
