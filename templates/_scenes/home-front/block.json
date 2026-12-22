@@ -1,10 +1,10 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Home front",
-  "description": "A two-storey house with a gabled roof and a chimney, its front door between windows, a path across the lawn and trees either side.",
+  "description": "A two-story house with a gabled roof and a chimney, its front door between windows, a path across the lawn and trees either side.",
   "scenes": ["scene-kit"],
   "kinds": {
-    "house": "A two-storey house with a gabled roof and a chimney, its front door between windows, a path across the lawn and trees either side.",
+    "house": "A two-story house with a gabled roof and a chimney, its front door between windows, a path across the lawn and trees either side.",
     "cottage": "A cottage with a low roof and a chimney, window boxes of flowers and a round-topped door, a path across the lawn and trees either side.",
     "townhouse": "A row of three townhouses with steep roofs, each with a door at the top of its steps and windows above, behind a lawn and trees.",
     "condo": "A block of flats with rows of windows and balconies over a glass entrance under a canopy, a path across the lawn and trees either side.",
