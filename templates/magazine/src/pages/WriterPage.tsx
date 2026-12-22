@@ -76,10 +76,10 @@ export function WriterPage() {
               >
                 {writer.name}
               </Title>
-              <Paragraph textSize="5" fontFamily="secondary">
+              <Paragraph textSize="5" fontFamily="secondary" mb="3">
                 {writer.bio}
               </Paragraph>
-              <Paragraph textSize="7" textColor="grey">
+              <Paragraph textSize="7" textColor="grey" mb="4">
                 <Icon name="location-dot" size="small" /> {writer.home}
                 <Span mx="2">·</Span>
                 Writing for Inkhollow since {writer.since}

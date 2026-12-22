@@ -37,7 +37,7 @@ export function LeadStory({ story }: { story: Story }) {
           {story.title}
         </Link>
       </Title>
-      <Paragraph textSize="5" fontFamily="secondary">
+      <Paragraph textSize="5" fontFamily="secondary" mb="3">
         {story.dek}
       </Paragraph>
       <Paragraph textSize="7" textColor="grey">
