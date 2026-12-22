@@ -135,6 +135,8 @@ With `control={form.control}`, `name` is held to the form's string fields, as
   `aria-describedby`, so a screen reader reads the error as focus enters the picker.
 - **`aria-invalid` is set on the group and on its value field while the field has an error.**
   `ColorPicker` has no `color`, so the message is what turns red.
+- **A failed submit moves focus to the picker's color area** when it's the first field with an
+  error.
 - **Moving between the picker's own parts counts as a blur**
   ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur
   checks the field before the user is done with it.
