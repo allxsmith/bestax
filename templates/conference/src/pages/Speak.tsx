@@ -185,7 +185,7 @@ export function Speak() {
                     bgColor="success"
                     backgroundColorShade="soft"
                     textColor="success"
-                    colorShade="on-scheme"
+                    colorShade="bold"
                   />
                   <Title as="h2" textSize="3" textWeight="bold" mt="4">
                     Thanks, {sent.name.trim().split(' ')[0]}. Your proposal is

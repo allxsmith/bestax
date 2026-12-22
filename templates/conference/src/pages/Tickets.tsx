@@ -229,7 +229,7 @@ export function Tickets() {
                   bgColor="primary"
                   backgroundColorShade="soft"
                   textColor="primary"
-                  colorShade="on-scheme"
+                  colorShade="bold"
                 />
                 <Title as="h3" textSize="6" textWeight="semibold" mt="3" mb="1">
                   {title}

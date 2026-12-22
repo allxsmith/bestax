@@ -147,7 +147,7 @@ export function Home() {
                         ? 'primary'
                         : TRACKS[track].tone
                     }
-                    colorShade="on-scheme"
+                    colorShade="bold"
                   />
                   <Title
                     as="h3"

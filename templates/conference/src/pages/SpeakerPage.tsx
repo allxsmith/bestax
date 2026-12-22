@@ -169,7 +169,7 @@ export function SpeakerPage() {
                       bgColor="primary"
                       backgroundColorShade="soft"
                       textColor="primary"
-                      colorShade="on-scheme"
+                      colorShade="bold"
                     />
                     <Block mb="0">
                       <Strong display="block">{title}</Strong>

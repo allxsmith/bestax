@@ -16,7 +16,7 @@ export function Brand() {
         {EVENT.name}
       </Span>
       <Tag backgroundColor="primary" backgroundColorShade="soft">
-        <Span textColor="primary" colorShade="on-scheme" textWeight="semibold">
+        <Span textColor="primary" colorShade="bold" textWeight="semibold">
           {EVENT.year}
         </Span>
       </Tag>

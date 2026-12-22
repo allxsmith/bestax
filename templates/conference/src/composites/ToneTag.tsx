@@ -3,7 +3,7 @@ import { Icon, Span, Tag } from '@allxsmith/bestax-bulma';
 import { TRACKS, type Tone, type TrackId } from '../content';
 
 /**
- * A Tag on a color's soft shade with its words in the color's on-scheme
+ * A Tag on a color's soft shade with its words in the color's bold
  * shade, so it reads in light and dark. `dark` is a plain dark Tag.
  */
 export function ToneTag({
@@ -31,14 +31,9 @@ export function ToneTag({
       backgroundColorShade="soft"
     >
       {icon && (
-        <Icon
-          name={icon}
-          size="small"
-          textColor={tone}
-          colorShade="on-scheme"
-        />
+        <Icon name={icon} size="small" textColor={tone} colorShade="bold" />
       )}
-      <Span textColor={tone} colorShade="on-scheme">
+      <Span textColor={tone} colorShade="bold">
         {children}
       </Span>
     </Tag>

@@ -132,7 +132,7 @@ export function Confirmed() {
               bgColor="success"
               backgroundColorShade="soft"
               textColor="success"
-              colorShade="on-scheme"
+              colorShade="bold"
             />
             <Title
               as="h1"

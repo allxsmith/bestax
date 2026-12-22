@@ -58,12 +58,10 @@ export function Layout() {
       linkL="36%"
       schemeH="215"
       schemeS="18%"
-      // The lightness of blue text, which the trios don't move. On dark it's
-      // light enough to read on the blue's soft shade too, under the tags
-      // and the figures.
+      // Links share the primary's blue, so their text takes its lightness too,
+      // which the trio doesn't move.
       bulmaVars={{
-        '--bulma-primary-on-scheme-l': { light: '31%', dark: '66%' },
-        '--bulma-link-on-scheme-l': { light: '31%', dark: '66%' },
+        '--bulma-link-on-scheme-l': 'var(--bulma-primary-on-scheme-l)',
       }}
     >
       <SiteNavbar

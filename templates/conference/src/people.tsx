@@ -16,7 +16,7 @@ export function speakerPerson(person: Speaker): Person {
       : {
           color: track.tone === 'dark' ? 'primary' : track.tone,
           shade: 'soft',
-          textShade: 'on-scheme',
+          textShade: 'bold',
         },
     end: keynote ? (
       <ToneTag tone="warning" icon="star" isRounded>

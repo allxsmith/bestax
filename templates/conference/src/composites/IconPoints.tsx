@@ -25,7 +25,7 @@ export function IconPoints({
               bgColor={tone}
               backgroundColorShade="soft"
               textColor={tone}
-              colorShade="on-scheme"
+              colorShade="bold"
               size="medium"
               flexShrink="0"
             />
