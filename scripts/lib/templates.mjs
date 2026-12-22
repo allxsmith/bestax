@@ -2243,9 +2243,10 @@ export const hasPreview = part =>
   (part.kind === 'scene' && part.id !== SCENE_KIT);
 
 /**
- * The page of a written scene preview that shows the scene alone, at its
- * first seed, across the window: the picture the gallery's Blocks page
- * shows for the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`).
+ * The page of a scene's preview that shows the scene alone, at its first
+ * seed, across the window: the picture the gallery's Blocks page shows for
+ * the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`). A preview a
+ * scene writes itself answers it too.
  */
 export const CARD_PAGE = '/#card';
 
@@ -2254,8 +2255,8 @@ export const CARD_PAGE = '/#card';
  * captures like a template's: a part with a preview/, and every scene, whose
  * preview is written when it has none. `{ slug, target, dir, title,
  * description, pages, scheme, viewports, parts }`, with `slug` its partSlug,
- * `target` its name, its page at `/` and, for a written scene preview, its
- * card's (CARD_PAGE), both color schemes, and `parts` the parts it needs,
+ * `target` its name, its page at `/` and, for a scene, its card's (CARD_PAGE),
+ * both color schemes, and `parts` the parts it needs,
  * so projectDirs names every folder its project comes from.
  */
 export function partPreviews(shared) {
@@ -2267,7 +2268,7 @@ export function partPreviews(shared) {
     description: part.description,
     pages: [
       { path: '/', title: part.title },
-      ...(writtenPreview(part)
+      ...(part.kind === 'scene'
         ? [{ path: CARD_PAGE, title: `${part.title}, alone` }]
         : []),
     ],

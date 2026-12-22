@@ -52,26 +52,37 @@ export function CardTitle({
   action?: ReactNode;
   children: ReactNode;
 }) {
+  const glyph = <Icon name={icon} textColor={tone ?? 'grey'} />;
   // A heading, so screen readers can move between a page's sections.
-  const title = (
-    <Group gap="2" alignItems="center">
-      <Icon name={icon} textColor={tone ?? 'grey'} />
-      <Title as="h2" textSize="6" mb="0" textColor={tone}>
-        {children}
-      </Title>
-    </Group>
+  const heading = (
+    <Title as="h2" textSize="6" mb="0" textColor={tone}>
+      {children}
+    </Title>
   );
-  if (!action) return title;
+  if (!action)
+    return (
+      <Group gap="2" alignItems="center">
+        {glyph}
+        {heading}
+      </Group>
+    );
+  // The icon keeps a column of its own, so an action too wide for the
+  // heading's line wraps under the heading, lined up with it, rather than
+  // under the icon. The icon sits on the heading's line either way.
   return (
-    <Flex
-      justifyContent="space-between"
-      alignItems="center"
-      gap="3"
-      flexGrow="1"
-      flexWrap="wrap"
-    >
-      {title}
-      {action}
+    <Flex alignItems="baseline" gap="2" flexGrow="1">
+      {glyph}
+      <Flex
+        justifyContent="space-between"
+        alignItems="center"
+        columnGap="3"
+        rowGap="2"
+        flexGrow="1"
+        flexWrap="wrap"
+      >
+        {heading}
+        {action}
+      </Flex>
     </Flex>
   );
 }

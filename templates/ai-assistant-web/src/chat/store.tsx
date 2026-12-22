@@ -17,15 +17,11 @@ import {
   type ChatMessage,
 } from '@allxsmith/bestax-ai';
 import { conversationMessages, textOf } from '../blocks/chat-demo';
+import { capOf, isDemoAccount, usePaid } from '../account/plans.ts';
+import { useSession } from '../blocks/auth-kit';
 import { useSettings } from '../settings.tsx';
 import { withThinking } from './parts.ts';
-import {
-  MODELS,
-  USED,
-  seedChats,
-  type ProjectId,
-  type SkimPrompt,
-} from './seed.ts';
+import { USED, seedChats, type ProjectId, type SkimPrompt } from './seed.ts';
 
 /** What each conversation in the list carries beside its title. */
 export interface ChatMeta {
@@ -100,6 +96,8 @@ interface ChatStore {
   used: Record<string, number>;
   /** Counts a message against its model's cap. */
   count: (modelId: string) => void;
+  /** How many messages a model allows in the window, on the person's plan. */
+  capOf: (modelId: string) => number;
   /** Whether a model has sent all its window allows. */
   capped: (modelId: string) => boolean;
 }
@@ -188,7 +186,10 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
   // Null until picked, so a new chat follows the default in Settings.
   const [draftModel, setDraftModel] = useState<string | null>(null);
   const modelId = draftModel ?? settings.defaultModel;
-  const [used, setUsed] = useState(USED);
+  const { plan } = usePaid();
+  // A new account has sent nothing yet.
+  const isDemo = isDemoAccount(useSession());
+  const [used, setUsed] = useState<Record<string, number>>(isDemo ? USED : {});
   // Stable, so a page can run them from an effect's cleanup and its timer
   // without the effect starting over at every render.
   const settle = useCallback(
@@ -287,8 +288,8 @@ export function ChatStoreProvider({ children }: { children: ReactNode }) {
     setModelId: setDraftModel,
     used,
     count,
-    capped: model =>
-      (used[model] ?? 0) >= (MODELS.find(m => m.id === model)?.cap ?? Infinity),
+    capOf: model => capOf(plan, model),
+    capped: model => (used[model] ?? 0) >= capOf(plan, model),
   };
   return (
     <StoreContext.Provider value={store}>{children}</StoreContext.Provider>

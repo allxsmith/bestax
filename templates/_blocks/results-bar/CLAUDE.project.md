@@ -14,7 +14,8 @@
     off a phone.
 - **`ResultsEmpty`** stands where the results would when nothing matches: a `title`, a line on
   what to try, a clear button when it gets `onClear`, and children for more ways on. `boxed`
-  draws it in a box.
+  draws it in a box. Clearing takes the button away with the rest of it, so `onClear` also moves
+  focus, to the search box or the heading over the results.
 - **`ResultsPager`** is the pages under the list, and draws nothing for a single page.
   `usePages(items, perPage)` cuts a list into pages and goes back to the first when the list
   changes length.
