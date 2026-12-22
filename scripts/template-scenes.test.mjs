@@ -276,6 +276,14 @@ function holdsPicture(root, parts, name, { path, depicts, kind, props }) {
       await draw({ label: 'Our clinic' }),
       /^<svg [^>]*aria-label="Our clinic"/
     );
+    // No label given is the default, not decoration.
+    assert.equal(await draw({ label: undefined }), await draw());
+  });
+
+  it('is hidden from screen readers when its label is empty, as decoration', async () => {
+    const tag = /^<svg [^>]*>/.exec(await draw({ label: '' }))[0];
+    assert.match(tag, /\saria-hidden="true"/);
+    assert.doesNotMatch(tag, /\s(?:role|aria-label)=/);
   });
 
   it('describes what it shows in words true in every palette', () => {
