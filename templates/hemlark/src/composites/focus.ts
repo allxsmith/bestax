@@ -8,10 +8,10 @@ export const focusOn = (id: string) => document.getElementById(id)?.focus();
  * pressed went with its row, which leaves the page's body with the focus.
  */
 export function useFocusAfterRemoval(count: number, id: string) {
-  const before = useRef(count);
+  const beforeRef = useRef(count);
   useEffect(() => {
-    const shorter = count < before.current;
-    before.current = count;
+    const shorter = count < beforeRef.current;
+    beforeRef.current = count;
     if (shorter && document.activeElement === document.body) focusOn(id);
   }, [count, id]);
 }
