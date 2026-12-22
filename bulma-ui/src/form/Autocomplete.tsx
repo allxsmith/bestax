@@ -81,6 +81,7 @@ export interface AutocompleteLabels {
  * report the input's state and go on the input.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the input element.
+ * @extraProp {React.FormEventHandler<HTMLDivElement>} [onChange] - The input's DOM `change` event as it bubbles to the wrapper `<div>`, so it fires on typing only and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.
  */
 export interface AutocompleteProps
   extends
@@ -104,6 +105,12 @@ export interface AutocompleteProps
   data: AutocompleteItem[] | string[];
   /** The current input value (controlled). */
   value?: string | undefined;
+  /**
+   * The text the input starts with when it isn't controlled. A number or an
+   * array is turned into text the way an `<input>` does it. `value` wins when
+   * both are given.
+   */
+  defaultValue?: string | number | readonly string[] | undefined;
   /**
    * Does nothing: Autocomplete doesn't read it.
    *
@@ -233,6 +240,7 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     {
       data = [],
       value: controlledValue,
+      defaultValue,
       placeholder,
       field = 'label',
       clearable = false,
@@ -304,7 +312,10 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     const inputRef = useRef<HTMLInputElement>(null);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    const [internalValue, setInternalValue] = useState('');
+    // A `null` from untyped code starts empty, as it does on an input.
+    const [internalValue, setInternalValue] = useState(() =>
+      defaultValue == null ? '' : String(defaultValue)
+    );
     const [isActive, setIsActive] = useState(false);
     // Whether the user has typed since the list opened, since only typing
     // gets the `empty` content announced. Closing the list resets it (during
