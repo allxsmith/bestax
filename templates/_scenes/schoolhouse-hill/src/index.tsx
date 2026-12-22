@@ -175,7 +175,7 @@ export function SchoolhouseHill(props: SceneProps) {
       />
       {/* the school's hill */}
       <path
-        d={`M380 675C460 560 600 470 820 455C1000 445 1120 470 1200 500L1200 675Z`}
+        d={`M300 675C420 530 500 456 640 452C700 450 760 455 820 455C1000 445 1120 470 1200 500L1200 675Z`}
         fill={ids.url('hill')}
       />
 
@@ -264,6 +264,24 @@ export function SchoolhouseHill(props: SceneProps) {
             />
           </g>
         ))}
+        {/* bell tower, its foot behind the gable's roof */}
+        <rect x={802} y={224} width={36} height={58} fill={wall} />
+        <path
+          d="M808 266V244A12 12 0 0 1 832 244V266Z"
+          fill={dark ? shade(p.field[1], -0.3) : shade(wall, -0.35)}
+        />
+        <g filter={ids.url('glow')}>
+          <path d="M813 256Q813 244 820 243Q827 244 827 256Z" fill={p.warm} />
+          <circle cx={820} cy={258} r={2.4} fill={shade(p.warm, -0.3)} />
+        </g>
+        <path d="M796 226L820 196L844 226Z" fill={ids.url('roof')} />
+        <path
+          d="M820 196V184"
+          stroke={trim}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+        />
+        <circle cx={820} cy={182} r={3} fill={p.warm} />
         {/* centre gable */}
         <rect
           x={765}
@@ -336,24 +354,6 @@ export function SchoolhouseHill(props: SceneProps) {
             />
           </g>
         ))}
-        {/* bell tower */}
-        <rect x={802} y={224} width={36} height={42} fill={wall} />
-        <path
-          d="M808 266V244A12 12 0 0 1 832 244V266Z"
-          fill={dark ? shade(p.field[1], -0.3) : shade(wall, -0.35)}
-        />
-        <g filter={ids.url('glow')}>
-          <path d="M813 256Q813 244 820 243Q827 244 827 256Z" fill={p.warm} />
-          <circle cx={820} cy={258} r={2.4} fill={shade(p.warm, -0.3)} />
-        </g>
-        <path d="M796 226L820 196L844 226Z" fill={ids.url('roof')} />
-        <path
-          d="M820 196V184"
-          stroke={trim}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-        />
-        <circle cx={820} cy={182} r={3} fill={p.warm} />
       </g>
 
       {/* the path down the hill */}
