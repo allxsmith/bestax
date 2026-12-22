@@ -85,7 +85,7 @@ function IncidentCard() {
               {INCIDENT.title}
             </IconText>
           </Title>
-          <Paragraph textSize="7">
+          <Paragraph textSize="7" textColor="warning" colorShade="on-scheme">
             Started {INCIDENT.started} · affects Webhook delivery in EU West
           </Paragraph>
         </Block>
@@ -279,7 +279,12 @@ function StatusPage({ live }: { live: boolean }) {
         navbar={<StatusNav transparent />}
         backdrop={<OpsSky fit="cover" palette="night" seed={4} />}
       >
-        <Block textAlign="centered" pt="4" pb="6" mb="6">
+        <Block
+          className="driftwire-headline"
+          textAlign="centered"
+          pt="4"
+          mb="0"
+        >
           <Tag color={live ? 'warning' : 'success'} isRounded size="medium">
             <Icon
               name={live ? 'triangle-exclamation' : 'circle-check'}

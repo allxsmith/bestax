@@ -25,8 +25,13 @@
   border-inline-start: 2px solid var(--bulma-border-weak);
 }
 
-/* The first card rides over the band's lower edge, from a tablet up. */
+/* The first card rides over the band's lower edge, from a tablet up, and the
+   band's words leave it the room. */
 @media screen and (min-width: 769px) {
+  .driftwire-headline {
+    padding-bottom: 6rem;
+  }
+
   .driftwire-lift {
     margin-top: -6rem;
     position: relative;

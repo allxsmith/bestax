@@ -103,7 +103,7 @@ export function ServerError() {
         >
           Known issue
         </IconText>
-        <Paragraph>
+        <Paragraph textColor="warning" colorShade="on-scheme">
           Webhooks are slow in EU West. It may be related.{' '}
           <Link
             as={RouterLink}
