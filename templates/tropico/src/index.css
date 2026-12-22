@@ -260,10 +260,10 @@
 }
 
 /* Subscribe, on the footer's white, keeps Bulma's border, so it has an edge
-   once its fill turns white under the pointer. */
-.tropico-navbar .tropico-orange,
-.tropico-opening .tropico-orange {
-  --bulma-button-border-color: transparent;
+   once its fill turns white under the pointer. `:where` leaves Bulma's focus
+   border in place on the others. */
+:where(.tropico-navbar, .tropico-opening) .tropico-orange {
+  border-color: transparent;
 }
 
 .tropico-black {
