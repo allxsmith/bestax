@@ -819,6 +819,36 @@ describe('Numberinput', () => {
       expect(screen.getAllByRole('spinbutton')).toHaveLength(3);
     });
 
+    // The owner clears a value it had given, with `null` or by dropping it.
+    it.each([null, undefined])(
+      'stays empty when a controlled value goes to %s',
+      cleared => {
+        const { rerender } = render(
+          <Numberinput label="Age" allowEmpty defaultValue={9} value={5} />
+        );
+        const input = screen.getByRole('spinbutton');
+        expect(input).toHaveValue(5);
+        rerender(
+          <Numberinput
+            label="Age"
+            allowEmpty
+            defaultValue={9}
+            value={cleared}
+          />
+        );
+        expect(input).toHaveValue(null);
+        rerender(
+          <Numberinput label="Age" allowEmpty defaultValue={9} value={7} />
+        );
+        expect(input).toHaveValue(7);
+      }
+    );
+
+    it('leaves the value to the Numberinput when none was ever given', () => {
+      render(<Numberinput label="Age" allowEmpty defaultValue={9} />);
+      expect(screen.getByRole('spinbutton')).toHaveValue(9);
+    });
+
     it('starts empty from a null defaultValue', () => {
       render(<Numberinput label="Age" allowEmpty defaultValue={null} />);
       expect(screen.getByRole('spinbutton')).toHaveValue(null);

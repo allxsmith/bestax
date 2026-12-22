@@ -92,9 +92,10 @@ export interface NumberinputProps
    * Lets the field be emptied. With `true`, a cleared field stays empty,
    * `onChange` is called with `null` for it, and `value` and `defaultValue`
    * take `null` for an empty field too. Hold the `null` it reports in a
-   * `value` you control, not `undefined`, which hands the value back to the
-   * Numberinput, and not the old number, which goes straight back in the
-   * field.
+   * `value` you control, and not the old number, which goes straight back in
+   * the field. A `value` that goes back to `undefined` after you gave one is
+   * an empty field as well, where an `undefined` from the start leaves the
+   * value to the Numberinput.
    * Without it, Enter or leaving a cleared field puts the last value back and
    * `onChange` only ever gets a number. An empty field has no number to hold
    * to `min` and `max`, and a step from it starts at 0.
@@ -208,8 +209,9 @@ export interface NumberinputEmptyProps extends Omit<
    */
   allowEmpty: true;
   /**
-   * Controlled value, or `null` for an empty field. `undefined` hands the
-   * value back to the Numberinput.
+   * Controlled value, or `null` for an empty field. An `undefined` after a
+   * value you gave is an empty field too, and an `undefined` from the start
+   * leaves the value to the Numberinput.
    */
   value?: number | null | undefined;
   /** Default value for uncontrolled usage, or `null` for an empty field. */
@@ -317,7 +319,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
       onChange,
       className,
       ...props
-    },
+    }: NumberinputAnyProps,
     ref
   ) => {
     const disabled = useFieldsetDisabled(disabledProp);
@@ -328,8 +330,16 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
     const insideControl = useInsideControl();
     const effectiveBare = bare ?? (insideField && !insideControl);
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
+    // Under `allowEmpty`, an owner that gave a `value` and then clears it to
+    // `undefined` means an empty field, as `null` does. Without this the
+    // field went back to a number from its own state (#2926). An `undefined`
+    // from the start still leaves the value to the Numberinput.
+    const [wasGiven, setWasGiven] = useState(controlledValue !== undefined);
+    if (controlledValue !== undefined && !wasGiven) setWasGiven(true);
     const [heldValue, setOwnValue] = useControlled<number | null | undefined>(
-      controlledValue,
+      allowEmpty && wasGiven && controlledValue === undefined
+        ? null
+        : controlledValue,
       defaultValue
     );
     // An empty field is `null` from a caller and `undefined` in here, so the
