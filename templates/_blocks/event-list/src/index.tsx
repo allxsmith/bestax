@@ -197,6 +197,7 @@ function End({
       {takes &&
         (button ? (
           <Button
+            type="button"
             size="small"
             color={full ? undefined : 'primary'}
             aria-label={`${button.label}: ${which}`}

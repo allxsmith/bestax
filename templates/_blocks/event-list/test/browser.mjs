@@ -103,6 +103,12 @@ export async function run({
       );
     },
     async signup(page, record) {
+      record(
+        "a sign-up button leaves a form that's round the list alone",
+        await page
+          .locator('.event-list-end button')
+          .evaluateAll(all => all.every(one => one.type === 'button'))
+      );
       await page
         .getByRole('button', {
           name: 'Sign up: Door, Thursday, December 17, 9:30 to 11:30',
