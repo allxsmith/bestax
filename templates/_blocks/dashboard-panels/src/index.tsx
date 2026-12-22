@@ -1,7 +1,7 @@
 // What a dashboard's panels hold. Each is the content of a `DashPanel` from
 // the dashboard-shell block, and reads from it whether it's shown full
 // screen, where a chart takes more height, and whether its legend shows.
-import { useState, type ReactNode } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Block,
   Button,
@@ -31,6 +31,7 @@ import {
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { Sparkline } from '../chart-panel';
 import { usePanel, type PanelData } from '../dashboard-shell';
+import './dashboard-panels.css';
 
 export { firingIn, watch, type WatchOptions } from './watch.ts';
 
@@ -209,11 +210,23 @@ export interface TimeSeriesProps {
   threshold?: { value: number; label: string; tone?: 'warning' | 'danger' };
   /** Moments marked on the chart, such as a deploy, by their `time`. */
   marks?: { time: string; label: string }[];
-  /** @defaultValue 220 */
+  /**
+   * Its height in pixels at the least. In a panel made taller by the one
+   * beside it, it takes the room left.
+   * @defaultValue 220
+   */
   height?: number;
   /** The value axis's range, where it shouldn't start from zero. */
   domain?: [number | string, number | string];
 }
+
+/** A chart's margins, with room at the right for half of its last time, which stands under the plot's edge. */
+const roomFor = (last: string) => ({
+  top: 5,
+  right: 5 + last.length * 3.2,
+  bottom: 5,
+  left: 5,
+});
 
 const mean = (values: number[]) =>
   values.reduce((sum, value) => sum + value, 0) / Math.max(values.length, 1);
@@ -248,6 +261,7 @@ export function TimeSeries({
             mirrored.map(name => [name, -Number(row[name] ?? 0)])
           ),
         }));
+  const last = String(data[data.length - 1]?.time ?? '');
   const lines: ChartReferenceLine[] = [
     ...(threshold
       ? [
@@ -274,7 +288,16 @@ export function TimeSeries({
         referenceLines={lines}
         hasLegend={false}
         hasDots={false}
-        height={fullScreen ? 420 : height}
+        height="100%"
+        className="dashboard-series"
+        style={
+          {
+            '--dashboard-series-height': `${fullScreen ? 420 : height}px`,
+          } as CSSProperties
+        }
+        // Times far enough apart to read.
+        xAxisProps={{ minTickGap: 32 }}
+        chartProps={{ margin: roomFor(last) }}
         // As wide as its figures are, so one with its unit stays on a line.
         yAxisProps={{ width: 'auto', ...(domain && { domain }) }}
       />
@@ -458,6 +481,8 @@ export function HeatGrid({
       unit={unit}
       domain={domain}
       hasLegend={legend}
+      xAxisProps={{ minTickGap: 24 }}
+      chartProps={{ margin: roomFor(columns[columns.length - 1] ?? '') }}
       height={fullScreen ? 420 : height}
     />
   );
@@ -604,18 +629,37 @@ export interface AlertRule {
   summary?: string;
   /** What it reads now, already written, such as `91.2%`. */
   value?: string;
-  /** How long it has been in its state, already written. */
+  /** How long it has been in its state, already written, such as `6 min`: the list says which state. */
   since?: string;
 }
 
 const STATES: Record<
   AlertState,
-  { color?: Tone; icon: string; label: string }
+  { color?: Tone; icon: string; label: string; since: string }
 > = {
-  firing: { color: 'danger', icon: 'bell', label: 'Firing' },
-  pending: { color: 'warning', icon: 'hourglass-half', label: 'Pending' },
-  ok: { color: 'success', icon: 'circle-check', label: 'OK' },
-  silenced: { icon: 'bell-slash', label: 'Silenced' },
+  firing: {
+    color: 'danger',
+    icon: 'bell',
+    label: 'Firing',
+    since: 'firing for',
+  },
+  pending: {
+    color: 'warning',
+    icon: 'hourglass-half',
+    label: 'Pending',
+    since: 'pending for',
+  },
+  ok: {
+    color: 'success',
+    icon: 'circle-check',
+    label: 'OK',
+    since: 'OK for',
+  },
+  silenced: {
+    icon: 'bell-slash',
+    label: 'Silenced',
+    since: 'silenced for',
+  },
 };
 
 // A wash of danger behind a firing rule, lighter than the soft shade a
@@ -655,28 +699,22 @@ export function AlertList({ alerts }: { alerts: AlertRule[] }) {
                       {alert.summary}
                     </Paragraph>
                   )}
-                </Block>
-                <Flex
-                  flexDirection="column"
-                  alignItems="flex-end"
-                  flexShrink="0"
-                  gap="1"
-                >
-                  <Tag
-                    color={state.color}
-                    isLight={state.color !== undefined && !firing}
-                    isRounded
-                  >
-                    {state.label}
-                  </Tag>
                   {(alert.value || alert.since) && (
-                    <Span textSize="7">
+                    <Paragraph textSize="7" mb="0">
                       {alert.value && <Strong>{alert.value}</Strong>}
                       {alert.value && alert.since && ' · '}
-                      {alert.since}
-                    </Span>
+                      {alert.since && `${state.since} ${alert.since}`}
+                    </Paragraph>
                   )}
-                </Flex>
+                </Block>
+                <Tag
+                  color={state.color}
+                  isLight={state.color !== undefined && !firing}
+                  isRounded
+                  flexShrink="0"
+                >
+                  {state.label}
+                </Tag>
               </Flex>
             </Block>
           </li>
