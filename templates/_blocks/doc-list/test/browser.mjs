@@ -73,6 +73,12 @@ export async function run({
         "a file the page makes is the page's to give",
         await page.getByText('The budget was made.').isVisible()
       );
+      record(
+        "and its button leaves a form that's round the list alone",
+        (await page
+          .getByRole('button', { name: 'Download Budget for the year' })
+          .getAttribute('type')) === 'button'
+      );
     },
     async phone(page, record) {
       const wide = await page.evaluate(

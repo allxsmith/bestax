@@ -113,7 +113,8 @@ function Row({ name, meta, kind, href, onOpen, status }: DocItem) {
             download={opens ? undefined : true}
           />
         ) : (
-          <IconButton {...button} onClick={onOpen} />
+          // A button with no type would send a form the list sits in.
+          <IconButton {...button} type="button" onClick={onOpen} />
         )}
       </Flex>
     </li>
