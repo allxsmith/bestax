@@ -20,8 +20,17 @@ export interface Deployment {
   load: number;
   /** Whether one of its pods keeps crashing. */
   crashing?: boolean;
-  /** How many more pods it usually has waiting for a node. */
-  waiting?: number;
+}
+
+/** Jobs that queue for a node with more room than most pods need. */
+export interface Queue {
+  name: string;
+  namespace: Namespace;
+  /** What each asks for: cores, and gigabytes of memory. */
+  cores: number;
+  memory: number;
+  /** How many it usually has waiting while no node has that room. */
+  length: number;
 }
 
 export interface Volume {
@@ -39,6 +48,7 @@ export interface Cluster {
   seed: number;
   nodes: NodeSpec[];
   deployments: Deployment[];
+  queues: Queue[];
   volumes: Volume[];
 }
 
@@ -68,7 +78,7 @@ const app = (
   replicas: number,
   [cores, memory]: [number, number],
   load: number,
-  rest: Pick<Deployment, 'crashing' | 'waiting'> = {}
+  rest: Pick<Deployment, 'crashing'> = {}
 ): Deployment => ({ namespace, name, replicas, cores, memory, load, ...rest });
 
 export const CLUSTERS: Cluster[] = [
@@ -93,7 +103,10 @@ export const CLUSTERS: Cluster[] = [
       app('platform', 'metrics', 4, [1, 8], 63),
       app('platform', 'events', 3, [1, 12], 44),
       app('batch', 'reports', 4, [1, 4], 72),
-      app('batch', 'thumbnails', 6, [0.5, 2], 81, { waiting: 2 }),
+      app('batch', 'thumbnails', 6, [0.5, 2], 81),
+    ],
+    queues: [
+      { name: 'retrain', namespace: 'batch', cores: 6, memory: 28, length: 2 },
     ],
     volumes: [
       { name: 'index-0', namespace: 'search', size: 500, used: 312, perDay: 3 },
@@ -136,6 +149,7 @@ export const CLUSTERS: Cluster[] = [
       app('platform', 'metrics', 1, [1, 8], 33),
       app('batch', 'reports', 1, [1, 4], 40),
     ],
+    queues: [],
     volumes: [
       {
         name: 'index-0',

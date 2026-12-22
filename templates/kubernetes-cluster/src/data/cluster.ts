@@ -47,9 +47,9 @@ const suffix = (seed: number) =>
  * A pod for every replica, the hungriest placed first, each on the node with
  * the largest share of its memory free among those with room for it.
  */
-function place({ seed, nodes, deployments }: Cluster): Pod[] {
+function place({ seed, nodes, deployments }: Cluster) {
   const free = nodes.map(({ cores, memory }) => ({ cores, memory }));
-  return deployments
+  const pods = deployments
     .flatMap((deployment, d) =>
       Array.from({ length: deployment.replicas }, (_, replica) => ({
         deployment,
@@ -58,7 +58,7 @@ function place({ seed, nodes, deployments }: Cluster): Pod[] {
       }))
     )
     .sort((a, b) => b.deployment.memory - a.deployment.memory)
-    .flatMap(({ deployment, replica, seed: own }) => {
+    .flatMap(({ deployment, replica, seed: own }): Pod[] => {
       let best = -1;
       nodes.forEach((node, k) => {
         if (
@@ -95,6 +95,7 @@ function place({ seed, nodes, deployments }: Cluster): Pod[] {
         },
       ];
     });
+  return { pods, free };
 }
 
 const PLACED = new Map(CLUSTERS.map(cluster => [cluster.id, place(cluster)]));
@@ -118,7 +119,7 @@ export function shownOf(
     namespace,
     node,
     nodes: cluster.nodes.filter(({ name }) => node === null || name === node),
-    pods: (PLACED.get(cluster.id) ?? []).filter(
+    pods: (PLACED.get(cluster.id)?.pods ?? []).filter(
       pod =>
         (namespace === null || pod.deployment.namespace === namespace) &&
         (node === null || pod.node.name === node)
@@ -140,19 +141,17 @@ export const restartsInHour =
   (time: number): number =>
     sum(pods.map(pod => restarts(pod, time - HOUR, time)));
 
-/** Pods that no node has room for yet. They're on no node, so a node shows none. */
+/** Pods queued for more room than any node has left. They're on no node, so a node shows none. */
 export function waitingPods({ cluster, namespace, node }: Shown) {
-  const queues = cluster.deployments
-    .filter(
-      ({ waiting, namespace: own }) =>
-        waiting !== undefined &&
-        node === null &&
-        (namespace === null || own === namespace)
-    )
-    .map(({ waiting = 0 }, k) =>
-      signal(cluster.seed + 90 + k, { base: waiting, spread: 3 })
-    );
-  return (time: number) => sum(queues.map(queue => Math.round(queue(time))));
+  const free = PLACED.get(cluster.id)?.free ?? [];
+  const lengths = cluster.queues.flatMap(({ length, ...queue }, k) =>
+    node === null &&
+    (namespace === null || queue.namespace === namespace) &&
+    !free.some(room => room.cores >= queue.cores && room.memory >= queue.memory)
+      ? [signal(cluster.seed + 90 + k, { base: length, spread: 3 })]
+      : []
+  );
+  return (time: number) => sum(lengths.map(length => Math.round(length(time))));
 }
 
 // ---------------------------------------------------------------- what's asked for and used
@@ -338,8 +337,7 @@ export function alertRules(
               limit: 3,
               hold: 10,
               at,
-              format: value =>
-                `${value} ${value === 1 ? 'restart' : 'restarts'}`,
+              format: value => `${value} in 30 min`,
             }),
           },
         ]

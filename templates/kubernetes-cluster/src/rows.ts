@@ -11,7 +11,7 @@ export const ROWS = [
       { id: 'nodes-ready', title: 'Nodes ready' },
       { id: 'pods-running', title: 'Pods running' },
       { id: 'pods-waiting', title: 'Pods waiting' },
-      { id: 'restarts', title: 'Restarts, 1 h' },
+      { id: 'restarts', title: 'Restarts' },
       { id: 'cpu-asked', title: 'CPU requested' },
       { id: 'memory-asked', title: 'Memory requested' },
       { id: 'cpu-namespaces', title: 'CPU used by namespace' },

@@ -148,6 +148,16 @@ export async function run({
         !page.url().includes('node='),
         page.url()
       );
+      await page.goto(
+        `${app}/?cluster=harbor-staging&namespace=batch&node=node-a1`
+      );
+      const none = page.getByText('Nothing in batch runs on node-a1.');
+      await none.first().waitFor();
+      record(
+        'a node with none of a namespace says so, rather than charting zeros',
+        (await none.count()) === 5,
+        String(await none.count())
+      );
       await page.goto(`${app}/?cluster=nothing&namespace=nothing&node=nothing`);
       await page.locator('#cpu-asked').getByRole('meter').waitFor();
       record(

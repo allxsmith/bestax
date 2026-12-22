@@ -9,6 +9,7 @@ import {
   type TimeSeriesLine,
 } from '../blocks/dashboard-panels';
 import { DashLine, DashPanel, DashRow } from '../blocks/dashboard-shell';
+import { NoPods } from '../composites/NoPods.tsx';
 import {
   capacity,
   cpuRows,
@@ -28,13 +29,13 @@ const COLORS = {
   batch: 'warning',
 } as const;
 
-const HOUR = 3_600_000;
 const percent = (part: number, whole: number) =>
   Math.round((part / whole) * 100);
 
 export function ClusterRow({ id }: { id: RowId }) {
   const { shown, rules, moments, at } = useCluster();
   const { nodes, pods } = shown;
+  const empty = pods.length === 0;
   const room = capacity(shown);
   const cpu = useMemo(() => cpuRows(pods, moments), [pods, moments]);
   const lines: TimeSeriesLine[] = stacked(
@@ -49,7 +50,6 @@ export function ClusterRow({ id }: { id: RowId }) {
       .filter((_, k) => (moments.times.length - 1 - k) % 3 === 0)
       .map(figure);
   const crashing = rules.find(rule => rule.id === 'restarts')?.state;
-  const change = restarted(at) - restarted(at - HOUR);
   const pools = new Set(nodes.map(node => node.pool)).size;
   const busiest = Math.max(...nodes.map(node => podsOn(pods, node)));
 
@@ -79,7 +79,7 @@ export function ClusterRow({ id }: { id: RowId }) {
         </DashPanel>
         <DashPanel
           id="restarts"
-          title="Restarts, 1 h"
+          title="Restarts"
           compact
           status={
             crashing === 'firing' || crashing === 'pending'
@@ -89,8 +89,7 @@ export function ClusterRow({ id }: { id: RowId }) {
         >
           <StatBody
             value={restarted(at)}
-            delta={`${change < 0 ? '−' : '+'}${Math.abs(change)}`}
-            note="on the hour before"
+            note="in the last hour"
             trend={trend(restarted)}
             trendLabel="Restarts an hour over the range"
           />
@@ -117,47 +116,59 @@ export function ClusterRow({ id }: { id: RowId }) {
           id="cpu-namespaces"
           title="CPU used by namespace"
           info="Cores in use, a layer for each namespace."
-          hasLegend
-          data={seriesData(cpu, lines)}
+          hasLegend={!empty}
+          data={empty ? undefined : seriesData(cpu, lines)}
         >
-          <TimeSeries
-            label="CPU used by namespace"
-            data={cpu}
-            series={lines}
-            unit="cores"
-            domain={[0, room.cores]}
-            threshold={{
-              value: room.cores,
-              label: `${room.cores} cores in all`,
-              tone: 'warning',
-            }}
-          />
+          {empty ? (
+            <NoPods />
+          ) : (
+            <TimeSeries
+              label="CPU used by namespace"
+              data={cpu}
+              series={lines}
+              unit="cores"
+              domain={[0, room.cores]}
+              threshold={{
+                value: room.cores,
+                label: `${room.cores} cores in all`,
+                tone: 'warning',
+              }}
+            />
+          )}
         </DashPanel>
         <DashPanel
           id="pods-nodes"
           title="Pods by node"
-          data={{
-            columns: [
-              { key: 'node', label: 'Node' },
-              { key: 'pool', label: 'Pool' },
-              { key: 'pods', label: 'Pods' },
-            ],
-            rows: nodes.map(node => ({
-              node: node.name,
-              pool: node.pool,
-              pods: podsOn(pods, node),
-            })),
-          }}
+          data={
+            empty
+              ? undefined
+              : {
+                  columns: [
+                    { key: 'node', label: 'Node' },
+                    { key: 'pool', label: 'Pool' },
+                    { key: 'pods', label: 'Pods' },
+                  ],
+                  rows: nodes.map(node => ({
+                    node: node.name,
+                    pool: node.pool,
+                    pods: podsOn(pods, node),
+                  })),
+                }
+          }
         >
-          <BarGauge
-            color="link"
-            rows={nodes.map(node => ({
-              label: node.name,
-              value: podsOn(pods, node),
-              max: Math.max(1, busiest),
-              display: String(podsOn(pods, node)),
-            }))}
-          />
+          {empty ? (
+            <NoPods />
+          ) : (
+            <BarGauge
+              color="link"
+              rows={nodes.map(node => ({
+                label: node.name,
+                value: podsOn(pods, node),
+                max: Math.max(1, busiest),
+                display: String(podsOn(pods, node)),
+              }))}
+            />
+          )}
         </DashPanel>
       </DashLine>
     </DashRow>
