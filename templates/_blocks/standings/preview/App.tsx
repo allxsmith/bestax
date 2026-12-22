@@ -197,7 +197,11 @@ export default function App() {
           <Standings
             label="The rest of the division"
             columns={[{ key: 'w', label: 'W', title: 'Wins', onPhone: true }]}
-            rows={PAIRS.slice(4).map(({ team, values }) => ({ team, values }))}
+            rows={PAIRS.slice(4).map(({ team, values }) => ({
+              team,
+              values,
+              form: '',
+            }))}
             start={5}
           />
         </Panel>

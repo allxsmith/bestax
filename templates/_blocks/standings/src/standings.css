@@ -12,10 +12,12 @@
  * The team's cell takes the room the figures leave, and a name too long for
  * it is cut short by the league kit's clipped name. A cell clips only at a
  * width of its own, and a table gives it one this way: no width to ask for,
- * and all that is left over.
+ * and all that is left over. It keeps enough for a mark and a word, and a
+ * table that leaves less than that scrolls in its box.
  */
 .league-standings .league-standings-team {
   width: 100%;
+  min-width: 9rem;
   max-width: 0;
 }
 
