@@ -9,13 +9,14 @@
  *          inside one whose `renderTeam` makes it so; a clipped one keeps to
  *          one line
  *   chips  the chips read as one line, in words, and each is a square
+ *   phone  every mark and chip stays inside a phone's window
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global getComputedStyle */
+/* global document, getComputedStyle */
 
-export const SCENARIOS = ['marks', 'names', 'chips'];
+export const SCENARIOS = ['marks', 'names', 'chips', 'phone'];
 
 export async function run({
   playwright,
@@ -39,6 +40,25 @@ export async function run({
     });
     await page.goto(url);
     await page.locator('.league-mark').first().waitFor();
+
+    if (scenarios.includes('phone')) {
+      const record = recorder('phone');
+      const phone = await browser.newPage({
+        viewport: { width: 390, height: 844 },
+      });
+      await phone.goto(url);
+      await phone.locator('.league-mark').first().waitFor();
+      const { wide, client } = await phone.evaluate(() => ({
+        wide: document.documentElement.scrollWidth,
+        client: document.documentElement.clientWidth,
+      }));
+      record(
+        'the page is no wider than a phone',
+        wide <= client,
+        `${wide} in ${client}`
+      );
+      await phone.close();
+    }
 
     if (scenarios.includes('marks')) {
       const record = recorder('marks');
