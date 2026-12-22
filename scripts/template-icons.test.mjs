@@ -45,6 +45,7 @@ describe('the stylesheet', () => {
     assert.ok(ICONS.all.has('house') && ICONS.all.has('home'));
     assert.ok(ICONS.brands.has('github') && !ICONS.brands.has('house'));
     assert.ok(ICONS.regular.has('heart') && !ICONS.regular.has('anchor'));
+    assert.ok(ICONS.solid.has('home') && !ICONS.solid.has('github'));
     assert.ok(ICONS.modifiers.has('fw') && !ICONS.all.has('fw'));
   });
 });
@@ -56,7 +57,7 @@ describe('the reader', () => {
         '<>\n<Icon name="star" />\n<Icon name="x" variant="brands" />\n</>'
       ),
       [
-        { name: 'star', line: 2, variant: undefined },
+        { name: 'star', line: 2, variant: 'solid' },
         { name: 'x', line: 3, variant: 'brands' },
       ]
     );
@@ -169,6 +170,38 @@ describe('a problem', () => {
     assert.match(
       problems('<Icon name="house" variant="brands" />')[0],
       /not a brand's icon/
+    );
+  });
+
+  it("is a brand's icon left in the solid style", () => {
+    assert.deepEqual(problems('<Icon name="github" />'), [
+      'src/App.tsx:1: "github" is a brand\'s icon. Add variant="brands".',
+    ]);
+    assert.match(
+      problems('<IconTile name="github" variant="solid" />')[0],
+      /Add variant="brands"/
+    );
+    for (const style of ['fas', 'fa', 'fa-solid', 'fa-classic']) {
+      assert.deepEqual(problems(`<i className="${style} fa-github" />`), [
+        'src/App.tsx:1: "github" is a brand\'s icon. Give it the class fa-brands.',
+      ]);
+    }
+    assert.match(
+      problems('<i className="far fa-anchor" />')[0],
+      /no regular style/
+    );
+  });
+
+  it("is not a brand's icon whose style is set elsewhere", () => {
+    assert.deepEqual(
+      problems(
+        `<><Icon name="github" variant={isBrand ? 'brands' : undefined} />
+         <Icon name="github" {...props} />
+         <Link icon="github" />
+         <i className="fab fa-github" />
+         <i className="fa-brands fa-github fa-fw" /></>`
+      ),
+      []
     );
   });
 

@@ -13,6 +13,12 @@
  * `[['star', 'New']].map(([icon, text]) => ...)`, and a class written by hand,
  * `fas fa-star`. Both sides of a condition count. A name built at run time, or
  * passed through a prop called something else, is not seen.
+ *
+ * A style draws only its own names, so a brand's logo left in the solid style
+ * is an empty space too. The style is read where it's written beside the
+ * name: an `Icon` or `IconTile`, solid when it has no `variant`, and a class
+ * written by hand. A name in a field or a table may get its style somewhere
+ * else, so there only the name is checked.
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,6 +32,13 @@ const ICON_CONST = /^([A-Z]+_)*ICONS?$|^icons?$|Icons?$/;
 const ICON_HELPER = /^icon(Of|For)$|Icon$/;
 /** The class that picks a style, on an icon written by hand. */
 const FA_CLASS = /^fa([srb]?|-(solid|regular|brands|classic))$/;
+/** The styles that class picks. Any other, or none, is the solid one. */
+const CLASS_STYLES = {
+  b: 'brands',
+  brands: 'brands',
+  r: 'regular',
+  regular: 'regular',
+};
 /** The components whose `name` is an icon's. */
 const ICON_TAGS = new Set(['Icon', 'IconTile']);
 
@@ -44,27 +57,36 @@ export function glyphsOf(css) {
 
 /**
  * The names each style draws, from an installed package's folder: `all`, and
- * the `brands` and `regular` ones, which are fonts of their own.
+ * the `solid`, `regular` and `brands` ones, which are fonts of their own.
  */
 export function readIcons(packageDir) {
   const css = file => readFileSync(join(packageDir, 'css', file), 'utf8');
   const all = glyphsOf(css('all.min.css'));
   const brands = new Set(glyphsOf(css('brands.min.css')).keys());
-  const outlined = new Set(
-    readdirSync(join(packageDir, 'svgs', 'regular')).map(file =>
-      all.get(file.replace(/\.svg$/, ''))
-    )
-  );
-  const regular = new Set(
-    [...all].filter(([, code]) => outlined.has(code)).map(([name]) => name)
-  );
+  // A style has an image for each of its glyphs, under one of its names.
+  const drawnIn = style => {
+    const codes = new Set(
+      readdirSync(join(packageDir, 'svgs', style)).map(file =>
+        all.get(file.replace(/\.svg$/, ''))
+      )
+    );
+    return new Set(
+      [...all].filter(([, code]) => codes.has(code)).map(([name]) => name)
+    );
+  };
   // `fa-fw`, `fa-spin` and the rest, which change an icon and draw none.
   const modifiers = new Set(
     [...css('all.min.css').matchAll(/\.fa-([a-z0-9-]+)/g)]
       .map(([, name]) => name)
       .filter(name => !all.has(name))
   );
-  return { all: new Set(all.keys()), brands, regular, modifiers };
+  return {
+    all: new Set(all.keys()),
+    solid: drawnIn('solid'),
+    regular: drawnIn('regular'),
+    brands,
+    modifiers,
+  };
 }
 
 /** The strings an expression can come to, without running anything. */
@@ -150,7 +172,18 @@ function returnsOf(fn) {
   return found;
 }
 
-/** Each icon a file names: `{ name, line, variant }`. */
+/** The style of an `Icon`, or undefined when it's settled at run time. */
+function variantOf(tag, variant) {
+  if (variant) return ts.isStringLiteral(variant) ? variant.text : undefined;
+  return tag.attributes.properties.some(ts.isJsxSpreadAttribute)
+    ? undefined
+    : 'solid';
+}
+
+/**
+ * Each icon a file names: `{ name, line, variant }`, with `variant` only where
+ * the style is known.
+ */
 export function iconsIn(source, file = 'source.tsx') {
   const tree = ts.createSourceFile(
     file,
@@ -178,8 +211,10 @@ export function iconsIn(source, file = 'source.tsx') {
       // Another library's icon isn't Font Awesome's to draw.
       if (!props.has('library')) {
         if (ICON_TAGS.has(node.tagName.getText(tree))) {
-          const [variant] = stringsIn(props.get('variant'));
-          add(stringsIn(props.get('name')), variant?.text);
+          add(
+            stringsIn(props.get('name')),
+            variantOf(node, props.get('variant'))
+          );
         }
         for (const [name, value] of props) {
           if (ICON_KEY.test(name)) add(stringsIn(value));
@@ -187,13 +222,23 @@ export function iconsIn(source, file = 'source.tsx') {
       }
       for (const node of stringsIn(props.get('className'))) {
         const classes = node.text.split(/\s+/);
-        if (!classes.some(name => FA_CLASS.test(name))) continue;
+        const styles = classes.filter(name => FA_CLASS.test(name));
+        if (!styles.length) continue;
+        const variant =
+          styles
+            .map(name => CLASS_STYLES[name.replace(/^fa-?/, '')])
+            .find(Boolean) ?? 'solid';
         const { line } = tree.getLineAndCharacterOfPosition(
           node.getStart(tree)
         );
         for (const name of classes) {
           if (name.startsWith('fa-') && !FA_CLASS.test(name)) {
-            found.push({ name: name.slice(3), line: line + 1, byHand: true });
+            found.push({
+              name: name.slice(3),
+              line: line + 1,
+              variant,
+              byHand: true,
+            });
           }
         }
       }
@@ -283,6 +328,11 @@ export function iconProblems(source, file, icons) {
     if (byHand && icons.modifiers.has(name)) return [];
     if (!icons.all.has(name)) {
       return `${at}: Font Awesome Free has no "${name}" icon. The closest name is "${closest(name, icons.all)}".`;
+    }
+    if (variant === 'solid' && !icons.solid.has(name)) {
+      return byHand
+        ? `${at}: "${name}" is a brand's icon. Give it the class fa-brands.`
+        : `${at}: "${name}" is a brand's icon. Add variant="brands".`;
     }
     if (variant === 'regular' && !icons.regular.has(name)) {
       return `${at}: "${name}" has no regular style in Font Awesome Free. Leave out variant="regular".`;
