@@ -24,7 +24,7 @@ import {
 import { AudioPlayer, toggle, usePlayer } from '../blocks/audio-player';
 import { CallToAction } from '../blocks/call-to-action';
 import { BackdropHero } from '../blocks/hero';
-import { Stargazer } from '../scenes/stargazer';
+import { NightStudio } from '../scenes/night-studio';
 import { EpisodeRow } from '../composites/EpisodeRow';
 import { EpisodeTile } from '../composites/EpisodeTile';
 import { trackOf } from '../composites/track';
@@ -45,10 +45,10 @@ export function Home() {
     <>
       <BackdropHero
         size="medium"
-        backdrop={<Stargazer fit="cover" />}
+        backdrop={<NightStudio fit="cover" />}
         phoneArt={
           <Block mb="0" radius="large" overflow="hidden">
-            <Stargazer />
+            <NightStudio />
           </Block>
         }
       >

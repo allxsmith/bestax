@@ -52,7 +52,7 @@ blocks and scene, installs it and starts it.
 
 ## Images
 
-The night sky behind the home page's heading is a scene from the bestax template library, drawn by
-code as a React component in `src/scenes/stargazer/`. Each episode's tile is its number on one of
+The late-night studio behind the home page's heading is a scene from the bestax template library, drawn by
+code as a React component in `src/scenes/night-studio/`. Each episode's tile is its number on one of
 Bulma's colors, and the favicon is a hand-written SVG. No photo or stock image was used.
 `image-provenance.json` records the favicon.
