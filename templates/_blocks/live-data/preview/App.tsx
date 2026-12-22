@@ -1,5 +1,6 @@
 import {
   Box,
+  Button,
   Container,
   Flex,
   Paragraph,
@@ -23,7 +24,7 @@ import {
 // The block on its own: three figures and a window of values, all moving
 // with the clock, and the switch that stops them.
 function Figures() {
-  const { tick } = useLive();
+  const { tick, advance } = useLive();
   const online = useLiveValue(
     342,
     (v, draw) => Math.round(v + between(draw, -9, 9)),
@@ -56,6 +57,9 @@ function Figures() {
           </Tag>
         ))}
       </Tags>
+      <Button size="small" mt="4" onClick={advance}>
+        Tick once
+      </Button>
     </>
   );
 }

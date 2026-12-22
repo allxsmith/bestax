@@ -1,0 +1,8 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Audio player",
+  "description": "A player for an episode or a song: the position on a slider, skip, speed and chapters, and a bar that keeps playing while the visitor browses.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
