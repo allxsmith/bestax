@@ -3789,6 +3789,28 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     url.pathname + url.search
   );
 
+  // The API slow to answer it, past the countdown's end: still one sign-out,
+  // and the same landing.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  await waitForPath(frame, u => u.pathname === '/app');
+  await frame.getByRole('link', { name: 'Security', exact: true }).click();
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  await warns();
+  await holdAnswer(frame, '/api/sign-out');
+  await warning.getByRole('button', { name: 'Sign out now' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  await frame.waitForTimeout(6000);
+  const signOuts = await requestsTo(frame, '/api/sign-out');
+  await frame.evaluate(() => window.held.release());
+  url = await waitForPath(frame, u => u.pathname === '/sign-in');
+  await frame.getByLabel('Email').waitFor();
+  record(
+    scenario,
+    'a slow "Sign out now" signs out once',
+    signOuts === 1 && url.pathname + url.search === '/sign-in',
+    `${signOuts} sent, ${url.pathname + url.search}`
+  );
+
   // A session that ended another way, signed out from another device, say,
   // signs this tab out too, without saying it went idle.
   await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
