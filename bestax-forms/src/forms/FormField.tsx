@@ -42,9 +42,10 @@ export interface FormFieldComponentProps<
   /**
    * React Hook Form's validation rules for this field (`required`, `min`,
    * `pattern`, `validate` and the rest), for a form with no `schema`. A
-   * form with a `schema` validates with that and reads only `deps` from
-   * them: the names of the fields to check again when this one changes,
-   * for an error that depends on both.
+   * form with a `schema` validates with that and skips those checks. It
+   * still reads `deps`, the names of the fields to check again when this
+   * one changes, for an error that depends on both, and still calls
+   * `onChange` and `onBlur`.
    */
   rules?: UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules'];
   /**
