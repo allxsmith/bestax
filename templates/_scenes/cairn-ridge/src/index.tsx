@@ -447,7 +447,15 @@ export function CairnRidge(props: SceneProps) {
             x={s.x}
             y={s.y}
             size={s.r}
-            color={s.tint > 0.5 ? p.pale : p.dark ? p.glow : p.warm}
+            color={
+              p.dark
+                ? s.tint > 0.5
+                  ? p.pale
+                  : p.glow
+                : s.tint > 0.5
+                  ? p.warm
+                  : p.glow
+            }
           />
         </g>
       ))}
