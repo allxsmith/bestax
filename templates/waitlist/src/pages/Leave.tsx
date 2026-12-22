@@ -8,6 +8,7 @@ import {
   Input,
   Radio,
   Radios,
+  StatusRegion,
 } from '@allxsmith/bestax-bulma';
 import { isEmail } from '../blocks/waitlist';
 import { Middle } from '../composites/Middle';
@@ -19,17 +20,25 @@ export function Leave() {
   const [email, setEmail] = useState(() => latestSpot()?.email ?? '');
   const [reason, setReason] = useState('');
   const [problem, setProblem] = useState('');
+  // What a refused form says aloud. Moving the focus isn't enough, since Enter
+  // can send the form from the field that's wrong.
+  const [said, setSaid] = useState<{ id: string; text: string }[]>([]);
   const [status, setStatus] = useState<'open' | 'leaving' | 'left'>('open');
   const [left, setLeft] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const refuse = (text: string) => {
+    setProblem(text);
+    setSaid(([last]) => [{ id: String(Number(last?.id ?? 0) + 1), text }]);
+    inputRef.current?.focus();
+  };
 
   const remove = async (event: FormEvent) => {
     event.preventDefault();
     if (status === 'leaving') return;
     const address = email.trim();
     if (!isEmail(address)) {
-      setProblem('Enter the whole email address you joined with.');
-      inputRef.current?.focus();
+      refuse('Enter the whole email address you joined with.');
       return;
     }
     setEmail(address);
@@ -38,8 +47,7 @@ export function Leave() {
       await leave(address);
     } catch {
       setStatus('open');
-      setProblem('That didn’t go through. Try again in a minute.');
-      inputRef.current?.focus();
+      refuse('That didn’t go through. Try again in a minute.');
       return;
     }
     setLeft(address);
@@ -71,6 +79,7 @@ export function Leave() {
           undone.
         </PageTitle>
         <form onSubmit={event => void remove(event)} noValidate>
+          <StatusRegion items={said} describe={({ text }) => text} />
           <Input
             ref={inputRef}
             type="email"

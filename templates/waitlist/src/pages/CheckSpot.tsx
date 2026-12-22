@@ -22,6 +22,7 @@ export function CheckSpot() {
   const { state } = useLocation() as { state: { isOld?: boolean } | null };
   const [email, setEmail] = useState('');
   const [problem, setProblem] = useState('');
+  const [tries, setTries] = useState(0);
   const [sentTo, setSentTo] = useState('');
   const [isSending, setIsSending] = useState(false);
   const demo = demoSpot();
@@ -30,6 +31,7 @@ export function CheckSpot() {
   const send = async (event: FormEvent) => {
     event.preventDefault();
     if (isSending) return;
+    setTries(tries + 1);
     const address = email.trim();
     setSentTo('');
     if (!isEmail(address)) {
@@ -89,8 +91,10 @@ export function CheckSpot() {
             <span>Email me my spot</span>
           </Button>
         </div>
+        {/* New each time, so the same words are read again. */}
         {problem && (
           <Paragraph
+            key={tries}
             id={`${id}-problem`}
             role="alert"
             textSize="7"

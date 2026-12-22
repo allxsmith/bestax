@@ -22,11 +22,13 @@ export function Confirm() {
   const [spot] = useState(demoSpot);
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState('');
+  const [tries, setTries] = useState(0);
   const [status, setStatus] = useState<'open' | 'checking' | 'done'>('open');
 
   if (!spot) return <Navigate to="/" replace />;
 
   const refuse = (words: string) => {
+    setTries(tries + 1);
     setProblem(words);
     document.getElementById(CODE_ID)?.focus();
   };
@@ -99,8 +101,10 @@ export function Confirm() {
               }}
             />
           </Flex>
+          {/* New each time, so the same words are read again. */}
           {problem && (
             <Paragraph
+              key={tries}
               id="code-problem"
               role="alert"
               textSize="7"

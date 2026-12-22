@@ -408,6 +408,16 @@ export async function run({
         (await shows(page.getByText('Enter the whole email address'))) &&
           (await field.evaluate(el => el === document.activeElement))
       );
+      // Enter leaves the focus where it was, so only a status can say it.
+      await field.press('Enter');
+      record(
+        'sent with Enter, it is said aloud',
+        await shows(
+          page
+            .getByRole('status')
+            .filter({ hasText: 'Enter the whole email address' })
+        )
+      );
       await field.fill('ana@example.com');
       await page.getByText('The wait is too long').click();
       await button.click();

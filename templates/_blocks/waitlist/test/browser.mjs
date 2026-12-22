@@ -77,6 +77,16 @@ export async function run({
             document.activeElement === el
         )
       );
+      // The same refusal is a new line, or a screen reader says it once only.
+      await problem.evaluate(el => {
+        el.dataset.said = 'yes';
+      });
+      await input.press('Enter');
+      record(
+        'refused again, it is said again',
+        (await problem.isVisible()) &&
+          (await problem.getAttribute('data-said')) === null
+      );
       await input.press('End');
       await input.pressSequentially('.com');
       record('typing takes them away', (await problem.count()) === 0);

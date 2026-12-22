@@ -53,11 +53,13 @@ export function JoinForm({
   const id = useId();
   const [email, setEmail] = useState('');
   const [problem, setProblem] = useState('');
+  const [tries, setTries] = useState(0);
   const [already, setAlready] = useState('');
   const [isSending, setIsSending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const refuse = (words: string) => {
+    setTries(tries + 1);
     setProblem(words);
     inputRef.current?.focus();
   };
@@ -113,8 +115,10 @@ export function JoinForm({
           <Icon name="arrow-right" size="small" />
         </Button>
       </div>
+      {/* New each time, so the same words are read again. */}
       {problem && (
         <Flex
+          key={tries}
           id={`${id}-problem`}
           role="alert"
           justifyContent={justify}
