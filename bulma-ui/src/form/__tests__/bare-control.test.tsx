@@ -9,6 +9,7 @@ import { TextArea } from '../TextArea';
 import { DateInput } from '../DateInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
+import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
 import { TimeRangeInput } from '../TimeRangeInput';
 import { Checkboxes } from '../Checkboxes';
@@ -123,6 +124,11 @@ const wrappers: Wrapper[] = [
     name: 'TimeRangeInput',
     render: p => <TimeRangeInput {...p} />,
     root: '.timerangeinput',
+  },
+  {
+    name: 'TimeGrid',
+    render: p => <TimeGrid data={['09:00']} {...p} />,
+    root: '.time-grid',
   },
   {
     name: 'Checkboxes',

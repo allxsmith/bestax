@@ -21,10 +21,8 @@ import {
 import {
   defaultTimeFormat,
   formatTime,
-  fromIsoTime,
   hourCycleFromFormat,
   parseTime,
-  toIsoTime,
   DateFormatOption,
   DEFAULT_TIME_FORMAT_24,
 } from './_pickerInternals/formatters';
@@ -34,6 +32,7 @@ import {
   isWithin,
   snapTimeToIncrement,
 } from './_pickerInternals/dateUtils';
+import { fromIsoTime, toIsoTime } from './_pickerInternals/isoTime';
 import { TimeWheels } from './_pickerInternals/TimeWheels';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';

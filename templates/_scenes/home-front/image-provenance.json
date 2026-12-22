@@ -1,0 +1,55 @@
+{
+  "scene": "home-front",
+  "images": [
+    {
+      "path": "test/home-front.svg",
+      "sha256": "20eff3ac0d594ea8537f34866709f9ee0339cf423bc25ae6a37772bdf84a42f4",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-front/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A two-storey house with a gabled roof and a chimney, its front door between windows, a path across the lawn and trees either side.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/home-front-cottage.svg",
+      "sha256": "9876621f7811bad427f7c3678e8e020be22555934bd2c05c26e7656d56e1ab5a",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-front/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A cottage with a low roof and a chimney, window boxes of flowers and a round-topped door, a path across the lawn and trees either side.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/home-front-townhouse.svg",
+      "sha256": "4fc890a6ae9ef1bdba901b2bef23dcb0c0b459cdd348844168d086e96df29adb",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-front/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A row of three townhouses with steep roofs, each with a door at the top of its steps and windows above, behind a lawn and trees.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/home-front-condo.svg",
+      "sha256": "9defab28ace951c8e9757646021ed8578b82cabd17bbf9a4cc4273aee87fc48f",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-front/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A block of flats with rows of windows and balconies over a glass entrance under a canopy, a path across the lawn and trees either side.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/home-front-modern.svg",
+      "sha256": "e4666bf9c1603884eddb0b14f2947f82dd359fb25a82acfbfa9b2ce9a19fc7d5",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/home-front/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A modern home of flat roofs and broad windows, one wing clad in boards, a path across the lawn and trees either side.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

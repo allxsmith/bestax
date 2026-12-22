@@ -208,8 +208,8 @@
         "Switch",
         "Taginput",
         "TextArea",
+        "TimeGrid",
         "TimeInput",
-        "TimeRangeInput",
         "TreeSelect"
       ]
     },
@@ -429,8 +429,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Calendar } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 30,
-      "exampleCount": 12
+      "propCount": 31,
+      "exampleCount": 13
     },
     {
       "name": "CandlestickChart",
@@ -837,8 +837,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 53,
-      "exampleCount": 43
+      "propCount": 54,
+      "exampleCount": 47
     },
     {
       "name": "DateRangeInput",
@@ -849,8 +849,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 60,
-      "exampleCount": 11
+      "propCount": 61,
+      "exampleCount": 12
     },
     {
       "name": "DateTimeInput",
@@ -861,8 +861,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 62,
-      "exampleCount": 41
+      "propCount": 63,
+      "exampleCount": 42
     },
     {
       "name": "Delete",
@@ -2005,6 +2005,18 @@
       "exampleCount": 12
     },
     {
+      "name": "TimeGrid",
+      "kind": "component",
+      "category": "form",
+      "purpose": "The `TimeGrid` component renders a grid of time slots as buttons where one can be picked, the way a booking flow offers its free times.",
+      "slug": "form/datetime/timegrid",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { TimeGrid, getTimeSlots } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 33,
+      "exampleCount": 10
+    },
+    {
       "name": "TimeInput",
       "kind": "component",
       "category": "form",
@@ -2015,18 +2027,6 @@
       "compound": false,
       "propCount": 54,
       "exampleCount": 43
-    },
-    {
-      "name": "TimeRangeInput",
-      "kind": "component",
-      "category": "form",
-      "purpose": "The `TimeRangeInput` component is a form input for a start and end time, turned on two sets of wheels in one popover or typed into two segmented inputs.",
-      "slug": "form/datetime/timerangeinput",
-      "package": "@allxsmith/bestax-bulma",
-      "import": "import { TimeRangeInput } from '@allxsmith/bestax-bulma';",
-      "compound": false,
-      "propCount": 60,
-      "exampleCount": 12
     },
     {
       "name": "Timeline",
@@ -2899,11 +2899,8 @@
       "DateRangeInput",
       "DateTimeInput"
     ],
-    "--bulma-daterangeinput-gap": ["DateRangeInput", "TimeRangeInput"],
-    "--bulma-daterangeinput-separator-color": [
-      "DateRangeInput",
-      "TimeRangeInput"
-    ],
+    "--bulma-daterangeinput-gap": ["DateRangeInput"],
+    "--bulma-daterangeinput-separator-color": ["DateRangeInput"],
     "--bulma-datetimeinput-gap": ["DateTimeInput"],
     "--bulma-datetimeinput-time-card-background": ["DateTimeInput"],
     "--bulma-datetimeinput-time-card-border-color": ["DateTimeInput"],
@@ -3089,8 +3086,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-arrow": [
       "Input",
@@ -3101,8 +3097,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-background-l": [
       "Input",
@@ -3113,8 +3108,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-background-l-delta": [
       "Input",
@@ -3125,8 +3119,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-border-color": [
       "Input",
@@ -3137,8 +3130,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-border-l": [
       "Input",
@@ -3149,8 +3141,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-border-l-delta": [
       "Input",
@@ -3161,8 +3152,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-border-style": [
       "Input",
@@ -3173,8 +3163,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-border-width": [
       "Input",
@@ -3185,8 +3174,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-color-l": [
       "Input",
@@ -3197,8 +3185,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-disabled-background-color": [
       "Input",
@@ -3209,8 +3196,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-disabled-border-color": [
       "Input",
@@ -3221,8 +3207,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-disabled-color": [
       "Input",
@@ -3233,8 +3218,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-disabled-placeholder-color": [
       "Input",
@@ -3245,8 +3229,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-focus-h": [
       "Input",
@@ -3257,8 +3240,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-focus-l": [
       "Input",
@@ -3269,8 +3251,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-focus-s": [
       "Input",
@@ -3281,8 +3262,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-focus-shadow-alpha": [
       "Input",
@@ -3293,8 +3273,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-focus-shadow-size": [
       "Input",
@@ -3305,8 +3284,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-h": [
       "Input",
@@ -3317,8 +3295,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-height": [
       "Input",
@@ -3329,8 +3306,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-hover-border-l-delta": [
       "Input",
@@ -3341,8 +3317,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-icon-color": [
       "Input",
@@ -3353,8 +3328,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-icon-focus-color": [
       "Input",
@@ -3365,8 +3339,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-icon-hover-color": [
       "Input",
@@ -3377,8 +3350,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-l": [
       "Input",
@@ -3389,8 +3361,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-placeholder-color": [
       "Input",
@@ -3401,8 +3372,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-radius": [
       "Input",
@@ -3413,8 +3383,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-s": [
       "Input",
@@ -3425,8 +3394,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-input-shadow": [
       "Input",
@@ -3437,8 +3405,7 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput",
-      "TimeRangeInput"
+      "TimeInput"
     ],
     "--bulma-kbd-background": ["Kbd"],
     "--bulma-kbd-border-bottom-width": ["Kbd"],
@@ -3727,7 +3694,6 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
-      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-background": [
@@ -3737,7 +3703,6 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
-      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-border-color": [
@@ -3747,7 +3712,6 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
-      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-months-max-width": [
@@ -3757,7 +3721,6 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
-      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-offset": [
@@ -3767,7 +3730,6 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
-      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-padding": [
@@ -3777,7 +3739,6 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
-      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-radius": [
@@ -3787,7 +3748,6 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
-      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-shadow": [
@@ -3797,7 +3757,6 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
-      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-z-index": [
@@ -3807,7 +3766,6 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
-      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-pin-input-box-width": ["PinInput"],
@@ -4130,76 +4088,29 @@
     "--bulma-thinking-mark-size-small": ["ThinkingMark"],
     "--bulma-thinking-mark-squish-amount": ["ThinkingMark"],
     "--bulma-thinking-mark-turn-angle": ["ThinkingMark"],
-    "--bulma-timeinput-footer-padding": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-separator-color": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-separator-size": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-bg": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-color": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-dim-color": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-gap": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-hover-bg": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-item-height": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-mask": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-radius": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-selected-bg": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-selected-color": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
-    "--bulma-timeinput-wheel-width": [
-      "TimeInput",
-      "DateTimeInput",
-      "TimeRangeInput"
-    ],
+    "--bulma-time-grid-columns": ["TimeGrid"],
+    "--bulma-time-grid-columns-desktop": ["TimeGrid"],
+    "--bulma-time-grid-columns-fullhd": ["TimeGrid"],
+    "--bulma-time-grid-columns-in-view": ["TimeGrid"],
+    "--bulma-time-grid-columns-mobile": ["TimeGrid"],
+    "--bulma-time-grid-columns-tablet": ["TimeGrid"],
+    "--bulma-time-grid-columns-widescreen": ["TimeGrid"],
+    "--bulma-time-grid-gap": ["TimeGrid"],
+    "--bulma-time-grid-slot-min-width": ["TimeGrid"],
+    "--bulma-timeinput-footer-padding": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-separator-color": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-separator-size": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-bg": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-color": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-dim-color": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-gap": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-hover-bg": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-item-height": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-mask": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-radius": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-selected-bg": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-selected-color": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-wheel-width": ["TimeInput", "DateTimeInput"],
     "--bulma-timeline-active-color": ["Timeline"],
     "--bulma-timeline-content-gap": ["Timeline"],
     "--bulma-timeline-dot-size": ["Timeline"],
@@ -4222,11 +4133,6 @@
     "--bulma-timeline-time-size": ["Timeline"],
     "--bulma-timeline-title-color": ["Timeline"],
     "--bulma-timeline-title-weight": ["Timeline"],
-    "--bulma-timerangeinput-ends-gap": ["TimeRangeInput"],
-    "--bulma-timerangeinput-heading-color": ["TimeRangeInput"],
-    "--bulma-timerangeinput-heading-gap": ["TimeRangeInput"],
-    "--bulma-timerangeinput-heading-size": ["TimeRangeInput"],
-    "--bulma-timerangeinput-heading-weight": ["TimeRangeInput"],
     "--bulma-title-color": ["Title", "SubTitle"],
     "--bulma-title-family": ["Title", "SubTitle"],
     "--bulma-title-line-height": ["Title", "SubTitle"],
@@ -4982,12 +4888,6 @@
       "purpose": "Raw TimeInput — input + popover spinner without Field/Control wrapping.",
       "standalone": "base"
     },
-    "TimeRangeInputBase": {
-      "component": "TimeRangeInput",
-      "path": "TimeRangeInputBase",
-      "purpose": "Raw TimeRangeInput: the two inputs and the popover's wheels without Field/Control wrapping.",
-      "standalone": "base"
-    },
     "TimelineItem": {
       "component": "Timeline",
       "path": "Timeline.Item",
@@ -5054,6 +4954,11 @@
       "component": "Dialog",
       "purpose": "For showing dialogs from anywhere in your app, use the programmatic API.",
       "section": "Programmatic API"
+    },
+    "getTimeSlots": {
+      "component": "TimeGrid",
+      "purpose": "`data` is the list of slots, in the order you write them, as `'HH:mm'` strings or `Date`s.",
+      "section": "Your Own Slots"
     },
     "mergeRefs": {
       "component": "useMergedRef",

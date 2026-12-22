@@ -264,6 +264,15 @@ export interface DateRangeInputBaseProps
   /** Show dimmed dates from adjacent months in the grid. */
   nearbyMonthDays?: boolean;
   /**
+   * Add a column of week numbers before the days. A week that starts on
+   * Monday is numbered as ISO 8601 numbers it, where week 1 is the one
+   * holding 4 January, so the first days of January can fall in week 52 or
+   * 53. With any other `firstDayOfWeek`, week 1 is the one holding
+   * 1 January. The numbers aren't buttons.
+   * @defaultValue false
+   */
+  weekNumbers?: boolean;
+  /**
    * How many months the calendar shows side by side, in the popover and
    * `inline`, so a range that crosses a month's end shows both its ends.
    * They wrap to a column where the width runs out, one previous and next
@@ -370,6 +379,7 @@ export const DateRangeInputBase = forwardRef<
     dayNames,
     monthNames,
     nearbyMonthDays = true,
+    weekNumbers = false,
     monthsToShow = 1,
     iconLeftName: _iconLeftName,
     triggerIcon: triggerIconProp,
@@ -824,6 +834,7 @@ export const DateRangeInputBase = forwardRef<
       dayNames={dayNames}
       monthNames={monthNames}
       nearbyMonthDays={nearbyMonthDays}
+      weekNumbers={weekNumbers}
       // One month is the pickers' own calendar, which holds no month.
       month={monthCount > 1 ? monthFromIndex(shownPage) : undefined}
       monthsToShow={monthCount}
