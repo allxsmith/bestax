@@ -26,7 +26,7 @@ const PAGES = [
   'confirm',
   'spot',
   'spot/k7x2-9qmd-41vt',
-  'w/ana-7f3a',
+  'w/7f3a9c2e',
   'build-log',
   'why',
   'leave',
@@ -212,6 +212,19 @@ export async function run({
         (await shows(main.getByText('Your invite is on its way'))) &&
           !(await main.innerText()).includes('opens')
       );
+      record(
+        'and offers no places in a wave that has gone',
+        (await main.innerText()).includes('as far as friends go')
+      );
+      await press('Join the waitlist');
+      await titled(page, 'Replay real traffic');
+      await join(page, 'ines@example.com');
+      await page.clock.runFor(1000);
+      record(
+        'whoever joins now is offered the next one at best',
+        (await titled(page, 'You’re in line')) &&
+          (await main.innerText()).includes('up 162 places')
+      );
       await page.close();
       const still = await open('', 1280, { clock: NOON });
       record(
@@ -357,6 +370,11 @@ export async function run({
         'which moves up whoever shared it',
         (await shows(page.getByText('The spot for ana@'))) &&
           (await shows(page.getByText('#52', { exact: true })))
+      );
+      // Three friends are as many as count, so the link promises no more.
+      record(
+        'and stops offering places after the third',
+        await shows(page.getByText('as far as friends go'))
       );
       await page.goto(`${base}joined`);
       record(

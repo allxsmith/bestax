@@ -18,14 +18,7 @@ import { Mono } from '../composites/Mono';
 import { Note } from '../composites/Note';
 import { PageTitle } from '../composites/PageTitle';
 import { moment } from '../dates';
-import {
-  MOST_FRIENDS,
-  PLACES_A_FRIEND,
-  hasOpened,
-  opensOn,
-  spotFor,
-  waveOf,
-} from '../line';
+import { hasOpened, nextGain, opensOn, spotFor, waveOf } from '../line';
 
 /** A spot, by the address emailed to whoever holds it. */
 export function YourSpot() {
@@ -36,6 +29,7 @@ export function YourSpot() {
   if (!spot) return <Navigate to="/spot" replace state={{ isOld: true }} />;
   const wave = waveOf(spot.place);
   const opens = opensOn(wave);
+  const gain = nextGain(spot);
   const isOpen = hasOpened(wave);
   return (
     <Middle isWide>
@@ -53,7 +47,7 @@ export function YourSpot() {
             label="Place"
             value={<Mono>#{spot.place.toLocaleString('en-US')}</Mono>}
             description={
-              spot.friends > 0 ? 'moved up by friends' : 'as you joined'
+              spot.moved > 0 ? `up ${spot.moved} by friends` : 'as you joined'
             }
           />
           <Stat
@@ -65,9 +59,9 @@ export function YourSpot() {
             label="Friends joined"
             value={<Mono>{spot.friends}</Mono>}
             description={
-              spot.friends < MOST_FRIENDS
-                ? `one more moves you up ${PLACES_A_FRIEND}`
-                : 'as many as count'
+              gain > 0
+                ? `one more moves you up ${gain}`
+                : 'as far as friends go'
             }
           />
         </Stats>

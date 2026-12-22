@@ -5,7 +5,6 @@ import type { Step } from './blocks/steps';
 import { Command } from './composites/Command';
 import { ExplainOutput } from './composites/ExplainOutput';
 import { friday } from './dates';
-import { MOST_FRIENDS, PLACES_A_FRIEND } from './line';
 
 export const PRODUCT = {
   name: 'tapewright',
@@ -161,12 +160,6 @@ export const QUESTIONS: Question[] = [
       'Use the link in any email from us, or the Leave the waitlist page. We delete your email the same day.',
   },
 ];
-
-/** What each friend who joins by a visitor's link earns them. */
-export const REWARDS = Array.from({ length: MOST_FRIENDS }, (_, index) => ({
-  label: index === 0 ? '1 friend' : `${index + 1} friends`,
-  text: `up ${(index + 1) * PLACES_A_FRIEND} places`,
-}));
 
 export const BELIEFS = [
   {

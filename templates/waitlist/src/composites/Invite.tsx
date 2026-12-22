@@ -1,13 +1,7 @@
 import { Button, Buttons, CopyButton, Icon } from '@allxsmith/bestax-bulma';
 import { InviteCard } from '../blocks/waitlist';
-import { PRODUCT, REWARDS } from '../content';
-import {
-  MOST_FRIENDS,
-  PLACES_A_FRIEND,
-  placeAfter,
-  waveOf,
-  type Spot,
-} from '../line';
+import { PRODUCT } from '../content';
+import { MOST_FRIENDS, nextGain, placeAfter, waveOf, type Spot } from '../line';
 
 /** The address someone's friends join by. */
 export const inviteLink = (spot: Spot) => `${PRODUCT.site}/w/${spot.invite}`;
@@ -16,18 +10,32 @@ export const inviteLink = (spot: Spot) => `${PRODUCT.site}/w/${spot.invite}`;
 export function Invite({ spot }: { spot: Spot }) {
   const link = inviteLink(spot);
   const words = `I’m in line for ${PRODUCT.title}, which replays real traffic against your branch. Join by my link and I get in sooner: ${link}`;
-  const best = waveOf(placeAfter(spot.place, MOST_FRIENDS - spot.friends));
+  const gain = nextGain(spot);
+  const best = waveOf(placeAfter(spot, MOST_FRIENDS));
   // The last step names a wave only when friends still lead to a sooner one.
   const isSooner = best < waveOf(spot.place);
-  const steps = REWARDS.map((step, index) =>
-    isSooner && index === REWARDS.length - 1
-      ? { ...step, text: `wave ${best}` }
-      : step
-  );
+  const steps = Array.from({ length: MOST_FRIENDS }, (_, index) => {
+    const friends = index + 1;
+    const up =
+      spot.moved + spot.place - placeAfter(spot, friends - spot.friends);
+    return {
+      label: friends === 1 ? '1 friend' : `${friends} friends`,
+      text:
+        friends <= spot.friends
+          ? 'joined'
+          : isSooner && friends === MOST_FRIENDS
+            ? `wave ${best}`
+            : `up ${up} places`,
+    };
+  });
   return (
     <InviteCard
       link={link}
-      text={`Every developer who joins with your link moves you up ${PLACES_A_FRIEND} places.${isSooner ? ` ${MOST_FRIENDS} friends put you in wave ${best}.` : ''}`}
+      text={
+        gain > 0
+          ? `The next developer who joins with your link moves you up ${gain} places.${isSooner ? ` ${MOST_FRIENDS} friends put you in wave ${best}.` : ''}`
+          : 'You’re as far up the line as friends can move you.'
+      }
       friends={spot.friends}
       steps={steps}
     >

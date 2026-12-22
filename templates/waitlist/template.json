@@ -14,7 +14,7 @@
     { "path": "/confirm", "title": "Confirm your email" },
     { "path": "/spot", "title": "Check your spot" },
     { "path": "/spot/k7x2-9qmd-41vt", "title": "Your spot" },
-    { "path": "/w/ana-7f3a", "title": "Invited by a friend" },
+    { "path": "/w/7f3a9c2e", "title": "Invited by a friend" },
     { "path": "/build-log", "title": "Build log" },
     { "path": "/why", "title": "Why" },
     { "path": "/leave", "title": "Leave the waitlist" }

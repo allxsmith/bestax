@@ -2,7 +2,7 @@ import { Box, Divider, Flex, Progress, Strong } from '@allxsmith/bestax-bulma';
 import { Countdown } from '../blocks/countdown';
 import { SoftTag } from '../blocks/marketing-kit';
 import { moment } from '../dates';
-import { OPENS, WAVE } from '../line';
+import { OPENS, WAVE, nextWave } from '../line';
 import { Mono } from './Mono';
 import { Note } from './Note';
 
@@ -56,7 +56,7 @@ export function WaveCard({
             icon="envelope-open-text"
             title="Invites are going out now"
           >
-            Check your inbox. Join now for wave {WAVE.next + 1}.
+            Check your inbox. Join now for wave {nextWave()}.
           </Note>
         }
       />

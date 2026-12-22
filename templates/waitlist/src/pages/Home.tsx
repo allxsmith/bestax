@@ -29,7 +29,7 @@ import { ReplayOutput } from '../composites/ReplayOutput';
 import { WaveCard } from '../composites/WaveCard';
 import { COMMANDS, PEOPLE, PROMISES, QUESTIONS, RELEASES } from '../content';
 import { day } from '../dates';
-import { MOST_FRIENDS, WAVE, hasOpened, inLine } from '../line';
+import { MOST_FRIENDS, WAVE, hasOpened, inLine, nextWave } from '../line';
 import { TapeDeck } from '../scenes/tape-deck';
 
 const count = (value: number) => value.toLocaleString('en-US');
@@ -163,8 +163,7 @@ function LogTeaser() {
   );
 }
 
-function Closing({ isOpen }: { isOpen: boolean }) {
-  const wave = WAVE.next + (isOpen ? 1 : 0);
+function Closing() {
   return (
     <Section>
       <Container>
@@ -172,7 +171,7 @@ function Closing({ isOpen }: { isOpen: boolean }) {
           <Columns isCentered>
             <Column sizeTablet="10" sizeDesktop="7">
               <Title as="h2" textSize="2" textSizeMobile="3" textWeight="bold">
-                Get in before wave {wave}
+                Get in before wave {nextWave()}
               </Title>
               <SubTitle as="p" textSize="5" mt="3" mb="5">
                 Join now and you’re #{count(inLine() + 1)}. Bring {MOST_FRIENDS}{' '}
@@ -220,7 +219,7 @@ export function Home() {
           </Column>
         </Columns>
       </Band>
-      <Closing isOpen={isOpen} />
+      <Closing />
     </>
   );
 }

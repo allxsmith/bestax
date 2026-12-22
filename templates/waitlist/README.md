@@ -25,7 +25,7 @@ blocks and scene, installs it and starts it.
 - `/confirm`: the six-digit code. The demo sends no email, so the page shows the code it wants.
 - `/spot` and `/spot/k7x2-9qmd-41vt`: a link to your spot by email, and the spot it opens. A link nobody
   has goes back to `/spot`, which says it has run out.
-- `/w/ana-7f3a`: where an invite link leads. Joining there moves the friend who shared it up the line.
+- `/w/7f3a9c2e`: where an invite link leads. Joining there moves the friend who shared it up the line.
 - `/build-log`: what changed in the beta each week. `/build-log#release-week-8` opens at one.
 - `/why`: why it's being built, what the team believes, and who they are.
 - `/leave`: your email and your place, deleted.

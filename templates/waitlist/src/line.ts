@@ -8,7 +8,7 @@ import type { JoinAnswer } from './blocks/waitlist';
 
 export interface Spot {
   email: string;
-  /** The end of the link they share. Anyone may see it. */
+  /** The end of the link they share. Anyone may see it, so it says nothing of them. */
   invite: string;
   /**
    * The end of their spot's address, which shows their email. Only they get
@@ -16,8 +16,9 @@ export interface Spot {
    */
   key: string;
   place: number;
-  /** How many friends have joined by their link. */
+  /** How many friends have joined by their link, and how far that moved them. */
   friends: number;
+  moved: number;
   isConfirmed: boolean;
 }
 
@@ -58,11 +59,24 @@ export const hasOpened = (wave: number) =>
 export const waveOf = (place: number) =>
   WAVE.next + Math.floor((place - 1) / WAVE.size);
 
-/** Where friends who join move a place to, never into a wave that has gone. */
-export function placeAfter(place: number, friends: number) {
-  const front = hasOpened(WAVE.next) ? WAVE.size + 1 : 1;
-  return Math.min(place, Math.max(front, place - friends * PLACES_A_FRIEND));
+/** The first wave whose invites haven't gone out. */
+export function nextWave() {
+  let wave = WAVE.next;
+  while (hasOpened(wave)) wave += 1;
+  return wave;
 }
+
+/** The first place in that wave. Those before it have their invites. */
+const front = () => (nextWave() - WAVE.next) * WAVE.size + 1;
+
+/** The place more friends would move a spot to. A place invited stays put. */
+export function placeAfter({ place, friends }: Spot, more: number) {
+  const counted = Math.min(more, MOST_FRIENDS - friends);
+  return Math.min(place, Math.max(front(), place - counted * PLACES_A_FRIEND));
+}
+
+/** How many places the next friend moves a spot up. */
+export const nextGain = (spot: Spot) => spot.place - placeAfter(spot, 1);
 
 /** Whole days until a moment. */
 export const daysUntil = (date: Date) =>
@@ -71,17 +85,17 @@ export const daysUntil = (date: Date) =>
 /** Someone already in line, whose spot the demo shows. */
 export const ANA: Spot = {
   email: 'ana@example.com',
-  invite: 'ana-7f3a',
+  invite: '7f3a9c2e',
   key: 'k7x2-9qmd-41vt',
   place: 112,
   friends: 2,
+  moved: 120,
   isConfirmed: true,
 };
 
 const line = new Map<string, Spot>([[ANA.email, ANA]]);
+/** The last place in line. */
 let length = 412;
-/** How many have ever joined. It never falls, so no two invites are alike. */
-let joined = length;
 let latest: string | undefined;
 
 /** How many are in line. */
@@ -89,6 +103,12 @@ export const inLine = () => length;
 
 /** Answers after a moment, as a server does. */
 const later = () => new Promise(done => setTimeout(done, 500));
+
+/** A code nobody can guess, in hex. */
+const code = (bytes: number) =>
+  [...crypto.getRandomValues(new Uint8Array(bytes))]
+    .map(byte => byte.toString(16).padStart(2, '0'))
+    .join('');
 
 /** Moves everyone the page knows, from one place to before another. */
 function shift(from: number, before: number, by: number) {
@@ -99,11 +119,16 @@ function shift(from: number, before: number, by: number) {
 
 /** Moves up whoever shared an invite, past those they overtake. */
 function credit(invite: string) {
-  const friend = [...line.values()].find(spot => spot.invite === invite);
+  const friend = holderOf(invite);
   if (!friend || friend.friends >= MOST_FRIENDS) return;
-  const place = placeAfter(friend.place, 1);
+  const place = placeAfter(friend, 1);
   shift(place, friend.place, 1);
-  line.set(friend.email, { ...friend, place, friends: friend.friends + 1 });
+  line.set(friend.email, {
+    ...friend,
+    place,
+    friends: friend.friends + 1,
+    moved: friend.moved + friend.place - place,
+  });
 }
 
 /** Adds an address at the end, by a friend's invite when it came with one. */
@@ -114,17 +139,15 @@ export async function join(
   await later();
   const email = address.toLowerCase();
   if (line.has(email)) return 'already';
-  length += 1;
-  joined += 1;
-  const name = email.split('@')[0].replace(/[^a-z0-9]+/g, '-');
+  // At the end, and in a wave whose invites are still to go out.
+  length = Math.max(length + 1, front());
   line.set(email, {
     email,
-    invite: `${name}-${joined.toString(36)}`,
-    key: [...crypto.getRandomValues(new Uint8Array(12))]
-      .map(byte => byte.toString(16).padStart(2, '0'))
-      .join(''),
+    invite: code(4),
+    key: code(12),
     place: length,
     friends: 0,
+    moved: 0,
     isConfirmed: false,
   });
   if (invite) credit(invite);
@@ -139,18 +162,18 @@ export const latestSpot = () =>
 /** That spot, or the sample's while the sample is still in line. */
 export const demoSpot = () => latestSpot() ?? line.get(ANA.email);
 
-/** Whether an invite is someone's who is in line. */
-export const isInvite = (invite: string) =>
-  [...line.values()].some(spot => spot.invite === invite);
+/** The spot an invite moves up. */
+export const holderOf = (invite: string) =>
+  [...line.values()].find(spot => spot.invite === invite);
 
 export const spotFor = (key: string) =>
   [...line.values()].find(spot => spot.key === key);
 
 /** Checks the code from the email. */
-export async function confirm(spot: Spot, code: string) {
+export async function confirm(spot: Spot, typed: string) {
   await later();
   const held = line.get(spot.email);
-  if (code !== DEMO_CODE || held?.key !== spot.key) return false;
+  if (typed !== DEMO_CODE || held?.key !== spot.key) return false;
   line.set(spot.email, { ...held, isConfirmed: true });
   return true;
 }
@@ -166,8 +189,11 @@ export async function leave(address: string) {
   const spot = line.get(email);
   if (spot) {
     line.delete(email);
-    shift(spot.place, length + 1, -1);
-    length -= 1;
+    // Those behind move up, unless the place already had its invite.
+    if (spot.place >= front()) {
+      shift(spot.place, length + 1, -1);
+      length -= 1;
+    }
   }
   if (latest === email) latest = undefined;
 }
