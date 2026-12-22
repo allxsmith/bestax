@@ -3,6 +3,7 @@ import { RouterProvider } from 'react-router/dom';
 import {
   Block,
   Code,
+  CodeBlock,
   Column,
   Columns,
   Container,
@@ -58,6 +59,11 @@ function Page() {
             </Callout>
             <Callout kind="warning">
               A table is a forecast. Never steer by <Code>today</Code> alone.
+              <CodeBlock
+                language="ts"
+                code="const now = await quay.level({ at: new Date(), datum: 'chart', surge: true });"
+                mt="3"
+              />
             </Callout>
             <DocHeading id="options">Options</DocHeading>
             <FieldList
@@ -70,7 +76,7 @@ function Page() {
                 },
                 {
                   name: 'datum',
-                  type: 'string',
+                  type: "'chart' | 'mean' | 'highest' | 'lowest' | 'ordnance' | 'local'",
                   text: 'What a height is measured from. Chart datum unless you say.',
                 },
               ]}

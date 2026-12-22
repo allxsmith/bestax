@@ -1,4 +1,8 @@
-import { createMemoryRouter, useLocation } from 'react-router';
+import {
+  createMemoryRouter,
+  Link as RouterLink,
+  useLocation,
+} from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import {
   Column,
@@ -64,7 +68,11 @@ function Page() {
       label="Search the docs"
       suggested={['/forecasts/tides', '/api/station']}
       tries={['table', 'surge']}
-      help={<Link href="#forum">Ask in the forum</Link>}
+      help={
+        <Link as={RouterLink} to="/forum">
+          Ask in the forum
+        </Link>
+      }
     >
       <Section>
         <Container>

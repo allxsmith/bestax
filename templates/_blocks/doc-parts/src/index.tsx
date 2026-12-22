@@ -62,7 +62,7 @@ export function Callout({
     >
       <Flex gap="3">
         <Icon name={look.icon} textColor={look.color} colorShade="on-scheme" />
-        <Block mb="0">
+        <Block mb="0" flexGrow="1" style={{ minWidth: 0 }}>
           <Strong
             display="block"
             textColor={look.color}
@@ -173,7 +173,11 @@ export function FieldList({ fields }: { fields: DocField[] }) {
         <Block key={field.name} mb="0" p="4" className="doc-panel-row">
           <Flex alignItems="center" flexWrap="wrap" gap="2" mb="2">
             <Strong fontFamily="code">{field.name}</Strong>
-            <Tag backgroundColor="primary" backgroundColorShade="soft">
+            <Tag
+              backgroundColor="primary"
+              backgroundColorShade="soft"
+              className="doc-field-type"
+            >
               {field.type}
             </Tag>
             {field.required ? (
