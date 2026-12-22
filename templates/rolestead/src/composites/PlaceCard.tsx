@@ -1,4 +1,5 @@
 import { Block, Box, Icon, Paragraph, Strong } from '@allxsmith/bestax-bulma';
+import { useColorMode } from '../blocks/color-scheme';
 import { TownMap } from '../scenes/town-map';
 import type { Company } from '../data/jobs';
 
@@ -11,10 +12,16 @@ export function PlaceCard({
   /** A heading over the address. Left out, the office's name leads. */
   title?: string;
 }) {
+  const { scheme } = useColorMode();
   return (
     <Box mb="0" p="0" overflow="clipped">
       <Block relative mb="0" aria-hidden="true">
-        <TownMap seed={company.founded} still label="" />
+        <TownMap
+          seed={company.founded}
+          palette={scheme === 'dark' ? 'dusk' : 'day'}
+          still
+          label=""
+        />
         <Block
           overlay
           mb="0"

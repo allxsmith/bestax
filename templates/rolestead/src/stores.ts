@@ -128,34 +128,39 @@ export const STAGES = ['Applied', 'Read', 'Interview', 'Decision'] as const;
 
 export interface Application {
   job: string;
-  /** When it was sent, as the visitor's own are kept. */
-  sentAt?: number;
-  /** The day a sample was sent, such as "9 December". */
-  when?: string;
+  /** When it was sent. */
+  sentAt: number;
   /** How far along `STAGES` it is. */
   stage: number;
-  /** How many weeks ago a sample was sent, for the chart by week. */
-  weeksAgo?: number;
   closed?: 'Not this time' | 'Withdrawn';
   next?: { title: string; text: string };
 }
 
 const DAY = 24 * 60 * 60 * 1000;
 
+const dayOf = (date: Date, weekday?: 'long') =>
+  date.toLocaleDateString('en-GB', { weekday, day: 'numeric', month: 'long' });
+
 /** The day an application was sent, in words. */
-export function sentOn({ sentAt, when = '' }: Application) {
-  if (sentAt === undefined) return when;
+export function sentOn({ sentAt }: Application) {
   const date = new Date(sentAt);
   return date.toDateString() === new Date().toDateString()
     ? 'today'
-    : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+    : dayOf(date);
 }
 
 /** How many whole weeks ago an application was sent. */
-export function weeksSince({ sentAt, weeksAgo = 0 }: Application) {
-  return sentAt === undefined
-    ? weeksAgo
-    : Math.floor((Date.now() - sentAt) / (7 * DAY));
+export const weeksSince = ({ sentAt }: Application) =>
+  Math.floor((Date.now() - sentAt) / (7 * DAY));
+
+// The samples count from the day the page opens, so none goes stale.
+const daysAgo = (days: number) => Date.now() - days * DAY;
+
+/** A working day later this week or early the next, for the sample's call. */
+function soon() {
+  const date = new Date(Date.now() + 2 * DAY);
+  while (date.getDay() % 6 === 0) date.setDate(date.getDate() + 1);
+  return dayOf(date, 'long');
 }
 
 export const applications = createListStore<Application>(
@@ -163,34 +168,32 @@ export const applications = createListStore<Application>(
   [
     {
       job: 'design-systems-lead',
-      when: '9 December',
+      sentAt: daysAgo(10),
       stage: 2,
-      weeksAgo: 1,
       next: {
         title: 'Intro call',
-        text: 'with Ana Ferreira, Thursday 17 December at 10:00 AM',
+        text: `with Ana Ferreira, ${soon()} at 10:00 AM`,
       },
     },
-    { job: 'ux-researcher', when: '11 December', stage: 1, weeksAgo: 1 },
-    { job: 'product-designer', when: '14 December', stage: 0, weeksAgo: 0 },
-    { job: 'content-designer', when: '2 December', stage: 1, weeksAgo: 2 },
+    { job: 'ux-researcher', sentAt: daysAgo(8), stage: 1 },
+    { job: 'product-designer', sentAt: daysAgo(2), stage: 0 },
+    { job: 'content-designer', sentAt: daysAgo(15), stage: 1 },
     {
       job: 'motion-designer',
-      when: '18 November',
+      sentAt: daysAgo(29),
       stage: 3,
-      weeksAgo: 4,
       closed: 'Not this time',
     },
     {
       job: 'interior-designer',
-      when: '24 November',
+      sentAt: daysAgo(22),
       stage: 1,
-      weeksAgo: 3,
       closed: 'Withdrawn',
     },
   ],
   application =>
     typeof application.job === 'string' &&
+    typeof application.sentAt === 'number' &&
     STAGES[application.stage ?? -1] !== undefined
 );
 
