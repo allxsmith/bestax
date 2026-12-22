@@ -120,11 +120,24 @@ const SCENARIOS = {
     await form.getByRole('button', { name: 'Send to the office' }).click();
     expect('an absence asks who', await shows(form.getByRole('alert')));
     await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
+    const day = form.getByLabel('Day', { exact: true });
+    await day.click();
+    await page
+      .getByRole('dialog', { name: 'Choose date' })
+      .getByRole('gridcell', { name: '18', exact: true })
+      .click();
+    expect(
+      'its day is picked from a calendar',
+      (await day.inputValue()) === '12/18/2026',
+      await day.inputValue()
+    );
     await form.getByRole('button', { name: 'Send to the office' }).click();
     expect(
       'a reported absence shows on her card',
       await shows(
-        page.getByRole('region', { name: 'Mila' }).getByText('The office knows')
+        page
+          .getByRole('region', { name: 'Mila' })
+          .getByText(/Away (Dec 18|Fri).*The office knows/)
       )
     );
     await page.context().close();

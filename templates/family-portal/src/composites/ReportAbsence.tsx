@@ -5,13 +5,13 @@ import {
   Checkboxes,
   Column,
   Columns,
-  Input,
   Box,
   Select,
 } from '@allxsmith/bestax-bulma';
 import { portalApi } from '../api';
 import { KIDS, KID_IDS, SCHOOL, TODAY, type Kid } from '../data/seed';
 import { addDays } from '../dates';
+import { DayInput } from './DayInput';
 import { FormCard } from './FormCard';
 
 export function ReportAbsence({
@@ -45,12 +45,11 @@ export function ReportAbsence({
       </Checkboxes>
       <Columns mb="0">
         <Column>
-          <Input
+          <DayInput
             label="Day"
             name="day"
-            type="date"
-            min={TODAY}
-            defaultValue={addDays(TODAY, 1)}
+            from={TODAY}
+            start={addDays(TODAY, 1)}
             required
           />
         </Column>
@@ -67,7 +66,7 @@ export function ReportAbsence({
         bgColor="info"
         backgroundColorShade="soft"
         textColor="info"
-        colorShade="on-scheme"
+        colorShade="bold"
         mb="0"
       >
         Rather call? The attendance line is {SCHOOL.attendance}. If there’s more

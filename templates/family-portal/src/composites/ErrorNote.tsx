@@ -18,7 +18,7 @@ export function ErrorNote({
         bgColor="danger"
         backgroundColorShade="soft"
         textColor="danger"
-        colorShade="on-scheme"
+        colorShade="bold"
         mb="5"
       >
         {children}

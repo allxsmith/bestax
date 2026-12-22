@@ -77,7 +77,13 @@ function ThreadRow({
             to={{ pathname: `/app/messages/${t.id}`, search }}
             aria-current={open ? 'page' : undefined}
           >
-            {t.subject}
+            {/* The link's own color is hard to read on the open one's fill. */}
+            <Span
+              textColor={open ? 'link' : undefined}
+              colorShade={open ? 'bold' : undefined}
+            >
+              {t.subject}
+            </Span>
           </Link>
           {t.unread && (
             <Paragraph textSize="7" textColor="link" colorShade="bold">

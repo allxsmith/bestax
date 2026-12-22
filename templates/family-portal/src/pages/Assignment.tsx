@@ -41,7 +41,7 @@ function HandIn({ work, notes }: { work: Work; notes?: string[] }) {
           bgColor="success"
           backgroundColorShade="soft"
           textColor="success"
-          colorShade="on-scheme"
+          colorShade="bold"
           mb="4"
           role="status"
         >

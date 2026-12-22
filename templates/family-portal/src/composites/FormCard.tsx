@@ -81,7 +81,7 @@ export function FormCard({
             bgColor="danger"
             backgroundColorShade="soft"
             textColor="danger"
-            colorShade="on-scheme"
+            colorShade="bold"
             role="alert"
             mb="5"
           >
