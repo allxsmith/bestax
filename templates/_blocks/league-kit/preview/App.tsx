@@ -72,7 +72,7 @@ export default function App() {
                   <TeamMark key={tone} team={{ short: 'BD', tone }} />
                 ))}
               </Flex>
-              <Flex gap="3" alignItems="center" mt="4">
+              <Flex gap="3" flexWrap="wrap" alignItems="center" mt="4">
                 {(['small', 'normal', 'large', 'huge'] as const).map(size => (
                   <TeamMark key={size} team={DADS} size={size} />
                 ))}
@@ -107,7 +107,7 @@ export default function App() {
                     <TeamMark key={tone} team={{ short: 'KB', tone }} />
                   ))}
                 </Flex>
-                <Flex gap="3" alignItems="center" mt="4">
+                <Flex gap="3" flexWrap="wrap" alignItems="center" mt="4">
                   {(['small', 'normal', 'large', 'huge'] as const).map(size => (
                     <TeamMark key={size} team={HERONS} size={size} />
                   ))}

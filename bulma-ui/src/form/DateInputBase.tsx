@@ -25,6 +25,7 @@ import {
   DateFormatOption,
   DEFAULT_DATE_FORMAT,
   DEFAULT_MONTH_FORMAT,
+  DEFAULT_QUARTER_FORMAT,
   DEFAULT_YEAR_FORMAT,
   fromIsoValue,
   toIsoValue,
@@ -32,6 +33,7 @@ import {
 import {
   isWithin,
   clampDate,
+  clampFocus,
   floorMin,
   isSameDay,
   isPeriodUnselectable,
@@ -62,21 +64,47 @@ import {
 import { useIsHydrated } from '../helpers/useIsHydrated';
 import { Icon } from '../elements/Icon';
 
+// A week is written as its first day.
 const DEFAULT_FORMATS: Record<DateGranularity, string> = {
   day: DEFAULT_DATE_FORMAT,
+  week: DEFAULT_DATE_FORMAT,
   month: DEFAULT_MONTH_FORMAT,
+  quarter: DEFAULT_QUARTER_FORMAT,
   year: DEFAULT_YEAR_FORMAT,
 };
 
-// Segments finer than the granularity render but are never edited.
+// Segments finer than the granularity render but are never edited. A week
+// has no segment of its own, and each segment's keystroke commits, which
+// would move the date to its week's first day under the next keystroke, so
+// a week picker skips them all and takes its date as free text, read as the
+// field is left.
 const SKIPPED_SEGMENTS: Record<
   DateGranularity,
   readonly SegmentKind[] | undefined
 > = {
   day: undefined,
+  week: ['year', 'month', 'quarter', 'day'],
   month: ['day'],
-  year: ['month', 'day'],
+  quarter: ['month', 'day'],
+  year: ['month', 'quarter', 'day'],
 };
+
+// The native input each granularity has, where HTML has one.
+const NATIVE_TYPES: Record<DateGranularity, string | undefined> = {
+  day: 'date',
+  week: 'week',
+  month: 'month',
+  quarter: undefined,
+  year: undefined,
+};
+
+const CHOOSE_LABELS = {
+  day: 'chooseDate',
+  week: 'chooseWeek',
+  month: 'chooseMonth',
+  quarter: 'chooseQuarter',
+  year: 'chooseYear',
+} as const satisfies Record<DateGranularity, keyof PickerLabels>;
 
 /**
  * Props for the raw DateInput base. Use the higher-level `DateInput` for
@@ -154,28 +182,42 @@ export interface DateInputBaseProps
   placeholder?: string | undefined;
   /**
    * What the calendar shows and what a selection means: `'day'` shows the
-   * day grid, `'month'` a grid of the focused year's months whose header
-   * steps a year at a time, and `'year'` the year list. A month or year value
-   * is the first day of that period at local midnight, so `onChange` gets
-   * `new Date(2026, 5, 1)` for June 2026. A `value` elsewhere in the period
-   * shows as that period and stays as given until the user picks a period or
-   * types a different one. `min`, `max`,
-   * `shouldDisableDate` and `unselectableDates` judge whole periods: a month
-   * or year can be picked while any day in it can, so a `min` of 15 June
+   * day grid, `'week'` the day grid too, where a pick takes the whole week,
+   * `'month'` a grid of the focused year's months whose header steps a year
+   * at a time, `'quarter'` that year's four quarters the same way, and
+   * `'year'` the year list. A week, month, quarter or year value is the first
+   * day of that period at local midnight, so `onChange` gets
+   * `new Date(2026, 5, 1)` for June 2026, `new Date(2026, 3, 1)` for its
+   * second quarter, and for a week the day it starts on by `firstDayOfWeek`.
+   * A `value` elsewhere in the period shows as that period and stays as
+   * given until the user picks a period or types a different one. `min`,
+   * `max`, `shouldDisableDate` and `unselectableDates` judge whole periods: a
+   * period can be picked while any day in it can, so a `min` of 15 June
    * still allows June, and June commits as 1 June, earlier than that `min`.
-   * The default `format` follows the granularity (`'YYYY-MM'`, `'YYYY'`); a
-   * custom `format` with finer tokens still renders them, but typing skips
-   * them. `firstDayOfWeek`, `dayNames` and `nearbyMonthDays` only affect the
-   * day grid, and an `inline` calendar's hidden form value is `YYYY-MM` or
-   * `YYYY`. The `labels` keys `chooseMonth` / `chooseYear` name the launcher
-   * and popover, and `prevYear` / `nextYear` the month grid's header buttons.
+   * In a week picker a day that is disabled on its own still picks its week.
+   * The default `format` follows the granularity (`'YYYY-MM'`, `'YYYY-Q'`,
+   * `'YYYY'`); a custom `format` with finer tokens still renders them, but
+   * typing skips them. A week is written as its first day, `'YYYY-MM-DD'`,
+   * and `format` has no token for a week's number. Its field takes a typed
+   * date as free text, with no segments, and reads it on Enter or as the
+   * field is left, as the week holding that date. `firstDayOfWeek`,
+   * `dayNames`, `nearbyMonthDays` and `weekNumbers` only affect the day
+   * grid, and an `inline` calendar's hidden form value is `YYYY-MM` or
+   * `YYYY`, or for a week or a quarter its first day, `YYYY-MM-DD`. The
+   * `labels` keys `chooseWeek` / `chooseMonth` / `chooseQuarter` /
+   * `chooseYear` name the launcher and popover, `prevYear` / `nextYear` the
+   * month and quarter grids' header buttons, and `quarter` is what a
+   * quarter's cell writes before its number.
    * @defaultValue 'day'
    */
   granularity?: DateGranularity;
   /**
    * Token format string or `Intl.DateTimeFormat` options. Defaults to
-   * `'YYYY-MM-DD'`, or to `'YYYY-MM'` / `'YYYY'` when `granularity` is
-   * `'month'` / `'year'`.
+   * `'YYYY-MM-DD'`, or to `'YYYY-MM'` / `'YYYY-Q'` / `'YYYY'` when
+   * `granularity` is `'month'` / `'quarter'` / `'year'`. At `'quarter'`
+   * the `Q` token writes the quarter with its letter, `Q3`, so a quarter's
+   * format can't hold a literal capital Q. At any other granularity `Q` is
+   * the letter.
    * @defaultValue 'YYYY-MM-DD'
    */
   format?: DateFormatOption;
@@ -220,8 +262,12 @@ export interface DateInputBaseProps
    * implements one, as Chromium browsers, Safari on iOS and Firefox for
    * Android do, and the calendar where it doesn't, as in desktop Firefox.
    * Desktop Safari accepts the type but draws no month control, so forcing
-   * `true` there shows a plain text box. HTML has no year input, so `'year'`
-   * granularity always renders the calendar.
+   * `true` there shows a plain text box. At `'week'` granularity it uses
+   * `<input type="week">` where the browser implements one, and only when
+   * the week starts on Monday, since that input picks ISO 8601 weeks, which
+   * do: with any other `firstDayOfWeek` it renders the calendar. HTML has no
+   * quarter or year input, so those granularities always render the
+   * calendar.
    */
   mobileNative?: boolean | 'auto';
   /** Allow segmented keyboard typing in the input (type the date directly, auto-advancing across segments). `false` makes the field picker-only. */
@@ -303,6 +349,16 @@ export interface DateInputBaseProps
   monthNames?: string[];
   /** Show dimmed dates from adjacent months in the grid. */
   nearbyMonthDays?: boolean;
+  /**
+   * Add a column of week numbers before the day grid's days, at any
+   * granularity that shows it. A week that starts on Monday is numbered as
+   * ISO 8601 numbers it, where week 1 is the one holding 4 January, so the
+   * first days of January can fall in week 52 or 53. With any other
+   * `firstDayOfWeek`, week 1 is the one holding 1 January. The numbers aren't
+   * buttons: at `'week'` granularity a week is picked by any of its days.
+   * @defaultValue false
+   */
+  weekNumbers?: boolean;
   /** Decorative left icon glyph for the wrapping `Control` (shown by default). Set `''` to hide. */
   iconLeftName?: string;
   /**
@@ -360,6 +416,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       dayNames,
       monthNames,
       nearbyMonthDays = true,
+      weekNumbers = false,
       className,
       name,
       form,
@@ -400,17 +457,38 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const t = mergeLabels(labels);
     const isDayGranularity = granularity === 'day';
     const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
+    // A quarter picker reads `Q` in its format as the quarter, written with
+    // the letter its grid shows.
+    const quarterLetter = granularity === 'quarter' ? t.quarter : undefined;
+    const formatValue = useCallback<typeof formatDate>(
+      (d, fmt, formatLocale) => formatDate(d, fmt, formatLocale, quarterLetter),
+      [quarterLetter]
+    );
 
-    const [value, setOwnValue] = useControlled<Date | null>(
+    const [ownValue, setOwnValue] = useControlled<Date | null>(
       controlledValue,
       defaultValue ?? null
+    );
+    // A week or quarter is its first day, wherever in it the caller's date
+    // falls, so the field and a form show the same day a pick commits.
+    const ownTime = ownValue?.getTime();
+    const value = useMemo(
+      () =>
+        ownTime !== undefined &&
+        (granularity === 'week' || granularity === 'quarter')
+          ? startOfPeriod(new Date(ownTime), granularity, firstDayOfWeek)
+          : ownValue,
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- by its time
+      [ownTime, granularity, firstDayOfWeek]
     );
 
     // Nothing before year 1 is in range, as in HTML's date inputs.
     const lowerBound = useMemo(() => floorMin(min), [min]);
 
     const initialFocused = useMemo(
-      () => clampDate(value ?? new Date(), lowerBound, max),
+      // The caller's own date, so a week that began in the month before
+      // opens on the month the caller named.
+      () => clampDate(ownValue ?? new Date(), lowerBound, max),
       // intentionally only on mount: keep focusedDate stable until value/open change
       // eslint-disable-next-line react-hooks/exhaustive-deps
       []
@@ -419,11 +497,13 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     // Re-clamp focusedDate if min/max change after mount so the focused cell
     // never disappears outside the displayable range.
     useEffect(() => {
-      setFocusedDate(prev => clampDate(prev, lowerBound, max));
-    }, [lowerBound, max]);
+      setFocusedDate(prev =>
+        clampFocus(prev, min, max, granularity, firstDayOfWeek)
+      );
+    }, [min, max, granularity, firstDayOfWeek]);
     const [open, setOpenState] = useState(false);
     const [text, setText] = useState<string>(
-      value ? formatDate(value, resolvedFormat, locale) : ''
+      value ? formatValue(value, resolvedFormat, locale) : ''
     );
 
     const inputRef = useRef<HTMLInputElement>(null);
@@ -462,12 +542,18 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     });
     // The day picker goes native as it always has. A month picker does only
     // where the browser implements the month input, asked after hydration so
-    // the server and the first client render agree. HTML has no year input,
-    // so a year picker always renders the calendar.
+    // the server and the first client render agree, and a week picker the
+    // same way, when its week starts on Monday as the week input's does.
+    // HTML has no quarter or year input, so those always render the
+    // calendar.
     const hydrated = useIsHydrated();
+    const nativeType =
+      granularity === 'week' && firstDayOfWeek !== 1
+        ? undefined
+        : NATIVE_TYPES[granularity];
     const hasNativeInput =
       isDayGranularity ||
-      (granularity === 'month' && hydrated && supportsInputType('month'));
+      (!!nativeType && hydrated && supportsInputType(nativeType));
     const useNative = !inline && shouldUseNative && hasNativeInput;
 
     const inputClass = usePrefixedClassNames('input', {
@@ -496,33 +582,65 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
 
     // Sync displayed text with value when value changes externally.
     useEffect(() => {
-      setText(value ? formatDate(value, resolvedFormat, locale) : '');
-    }, [value, resolvedFormat, locale]);
+      setText(value ? formatValue(value, resolvedFormat, locale) : '');
+    }, [value, formatValue, resolvedFormat, locale]);
+
+    // Moves the calendar's focused day to `d`. A week's value is its first
+    // day, which can fall in the month before the one on show, so a focused
+    // day already in that week stays where it is and the grid doesn't turn.
+    const focusOn = useCallback(
+      (d: Date) => {
+        const weekOf = (day: Date) =>
+          startOfPeriod(day, 'week', firstDayOfWeek).getTime();
+        setFocusedDate(prev =>
+          granularity === 'week' && weekOf(prev) === weekOf(d) ? prev : d
+        );
+      },
+      [granularity, firstDayOfWeek]
+    );
 
     const commitValue = useCallback(
       (next: Date | null) => {
-        // A month or year value is its period's first day, however the
-        // calendar, typing or parsing arrived at it.
+        // A week, month, quarter or year value is its period's first day,
+        // however the calendar, typing or parsing arrived at it.
         const committed =
-          next && !isDayGranularity ? startOfPeriod(next, granularity) : next;
+          next && !isDayGranularity
+            ? startOfPeriod(next, granularity, firstDayOfWeek)
+            : next;
         setOwnValue(committed);
         // Keep the calendar's focused cell tracking typed / parsed values.
-        if (committed) setFocusedDate(committed);
+        // A week's focus goes to the date given, in the month it names.
+        if (next && committed) {
+          focusOn(granularity === 'week' ? next : committed);
+        }
         onChange?.(committed);
       },
-      [setOwnValue, onChange, isDayGranularity, granularity]
+      [
+        setOwnValue,
+        onChange,
+        isDayGranularity,
+        granularity,
+        firstDayOfWeek,
+        focusOn,
+      ]
     );
 
-    // At month or year granularity the bounds widen to the periods holding
-    // them, so the month or year containing `min` stays reachable.
+    // At a coarser granularity the bounds widen to the periods holding
+    // them, so the week, month, quarter or year containing `min` stays
+    // reachable.
     const periodMin = useMemo(
       () =>
-        isDayGranularity ? lowerBound : startOfPeriod(lowerBound, granularity),
-      [lowerBound, isDayGranularity, granularity]
+        isDayGranularity
+          ? lowerBound
+          : startOfPeriod(lowerBound, granularity, firstDayOfWeek),
+      [lowerBound, isDayGranularity, granularity, firstDayOfWeek]
     );
     const periodMax = useMemo(
-      () => (max && !isDayGranularity ? endOfPeriod(max, granularity) : max),
-      [max, isDayGranularity, granularity]
+      () =>
+        max && !isDayGranularity
+          ? endOfPeriod(max, granularity, firstDayOfWeek)
+          : max,
+      [max, isDayGranularity, granularity, firstDayOfWeek]
     );
 
     // A pick is the day at midnight, as a click on its cell gives. Enter hands
@@ -533,10 +651,10 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         const d = startOfDay(picked);
         if (!isWithin(d, periodMin, periodMax)) return;
         commitValue(d);
-        setFocusedDate(d);
+        focusOn(d);
         if (closeOnSelect) setOpen(false);
       },
-      [periodMin, periodMax, commitValue, closeOnSelect, setOpen]
+      [periodMin, periodMax, commitValue, focusOn, closeOnSelect, setOpen]
     );
 
     const tryParse = useCallback(
@@ -546,30 +664,38 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         const fmt = typeof format === 'string' ? format : undefined;
         return parse
           ? parse(trimmed)
-          : parseDate(trimmed, fmt ?? DEFAULT_FORMATS[granularity], locale);
+          : parseDate(
+              trimmed,
+              fmt ?? DEFAULT_FORMATS[granularity],
+              locale,
+              quarterLetter
+            );
       },
-      [parse, format, locale, granularity]
+      [parse, format, locale, granularity, quarterLetter]
     );
 
     // The Date the user edits when starting without a current value (today at
-    // midnight, or the start of this month or year; the hook clamps to
-    // min/max on commit).
+    // midnight, or the start of this week, month, quarter or year; the hook
+    // clamps to min/max on commit).
     const makeBaseDate = useCallback((): Date => {
       const d = new Date();
       d.setHours(0, 0, 0, 0);
-      return isDayGranularity ? d : startOfPeriod(d, granularity);
-    }, [isDayGranularity, granularity]);
+      return isDayGranularity
+        ? d
+        : startOfPeriod(d, granularity, firstDayOfWeek);
+    }, [isDayGranularity, granularity, firstDayOfWeek]);
 
     const inputReadOnlyAttr = !!readOnly || !editable;
     const canOpen = !!popover && !disabled && !readOnly;
 
     // Blocking predicate for manual entry, matching the calendar's
     // disabled-cell logic (shouldDisableDate + unselectableDates by day, or
-    // every day of the month or year blocked at those granularities).
+    // every day of the period blocked at a coarser granularity).
     const isBlocked = useMemo(() => {
       if (!isDayGranularity) {
         const constraints = { min, max, shouldDisableDate, unselectableDates };
-        return (d: Date) => isPeriodUnselectable(d, granularity, constraints);
+        return (d: Date) =>
+          isPeriodUnselectable(d, granularity, constraints, firstDayOfWeek);
       }
       if (!shouldDisableDate && !unselectableDates?.length) return undefined;
       return (d: Date) =>
@@ -578,6 +704,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     }, [
       isDayGranularity,
       granularity,
+      firstDayOfWeek,
       min,
       max,
       shouldDisableDate,
@@ -585,18 +712,18 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     ]);
 
     // Typing, and the re-parse on blur or Enter, that lands in the period the
-    // value already holds commits nothing, so a `value` elsewhere in its month
-    // or year changes only when the user picks or types a different period.
+    // value already holds commits nothing, so a `value` elsewhere in its
+    // period changes only when the user picks or types a different period.
     const commitTyped = useCallback(
       (next: Date | null) => {
         if (
           next &&
           value &&
           !isDayGranularity &&
-          startOfPeriod(next, granularity).getTime() ===
-            startOfPeriod(value, granularity).getTime()
+          startOfPeriod(next, granularity, firstDayOfWeek).getTime() ===
+            startOfPeriod(value, granularity, firstDayOfWeek).getTime()
         ) {
-          setText(formatDate(value, resolvedFormat, locale));
+          setText(formatValue(value, resolvedFormat, locale));
           return;
         }
         commitValue(next);
@@ -605,6 +732,8 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         value,
         isDayGranularity,
         granularity,
+        firstDayOfWeek,
+        formatValue,
         resolvedFormat,
         locale,
         commitValue,
@@ -614,9 +743,10 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const { inputHandlers } = useSegmentedEntry({
       format: resolvedFormat,
       skipKinds: SKIPPED_SEGMENTS[granularity],
+      quarter: quarterLetter,
       value,
       commitValue: commitTyped,
-      formatFn: formatDate,
+      formatFn: formatValue,
       tryParse,
       text,
       setText,
@@ -651,7 +781,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const messageId = useFieldMessageId();
 
     // Native mobile path renders <input type="date"> (type="month" for a
-    // month picker).
+    // month picker, type="week" for a week picker).
     if (useNative) {
       return (
         <input
@@ -661,7 +791,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
           autoComplete={autoComplete}
           aria-describedby={joinIds(cleanRest['aria-describedby'], messageId)}
           {...controlState}
-          type={isDayGranularity ? 'date' : 'month'}
+          type={nativeType}
           className={classNames(inputClass, bulmaHelperClasses, className)}
           value={value ? toIsoValue(value, granularity) : ''}
           onChange={e => {
@@ -683,12 +813,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       );
     }
 
-    const chooseLabel =
-      granularity === 'month'
-        ? t.chooseMonth
-        : granularity === 'year'
-          ? t.chooseYear
-          : t.chooseDate;
+    const chooseLabel = t[CHOOSE_LABELS[granularity]];
 
     const calendar = (
       <Calendar
@@ -708,6 +833,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         dayNames={dayNames}
         monthNames={monthNames}
         nearbyMonthDays={nearbyMonthDays}
+        weekNumbers={weekNumbers}
         color={color}
         size={size}
         // The popover panel takes `popoverId`, so the calendar inside it
@@ -744,7 +870,16 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
               type="hidden"
               name={name}
               form={form}
-              value={value ? toIsoValue(value, granularity) : ''}
+              // A week goes as its first day: only a week that starts on
+              // Monday has an ISO week to write.
+              value={
+                value
+                  ? toIsoValue(
+                      value,
+                      granularity === 'week' ? 'day' : granularity
+                    )
+                  : ''
+              }
               required={required}
             />
           )}

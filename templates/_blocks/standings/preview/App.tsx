@@ -196,7 +196,9 @@ export default function App() {
         <Panel title="From fifth place">
           <Standings
             label="The rest of the division"
-            columns={[{ key: 'w', label: 'W', title: 'Wins', onPhone: true }]}
+            columns={[{ key: 'l', label: 'L', title: 'Losses', onPhone: true }]}
+            sortedBy="l"
+            sortDirection="ascending"
             rows={PAIRS.slice(4).map(({ team, values }) => ({
               team,
               values,

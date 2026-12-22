@@ -1,0 +1,44 @@
+/*
+ * Three rules the components can't set. Each takes its values from Bulma's
+ * own variables, so it follows the color scheme and the template's Theme.
+ * The classes are unprefixed, as in the stylesheet every template loads.
+ */
+
+/*
+ * A long read's line height. Content sets none of its own and takes the
+ * page's, which is right for a short post and tight for twenty minutes of
+ * reading at Content's medium size. No helper sets a line height.
+ */
+.article-body.is-long-read {
+  line-height: 1.75;
+}
+
+/*
+ * The drop cap: the first letter of the first paragraph, three lines tall,
+ * in primary's shade for text. A pseudo-element has no component, and a
+ * letter wrapped in a Span would split the word for a screen reader.
+ */
+.article-body.has-drop-cap > p:first-of-type::first-letter {
+  float: left;
+  margin: 0.08em 0.5rem 0 0;
+  color: var(--bulma-primary-on-scheme);
+  font-size: 3.85em;
+  font-weight: var(--bulma-weight-semibold);
+  line-height: 0.8;
+}
+
+/*
+ * The pull quote. Content draws every blockquote as a grey panel with a
+ * grey bar, from variables it registers on itself, so they are set here on
+ * the quote: no panel, the bar in primary, and as much room below it as
+ * above. Its larger words keep a closer line than a long read's.
+ */
+.article-body .article-pull-quote {
+  --bulma-content-blockquote-background-color: transparent;
+  --bulma-content-blockquote-border-left: 4px solid var(--bulma-primary);
+  --bulma-content-blockquote-padding: 0 0 0 1.5rem;
+  --bulma-content-block-margin-bottom: 2.5rem;
+
+  margin-block: 2.5rem;
+  line-height: 1.4;
+}

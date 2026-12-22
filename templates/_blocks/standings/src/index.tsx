@@ -1,8 +1,8 @@
 // A league table: the teams in order, each with its place, its mark and
 // name, the columns its sport counts, and its last results, with a line
 // under the places that go on to the playoffs. It sits flush in a section
-// box. On a phone it keeps the columns marked for one, and the last results
-// wait for a desktop.
+// box. On a phone it keeps the columns marked for one and a long name wraps
+// onto a second line, and the last results wait for a desktop.
 import { Fragment, type ReactNode } from 'react';
 import {
   Flex,
@@ -22,7 +22,7 @@ export interface StandingsColumn {
   key: string;
   /** Its heading, short: "W", "Pct", "+/-". */
   label: string;
-  /** What the heading stands for, read out and shown on hover: "Wins". */
+  /** What the heading stands for: "Wins". A screen reader reads it in place of the label, and a mouse shows it. */
   title?: string;
   /** Keeps the column on a phone. Left out, it shows from a tablet up. */
   onPhone?: boolean;
@@ -46,7 +46,9 @@ export interface StandingsProps {
   rows: StandingsRow[];
   /** The column the table is sorted by, drawn bold: a column's `key`. */
   sortedBy?: string;
-  /** A line under this many places, such as the ones that reach the playoffs. */
+  /** Which way `sortedBy` runs: most first, or fewest first, as games behind does. */
+  sortDirection?: 'descending' | 'ascending';
+  /** A line under this many of the rows, such as the teams that reach the playoffs. */
   cutAfter?: number;
   /** What the line says. */
   cutLabel?: string;
@@ -60,11 +62,28 @@ export interface StandingsProps {
   empty?: ReactNode;
 }
 
+/** A column's short heading. A screen reader reads what it stands for instead. */
+export function ColumnHead({
+  label,
+  title,
+}: Pick<StandingsColumn, 'label' | 'title'>) {
+  if (!title) return <>{label}</>;
+  return (
+    <>
+      <abbr title={title} aria-hidden>
+        {label}
+      </abbr>
+      <Span visibility="sr-only">{title}</Span>
+    </>
+  );
+}
+
 export function Standings({
   label,
   columns,
   rows,
   sortedBy,
+  sortDirection = 'descending',
   cutAfter,
   cutLabel = 'Playoff line',
   teamLabel = 'Team',
@@ -80,6 +99,16 @@ export function Standings({
   // results after it, that is their column from a desktop up.
   const edge = (c: number) =>
     c === columns.length - 1 && !hasForm ? '5' : undefined;
+  // The last results wait for a desktop, so on a tablet the edge is the last
+  // column, and on a phone the last one a phone keeps.
+  const lastOnPhone = columns.filter(column => column.onPhone).at(-1);
+  const touchEdge = (column: StandingsColumn) =>
+    [
+      column === lastOnPhone && 'is-phone-edge',
+      column === columns.at(-1) && 'is-tablet-edge',
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
   return (
     <Table
       className="league-standings"
@@ -101,15 +130,12 @@ export function Standings({
               key={column.key}
               isAligned="right"
               isNarrow
+              className={touchEdge(column)}
               displayMobile={phone(column)}
               pr={edge(c)}
-              aria-sort={column.key === sortedBy ? 'descending' : undefined}
+              aria-sort={column.key === sortedBy ? sortDirection : undefined}
             >
-              {column.title ? (
-                <abbr title={column.title}>{column.label}</abbr>
-              ) : (
-                column.label
-              )}
+              <ColumnHead label={column.label} title={column.title} />
             </Th>
           ))}
           {hasForm && (
@@ -149,6 +175,7 @@ export function Standings({
                   isVcentered
                   isAligned="right"
                   isNarrow
+                  className={touchEdge(column)}
                   displayMobile={phone(column)}
                   pr={edge(c)}
                 >
