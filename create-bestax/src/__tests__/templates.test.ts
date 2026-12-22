@@ -7,6 +7,8 @@ import fs from 'fs-extra';
 import os from 'os';
 import path from 'path';
 import { createRequire } from 'module';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
 
@@ -210,6 +212,134 @@ describe('vite-ts template TypeScript projects', () => {
     const src = path.join(templateDir, 'src') + path.sep;
     expect(checked.some(file => file.startsWith(src))).toBe(true);
     expect(checked).toContain(path.join(templateDir, 'vite.config.ts'));
+  });
+});
+
+// A build that splits the app into parts can link a part's CSS ahead of the
+// entry's, which holds Bulma's, so Bulma's rule wins a tie the app's should
+// (#3026). The dev server never does, so these build for real: the template's
+// own config, on an app whose lazy page shares a styled component with the
+// entry, and whose entry has the top-level await that makes the split.
+describe.each([
+  ['vite', 'vite'],
+  ['vite-ts', 'vite-ts'],
+  ['vite-compiler', 'vite'],
+  ['vite-compiler-ts', 'vite-ts'],
+] as const)('a build of the %s template', (template, directory) => {
+  const configFile =
+    directory === 'vite-ts' ? 'vite.config.ts' : 'vite.config.js';
+
+  /** The CSS the page links, in order, as the browser reads it. */
+  async function builtCss({
+    changeConfig = (config: string) => config,
+    library = 'bulma.css',
+  } = {}) {
+    const target = await scaffold(directory);
+    await projectCreator.setupReactCompiler(target, template);
+    const write = (file: string, text: string) =>
+      fs.outputFile(path.join(target, file), text);
+    const config = await fs.readFile(path.join(target, configFile), 'utf8');
+    await write(configFile, changeConfig(config));
+
+    // Stand-ins for the packages an install brings, all but Vite.
+    const module = (name: string, code: string) =>
+      write(`node_modules/${name}/index.js`, code).then(() =>
+        write(
+          `node_modules/${name}/package.json`,
+          JSON.stringify({ name, type: 'module', main: 'index.js' })
+        )
+      );
+    const plugin = "() => ({ name: 'stand-in' })";
+    await module(
+      '@vitejs/plugin-react',
+      `export default ${plugin};\nexport const reactCompilerPreset = () => ({});\n`
+    );
+    await module('@rolldown/plugin-babel', `export default ${plugin};\n`);
+    const packageRoot = (name: string) =>
+      fs.realpathSync(
+        fileURLToPath(new URL(`../../node_modules/${name}`, import.meta.url))
+      );
+    const vite = packageRoot('vite');
+    for (const name of ['vite', 'sass']) {
+      await fs.symlink(
+        packageRoot(name),
+        path.join(target, 'node_modules', name),
+        'junction'
+      );
+    }
+
+    await write(`src/${library}`, '.button { --from: bulma; }\n');
+    await write('src/tag.css', '.tag { --from: app; }\n');
+    await write(
+      'src/tag.js',
+      "import './tag.css';\nexport const tag = text => document.body.append(text);\n"
+    );
+    for (const page of ['one', 'two']) {
+      await write(
+        `src/${page}.js`,
+        `import { tag } from './tag.js';\ntag('${page}');\n`
+      );
+    }
+    await write(
+      'src/entry.js',
+      `import './${library}';\n` +
+        "import { tag } from './tag.js';\n" +
+        "tag('entry');\n" +
+        "void import('./one.js');\n" +
+        "void import('./two.js');\n" +
+        'await Promise.resolve();\n'
+    );
+    await write(
+      'index.html',
+      '<script type="module" src="/src/entry.js"></script>\n'
+    );
+
+    // A process of its own, as `npm run build` is: Vite's bundler doesn't run
+    // inside a test worker.
+    await promisify(execFile)(
+      process.execPath,
+      [path.join(vite, 'bin/vite.js'), 'build'],
+      { cwd: target }
+    );
+    const html = await fs.readFile(
+      path.join(target, 'dist/index.html'),
+      'utf8'
+    );
+    const links = [...html.matchAll(/href="\/(assets\/[^"]+\.css)"/g)];
+    const sheets = await Promise.all(
+      links.map(([, file]) =>
+        fs.readFile(path.join(target, 'dist', file), 'utf8')
+      )
+    );
+    return sheets.join('');
+  }
+
+  const rules = (css: string) =>
+    [...css.matchAll(/--from:\s*(\w+)/g)].map(([, from]) => from);
+
+  it("loads Bulma's CSS ahead of the app's own", async () => {
+    expect(rules(await builtCss())).toEqual(['bulma', 'app']);
+  });
+
+  // The modular build bestax-optimize describes: a group that took only .css
+  // files would leave Bulma's out.
+  it('does when Bulma comes from Sass', async () => {
+    const css = await builtCss({ library: 'styles.scss' });
+    expect(rules(css)).toEqual(['bulma', 'app']);
+  });
+
+  it("would not without the config's build option", async () => {
+    const css = await builtCss({
+      changeConfig: config => {
+        const without = config.replace(
+          /^ {2}build: \{\n[\s\S]*?^ {2}\},\n/m,
+          ''
+        );
+        expect(without).not.toBe(config);
+        return without;
+      },
+    });
+    expect(rules(css)).toEqual(['app', 'bulma']);
   });
 });
 
