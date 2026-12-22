@@ -4,11 +4,14 @@
 
 export * from './forms/Form';
 export * from './forms/FormAutocomplete';
+export * from './forms/FormCheckbox';
+export * from './forms/FormCheckboxCard';
 export * from './forms/FormField';
 export * from './forms/FormInput';
 export * from './forms/FormPasswordInput';
 export * from './forms/FormPinInput';
 export * from './forms/FormSubmit';
+export * from './forms/FormSwitch';
 export * from './forms/FormTextArea';
 export { useForm } from './forms/useForm';
 export type {
@@ -28,3 +31,4 @@ export type {
   UseFormFieldReturn,
 } from './forms/useFormField';
 export type { BoundControl, FormBindingProps } from './internal/bound';
+export type { FormMessageProps } from './internal/boundCheckbox';
