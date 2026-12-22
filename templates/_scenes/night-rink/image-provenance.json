@@ -3,9 +3,9 @@
   "images": [
     {
       "path": "test/night-rink.svg",
-      "sha256": "803904e5faa2b4e98bdaa27bc38499e5d25d6007913ea863dab2b96278359c38",
+      "sha256": "6b920932a828b108ac2956bb47bf047c3661f5c2e97e7fb1f8fab03b0e09d3f7",
       "origin": "original",
-      "made": "2026-12-21",
+      "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/night-rink/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "An outdoor ice rink under pole lights: a puck sliding toward a net in a spray of ice, by boards with a goal lamp, with pines, a far ridge and falling snow.",

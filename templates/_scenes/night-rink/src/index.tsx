@@ -15,7 +15,6 @@
  */
 import {
   Field,
-  Glow,
   Linear,
   Radial,
   SceneFrame,
@@ -60,8 +59,11 @@ const MOTION = [
   '[data-trick] .bxs-night-rink .night-rink-mesh{animation:night-rink-shake 1.4s ease-out}',
   '[data-trick] .bxs-night-rink .night-rink-goal{animation:night-rink-goal 1.4s ease-out}',
   '[data-trick] .bxs-night-rink .night-rink-spray{animation:night-rink-hide 1.4s linear}',
-  '@keyframes night-rink-shot{0%{transform:translate(0,0)}30%,86%{transform:translate(196px,-52px)}',
-  '100%{transform:translate(0,0)}}',
+  // Across the ice in front of the near post, then in over the goal line.
+  '@keyframes night-rink-shot{0%{transform:translate(0,0);animation-timing-function:linear}',
+  '24%{transform:translate(214px,-22px)}30%,82%{transform:translate(226px,-52px);opacity:1}',
+  '88%{transform:translate(226px,-52px);opacity:0}88.01%{transform:translate(0,0);opacity:0}',
+  '100%{transform:translate(0,0);opacity:1}}',
   '@keyframes night-rink-shake{0%,28%,60%,100%{transform:scaleX(1)}34%{transform:scaleX(1.12)}',
   '42%{transform:scaleX(.96)}50%{transform:scaleX(1.04)}}',
   '@keyframes night-rink-goal{0%,28%{opacity:0}34%,48%,62%,80%{opacity:1}41%,55%{opacity:.35}100%{opacity:0}}',
@@ -129,6 +131,10 @@ export function NightRink(props: SceneProps) {
     ? mix(p.field[2], p.ink, 0.35)
     : mix(p.body[2], p.pale, 0.3);
   const line = p.warm;
+  // What the puck throws up, and the net's mesh: light on a dark rink, and
+  // dark enough to read on a light one's ice.
+  const frost = p.dark ? p.pale : mix(p.pale, p.body[0], 0.75);
+  const mesh = p.dark ? p.pale : steel;
 
   const next = random(subSeed(seed, 1));
   const peaks = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ({
@@ -224,7 +230,14 @@ export function NightRink(props: SceneProps) {
             [1, p.warm, 0],
           ]}
         />
-        <Glow id={ids.id('glow')} blur={5} strength={1.6} />
+        <Radial
+          id={ids.id('lamp')}
+          stops={[
+            [0, p.pale, 0.85],
+            [0.45, p.pale, 0.35],
+            [1, p.pale, 0],
+          ]}
+        />
         <pattern
           id={ids.id('mesh')}
           width={12}
@@ -233,8 +246,8 @@ export function NightRink(props: SceneProps) {
         >
           <path
             d="M0 0L12 12M12 0L0 12"
-            stroke={p.pale}
-            strokeOpacity={p.dark ? 0.55 : 0.9}
+            stroke={mesh}
+            strokeOpacity={p.dark ? 0.55 : 0.7}
             strokeWidth={1.2}
           />
         </pattern>
@@ -283,16 +296,13 @@ export function NightRink(props: SceneProps) {
             d={`M${x - 22} 152H${x + 22}L${x + 120} ${H}H${x - 120}Z`}
             fill={ids.url('cone')}
           />
-          <ellipse
-            cx={x}
-            cy={154}
-            rx={22}
-            ry={5}
-            fill={p.pale}
-            filter={ids.url('glow')}
+          <g
             className="night-rink-pool"
             style={{ animationDelay: `${i * -2}s` }}
-          />
+          >
+            <ellipse cx={x} cy={154} rx={46} ry={26} fill={ids.url('lamp')} />
+            <ellipse cx={x} cy={154} rx={22} ry={5} fill={p.pale} />
+          </g>
         </g>
       ))}
 
@@ -321,7 +331,7 @@ export function NightRink(props: SceneProps) {
         strokeWidth={10}
       />
       <path
-        d={`M${NET.x - 70} ${NET.y + NET.height + 4}A150 44 0 0 0 ${NET.x + NET.width + 60} ${NET.y + NET.height + 34}`}
+        d={`M${NET.x - 70} ${NET.y + NET.height + 4}A150 44 0 0 0 ${NET.x + 230} ${NET.y + NET.height + 4}`}
         fill={p.glow}
         fillOpacity={0.16}
         stroke={line}
@@ -371,7 +381,6 @@ export function NightRink(props: SceneProps) {
         <path
           d={`M${NET.x + 67} ${ICE - 70}A14 14 0 0 1 ${NET.x + 95} ${ICE - 70}Z`}
           fill={p.warm}
-          filter={ids.url('glow')}
         />
       </g>
 
@@ -430,7 +439,7 @@ export function NightRink(props: SceneProps) {
         <path
           d={`M${PUCK.x - 230} ${PUCK.y + 62}Q${PUCK.x - 120} ${PUCK.y + 22} ${PUCK.x - 26} ${PUCK.y + 4}`}
           fill="none"
-          stroke={p.pale}
+          stroke={frost}
           strokeOpacity={p.dark ? 0.5 : 0.9}
           strokeWidth={4}
           strokeLinecap="round"
@@ -442,14 +451,14 @@ export function NightRink(props: SceneProps) {
             cx={s.x}
             cy={s.y}
             r={s.r}
-            fill={p.pale}
+            fill={frost}
             opacity={n(0.5 + s.tint * 0.5)}
           />
         ))}
         <path
           d={`M${PUCK.x - 20} ${PUCK.y - 2}Q${PUCK.x - 54} ${PUCK.y - 34} ${PUCK.x - 92} ${PUCK.y - 30}M${PUCK.x - 22} ${PUCK.y + 2}Q${PUCK.x - 60} ${PUCK.y - 14} ${PUCK.x - 100} ${PUCK.y - 4}`}
           fill="none"
-          stroke={p.pale}
+          stroke={frost}
           strokeOpacity={0.6}
           strokeWidth={3}
           strokeLinecap="round"
