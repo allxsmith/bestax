@@ -167,9 +167,18 @@ export function DietKey({
 }) {
   return (
     <Box shadow="shadowless" bgColor="scheme-main-ter">
-      <IconText textWeight="semibold" mb="3">
-        <Icon name="circle-info" textColor="primary" colorShade="on-scheme" />
-        <span>What the marks mean</span>
+      <IconText
+        iconProps={{
+          name: 'circle-info',
+          textColor: 'primary',
+          colorShade: 'on-scheme',
+        }}
+        display="inline-flex"
+        flexWrap="nowrap"
+        textWeight="semibold"
+        mb="3"
+      >
+        What the marks mean
       </IconText>
       <DescriptionList orientation="horizontal">
         {marks.map(mark => (
@@ -387,13 +396,16 @@ export function Menu({
                         gap="3"
                         mb="5"
                       >
-                        <IconText>
-                          <Icon
-                            name="clock"
-                            textColor="primary"
-                            colorShade="on-scheme"
-                          />
-                          <span>{tab.served}</span>
+                        <IconText
+                          iconProps={{
+                            name: 'clock',
+                            textColor: 'primary',
+                            colorShade: 'on-scheme',
+                          }}
+                          display="inline-flex"
+                          flexWrap="nowrap"
+                        >
+                          {tab.served}
                         </IconText>
                         {offers && (
                           <Flex

@@ -647,6 +647,10 @@ its own stylesheet:
   `saveFile` clicks its link in the page and keeps the file's address a minute, and no other
   template or part sets a link's `download` in its code. So every file a template saves goes
   through the block, and a fix to how files are saved lands in all of them.
+- **`scripts/template-icon-text.test.mjs`**, in `pnpm test:scripts`: an `IconText` takes a leading
+  icon through `iconProps`, never as an `<Icon>` child, since its children share one span and a
+  wrapped line then starts under the icon. Add `display="inline-flex"` and `flexWrap="nowrap"`
+  where the words can wrap.
 - **`scripts/template-coverage.test.mjs`**, in `pnpm test:scripts`: which bestax components each
   template uses, read from its imports by `scripts/lib/template-imports.mjs`, whose header says
   what counts. `scripts/template-coverage.json` lists the components the gallery uses, and the

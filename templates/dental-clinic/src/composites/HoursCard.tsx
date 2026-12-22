@@ -1,6 +1,5 @@
 import {
   Card,
-  Icon,
   IconText,
   Span,
   Table,
@@ -20,9 +19,16 @@ export function HoursCard() {
     <Card fullHeight>
       <Card.Content>
         <Title as="h3" textSize="5" textWeight="semibold">
-          <IconText>
-            <Icon name="clock" textColor="primary" colorShade="on-scheme" />
-            <span>Opening hours</span>
+          <IconText
+            iconProps={{
+              name: 'clock',
+              textColor: 'primary',
+              colorShade: 'on-scheme',
+            }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            Opening hours
           </IconText>
         </Title>
         <Table isFullwidth>

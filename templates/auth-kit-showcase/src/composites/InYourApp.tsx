@@ -103,12 +103,13 @@ export function InYourApp() {
             mb="0"
           />
           <Paragraph textSize="7" textColor="grey" px="5" py="3">
-            <IconText>
-              <Icon name="book-open" />
-              <span>
-                Every option is in the kit's README, with how to move to a real
-                backend.
-              </span>
+            <IconText
+              iconProps={{ name: 'book-open' }}
+              display="inline-flex"
+              flexWrap="nowrap"
+            >
+              Every option is in the kit's README, with how to move to a real
+              backend.
             </IconText>
           </Paragraph>
         </Box>

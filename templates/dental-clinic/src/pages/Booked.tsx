@@ -27,9 +27,12 @@ import { clockTime } from '../schedule';
 /** A description's label with its icon. */
 function Label({ icon, children }: { icon: string; children: string }) {
   return (
-    <IconText>
-      <Icon name={icon} textColor="grey" />
-      <span>{children}</span>
+    <IconText
+      iconProps={{ name: icon, textColor: 'grey' }}
+      display="inline-flex"
+      flexWrap="nowrap"
+    >
+      {children}
     </IconText>
   );
 }
@@ -145,25 +148,31 @@ export function Booked() {
           <Card mt="5">
             <Card.Content>
               <Title as="h2" textSize="5" textWeight="semibold">
-                <IconText>
-                  <Icon
-                    name="clipboard-list"
-                    textColor="primary"
-                    colorShade="on-scheme"
-                  />
-                  <span>What to bring</span>
+                <IconText
+                  iconProps={{
+                    name: 'clipboard-list',
+                    textColor: 'primary',
+                    colorShade: 'on-scheme',
+                  }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                >
+                  What to bring
                 </IconText>
               </Title>
               <UnorderedList>
                 {BRING.map(item => (
                   <ListItem key={item} mb="2">
-                    <IconText>
-                      <Icon
-                        name="check"
-                        textColor="primary"
-                        colorShade="on-scheme"
-                      />
-                      <span>{item}</span>
+                    <IconText
+                      iconProps={{
+                        name: 'check',
+                        textColor: 'primary',
+                        colorShade: 'on-scheme',
+                      }}
+                      display="inline-flex"
+                      flexWrap="nowrap"
+                    >
+                      {item}
                     </IconText>
                   </ListItem>
                 ))}

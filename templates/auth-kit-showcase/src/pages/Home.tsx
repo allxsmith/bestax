@@ -173,11 +173,12 @@ function HeroWords() {
             </Button>
           </Group>
           <Paragraph textColor="grey-lighter" mt="4">
-            <IconText>
-              <Icon name="circle-check" />
-              <span>
-                Three demo accounts, an inbox for the mail, and a reset
-              </span>
+            <IconText
+              iconProps={{ name: 'circle-check' }}
+              display="inline-flex"
+              flexWrap="nowrap"
+            >
+              Three demo accounts, an inbox for the mail, and a reset
             </IconText>
           </Paragraph>
         </>
@@ -257,13 +258,16 @@ export function Home() {
             >
               {SMALL_ONES.map(([icon, label]) => (
                 <Cell key={label}>
-                  <IconText>
-                    <Icon
-                      name={icon}
-                      textColor="primary"
-                      colorShade="on-scheme"
-                    />
-                    <span>{label}</span>
+                  <IconText
+                    iconProps={{
+                      name: icon,
+                      textColor: 'primary',
+                      colorShade: 'on-scheme',
+                    }}
+                    display="inline-flex"
+                    flexWrap="nowrap"
+                  >
+                    {label}
                   </IconText>
                 </Cell>
               ))}

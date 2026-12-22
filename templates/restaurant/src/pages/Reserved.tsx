@@ -29,9 +29,12 @@ import { OCCASIONS, PLACE } from '../content';
 /** A description's label with its icon. */
 function Label({ icon, children }: { icon: string; children: string }) {
   return (
-    <IconText>
-      <Icon name={icon} textColor="grey" />
-      <span>{children}</span>
+    <IconText
+      iconProps={{ name: icon, textColor: 'grey' }}
+      display="inline-flex"
+      flexWrap="nowrap"
+    >
+      {children}
     </IconText>
   );
 }
@@ -203,13 +206,16 @@ export function Reserved() {
             <Card mt="5">
               <Card.Content>
                 <Title as="h2" textSize="5" textWeight="semibold">
-                  <IconText>
-                    <Icon
-                      name="clipboard-list"
-                      textColor="primary"
-                      colorShade="on-scheme"
-                    />
-                    <span>Good to know</span>
+                  <IconText
+                    iconProps={{
+                      name: 'clipboard-list',
+                      textColor: 'primary',
+                      colorShade: 'on-scheme',
+                    }}
+                    display="inline-flex"
+                    flexWrap="nowrap"
+                  >
+                    Good to know
                   </IconText>
                 </Title>
                 <Columns isMultiline gap="4">

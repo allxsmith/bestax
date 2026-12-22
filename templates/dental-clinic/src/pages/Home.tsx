@@ -100,13 +100,17 @@ export function Home() {
           <Grid isFixed fixedCols={1} fixedColsTablet={3} gap={3}>
             {TRUST.map(([icon, label]) => (
               <Cell key={label} textAlign="centered">
-                <IconText textWeight="semibold">
-                  <Icon
-                    name={icon}
-                    textColor="primary"
-                    colorShade="on-scheme"
-                  />
-                  <span>{label}</span>
+                <IconText
+                  iconProps={{
+                    name: icon,
+                    textColor: 'primary',
+                    colorShade: 'on-scheme',
+                  }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                  textWeight="semibold"
+                >
+                  {label}
                 </IconText>
               </Cell>
             ))}

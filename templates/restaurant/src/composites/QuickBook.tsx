@@ -166,9 +166,16 @@ export function QuickBook() {
           ['martini-glass-citrus', 'Walk-ins welcome at the bar'],
         ].map(([icon, text]) => (
           <Cell key={text}>
-            <IconText>
-              <Icon name={icon} textColor="primary" colorShade="on-scheme" />
-              <span>{text}</span>
+            <IconText
+              iconProps={{
+                name: icon,
+                textColor: 'primary',
+                colorShade: 'on-scheme',
+              }}
+              display="inline-flex"
+              flexWrap="nowrap"
+            >
+              {text}
             </IconText>
           </Cell>
         ))}

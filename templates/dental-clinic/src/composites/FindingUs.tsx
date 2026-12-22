@@ -32,13 +32,16 @@ export function FindingUs() {
     <Card fullHeight>
       <Card.Content>
         <Title as="h3" textSize="5" textWeight="semibold">
-          <IconText>
-            <Icon
-              name="map-location-dot"
-              textColor="primary"
-              colorShade="on-scheme"
-            />
-            <span>Finding us</span>
+          <IconText
+            iconProps={{
+              name: 'map-location-dot',
+              textColor: 'primary',
+              colorShade: 'on-scheme',
+            }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            Finding us
           </IconText>
         </Title>
         <Flex gap="3" mb="4" alignItems="flex-start">

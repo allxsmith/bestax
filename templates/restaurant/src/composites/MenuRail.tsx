@@ -24,13 +24,17 @@ function Feature({ tab }: { tab: MenuTab }) {
         <Paragraph>
           A glass picked for each course of the tasting menu, for $55 a guest.
         </Paragraph>
-        <IconText mt="3">
-          <Icon
-            name="bottle-droplet"
-            textColor="primary"
-            colorShade="on-scheme"
-          />
-          <span>Bring your own for $25 a bottle.</span>
+        <IconText
+          iconProps={{
+            name: 'bottle-droplet',
+            textColor: 'primary',
+            colorShade: 'on-scheme',
+          }}
+          display="inline-flex"
+          flexWrap="nowrap"
+          mt="3"
+        >
+          Bring your own for $25 a bottle.
         </IconText>
       </Box>
     );

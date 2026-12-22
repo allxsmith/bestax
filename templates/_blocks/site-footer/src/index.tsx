@@ -12,7 +12,6 @@ import {
   Container,
   Divider,
   Footer,
-  Icon,
   IconText,
   Level,
   Link,
@@ -70,8 +69,11 @@ export function SiteFooter({
                       <span>{item.label}</span>
                     );
                   const body = item.icon ? (
-                    <IconText>
-                      <Icon name={item.icon} textColor="grey" />
+                    <IconText
+                      iconProps={{ name: item.icon, textColor: 'grey' }}
+                      display="inline-flex"
+                      flexWrap="nowrap"
+                    >
                       {label}
                     </IconText>
                   ) : (

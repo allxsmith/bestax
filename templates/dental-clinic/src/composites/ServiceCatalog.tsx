@@ -61,9 +61,13 @@ export function ServiceCatalog() {
                     </Card.Content>
                     <Card.Content pt="0">
                       <Flex justifyContent="space-between" alignItems="center">
-                        <IconText textColor="grey">
-                          <Icon name="clock" />
-                          <span>{time}</span>
+                        <IconText
+                          iconProps={{ name: 'clock' }}
+                          display="inline-flex"
+                          flexWrap="nowrap"
+                          textColor="grey"
+                        >
+                          {time}
                         </IconText>
                         <Button
                           as={Link}
