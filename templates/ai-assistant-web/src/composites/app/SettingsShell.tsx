@@ -11,19 +11,31 @@ import {
   Stack,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { useSession, type Role } from '../../blocks/auth-kit';
 import { DocPage } from './Page.tsx';
 import { useNarrow } from './useNarrow.ts';
 
-const TABS = [
+/** The pages, and who may open the ones that aren't everyone's. */
+const TABS: { to: string; label: string; icon: string; roles?: Role[] }[] = [
   { to: '/app/settings', label: 'General', icon: 'sliders' },
   {
     to: '/app/settings/memory',
-    label: 'Memory and instructions',
+    label: 'Memory',
     icon: 'bookmark',
   },
   { to: '/app/settings/usage', label: 'Usage', icon: 'gauge' },
-  { to: '/app/settings/billing', label: 'Billing', icon: 'credit-card' },
-  { to: '/app/settings/team', label: 'Team', icon: 'users' },
+  {
+    to: '/app/settings/billing',
+    label: 'Billing',
+    icon: 'credit-card',
+    roles: ['owner'],
+  },
+  {
+    to: '/app/settings/team',
+    label: 'Team',
+    icon: 'users',
+    roles: ['owner', 'admin'],
+  },
   {
     to: '/app/account/security',
     label: 'Account and security',
@@ -34,10 +46,11 @@ const TABS = [
 /** The settings' pages as a Menu of links, the open one marked. */
 function SettingsMenu({ onPick }: { onPick?: () => void }) {
   const { pathname } = useLocation();
+  const role = useSession()?.user.role ?? 'member';
   return (
     <Menu>
       <Menu.List>
-        {TABS.map(tab => (
+        {TABS.filter(tab => tab.roles?.includes(role) ?? true).map(tab => (
           <Menu.Item
             key={tab.to}
             as={Link}

@@ -455,7 +455,10 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     credentials,
   });
   await context.close();
-  if (scenario === 'top') await coverArt(scenario, { browser, app, record });
+  if (scenario === 'top') {
+    await coverArt(scenario, { browser, app, record });
+    await longAddresses(scenario, { browser, app, record });
+  }
 }
 
 /**
@@ -658,6 +661,101 @@ async function coverArt(scenario, { browser, app, record }) {
     );
     await context.close();
   }
+}
+
+/**
+ * A long address stays inside its box, on a wide screen and a phone: the link
+ * an email carries, and an account's email in its row. Then the security
+ * center of an app that names no team page (the preview with ?team=off),
+ * whose only owner is told why the account stays and pointed nowhere.
+ */
+async function longAddresses(scenario, { browser, app, record }) {
+  const fits = element =>
+    element.evaluate(el => el.scrollWidth <= el.clientWidth);
+  for (const [size, viewport] of [
+    ['wide', { width: 1440, height: 900 }],
+    ['phone', { width: 390, height: 844 }],
+  ]) {
+    const context = await browser.newContext({ viewport });
+    const page = await context.newPage();
+    await page.goto(`${app}/sign-in/link`);
+    await page.getByLabel('Email').fill(MEMBER.email);
+    await page.getByRole('button', { name: 'Send the link' }).click();
+    const message = page.getByTestId('demo-message').first();
+    await message.waitFor();
+    record(
+      scenario,
+      `an emailed link keeps inside the demo inbox (${size})`,
+      /token=/.test(await message.textContent()) && (await fits(message)),
+      await message.evaluate(el => `${el.scrollWidth} in ${el.clientWidth}`)
+    );
+    const gap = await page
+      .getByRole('link', { name: 'Back to sign in' })
+      .evaluate(link => {
+        const words = document.createRange();
+        words.selectNodeContents(link.lastChild);
+        return (
+          words.getBoundingClientRect().left -
+          link.querySelector('i').getBoundingClientRect().right
+        );
+      });
+    record(
+      scenario,
+      `the back link's arrow stands off its words (${size})`,
+      gap >= 4,
+      `${gap}px`
+    );
+    await page.getByTestId('demo-link').first().click();
+    const row = page.getByTestId('account-row');
+    await row.waitFor();
+    const off = await row.evaluate(el => {
+      const middle = part => {
+        const box = part.getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      return Math.abs(
+        middle(el.querySelector('.media-content')) -
+          middle(el.querySelector('.media-left'))
+      );
+    });
+    record(
+      scenario,
+      `an account row with no name centers its email (${size})`,
+      off <= 1,
+      `${off}px off`
+    );
+    await page.goto(`${app}/sign-in/sso`);
+    await page.getByLabel('Work email').fill('sam.ortega@ashgrove.example');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page.waitForURL('**/sso/authorize**');
+    await row.waitFor();
+    record(
+      scenario,
+      `an account row shows a long email whole (${size})`,
+      await fits(row.locator('.media-content')),
+      await row
+        .locator('.media-content')
+        .evaluate(el => `${el.scrollWidth} in ${el.clientWidth}`)
+    );
+    await context.close();
+  }
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', OWNER);
+  await page.goto(`${app}/app/account/security?team=off`);
+  const reason = page.getByTestId('last-owner');
+  await reason.waitFor();
+  record(
+    scenario,
+    'with no team page, the only owner is told why and pointed nowhere',
+    !/Team page|Make someone/.test(await reason.textContent()) &&
+      (await page.getByRole('link', { name: 'Go to Team' }).count()) === 0,
+    await reason.textContent()
+  );
+  await context.close();
 }
 
 /** The flows with no passkey in them, in any browser. */
@@ -2010,9 +2108,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     );
   await setSessionAge(20);
   await go('/app/account/two-factor');
-  await frame
-    .getByRole('button', { name: 'Set up an authenticator app' })
-    .click();
+  await frame.getByRole('button', { name: 'Add an authenticator' }).click();
   await frame.getByTestId('error').waitFor();
   record(
     scenario,
@@ -2025,9 +2121,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   // shows two-factor on rather than a form that can't pass. It's turned off
   // again for the setup after.
   await go('/app/account/two-factor');
-  await frame
-    .getByRole('button', { name: 'Set up an authenticator app' })
-    .click();
+  await frame.getByRole('button', { name: 'Add an authenticator' }).click();
   await frame.getByTestId('totp-secret').waitFor();
   // The QR code holds the otpauth link the page offers, with the key it
   // shows, so scanning it and typing the key add the same account.
@@ -2123,9 +2217,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
     });
   });
   await go('/app/account/two-factor');
-  await frame
-    .getByRole('button', { name: 'Set up an authenticator app' })
-    .click();
+  await frame.getByRole('button', { name: 'Add an authenticator' }).click();
   await frame.getByTestId('totp-secret').waitFor();
   const setupCode = (await frame.getByTestId('demo-totp').textContent()).trim();
   await frame.getByLabel('Code from the app').fill(setupCode);
@@ -2367,6 +2459,11 @@ async function recoveryFlows(scenario, { frame, go, record }) {
   // With none under way, the page's question gets an answer rather than an
   // error, so a capture, which fails a page on any 4xx from its own origin,
   // takes the page (#2785).
+  // The sign-in page asks for passkey options as it loads. Leaving it while
+  // that is on its way can take the request from the mock to the static host,
+  // which has no such path, so a page that asks for nothing comes between.
+  await go('/legal/terms');
+  await frame.page().waitForLoadState('networkidle');
   const refused = [];
   const watch = response => {
     const { origin, pathname } = new URL(response.url());
@@ -4328,6 +4425,7 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await passwordFlows(scenario, { frame, go, record });
   await context.close();
   await coverArt(scenario, { browser, app, record });
+  await longAddresses(scenario, { browser, app, record });
 }
 
 /** The page viewer over the kit: the demo accounts, the inbox, the reset. */

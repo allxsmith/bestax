@@ -1347,6 +1347,19 @@ describe("a part's own project, listed for its captures", () => {
         parts: [SCENE_KIT],
       },
     ]);
+    // So does a scene with a preview of its own.
+    const own = tree({
+      before: r => {
+        writePart(r, SCENE_KIT);
+        writePart(r, 'scene:card', {
+          files: { 'preview/App.tsx': 'export default () => null;\n' },
+        });
+      },
+    });
+    assert.deepEqual(
+      partPreviews(readShared(own))[0].pages.map(page => page.path),
+      ['/', CARD_PAGE]
+    );
     // A mascot whose preview is written needs the kit, though it names none.
     const mascot = tree({
       before: r => {

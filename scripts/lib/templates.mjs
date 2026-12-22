@@ -268,7 +268,7 @@ export const PART_KINDS = {
 
 /**
  * The block every template's project holds though no manifest names it: the
- * page viewer (#2726), the button in the corner that lists the template's
+ * page viewer (#2726), the button on the right edge that lists the template's
  * pages, its demo accounts and the messages it would have sent. A template
  * turns it off in its own code, which starts it (PAGE_VIEWER_CALL), since a
  * visitor's copy has no manifest. A checkout without its folder, such as a
@@ -2183,9 +2183,10 @@ export const hasPreview = part =>
   part.files.some(file => file.startsWith('preview/')) || drawsPicture(part);
 
 /**
- * The page of a written scene preview that shows the scene alone, at its
- * first seed, across the window: the picture the gallery's Blocks page
- * shows for the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`).
+ * The page of a scene's preview that shows the scene alone, at its first
+ * seed, across the window: the picture the gallery's Blocks page shows for
+ * the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`). A preview a
+ * scene writes itself answers it too.
  */
 export const CARD_PAGE = '/#card';
 
@@ -2194,8 +2195,8 @@ export const CARD_PAGE = '/#card';
  * captures like a template's: a part with a preview/, and every scene, whose
  * preview is written when it has none. `{ slug, target, dir, title,
  * description, pages, scheme, viewports, parts }`, with `slug` its partSlug,
- * `target` its name, its page at `/` and, for a written scene preview, its
- * card's (CARD_PAGE), both color schemes, and `parts` the parts it needs,
+ * `target` its name, its page at `/` and, for a scene, its card's (CARD_PAGE),
+ * both color schemes, and `parts` the parts it needs,
  * so projectDirs names every folder its project comes from.
  */
 export function partPreviews(shared) {
@@ -2207,7 +2208,7 @@ export function partPreviews(shared) {
     description: part.description,
     pages: [
       { path: '/', title: part.title },
-      ...(writtenPreview(part)
+      ...(part.kind === 'scene'
         ? [{ path: CARD_PAGE, title: `${part.title}, alone` }]
         : []),
     ],
