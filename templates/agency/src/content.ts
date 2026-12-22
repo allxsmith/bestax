@@ -187,7 +187,7 @@ export const PROJECTS: Project[] = [
     slug: 'spokewise',
     client: 'Spokewise',
     icon: 'bicycle',
-    tone: 'primary',
+    tone: 'link',
     title: 'A bike-share brand that moves',
     line: 'The city, one ride at a time.',
     year: 2022,

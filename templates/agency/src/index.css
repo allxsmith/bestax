@@ -26,9 +26,11 @@
 
 /*
  * Titles in Bricolage Grotesque, set tight. Bulma sets a title's family on
- * .title itself, so neither Theme nor a family helper reaches it.
+ * .title itself, so neither Theme nor a family helper reaches it. A project
+ * cover's line takes the same face.
  */
-.title {
+.title,
+.work-cover-line {
   font-family: 'Bricolage Grotesque Variable', var(--bulma-family-primary);
   letter-spacing: -0.02em;
 }
