@@ -78,6 +78,13 @@ async function fillCheckout(page) {
   await page.getByLabel('State').first().selectOption('OR');
 }
 
+/** Types a test card, with a date to come and any code. */
+async function fillCard(page, number) {
+  await page.getByLabel('Card number').first().fill(number);
+  await page.getByLabel('Expires').first().fill('12 / 40');
+  await page.getByLabel('Security code').first().fill('123');
+}
+
 const laptop = browser =>
   browser.newPage({ viewport: { width: 1280, height: 900 } });
 
@@ -165,14 +172,10 @@ const SCENARIOS = {
     const problems = page.getByRole('group', { name: /need a look/ });
     await problems.waitFor();
     await fillCheckout(page);
-    const cards = page.getByRole('button', { name: /declined/i });
-    await cards.first().click();
+    await fillCard(page, '0000 0000 0000 0002');
     await place.click();
     await page.getByText('That test card was declined.').first().waitFor();
-    await page
-      .getByRole('button', { name: /goes through/i })
-      .first()
-      .click();
+    await fillCard(page, '0000 0000 0000 0000');
     await place.click();
     await page.waitForURL(/\/order\/HL-\d+/);
     expect(
@@ -219,7 +222,7 @@ const SCENARIOS = {
   async finds({ browser, app, expect }) {
     const page = await laptop(browser);
     const names = async () =>
-      (await page.locator('#pieces .product-card-link').allTextContents()).map(
+      (await page.locator('main .product-card-link').allTextContents()).map(
         name => name.trim()
       );
     await open(page, app, '/shop?q=men');
@@ -332,10 +335,7 @@ const SCENARIOS = {
       )
     );
     await fillCheckout(page);
-    await page
-      .getByRole('button', { name: /goes through/i })
-      .first()
-      .click();
+    await fillCard(page, '0000 0000 0000 0000');
     await page.getByRole('button', { name: /^Place order/ }).click();
     await page.waitForURL(/\/order\/HL-\d+/);
     const sold = await page.evaluate(() =>
