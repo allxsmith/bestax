@@ -157,7 +157,7 @@ export const RELEASES = [
     note: 'Supported',
     changes: [
       'A dashboard you run yourself, with `ferry dashboard`.',
-      '`job.signal` aborts when a job is cancelled.',
+      '`job.signal` aborts when a job is canceled.',
     ],
     link: { to: '/guides/watch', label: 'Read about the dashboard' },
   },

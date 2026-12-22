@@ -406,7 +406,7 @@ export const REFERENCE: Doc[] = [
               {
                 name: 'signal',
                 type: 'AbortSignal',
-                text: 'Aborts when the job is cancelled or its worker is stopping.',
+                text: 'Aborts when the job is canceled or its worker is stopping.',
               },
             ],
           },
