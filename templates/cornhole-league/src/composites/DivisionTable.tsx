@@ -83,7 +83,6 @@ export function DivisionTable({
           badge:
             place < 4 ? (
               <Tag
-                size="small"
                 isRounded
                 isLight
                 color={place === 0 ? 'warning' : undefined}

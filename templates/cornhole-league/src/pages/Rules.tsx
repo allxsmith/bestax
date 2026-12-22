@@ -39,12 +39,14 @@ function Rule({
   children: ReactNode;
 }) {
   return (
-    <Block as="section" id={id} aria-labelledby={`${id}-title`} mb="6">
-      <Title as="h2" id={`${id}-title`} textSize="4">
-        {title}
-      </Title>
-      <Content>{children}</Content>
-    </Block>
+    <section id={id} aria-labelledby={`${id}-title`}>
+      <Block mb="6">
+        <Title as="h2" id={`${id}-title`} textSize="4">
+          {title}
+        </Title>
+        <Content>{children}</Content>
+      </Block>
+    </section>
   );
 }
 

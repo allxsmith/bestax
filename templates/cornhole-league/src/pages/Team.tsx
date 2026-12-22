@@ -48,12 +48,11 @@ export function Team() {
           icon="people-group"
           title="We can't find that team"
           description="Every team in the league is on the teams page."
-          actions={
-            <Button as={RouterLink} to="/teams" color="primary">
-              See the teams
-            </Button>
-          }
-        />
+        >
+          <Button as={RouterLink} to="/teams" color="primary">
+            See the teams
+          </Button>
+        </EmptyState>
       </Page>
     );
   }

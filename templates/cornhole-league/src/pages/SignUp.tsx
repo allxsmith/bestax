@@ -11,7 +11,6 @@ import {
   DescriptionList,
   Flex,
   Grid,
-  Help,
   Icon,
   IconText,
   Input,
@@ -303,9 +302,9 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                     Bring it on
                   </SegmentedControl.Segment>
                 </SegmentedControl>
-                <Help>
+                <Paragraph textSize="7" textColor="grey" mt="1">
                   We use this to spread new teams across both divisions.
-                </Help>
+                </Paragraph>
               </Block>
             </SectionBox>
 
@@ -423,9 +422,14 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                   and agree to play by them.
                 </Checkbox>
                 {problems.rules && (
-                  <Help color="danger" id={`${id}-rules-problem`}>
+                  <Paragraph
+                    textSize="7"
+                    textColor="danger"
+                    mt="1"
+                    id={`${id}-rules-problem`}
+                  >
                     {problems.rules.message}
-                  </Help>
+                  </Paragraph>
                 )}
               </Block>
               <Checkbox

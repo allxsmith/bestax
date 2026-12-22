@@ -50,12 +50,11 @@ export function Match() {
           icon="calendar-xmark"
           title="We can't find that match"
           description="It may have been moved. Every league night is on the schedule."
-          actions={
-            <Button as={RouterLink} to="/schedule" color="primary">
-              Open the schedule
-            </Button>
-          }
-        />
+        >
+          <Button as={RouterLink} to="/schedule" color="primary">
+            Open the schedule
+          </Button>
+        </EmptyState>
       </Page>
     );
   }

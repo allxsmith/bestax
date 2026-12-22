@@ -44,12 +44,11 @@ export function Player() {
           icon="user"
           title="We can't find that player"
           description="Every thrower in the league is on the players page."
-          actions={
-            <Button as={RouterLink} to="/players" color="primary">
-              See the players
-            </Button>
-          }
-        />
+        >
+          <Button as={RouterLink} to="/players" color="primary">
+            See the players
+          </Button>
+        </EmptyState>
       </Page>
     );
   }
