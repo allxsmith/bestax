@@ -118,9 +118,13 @@ const isPlain = (value: unknown): value is Record<string, unknown> =>
 export const errorMessage = (error: unknown): string | undefined => {
   if (!isPlain(error)) return undefined;
   if (typeof error.message === 'string') return error.message || undefined;
+  // An error of the field's own says its `type`, and keeps the control's
+  // element in `ref` and a map of plain strings in `types`. Without a
+  // `type` this is a group of nested errors, where `ref` and `types` are
+  // fields like any other.
+  const isOwn = typeof error.type === 'string';
   for (const [key, nested] of Object.entries(error)) {
-    // `ref` is the control's element and `types` a map of plain strings.
-    if (key === 'ref' || key === 'types') continue;
+    if (isOwn && (key === 'ref' || key === 'types')) continue;
     const found = errorMessage(nested);
     if (found) return found;
   }

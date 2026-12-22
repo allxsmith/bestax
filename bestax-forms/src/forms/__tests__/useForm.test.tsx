@@ -76,6 +76,23 @@ describe('useForm', () => {
     expect(result.current.errors.root?.message).toBe('They must match');
   });
 
+  it('keeps a form whose only issue has no path from submitting', async () => {
+    const whole = z
+      .object({ a: z.string(), b: z.string() })
+      .refine(v => v.a === v.b, 'They must match');
+    const onValid = vi.fn();
+    const onInvalid = vi.fn();
+    const { result } = renderHook(() =>
+      useForm({ schema: whole, defaultValues: { a: '1', b: '2' } })
+    );
+    await act(async () => {
+      await result.current.handleSubmit(onValid, onInvalid)();
+    });
+    expect(onValid).not.toHaveBeenCalled();
+    expect(onInvalid).toHaveBeenCalledTimes(1);
+    expect(onInvalid.mock.calls[0][0].root?.message).toBe('They must match');
+  });
+
   it("lists every issue of a field under criteriaMode 'all'", async () => {
     const strict = z.object({
       password: z
@@ -200,6 +217,18 @@ describe('useForm', () => {
         expect(warn).not.toHaveBeenCalled();
       } finally {
         vi.unstubAllEnvs();
+      }
+    });
+
+    it('stays quiet, and renders, where there is no process to read', () => {
+      // A page that imports the module from a CDN has no `process`.
+      vi.stubGlobal('process', undefined);
+      try {
+        const { result } = renderHook(() => useForm(both().options));
+        expect(result.current.control).toBeDefined();
+        expect(warn).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
       }
     });
   });
