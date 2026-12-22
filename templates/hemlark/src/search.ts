@@ -1,7 +1,7 @@
 import { PIECES, type Piece } from './data/products';
 
 /** The words of a piece a search reads. */
-export const pieceWords = (piece: Piece) =>
+const pieceWords = (piece: Piece) =>
   [
     piece.name,
     piece.category,
@@ -11,12 +11,23 @@ export const pieceWords = (piece: Piece) =>
     ...piece.colors.map(each => each.name),
   ].join(' ');
 
-/** The pieces holding every word typed. With nothing typed, the bestsellers. */
-export function searchPieces(query: string) {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return PIECES.filter(piece => piece.isBestseller);
-  return PIECES.filter(piece => {
-    const text = pieceWords(piece).toLowerCase();
-    return words.every(word => text.includes(word));
+const split = (text: string) =>
+  text
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+
+/** The pieces with a word starting with each word typed, so "men" isn't found in "women". */
+export function matching(from: readonly Piece[], query: string): Piece[] {
+  const typed = split(query);
+  return from.filter(piece => {
+    const words = split(pieceWords(piece));
+    return typed.every(start => words.some(word => word.startsWith(start)));
   });
 }
+
+/** The pieces a search finds. With nothing typed, the bestsellers. */
+export const searchPieces = (query: string) =>
+  query.trim()
+    ? matching(PIECES, query)
+    : PIECES.filter(piece => piece.isBestseller);

@@ -1,0 +1,15 @@
+{
+  "scene": "cairn-ridge",
+  "images": [
+    {
+      "path": "test/cairn-ridge.svg",
+      "sha256": "8f9dd85a72a3c0a73df0c40603e7c3f999ed2ac2f9d9e871fc9f2020eaefa88e",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/cairn-ridge/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A tall cairn of stacked stones on a ridge, a lantern glowing on its top stone, and a trail of small lights climbing to it and on to small cairns on far ridges.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

@@ -35,6 +35,7 @@ export function SearchDialog({
       open={open}
       onOpenChange={onOpenChange}
       shortcut="mod+k"
+      query={query}
       onQueryChange={setQuery}
       onSelect={to => void navigate(to)}
     >

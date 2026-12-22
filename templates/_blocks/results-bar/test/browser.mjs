@@ -141,6 +141,10 @@ export async function run({
           (await line(page)) === '11 jobs',
         await line(page)
       );
+      record(
+        'and puts focus in it',
+        await search(page).evaluate(node => node === document.activeElement)
+      );
       await page.close();
     }
 

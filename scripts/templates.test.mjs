@@ -783,7 +783,9 @@ describe("the repo's templates on the base", () => {
   // byte, before the base took them over, and a template is still that
   // scaffold: so the base's are the scaffold's, and every port ships them.
   // The Vite config is the one that differs, by the option a template needs
-  // to keep Bulma's stylesheet first (STYLES_GROUP).
+  // to keep Bulma's stylesheet first (STYLES_GROUP), so it's compared without
+  // its `build` block. #3026 is about giving the scaffold the same option, and
+  // then the two can be held byte for byte again.
   const SCAFFOLD = join(REPO, 'create-bestax', 'templates', 'vite-ts');
   const CONFIGS = {
     '.gitignore': '_gitignore',
@@ -793,13 +795,14 @@ describe("the repo's templates on the base", () => {
     'vite.config.ts': 'vite.config.ts',
   };
 
-  it("holds the base's configs to the vite-ts scaffold's, less Vite's", () => {
+  const BUILD_BLOCK = /^ {2}build: \{\n[\s\S]*?^ {2}\},\n/m;
+
+  it("holds the base's configs to the vite-ts scaffold's, less Vite's build option", () => {
     for (const [file, scaffold] of Object.entries(CONFIGS)) {
-      if (file === 'vite.config.ts') continue;
-      assert.ok(
-        readFileSync(join(REPO, BASE_DIR, file)).equals(
-          readFileSync(join(SCAFFOLD, scaffold))
-        ),
+      const base = readFileSync(join(REPO, BASE_DIR, file), 'utf8');
+      assert.equal(
+        file === 'vite.config.ts' ? base.replace(BUILD_BLOCK, '') : base,
+        readFileSync(join(SCAFFOLD, scaffold), 'utf8'),
         `${BASE_DIR}/${file} differs from the vite-ts scaffold's ${scaffold}`
       );
     }

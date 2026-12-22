@@ -41,7 +41,7 @@ import {
   TONES,
   type Piece,
 } from '../data/products';
-import { pieceWords } from '../search';
+import { matching } from '../search';
 import { useInStock, useStock } from '../stores';
 import { NotFound } from './NotFound';
 
@@ -134,6 +134,16 @@ function Listing({
   const [open, setOpen] = useState(false);
   const [shown, setShown] = useState(page);
 
+  // A color, a size and In stock only go together: a piece counts where one
+  // of the colors picked can be bought in one of the sizes picked.
+  const inColor = params.getAll('color');
+  const inSize = params.getAll('size');
+  const buyable = params.has('stock');
+  const colorsOf = (piece: Piece) =>
+    piece.colors
+      .map(each => each.name)
+      .filter(name => inColor.length === 0 || inColor.includes(name));
+
   const facets: Facet<Piece>[] = [
     ...(isSale
       ? [
@@ -161,7 +171,7 @@ function Listing({
       // A size counts where it can still be bought in some color.
       accessor: piece =>
         piece.sizes.filter(size =>
-          piece.colors.some(each => stock(piece, each.name, size) > 0)
+          colorsOf(piece).some(name => stock(piece, name, size) > 0)
         ),
     },
     {
@@ -170,7 +180,15 @@ function Listing({
       title: 'Color',
       options: options(TONES.map(each => each.name)),
       showFirst: 5,
-      accessor: piece => piece.colors.map(each => each.name),
+      accessor: piece =>
+        piece.colors
+          .map(each => each.name)
+          .filter(
+            name =>
+              (!buyable || inStock(piece, name)) &&
+              (inSize.length === 0 ||
+                inSize.some(size => stock(piece, name, size) > 0))
+          ),
     },
     {
       kind: 'range',
@@ -199,7 +217,7 @@ function Listing({
       id: 'stock',
       title: 'Availability',
       label: 'In stock only',
-      accessor: piece => inStock(piece),
+      accessor: piece => colorsOf(piece).some(name => inStock(piece, name)),
     },
     {
       kind: 'switch',
@@ -213,8 +231,6 @@ function Listing({
     items,
     facets,
     initialValues: readFilters(params),
-    search: pieceWords,
-    initialQuery: query,
     sorts,
   });
   // The filters are kept in the address too, so the way back from a piece
@@ -426,8 +442,8 @@ export function Shop() {
   const query = params.get('q')?.trim() ?? '';
   const shop = section === undefined ? undefined : SECTIONS[section];
   const items = useMemo(
-    () => (shop ? PIECES.filter(shop.has) : PIECES),
-    [shop]
+    () => matching(shop ? PIECES.filter(shop.has) : PIECES, query),
+    [shop, query]
   );
   if (section !== undefined && !shop) return <NotFound />;
   const collection = shop?.pictures ? section : undefined;
