@@ -258,8 +258,10 @@ function AccountMenu({ name }: { name: string }) {
 }
 
 export function SiteNav() {
-  const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
+  // The menu is open on one page, so going anywhere from it closes it.
+  const [openOn, setOpenOn] = useState<string>();
+  const open = openOn === key;
   const session = useSession();
   const sums = useSummary();
   const pages = session
@@ -302,7 +304,7 @@ export function SiteNav() {
               active={open}
               aria-controls="main-menu"
               ml={sums ? '0' : undefined}
-              onClick={() => setOpen(was => !was)}
+              onClick={() => setOpenOn(open ? undefined : key)}
             />
           </Navbar.Brand>
           <Navbar.Menu id="main-menu" active={open}>
@@ -316,7 +318,7 @@ export function SiteNav() {
                   textColor={at(to) ? 'primary' : undefined}
                   colorShade={at(to) ? 'on-scheme' : undefined}
                   textWeight={at(to) ? 'semibold' : undefined}
-                  onClick={() => setOpen(false)}
+                  onClick={() => setOpenOn(undefined)}
                 >
                   <Icon
                     name={icon}
@@ -333,7 +335,7 @@ export function SiteNav() {
                   as={Link}
                   to="/portfolio"
                   aria-current={pathname === '/portfolio' ? 'page' : undefined}
-                  onClick={() => setOpen(false)}
+                  onClick={() => setOpenOn(undefined)}
                 >
                   <Balance account={sums} />
                 </Navbar.Item>

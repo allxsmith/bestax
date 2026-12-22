@@ -10,12 +10,14 @@ import { DEMO_ACCOUNTS } from '../blocks/auth-kit/mocks/seed.ts';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   demoAccount,
+  later,
   newAccount,
   summary,
   type Account,
   type Entry,
   type OpenOrder,
 } from '../data/account.ts';
+import { TODAY } from '../data/dates.ts';
 import { marketOf } from '../data/markets.ts';
 import { crossing, quote, type OrderRequest } from '../data/orders.ts';
 
@@ -29,16 +31,29 @@ async function body<T>(request: Request): Promise<Partial<T>> {
   return ((await request.json().catch(() => ({}))) ?? {}) as Partial<T>;
 }
 
+/** An account with the day it was saved, since what happened is dated by how long ago it was. */
+type Saved = Account & { saved: number };
+
+const saving = (account: Account): Saved => ({ ...account, saved: TODAY });
+const agedNow = ({ saved, ...account }: Saved) => later(account, TODAY - saved);
+
 /** The signed-in person's account, or null. The first demo account is a month in. */
 async function accountOf(cookies: Record<string, string>) {
   const current = await currentSession(cookies);
   if (!current) return null;
   const { user } = current;
-  return demoStore<Account>(
+  const seed = user.email === DEMO_ACCOUNTS[0].email ? demoAccount : newAccount;
+  const store = demoStore<Saved>(
     `${authConfig.appId}-data`,
     `account:${user.id}`,
-    user.email === DEMO_ACCOUNTS[0].email ? demoAccount : newAccount
+    () => saving(seed())
   );
+  return {
+    read: async () => agedNow(await store.read()),
+    update: (change: (account: Account) => Account) =>
+      store.update(saved => saving(change(agedNow(saved)))),
+    reset: store.reset,
+  };
 }
 
 const isTick = (value: unknown): value is number =>

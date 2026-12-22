@@ -27,7 +27,7 @@ import {
   type TicketQuick,
 } from '../blocks/order-ticket';
 import { cashOf, type Action, type Entry } from '../data/account.ts';
-import type { Side } from '../data/engine.ts';
+import { costs, type Side } from '../data/engine.ts';
 import { outcomeName, type Market } from '../data/markets.ts';
 import {
   limitProblem,
@@ -55,8 +55,18 @@ export interface Draft {
 
 export type SetDraft = (change: Partial<Draft>) => void;
 
-/** What the ticket holds. The market's page keeps it, so its book and its rows can fill it in. */
-export function useDraft(start: Partial<Draft>): [Draft, SetDraft] {
+/**
+ * What the ticket holds. The market's page keeps it, so its book and its rows
+ * can fill it in. An amount is dollars on a buy and shares on a sale, and a
+ * limit is one contract's price, so a change of action, side or outcome
+ * writes both again unless it says what they are.
+ */
+export function useDraft(
+  market: Market,
+  start: Partial<Draft>
+): [Draft, SetDraft] {
+  const account = useAccount();
+  const chances = useChances(market);
   const [draft, setDraft] = useState<Draft>({
     action: 'buy',
     type: 'Market',
@@ -66,7 +76,26 @@ export function useDraft(start: Partial<Draft>): [Draft, SetDraft] {
     limit: '',
     ...start,
   });
-  return [draft, change => setDraft(was => ({ ...was, ...change }))];
+  const set: SetDraft = change =>
+    setDraft(was => {
+      const next = { ...was, ...change };
+      const turned = next.action !== was.action;
+      const moved = next.side !== was.side || next.outcome !== was.outcome;
+      if (next.action === 'sell' && (turned || moved)) {
+        const outcome = market.outcomes[next.outcome].id;
+        const { side } = next;
+        const free =
+          account && sellable(account, { market: market.id, outcome, side });
+        next.amount = String(free || '');
+      } else if (turned) {
+        next.amount = '25';
+      }
+      if (next.type === 'Limit' && (moved || was.type !== 'Limit')) {
+        next.limit = String(costs(chances[next.outcome], next.side));
+      }
+      return { ...next, ...change };
+    });
+  return [draft, set];
 }
 
 /** What an order comes to, as the ticket and the dialog both list it. */
@@ -192,22 +221,10 @@ export function Ticket({
       <OrderTicket
         label={`Trade: ${market.title}`}
         side={action}
-        onSide={id => {
-          const next = id as Action;
-          set({
-            action: next,
-            amount: next === 'buy' ? '25' : String(free || ''),
-          });
-        }}
+        onSide={id => set({ action: id as Action })}
         types={TYPES}
         type={type}
-        onType={name => {
-          const next = name as Draft['type'];
-          // A limit starts at the price there is.
-          const now =
-            side === 'yes' ? chances[outcome] : 101 - chances[outcome];
-          set({ type: next, limit: next === 'Limit' ? String(now) : '' });
-        }}
+        onType={name => set({ type: name as Draft['type'] })}
         amountLabel={buying ? 'Amount' : 'Shares'}
         balance={
           account && (
@@ -364,6 +381,8 @@ function Confirm({
   return (
     <Modal
       active
+      // The rail the ticket sits in has a z-index of its own.
+      portal
       type="card"
       onClose={onClose}
       modalCardTitle="Confirm your order"

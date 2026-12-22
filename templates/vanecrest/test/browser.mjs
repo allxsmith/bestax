@@ -500,6 +500,109 @@ const SCENARIOS = {
     );
   },
 
+  async 'the-ticket-keeps-to-one-contract'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, SNOW);
+    await pause(page);
+    const chance = number(
+      (await lastRow(page, /The chance of Yes over time/))[1]
+    );
+    const limit = page.getByRole('textbox', { name: /^Limit price/ });
+    await ticket(page).getByRole('combobox').selectOption('Limit');
+    const yes = await limit.inputValue();
+    await ticket(page)
+      .getByRole('button', { name: /^No at/ })
+      .click();
+    const no = await limit.inputValue();
+    expect(
+      'picking a side does not send the order',
+      (await confirm(page).count()) === 0
+    );
+    expect(
+      'a limit follows the side',
+      Number(yes) === chance && Number(no) === 101 - chance,
+      [yes, no]
+    );
+    const book = page.locator('.box', {
+      has: page.getByRole('heading', { name: 'Order book' }),
+    });
+    await book
+      .getByRole('button', { name: `Bids, Price ${chance - 1}¢` })
+      .click();
+    expect(
+      'a bid turns the ticket to a sale of what is held',
+      (await amount(page).inputValue()) === '110' &&
+        (await limit.inputValue()) === String(chance - 1)
+    );
+    await book.getByRole('button', { name: `Asks, Price ${chance}¢` }).click();
+    expect(
+      'and an ask to a buy in dollars',
+      (await amount(page).inputValue()) === '25' &&
+        (await limit.inputValue()) === String(chance)
+    );
+    await amount(page).fill('540');
+    await place(page, 'Buy Yes for $540.00');
+    const { entries } = await account(page);
+    expect(
+      'an order past what the book holds at its price fills there',
+      entries.at(-1).cents === 54_000 &&
+        entries.at(-1).cents / entries.at(-1).shares < chance + 0.05,
+      entries.at(-1)
+    );
+  },
+
+  async 'a-desktop-sells-from-the-position'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, SNOW);
+    await page
+      .getByRole('button', { name: 'Sell', exact: true })
+      .last()
+      .click();
+    expect(
+      'the ticket beside the page takes it, with nothing over the page',
+      (await amount(page).inputValue()) === '110' &&
+        (await page.locator('.modal').count()) === 0
+    );
+    await ticket(page).getByRole('button', { name: 'Sell 110 Yes' }).click();
+    await confirm(page).waitFor();
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const covered = await page.evaluate(() => {
+      const { left, top } = document
+        .querySelector('nav.navbar')
+        .getBoundingClientRect();
+      return Boolean(
+        document.elementFromPoint(left + 5, top + 5).closest('.modal')
+      );
+    });
+    expect('the confirmation covers the navbar', covered);
+  },
+
+  async 'an-account-grows-older'({ browser, app, expect }) {
+    const context = await browser.newContext();
+    const monday = await context.newPage();
+    await signIn(monday, app);
+    const { joined } = await account(monday);
+    await post(monday, '/api/markets/orders', {
+      action: 'buy',
+      market: 'port-wrenna-snow',
+      outcome: 'yes',
+      side: 'yes',
+      amount: 500,
+      tick: 0,
+    });
+    await monday.close();
+    const thursday = await context.newPage();
+    await thursday.clock.install({ time: Date.now() + 3 * 86_400_000 });
+    await signIn(thursday, app);
+    const after = await account(thursday);
+    expect(
+      'three days on, a trade was three days ago',
+      after.entries.at(-1).day === 3 && after.joined === joined + 3,
+      [after.entries.at(-1), after.joined]
+    );
+    await context.close();
+  },
+
   async 'an-order-over-the-balance-is-refused'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, SNOW);
@@ -731,14 +834,40 @@ const SCENARIOS = {
         end,
         bar,
       ]);
-      await page.locator('.phone-bar').getByRole('button').nth(1).click();
       const sheet = page.getByRole('dialog');
+      await page
+        .getByRole('button', { name: /^Asks, Price/ })
+        .first()
+        .click();
+      expect(
+        `a price in the book opens the ticket at ${width}px`,
+        await sheet.getByRole('textbox', { name: /^Limit price/ }).isVisible()
+      );
+      await sheet.getByRole('combobox').selectOption('Market');
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'detached' });
+      await page.locator('.phone-bar').getByRole('button').nth(1).click();
       await sheet.getByRole('button', { name: /^Buy No for/ }).click();
       await page.getByRole('button', { name: 'Confirm and buy' }).click();
       await page.getByText(/^Bought [\d.]+ No at/).waitFor();
       expect(
         `a No is bought at ${width}px`,
         (await account(page)).entries.at(-1).side === 'no'
+      );
+      const burger = page.locator('.navbar-burger');
+      await burger.click();
+      await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('button', { name: 'Search markets' })
+        .click();
+      await page.getByRole('dialog').getByRole('combobox').fill('levy');
+      await page.keyboard.press('Enter');
+      await page.waitForURL(/brindlemoor-library-levy/);
+      expect(
+        `the menu closes when its search opens a market at ${width}px`,
+        await settles(
+          async () => (await burger.getAttribute('aria-expanded')) === 'false'
+        )
       );
       await page.close();
     }

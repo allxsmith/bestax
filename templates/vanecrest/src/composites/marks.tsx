@@ -216,6 +216,8 @@ export function YesNo({
         ) : (
           <Button
             key={side}
+            // Inside the ticket's form, where any other button sends it.
+            type="button"
             aria-pressed={picked === side}
             onClick={() => onPick?.(side)}
             {...shared}

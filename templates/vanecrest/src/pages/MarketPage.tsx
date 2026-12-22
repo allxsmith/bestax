@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   Link as RouterLink,
   data,
@@ -380,6 +380,19 @@ function Related({ market }: { market: Market }) {
   );
 }
 
+const TOUCH = '(max-width: 1023px)';
+
+/** Whether the window is a phone's or a tablet's, where the ticket has no room beside the page. */
+const useTouch = () =>
+  useSyncExternalStore(
+    changed => {
+      const query = window.matchMedia(TOUCH);
+      query.addEventListener('change', changed);
+      return () => query.removeEventListener('change', changed);
+    },
+    () => window.matchMedia(TOUCH).matches
+  );
+
 function Trading({ market }: { market: Market }) {
   const [query] = useSearchParams();
   const navigate = useNavigate();
@@ -391,7 +404,7 @@ function Trading({ market }: { market: Market }) {
   );
   const side: Side = query.get('side') === 'no' ? 'no' : 'yes';
   const selling = account && query.get('action') === 'sell';
-  const [draft, set] = useDraft({
+  const [draft, set] = useDraft(market, {
     outcome: at,
     side,
     ...(selling && {
@@ -409,6 +422,12 @@ function Trading({ market }: { market: Market }) {
   const [toast, setToast] = useState<{ key: number; text: string }>();
   // A phone has no room for the ticket beside the page, so it opens over it.
   const [open, setOpen] = useState(false);
+  const touch = useTouch();
+  // What the page's own buttons pick shows in the ticket, wherever that is.
+  const pick: SetDraft = change => {
+    set(change);
+    if (touch) setOpen(true);
+  };
   const chosen = market.outcomes[draft.outcome];
 
   const ticket = (
@@ -428,14 +447,13 @@ function Trading({ market }: { market: Market }) {
       market={market}
       filled={filled}
       onSell={({ outcome, side: held, shares, held: waiting }) => {
-        set({
+        pick({
           action: 'sell',
           type: 'Market',
           outcome,
           side: held,
           amount: String(Math.round((shares - waiting) * 100) / 100),
         });
-        setOpen(true);
       }}
     />
   );
@@ -450,9 +468,9 @@ function Trading({ market }: { market: Market }) {
             <Block displayDesktop="none">{position}</Block>
             <Chance market={market} />
             {isGroup(market) && (
-              <Answers market={market} draft={draft} set={set} />
+              <Answers market={market} draft={draft} set={pick} />
             )}
-            <Book market={market} outcome={draft.outcome} set={set} />
+            <Book market={market} outcome={draft.outcome} set={pick} />
             <Rules market={market} />
             <Talk market={market} outcome={draft.outcome} />
           </Column>
@@ -473,17 +491,13 @@ function Trading({ market }: { market: Market }) {
           chance={chances[draft.outcome]}
           about={outcomeName(market, chosen.id) ?? market.title}
           size="medium"
-          onPick={next => {
-            set({ side: next });
-            setOpen(true);
-          }}
+          onPick={next => pick({ action: 'buy', side: next })}
         />
       </PhoneBar>
-      {open && (
+      {open && touch && (
         <Modal
           active
           type="card"
-          displayDesktop="none"
           onClose={() => setOpen(false)}
           modalCardTitle="Trade"
         >

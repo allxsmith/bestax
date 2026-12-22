@@ -234,15 +234,23 @@ export interface Fill {
 
 const twoDecimals = (value: number) => Math.floor(value * 100 + 1e-6) / 100;
 
-/** The shares a sum buys, taking the cheapest first, none over `limit`. */
-export function buying(book: MarketBook, cents: number, limit = 99): Fill {
+/**
+ * The shares a sum buys, taking the cheapest first. With a `limit` none costs
+ * more than it, and once its price has come it fills whole: what the book
+ * can't sell is met at the limit itself, by a trader who takes the offer.
+ */
+export function buying(book: MarketBook, cents: number, limit?: number): Fill {
   let left = cents;
   let held = 0;
   for (const { price, size } of book.asks) {
-    if (left <= 0 || price > limit) break;
+    if (left <= 0 || price > (limit ?? 99)) break;
     const taken = Math.min(left, price * size);
     held += taken / price;
     left -= taken;
+  }
+  if (limit !== undefined && book.asks[0]?.price <= limit) {
+    held += left / limit;
+    left = 0;
   }
   const bought = twoDecimals(held);
   const spent = cents - Math.max(0, Math.round(left));
@@ -254,15 +262,23 @@ export function buying(book: MarketBook, cents: number, limit = 99): Fill {
   };
 }
 
-/** What shares sell for, the best bid first, none under `limit`. */
-export function selling(book: MarketBook, shares: number, limit = 1): Fill {
+/** What shares sell for, the best bid first, and none under `limit`. */
+export function selling(
+  book: MarketBook,
+  shares: number,
+  limit?: number
+): Fill {
   let left = shares;
   let cents = 0;
   for (const { price, size } of book.bids) {
-    if (left <= 0 || price < limit) break;
+    if (left <= 0 || price < (limit ?? 1)) break;
     const taken = Math.min(left, size);
     cents += taken * price;
     left -= taken;
+  }
+  if (limit !== undefined && book.bids[0]?.price >= limit) {
+    cents += left * limit;
+    left = 0;
   }
   const sold = twoDecimals(shares - left);
   const got = Math.round(cents);

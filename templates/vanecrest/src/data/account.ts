@@ -307,6 +307,19 @@ export const demoAccount = (): Account => ({
   comments: [],
 });
 
+/** An account as it is `days` later: all that happened is that much older. */
+export const later = (account: Account, days: number): Account =>
+  days <= 0
+    ? account
+    : {
+        ...account,
+        joined: account.joined + days,
+        entries: account.entries.map(entry => ({
+          ...entry,
+          day: entry.day + days,
+        })),
+      };
+
 /** An account that has just been opened. */
 export const newAccount = (): Account => ({
   joined: 0,

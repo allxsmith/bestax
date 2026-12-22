@@ -3,6 +3,11 @@
 const OPENED = new Date();
 const DAY_MS = 86_400_000;
 
+/** The day the page was opened, as a count of days, to date what is saved. */
+export const TODAY = Math.round(
+  Date.UTC(OPENED.getFullYear(), OPENED.getMonth(), OPENED.getDate()) / DAY_MS
+);
+
 /** The moment `days` from when the page was opened. */
 export const moment = (days: number) =>
   new Date(OPENED.getTime() + days * DAY_MS);
