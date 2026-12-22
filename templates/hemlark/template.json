@@ -4,7 +4,7 @@
   "description": "An invented clothing label's store, from the shop's filters to the order: colors and sizes with stock, a bag, saved pieces, reviews, a checkout and accounts.",
   "kind": "store/storefront",
   "industries": ["retail/fashion"],
-  "style": ["elegant"],
+  "style": ["editorial", "minimal"],
   "scheme": "both",
   "layout": ["top-navbar"],
   "level": "complete",
