@@ -6,7 +6,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
 const KEY = 'tool-library';
 
@@ -72,6 +72,25 @@ const SCENARIOS = {
       (await page.locator('[aria-invalid="true"]').count()) === 2
     );
     expect('still on the first step', (await heading(page)) === 'About you');
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      const [link, words] = await alert.evaluate(async box => {
+        const parts = [box.querySelector('a'), box.querySelector('p')];
+        const colors = () => parts.map(part => getComputedStyle(part).color);
+        // A link fades to the other scheme's color.
+        colors();
+        await Promise.all(document.getAnimations().map(move => move.finished));
+        return colors();
+      });
+      expect(
+        `the links read as the message does in ${colorScheme}`,
+        link === words,
+        {
+          link,
+          words,
+        }
+      );
+    }
     await alert.getByRole('link', { name: 'Enter your first name' }).click();
     const field = await focused(page);
     expect('the link reaches its field', field.label === 'First name', field);
@@ -245,6 +264,25 @@ const SCENARIOS = {
     await page.getByRole('heading', { name: 'Check your answers' }).waitFor();
     const review = await page.locator('form').textContent();
     expect('the review has the new answer', review.includes('A step ladder'));
+  },
+
+  // An answer that takes a step away moves each later one down a place. The
+  // step that asks a server is still ahead, so nothing past it opens.
+  async 'a-step-that-goes-opens-none-after-it'({ page, url, expect }) {
+    await page.goto(`${url}?guests=on`);
+    await page.getByLabel('First name').fill('Imani');
+    await page.getByLabel('Email').fill('imani@guest.example');
+    await next(page);
+    await page.getByRole('heading', { name: 'Who brought you?' }).waitFor();
+    await next(page);
+    await page.getByLabel('Tool').waitFor();
+    await next(page, 'Back');
+    await next(page, 'Back');
+    await page.getByLabel('Email').fill('imani@example.com');
+    const steps = await stepNames(page);
+    expect('the host step is gone', steps.length === 3, steps);
+    expect('the tool can be gone back to', steps[1].button, steps);
+    expect('the review waits behind it', !steps[2].button, steps);
   },
 
   // The review lists each step's answers, and sends only once its box is
