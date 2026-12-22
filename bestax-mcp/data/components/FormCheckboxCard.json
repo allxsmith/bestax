@@ -1,0 +1,207 @@
+{
+  "name": "FormCheckboxCard",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formcheckboxcard",
+  "docsUrl": "https://bestax.io/docs/api/forms/formcheckboxcard",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Plan() {\n  const schema = z.object({\n    backups: z.boolean().refine(on => on, 'This plan needs backups'),\n  });\n  const form = useForm({ schema, defaultValues: { backups: false } });\n  const [done, setDone] = useState(false);\n\n  return (\n    <Form form={form} aria-label=\"Plan\" onSubmit={() => setDone(true)}>\n      <Field>\n        <FormCheckboxCard\n          name=\"backups\"\n          title=\"Daily backups\"\n          description=\"Kept for 30 days.\"\n        />\n      </Field>\n      <FormSubmit>Order</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {done && 'Ordered.'}\n      </Paragraph>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is read after the card's own description,** not in place of it. Both are tied to the\n  `<input>` with `aria-describedby`. An `aria-describedby` of yours takes the description's place,\n  as it does on `CheckboxCard`, and the error still comes after it.\n- **`aria-invalid` is set on the `<input>` while the field has an error,** and the card turns red.\n- **A failed submit moves focus to the card** when it's the first field with an error.\n- Everything on the [`CheckboxCard` page](https://bestax.io/docs/api/form/checkboxcard#accessibility) applies.",
+  "related": [
+    "CheckboxCard",
+    "Form",
+    "FormCheckbox",
+    "FormCheckboxes",
+    "FormField",
+    "useForm"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formcheckboxcard--default",
+  "summary": "The `FormCheckboxCard` component is a `CheckboxCard` bound to a field of a form: the form holds `true` while the card is checked and `false` while it isn't, and the field's error shows under the card and is announced with it. The field holds a boolean, and `undefined` or `null` shows as unchecked. For several cards that fill one array, put `CheckboxCard`s in `FormCheckboxes`. The help text and the error are read after the card's `description`, not in place of it. It renders what `CheckboxCard` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `CheckboxCard`'s own: what a native post sends for a checked card, which the form never reads.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormCheckboxCard } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormCheckboxCard.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormCheckboxCard",
+      "summary": "The `FormCheckboxCard` component is a `CheckboxCard` bound to a field of a form: the form holds `true` while the card is checked and `false` while it isn't, and the field's error shows under the card and is announced with it. The field holds a boolean, and `undefined` or `null` shows as unchecked. For several cards that fill one array, put `CheckboxCard`s in `FormCheckboxes`. The help text and the error are read after the card's `description`, not in place of it. It renders what `CheckboxCard` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `CheckboxCard`'s own: what a native post sends for a checked card, which the form never reads.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help text under the control, which describes its `<input>` through `aria-describedby`. The field's error takes its place while there is one.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message. An error's is `danger`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "title",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "What the option is, such as \"Daily backups\". It names the checkbox, so a screen reader says it with the state. Without it, the card's whole text names the checkbox, as a label's text does.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "description",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "A line or two about the option, read after the name and the state. It's the checkbox's description when `title`, `aria-label` or `aria-labelledby` names it. Without one of those it's part of the name already, so it isn't read twice.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Anything else in the card, after the description, such as a price. A label holds phrasing content only, so spans, images and links: a link works and doesn't toggle the card, but a button or another input can't go inside a label at all. It isn't read when the checkbox takes focus, so put what a screen reader should hear in `title` and `description`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "hasIndicator",
+          "type": "boolean",
+          "default": "true",
+          "description": "Shows the checkbox at the start of the card. Without it, the card's edge alone shows the selection, and it's thicker when checked, so the selection never rests on color.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "The color of the checkbox and of a checked card's edge.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "textColor",
+          "type": "Bulma color | 'inherit' | 'current'",
+          "default": null,
+          "description": "Text color helper, on the card. The title and the children take it, and the description keeps its own color.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false,
+          "valuesRef": "helpers/valid-values"
+        },
+        {
+          "name": "indeterminate",
+          "type": "boolean",
+          "default": null,
+          "description": "Shows the mixed state, as in a \"Select all\" card when some of what it covers is checked. It's a look and an announcement only: `checked` is still the value, and a click still toggles `checked`. Set to `true` or `false`, it's controlled: a browser clears the mixed state on a click, so the component sets it again from this prop after every click and every render. Unset isn't `false`. The component leaves the input's own `indeterminate` property alone, so a ref can set it, and going from set to unset clears it once and hands it back. It has no HTML attribute, so server-rendered markup can't carry it, and a mixed card renders unmixed until hydration.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes, on the outer `<label>`, the card. That's the element that declares the `--bulma-checkbox-card-*` variables, and Bulma's `--bulma-card-*` ones, so a class is how to set one: `style` and the other input attributes go to the `<input>`. Name `.checkbox-card` beside your class in the selector, so it beats the card's own declaration whatever order the stylesheets load in. A `color` prop declares the active color again on `.checkbox-card.is-<color>`, which ties that selector, so leave `color` unset when a class sets it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "ref",
+          "type": "React.Ref",
+          "default": null,
+          "description": "Forwarded to the underlying element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "value",
+          "type": "string",
+          "default": null,
+          "description": "What a form sends for the card when it's checked. Inside a `Checkboxes` group that takes `value`, `defaultValue` or `onChange`, the card is checked while the group's value holds it. A group given only `onChange` starts from the cards' own `defaultChecked`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <input> attributes and Bulma helper props",
+      "helperPropsNote": "Helper props go on the outer `<label>`, the `.card`, with `className`. The other attributes go on the `<input>`.",
+      "types": [],
+      "typeDefs": []
+    }
+  ],
+  "cssVars": []
+}

@@ -1,0 +1,602 @@
+{
+  "name": "FormCascader",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formcascader",
+  "docsUrl": "https://bestax.io/docs/api/forms/formcascader",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Office() {\n  const schema = z.object({\n    city: z\n      .string()\n      .nullable()\n      .refine(city => city !== null, 'Pick a city'),\n  });\n  const form = useForm({ schema, defaultValues: { city: null } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Office\"\n      onSubmit={values => setSaved(values.city)}\n    >\n      <FormCascader\n        name=\"city\"\n        label=\"City\"\n        placeholder=\"Pick a city\"\n        clearable\n        data={[\n          {\n            value: 'germany',\n            label: 'Germany',\n            children: [\n              { value: 'berlin', label: 'Berlin' },\n              { value: 'hamburg', label: 'Hamburg' },\n            ],\n          },\n          {\n            value: 'japan',\n            label: 'Japan',\n            children: [{ value: 'kyoto', label: 'Kyoto' }],\n          },\n        ]}\n      />\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Saved ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "An Optional Field",
+      "code": "import { z } from 'zod';\n\nfunction Trip() {\n  const schema = z.object({ stop: z.string().nullable() });\n  const form = useForm({ schema, defaultValues: { stop: 'kyoto' } });\n\n  return (\n    <Form form={form} aria-label=\"Trip\" onSubmit={() => {}}>\n      <FormCascader\n        name=\"stop\"\n        label=\"Stop on the way\"\n        message=\"Clear it to fly direct\"\n        clearable\n        data={[\n          {\n            value: 'germany',\n            label: 'Germany',\n            children: [\n              { value: 'berlin', label: 'Berlin' },\n              { value: 'hamburg', label: 'Hamburg' },\n            ],\n          },\n          {\n            value: 'japan',\n            label: 'Japan',\n            children: [{ value: 'kyoto', label: 'Kyoto' }],\n          },\n        ]}\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the field's description,** tied to it with `aria-describedby`, so a screen reader\n  reads it after the label.\n- **`aria-invalid` is set on the field while there is an error,** and its border turns red.\n- **A failed submit moves focus to the field** when it's the first one with an error. The panel stays\n  closed.\n- Everything on the [`Cascader` page](https://bestax.io/docs/api/form/cascader#accessibility) applies.",
+  "related": [
+    "Cascader",
+    "Form",
+    "FormField",
+    "FormSelect",
+    "FormTreeSelect",
+    "useForm"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formcascader--default",
+  "summary": "The `FormCascader` component is a `Cascader` bound to a field of a form: the form holds the picked item's value, and the field's error shows as its own `color` and `message`. The field holds the picked item's own `value`, a string, not the path to it, and `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `Cascader` takes for an item's value.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormCascader } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormCascader.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormCascader",
+      "summary": "The `FormCascader` component is a `Cascader` bound to a field of a form: the form holds the picked item's value, and the field's error shows as its own `color` and `message`. The field holds the picked item's own `value`, a string, not the path to it, and `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `Cascader` takes for an item's value.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "data",
+          "type": "TreeItemData[]",
+          "default": null,
+          "description": "The tree, as nodes nested through `children`. The same nodes TreeSelect takes.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "The field's label, which names the field through `htmlFor`, and the panel and its first column through `aria-labelledby`. Dropped inside an outer `Field`, whose label names them instead.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "id",
+          "type": "React.HTMLAttributes<HTMLDivElement>['id']",
+          "default": null,
+          "description": "The field's `id`, which the label then points at. The panel's is this one with `-panel` after it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "aria-label",
+          "type": "React.AriaAttributes['aria-label']",
+          "default": null,
+          "description": "Names the field, and the panel and its first column, in place of a `label`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "aria-labelledby",
+          "type": "React.AriaAttributes['aria-labelledby']",
+          "default": null,
+          "description": "The ids of what names the field, and the panel and its first column, in place of a `label`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "aria-describedby",
+          "type": "React.AriaAttributes['aria-describedby']",
+          "default": null,
+          "description": "The ids of what describes the field.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(value: string | null) => void",
+          "default": null,
+          "description": "Called with the picked node's value, or `null` when it's cleared. The field shows its path. A reset of the field's form calls it too, with `defaultValue`, or with `null` when you hold the value, for you to set.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "parentsSelectable",
+          "type": "boolean",
+          "default": "false",
+          "description": "A parent can be picked too: its row, Enter and Space pick it, and Right or its chevron opens its column. Without it, only leaves are picked, and a parent's row, Enter and Space open its column. TreeSelect, which takes the same `data`, defaults to `true`, as Ant Design's does, so moving a field from one to the other means setting this to keep what it picks.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "closeOnSelect",
+          "type": "boolean",
+          "default": "true",
+          "description": "Closes the panel after a pick and puts focus back on the field.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "expanded",
+          "type": "string[]",
+          "default": null,
+          "description": "The values of the items whose columns are open, which is the open path, when you hold the state. Opening the panel opens the picked node's path and reports it through `onExpandedChange`: at once for a click or a key, and only once the panel is on the page when you open it yourself, with `open` or `defaultOpen`. So when you hold this and open the panel yourself, set it to the path you want open.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultExpanded",
+          "type": "string[]",
+          "default": "[]",
+          "description": "The path open to begin with, when the Cascader holds its own state.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onExpandedChange",
+          "type": "(expanded: string[]) => void",
+          "default": null,
+          "description": "Called with the new path whenever a column opens or closes, opening the panel on the picked node's path included. Fetch a lazy column's items from here.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "default": null,
+          "description": "Whether the panel is open, controlled: opening and closing then only call `onOpenChange`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultOpen",
+          "type": "boolean",
+          "default": "false",
+          "description": "The panel is open to begin with.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onOpenChange",
+          "type": "(open: boolean) => void",
+          "default": null,
+          "description": "Called with the new state when the panel opens or closes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "searchable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Puts a search box at the top of the panel. While it has text, the columns give way to a list of matching paths, leaves only unless `parentsSelectable`. A printable key on the field opens the panel with it in the box, and the search empties when the panel closes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "default": null,
+          "description": "The search text when you hold the state.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultQuery",
+          "type": "string",
+          "default": "''",
+          "description": "The search text to begin with.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onQueryChange",
+          "type": "(query: string) => void",
+          "default": null,
+          "description": "Called with the search text as it changes.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "filter",
+          "type": "(query: string, item: TreeItemData, path: TreeItemData[]) => boolean",
+          "default": null,
+          "description": "Whether a path matches the search, in place of the locale-aware match on any of its labels. It's handed the search text trimmed, the node offered, and its path from the top node down, the node last, as TreeSelect's `filter` is. The search runs again when the search text or `data` changes, not when only this does, so one written inline costs nothing.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "empty",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "What the panel shows when the search matches nothing, such as \"No cities match\". Announced once.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "itemTemplate",
+          "type": "(item: TreeItemData) => React.ReactNode",
+          "default": null,
+          "description": "Renders a row's content in place of its label. The field and search results still show the labels.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "default": null,
+          "description": "What the field shows while nothing is picked.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "form",
+          "type": "string",
+          "default": null,
+          "description": "The id of the form the hidden input belongs to, when it isn't an ancestor.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "default": "false",
+          "description": "A value is needed: the field is `aria-required`, and the form won't submit while nothing is picked. The browser's message points at the field, which shows focus, and the next key goes to it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "default": "false",
+          "description": "Shows a clear button at the field's inline end while something is picked.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "color",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color modifier for the field.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "size",
+          "type": "'small' | 'medium' | 'large'",
+          "default": null,
+          "description": "The field's size, which the columns follow.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "isRounded",
+          "type": "boolean",
+          "default": "false",
+          "description": "Rounds the field's corners (Bulma's `is-rounded`).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "position",
+          "type": "'bottom-left' | 'bottom-right' | 'top-left' | 'top-right' | 'auto'",
+          "default": "'bottom-left'",
+          "description": "Where the panel opens against the field, as on the pickers. Left out, it opens below and lines up with the field's start edge, which is its right edge on a right-to-left page. A corner you pass stays physical, so `bottom-left` lines up the left edges either way. A panel that would run past the viewport's left or right edge keeps its corner and moves sideways, just far enough to fit or, wider than the viewport, to the edge its text starts from.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "appendToBody",
+          "type": "boolean",
+          "default": "false",
+          "description": "Renders the panel through a portal, into a `ConfigProvider`'s `portalContainer`, else the overlay it's in that takes its popups, such as a `Modal`, else `document.body`.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labels",
+          "type": "CascaderLabels",
+          "default": null,
+          "description": "The visible and accessible strings, in your app's language.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLInputElement>",
+          "default": null,
+          "description": "Ref forwarded to the field, the read-only `<input role=\"combobox\">`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "All standard <div> attributes and Bulma helper props",
+      "types": [],
+      "typeDefs": [
+        {
+          "name": "CascaderLabels",
+          "kind": "interface",
+          "summary": "The visible and accessible strings, in your app's language.",
+          "fields": [
+            {
+              "name": "choose",
+              "type": "string",
+              "default": "the field's label",
+              "description": "Names the panel and its first column.",
+              "required": false
+            },
+            {
+              "name": "search",
+              "type": "string",
+              "default": "'Search'",
+              "description": "Names the search box and its results.",
+              "required": false
+            },
+            {
+              "name": "clear",
+              "type": "string",
+              "default": "'Clear'",
+              "description": "Names the clear button.",
+              "required": false
+            },
+            {
+              "name": "separator",
+              "type": "string",
+              "default": "' / '",
+              "description": "Sits between the path's labels in the field and in search results.",
+              "required": false
+            },
+            {
+              "name": "opens",
+              "type": "string",
+              "default": "'Opens a column'",
+              "description": "Describes an item that opens a column, since a listbox's option can't say it has items of its own.",
+              "required": false
+            },
+            {
+              "name": "loading",
+              "type": "string",
+              "default": "'Loading…'",
+              "description": "What a loading column's row says, as on TreeView.",
+              "required": false
+            },
+            {
+              "name": "retry",
+              "type": "string",
+              "default": "'Retry'",
+              "description": "The Retry button's text on a failed load's row, as on TreeView.",
+              "required": false
+            },
+            {
+              "name": "loadingAnnouncement",
+              "type": "(name: string) => string",
+              "default": "name => `Loading ${name}`",
+              "description": "What the live region says when a column starts loading, built from the name of the item that opened it, as on TreeView.",
+              "required": false
+            },
+            {
+              "name": "loadedAnnouncement",
+              "type": "(name: string) => string",
+              "default": "name => `${name} loaded`",
+              "description": "What the live region says when that load finishes, as on TreeView.",
+              "required": false
+            }
+          ]
+        },
+        {
+          "name": "TreeItemData",
+          "kind": "interface",
+          "summary": "One node in a TreeSelect's `data`: Combobox's item fields plus TreeView.Item's, with `children` for the nodes under it.",
+          "fields": [
+            {
+              "name": "value",
+              "type": "string",
+              "default": null,
+              "description": "**Required.** What the value holds and `name` posts. Unique in the whole tree.",
+              "required": true
+            },
+            {
+              "name": "label",
+              "type": "string",
+              "default": null,
+              "description": "What the row, the field and the tags show, and what search matches. The `value` when it's left out.",
+              "required": false
+            },
+            {
+              "name": "disabled",
+              "type": "boolean",
+              "default": null,
+              "description": "Reachable, but never picked, checked, opened or closed.",
+              "required": false
+            },
+            {
+              "name": "icon",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "A picture before the label: an `Icon` name, or a node. Hidden from assistive tech.",
+              "required": false
+            },
+            {
+              "name": "children",
+              "type": "TreeItemData[]",
+              "default": null,
+              "description": "The nodes under this one.",
+              "required": false
+            },
+            {
+              "name": "hasChildren",
+              "type": "boolean",
+              "default": null,
+              "description": "Shows the node as a parent before its children are known, for a branch that loads when it opens.",
+              "required": false
+            },
+            {
+              "name": "isLoading",
+              "type": "boolean",
+              "default": null,
+              "description": "Its children are on their way: an open branch ends in a row that says so, and the live region says it too.",
+              "required": false
+            },
+            {
+              "name": "loadError",
+              "type": "React.ReactNode",
+              "default": null,
+              "description": "Its children didn't load: an open branch ends in this message, with a Retry button when there's an `onRetry`.",
+              "required": false
+            },
+            {
+              "name": "onRetry",
+              "type": "() => void",
+              "default": null,
+              "description": "Called by the Retry button on a failed load's row. Set `isLoading` while the retry runs.",
+              "required": false
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cssVars": []
+}

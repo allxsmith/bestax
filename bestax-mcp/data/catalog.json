@@ -231,12 +231,21 @@
       "components": [
         "Form",
         "FormAutocomplete",
+        "FormCascader",
+        "FormCheckbox",
+        "FormCheckboxCard",
+        "FormCheckboxes",
+        "FormCombobox",
         "FormField",
         "FormInput",
         "FormPasswordInput",
         "FormPinInput",
+        "FormRadios",
+        "FormSelect",
         "FormSubmit",
+        "FormSwitch",
         "FormTextArea",
+        "FormTreeSelect",
         "useForm",
         "useFormField"
       ]
@@ -506,7 +515,7 @@
       "import": "import { Cascader } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 43,
-      "exampleCount": 9
+      "exampleCount": 10
     },
     {
       "name": "Cell",
@@ -566,7 +575,7 @@
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 8,
-      "exampleCount": 8
+      "exampleCount": 9
     },
     {
       "name": "CheckboxCard",
@@ -578,7 +587,7 @@
       "import": "import { CheckboxCard } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 10,
-      "exampleCount": 9
+      "exampleCount": 10
     },
     {
       "name": "Checkboxes",
@@ -590,7 +599,7 @@
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": true,
       "propCount": 25,
-      "exampleCount": 8
+      "exampleCount": 9
     },
     {
       "name": "ChoroplethChart",
@@ -734,7 +743,7 @@
       "import": "import { Combobox } from '@allxsmith/bestax-bulma';",
       "compound": true,
       "propCount": 69,
-      "exampleCount": 14
+      "exampleCount": 15
     },
     {
       "name": "Command",
@@ -1121,6 +1130,66 @@
       "exampleCount": 3
     },
     {
+      "name": "FormCascader",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCascader` component is a `Cascader` bound to a field of a form: the form holds the picked item's value, and the field's error shows as its own `color`…",
+      "slug": "forms/formcascader",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCascader } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 45,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormCheckbox",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCheckbox` component is a `Checkbox` bound to a field of a form: the form holds `true` or `false`, and the field's error shows under the box and is…",
+      "slug": "forms/formcheckbox",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCheckbox } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 15,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormCheckboxCard",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCheckboxCard` component is a `CheckboxCard` bound to a field of a form: the form holds `true` while the card is checked and `false` while it isn't…",
+      "slug": "forms/formcheckboxcard",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCheckboxCard } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 17,
+      "exampleCount": 1
+    },
+    {
+      "name": "FormCheckboxes",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCheckboxes` component is a `Checkboxes` group bound to a field of a form: the form holds an array of the checked boxes' values, and the field's error…",
+      "slug": "forms/formcheckboxes",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCheckboxes } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 19,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormCombobox",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCombobox` component is a `Combobox` given `data` and bound to a field of a form: the form holds the picked item's value, or an array of them with…",
+      "slug": "forms/formcombobox",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCombobox } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 37,
+      "exampleCount": 2
+    },
+    {
       "name": "FormField",
       "kind": "component",
       "category": "forms",
@@ -1169,6 +1238,30 @@
       "exampleCount": 3
     },
     {
+      "name": "FormRadios",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's…",
+      "slug": "forms/formradios",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormRadios } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 19,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormSelect",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the…",
+      "slug": "forms/formselect",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormSelect } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 34,
+      "exampleCount": 3
+    },
+    {
       "name": "FormSubmit",
       "kind": "component",
       "category": "forms",
@@ -1181,6 +1274,18 @@
       "exampleCount": 4
     },
     {
+      "name": "FormSwitch",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormSwitch` component is a `Switch` bound to a field of a form: the form holds `true` while it's on and `false` while it's off, and the field's error…",
+      "slug": "forms/formswitch",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormSwitch } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 18,
+      "exampleCount": 2
+    },
+    {
       "name": "FormTextArea",
       "kind": "component",
       "category": "forms",
@@ -1191,6 +1296,18 @@
       "compound": false,
       "propCount": 31,
       "exampleCount": 3
+    },
+    {
+      "name": "FormTreeSelect",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTreeSelect` component is a `TreeSelect` bound to a field of a form: the form holds the picked item's value, or an array of the checked ones, and the…",
+      "slug": "forms/formtreeselect",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTreeSelect } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 49,
+      "exampleCount": 2
     },
     {
       "name": "FunnelChart",
@@ -1730,7 +1847,7 @@
       "import": "import { RadioCard } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 9,
-      "exampleCount": 9
+      "exampleCount": 10
     },
     {
       "name": "Radios",
@@ -1742,7 +1859,7 @@
       "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
       "compound": true,
       "propCount": 24,
-      "exampleCount": 8
+      "exampleCount": 9
     },
     {
       "name": "Rate",
@@ -1850,7 +1967,7 @@
       "import": "import { Select, Field, Control } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 16
+      "exampleCount": 17
     },
     {
       "name": "Sidebar",
@@ -2018,7 +2135,7 @@
       "import": "import { Switch } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 10,
-      "exampleCount": 12
+      "exampleCount": 13
     },
     {
       "name": "Table",
@@ -2222,7 +2339,7 @@
       "import": "import { TreeSelect } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 46,
-      "exampleCount": 13
+      "exampleCount": 14
     },
     {
       "name": "TreeView",

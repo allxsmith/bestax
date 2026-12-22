@@ -1,0 +1,227 @@
+{
+  "name": "FormCheckboxes",
+  "kind": "component",
+  "category": "forms",
+  "slug": "forms/formcheckboxes",
+  "docsUrl": "https://bestax.io/docs/api/forms/formcheckboxes",
+  "examples": [
+    {
+      "title": "Basic Usage",
+      "code": "import { z } from 'zod';\n\nfunction Topics() {\n  const schema = z.object({\n    topics: z.array(z.string()).min(1, 'Pick at least one topic'),\n  });\n  const form = useForm({ schema, defaultValues: { topics: [] } });\n  const [saved, setSaved] = useState('');\n\n  return (\n    <Form\n      form={form}\n      aria-label=\"Topics\"\n      onSubmit={values => setSaved(values.topics.join(', '))}\n    >\n      <FormCheckboxes\n        name=\"topics\"\n        label=\"Topics\"\n        message=\"You can change these\"\n      >\n        <Checkbox value=\"releases\">Releases</Checkbox>\n        <Checkbox value=\"guides\">Guides</Checkbox>\n        <Checkbox value=\"events\">Events</Checkbox>\n      </FormCheckboxes>\n      <FormSubmit>Save</FormSubmit>\n      <Paragraph mt=\"3\" role=\"status\">\n        {saved && `Following ${saved}.`}\n      </Paragraph>\n    </Form>\n  );\n}"
+    },
+    {
+      "title": "Cards",
+      "code": "import { z } from 'zod';\n\nfunction Extras() {\n  const schema = z.object({\n    extras: z.array(z.string()).max(1, 'This plan includes one add-on'),\n  });\n  const form = useForm({ schema, defaultValues: { extras: ['backups'] } });\n\n  return (\n    <Form form={form} aria-label=\"Extras\" onSubmit={() => {}}>\n      <FormCheckboxes name=\"extras\" label=\"Add-ons\">\n        <CheckboxCard\n          value=\"backups\"\n          title=\"Daily backups\"\n          description=\"Kept for 30 days.\"\n        />\n        <CheckboxCard\n          value=\"domain\"\n          title=\"Custom domain\"\n          description=\"Bring your own.\"\n        />\n      </FormCheckboxes>\n      <FormSubmit>Order</FormSubmit>\n    </Form>\n  );\n}"
+    }
+  ],
+  "accessibility": "- **The error is the group's description,** tied to it with `aria-describedby`, and the group has\n  `aria-invalid` while there is one. A screen reader reads both as focus comes into the group.\n- **A failed submit moves focus to the first box that can take it** when the group is the first\n  field with an error.\n- **An error shows in the message, not on the boxes:** `Checkboxes` has no `color`.\n- **The field counts as touched once focus leaves the whole group,** not as it moves between boxes.\n- Everything on the [`Checkboxes` page](https://bestax.io/docs/api/form/checkboxes#accessibility) applies.",
+  "related": [
+    "Checkboxes",
+    "Form",
+    "FormCheckbox",
+    "FormField",
+    "FormRadios",
+    "useForm"
+  ],
+  "storybook": "https://bestax.io/storybook/?path=/story/forms-formcheckboxes--default",
+  "summary": "The `FormCheckboxes` component is a `Checkboxes` group bound to a field of a form: the form holds an array of the checked boxes' values, and the field's error shows as the group's `message`. Put `Checkbox`es or `CheckboxCard`s in it, each with a `value` and none with a `name`: they take the group's. The array is in the order the boxes were checked, not the order they're shown in, and it's empty with nothing checked. A field the form holds as `undefined` or `null` shows as nothing checked. `Checkboxes` has no `color`, so an error doesn't redraw the boxes. It shows as the message, in Bulma's danger color.",
+  "package": "@allxsmith/bestax-forms",
+  "import": "import { FormCheckboxes } from '@allxsmith/bestax-forms';",
+  "sourceFile": "bestax-forms/src/forms/FormCheckboxes.tsx",
+  "rootClass": null,
+  "parts": [
+    {
+      "path": "FormCheckboxes",
+      "summary": "The `FormCheckboxes` component is a `Checkboxes` group bound to a field of a form: the form holds an array of the checked boxes' values, and the field's error shows as the group's `message`. Put `Checkbox`es or `CheckboxCard`s in it, each with a `value` and none with a `name`: they take the group's. The array is in the order the boxes were checked, not the order they're shown in, and it's empty with nothing checked. A field the form holds as `undefined` or `null` shows as nothing checked. `Checkboxes` has no `color`, so an error doesn't redraw the boxes. It shows as the message, in Bulma's danger color.",
+      "component": null,
+      "props": [
+        {
+          "name": "name",
+          "type": "FieldPath<TFieldValues>",
+          "default": null,
+          "description": "The field's name in the form's values, dotted for a nested one (`address.city`). When `control` is passed, or the type arguments are, it's held to the fields whose value fits this control, so a typo or a field of another type fails the build. With neither, any string is taken.",
+          "required": true,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "control",
+          "type": "Control<TFieldValues, any, TTransformedValues>",
+          "default": null,
+          "description": "The form's `control`, as `useForm` returns it. Inside a `Form` it's optional, and passing it is what types `name`. Outside a `Form` it's required.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "rules",
+          "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
+          "default": null,
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "FieldPathValue<TFieldValues, TName>",
+          "default": null,
+          "description": "The field's default value, when the form's `defaultValues` gives it none. It's React Hook Form's, not the control's uncontrolled `defaultValue`: the form holds the value either way. Prefer `defaultValues` on `useForm`, which `reset` goes back to.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "shouldUnregister",
+          "type": "boolean",
+          "default": "false",
+          "description": "Drops the field's value from the form when the control unmounts.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "label",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Field label naming the whole group. Automatically associated via `aria-labelledby` on the `role=\"group\"` wrapper — uses your `labelProps.id` when provided, otherwise a generated one. Dropped inside an outer `Field`, whose own label names the group instead through `aria-labelledby` when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`). An `aria-label` or `aria-labelledby` you set on the group wins over either label, which still renders but no longer names it. An `aria-labelledby` key counts even when undefined, since it is spread over the group's own.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelProps",
+          "type": "React.LabelHTMLAttributes<HTMLLabelElement> & { [key: string]: unknown; }",
+          "default": null,
+          "description": "Props for the label element. An explicit `id` here is used as the `aria-labelledby` target instead of a generated one; any `htmlFor` is ignored (a group label names the group, never a single control).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "className",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes to apply.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "(values: string[]) => void",
+          "default": null,
+          "description": "Fires when the selection changes; receives the new array. Passed without `value` or `defaultValue`, it still has the group manage the selection, starting from the checkboxes' own `defaultChecked`: a box that starts checked stays checked when another is clicked, and the first array holds it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement>",
+          "default": null,
+          "description": "Fires when focus comes into the group from outside it, once, and not as it moves from one box to the next. The event's `target` is the box that took focus.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement>",
+          "default": null,
+          "description": "Fires when focus leaves the group as a whole, once, and not as it moves from one box to the next. The event's `target` is the box that lost focus.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "children",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Checkbox elements to render in the group.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "as",
+          "type": "'div' | 'fieldset'",
+          "default": "'div'",
+          "description": "The element the group renders as. With `fieldset` it's a native `<fieldset>`. Where the group renders a `Field` of its own, that `Field` is the `<fieldset>` and the `label` is its `<legend>`, in the label column when `horizontal`, so the legend names the group with no ids to wire. Your other attributes then go on the `<fieldset>`, while `className` and the helper props stay on the box that lays out the checkboxes. Inside an outer `Field` there's no legend: the group element itself is the `<fieldset>`, named by that `Field`'s label as before. `div`, the default, renders the group as it always has.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "labelSize",
+          "type": "'small' | 'normal' | 'medium' | 'large'",
+          "default": null,
+          "description": "Size for the label (used in horizontal layouts).",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "default": "false",
+          "description": "Horizontal field layout.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "messageColor",
+          "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
+          "default": null,
+          "description": "Bulma color for the message.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "fieldClassName",
+          "type": "string",
+          "default": null,
+          "description": "Additional CSS classes for the Field wrapper.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        }
+      ],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement | HTMLFieldSetElement>",
+          "default": null,
+          "description": "Ref forwarded to the group element: the `<div>`, or the `<fieldset>` with `as=\"fieldset\"`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
+      "catchAll": "Bulma helper props",
+      "types": [],
+      "typeDefs": []
+    }
+  ],
+  "cssVars": []
+}
