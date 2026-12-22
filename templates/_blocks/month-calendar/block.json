@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Month calendar",
+  "description": "A month of events to read: a grid of days with a bar across the ones an event runs, chips that filter by kind, and dots over a list on a phone.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}

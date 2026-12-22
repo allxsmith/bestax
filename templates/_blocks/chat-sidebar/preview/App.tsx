@@ -135,7 +135,7 @@ function Frame() {
               />
               <Strong>Chat sidebar</Strong>
             </Navbar.Item>
-            <AppFrame.Burger ml="0" />
+            <AppFrame.Burger aria-label="Navigation" ml="0" />
           </Navbar.Brand>
         </Navbar>
       </AppFrame.Header>
