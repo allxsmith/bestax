@@ -29,6 +29,8 @@ import {
   useFilters,
   type Facet,
   type FilterValues,
+  isActive,
+  valueOf,
 } from '../blocks/filter-panel';
 import {
   ResultsBar,
@@ -169,6 +171,18 @@ function filtersIn(params: URLSearchParams): FilterValues {
   }
 }
 
+/**
+ * The filters in force, spelled one way whatever order they were set in, so
+ * the same search has the same address.
+ */
+const inForce = (values: FilterValues): FilterValues =>
+  Object.fromEntries(
+    FACETS.filter(facet => isActive(facet, values)).map(facet => [
+      facet.id,
+      valueOf(facet, values),
+    ])
+  );
+
 /** How a search or a filter set on the page itself marks its address. */
 const FROM_PAGE = { fromPage: true };
 /** And how a cleared one does, which moves focus to the heading. */
@@ -246,7 +260,7 @@ function Board({ cleared }: { cleared: boolean }) {
     if (text) search.set('what', text);
     if (place) search.set('where', place);
     if (filters.active.length > 0) {
-      search.set('filters', JSON.stringify(filters.values));
+      search.set('filters', JSON.stringify(inForce(filters.values)));
     }
     return search;
   };

@@ -119,6 +119,36 @@ const SCENARIOS = {
     await dialog.getByRole('textbox').first().fill('Remote work');
     await dialog.getByRole('button', { name: /save/i }).click();
     await dialog.waitFor({ state: 'hidden' });
+    // The same boxes ticked in another order are the same search.
+    const tick = text =>
+      page.locator('aside label', { hasText: text }).first().click();
+    await tick('Hybrid');
+    await tick('Full time');
+    await page.getByRole('button', { name: /alert/i }).first().click();
+    await dialog.getByRole('textbox').first().fill('Both ways');
+    await dialog.getByRole('button', { name: /save/i }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    await tick('Full time');
+    await tick('Remote');
+    await tick('Remote');
+    await tick('Full time');
+    await page.getByRole('button', { name: /alert/i }).first().click();
+    await dialog.getByRole('textbox').first().fill('Both ways, reordered');
+    await dialog.getByRole('button', { name: /save/i }).click();
+    await page
+      .getByText(/Updated .*Both ways, reordered/)
+      .first()
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
+    expect(
+      'the same filters set in another order are the same search',
+      await page
+        .getByText(/Updated .*Both ways, reordered/)
+        .first()
+        .isVisible()
+    );
+    await tick('Hybrid');
+    await tick('Full time');
     await page.getByRole('button', { name: /alert/i }).first().click();
     await dialog.getByRole('textbox').first().fill('Remote work, again');
     await dialog.getByRole('button', { name: /save/i }).click();
