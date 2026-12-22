@@ -87,16 +87,18 @@ export function WriterPage() {
       <Section>
         <Container>
           <Columns isDesktop gap="6">
-            <Column size="8" aria-labelledby="by-writer">
-              <SectionTitle id="by-writer">
-                By {writer.name.split(' ')[0]}
-              </SectionTitle>
-              <PostList
-                layout="rows"
-                posts={stories.map(story => toPost(story, { thumb: true }))}
-                family="secondary"
-                headingLevel="h3"
-              />
+            <Column size="8">
+              <Section p="0" aria-labelledby="by-writer">
+                <SectionTitle id="by-writer">
+                  By {writer.name.split(' ')[0]}
+                </SectionTitle>
+                <PostList
+                  layout="rows"
+                  posts={stories.map(story => toPost(story, { thumb: true }))}
+                  family="secondary"
+                  headingLevel="h3"
+                />
+              </Section>
             </Column>
             {reads.length > 1 && (
               <Column>

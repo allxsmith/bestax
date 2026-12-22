@@ -72,20 +72,22 @@ export function Home() {
 
         <Section px="0" pb="0">
           <Columns isDesktop gap="6">
-            <Column size="8" aria-labelledby="fiction">
-              <SectionTitle
-                id="fiction"
-                link={{ label: 'All fiction', to: '/sections/fiction' }}
-              >
-                Fiction
-              </SectionTitle>
-              <Columns>
-                {fiction.slice(0, 2).map(story => (
-                  <Column key={story.slug} sizeTablet="half">
-                    <PostCard post={toPost(story)} family="secondary" />
-                  </Column>
-                ))}
-              </Columns>
+            <Column size="8">
+              <Section p="0" aria-labelledby="fiction">
+                <SectionTitle
+                  id="fiction"
+                  link={{ label: 'All fiction', to: '/sections/fiction' }}
+                >
+                  Fiction
+                </SectionTitle>
+                <Columns>
+                  {fiction.slice(0, 2).map(story => (
+                    <Column key={story.slug} sizeTablet="half">
+                      <PostCard post={toPost(story)} family="secondary" />
+                    </Column>
+                  ))}
+                </Columns>
+              </Section>
             </Column>
             <Column>
               <SectionTitle id="most-read">Most read</SectionTitle>

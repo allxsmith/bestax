@@ -8,6 +8,7 @@ import {
   Column,
   Columns,
   Container,
+  CopyButton,
   Icon,
   Link,
   Section,
@@ -65,14 +66,7 @@ function Cover({ story }: { story: Story }) {
 
 /** Listen, copy the link and save. Saving lasts as long as the page. */
 function Actions({ story }: { story: Story }) {
-  const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
-  const copy = () => {
-    void navigator.clipboard
-      ?.writeText(window.location.href)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
-  };
   return (
     <Buttons mb="0">
       {story.audio && (
@@ -81,10 +75,12 @@ function Actions({ story }: { story: Story }) {
           <span>Listen</span>
         </Button>
       )}
-      <Button size="small" isRounded onClick={copy}>
-        <Icon name={copied ? 'check' : 'link'} />
-        <span role="status">{copied ? 'Link copied' : 'Copy link'}</span>
-      </Button>
+      <CopyButton
+        value={window.location.href}
+        labels={{ copy: 'Copy link', copied: 'Link copied' }}
+        size="small"
+        isRounded
+      />
       <Button
         size="small"
         isRounded

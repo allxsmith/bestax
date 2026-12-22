@@ -3,9 +3,10 @@
  * docs/scripts/part-browser-test.mjs (`browser-test magazine`): no page pans
  * sideways on a phone; the search finds and marks a word, a second search
  * replaces the first, and "/" goes to its field; a topic narrows a section;
- * a story's contents links go to their headings; the plan switch changes the
- * prices; the letter's thanks fits a phone; and a writer's chart shows each
- * title whole, on its axis, on hover and to a screen reader.
+ * a story's contents links go to their headings, and its link copies; the
+ * plan switch changes the prices; the letter's thanks fits a phone; and a
+ * writer's chart shows each title whole, on its axis, on hover and to a
+ * screen reader.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -49,6 +50,38 @@ const over = page =>
   );
 
 const SCENARIOS = {
+  // ARIA allows no name on a plain div, so a screen reader ignores it.
+  async 'no-plain-div-carries-a-name'({ browser, url, expect }) {
+    for (const path of PAGES) {
+      const page = await open(browser, url, path);
+      const named = await page
+        .locator(
+          'div:not([role])[aria-label], div:not([role])[aria-labelledby]'
+        )
+        .evaluateAll(nodes => nodes.map(node => node.outerHTML.slice(0, 120)));
+      expect(`${path} names no plain div`, named.length === 0, named);
+      await page.close();
+    }
+  },
+
+  async 'a-story-copies-its-link'({ browser, url, expect }) {
+    const page = await open(browser, url, PAGES[3]);
+    await page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write']);
+    const button = page.getByRole('button', { name: 'Copy link' });
+    await button.click();
+    await page.getByRole('button', { name: 'Link copied' }).waitFor();
+    expect(
+      'the clipboard has the address',
+      (await page.evaluate(() => window.navigator.clipboard.readText())) ===
+        page.url()
+    );
+    await button.waitFor();
+    expect('and the button can be used again', (await button.count()) === 1);
+    await page.close();
+  },
+
   async 'no-page-pans-on-a-phone'({ browser, url, expect }) {
     for (const width of [390, 360, 320]) {
       for (const path of PAGES) {
