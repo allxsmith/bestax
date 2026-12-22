@@ -139,7 +139,7 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `Taginput`                                              | Tag/chip input; suggestions, confirm keys, closable tags.                  |
 | `ColorInput` (+ `ColorInputBase`) / `ColorPicker`       | A color as a CSS string, HSL by default: a field with a popover / a panel. |
 | `DateInput` / `TimeInput` / `DateTimeInput` (+ `*Base`) | Date / time / datetime pickers; week to year via `granularity`.            |
-| `DateRangeInput` (+ `*Base`)                            | Start and end date: `[Date \| null, Date \| null]`, one calendar.          |
+| `DateRangeInput` (+ `*Base`)                            | Start and end `[Date \| null, Date \| null]`; months via `granularity`.    |
 | `Calendar`                                              | Months on the page that pick a day or a range, with content in each day.   |
 | `TimeGrid` (+ `getTimeSlots`)                           | A grid of time slots where one is picked, for a booking flow's free times. |
 
@@ -340,7 +340,8 @@ Rules of thumb:
   `TimeInput`, `DateTimeInput`, `Autocomplete`, `Taginput`, `TreeSelect`, `Cascader` and a
   `Combobox` with `data` put their other attributes on a wrapper, and `aria-invalid` and
   `aria-errormessage` on the input, as `DateRangeInput` does on both its inputs and
-  `ColorPicker.Input` on its field, which also takes the ones given to its `ColorPicker`.
+  `ColorPicker.Input` on its field, which also takes the ones given to its `ColorPicker`. A
+  `Slider` takes them on its input, and a range one on both thumbs.
 - A field that asks for the user's own details takes its `autoComplete` token (`name`,
   `given-name`, `family-name`, `email`, `tel`, `address-line1`, `address-level2`, `postal-code`,
   `country`, `new-password`, …; the full list is HTML's autofill field names), so the browser can

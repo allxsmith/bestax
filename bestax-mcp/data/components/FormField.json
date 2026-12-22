@@ -42,6 +42,10 @@
       "code": "function Discount() {\n  const form = useForm({ defaultValues: { code: '' } });\n\n  return (\n    <Form form={form} aria-label=\"Discount\" onSubmit={() => {}}>\n      <FormField\n        name=\"code\"\n        rules={{\n          required: 'Enter the code',\n          pattern: { value: /^[A-Z]{4}\\d{2}$/, message: 'Like SAVE10' },\n        }}\n        render={({ field }) => <Input label=\"Discount code\" {...field} />}\n      />\n      <FormSubmit>Apply</FormSubmit>\n    </Form>\n  );\n}"
     },
     {
+      "title": "A Control With No `color` Prop",
+      "code": "<FormField\n  name=\"toppings\"\n  rules={{ required: 'Pick at least one' }}\n  render={({ field: { color, ...field } }) => (\n    <Checkboxes label=\"Toppings\" {...field}>\n      <Checkbox value=\"cheese\">Cheese</Checkbox>\n      <Checkbox value=\"olives\">Olives</Checkbox>\n    </Checkboxes>\n  )}\n/>"
+    },
+    {
       "title": "A Native Element",
       "code": "<FormField\n  name=\"email\"\n  render={({ field: { message, messageColor, color, ...field } }) => (\n    <label>\n      Email\n      <input {...field} aria-describedby=\"email-error\" />\n      <span id=\"email-error\">{message}</span>\n    </label>\n  )}\n/>"
     }
@@ -89,7 +93,7 @@
           "name": "rules",
           "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
           "default": null,
-          "description": "React Hook Form's validation rules for this field (`required`, `min`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "description": "React Hook Form's validation rules for this field (`required`, `min`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and reads only `deps` from them: the names of the fields to check again when this one changes, for an error that depends on both.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -125,7 +129,7 @@
           "name": "render",
           "type": "( props: UseFormFieldReturn<TFieldValues, TName, FormFieldCallerProps> ) => React.ReactElement",
           "default": null,
-          "description": "Renders the control. `field` is ready to spread on a bestax form control: `name`, `value`, `onChange`, `onBlur`, `ref` and `disabled`, plus `color=\"danger\"`, `aria-invalid` and the error's `message` while the field has an error. Spread it after the control's own props, so the error takes the place of a help `message` of yours and the help comes back once the error is gone. `fieldState` and `formState` are React Hook Form's.",
+          "description": "Renders the control. `field` is ready to spread on a bestax form control: `name`, `value`, `onChange`, `onBlur`, `ref` and `disabled`, plus `color=\"danger\"`, `aria-invalid` and the error's `message` while the field has an error. Spread it after the control's own props, so the error takes the place of a help `message` of yours and the help comes back once the error is gone. `fieldState` and `formState` are React Hook Form's. A control with no `color` prop of its own, `Checkboxes` or `Radios` for example, reads `color` as the text color helper, so the error turns its options' text red. Take `color` out of `field` before the spread to keep the text as it is. The message is red either way.",
           "required": true,
           "inherited": false,
           "deprecated": false

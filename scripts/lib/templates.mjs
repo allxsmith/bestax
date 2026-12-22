@@ -79,6 +79,9 @@ export const REQUIRED_FILES = [
   'vite.config.ts',
 ];
 
+/** A project's Vite config, in any extension Vite reads. */
+const VITE_CONFIG = /^vite\.config\.[cm]?[jt]s$/;
+
 /** Whoever opens a template installs it, from its registry ranges alone. */
 export const LOCKFILES = [
   'bun.lock',
@@ -181,10 +184,12 @@ export const BASE_SCENE_SHELL = 'scene-preview/';
 
 /**
  * The scene that holds the scene kit, whose SceneButton a mascot's preview
- * puts the mascot in. It draws nothing of its own, so it is the one scene
- * that gets no preview written for it (hasPreview).
+ * puts the mascot in.
  */
 export const SCENE_KIT = 'scene:scene-kit';
+
+/** Whether the scene folder `name` is a kit, which draws nothing itself. */
+export const isKit = name => name.endsWith('-kit');
 
 /** A block's or a scene's manifest, at the top of its folder. */
 export const BLOCK_MANIFEST = 'block.json';
@@ -566,6 +571,61 @@ export function undeclaredProblems(at, pkg, sources) {
   return problems;
 }
 
+/**
+ * The Vite option that keeps a build's CSS in one file, in the order the code
+ * imports it, as templates/_base/vite.config.ts writes it. Without it a build
+ * gives the parts it splits off stylesheets of their own, which can load ahead
+ * of Bulma's.
+ */
+export const STYLES_GROUP =
+  'rolldownOptions: { output: { codeSplitting: { ' +
+  "groups: [{ name: 'styles', test: /\\.css$/ }";
+
+/** Code without its comments, its whitespace or its trailing commas. */
+const bareCode = source =>
+  source
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|\s)\/\/[^\n]*/g, '$1')
+    .replace(/\s+/g, '')
+    .replace(/,(?=[}\]])/g, '');
+
+/**
+ * Problems with the order the project `label` loads its stylesheets in, which
+ * must start with Bulma's, or Bulma's rules win over the project's own. Its
+ * `src/main.tsx` imports the library's stylesheet ahead of any other and of
+ * the project's own code, which brings its own, and its Vite config keeps
+ * that order in a build (STYLES_GROUP). `sources` are `[path, file, text]`,
+ * `path` in the project and `file` the repo path a message names. Read with
+ * patterns, as importSpecifiers is, so it needs no install or build.
+ */
+export function stylesheetOrderProblems(label, sources) {
+  const problems = [];
+  for (const [path, file, text] of sources) {
+    if (path === 'src/main.tsx') {
+      const first = importSpecifiers(text).find(
+        specifier => specifier.startsWith('.') || STYLE_FILE.test(specifier)
+      );
+      if (!first?.startsWith(`${LIBRARY}/`)) {
+        problems.push(
+          `${file} must import ${LIBRARY}/bestax.css ahead of any other ` +
+            "stylesheet and of the project's own code, so its rules win " +
+            "over Bulma's"
+        );
+      }
+    } else if (
+      VITE_CONFIG.test(path) &&
+      !bareCode(text).includes(bareCode(STYLES_GROUP))
+    ) {
+      problems.push(
+        `${file}, which ${label} ships, must keep a build's stylesheets in ` +
+          "one file, or Bulma's can load after the project's own: give its " +
+          `\`build\` the \`rolldownOptions\` ${BASE_DIR}/vite.config.ts has`
+      );
+    }
+  }
+  return problems;
+}
+
 /** lstat, or null for a path that is not there. */
 function lstatOrNull(path) {
   try {
@@ -675,7 +735,7 @@ function planText(root, file) {
  * Problems with the standalone project `label` ships, as composeProject
  * plans it (`project`): every file in `required` is there, and its
  * package.json is one StackBlitz installs and runs, declaring every package
- * its code imports.
+ * its code imports, and Bulma's stylesheet loads first.
  */
 export function projectProblems(
   root,
@@ -748,11 +808,18 @@ export function projectProblems(
       file =>
         file.source !== undefined &&
         ((/^(?:src|test)\//.test(file.path) && SOURCE_FILE.test(file.path)) ||
-          /^vite\.config\.[cm]?[jt]s$/.test(file.path))
+          VITE_CONFIG.test(file.path))
     )
-    .map(file => [file.source, planText(root, file)])
-    .filter(([, text]) => text !== undefined);
-  problems.push(...undeclaredProblems(at, pkg, sources));
+    .map(file => [file.path, file.source, planText(root, file)])
+    .filter(([, , text]) => text !== undefined);
+  problems.push(
+    ...undeclaredProblems(
+      at,
+      pkg,
+      sources.map(([, file, text]) => [file, text])
+    ),
+    ...stylesheetOrderProblems(label, sources)
+  );
   return problems;
 }
 
@@ -1306,8 +1373,9 @@ function rootFileProblem(at, path) {
 /**
  * Problems with the fields of a manifest, `value`, at `file`, that only a
  * scene takes, for the part `name` of `kind`: a mascot's words, and the
- * kinds of a scene that draws a family of pictures. A scene's kinds are two
- * or more, since one picture is what `description` already says, and the
+ * kinds of a scene that draws a family of pictures. A kit says it's internal,
+ * so a picture named like one is caught here rather than skipped unseen. A
+ * scene's kinds are two or more, since one picture is what `description` already says, and the
  * first is its default, so its sentence is `description`.
  */
 function sceneFieldProblems(file, kind, name, value) {
@@ -1319,6 +1387,13 @@ function sceneFieldProblems(file, kind, name, value) {
           'drop it, or make the picture a scene'
       );
     }
+  }
+  if (kind === 'scene' && isKit(name) && !value.internal) {
+    problems.push(
+      `${file}: a scene whose name ends in -kit is a kit, which has no ` +
+        'picture to check or show; rename it if it draws one, or mark it ' +
+        '`internal`'
+    );
   }
   if (kind !== 'scene' || !value.kinds) return problems;
   const kinds = Object.entries(value.kinds);
@@ -2169,18 +2244,22 @@ export function sceneRecord(root, slug, own, parts) {
   };
 }
 
-/**
- * Whether a part has a project of its own: one with a preview/, and every
- * scene but the kit, whose preview is written when it has none.
- */
-export const hasPreview = part =>
-  part.files.some(file => file.startsWith('preview/')) ||
-  (part.kind === 'scene' && part.id !== SCENE_KIT);
+/** Whether a part is a scene that draws a picture, which a kit never does. */
+const drawsPicture = ({ id, kind }) =>
+  kind === 'scene' && !isKit(parsePartId(id).name);
 
 /**
- * The page of a written scene preview that shows the scene alone, at its
- * first seed, across the window: the picture the gallery's Blocks page
- * shows for the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`).
+ * Whether a part has a project of its own: one with a preview/, and every
+ * scene but a kit, whose preview is written when it has none.
+ */
+export const hasPreview = part =>
+  part.files.some(file => file.startsWith('preview/')) || drawsPicture(part);
+
+/**
+ * The page of a scene's preview that shows the scene alone, at its first
+ * seed, across the window: the picture the gallery's Blocks page shows for
+ * the scene (`#card` in `_base/scene-preview/ScenePreview.tsx`). A preview a
+ * scene writes itself answers it too.
  */
 export const CARD_PAGE = '/#card';
 
@@ -2189,8 +2268,8 @@ export const CARD_PAGE = '/#card';
  * captures like a template's: a part with a preview/, and every scene, whose
  * preview is written when it has none. `{ slug, target, dir, title,
  * description, pages, scheme, viewports, parts }`, with `slug` its partSlug,
- * `target` its name, its page at `/` and, for a written scene preview, its
- * card's (CARD_PAGE), both color schemes, and `parts` the parts it needs,
+ * `target` its name, its page at `/` and, for a scene, its card's (CARD_PAGE),
+ * both color schemes, and `parts` the parts it needs,
  * so projectDirs names every folder its project comes from.
  */
 export function partPreviews(shared) {
@@ -2202,7 +2281,7 @@ export function partPreviews(shared) {
     description: part.description,
     pages: [
       { path: '/', title: part.title },
-      ...(writtenPreview(part)
+      ...(part.kind === 'scene'
         ? [{ path: CARD_PAGE, title: `${part.title}, alone` }]
         : []),
     ],
@@ -2220,9 +2299,7 @@ export function partPreviews(shared) {
 
 /** Whether a part's preview is the one the reader writes (scenePreviewApp). */
 const writtenPreview = part =>
-  part.kind === 'scene' &&
-  part.id !== SCENE_KIT &&
-  !part.files.some(file => file.startsWith('preview/'));
+  drawsPicture(part) && !part.files.some(file => file.startsWith('preview/'));
 
 /**
  * The parts a part's own project needs beyond its own, for its preview: the

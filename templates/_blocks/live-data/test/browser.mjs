@@ -2,7 +2,8 @@
  * The live data block, in Chromium against a build of its preview, by
  * docs/scripts/part-browser-test.mjs (`browser-test block:live-data`): the
  * first render is the same on every load, the clock moves the figures on,
- * and the Live switch stops it.
+ * the Live switch stops it, and a tick by hand moves them while it's
+ * stopped.
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
@@ -52,6 +53,18 @@ export async function run({ playwright, url, log = console.log }) {
       'nothing moves while paused',
       (await figure(page)) === paused,
       paused
+    );
+
+    await page.getByRole('button', { name: 'Tick once' }).click();
+    record(
+      'a tick by hand moves the figures on while paused',
+      Number(await figure(page)) === Number(paused) + 1,
+      await figure(page)
+    );
+    await page.waitForTimeout(tick * 2.5);
+    record(
+      'and the clock stays stopped after it',
+      Number(await figure(page)) === Number(paused) + 1
     );
 
     await live.click();
