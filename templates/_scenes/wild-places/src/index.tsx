@@ -53,6 +53,12 @@ export type WildPlace = keyof typeof KINDS;
 
 export interface WildPlacesProps extends SceneProps {
   kind?: WildPlace;
+  /**
+   * Draws the picture reversed, left to right, so two of one kind can hang
+   * together without their cliffs or cabins on the same side. The moon keeps
+   * its own face.
+   */
+  mirrored?: boolean;
 }
 
 const W = 1200;
@@ -88,6 +94,8 @@ interface Land {
   p: Palette;
   ids: SceneIds;
   seed: number;
+  /** Whether the picture is drawn reversed. */
+  mirrored: boolean;
   /** Whether the light in the sky is a sun; a cool dark sky has a moon. */
   sun: boolean;
   light: string;
@@ -100,10 +108,14 @@ interface Land {
   snowShade: string;
 }
 
-function landOf(p: Palette, ids: SceneIds, seed: number): Land {
-  const low = mix(p.field[2], p.field[2], 0);
-  const red = parseInt(low.slice(1, 3), 16);
-  const blue = parseInt(low.slice(5, 7), 16);
+function landOf(
+  p: Palette,
+  ids: SceneIds,
+  seed: number,
+  mirrored: boolean
+): Land {
+  const red = parseInt(p.field[2].slice(1, 3), 16);
+  const blue = parseInt(p.field[2].slice(5, 7), 16);
   const sun = !p.dark || red > blue;
   const haze = p.dark
     ? mix(mix(p.field[2], p.body[0], 0.4), sun ? p.glow : p.pale, 0.14)
@@ -115,6 +127,7 @@ function landOf(p: Palette, ids: SceneIds, seed: number): Land {
     p,
     ids,
     seed,
+    mirrored,
     sun,
     light: sun ? mix(p.warm, p.pale, p.dark ? 0.25 : 0.35) : p.pale,
     haze,
@@ -180,7 +193,9 @@ function SkyLight({
   r?: number;
   reach?: number;
 }) {
-  const { p, ids, sun, light } = land;
+  const { p, ids, sun, light, mirrored } = land;
+  // The moon has one face, so a reversed picture turns its marks back.
+  const face = mirrored ? -1 : 1;
   return (
     <g>
       <defs>
@@ -202,9 +217,21 @@ function SkyLight({
       />
       {sun ? null : (
         <g fill={p.body[0]} fillOpacity={0.14}>
-          <circle cx={n(x - r * 0.3)} cy={n(y - r * 0.2)} r={n(r * 0.26)} />
-          <circle cx={n(x + r * 0.28)} cy={n(y + r * 0.3)} r={n(r * 0.2)} />
-          <circle cx={n(x + r * 0.2)} cy={n(y - r * 0.42)} r={n(r * 0.12)} />
+          <circle
+            cx={n(x - face * r * 0.3)}
+            cy={n(y - r * 0.2)}
+            r={n(r * 0.26)}
+          />
+          <circle
+            cx={n(x + face * r * 0.28)}
+            cy={n(y + r * 0.3)}
+            r={n(r * 0.2)}
+          />
+          <circle
+            cx={n(x + face * r * 0.2)}
+            cy={n(y - r * 0.42)}
+            r={n(r * 0.12)}
+          />
         </g>
       )}
     </g>
@@ -722,7 +749,7 @@ function AuroraRidge({ land }: { land: Land }) {
     x > cabin.x - 130 && x < cabin.x + 130
       ? Math.max(hill(x), cabin.y - 2)
       : hill(x);
-  const far = woods(subSeed(seed, 13), x => hill(x) + 8, 74, [20, 46], 5);
+  const far = woods(subSeed(seed, 13), x => nearHill(x) + 8, 74, [20, 46], 5);
   const mid = woods(
     subSeed(seed, 14),
     x => hill(x) + 44,
@@ -1779,6 +1806,12 @@ function PineForest({ land }: { land: Land }) {
   );
   const rays = random(subSeed(seed, 91));
   const fern = random(subSeed(seed, 92));
+  // By day each row of pines sinks into the fog at its feet, so the gaps
+  // between its lower branches stay soft.
+  const fog = p.dark ? haze : mix(p.pale, haze, 0.34);
+  const front = mix(tone(0.97), deep, 0.5);
+  const rowTone = (k: number) =>
+    tone(p.dark ? 0.2 + k * 0.22 : 0.08 + k * 0.19);
   const flock = random(subSeed(seed, 96));
   return (
     <g>
@@ -1789,6 +1822,27 @@ function PineForest({ land }: { land: Land }) {
             [0, mix(light, p.pale, 0.45), 0],
             [0.34, mix(light, p.pale, 0.45), 0.5],
             [1, mix(light, p.pale, 0.45), 0],
+          ]}
+        />
+        {p.dark
+          ? null
+          : [0, 1, 2, 3].map(k => (
+              <Linear
+                key={k}
+                id={ids.id(`row-${k}`)}
+                stops={[
+                  [0, rowTone(k)],
+                  [0.4, rowTone(k)],
+                  [0.95, mix(rowTone(k), fog, 0.86)],
+                ]}
+              />
+            ))}
+        <Linear
+          id={ids.id('front')}
+          stops={[
+            [0, front],
+            [0.5, front],
+            [0.95, mix(front, fog, 0.42)],
           ]}
         />
         <filter
@@ -1844,12 +1898,17 @@ function PineForest({ land }: { land: Land }) {
         </>
       )}
       {layers.map(layer => {
-        const t = p.dark ? 0.2 + layer.k * 0.22 : 0.08 + layer.k * 0.19;
         const puffs = random(subSeed(seed, 95 + layer.k));
         return (
           <g key={layer.k}>
-            <path d={layer.trees} fill={tone(t)} />
-            <path d={ground(layer.foot)} fill={tone(t)} />
+            <path
+              d={layer.trees}
+              fill={p.dark ? rowTone(layer.k) : ids.url(`row-${layer.k}`)}
+            />
+            <path
+              d={ground(layer.foot)}
+              fill={p.dark ? rowTone(layer.k) : mix(rowTone(layer.k), fog, 0.8)}
+            />
             {!p.dark && layer.k < 3 ? (
               <g filter={ids.url('shaft-blur')}>
                 {[0, 1, 2].map(i => {
@@ -1878,7 +1937,7 @@ function PineForest({ land }: { land: Land }) {
             <g
               className="bxs-drift"
               style={{ animationDelay: `${-layer.k * 3.5}s` }}
-              fill={p.dark ? mix(haze, p.pale, 0.3) : p.pale}
+              fill={p.dark ? mix(haze, p.pale, 0.3) : fog}
               filter={ids.url('puff')}
             >
               {[0, 1, 2].map(i => (
@@ -1895,12 +1954,9 @@ function PineForest({ land }: { land: Land }) {
           </g>
         );
       })}
-      <path d={near.trees} fill={mix(tone(0.97), deep, 0.5)} />
+      <path d={near.trees} fill={p.dark ? front : ids.url('front')} />
       <path d={near.snow} fill={tone(0.7)} fillOpacity={0.4} />
-      <path
-        d={ground(slope(subSeed(seed, 93), 776, 34, 200))}
-        fill={mix(tone(0.97), deep, 0.5)}
-      />
+      <path d={ground(slope(subSeed(seed, 93), 776, 34, 200))} fill={front} />
       <path
         d={Array.from({ length: 70 }, () => {
           const x = between(fern, -10, W + 10);
@@ -1909,7 +1965,7 @@ function PineForest({ land }: { land: Land }) {
           return `M${at(x, 796)}Q${at(x + bend * 0.2, 786 - h * 0.7)} ${at(x + bend, 786 - h)}`;
         }).join('')}
         fill="none"
-        stroke={mix(tone(0.97), deep, 0.5)}
+        stroke={front}
         strokeWidth={3}
         strokeLinecap="round"
       />
@@ -1927,7 +1983,7 @@ const PLACES: Record<WildPlace, (props: { land: Land }) => ReactNode> = {
 
 export function WildPlaces(props: WildPlacesProps) {
   const kind = kindOf(KINDS, props.kind);
-  const { seed = 1, label = KINDS[kind] } = props;
+  const { seed = 1, label = KINDS[kind], mirrored = false } = props;
   const ids = useSceneIds('wild-places', props.idPrefix);
   const p = paletteFor(props, 'aurora');
   const Place = PLACES[kind];
@@ -1940,8 +1996,10 @@ export function WildPlaces(props: WildPlacesProps) {
       label={label}
       motion={MOTION}
     >
-      <Field ids={ids} palette={p} width={W} height={H} />
-      <Place land={landOf(p, ids, seed)} />
+      <g transform={mirrored ? `translate(${W} 0) scale(-1 1)` : undefined}>
+        <Field ids={ids} palette={p} width={W} height={H} />
+        <Place land={landOf(p, ids, seed, mirrored)} />
+      </g>
     </SceneFrame>
   );
 }
