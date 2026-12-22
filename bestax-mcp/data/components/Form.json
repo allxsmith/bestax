@@ -26,6 +26,10 @@
       "code": "import { useWatch } from 'react-hook-form';\n\nfunction Greeting() {\n  const name = useWatch({ name: 'name' });\n  return <Paragraph>Hello, {name || 'stranger'}.</Paragraph>;\n}"
     },
     {
+      "title": "Resetting",
+      "code": "<Form form={form} onSubmit={save}>\n  {/* The fields. */}\n  <Buttons>\n    <FormSubmit color=\"primary\">Save</FormSubmit>\n    <Button type=\"reset\">Start over</Button>\n  </Buttons>\n</Form>"
+    },
+    {
       "title": "A Form Inside a Form's Modal",
       "code": "<>\n  <Form form={pageForm} onSubmit={savePage}>\n    {/* The page's fields. */}\n  </Form>\n  {/* Outside the page's form, so its submit stays its own. */}\n  <Modal isActive={adding} onClose={close} modalCardTitle=\"Add a tag\">\n    <Form form={tagForm} onSubmit={addTag}>\n      {/* The tag's fields. */}\n    </Form>\n  </Modal>\n</>"
     }
@@ -83,6 +87,15 @@
           "type": "boolean",
           "default": "true",
           "description": "Turns the browser's own validation bubbles off, so the form's validation is the one that speaks. Pass `false` to have both.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onReset",
+          "type": "React.FormEventHandler<HTMLFormElement>",
+          "default": null,
+          "description": "Called first when the form is reset, by a `<button type=\"reset\">` or by `form.reset()` with no values, which resets the `<form>` too. Unless it calls `preventDefault()`, the `Form` then runs the browser's reset and puts every field back to the form's default values through React Hook Form. The browser's reset alone would put a checkbox, a radio or a select back to what it first showed while the form kept its value, so a box could look empty and still submit `true`.",
           "required": false,
           "inherited": false,
           "deprecated": false
