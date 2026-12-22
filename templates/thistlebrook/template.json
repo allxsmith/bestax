@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Thistlebrook",
-  "description": "An invented bank and its credit cards: a public site, a card application in steps with a mock decision, and a banking app with card controls, rewards, statements and autopay. A demo, with no real money.",
+  "description": "An invented bank: a public site, a card application in steps with a mock decision, and an app with card controls, rewards, statements and autopay.",
   "kind": "dashboard/finance",
   "industries": ["finance/banking", "finance/fintech"],
   "style": ["corporate"],

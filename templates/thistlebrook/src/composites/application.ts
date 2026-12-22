@@ -10,8 +10,9 @@ export interface Answers {
   lastName: string;
   email: string;
   street: string;
-  town: string;
-  postcode: string;
+  city: string;
+  state: string;
+  zip: string;
   work: 'employed' | 'self-employed' | 'retired' | 'student';
   income: number;
   /** What the mock decided, once it was asked. */
@@ -29,8 +30,10 @@ export const APPLICANT: Answers = {
   lastName: 'Castellanos',
   email: 'imani.castellanos@example.com',
   street: '48 Juniper Terrace, Apt 3',
-  town: 'Ashcombe Ford',
-  postcode: '40417',
+  city: 'Ashcombe Ford',
+  state: 'KY',
+  // No ZIP code starts 000.
+  zip: '00017',
   work: 'employed',
   income: 68000,
   application: null,

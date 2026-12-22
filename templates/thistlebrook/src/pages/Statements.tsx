@@ -1,5 +1,6 @@
 import { Link, useLoaderData } from 'react-router';
 import {
+  Block,
   Button,
   Buttons,
   Column,
@@ -171,11 +172,15 @@ export function Statements() {
           <Thead>
             <Tr>
               <Th scope="col">Statement</Th>
-              <Th scope="col">Period</Th>
+              <Th scope="col" displayMobile="none">
+                Period
+              </Th>
               <Th scope="col" textAlign="right">
                 Balance
               </Th>
-              <Th scope="col">Status</Th>
+              <Th scope="col" displayMobile="none">
+                Status
+              </Th>
               <Th scope="col">
                 <Span visibility="sr-only">Download</Span>
               </Th>
@@ -184,10 +189,16 @@ export function Statements() {
           <Tbody>
             {statements.map(statement => (
               <Tr key={statement.id}>
-                <Th scope="row">{statement.month}</Th>
-                <Td>{statement.period}</Td>
+                <Th scope="row">
+                  {statement.month}
+                  {/* The status, whose column a phone has no room for. */}
+                  <Block mt="1" mb="0" displayTablet="none">
+                    <Paid statement={statement} due={current.due} />
+                  </Block>
+                </Th>
+                <Td displayMobile="none">{statement.period}</Td>
                 <Td textAlign="right">{money(statement.balance)}</Td>
-                <Td>
+                <Td displayMobile="none">
                   <Paid statement={statement} due={current.due} />
                 </Td>
                 <Td textAlign="right">
