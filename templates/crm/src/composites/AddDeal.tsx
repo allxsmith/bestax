@@ -22,6 +22,7 @@ import {
   type Stage,
 } from '../data/seed';
 import { addDays } from '../dates';
+import { DayInput } from './DayInput';
 import { ErrorNote } from './ErrorNote';
 import { useCrm } from './useCrm';
 
@@ -29,6 +30,7 @@ interface Wrong {
   company?: string;
   name?: string;
   value?: string;
+  close?: string;
 }
 
 /** `48,000` or `$48000` as a number, or NaN. */
@@ -84,6 +86,7 @@ export function AddDeal({
       ...(!(value > 0) && {
         value: 'Enter dollars as a number, such as 48000.',
       }),
+      ...(!text('close') && { close: 'Pick the day you expect to sign it.' }),
     };
     setWrong(found);
     setFailed(undefined);
@@ -179,12 +182,13 @@ export function AddDeal({
             />
           </Column>
           <Column>
-            <Input
+            <DayInput
               label="Expected close"
               name="close"
-              type="date"
-              min={TODAY}
-              defaultValue={addDays(TODAY, 60)}
+              from={TODAY}
+              start={addDays(TODAY, 60)}
+              color={wrong.close ? 'danger' : undefined}
+              message={wrong.close}
             />
           </Column>
         </Columns>

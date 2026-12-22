@@ -122,6 +122,21 @@ const SCENARIOS = {
     await form.getByLabel('Company').fill('Ravel Optics');
     await form.getByLabel('Deal name').fill('Lens line review');
     await form.getByLabel('Value, in dollars').fill('$48,000');
+    // The calendar opens over the card, and Escape closes it alone.
+    const close = form.getByLabel('Expected close');
+    const calendar = page.getByRole('dialog', { name: 'Choose date' });
+    await close.click();
+    expect('the closing day opens a calendar', await shows(calendar));
+    await page.keyboard.press('Escape');
+    await calendar.waitFor({ state: 'hidden' });
+    expect('which Escape closes, not the form', await shows(form));
+    await close.press('Alt+ArrowDown');
+    await calendar.getByRole('gridcell', { name: '19', exact: true }).click();
+    expect(
+      'and picks a day',
+      (await close.inputValue()) === '02/19/2027',
+      await close.inputValue()
+    );
     await form.getByRole('button', { name: 'Add the deal' }).click();
     expect(
       'a new deal lands in Discovery',
@@ -135,6 +150,10 @@ const SCENARIOS = {
       await shows(
         page.getByRole('heading', { level: 1, name: 'Lens line review' })
       )
+    );
+    expect(
+      'with the day picked for it',
+      await shows(page.getByText('Feb 19, 2027').first())
     );
     expect(
       'with Pipeline marked in the menu',

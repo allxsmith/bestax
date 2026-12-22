@@ -11,6 +11,7 @@ import {
 import { errorMessage } from '../blocks/auth-kit';
 import { crmApi } from '../api';
 import { TODAY, type Contact, type Relationship } from '../data/seed';
+import { DayInput } from './DayInput';
 import { useCrm } from './useCrm';
 
 /** A form in a modal card, which closes once `send` has gone through. */
@@ -90,7 +91,7 @@ function FormCard({
             bgColor="danger"
             backgroundColorShade="soft"
             textColor="danger"
-            colorShade="on-scheme"
+            colorShade="bold"
             role="alert"
             mb="5"
           >
@@ -140,14 +141,7 @@ export function AddTask({
         placeholder="Such as: Call Owen about the kickoff"
         required
       />
-      <Input
-        label="Due"
-        name="due"
-        type="date"
-        min={TODAY}
-        defaultValue={TODAY}
-        required
-      />
+      <DayInput label="Due" name="due" from={TODAY} start={TODAY} required />
       {people && (
         <Select label="Who it’s with" name="contact" isFullwidth>
           <option value="">Nobody in particular</option>
