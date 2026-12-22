@@ -40,12 +40,14 @@ export function PromptBox() {
     if (text.trim()) sessionStorage.setItem(DRAFT_KEY, text);
     if (picked) sessionStorage.setItem(DRAFT_MODEL_KEY, picked);
     else sessionStorage.removeItem(DRAFT_MODEL_KEY);
+    // Handed over, so the box goes back to the app's own model. A signed-out
+    // visitor hasn't sent anything yet, and Back from the sign-in page still
+    // has the question and the model.
+    if (session) setPicked(null);
     navigate('/app');
   };
   const submit = (event: FormEvent | KeyboardEvent) => {
     event.preventDefault();
-    // Sent, so the box is empty next time. A signed-out visitor hasn't sent
-    // it yet, and Back from the sign-in page still has it.
     if (session) setDraft('');
     open(draft);
   };

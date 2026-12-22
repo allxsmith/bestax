@@ -57,12 +57,15 @@ const stamp = (chat: Chat) => chat.updatedAt ?? chat.createdAt;
 const dayText = (date: Date | null) =>
   date
     ? [date.getFullYear(), date.getMonth() + 1, date.getDate()]
-        .map(part => String(part).padStart(2, '0'))
+        .map((part, at) => String(part).padStart(at === 0 ? 4 : 2, '0'))
         .join('-')
     : '';
 const dayOf = (text: string) => {
   const [, year, month, day] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text) ?? [];
-  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  // Set in two steps, since a year typed digit by digit passes through 2 and
+  // 20, which `new Date` takes for 1902 and 1920.
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(Number(year), Number(month) - 1, Number(day));
   // A day no month has, such as February 30, is no date.
   return dayText(date) === text ? date : null;
 };

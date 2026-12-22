@@ -375,7 +375,7 @@ const SCENARIOS = {
     // The help list follows the address: the navbar's own link, a topic's
     // button, Back and Forward.
     await page.goto(`${app}/help?topic=api`);
-    const all = page.getByRole('button', { name: 'Show the most read' });
+    const all = page.getByRole('link', { name: 'Show the most read' });
     const lists = (step, state) =>
       all.waitFor({ state, timeout: 4000 }).then(
         () => expect(step, true),
@@ -856,6 +856,7 @@ const SCENARIOS = {
         document.querySelectorAll('main a[id^="chat-"]').length > 0 &&
         document.querySelectorAll('main a[id^="chat-"]').length < 4
     );
+    await page.waitForURL(/q=the&show=pinned/);
     const listed = await titles();
     await rows.first().evaluate(link => link.click());
     await page.waitForURL(/\/app\/chats\/\w+$/);
@@ -878,6 +879,21 @@ const SCENARIOS = {
     expect(
       'the address opens them filtered',
       listed !== every && (await comesTo(page, titles, listed))
+    );
+    await page.goto(`${app}/app/chats?from=2026-11-05`);
+    const start = page.getByLabel('Start date');
+    await start.focus();
+    await page.keyboard.press('Escape');
+    await start.press('Home');
+    await start.pressSequentially('2025', { delay: 60 });
+    expect(
+      'typing a new year keeps the month and day',
+      await comesTo(
+        page,
+        async () => new URL(page.url()).searchParams.get('from'),
+        '2025-11-05'
+      ),
+      page.url()
     );
     await page.close();
   },
@@ -932,6 +948,8 @@ const SCENARIOS = {
       newest
     );
     const older = await first();
+    // The list turns before the address does.
+    await page.waitForURL(/page=2/);
     await follow(page, '/apps');
     await page.waitForURL(`${app}/apps`);
     await page.goBack();
@@ -956,6 +974,27 @@ const SCENARIOS = {
     await page.goBack();
     const left = await box.inputValue();
     expect('and once sent, the box is empty', left === '', left);
+    const model = page.getByRole('button', { name: /^Model/ });
+    const usual = await model.innerText();
+    await model.click();
+    await page.getByRole('button', { name: /^Ripple/ }).click();
+    const chosen = await model.innerText();
+    await box.fill('one more');
+    await box.press('Enter');
+    // The app takes the model on for the question, and drops it once sent.
+    await page.waitForURL(`${app}/app`);
+    await page.getByRole('textbox').first().press('Enter');
+    await page.waitForURL(/\/app\/chats\//);
+    await page.goBack();
+    await page.waitForURL(`${app}/app`);
+    await page.goBack();
+    await box.waitFor();
+    const now = await model.innerText();
+    expect(
+      'and a model picked for one question goes with it',
+      chosen !== usual && now === usual,
+      { usual, chosen, now }
+    );
     await page.close();
   },
 
