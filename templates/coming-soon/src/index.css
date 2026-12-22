@@ -135,6 +135,13 @@
   transform: translateY(-1px);
 }
 
+/* The glow takes the place of Bulma's focus ring, so the keyboard gets the
+   outline the original's stylesheet asks for. */
+.soon-notify .button:focus-visible {
+  outline: 2px solid
+    hsl(var(--bulma-focus-h), var(--bulma-focus-s), var(--bulma-focus-l));
+}
+
 /* The credit, straight on the picture. */
 .soon-credit {
   --bulma-link-text: var(--soon-white-soft);
