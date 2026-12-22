@@ -72,14 +72,9 @@ export function Layout() {
       primaryH="var(--bulma-link-h)"
       primaryS="var(--bulma-link-s)"
       primaryL="var(--bulma-link-l)"
-      // Text in the brand's color sits on its soft shade, in the tags, so in
-      // light it's a step stronger than bestax's own.
       bulmaVars={{
         '--bulma-primary-invert-l': 'var(--bulma-link-invert-l)',
-        '--bulma-primary-on-scheme-l': {
-          light: '53%',
-          dark: 'var(--bulma-link-on-scheme-l)',
-        },
+        '--bulma-primary-on-scheme-l': 'var(--bulma-link-on-scheme-l)',
       }}
     >
       <div className="tape-page">

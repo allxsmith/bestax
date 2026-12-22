@@ -16,7 +16,7 @@ export function BetaTag({ isOpen }: { isOpen: boolean }) {
         fontFamily="monospace"
         textSize="7"
         textColor="primary"
-        colorShade="on-scheme"
+        colorShade="bold"
       >
         private beta · wave {WAVE.next}{' '}
         {isOpen ? 'is open' : `opens ${shortDay(OPENS)}`}

@@ -28,7 +28,7 @@ export function Note({
       mb="0"
       className="tape-tinted"
     >
-      <Icon name={icon} textColor={color} colorShade="on-scheme" />
+      <Icon name={icon} textColor={color} colorShade="bold" />
       <div className="tape-grow">
         <Strong display="block">{title}</Strong>
         {children}

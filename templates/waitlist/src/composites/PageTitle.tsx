@@ -34,7 +34,7 @@ export function PageTitle({
           bgColor={color}
           backgroundColorShade="soft"
           textColor={color}
-          colorShade="on-scheme"
+          colorShade="bold"
           mb="4"
         />
       )}
