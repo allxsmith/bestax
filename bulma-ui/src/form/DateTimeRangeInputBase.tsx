@@ -106,6 +106,8 @@ export interface DateTimeRangeInputBaseProps extends Omit<
   | 'inline'
   | 'labels'
   | 'name'
+  // Each end is a day and a time, so there is no coarser period to pick.
+  | 'granularity'
 > {
   /**
    * Controlled range, start first, each end a date and time. Either end may

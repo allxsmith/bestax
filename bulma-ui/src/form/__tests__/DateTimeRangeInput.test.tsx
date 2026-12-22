@@ -489,6 +489,12 @@ describe('DateTimeRangeInput', () => {
       expect(screen.getByRole('dialog')).not.toHaveTextContent('June 2024');
     });
 
+    it("takes no granularity, which DateRangeInput's props would lend it", () => {
+      // @ts-expect-error each end is a day and a time
+      render(<DateTimeRangeInput granularity="month" />);
+      expect(startInput()).toBeInTheDocument();
+    });
+
     it('adds the week number column on request', () => {
       const { container, rerender } = render(
         <DateTimeRangeInput inline defaultValue={stay()} />
