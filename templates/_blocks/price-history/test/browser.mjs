@@ -5,7 +5,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, getComputedStyle */
+/* global document */
 
 const chart = page =>
   page.getByRole('figure', { name: 'Brightmoth price in demo dollars' });
