@@ -351,8 +351,10 @@ export const ColorInputBase = forwardRef<HTMLInputElement, ColorInputBaseProps>(
     };
 
     const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
-      onBlur?.(event);
+      // The typed color first, so `onChange` has it by the time a form
+      // validates on `onBlur`.
       commit();
+      onBlur?.(event);
     };
 
     const popupAttrs = {
