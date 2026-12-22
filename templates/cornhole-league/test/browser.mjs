@@ -5,7 +5,8 @@
  *   pages-fit-the-window   every page has one h1 and is no wider than the
  *                          window, from a narrow phone to a small laptop
  *   a-phone-cuts-nothing   the players table fits its box on a phone, and a
- *                          team's opponents show their whole names
+ *                          team's opponents show their whole names, and on
+ *                          a desktop its header keeps to the page's column
  *   the-numbers-agree      a match's score is the same on the schedule and on
  *                          its page, and its games end where the frames do
  *   schedule-filters       a team, a venue and the nights to come each narrow
@@ -112,6 +113,27 @@ const SCENARIOS = {
           .map(name => name.textContent)
       );
     expect("the opponents' names are whole", cut.length === 0, { cut });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const [head, last] = await page.locator('main .box').evaluateAll(boxes => {
+      const edges = box => {
+        const { left, right } = box.getBoundingClientRect();
+        return [Math.round(left), Math.round(right)];
+      };
+      const [first, ...rest] = boxes;
+      const cards = rest.filter(box => !first.contains(box)).map(edges);
+      return [
+        edges(first),
+        [
+          Math.min(...cards.map(card => card[0])),
+          Math.max(...cards.map(card => card[1])),
+        ],
+      ];
+    });
+    expect(
+      "a team's header lines up with the cards under it",
+      head[0] === last[0] && head[1] === last[1],
+      { head, last }
+    );
     await page.close();
   },
 
