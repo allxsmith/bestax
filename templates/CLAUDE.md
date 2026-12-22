@@ -262,6 +262,11 @@ in every template that uses the piece, in one change.
   viewer may switch the scheme, which it does only for a template that shows both and keeps its
   scheme in the color-scheme block's store. Routes give it their pages with `page()` from
   `./blocks/page-viewer`.
+- **Scroll places on React Router.** A template on React Router names the `scroll-memory` block and
+  renders its `ScrollMemory` in the layout every page shares, in place of the router's
+  `ScrollRestoration`. The router alone keeps one place for the page a tab opened at and every
+  page a plain `#section` link reaches, and Firefox and Safari move to the section before it has
+  noted the place left. `browser-test block:scroll-memory` covers both.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
