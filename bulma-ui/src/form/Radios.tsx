@@ -8,7 +8,6 @@ import React, {
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
-import { useFocusWithin } from '../helpers/useFocusWithin';
 import {
   useInsideField,
   useInsideControl,
@@ -26,6 +25,7 @@ import { useAutoLabelledBy } from './useAutoLabelId';
 import { Radio } from './Radio';
 import { GroupFieldset } from './groupFieldset';
 import { useFieldMessage } from './useFieldMessage';
+import { useChoiceGroupFocus } from './useChoiceGroupFocus';
 
 /**
  * Props for the Radios component.
@@ -92,6 +92,10 @@ export interface RadiosProps
    * Fires when focus leaves the group as a whole, once, and not as it moves
    * from one radio to the next, as an arrow key moves it. The event's `target` is the radio that
    * lost focus.
+   * While this or `onFocus` is set, the group cancels the mouse press on a
+   * radio's label, which would otherwise take focus off the group before
+   * the click puts it on that radio, so a click from one radio to the next
+   * fires neither. A drag can't start a text selection on a label then.
    */
   onBlur?:
     React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement> | undefined;
@@ -164,7 +168,14 @@ const RadiosComponent = forwardRef<
     ref
   ) => {
     const disabled = useFieldsetDisabled(disabledProp);
-    const focusHandlers = useFocusWithin(onFocus, onBlur);
+    // `onMouseDown` isn't a declared prop, but one passed anyway has always
+    // reached the group element, so it still runs, ahead of the group's own.
+    const focusHandlers = useChoiceGroupFocus(
+      onFocus,
+      onBlur,
+      (props as { onMouseDown?: React.MouseEventHandler<HTMLElement> })
+        .onMouseDown
+    );
     const insideField = useInsideField();
     const insideControl = useInsideControl();
     const ownField = rendersOwnField('Radios', {

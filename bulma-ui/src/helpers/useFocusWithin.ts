@@ -31,6 +31,14 @@ export interface FocusWithinHandlers<T extends Element> {
  * when focus leaves or returns to the window, so both are called then, as
  * they are for a single input.
  *
+ * It names none for a press on something that takes no focus either, and a
+ * `<label>`'s text is that: the press drops focus to the page, and the click
+ * then puts it on the label's input. So a click on the text of another part's
+ * label reads as leaving and coming back, `onBlur` then `onFocus`, though
+ * the pointer never left the element. A click on the input itself, and every
+ * move by keyboard, names both ends.
+ * `Checkboxes` and `Radios` cancel that press (`form/useChoiceGroupFocus.ts`).
+ *
  * @function useFocusWithin
  * @param onFocus - The caller's `onFocus`, or `undefined`.
  * @param onBlur - The caller's `onBlur`, or `undefined`.
