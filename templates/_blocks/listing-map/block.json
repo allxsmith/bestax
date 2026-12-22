@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Listing map",
+  "description": "A drawn town with a pin for each listing, close pins gathered into one that zooms in, zoom buttons and a card for the listing that is picked.",
+  "scenes": ["town-map"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
