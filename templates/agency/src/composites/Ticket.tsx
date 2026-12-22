@@ -30,7 +30,7 @@ export function Ticket() {
       overflow="hidden"
       radius="large"
       role="img"
-      aria-label="A Fernway ticket: an off-peak return, 08:14 from Ashby Cross to Bellhaven at 09:02, platform 4, coach C, seat 32A, valid all day on Thursday 18 December."
+      aria-label="A Fernway ticket: an off-peak return, 08:14 from Ashby Cross to Bellhaven at 09:02, platform 4, coach C, seat 32A, valid all day on Friday, December 18."
     >
       <Box
         bgColor="primary"
@@ -86,7 +86,7 @@ export function Ticket() {
         pb="4"
       >
         <Span textSize="7">
-          <Strong display="block">Thu 18 Dec</Strong>
+          <Strong display="block">Fri, Dec 18</Strong>
           Valid all day, any off-peak train
         </Span>
         <Icon name="qrcode" size="large" textSize="2" />

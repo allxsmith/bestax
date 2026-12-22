@@ -195,11 +195,8 @@ const SCENARIOS = {
     expect(
       'the reply is due two working days from the sending',
       (await page.locator('main').innerText()).includes(
-        'Wednesday 16 December'
-      ) ||
-        (await page.locator('main').innerText()).includes(
-          'Wednesday, 16 December'
-        )
+        'Wednesday, December 16'
+      )
     );
     await page.close();
   },

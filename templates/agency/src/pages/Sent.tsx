@@ -17,14 +17,14 @@ import { NextSteps } from '../composites/NextSteps';
 import { Lead, SectionTitle } from '../composites/Type';
 import { SAMPLE_BRIEF, type Brief } from '../content';
 
-/** The day two working days on, as "Thursday, 18 December". */
+/** The day two working days on, as "Friday, December 18". */
 function replyBy(from: Date) {
   const day = new Date(from);
   for (let left = 2; left > 0;) {
     day.setDate(day.getDate() + 1);
     if (day.getDay() !== 0 && day.getDay() !== 6) left -= 1;
   }
-  return day.toLocaleDateString('en-GB', {
+  return day.toLocaleDateString('en-US', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
