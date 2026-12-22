@@ -264,6 +264,7 @@ function Frame() {
         </>
       }
       fill
+      resizable
       collapsed={collapsed}
       onCollapsedChange={setCollapsed}
       aside={

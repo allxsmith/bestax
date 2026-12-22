@@ -9,6 +9,11 @@
  * the scroll, a link lands its row under the header, a row's alert shows on
  * the rail, and on a phone a link closes the drawer.
  *
+ * `resize` is the column at /fill, which a visitor resizes: a drag and
+ * the keys move its edge between its limits, the most it takes follows the
+ * window, the width comes back on the next visit, and the rail and the
+ * drawer keep their own. A shell that doesn't ask for it has no handle.
+ *
  * Across the widths, the header's row fits the window: on the narrowest
  * phone, either side of the tablet breakpoint, at the desktop one and on a
  * wide screen, with the brand's name whole and on one line, and a name too
@@ -17,9 +22,9 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document, window */
+/* global document, localStorage, window */
 
-export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows'];
+export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows', 'resize'];
 
 export async function run({
   playwright,
@@ -139,8 +144,18 @@ export async function run({
           (await all.getAttribute('aria-current')) === 'page'
         );
 
-        const burger = page.locator('.navbar-burger').first();
+        const burger = page.getByRole('button', {
+          name: 'Navigation',
+          exact: true,
+        });
+        const opened = await burger.getAttribute('aria-expanded');
         await burger.click();
+        record(
+          'desktop',
+          'the burger keeps its name folded, and says the column is shut',
+          opened === 'true' &&
+            (await burger.getAttribute('aria-expanded')) === 'false'
+        );
         const labelHidden = await page
           .getByText('Orders', { exact: true })
           .first()
@@ -191,8 +206,20 @@ export async function run({
         await page.goto(`${app}/`);
         const link = page.getByRole('link', { name: /^General/ });
         const before = await link.isVisible();
-        await page.locator('.navbar-burger').first().click();
+        const burger = page.getByRole('button', {
+          name: 'Navigation',
+          exact: true,
+          includeHidden: true,
+        });
+        const shut = await burger.getAttribute('aria-expanded');
+        await burger.click();
         await link.waitFor({ state: 'visible' });
+        record(
+          'phone',
+          'the burger keeps its name while the drawer is open',
+          shut === 'false' &&
+            (await burger.getAttribute('aria-expanded')) === 'true'
+        );
         record('phone', 'the burger opens the nav as a drawer', !before);
         await page.keyboard.press('Escape');
         await link.waitFor({ state: 'hidden' });
@@ -413,6 +440,153 @@ export async function run({
           focused
         );
         await phone.close();
+
+        // The same column with a handle on its edge.
+        const wide = await browser.newPage({
+          viewport: { width: 1280, height: 800 },
+          reducedMotion: 'reduce',
+        });
+        await wide.goto(`${app}/rows`);
+        const rail = wide.locator('nav.is-rail');
+        await rail.waitFor();
+        const handle = wide.getByRole('separator');
+        const railWidth = Math.round((await rail.boundingBox()).width);
+        record(
+          'rows',
+          'resizable, the rail keeps its own width and has no handle',
+          railWidth === 64 && !(await handle.isVisible()),
+          `${railWidth}`
+        );
+        await wide.locator('.navbar-burger').first().click();
+        await handle.waitFor();
+        const edge = await handle.boundingBox();
+        await wide.mouse.move(edge.x + edge.width / 2, 400);
+        await wide.mouse.down();
+        await wide.mouse.move(340, 400, { steps: 4 });
+        await wide.mouse.move(360, 400);
+        await wide.mouse.up();
+        const column = wide
+          .getByRole('navigation')
+          .filter({ hasText: 'On this dashboard' });
+        const disk = column.getByRole('link', { name: 'Disk 1 firing' });
+        await wide.waitForTimeout(100);
+        const columnBox = await column.boundingBox();
+        const tagBox = await disk.locator('.tag').boundingBox();
+        const linkBox = await disk.boundingBox();
+        const inset = linkBox.x + linkBox.width - (tagBox.x + tagBox.width);
+        record(
+          'rows',
+          'dragged wide, a tag stays at the far edge of its link',
+          Math.round(columnBox.width) === 360 && inset > 0 && inset <= 16,
+          `column ${columnBox.width}, tag ${inset} from the edge`
+        );
+        await disk.click();
+        await wide.waitForFunction(
+          () =>
+            document
+              .querySelector('nav [aria-current="location"]')
+              ?.getAttribute('href') === '#disk'
+        );
+        record('rows', 'and its links still go to their rows', true);
+        await wide.close();
+      });
+    if (scenarios.includes('resize'))
+      await guarded('resize', async () => {
+        const context = await browser.newContext({
+          viewport: { width: 1280, height: 800 },
+          // The column's width changes at once, so it's measured as it lands.
+          reducedMotion: 'reduce',
+        });
+        const page = await context.newPage();
+        await page.goto(`${app}/fill`);
+        const nav = page.getByRole('navigation', { name: 'Chats' });
+        const handle = page.getByRole('separator', { name: 'Chats' });
+        const widthOf = async () => Math.round((await nav.boundingBox()).width);
+        const is = async (step, want) => {
+          // The window's size reaches the page a moment after it's set.
+          let got = await widthOf();
+          for (let tries = 0; got !== want && tries < 20; tries++) {
+            await page.waitForTimeout(100);
+            got = await widthOf();
+          }
+          record('resize', step, got === want, `${got}, for ${want}`);
+        };
+        const dragTo = async x => {
+          const box = await handle.boundingBox();
+          await page.mouse.move(box.x + box.width / 2, 400);
+          await page.mouse.down();
+          await page.mouse.move(x - 20, 400, { steps: 4 });
+          await page.mouse.move(x, 400);
+          await page.mouse.up();
+        };
+        await is("the column starts at the frame's own width", 256);
+        await dragTo(320);
+        await is('a drag moves its edge', 320);
+        await dragTo(900);
+        await is('it takes at most 30% of the window', 384);
+        await page.setViewportSize({ width: 1100, height: 800 });
+        await is('the most it takes follows a narrower window', 330);
+        await page.reload();
+        await is('a remembered width too wide for the window is cut', 330);
+        await page.setViewportSize({ width: 1600, height: 800 });
+        await is('a wider window brings back the width picked', 384);
+
+        await handle.focus();
+        await page.keyboard.press('ArrowLeft');
+        await is('an arrow key moves its edge', 374);
+        await page.keyboard.press('End');
+        await is('End takes it to its widest', 480);
+        await page.keyboard.press('Home');
+        await is('Home takes it to its narrowest', 240);
+        await dragTo(300);
+        await page.reload();
+        await is('the width comes back on the next visit', 300);
+
+        await page.getByRole('button', { name: 'Fold the column' }).click();
+        await is('the rail keeps its own width', 64);
+        await page.getByRole('button', { name: 'Open the column' }).click();
+        await is('and the column comes back at the width picked', 300);
+        await handle.dblclick();
+        await is('a double click puts the first width back', 256);
+
+        await page.evaluate(() =>
+          localStorage.setItem('app-shell-nav-width', 'wide')
+        );
+        await page.reload();
+        await is("a saved width that's no number is left out", 256);
+
+        // The drawer, with a width picked and without one.
+        const drawer = async () => {
+          await page.reload();
+          await page.locator('.navbar-burger').first().click();
+          await nav.waitFor();
+          return widthOf();
+        };
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.evaluate(() => localStorage.clear());
+        const own = await drawer();
+        await page.evaluate(() =>
+          localStorage.setItem('app-shell-nav-width', '320')
+        );
+        const picked = await drawer();
+        record(
+          'resize',
+          'the drawer keeps its own width, and has no handle',
+          own === picked && !(await handle.isVisible()),
+          `${own} and ${picked}`
+        );
+
+        await page.setViewportSize({ width: 1280, height: 800 });
+        await page.goto(`${app}/`);
+        const plain = page.getByRole('navigation', { name: 'Sections' });
+        await plain.waitFor();
+        record(
+          'resize',
+          "a shell that doesn't ask for it has no handle, and keeps its width",
+          (await page.getByRole('separator').count()) === 0 &&
+            Math.round((await plain.boundingBox()).width) === 256
+        );
+        await context.close();
       });
   } finally {
     await browser.close();
