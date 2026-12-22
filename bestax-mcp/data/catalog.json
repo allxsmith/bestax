@@ -1425,8 +1425,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 26,
-      "exampleCount": 13
+      "propCount": 27,
+      "exampleCount": 14
     },
     {
       "name": "OrderedList",
