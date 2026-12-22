@@ -282,6 +282,63 @@ const SCENARIOS = {
       }
   },
 
+  // The event's day reads month first, typed key by key or picked, stays the
+  // day that was typed, and what isn't one is said beside the field.
+  async 'the-event-day-reads-month-first'({ browser, url, expect }) {
+    const { page, close } = await open(browser, url, '/private-dining', 1280, {
+      at: EVENINGS.wednesday,
+    });
+    const form = page.getByRole('form', { name: 'Private dining inquiry' });
+    const date = form.getByLabel('Date', { exact: true });
+    const leave = async typed => {
+      await form.getByRole('textbox', { name: 'Email' }).focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type(typed);
+      await page.getByRole('heading', { name: /about your event/ }).click();
+    };
+    expect(
+      'the empty field says how to write a day',
+      (await date.getAttribute('placeholder')) === 'MM/DD/YYYY' &&
+        (await form.getByText('As MM/DD/YYYY').count()) === 1
+    );
+    await leave('01/15/2027');
+    expect(
+      'a typed day stays as typed',
+      (await date.inputValue()) === '01/15/2027',
+      await date.inputValue()
+    );
+    await form.getByRole('button', { name: 'Choose date' }).click();
+    await page
+      .getByRole('dialog', { name: 'Choose date' })
+      .getByText('20', { exact: true })
+      .click();
+    for (let i = 0; i < 40; i++) {
+      if ((await date.inputValue()) === '01/20/2027') break;
+      await page.waitForTimeout(50);
+    }
+    expect(
+      'a picked day reads the same way',
+      (await date.inputValue()) === '01/20/2027',
+      await date.inputValue()
+    );
+    await leave('02/30/2027');
+    expect(
+      'a day that is not one is refused beside the field',
+      (await date.getAttribute('aria-invalid')) === 'true' &&
+        (await form.getByText('Enter the day as MM/DD/YYYY').count()) === 1
+    );
+    await leave('02/14/2027');
+    await form.getByLabel('Your name').fill('Ruth Adebayo');
+    await form.getByRole('textbox', { name: 'Email' }).fill('ruth@example.com');
+    await form.getByRole('button', { name: /send|inquir/i }).click();
+    await page
+      .getByText(/February 14/)
+      .first()
+      .waitFor();
+    await close();
+  },
+
   // The phone number's and the address's copy buttons end on one line,
   // inside the card's padding.
   async 'copy-buttons-line-up'({ browser, url, expect }) {
