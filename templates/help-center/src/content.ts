@@ -720,17 +720,34 @@ const wordsOf = (piece: Piece): string =>
       ? piece.items.join(' ')
       : piece.text;
 
-/** What the search looks through: every article, under its topic. */
-export const ENTRIES: SearchEntry[] = ARTICLES.map(article => ({
-  to: `/articles/${article.slug}`,
-  title: article.title,
-  group: topicOf(article.topic)?.title ?? '',
-  text: article.short.join(' '),
-  body: article.parts
-    .flatMap(part => [part.title, ...part.pieces.map(wordsOf)])
-    .join(' '),
-  keywords: article.keywords,
-}));
+/** A quick answer's place on its topic's page, from its question's words. */
+export const answerId = (question: string): string =>
+  question
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+/** What the search looks through: every article and quick answer. */
+export const ENTRIES: SearchEntry[] = [
+  ...ARTICLES.map(article => ({
+    to: `/articles/${article.slug}`,
+    title: article.title,
+    group: topicOf(article.topic)?.title ?? '',
+    text: article.short.join(' '),
+    body: article.parts
+      .flatMap(part => [part.title, ...part.pieces.map(wordsOf)])
+      .join(' '),
+    keywords: article.keywords,
+  })),
+  ...TOPICS.flatMap(topic =>
+    topic.questions.map(({ question, answer }) => ({
+      to: `/topics/${topic.id}#${answerId(question)}`,
+      title: question,
+      group: topic.title,
+      text: answer,
+    }))
+  ),
+];
 
 /** The searches the front page and an empty page of results offer. */
 export const TRIES = ['refund', 'carry-on', 'change', 'pet'];

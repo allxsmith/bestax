@@ -90,17 +90,22 @@ export function ArticlePage() {
               )}
             </article>
           </Column>
-          <Column sizeDesktop="4">
-            <Block visibilityTouch="hidden">
+          <Column sizeDesktop="4" display="flex" flexDirection="column">
+            {/* As tall as the article, so its contents stay in view. */}
+            <Block visibilityTouch="hidden" flexGrow="1">
               <OnThisPage
                 key={article.slug}
                 items={article.parts.map(({ id, title }) => ({
                   id,
                   label: title,
                 }))}
-              />
+              >
+                <ContactCards stacked />
+              </OnThisPage>
             </Block>
-            <ContactCards stacked />
+            <Block visibilityDesktop="hidden">
+              <ContactCards stacked />
+            </Block>
           </Column>
         </Columns>
       </Container>

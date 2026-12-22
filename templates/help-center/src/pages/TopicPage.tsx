@@ -1,4 +1,4 @@
-import { Link as RouterLink, useParams } from 'react-router';
+import { Link as RouterLink, useLocation, useParams } from 'react-router';
 import {
   Box,
   Block,
@@ -24,7 +24,7 @@ import { IconTile } from '../blocks/marketing-kit';
 import { ContactCards } from '../composites/ContactCards';
 import { Trail } from '../composites/Trail';
 import { useTitle } from '../composites/useTitle';
-import { TOPICS, articlesIn, topicOf } from '../content';
+import { TOPICS, answerId, articlesIn, topicOf } from '../content';
 import { NotFound } from './NotFound';
 
 const NAV = [
@@ -40,10 +40,15 @@ const NAV = [
 /** One topic: its answers in boxes, and the short ones on the page itself. */
 export function TopicPage() {
   const topic = topicOf(useParams().topic);
+  const { hash } = useLocation();
   useTitle(topic ? topic.title : 'Page not found');
   if (!topic) return <NotFound />;
   const articles = articlesIn(topic.id);
   const shelves = [...new Set(articles.map(article => article.shelf))];
+  // The search links to one of them, which is then the one that's open.
+  const asked = topic.questions.findIndex(
+    ({ question }) => `#${answerId(question)}` === hash
+  );
   return (
     <Section>
       <Container>
@@ -94,10 +99,11 @@ export function TopicPage() {
             <Title as="h2" textSize="4" mt="6">
               Quick answers
             </Title>
-            <Collapses key={topic.id} defaultValue={0}>
+            <Collapses key={topic.id + hash} defaultValue={Math.max(0, asked)}>
               {topic.questions.map(({ question, answer }) => (
                 <Collapse
                   key={question}
+                  id={answerId(question)}
                   bordered
                   mb="2"
                   trigger={

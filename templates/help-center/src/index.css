@@ -27,7 +27,9 @@
 
 .flight-note {
   position: sticky;
-  inset-inline-start: 0.75em;
+  /* A cell's own padding at each side, which the note's smaller words don't
+     change. */
+  inset-inline-start: 0.75rem;
   display: block;
-  width: calc(100cqi - 1.5em);
+  width: calc(100cqi - 1.5rem);
 }

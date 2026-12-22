@@ -1,0 +1,211 @@
+/**
+ * Skyfern Air's help in a real browser, against a build of its project, by
+ * docs/scripts/part-browser-test.mjs (`browser-test help-center`): no page
+ * pans sideways on a phone; the search is on every page, and finds the quick
+ * answers as well as the articles; an article's contents stay in view, and
+ * Back still returns to where the first page was left; the flights fit their
+ * box; and the letter's problems and thanks take the keyboard.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, window */
+
+const PAGES = [
+  '/',
+  '/topics/baggage',
+  '/topics/refunds',
+  '/articles/carry-on-size',
+  '/articles/pets',
+  '/search',
+  '/search?q=refund',
+  '/search?q=zeppelin',
+  '/flights',
+  '/contact',
+  '/nowhere',
+];
+
+/** A page of the help at this width, laid out. */
+async function open(browser, url, path, width = 1280, height = 900) {
+  const page = await browser.newPage({
+    viewport: { width, height },
+    reducedMotion: 'reduce',
+  });
+  await page.goto(new URL(path, url).href);
+  await page.locator('main h1').first().waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  return page;
+}
+
+const SCENARIOS = {
+  async 'no-page-pans-on-a-phone'({ browser, url, expect }) {
+    for (const width of [390, 360, 320]) {
+      for (const path of PAGES) {
+        const page = await open(browser, url, path, width);
+        const past = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        );
+        const menu = await page.locator('.navbar-burger').boundingBox();
+        expect(
+          `${path} fits at ${width}px, its menu on the screen`,
+          past <= 0 && menu.x + menu.width <= width,
+          { past, menu }
+        );
+        await page.close();
+      }
+    }
+  },
+
+  async 'every-page-leads-to-the-search'({ browser, url, expect }) {
+    for (const width of [1280, 390]) {
+      const page = await open(browser, url, '/articles/pets', width);
+      const link = page
+        .getByRole('navigation')
+        .getByRole('link', { name: 'Search help' });
+      expect(`one link to it at ${width}px`, (await link.count()) === 1);
+      await link.click();
+      await page.waitForURL('**/search');
+      const field = page.getByRole('searchbox', { name: 'Search help' });
+      await field.fill('refund');
+      await field.press('Enter');
+      await page.getByText('for “refund”').waitFor();
+      expect(
+        `it finds answers at ${width}px`,
+        (await page.locator('main mark').count()) > 0
+      );
+      await page.close();
+    }
+  },
+
+  async 'a-quick-answer-is-found-and-opens'({ browser, url, expect }) {
+    const page = await open(browser, url, '/search?q=coat');
+    await page.getByRole('link', { name: /Can I bring a coat/ }).click();
+    await page.waitForURL('**/topics/baggage#*');
+    const answer = page.getByText('A coat, a small bag of food');
+    await answer.waitFor();
+    const box = await answer.boundingBox();
+    expect('it is open and in view', box.y >= 0 && box.y < 900, box);
+
+    await page.goto(new URL('/search?q=weigh', url).href);
+    await page.getByRole('link', { name: /Do you weigh cabin bags/ }).click();
+    const second = page.getByText('Sometimes, at busy gates.');
+    await second.waitFor();
+    expect('and one further down the list opens too', await second.isVisible());
+    await page.close();
+  },
+
+  async 'the-contents-stay-in-view'({ browser, url, expect }) {
+    const page = await open(browser, url, '/articles/carry-on-size');
+    const links = page.locator('.on-this-page nav').getByRole('link');
+    await links.last().click();
+    await page.waitForTimeout(300);
+    const box = await links.first().boundingBox();
+    const at = await page.evaluate(() => window.scrollY);
+    expect(
+      'after a jump to the last part',
+      at > 0 && box.y >= 0 && box.y < 900,
+      { box, at }
+    );
+    await page.close();
+  },
+
+  // The router keeps the first page's place under the name it gives a plain
+  // heading link, so a jump to a heading could lose it.
+  async 'back-returns-to-the-first-pages-place'({ browser, url, expect }) {
+    const page = await open(browser, url, '/', 1280, 600);
+    const card = page.locator('main a[href="/articles/carry-on-size"]').first();
+    await card.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 60));
+    const left = await page.evaluate(() => window.scrollY);
+    await card.click();
+    await page.waitForURL('**/articles/carry-on-size');
+    await page.locator('.on-this-page nav').getByRole('link').last().click();
+    await page.waitForTimeout(300);
+    await page.goBack();
+    await page.goBack();
+    await page.waitForURL(url);
+    await page.waitForTimeout(300);
+    const back = await page.evaluate(() => window.scrollY);
+    expect('it does', left > 0 && Math.abs(back - left) < 5, { back, left });
+    await page.close();
+  },
+
+  async 'the-flights-fit-and-narrow'({ browser, url, expect }) {
+    const page = await open(browser, url, '/flights');
+    const past = await page
+      .locator('.table-container')
+      .first()
+      .evaluate(box => box.scrollWidth - box.clientWidth);
+    expect('the table fits its box on a desktop', past <= 0, past);
+    await page.getByRole('searchbox', { name: 'Flight or city' }).fill('sf214');
+    const rows = page.getByRole('rowheader');
+    expect(
+      'a number with no space finds its flight',
+      (await rows.count()) === 1 &&
+        /SF.214/.test((await rows.first().textContent()) ?? '')
+    );
+    await page.close();
+  },
+
+  async 'a-letter-is-checked-then-thanked'({ browser, url, expect }) {
+    const page = await open(browser, url, '/contact', 390);
+    const send = page.getByRole('button', { name: 'Send message' });
+    await send.click();
+    await page.getByText('things and send again').waitFor();
+    expect(
+      'the keyboard is on the first problem',
+      (await page.evaluate(() => document.activeElement.name)) === 'about'
+    );
+    await page.getByText('Baggage', { exact: true }).last().click();
+    await page.getByLabel('Last name').fill('Reyes');
+    await page.getByLabel('Email').fill('reyes@example.com');
+    await page.getByLabel('What do you need?').fill('My bag is late.');
+    await send.click();
+    await page.getByRole('heading', { level: 1, name: /got your/ }).waitFor();
+    expect(
+      'and then on the thanks',
+      await page.evaluate(() =>
+        document.activeElement.textContent.includes('got your message')
+      )
+    );
+    await page.close();
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`help-center: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ browser, url, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

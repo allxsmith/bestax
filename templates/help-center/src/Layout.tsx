@@ -51,6 +51,15 @@ const ContactButton = () => (
   </Button>
 );
 
+const SearchLink = () => (
+  <IconButton
+    as={RouterLink}
+    to="/search"
+    icon={<Icon name="magnifying-glass" />}
+    aria-label="Search help"
+  />
+);
+
 /** Every page: the alert, the navbar, the page, then the footer. */
 export function Layout() {
   const { mode } = useColorMode();
@@ -68,18 +77,12 @@ export function Layout() {
         ]}
         actions={
           <>
+            <SearchLink />
             <SchemeToggle />
             <ContactButton />
           </>
         }
-        touchActions={
-          <IconButton
-            as={RouterLink}
-            to="/search"
-            icon={<Icon name="magnifying-glass" />}
-            aria-label="Search help"
-          />
-        }
+        touchActions={<SearchLink />}
       />
       <main>
         <Outlet />
