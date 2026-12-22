@@ -88,9 +88,10 @@ export function ChatTitle({
             setSure(false);
           }}
           ariaLabel="Chat options"
-          // Opens leftward from the button, so on a phone, where the button
-          // sits near the right edge, it stays on the screen.
-          position="bottom-right"
+          // The button sits wherever the title ends, so the corner follows
+          // the room there is, and the panel is over the page, not in it.
+          position="auto"
+          appendToBody
           trigger={
             <IconButton
               icon={<Icon name="ellipsis" />}
@@ -100,7 +101,7 @@ export function ChatTitle({
             />
           }
         >
-          {/* Narrower on a phone, so it stops short of the screen's edge. */}
+          {/* Narrower on a phone, so it fits whichever way it opens. */}
           <Popover.Body
             style={{
               width: 'min(18rem, 100vw - 10rem)',

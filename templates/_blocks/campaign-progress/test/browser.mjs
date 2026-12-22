@@ -1,7 +1,7 @@
 /**
  * The campaign's progress in Chromium against a build of its preview, by
  * docs/scripts/part-browser-test.mjs (`browser-test block:campaign-progress`):
- * its bars and what they say, a drive just short of its goal and one past
+ * its bars and what they say, its headings, a drive just short of its goal and one past
  * it, and a phone.
  *
  * The runner hands in Playwright and the build, so this file imports
@@ -9,7 +9,7 @@
  */
 /* global document */
 
-export const SCENARIOS = ['bars', 'phone'];
+export const SCENARIOS = ['bars', 'headings', 'phone'];
 
 export async function run({
   playwright,
@@ -60,6 +60,17 @@ export async function run({
           String(at)
         );
       }
+    },
+    async headings(page, record) {
+      for (const name of [
+        'A roof for the reading room',
+        'A book van for the four villages up the valley',
+        'Apple trees',
+      ])
+        record(
+          `${name} is a heading`,
+          (await page.getByRole('heading', { name, exact: true }).count()) === 1
+        );
     },
     async phone(page, record) {
       const wide = await page.evaluate(

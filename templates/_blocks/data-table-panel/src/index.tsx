@@ -6,6 +6,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useSyncExternalStore,
   type ComponentProps,
   type ReactNode,
 } from 'react';
@@ -90,6 +91,22 @@ export interface DataTablePanelProps<TRow>
   noun?: string;
 }
 
+/** Below Bulma's tablet breakpoint, where a row of page numbers wraps. */
+const PHONE = '(max-width: 768px)';
+
+/** Whether the window is a phone's width, and again whenever that changes. */
+function usePhone() {
+  return useSyncExternalStore(
+    onChange => {
+      const list = window.matchMedia(PHONE);
+      list.addEventListener('change', onChange);
+      return () => list.removeEventListener('change', onChange);
+    },
+    () => window.matchMedia(PHONE).matches,
+    () => false
+  );
+}
+
 export function DataTablePanel<TRow>({
   table,
   label,
@@ -127,6 +144,10 @@ export function DataTablePanel<TRow>({
     setSelected([]);
   }, [view, setSelected]);
   const total = table.rowCount;
+  // On a phone the pager shows the current page without its neighbors, so
+  // the numbers keep to one row: the first, a gap, the current one, a gap and
+  // the last, at most.
+  const phone = usePhone();
   const first = total === 0 ? 0 : pageSize ? (page - 1) * pageSize + 1 : 1;
   const last = pageSize ? Math.min(total, page * pageSize) : total;
   // Numbers in the page's LocaleProvider's locale, as the table writes its own.
@@ -250,6 +271,7 @@ export function DataTablePanel<TRow>({
             loading={loading}
             empty={empty}
             noResults={noResults}
+            paginationProps={phone ? { siblingCount: 0 } : undefined}
           />
         </Block>
         {(loading || total > 0) && (

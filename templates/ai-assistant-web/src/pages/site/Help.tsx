@@ -101,6 +101,16 @@ function Article({
   );
 }
 
+/** The articles as the search has them: each title, and every word under it. */
+const SEARCHED = HELP_ARTICLES.map(article => ({
+  value: article.title,
+  words: [article.title, ...article.body, ...(article.steps ?? [])].join(' '),
+}));
+
+/** The title of what the search shows or picked. */
+const titleOf = (item: { value: string } | string | null) =>
+  typeof item === 'string' ? item : (item?.value ?? '');
+
 /** How many articles a topic holds, in words. */
 function countOf(topic: string) {
   const count = HELP_ARTICLES.filter(article => article.topic === topic).length;
@@ -115,6 +125,7 @@ export function Help() {
   const topic =
     HELP_TOPICS.find(each => each.id === params.get('topic'))?.id ?? null;
   const [open, setOpen] = useState<HelpArticle | null>(null);
+  const [query, setQuery] = useState('');
   const listed = HELP_ARTICLES.filter(
     article => topic === null || article.topic === topic
   );
@@ -147,16 +158,24 @@ export function Help() {
           <Autocomplete
             label="Search help"
             labelProps={{ className: 'is-sr-only' }}
-            data={HELP_ARTICLES.map(article => article.title)}
+            data={SEARCHED}
+            // What it matches is all an article says; what it shows is the
+            // title.
+            field="words"
+            itemTemplate={item => titleOf(item)}
+            value={query}
+            onInput={setQuery}
             placeholder="Search help, like “message cap”"
             openOnFocus
             clearable
-            empty="No article by that name. Write to support below."
-            onSelect={item =>
+            empty="Nothing about that yet. Write to support below."
+            onSelect={item => {
+              const title = titleOf(item);
+              setQuery(title);
               read(
-                HELP_ARTICLES.find(article => article.title === item) ?? null
-              )
-            }
+                HELP_ARTICLES.find(article => article.title === title) ?? null
+              );
+            }}
           />
         </Block>
       </PageHead>

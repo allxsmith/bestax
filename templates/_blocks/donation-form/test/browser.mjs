@@ -168,7 +168,13 @@ const SCENARIOS = {
     await page.getByText('Most given').click();
     await fillDetails(page);
     const card = page.getByLabel('Card number');
+    const done = page.getByLabel('Step 3, done');
+    expect('the card it starts with is done', (await done.count()) === 1);
     await card.fill('0000 0000 0000 0002');
+    expect(
+      'the declined number is not, before it is sent',
+      (await done.count()) === 0
+    );
     await give(page).click();
     expect(
       'the box says it was declined',
@@ -178,8 +184,7 @@ const SCENARIOS = {
       'nothing is given',
       (await page.getByText('Thank you, Jordan').count()) === 0
     );
-    const done = page.getByLabel('Step 3, done');
-    expect('the payment section is not done', (await done.count()) === 0);
+    expect('nor once it is declined', (await done.count()) === 0);
     await card.fill('0000 0000 0000 0000');
     expect('it is once the number changes', (await done.count()) === 1);
     await give(page).click();

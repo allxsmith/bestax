@@ -98,7 +98,7 @@ export default function App() {
                 }}
                 initial={{ email: undefined, topic: 'gone' }}
                 onCancel={() => setCancels(n => n + 1)}
-                foot={cancels > 0 ? 'Cancelled' : undefined}
+                foot={cancels > 0 ? 'Canceled' : undefined}
                 optIn="Send me the shop’s letter, four times a year"
                 isWide
                 rows={3}

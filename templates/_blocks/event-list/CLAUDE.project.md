@@ -10,7 +10,8 @@
   "Volunteers needed". Lines show neither.
 - `spots` draws how many are left. `signUp` adds the button. A full event says Full, or offers what
   `whenFull` names, such as a waitlist. `for` says which events take a sign-up, for ones that count
-  no spots.
+  no spots. With a `signUp` and no `whenFull`, the list reads as shifts to fill, and a full one says
+  All filled.
 - `actions` returns buttons of the page's own for an event, such as one that adds it to a calendar.
   Name each after its event.
 - `SignUpDialog` opens while it has an `event`. The page holds its fields as children, checks them in

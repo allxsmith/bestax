@@ -7,9 +7,9 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
-export const SCENARIOS = ['lists', 'spots', 'signup', 'phone'];
+export const SCENARIOS = ['lists', 'colors', 'spots', 'signup', 'phone'];
 
 export async function run({
   playwright,
@@ -36,6 +36,35 @@ export async function run({
   }
   const browser = await playwright.chromium.launch();
   const list = (page, name) => page.getByRole('list', { name, exact: true });
+  // How strongly the text at `node` stands out from what's painted behind it,
+  // as WCAG counts it.
+  const contrast = locator =>
+    locator.evaluate(node => {
+      const paint = document.createElement('canvas').getContext('2d', {
+        willReadFrequently: true,
+      });
+      const rgb = color => {
+        paint.clearRect(0, 0, 1, 1);
+        paint.fillStyle = color;
+        paint.fillRect(0, 0, 1, 1);
+        return [...paint.getImageData(0, 0, 1, 1).data];
+      };
+      let behind = node;
+      while (rgb(getComputedStyle(behind).backgroundColor)[3] === 0)
+        behind = behind.parentElement;
+      const light = color => {
+        const [r, g, b] = rgb(color).map(part => {
+          const c = part / 255;
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      };
+      const [high, low] = [
+        light(getComputedStyle(node).color),
+        light(getComputedStyle(behind).backgroundColor),
+      ].sort((a, b) => b - a);
+      return (high + 0.05) / (low + 0.05);
+    });
   const steps = {
     async lists(page, record) {
       for (const [name, count] of [
@@ -53,7 +82,7 @@ export async function run({
       record(
         'a longer event says both its days',
         /Monday, December 14 to Friday, December 18/.test(words) &&
-          /Through Fri, Dec 18, 10:00 to 4:00/.test(words)
+          /Through Fri, Dec 18, 10 AM to 4 PM/.test(words)
       );
       record(
         'an event with a page links to it',
@@ -72,6 +101,30 @@ export async function run({
         tops.join(', ')
       );
     },
+    async colors(page, record) {
+      await page.getByRole('button', { name: /^Sign up: Door/ }).click();
+      const dialog = page.getByRole('dialog', { name: 'Sign up' });
+      await dialog.getByRole('button', { name: 'Sign me up' }).click();
+      const wrong = dialog.getByRole('alert').locator('.box');
+      await wrong.waitFor();
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme });
+        for (const [what, texts] of [
+          ['a tag', page.locator('.tag > span:last-child')],
+          ['a date tile', page.locator('.event-list-tile span')],
+          ['what’s wrong with a form', wrong.locator('strong, p')],
+        ]) {
+          const all = [];
+          for (const one of await texts.all())
+            if ((await one.textContent()).trim()) all.push(await contrast(one));
+          record(
+            `the words on ${what} stand out from its fill on a ${colorScheme} page`,
+            all.length > 0 && Math.min(...all) >= 4.5,
+            `${all.length} of them, ${Math.min(...all).toFixed(2)} at the least`
+          );
+        }
+      }
+    },
     async spots(page, record) {
       const rows = list(page, 'Coming up').getByRole('listitem');
       record(
@@ -83,7 +136,7 @@ export async function run({
         (await rows
           .nth(2)
           .getByRole('button', {
-            name: 'Join the waitlist: Dye pots and wool, Saturday, January 16, 1:00 to 4:00',
+            name: 'Join the waitlist: Dye pots and wool, Saturday, January 16, 1 to 4 PM',
           })
           .count()) === 1
       );
@@ -101,6 +154,31 @@ export async function run({
           /Full/.test(full) &&
           (await shifts.last().getByRole('button').count()) === 0
       );
+      const card = list(page, 'As cards').getByRole('listitem').last();
+      const bar = card.getByRole('progressbar');
+      record(
+        'a full event says Full on a list with no sign-up, in red',
+        /^Full$/m.test(await card.innerText()) &&
+          (await bar.evaluate(node => node.classList.contains('is-danger')))
+      );
+      const line = list(page, 'In short').getByRole('listitem').first();
+      const edges = await line.evaluate(node => {
+        const shown =
+          node.closest('.event-list-line') ??
+          node.querySelector('.event-list-line');
+        shown.classList.add('is-selected');
+        const edge = dir => {
+          document.documentElement.dir = dir;
+          const bar = document.defaultView.getComputedStyle(shown, '::before');
+          return `${bar.left} ${bar.right}`;
+        };
+        return { ltr: edge('ltr'), rtl: edge('rtl') };
+      });
+      record(
+        'the selected line is marked where the line starts, either way it reads',
+        /^0px /.test(edges.ltr) && / 0px$/.test(edges.rtl),
+        `${edges.ltr} / ${edges.rtl}`
+      );
     },
     async signup(page, record) {
       record(
@@ -111,13 +189,13 @@ export async function run({
       );
       await page
         .getByRole('button', {
-          name: 'Sign up: Door, Thursday, December 17, 9:30 to 11:30',
+          name: 'Sign up: Door, Thursday, December 17, 9:30 to 11:30 AM',
         })
         .click();
       const dialog = page.getByRole('dialog', { name: 'Sign up' });
       record(
         'the dialog names the event',
-        /Door[\s\S]*Thursday, December 17[\s\S]*9:30 to 11:30/.test(
+        /Door[\s\S]*Thursday, December 17[\s\S]*9:30 to 11:30 AM/.test(
           await dialog.innerText()
         )
       );

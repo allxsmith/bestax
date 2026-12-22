@@ -32,7 +32,7 @@ export interface CampaignProgressProps {
   text?: ReactNode;
   /** A Font Awesome name. */
   icon?: string;
-  /** Draws the title as a Tag with the percent across from it, not a heading. */
+  /** Draws the title as a Tag, still a heading, with the percent across from it. */
   asTag?: boolean;
   /** What's come in so far, in whole units of `currency`. */
   amount: number;
@@ -88,18 +88,26 @@ export function CampaignProgress({
     <>
       <Flex justifyContent="space-between" alignItems="center" gap="2">
         {/* A tag is one line of a set height, and a drive's name can need two. */}
-        <Tag
-          id={id}
-          isRounded
-          backgroundColor={color}
-          backgroundColorShade="soft"
-          style={{ height: 'auto', minHeight: '2em', whiteSpace: 'normal' }}
-        >
-          <Span textColor={color} colorShade="on-scheme" textWeight="semibold">
-            {icon && <Icon name={icon} size="small" mr="1" />}
-            {title}
-          </Span>
-        </Tag>
+        <Title as={level} textSize="6" mb="0">
+          <Tag
+            id={id}
+            backgroundColor={color}
+            backgroundColorShade="soft"
+            style={{
+              height: 'auto',
+              minHeight: '2em',
+              padding: '0.25em 0.875em',
+              // Round ends on one line, and corners the words clear on two.
+              borderRadius: '1em',
+              whiteSpace: 'normal',
+            }}
+          >
+            <Span textColor={color} colorShade="bold" textWeight="semibold">
+              {icon && <Icon name={icon} size="small" mr="1" />}
+              {title}
+            </Span>
+          </Tag>
+        </Title>
         <Strong textColor={color} colorShade="on-scheme">
           {percent}%
         </Strong>
@@ -118,7 +126,7 @@ export function CampaignProgress({
           display="flex"
           flexShrink="0"
         >
-          <Icon name={icon} textColor={color} colorShade="on-scheme" />
+          <Icon name={icon} textColor={color} colorShade="bold" />
         </Box>
       )}
       <div>

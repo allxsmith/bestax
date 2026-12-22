@@ -25,6 +25,7 @@ import {
 import { whenLabel } from '../../blocks/chat-sidebar';
 import { PROJECTS, type ProjectId } from '../../chat/seed.ts';
 import { snippetOf, useChats, wordsOf, type Chat } from '../../chat/store.tsx';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { MenuPopover } from '../../composites/MenuPopover.tsx';
 import { ProjectTag } from '../../composites/ProjectTag.tsx';
 import { DocPage, PageHead } from '../../composites/app/Page.tsx';
@@ -122,9 +123,18 @@ export function History() {
   const count = (ids: string[]) =>
     ids.length === 1 ? '1 chat' : `${ids.length} chats`;
 
+  const keepFocus = useKeepFocus();
+  /** After the rows are changed: one of them if it's still listed, else the nearest that is, else the search. */
+  const stayNear = (ids: string[]) => {
+    const at = shown.findIndex(chat => ids.includes(chat.id));
+    const near = [...shown.slice(at), ...shown.slice(0, at).reverse()];
+    keepFocus(...near.map(chat => `#chat-${chat.id}`), '#search-chats');
+  };
+
   const archive = (ids: string[], archived = true) => {
     store.patch(ids, { archived });
     setPicked([]);
+    stayNear(ids);
     say(`${count(ids)} ${archived ? 'archived' : 'put back'}`);
   };
   const move = (ids: string[], to: string | null) => {
@@ -132,6 +142,7 @@ export function History() {
     const project = PROJECTS.find(p => p.id === to);
     store.patch(ids, { projectId: project?.id as ProjectId | undefined });
     setPicked([]);
+    stayNear(ids);
     say(
       project
         ? `${count(ids)} moved to ${project.name}`
@@ -141,11 +152,13 @@ export function History() {
   const pin = (chat: Chat) => {
     const pinned = !chat.metadata?.pinned;
     store.patch([chat.id], { pinned });
+    stayNear([chat.id]);
     say(pinned ? 'Pinned' : 'Unpinned');
   };
   const remove = () => {
     if (!deleting) return;
     store.remove(deleting);
+    stayNear(deleting);
     say(`${count(deleting)} deleted`);
     setPicked([]);
     setDeleting(undefined);
@@ -182,6 +195,7 @@ export function History() {
 
       <Input
         type="search"
+        id="search-chats"
         aria-label="Search every chat"
         placeholder="Search titles and what was said"
         iconLeftName="magnifying-glass"
@@ -265,7 +279,13 @@ export function History() {
                 <Icon name="trash" size="small" />
                 <span>Delete</span>
               </Button>
-              <Button size="small" onClick={() => setPicked([])}>
+              <Button
+                size="small"
+                onClick={() => {
+                  setPicked([]);
+                  stayNear(chosen);
+                }}
+              >
                 Clear
               </Button>
             </Buttons>
@@ -357,6 +377,7 @@ export function History() {
                           />
                         )}
                         <Link
+                          id={`chat-${chat.id}`}
                           to={`/app/chats/${chat.id}`}
                           className="has-text-weight-semibold has-text-current is-clipped"
                           style={{

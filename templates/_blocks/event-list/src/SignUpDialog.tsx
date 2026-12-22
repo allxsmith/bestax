@@ -199,14 +199,14 @@ export function SignUpDialog({
                 <Icon
                   name="circle-exclamation"
                   textColor="danger"
-                  colorShade="on-scheme"
+                  colorShade="bold"
                 />
                 <div>
-                  <Strong textColor="danger" colorShade="on-scheme">
+                  <Strong textColor="danger" colorShade="bold">
                     {problem.title}
                   </Strong>
                   {problem.text && (
-                    <Paragraph textColor="danger" colorShade="on-scheme">
+                    <Paragraph textColor="danger" colorShade="bold">
                       {problem.text}
                     </Paragraph>
                   )}

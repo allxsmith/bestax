@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Fixtures",
+  "description": "One day's games: each with its time, the two teams round the score or a status, and where it is played.",
+  "blocks": ["league-kit"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

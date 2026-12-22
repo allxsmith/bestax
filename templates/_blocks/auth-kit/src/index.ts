@@ -43,4 +43,16 @@ export {
 } from './components/AuthLayout.tsx';
 export { DemoInbox } from './components/DemoInbox.tsx';
 export { CardTitle, PageHeading } from './components/PageHeading.tsx';
+export { StepUpDialog } from './components/StepUpDialog.tsx';
+export {
+  askToStepUp,
+  cancelStepUp,
+  confirmItsYou,
+  needsStepUp,
+  withStepUp,
+  type StepUpFields,
+  type StepUpMethods,
+  type StepUpOutcome,
+  type StepUpRequest,
+} from './stepUp.ts';
 export { errorMessage } from './errors.ts';

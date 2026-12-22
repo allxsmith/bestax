@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Order book",
+  "description": "An order book: asks over bids with the last price and the spread between them, each level's depth drawn as a bar behind its row.",
+  "blocks": ["section-box"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

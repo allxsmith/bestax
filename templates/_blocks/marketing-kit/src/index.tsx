@@ -5,7 +5,7 @@
  * marks a feature (`IconTile`).
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
-import type { ReactNode } from 'react';
+import type { AriaAttributes, ReactNode } from 'react';
 import {
   Block,
   Column,
@@ -19,6 +19,13 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 
+/**
+ * What each part also takes and puts on its outer element: `aria-label` and
+ * the rest of `aria-*`, and `data-*`. TypeScript lets a hyphenated attribute
+ * by on any component, so one that a part dropped would go unnoticed.
+ */
+type PassedOn = AriaAttributes & { [name: `data-${string}`]: unknown };
+
 /** The backgrounds a band takes: the page's, its second shade, or primary. */
 export type BandTone = 'plain' | 'muted' | 'soft' | 'primary' | 'deep';
 
@@ -30,27 +37,25 @@ const BAND_COLORS = {
   deep: { bgColor: 'primary', backgroundColorShade: '15', textColor: 'white' },
 } as const;
 
-/** A band across the page: a Section on a tone, around a Container. */
+/**
+ * A band across the page: a Section on a tone, around a Container. Name it
+ * with `aria-labelledby` and its heading's id, or `aria-label` when it has
+ * no heading.
+ */
 export function Band({
   tone = 'plain',
   id,
   className,
   children,
-  'aria-labelledby': labelledBy,
-}: {
+  ...passedOn
+}: PassedOn & {
   tone?: BandTone;
   id?: string;
   className?: string;
   children: ReactNode;
-  'aria-labelledby'?: string;
 }) {
   return (
-    <Section
-      id={id}
-      className={className}
-      aria-labelledby={labelledBy}
-      {...BAND_COLORS[tone]}
-    >
+    <Section {...passedOn} id={id} className={className} {...BAND_COLORS[tone]}>
       <Container>{children}</Container>
     </Section>
   );
@@ -83,12 +88,14 @@ const TILE_COLORS = {
 export function IconTile({
   name,
   tone = 'primary',
-}: {
+  ...passedOn
+}: PassedOn & {
   name: string;
   tone?: TileTone;
 }) {
   return (
     <Icon
+      {...passedOn}
       name={name}
       size="large"
       radius="large"
@@ -109,7 +116,8 @@ export function SoftTag({
   isRounded,
   size,
   children,
-}: {
+  ...passedOn
+}: PassedOn & {
   color?: 'primary' | 'success';
   icon?: string;
   isRounded?: boolean;
@@ -118,6 +126,7 @@ export function SoftTag({
 }) {
   return (
     <Tag
+      {...passedOn}
       isRounded={isRounded}
       size={size}
       backgroundColor={color}
@@ -143,21 +152,22 @@ export function Eyebrow({
   icon,
   children,
   onPrimary,
-}: {
+  ...passedOn
+}: PassedOn & {
   icon?: string;
   children: ReactNode;
   onPrimary?: boolean;
 }) {
   if (onPrimary) {
     return (
-      <Tag isRounded color="white">
+      <Tag {...passedOn} isRounded color="white">
         {icon && <Icon name={icon} size="small" />}
         <span>{children}</span>
       </Tag>
     );
   }
   return (
-    <SoftTag icon={icon} isRounded>
+    <SoftTag {...passedOn} icon={icon} isRounded>
       {children}
     </SoftTag>
   );
@@ -175,7 +185,8 @@ export function SectionHead({
   text,
   align = 'centered',
   onPrimary,
-}: {
+  ...passedOn
+}: PassedOn & {
   id?: string;
   icon?: string;
   eyebrow?: ReactNode;
@@ -214,9 +225,14 @@ export function SectionHead({
       )}
     </>
   );
-  if (!centered) return <Block mb="5">{words}</Block>;
+  if (!centered)
+    return (
+      <Block {...passedOn} mb="5">
+        {words}
+      </Block>
+    );
   return (
-    <Columns isCentered mb="5">
+    <Columns {...passedOn} isCentered mb="5">
       <Column sizeDesktop="8" textAlign="centered">
         {words}
       </Column>
