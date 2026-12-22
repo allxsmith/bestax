@@ -4144,7 +4144,6 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await coverArt(scenario, { browser, app, record });
 }
 
-/** The page viewer over the kit: the demo accounts, the inbox, the reset. */
 // The viewer on a demo with an inbox and no accounts, as a store that signs
 // no one in has. The kit's mock runs, and the page is told it has none.
 async function viewerWithoutAccounts(scenario, { browser, app, record }) {
@@ -4229,6 +4228,7 @@ async function viewerWithoutAccounts(scenario, { browser, app, record }) {
   }
 }
 
+/** The page viewer over the kit: the demo accounts, the inbox, the reset. */
 async function pageViewer(scenario, { browser, app, record }) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
