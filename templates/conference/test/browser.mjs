@@ -132,6 +132,15 @@ export async function run({
         file.suggestedFilename() === 'glasspier-2027.ics',
         file.suggestedFilename()
       );
+      const place =
+        (await readFile(await file.path(), 'utf8')).match(
+          /^LOCATION:(.*)$/m
+        )?.[1] ?? '';
+      record(
+        'with the commas in the address escaped',
+        place.includes('\\,') && !/(^|[^\\]),/.test(place),
+        place
+      );
       await page.close();
     }
 
