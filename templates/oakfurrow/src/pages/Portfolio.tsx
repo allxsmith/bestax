@@ -31,13 +31,14 @@ export async function portfolioLoader() {
   return brokerApi.account();
 }
 
+// One for each listing. The theme makes `link` the same green as `primary`.
 const COLORS = [
   'primary',
   'info',
   'warning',
   'success',
   'danger',
-  'link',
+  'info-40',
   'grey',
 ];
 const SEASON = { count: 66, minutes: 1440 };

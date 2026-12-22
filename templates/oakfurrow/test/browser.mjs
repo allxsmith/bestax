@@ -363,6 +363,39 @@ const SCENARIOS = {
     await page.close();
   },
 
+  async 'every-slice-has-its-own-color'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    // A share of everything listed, so the donut draws all of it.
+    await page.evaluate(async () => {
+      for (const symbol of ['PLQF', 'OLSW', 'TZBT'])
+        await fetch('/api/broker/trades', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ symbol, side: 'buy', shares: 1, price: 10 }),
+        });
+    });
+    const held = Object.keys((await account(page)).holdings).length;
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      await open(page, app, '/app');
+      // A tick can redraw a slice as it's read, which then has no color.
+      let fills = [];
+      await settles(async () => {
+        fills = await page
+          .locator('.recharts-pie-sector path')
+          .evaluateAll(paths =>
+            paths.map(path => window.getComputedStyle(path).fill)
+          );
+        return fills.length === held && fills.every(Boolean);
+      });
+      expect(
+        `each company held has a color of its own, ${colorScheme}`,
+        held === 7 && new Set(fills).size === held,
+        `${held} held: ${fills.join(' ')}`
+      );
+    }
+  },
+
   async 'the-art-follows-the-theme'({ browser, app, expect }) {
     const sky = async (colorScheme, path) => {
       const page = await browser.newPage({ colorScheme });
