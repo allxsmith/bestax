@@ -155,6 +155,12 @@ const SCENARIOS = {
       'Add seats gives the plan more seats',
       await panel.getByText('18 of 25 seats used').isVisible()
     );
+    const at = await page.evaluate(() => document.activeElement?.textContent);
+    expect(
+      'the focus is on the new count, since Add seats has gone',
+      at?.startsWith('18 of 25 seats used'),
+      { at }
+    );
     expect(
       'no Manage button is left with nothing to do',
       (await panel.getByRole('button', { name: 'Manage' }).count()) === 0

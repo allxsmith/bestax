@@ -2,7 +2,7 @@
 // change gives. They are the app's own, built here and imported: the preview
 // never renders code a model wrote. In a real app, register your own
 // components here, or run a model's code on a sandboxed origin of its own.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -34,6 +34,8 @@ function Seats({
   const [seats, setSeats] = useState(atFirst);
   const share = Math.round((used / seats) * 100);
   const tight = share >= 90;
+  // Add seats goes once there's room, so the focus moves to the new count.
+  const countRef = useRef<HTMLDivElement>(null);
   return (
     <Flex
       flexDirection="column"
@@ -58,7 +60,14 @@ function Seats({
           </Span>
           <Tag mb="0">{billing}</Tag>
         </Flex>
-        <Flex justifyContent="space-between" textSize="7" mt="4" mb="2">
+        <Flex
+          ref={countRef}
+          tabIndex={-1}
+          justifyContent="space-between"
+          textSize="7"
+          mt="4"
+          mb="2"
+        >
           <Span>
             <Strong>{used}</Strong> of {seats} seats used
           </Span>
@@ -86,7 +95,10 @@ function Seats({
             <Button
               size="small"
               color="primary"
-              onClick={() => setSeats(seats + 5)}
+              onClick={() => {
+                setSeats(seats + 5);
+                countRef.current?.focus({ preventScroll: true });
+              }}
             >
               <Icon name="plus" />
               <span>Add seats</span>
