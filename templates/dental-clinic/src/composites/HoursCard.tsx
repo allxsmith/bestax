@@ -2,12 +2,13 @@ import {
   Card,
   Icon,
   IconText,
+  Span,
   Table,
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { formatTime } from '../blocks/booking-form';
 import { HOURS } from '../content';
+import { clockTime } from '../schedule';
 
 // Monday first, as people read a week of opening hours.
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
@@ -31,17 +32,21 @@ export function HoursCard() {
               const isToday = index === today;
               return (
                 <Table.Tr key={day} isSelected={isToday}>
+                  {/* Today's tag under the day's name, so it doesn't widen
+                      the day's column and squeeze the times. */}
                   <Table.Th scope="row" textWeight="normal">
-                    {day}{' '}
+                    <Span display="block">{day}</Span>{' '}
                     {isToday && (
-                      <Tag isRounded color="white" ml="1">
+                      <Tag isRounded color="white">
                         Today
                       </Tag>
                     )}
                   </Table.Th>
-                  <Table.Td textAlign="right">
+                  {/* No left padding: the day's cell pads the gap between
+                      the two, and the times keep the width. */}
+                  <Table.Td textAlign="right" pl="0">
                     {open && close
-                      ? `${formatTime(open)} to ${formatTime(close)}`
+                      ? `${clockTime(open)} to ${clockTime(close)}`
                       : 'Closed'}
                   </Table.Td>
                 </Table.Tr>

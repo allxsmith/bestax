@@ -8,6 +8,7 @@ export {
   type AppShellProps,
   type NavGroup,
   type NavItem,
+  type RowLink,
 } from './AppShell.tsx';
 export {
   AccountMenu,
