@@ -359,6 +359,8 @@ footer {
  * scene: the brand, its icons and the burger always, and the menu's links from
  * the desktop up. Below that the menu opens on a white panel, and keeps its
  * dark links. A hovered or focused item keeps its light fill and dark text.
+ * The original marked the current page's link with a darker text, which would
+ * vanish on the scene, so an underline marks it there.
  */
 .main_hero .navbar {
   --bulma-navbar-burger-color: #fff;
@@ -375,6 +377,11 @@ footer {
 @media screen and (min-width: 1024px) {
   .main_hero .navbar-start a.navbar-item:not(:hover):not(:focus) {
     color: #fff;
+  }
+
+  .main_hero .navbar-start a.navbar-item.is-active {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
   }
 }
 

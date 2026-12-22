@@ -70,8 +70,8 @@ and starts it.
 - The gallery's pictures have alt text that says what each shows; give your own photos the same.
 - The welcome's picture is a resort at dusk, so the white title reads over its sky and sea, and the
   navbar's text over it is light: the brand and its icons always, and the menu's links from the
-  desktop up. Below that the menu opens on a white panel, as in the original, and keeps its dark
-  links.
+  desktop up, where an underline marks the current page's. Below that the menu opens on a white
+  panel, as in the original, and keeps its dark links.
 - `index.html` pins Bulma's light scheme, as the original's design is light only.
 
 ## Images
