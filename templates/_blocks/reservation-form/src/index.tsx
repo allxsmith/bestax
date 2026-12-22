@@ -330,18 +330,33 @@ export function ReservationForm({
             <Paragraph id={partyLabel} textWeight="semibold" mb="2">
               Guests
             </Paragraph>
-            <SegmentedControl
-              aria-labelledby={partyLabel}
-              color="primary"
-              value={String(party)}
-              onChange={value => setParty(Number(value))}
-            >
-              {Array.from({ length: maxParty + 1 }, (_, i) => i + 1).map(n => (
-                <SegmentedControl.Segment key={n} value={String(n)}>
-                  {n > maxParty ? `${n}+` : n}
-                </SegmentedControl.Segment>
-              ))}
-            </SegmentedControl>
+            {/* The party sizes share the field's width, with little padding
+                each, so a phone's field holds the default sizes in one row and
+                a longer list wraps into even rows; from a tablet up the field
+                is half the card's, as the fields below are. */}
+            <Columns gap="0" mb="0">
+              <Column sizeTablet="half">
+                <SegmentedControl
+                  aria-labelledby={partyLabel}
+                  color="primary"
+                  value={String(party)}
+                  onChange={value => setParty(Number(value))}
+                >
+                  {Array.from({ length: maxParty + 1 }, (_, i) => i + 1).map(
+                    n => (
+                      <SegmentedControl.Segment
+                        key={n}
+                        value={String(n)}
+                        flexGrow="1"
+                        px="2"
+                      >
+                        {n > maxParty ? `${n}+` : n}
+                      </SegmentedControl.Segment>
+                    )
+                  )}
+                </SegmentedControl>
+              </Column>
+            </Columns>
             <Block mt="5" mb="0">
               {big ? (
                 bigParty
@@ -390,10 +405,16 @@ export function ReservationForm({
                         color="primary"
                         disabled={!fits(s)}
                         title={
+                          // A tag that doesn't fit beside the title takes a
+                          // line under it, so the title keeps its own. An
+                          // icon is small enough to stay beside it, with a
+                          // narrow gap, so a phone's card has room for both.
                           <Flex
                             justifyContent="space-between"
                             alignItems="center"
-                            gap="2"
+                            flexWrap={fits(s) ? undefined : 'wrap'}
+                            columnGap="0.5"
+                            rowGap="1"
                           >
                             <span>{s.title}</span>
                             {!fits(s) ? (
