@@ -4020,8 +4020,10 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   );
 
   // A session that ended another way, signed out from another device, say,
-  // signs this tab out too, without saying it went idle.
-  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  // signs this tab out too, without saying it went idle. The limit is the
+  // usual one here: with a short one, a slow machine lets the session go
+  // idle before it's ended.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=900');
   await waitForPath(frame, u => u.pathname === '/app');
   await frame.evaluate(
     async ({ name, email }) => {
