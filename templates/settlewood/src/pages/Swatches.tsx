@@ -247,7 +247,7 @@ function SwatchOrder() {
                 </Button>
               </Buttons>
             </form>
-            <Paragraph textSize="7" textColor="grey">
+            <Paragraph textSize="7" textColor="grey" mt="3">
               Free, no card needed. A demo: nothing is posted.
             </Paragraph>
           </Box>
