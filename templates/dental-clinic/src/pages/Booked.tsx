@@ -18,11 +18,11 @@ import {
 import {
   downloadCalendarFile,
   formatDay,
-  formatTime,
   type Booking,
 } from '../blocks/booking-form';
 import { Band } from '../blocks/marketing-kit';
 import { PRACTICE } from '../content';
+import { clockTime } from '../schedule';
 
 /** A description's label with its icon. */
 function Label({ icon, children }: { icon: string; children: string }) {
@@ -101,7 +101,7 @@ export function Booked() {
               >
                 <DescriptionList.Item
                   label={<Label icon="calendar-day">When</Label>}
-                  value={`${formatDay(day)} at ${formatTime(time)}`}
+                  value={`${formatDay(day)} at ${clockTime(time)}`}
                 />
                 <DescriptionList.Item
                   label={<Label icon="tooth">Visit</Label>}

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Stepping stones",
+  "description": "A path of round stones across a stream, each one glowing a little more than the last, leading up to a small flag on a hill under the first stars.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Light the path",
+    "says": "The stones light up one after another, all the way to the flag"
+  }
+}

@@ -9,17 +9,38 @@ import {
   Section,
   Title,
 } from '@allxsmith/bestax-bulma';
+import type { ReactNode } from 'react';
+import { GardenParty } from './scenes/garden-party';
+import { WeddingArch } from './scenes/wedding-arch';
+import { WeddingSpots } from './scenes/wedding-spots';
 
 /**
- * Pictures drawn for the port, in place of the original's hot-linked stock
- * photos. Put your own weddings' photos here, with alt text.
+ * Pictures from the scene library, in place of the original's hot-linked
+ * stock photos, each covering its card's 16:9 frame. For your own weddings'
+ * photos, give each card's `Image` a `src` and alt text in place of its
+ * picture, and take off its `aria-hidden`.
  */
-const photos = [
-  '/img/gallery-cake.svg',
-  '/img/gallery-rings.svg',
-  '/img/gallery-bouquet.svg',
-  '/img/gallery-ceremony.svg',
-  '/img/gallery-reception.svg',
+const photos: { name: string; picture: ReactNode }[] = [
+  {
+    name: 'cake',
+    picture: <WeddingSpots kind="cake" fit="cover" className="has-ratio" />,
+  },
+  {
+    name: 'rings',
+    picture: <WeddingSpots kind="rings" fit="cover" className="has-ratio" />,
+  },
+  {
+    name: 'bouquet',
+    picture: <WeddingSpots kind="bouquet" fit="cover" className="has-ratio" />,
+  },
+  {
+    name: 'ceremony',
+    picture: <WeddingArch palette="blush" fit="cover" className="has-ratio" />,
+  },
+  {
+    name: 'reception',
+    picture: <GardenParty fit="cover" className="has-ratio" />,
+  },
 ];
 
 /**
@@ -46,10 +67,14 @@ function Gallery() {
               ariaLabel="Weddings gallery"
             >
               {photos.map((photo, index) => (
-                <CarouselItem key={photo}>
+                <CarouselItem key={photo.name}>
                   <Card>
                     <Card.Image>
-                      <Image size="16by9" src={photo} alt="" />
+                      {/* Decoration, as the original's photos were, so
+                          screen readers pass over it. */}
+                      <Image size="16by9" aria-hidden>
+                        {photo.picture}
+                      </Image>
                     </Card.Image>
                     <Card.Content>
                       <div>Mon titre {index + 1}</div>

@@ -1,4 +1,5 @@
 import {
+  Block,
   Column,
   Columns,
   Container,
@@ -6,8 +7,9 @@ import {
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { HomeFront } from './scenes/home-front';
 
-/** "All marketplaces", beside a chart of homes. */
+/** "All marketplaces", beside a home for rent. */
 function Marketplaces() {
   return (
     <Hero>
@@ -23,11 +25,17 @@ function Marketplaces() {
                   </SubTitle>
                 </Column>
                 <Column textAlign="centered">
-                  <img
+                  {/* A row of townhouses, drawn by the scene library at the
+                      size of the original's picture. */}
+                  <Block
                     className="m-t-50"
-                    src="/media/rental-house.svg"
-                    alt="Rental marketplaces"
-                  />
+                    mx="auto"
+                    radius="large"
+                    overflow="hidden"
+                    style={{ maxWidth: 200 }}
+                  >
+                    <HomeFront kind="townhouse" label="Rental marketplaces" />
+                  </Block>
                 </Column>
               </Columns>
             </Column>

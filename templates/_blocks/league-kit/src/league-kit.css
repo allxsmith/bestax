@@ -1,0 +1,61 @@
+/*
+ * The two things an Avatar's props can't draw on a team's mark. The classes
+ * are unprefixed, as in the stylesheet every template loads.
+ *
+ * A patch is a square with soft corners and a stitched line inside its edge,
+ * the way a bean bag is sewn. Its corners are a share of its side, so every
+ * size keeps the shape, where the Avatar's own rounded corner is one length.
+ */
+.league-mark.is-patch {
+  border-radius: 28%;
+}
+
+.league-mark.is-patch.is-stitched::after {
+  position: absolute;
+  inset: 3px;
+  border: 1px dashed currentcolor;
+  border-radius: 24%;
+  content: '';
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/*
+ * A disc is a circle with a ring of the page's own color round it, which
+ * lifts it off a row it sits on. An Avatar clips what it holds, so the ring
+ * is a shadow outside it.
+ */
+.league-mark.is-disc {
+  box-shadow: 0 0 0 2px
+    hsla(
+      var(--bulma-scheme-h),
+      var(--bulma-scheme-s),
+      var(--bulma-scheme-main-l),
+      0.7
+    );
+}
+
+/* A result's chip is a square, whatever letter it holds. */
+.league-chip.tag {
+  width: 2em;
+  padding-inline: 0;
+}
+
+/*
+ * A clipped name keeps to one line, and so does the line under it, each cut
+ * short with an ellipsis where its box ends. No helper clips a line.
+ */
+.league-name.is-clipped {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.league-name.is-clipped .league-name-words {
+  min-width: 0;
+}
+
+.league-name.is-clipped .league-name-words > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

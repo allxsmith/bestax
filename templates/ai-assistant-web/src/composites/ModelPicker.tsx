@@ -13,6 +13,7 @@ import {
   Tag,
 } from '@allxsmith/bestax-bulma';
 import { MODELS, modelById, type Model } from '../chat/seed.ts';
+import { planById, usePaid } from '../account/plans.ts';
 import { useChats } from '../chat/store.tsx';
 
 /** A model's line in the picker: its icon on a tile, its name, its tags and what it's for. */
@@ -20,12 +21,15 @@ function ModelItem({
   model,
   picked,
   left,
+  isOnPlan,
   onPick,
 }: {
   model: Model;
   picked: boolean;
   /** Messages left in this window. */
   left: number;
+  /** Whether the person's plan has it at all. */
+  isOnPlan: boolean;
   onPick: () => void;
 }) {
   return (
@@ -60,7 +64,11 @@ function ModelItem({
             )}
           </Flex>
           <Span textSize="7">
-            {left > 0 ? model.line : 'Used up for this window'}
+            {left > 0
+              ? model.line
+              : isOnPlan
+                ? 'Used up for this window'
+                : `Comes with ${model.plan}`}
           </Span>
         </Flex>
         {picked && <Icon name="check" />}
@@ -87,6 +95,7 @@ export function ModelPicker({
 }) {
   const store = useChats();
   const [open, setOpen] = useState(false);
+  const plan = planById(usePaid().plan);
   const picked = modelById(modelId);
   return (
     <Popover
@@ -126,9 +135,10 @@ export function ModelPicker({
                 picked={model.id === picked.id}
                 left={
                   showsCaps
-                    ? model.cap - (store.used[model.id] ?? 0)
+                    ? store.capOf(model.id) - (store.used[model.id] ?? 0)
                     : model.cap
                 }
+                isOnPlan={!showsCaps || store.capOf(model.id) > 0}
                 onPick={() => {
                   onPick(model.id);
                   setOpen(false);
@@ -144,7 +154,10 @@ export function ModelPicker({
         </Paragraph>
         {showsCaps && (
           <Paragraph textSize="7" textColor="grey" mb="2">
-            Plus: 150 Current and 40 Headwater messages every 5 hours.
+            {plan.name}: {store.capOf('current')} Current
+            {store.capOf('headwater') > 0 &&
+              ` and ${store.capOf('headwater')} Headwater`}{' '}
+            messages every 5 hours.
           </Paragraph>
         )}
         <Button as={Link} to="/features#models" size="small" color="ghost">
