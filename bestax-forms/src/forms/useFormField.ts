@@ -1,6 +1,10 @@
 import { useCallback } from 'react';
 import type React from 'react';
-import { focusControl, useMergedRef } from '@allxsmith/bestax-bulma';
+import {
+  focusControl,
+  useFieldsetDisabled,
+  useMergedRef,
+} from '@allxsmith/bestax-bulma';
 import {
   useController,
   useFormContext,
@@ -198,7 +202,13 @@ export function useFormField<
         "inside a <Form>, or pass it the form's `control`."
     );
   }
-  const { field, fieldState, formState } = useController(options);
+  // A control in a disabled `Fieldset` disables itself, and the form has to
+  // hear of it too, or a required field nobody can edit blocks the submit.
+  const inFieldset = useFieldsetDisabled(undefined) || undefined;
+  const { field, fieldState, formState } = useController({
+    ...options,
+    disabled: options.disabled ?? inFieldset,
+  });
   const { onChange, onBlur, ref, ...rest } = props ?? ({} as TProps);
   // Only the form's ref is wrapped: the caller's gets the element.
   const mergedRef = useMergedRef<unknown>(useFocusingRef(field.ref), ref);

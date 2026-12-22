@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Input, Numberinput } from '@allxsmith/bestax-bulma';
+import { Fieldset, Input, Numberinput } from '@allxsmith/bestax-bulma';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { Form } from '../Form';
@@ -293,5 +293,82 @@ describe('FormField', () => {
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(
       'Already registered'
     );
+  });
+
+  describe('in a disabled Fieldset', () => {
+    const onSubmit = vi.fn();
+    beforeEach(() => onSubmit.mockClear());
+
+    function Company({
+      fieldset,
+      disabled,
+    }: {
+      fieldset: boolean;
+      disabled?: boolean;
+    }) {
+      const form = useForm({ defaultValues: { vat: '', note: 'kept' } });
+      return (
+        <Form form={form} onSubmit={values => onSubmit(values)}>
+          <Fieldset legend="Company" disabled={fieldset}>
+            <FormField
+              name="vat"
+              control={form.control}
+              rules={{ required: 'Enter it' }}
+              disabled={disabled}
+              render={({ field }) => <Input label="VAT number" {...field} />}
+            />
+          </Fieldset>
+          <button type="submit">Save</button>
+        </Form>
+      );
+    }
+
+    it("doesn't validate or submit a field its Fieldset disables", async () => {
+      render(<Company fieldset />);
+      expect(screen.getByLabelText('VAT number')).toBeDisabled();
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(onSubmit).toHaveBeenCalledWith({ vat: undefined, note: 'kept' });
+    });
+
+    it('validates it once the Fieldset is enabled', async () => {
+      render(<Company fieldset={false} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('VAT number')).toHaveAccessibleDescription(
+        'Enter it'
+      );
+    });
+
+    it("keeps a `disabled={false}` of the field's own over the Fieldset", async () => {
+      render(<Company fieldset disabled={false} />);
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      // The form still holds the field to its rules.
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    // React Hook Form skips a disabled field's `rules`, not the schema.
+    it('leaves a schema to check a disabled field as it stands', async () => {
+      function WithSchema() {
+        const form = useForm({
+          schema: z.object({ vat: z.string().min(1, 'Enter it') }),
+          defaultValues: { vat: '' },
+        });
+        return (
+          <Form form={form} onSubmit={values => onSubmit(values)}>
+            <Fieldset legend="Company" disabled>
+              <FormField
+                name="vat"
+                control={form.control}
+                render={({ field }) => <Input label="VAT number" {...field} />}
+              />
+            </Fieldset>
+            <button type="submit">Save</button>
+          </Form>
+        );
+      }
+      render(<WithSchema />);
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
   });
 });

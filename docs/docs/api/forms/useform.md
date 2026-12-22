@@ -178,6 +178,29 @@ then each field as it changes. `mode: 'onTouched'` checks a field when the user 
 const form = useForm({ schema, defaultValues, mode: 'onTouched' });
 ```
 
+### Disabled Fields
+
+React Hook Form leaves a disabled field out of the submitted values and skips its `rules`. A
+schema isn't a rule of one field: it checks the whole form each time, with the value the disabled
+field holds, which for an untouched text field is `''`. So a schema that requires a field the form
+can disable blocks the submit on something nobody can fix. Let the schema accept that field as it
+stands, or say when it's required with a rule across fields.
+
+```tsx
+const schema = z
+  .object({
+    isCompany: z.boolean(),
+    // Disabled unless it's a company, so the field alone asks for nothing.
+    vat: z.string(),
+  })
+  .refine(values => !values.isCompany || values.vat.length > 0, {
+    path: ['vat'],
+    message: 'Enter the VAT number',
+  });
+```
+
+A field in a disabled [`Fieldset`](../form/fieldset.md) counts as disabled too.
+
 ### Another Validator
 
 `schema` takes anything that implements [Standard Schema](https://standardschema.dev), which zod,

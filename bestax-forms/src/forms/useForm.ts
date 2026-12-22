@@ -65,6 +65,11 @@ export type UseFormSchemaOptions<
    * The fields hold the schema's input type, and `onSubmit` gets its output
    * type. Each issue the validator reports becomes the error of the field
    * its path names, and an issue with no path becomes `errors.root`.
+   *
+   * It checks the whole form each time, a disabled field included, with
+   * the value that field holds. React Hook Form skips a disabled field's
+   * `rules`, not the schema, so a schema that requires a field the form
+   * can disable blocks the submit. Let the schema accept it.
    */
   schema: TSchema;
   /**
