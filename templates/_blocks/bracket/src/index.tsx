@@ -239,12 +239,9 @@ export function Bracket({
           style={{ '--league-bracket-count': rounds.length } as CSSProperties}
         >
           {rounds.map(round => (
-            <Block
+            <section
               key={round.id}
-              as="section"
               className="league-bracket-round"
-              display="grid"
-              mb="0"
               aria-labelledby={`${baseId}-${round.id}`}
             >
               <Block mb="3">
@@ -273,10 +270,10 @@ export function Bracket({
                   </ListItem>
                 ))}
               </UnorderedList>
-            </Block>
+            </section>
           ))}
           {champion && (
-            <Block className="league-bracket-champion" display="grid" mb="0">
+            <Block className="league-bracket-champion" mb="0">
               <Title as={heading} textSize="6" mb="3">
                 {championLabel}
               </Title>
