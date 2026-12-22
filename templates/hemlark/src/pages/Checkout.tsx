@@ -35,6 +35,7 @@ import {
 } from '../blocks/checkout';
 import { formatMoney, useCart, type CartLine } from '../blocks/store-kit';
 import { GiftOptions, NO_GIFT } from '../composites/GiftOptions';
+import { focusOn } from '../composites/focus';
 import { linePicture } from '../composites/Pictures';
 import {
   GIFT_WRAP,
@@ -48,6 +49,7 @@ import { useKept } from '../list';
 import { bag, ordersOf, placeOrder } from '../stores';
 
 const ELSEWHERE = 'elsewhere';
+const PAYING = 'ways-to-pay';
 
 const BY_EMAIL = [
   { id: 'email', label: 'By email', price: 0, arrives: 'on the day you chose' },
@@ -237,24 +239,34 @@ export function CheckoutPage() {
                 <GiftOptions n={4} value={gift} onChange={setGift} />
               )}
               <CheckoutPayment checkout={checkout} n={onlyCards ? 4 : 5}>
-                {credit > 0 && (
-                  <Message color="success">
-                    <Icon name="gift" />{' '}
-                    <Strong>Gift card ending {code.slice(-4)}</Strong> covers{' '}
-                    {formatMoney(checkout.totals.credit ?? 0, {
-                      cents: 'always',
-                    })}
-                    .{checkout.due > 0 && ' The rest goes on your card.'}{' '}
-                    <Button
-                      type="button"
-                      size="small"
-                      aria-label="Remove the gift card"
-                      onClick={() => cardInUse.set('')}
-                    >
-                      Remove
-                    </Button>
-                  </Message>
-                )}
+                <Block
+                  id={PAYING}
+                  role="group"
+                  aria-label="Ways to pay"
+                  tabIndex={-1}
+                >
+                  {credit > 0 && (
+                    <Message color="success">
+                      <Icon name="gift" />{' '}
+                      <Strong>Gift card ending {code.slice(-4)}</Strong> covers{' '}
+                      {formatMoney(checkout.totals.credit ?? 0, {
+                        cents: 'always',
+                      })}
+                      .{checkout.due > 0 && ' The rest goes on your card.'}{' '}
+                      <Button
+                        type="button"
+                        size="small"
+                        aria-label="Remove the gift card"
+                        onClick={() => {
+                          cardInUse.set('');
+                          focusOn(PAYING);
+                        }}
+                      >
+                        Remove
+                      </Button>
+                    </Message>
+                  )}
+                </Block>
               </CheckoutPayment>
               <CheckoutSubmit checkout={checkout} />
             </CheckoutForm>

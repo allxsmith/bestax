@@ -35,6 +35,7 @@ import { CheckoutSection, OrderProgress, type Order } from '../blocks/checkout';
 import { formatMoney, type CartLine } from '../blocks/store-kit';
 import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { useFocusAfterSwap } from '../composites/focus';
 import { OrderMissing } from '../composites/OrderMissing';
 import { linePicture } from '../composites/Pictures';
 import { PostLabel } from '../composites/PostLabel';
@@ -42,6 +43,8 @@ import { findPiece } from '../data/products';
 import { useKept } from '../list';
 import { orderState } from '../orders';
 import { findOrder, holdStock, lineId, useStock } from '../stores';
+
+const TITLE = 'return-title';
 
 const WHY = [
   'Too small',
@@ -204,7 +207,7 @@ function StartReturn({ order, until }: { order: Order; until: string }) {
   return (
     <>
       <Trail order={order} here="Return" />
-      <DisplayTitle as="h1" textSize="1" mb="2">
+      <DisplayTitle as="h1" id={TITLE} tabIndex={-1} textSize="1" mb="2">
         Return or exchange
       </DisplayTitle>
       <Paragraph mb="5">
@@ -363,7 +366,7 @@ function ReturnStarted({
     <Container breakpoint="tablet" isMax>
       <Trail order={order} here={`Return ${made.id}`} />
       <Block textAlign="centered" mb="5">
-        <DisplayTitle as="h1" textSize="1" mb="3">
+        <DisplayTitle as="h1" id={TITLE} tabIndex={-1} textSize="1" mb="3">
           {made.send === 'code' ? 'Your code is ready' : 'Your label is ready'}
         </DisplayTitle>
         <Paragraph>
@@ -410,6 +413,7 @@ function ReturnStarted({
 export function ReturnPage() {
   const order = findOrder(useParams().id ?? '');
   const made = useKept(returns).find(each => each.order === order?.id);
+  useFocusAfterSwap(made?.id ?? '', TITLE);
   if (!order) return <OrderMissing />;
   const { returnable: open, until = '', delivered } = orderState(order);
   return (

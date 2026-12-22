@@ -30,7 +30,7 @@ const REPAIR = [
   {
     icon: 'comment-dots',
     title: 'Ask',
-    text: 'Request a repair from your order, or write to us with its number.',
+    text: 'Book a repair from your order, or with the batch number inside the piece.',
   },
   {
     icon: 'box',

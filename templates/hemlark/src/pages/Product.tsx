@@ -28,6 +28,7 @@ import { SaveToggle, useSaved } from '../blocks/saved-items';
 import { Price, formatMoney, useCart } from '../blocks/store-kit';
 import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { focusOn } from '../composites/focus';
 import { LookedAt } from '../composites/LookedAt';
 import { PieceGrid } from '../composites/PieceGrid';
 import { PieceReviews } from '../composites/PieceReviews';
@@ -43,6 +44,7 @@ import { bag, savedPieces } from '../stores';
 import { NotFound } from './NotFound';
 
 const PICKER = 'size';
+const TITLE = 'piece-title';
 
 function Fold({
   title,
@@ -186,7 +188,14 @@ function ProductView({ piece }: { piece: Piece }) {
               <Paragraph textSize="7" textColor="grey">
                 {piece.category} · {piece.fit}
               </Paragraph>
-              <DisplayTitle as="h1" textSize="1" mt="1" mb="3">
+              <DisplayTitle
+                as="h1"
+                id={TITLE}
+                tabIndex={-1}
+                textSize="1"
+                mt="1"
+                mb="3"
+              >
                 {piece.name}
               </DisplayTitle>
               <Flex
@@ -252,6 +261,7 @@ function ProductView({ piece }: { piece: Piece }) {
                     { replace: true, preventScrollReset: true }
                   );
                   pick.pick(size);
+                  focusOn(TITLE);
                 }}
               />
               <Box shadow="shadowless" bgColor="scheme-main-bis">

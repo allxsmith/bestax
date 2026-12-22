@@ -3,6 +3,7 @@ import { lookedAt } from '../alerts';
 import { pieces } from '../data/products';
 import { useKept } from '../list';
 import { DisplayTitle } from './DisplayTitle';
+import { focusOn } from './focus';
 import { PieceGrid } from './PieceGrid';
 
 /** The pieces looked at before this one. */
@@ -22,7 +23,10 @@ export function LookedAt({ except }: { except: string }) {
           <Button
             size="small"
             aria-label="Clear what you looked at"
-            onClick={() => lookedAt.set([])}
+            onClick={() => {
+              lookedAt.set([]);
+              focusOn('piece-title');
+            }}
           >
             Clear
           </Button>

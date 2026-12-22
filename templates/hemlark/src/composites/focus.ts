@@ -15,3 +15,13 @@ export function useFocusAfterRemoval(count: number, id: string) {
     if (shorter && document.activeElement === document.body) focusOn(id);
   }, [count, id]);
 }
+
+/** Hands the keyboard to an element when one view takes another's place, with the button that asked for it. */
+export function useFocusAfterSwap(view: string, id: string) {
+  const beforeRef = useRef(view);
+  useEffect(() => {
+    const swapped = view !== beforeRef.current;
+    beforeRef.current = view;
+    if (swapped && document.activeElement === document.body) focusOn(id);
+  }, [view, id]);
+}

@@ -34,9 +34,11 @@ import {
 import { IconTile } from '../blocks/marketing-kit';
 import { AccountShell } from '../composites/AccountShell';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { focusOn, useFocusAfterRemoval } from '../composites/focus';
 import { useKept } from '../list';
 
 const FORM = 'address-form';
+const TITLE = 'addresses-title';
 
 /** The dialog an address is added or changed in. */
 function AddressDialog({
@@ -187,6 +189,7 @@ export function Addresses() {
   const user = useSession()?.user;
   const list = addressesOf(useKept(addressBook), user?.email ?? '');
   const [editing, setEditing] = useState<SavedAddress>();
+  useFocusAfterRemoval(list.length, TITLE);
   if (!user) return null;
   const add = () =>
     setEditing({ id: crypto.randomUUID(), name: '', address: EMPTY_ADDRESS });
@@ -200,7 +203,7 @@ export function Addresses() {
         mb="5"
       >
         <Block mb="0">
-          <DisplayTitle as="h1" textSize="2" mb="2">
+          <DisplayTitle as="h1" id={TITLE} tabIndex={-1} textSize="2" mb="2">
             Addresses
           </DisplayTitle>
           <Paragraph>Checkout fills itself in from the default one.</Paragraph>
@@ -264,7 +267,10 @@ export function Addresses() {
                     <Button
                       size="small"
                       aria-label={about('Make default:')}
-                      onClick={() => saveAddress(user.email, saved, true)}
+                      onClick={() => {
+                        saveAddress(user.email, saved, true);
+                        focusOn(TITLE);
+                      }}
                     >
                       Make default
                     </Button>
