@@ -58,8 +58,8 @@ export function MediaGallery({
    */
   thumbs?: 'below' | 'side';
   /**
-   * How many thumbnails a row `below` the picture holds. Left out, one row
-   * holds them all, from four to six across.
+   * How many thumbnails a row `below` the picture holds. Left out, it's
+   * from four to six, and more pictures than that take another row.
    */
   columns?: number;
   /** The index of the picture on show (controlled). */
