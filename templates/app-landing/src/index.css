@@ -1,0 +1,301 @@
+/*
+ * The few rules the components can't set. Each takes its values from
+ * Bulma's own variables, so it follows the color scheme.
+ */
+
+/* A link to a section stops below the navbar. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+/*
+ * The navbar stays at the top of the window as the page scrolls. Bulma's
+ * fixed navbar needs a class and a padding on the body, which a component
+ * can't give, and it would leave the flow, so the navbar sticks instead.
+ */
+.rain-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+/* The page you're on sits on a soft green pill. */
+@media (min-width: 1024px) {
+  .rain-nav a.navbar-item[aria-current='page'] {
+    align-self: center;
+    border-radius: var(--bulma-radius-rounded);
+    background-color: var(--bulma-primary-soft);
+  }
+}
+
+/* The sections have more air than Bulma's, which this page's few words need. */
+main .section {
+  --bulma-section-padding: 4rem 1.5rem;
+  --bulma-section-padding-desktop: 5rem 3rem;
+}
+
+/* The scheme's button sits beside the burger until the menu has room. */
+@media (max-width: 1023px) {
+  .rain-touch-hidden {
+    display: none;
+  }
+
+  .rain-nav a.navbar-item[aria-current='page'] {
+    background-color: var(--bulma-primary-soft);
+  }
+}
+
+/* The mark on the download page, as large as an app's icon. */
+.icon.rain-mark {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+/* The news over the heading: a pill with a border. */
+.rain-news {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-rounded);
+}
+
+/* The words beside an icon take the row, and break rather than widen it. */
+.rain-grow {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The hero's panel: two phones that run off its foot, and a reminder over
+ * them, low enough that the front phone's plants can all be read. A phone's
+ * width has room for one of the two.
+ */
+.rain-hero-art {
+  position: relative;
+  overflow: hidden;
+  height: 36.25rem;
+  border-radius: 2rem;
+  background-color: var(--bulma-primary-soft);
+}
+
+.rain-hero-art > * {
+  position: absolute;
+}
+
+.rain-hero-back {
+  top: 4.5rem;
+  left: 6%;
+  transform: rotate(-7deg);
+}
+
+.rain-hero-front {
+  top: 2rem;
+  right: 8%;
+}
+
+.rain-push {
+  bottom: 1.5rem;
+  left: 4%;
+  width: 17rem;
+}
+
+@media (max-width: 599px) {
+  .rain-hero-back {
+    display: none;
+  }
+
+  .rain-hero-front {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+
+  .rain-push {
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
+
+/* A rule between the figures, two across on a phone and four from a tablet. */
+.rain-figures > .column + .column {
+  border-inline-start: 1px solid var(--bulma-border);
+}
+
+@media (max-width: 768px) {
+  .rain-figures > .column:nth-child(odd) {
+    border-inline-start: 0;
+  }
+}
+
+/* A tool's panel, on a wash of a color's soft shade, which is strong over an
+   area this size, with a phone that runs off it. */
+.rain-panel {
+  display: flex;
+  justify-content: center;
+  overflow: hidden;
+  height: 27.5rem;
+  padding-top: 2.5rem;
+  border-radius: 2rem;
+  background-color: color-mix(
+    in srgb,
+    var(--rain-tone) 65%,
+    var(--bulma-scheme-main)
+  );
+}
+
+.rain-panel.is-info {
+  --rain-tone: var(--bulma-info-soft);
+}
+
+.rain-panel.is-warning {
+  --rain-tone: var(--bulma-warning-soft);
+}
+
+.rain-panel.is-success {
+  --rain-tone: var(--bulma-success-soft);
+}
+
+.rain-panel.is-link {
+  --rain-tone: var(--bulma-link-soft);
+}
+
+.rain-tool:not(:last-child) {
+  margin-bottom: 5rem;
+}
+
+/* Every other tool has its phone on the left, from the desktop up. */
+@media (min-width: 1024px) {
+  .rain-flipped {
+    flex-direction: row-reverse;
+  }
+}
+
+/* The plan most people pick has a ring round its card. */
+.rain-picked.card {
+  box-shadow: 0 0 0 2px var(--bulma-primary);
+}
+
+/* Words on the soft green are at full strength, which plain text isn't. */
+.rain-tinted {
+  --bulma-text: var(--bulma-text-strong);
+
+  color: var(--bulma-text);
+}
+
+.rain-chip {
+  border-radius: var(--bulma-radius-rounded);
+}
+
+/* A topic's whole card is its link. */
+.rain-topic {
+  position: relative;
+}
+
+.rain-topic-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.rain-topic:hover {
+  box-shadow: 0 0 0 2px var(--bulma-primary);
+}
+
+/* The closing band: words on the soft green beside the rain. */
+.rain-download {
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background-color: var(--bulma-primary-soft);
+}
+
+.rain-download-words {
+  padding: 2rem;
+}
+
+@media (min-width: 769px) {
+  .rain-download-words {
+    padding: 3rem;
+  }
+}
+
+/* A scene covers a box of the height the page gives it. */
+.rain-art {
+  overflow: hidden;
+  height: 17.5rem;
+}
+
+.rain-download-page {
+  height: 14rem;
+  border-radius: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .rain-download-art,
+  .rain-download-page {
+    height: 100%;
+  }
+}
+
+/* What the app needs, under a rule. */
+.rain-needs {
+  border-top: 1px solid var(--bulma-border);
+}
+
+/* The contents stick below the navbar, which sticks too. */
+.rain-toc {
+  --bulma-table-of-contents-sticky-top: 5rem;
+}
+
+/* The app's own screens, inside the phones. */
+.rain-tabbar {
+  border-top: 1px solid var(--bulma-border);
+}
+
+.rain-card {
+  border: 1px solid var(--bulma-border);
+  border-radius: var(--bulma-radius-large);
+}
+
+.rain-thirds > .column + .column {
+  border-inline-start: 1px solid var(--bulma-border);
+}
+
+.rain-inset {
+  margin-inline: 1rem;
+}
+
+.rain-card.rain-inset {
+  padding: 0.75rem;
+}
+
+.rain-done {
+  opacity: 0.6;
+  text-decoration: line-through;
+}
+
+.rain-day {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.rain-dots {
+  height: 0.375rem;
+}
+
+.rain-dot {
+  display: block;
+  width: 0.3125rem;
+  height: 0.3125rem;
+}
+
+/* The meter's ring, wide enough for its reading. */
+.ring-progress.rain-meter {
+  --bulma-ring-progress-size: 9.5rem;
+}

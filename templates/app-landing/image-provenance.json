@@ -1,0 +1,15 @@
+{
+  "template": "app-landing",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "dc67cc0d8c11fc0fe852bf3bb0332ab6c00655ba40e12d2aa7540db33e3144ce",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a stem and two leaves typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A dark seedling on a rounded green square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

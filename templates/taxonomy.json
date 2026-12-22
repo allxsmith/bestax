@@ -16,7 +16,8 @@
         {
           "id": "app",
           "label": "App",
-          "description": "A page for a mobile or desktop app, with screenshots and store links."
+          "description": "A page for a mobile or desktop app, with screenshots and store links.",
+          "intro": "Pages for an app people install: its screens on a phone, what it does in a few tools, the reviews, what it costs, and a download that works from a phone or a computer. The screens are bestax components in a frame, so they stay sharp and follow the color scheme, with SegmentedControl to go between them."
         },
         {
           "id": "saas",
@@ -395,7 +396,8 @@
         {
           "id": "mobile-app",
           "label": "Mobile app",
-          "description": "Apps for phones and tablets."
+          "description": "Apps for phones and tablets.",
+          "intro": "Apps for phones and tablets. Their sites have to show the app before anyone installs it, send a visitor on a computer to their phone, and keep a changelog and a help center for the people who already have it."
         },
         {
           "id": "web3",
