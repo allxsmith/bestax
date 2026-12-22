@@ -46,7 +46,9 @@ const COLUMNS: DataTableColumn<ServiceRow>[] = [
     isRowHeader: true,
     sortable: true,
     cell: row => {
-      const tone = toneOf(row.errors, LIMITS);
+      const errors = toneOf(row.errors, LIMITS);
+      const tone =
+        errors === 'success' && row.p95 > row.goal ? 'warning' : errors;
       return (
         <Flex alignItems="center" gap="2">
           <Icon
@@ -73,10 +75,12 @@ const COLUMNS: DataTableColumn<ServiceRow>[] = [
     header: 'Over the range',
     width: '7rem',
     cell: row => (
-      <Sparkline
-        values={row.trend}
-        label={`Requests to ${row.name} over the range`}
-      />
+      <Block mb="0" style={{ minWidth: '6rem' }}>
+        <Sparkline
+          values={row.trend}
+          label={`Requests to ${row.name} over the range`}
+        />
+      </Block>
     ),
   },
   {
@@ -124,7 +128,7 @@ export function Services({ id }: { id: RowId }) {
   // The heat map's cells need fewer moments than a line does.
   const fewer = useMoments(25);
   const cells = useMemo(() => latencyCells(shown, fewer), [shown, fewer]);
-  const most = Math.max(1, ...cells.map(cell => cell.value));
+  const most = Math.max(...cells.map(cell => cell.value)) || 1;
   return (
     <DashRow
       {...rowProps(id)}
@@ -190,7 +194,7 @@ export function Services({ id }: { id: RowId }) {
             color="primary"
             unit="/s"
             domain={[0, most]}
-            height={310}
+            height={390}
           />
         </DashPanel>
       </DashLine>

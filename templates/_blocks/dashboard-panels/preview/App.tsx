@@ -181,7 +181,7 @@ function Panels() {
               series={LINES.map(line => ({ ...line, stackId: 'cpu' }))}
               unit="%"
               threshold={{ value: 80, label: 'Alert at 80%' }}
-              marks={[{ time: times[15], label: 'Deploy' }]}
+              marks={[{ time: times[20], label: 'Release 2.31 of the API' }]}
             />
           </DashPanel>
           <DashPanel id="cores" title="CPU per core" hasLegend>

@@ -76,7 +76,14 @@ export function Failures({ id }: { id: RowId }) {
             label="Failed requests a minute by status"
             data={failures}
             series={KINDS}
-            format={value => Math.round(value).toLocaleString('en-US')}
+            format={value =>
+              value.toLocaleString(
+                'en-US',
+                value < 10
+                  ? { maximumSignificantDigits: 2 }
+                  : { maximumFractionDigits: 0 }
+              )
+            }
             marks={marks}
           />
         </DashPanel>

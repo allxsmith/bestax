@@ -14,15 +14,15 @@ export interface Region {
 
 export const REGIONS: Region[] = [
   { id: 'us-east', share: 0.5, slower: 1 },
-  { id: 'eu-west', share: 0.32, slower: 1.1 },
-  { id: 'ap-south', share: 0.18, slower: 1.35 },
+  { id: 'eu-west', share: 0.32, slower: 1.05 },
+  { id: 'ap-south', share: 0.18, slower: 1.15 },
 ];
 
 export interface Service {
   name: string;
   /** Seeds its figures, so each service has its own. */
   seed: number;
-  /** Requests a second in production. */
+  /** Requests a second in production, more than the services that call it make between them. */
   rate: number;
   /** The share of them that fail, in percent. */
   errors: number;
@@ -48,7 +48,7 @@ export const SERVICES: Service[] = [
     calls: [
       { to: 'catalog', times: 0.9 },
       { to: 'search', times: 0.7 },
-      { to: 'accounts', times: 0.2 },
+      { to: 'accounts', times: 0.1 },
     ],
   },
   {
@@ -58,7 +58,7 @@ export const SERVICES: Service[] = [
     errors: 0.08,
     median: 74,
     tail: 0.6,
-    goal: 250,
+    goal: 275,
     calls: [
       { to: 'payments', times: 0.35 },
       { to: 'accounts', times: 0.5 },
@@ -68,11 +68,11 @@ export const SERVICES: Service[] = [
   {
     name: 'accounts',
     seed: 13,
-    rate: 206,
+    rate: 440,
     errors: 0.22,
     median: 62,
     tail: 0.62,
-    goal: 200,
+    goal: 250,
     calls: [],
   },
   {
@@ -88,7 +88,7 @@ export const SERVICES: Service[] = [
   {
     name: 'catalog',
     seed: 29,
-    rate: 880,
+    rate: 2100,
     errors: 0.02,
     median: 14,
     tail: 0.65,
@@ -98,7 +98,7 @@ export const SERVICES: Service[] = [
   {
     name: 'payments',
     seed: 31,
-    rate: 144,
+    rate: 210,
     errors: 0.12,
     median: 210,
     tail: 0.45,
@@ -112,7 +112,7 @@ export const SERVICES: Service[] = [
     errors: 0.04,
     median: 520,
     tail: 0.5,
-    goal: 1500,
+    goal: 1600,
     calls: [],
   },
 ];
@@ -127,5 +127,5 @@ export const RELEASE = {
   /** What it added to the share of requests that fail, in percent. */
   errors: 2.1,
   /** How many times slower it made them. */
-  slower: 1.35,
+  slower: 1.5,
 };

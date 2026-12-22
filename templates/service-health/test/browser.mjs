@@ -102,10 +102,11 @@ export async function run({
       const page = await open();
       await choose(page, 'Service', 'search');
       await page.waitForURL(/service=search/);
-      await page
-        .locator('#every-service tbody tr')
-        .nth(1)
-        .waitFor({ state: 'detached' });
+      // By their state, since each trend has a table of its own.
+      const services = page
+        .locator('#every-service')
+        .getByRole('img', { name: /^(Healthy|Watch|Failing)$/ });
+      await services.nth(1).waitFor({ state: 'detached' });
       await page
         .locator('#calls')
         .getByRole('button', { name: /Dependencies/ })
@@ -132,6 +133,25 @@ export async function run({
           .getByRole('img', { name: 'Failing' })
           .count()) === 0
       );
+      for (const region of ['us-east', 'eu-west', 'ap-south']) {
+        await page.goto(`${app}/?env=staging&region=${region}`);
+        await page.locator('#availability').getByText('Over 30 days').waitFor();
+        record(
+          `every service is healthy in ${region}'s staging`,
+          (await page
+            .locator('#every-service')
+            .getByRole('img', { name: 'Healthy' })
+            .count()) === 7
+        );
+      }
+      await page.goto(`${app}/?env=staging&region=ap-south&service=images`);
+      await page.locator('#availability').getByText('Over 30 days').waitFor();
+      const few = await figures(page, 'Failed requests by status');
+      record(
+        "a quiet service's failures aren't rounded to nothing",
+        few.every(row => /0\.0*[1-9]/.test(row)),
+        few[0]
+      );
       await page.context().close();
     },
 
@@ -151,6 +171,24 @@ export async function run({
         "the heat map's buckets add up to the services' requests",
         services.length === 7 && Math.abs(bucketed - rate) < rate * 0.01,
         `${bucketed} and ${Math.round(rate)}`
+      );
+      await page
+        .locator('#calls')
+        .getByRole('button', { name: /Dependencies/ })
+        .click();
+      const served = Object.fromEntries(
+        services.map(row => [last(row)[0], Number(last(row)[1])])
+      );
+      const called = {};
+      for (const row of await figures(page, 'What calls what')) {
+        const [, to, calls] = last(row);
+        called[to] = (called[to] ?? 0) + Number(calls);
+      }
+      record(
+        'no service is called more than it serves',
+        Object.keys(called).length > 0 &&
+          Object.entries(called).every(([to, calls]) => calls <= served[to]),
+        JSON.stringify(called)
       );
       await page.context().close();
     },

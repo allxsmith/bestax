@@ -28,6 +28,9 @@ const sum = (values: readonly number[]) =>
   values.reduce((total, value) => total + value, 0);
 const round = (value: number, places = 0) =>
   Math.round(value * 10 ** places) / 10 ** places;
+/** Whole, or to two figures under 10, where a quiet service's sit. */
+const tidy = (value: number) =>
+  value < 10 ? Number(value.toPrecision(2)) : Math.round(value);
 
 /** What the page shows: an environment's services, or one, in one region or all of them. */
 export interface Shown {
@@ -165,7 +168,7 @@ export function latencyCells(shown: Shown, { times, labels }: Moments) {
     return BUCKETS.map(({ label }, b) => ({
       x: labels[k],
       y: label,
-      value: Math.max(0, Math.round(upTo[b] - (upTo[b + 1] ?? 0))),
+      value: tidy(Math.max(0, upTo[b] - (upTo[b + 1] ?? 0))),
     }));
   });
 }
@@ -207,7 +210,7 @@ export function serviceRows(shown: Shown, { times }: Moments): ServiceRow[] {
     return {
       name: service.name,
       rate: round(rate(at), 1),
-      trend: times.filter((_, k) => k % 3 === 0).map(time => round(rate(time))),
+      trend: times.filter((_, k) => k % 3 === 0).map(time => tidy(rate(time))),
       errors: round(errorsOf(shown, service)(at), 2),
       p95: p95(shown, [service])(at),
       goal: service.goal,
@@ -246,7 +249,7 @@ export function failureRows(shown: Shown, { times, labels }: Moments) {
     return {
       time: labels[k],
       ...Object.fromEntries(
-        STATUSES.map(({ name, share: part }) => [name, round(failed * part)])
+        STATUSES.map(({ name, share: part }) => [name, tidy(failed * part)])
       ),
     };
   });

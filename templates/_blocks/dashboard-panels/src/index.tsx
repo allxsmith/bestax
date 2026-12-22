@@ -272,7 +272,16 @@ export function TimeSeries({
           },
         ]
       : []),
-    ...marks.map(mark => ({ x: mark.time, label: mark.label, color: 'info' })),
+    ...marks.map(mark => ({
+      x: mark.time,
+      label: mark.label,
+      color: 'info',
+      // A late mark's label goes before its line, where there's room for it.
+      labelPosition:
+        data.findIndex(row => row.time === mark.time) > data.length * 0.6
+          ? ('insideTopRight' as const)
+          : ('insideTopLeft' as const),
+    })),
   ];
   return (
     <>
