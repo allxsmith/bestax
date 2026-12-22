@@ -13,6 +13,10 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { BOOKING } from '../content';
+import { useSay } from './useSay';
+
+const FOUND = `Found your booking: ${BOOKING.trip}, flight ${BOOKING.flight}, ${BOOKING.day}.`;
+const MISSING = `We can’t find that one. This demo has a single booking, ${BOOKING.code} for ${BOOKING.lastName}.`;
 
 /**
  * Finds a booking by its code and a last name. It knows the one booking in
@@ -22,6 +26,7 @@ export function BookingLookup() {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [answer, setAnswer] = useState<'none' | 'found' | 'missing'>('none');
+  const [say, said] = useSay();
 
   const find = (event: FormEvent) => {
     event.preventDefault();
@@ -29,6 +34,7 @@ export function BookingLookup() {
       code.trim().toUpperCase() === BOOKING.code &&
       name.trim().toLowerCase() === BOOKING.lastName.toLowerCase();
     setAnswer(matches ? 'found' : 'missing');
+    say(matches ? FOUND : MISSING);
   };
 
   return (
@@ -38,6 +44,7 @@ export function BookingLookup() {
         your booking
       </Title>
       <form onSubmit={find}>
+        {said}
         <Columns gap="3">
           <Column>
             <Input
@@ -62,30 +69,23 @@ export function BookingLookup() {
           Find it
         </Button>
       </form>
-      <div role="status">
-        {answer === 'missing' && (
-          <Paragraph mt="4">
-            We can’t find that one. This demo has a single booking,{' '}
-            {BOOKING.code} for {BOOKING.lastName}.
-          </Paragraph>
-        )}
-        {answer === 'found' && (
-          <>
-            <DescriptionList orientation="horizontal" mt="4" mb="3">
-              <DescriptionList.Item label="Trip" value={BOOKING.trip} />
-              <DescriptionList.Item
-                label="Flight"
-                value={`${BOOKING.flight}, ${BOOKING.day}`}
-              />
-              <DescriptionList.Item label="Fare" value={BOOKING.fare} />
-              <DescriptionList.Item label="Bags" value={BOOKING.bags} />
-            </DescriptionList>
-            <Link as={RouterLink} to="/articles/change-a-flight">
-              Change this flight
-            </Link>
-          </>
-        )}
-      </div>
+      {answer === 'missing' && <Paragraph mt="4">{MISSING}</Paragraph>}
+      {answer === 'found' && (
+        <>
+          <DescriptionList orientation="horizontal" mt="4" mb="3">
+            <DescriptionList.Item label="Trip" value={BOOKING.trip} />
+            <DescriptionList.Item
+              label="Flight"
+              value={`${BOOKING.flight}, ${BOOKING.day}`}
+            />
+            <DescriptionList.Item label="Fare" value={BOOKING.fare} />
+            <DescriptionList.Item label="Bags" value={BOOKING.bags} />
+          </DescriptionList>
+          <Link as={RouterLink} to="/articles/change-a-flight">
+            Change this flight
+          </Link>
+        </>
+      )}
     </Box>
   );
 }

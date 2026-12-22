@@ -63,7 +63,7 @@ function check(letter: Letter): Problems {
   if (letter.code.trim() && !/^[a-z0-9]{6}$/i.test(letter.code.trim()))
     problems.code = 'A booking code is six letters and numbers, like K7Q2LM.';
   if (!letter.name.trim()) problems.name = 'Tell us your last name.';
-  if (!/^\S+@\S+\.\S+$/.test(letter.email.trim()))
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(letter.email.trim()))
     problems.email = 'Enter an email address, like name@example.com.';
   if (!letter.words.trim()) problems.words = 'Tell us what you need help with.';
   return problems;

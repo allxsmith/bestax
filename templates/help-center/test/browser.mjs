@@ -209,6 +209,7 @@ const SCENARIOS = {
     const page = await open(browser, url, '/contact', 390);
     const field = page.getByLabel('Last name');
     await field.fill('Reyes');
+    await page.getByLabel('Email').fill('reyes@home@example.com');
     const said = page
       .getByRole('status')
       .getByText(/Enter an email address/)
@@ -224,6 +225,32 @@ const SCENARIOS = {
       expect(`it says why the ${time} time`, heard);
       // What was said clears itself, so the second time is a new line.
       if (heard) await said.waitFor({ state: 'detached' });
+    }
+    await page.close();
+  },
+
+  // A second miss shows the same words, so it has to be said again.
+  async 'a-booking-not-found-says-so-each-time'({ browser, url, expect }) {
+    const page = await open(browser, url, '/', 390);
+    const field = page.getByLabel('Booking code');
+    await field.fill('AAAAAA');
+    const said = page.getByRole('status').getByText(/We can’t find that one/);
+    for (const time of ['first', 'second']) {
+      await field.press('Enter');
+      const heard = await said
+        .waitFor({ state: 'attached', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        );
+      expect(`it says so the ${time} time`, heard);
+      const cleared = await said
+        .waitFor({ state: 'detached', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        );
+      expect(`the ${time} line clears for the next`, cleared);
     }
     await page.close();
   },
