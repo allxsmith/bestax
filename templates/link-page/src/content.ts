@@ -25,7 +25,7 @@ export const ALBUM = {
   day: '2027-03-14',
   tracks: [
     { title: 'Paper Moons', time: '4:12', tag: 'Single' },
-    { title: 'Lanterns', time: '3:48', tag: 'Video' },
+    { title: 'Lanterns', time: '3:48' },
     { title: 'Night Ferry', time: '5:01' },
     { title: 'Saltwater Hymn', time: '3:26' },
     { title: 'Moths at the Window', time: '4:40', tag: 'Single' },
@@ -39,7 +39,7 @@ export const ALBUM = {
     { label: 'Written by', value: 'Moth & Meridian' },
     { label: 'Recorded', value: 'In a boathouse on the estuary' },
     { label: 'Mixed by', value: 'Odile Ward' },
-    { label: 'Artwork', value: 'Drawn by code for bestax' },
+    { label: 'Artwork', value: 'Drawn for this template' },
   ],
   vinyl: { title: 'Moon-white 12-inch', price: 28 },
 };

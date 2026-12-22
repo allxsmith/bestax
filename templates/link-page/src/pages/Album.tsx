@@ -74,7 +74,7 @@ export function Album() {
                 }
               >
                 <Icon name="calendar-plus" />
-                <span>Add the day</span>
+                <span>Add to calendar</span>
               </Button>
             </Buttons>
           </Column>
