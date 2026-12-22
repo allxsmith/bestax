@@ -70,8 +70,10 @@
     "@types/prompts": "^2.4.9",
     "@types/wait-on": "^5.3.4",
     "@vitest/coverage-istanbul": "^5.1.2",
+    "sass": "^1.109.0",
     "semver": "^7.8.6",
     "typescript": "^6.0.3",
+    "vite": "^8.4.3",
     "vitest": "^5.1.2",
     "wait-on": "^9.5.1"
   },

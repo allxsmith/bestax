@@ -17,7 +17,7 @@ and a role. It shows no photos: the Avatar draws the initials from the name.
   shade, and a round or square shape. Left out, the Avatar picks a color from the name.
 - Each of the rest is optional and shows in full and stacked alike: `roleColor` for the role
   line, `meta` (a small line under it), `tags` (each with a color and an icon), `bio`, `groups`
-  (labelled rows of Tags), `detail` (under a thin rule, two rows at most), `footer` (pinned to the
+  (labeled rows of Tags), `detail` (under a thin rule, two rows at most), `footer` (pinned to the
   foot, so the feet along a row line up) and `end` (the head's far end, for a Tag or a small
   action).
 - `to` makes the name a router link to the person's page. The link is the name alone, never the
