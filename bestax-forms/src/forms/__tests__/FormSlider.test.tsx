@@ -91,12 +91,13 @@ describe('FormSlider with range', () => {
     expect(high()).toHaveValue('90');
   });
 
-  it('describes both thumbs with the error, and focuses the low one', async () => {
+  it('marks and describes both thumbs with the error, and focuses the low one', async () => {
     const user = userEvent.setup();
     render(<Probe price={[40, 45]} />);
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(low()).toHaveFocus();
     expect(low()).toHaveAttribute('aria-invalid', 'true');
+    expect(high()).toHaveAttribute('aria-invalid', 'true');
     expect(low()).toHaveAccessibleDescription('Leave at least 10 between');
     expect(high()).toHaveAccessibleDescription('Leave at least 10 between');
   });
