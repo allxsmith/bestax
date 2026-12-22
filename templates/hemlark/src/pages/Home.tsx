@@ -182,7 +182,7 @@ function Mended() {
             <Column>
               <Picture id="fieldwork-overshirt" color="Clay" view="detail" />
             </Column>
-            <Column p="6">
+            <Column className="mended-text">
               <Eyebrow icon="scissors">Repairs for life</Eyebrow>
               <DisplayTitle as="h2" textSize="2" mt="4" mb="3">
                 Made to be mended

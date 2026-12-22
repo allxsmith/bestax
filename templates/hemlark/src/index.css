@@ -95,6 +95,22 @@
   background: var(--bulma-scheme-main-bis);
 }
 
+/* Set here since the card's room changes with the screen. */
+.mended-card .mended-text {
+  padding: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .mended-card .mended-text {
+    padding: 3rem;
+  }
+}
+
+/* The page you are on, last in the breadcrumbs, isn't a way anywhere. */
+.breadcrumb li.is-active a {
+  color: var(--bulma-text-strong);
+}
+
 /* The name of a category, on a card over the foot of its picture. */
 .category-name {
   bottom: 0.75rem;
