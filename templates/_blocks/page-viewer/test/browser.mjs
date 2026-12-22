@@ -341,18 +341,21 @@ async function tabOnTheEdge({ page, button, record, scenario }) {
   await page.keyboard.press('Tab');
   await button.focus();
   const ring = await button.evaluate(node => {
-    const { outlineStyle, outlineWidth, outlineOffset } =
+    for (const animation of node.getAnimations()) animation.finish();
+    const { outlineStyle, outlineWidth, outlineOffset, boxShadow } =
       getComputedStyle(node);
     return {
       drawn: outlineStyle === 'solid' && parseFloat(outlineWidth) >= 2,
+      // The band between the tab and the outline, in the other shade.
+      band: boxShadow.endsWith(`0px 0px 0px ${outlineOffset}`),
       reach: parseFloat(outlineWidth) + parseFloat(outlineOffset),
       room: window.innerWidth - node.getBoundingClientRect().right,
     };
   });
   record(
     scenario,
-    'its focus ring shows whole',
-    ring.drawn && ring.room >= ring.reach,
+    'its focus ring shows whole, in two shades',
+    ring.drawn && ring.band && ring.room >= ring.reach,
     ring
   );
   await button.evaluate(node => node.blur());
