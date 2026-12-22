@@ -18,7 +18,7 @@ const TABS = [
   { to: '/app/settings', label: 'General', icon: 'sliders' },
   {
     to: '/app/settings/memory',
-    label: 'Memory and instructions',
+    label: 'Memory',
     icon: 'bookmark',
   },
   { to: '/app/settings/usage', label: 'Usage', icon: 'gauge' },

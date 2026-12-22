@@ -199,7 +199,8 @@ const schema = z
   });
 ```
 
-A field in a disabled [`Fieldset`](../form/fieldset.md) counts as disabled too.
+A field in a disabled [`Fieldset`](../form/fieldset.md) is disabled too, whatever its own
+`disabled` says, as in the browser.
 
 ### Another Validator
 
