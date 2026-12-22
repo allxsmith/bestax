@@ -47,7 +47,7 @@ const MOTION = [
   '.bxs-comet-coin .comet-coin-sway{animation:comet-coin-sway 11s ease-in-out infinite}',
   '@keyframes comet-coin-sway{0%,100%{transform:translateX(0)}50%{transform:translateX(18px)}}',
   '.bxs-comet-coin .comet-coin-stream{animation:comet-coin-stream 2.4s linear infinite}',
-  '@keyframes comet-coin-stream{0%{stroke-dashoffset:0}100%{stroke-dashoffset:120}}',
+  '@keyframes comet-coin-stream{0%{stroke-dashoffset:120}100%{stroke-dashoffset:0}}',
   '[data-trick] .bxs-comet-coin .comet-coin-spin',
   '{animation:comet-coin-spin 1.4s cubic-bezier(.45,0,.25,1)}',
   '@keyframes comet-coin-spin{0%,100%{transform:scaleX(1)}25%{transform:scaleX(.06)}',
@@ -300,7 +300,7 @@ export function CometCoin(props: SceneProps) {
               cy={s.y}
               r={s.r}
               fill={s.tint > 0.5 ? p.warm : p.glow}
-              opacity={n(0.55 + s.tint * 0.45)}
+              fillOpacity={n(0.55 + s.tint * 0.45)}
             />
           )
         )}
@@ -320,7 +320,7 @@ export function CometCoin(props: SceneProps) {
           cy={COIN.y}
           r={190}
           fill="none"
-          stroke={p.pale}
+          stroke={p.dark ? p.pale : p.glow}
           strokeWidth={5}
           filter={ids.url('glow')}
         />
