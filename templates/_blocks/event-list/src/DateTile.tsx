@@ -37,7 +37,7 @@ const softly = (color?: EventColor) =>
     bgColor: color,
     backgroundColorShade: 'soft',
     textColor: color,
-    colorShade: 'on-scheme',
+    colorShade: 'bold',
   } as const);
 
 /** An event's first day as a tile: the month, the day and its weekday. */

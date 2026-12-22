@@ -78,14 +78,9 @@ function SoftTag({
   return (
     <Tag isRounded backgroundColor={color} backgroundColorShade="soft">
       {icon && (
-        <Icon
-          name={icon}
-          size="small"
-          textColor={color}
-          colorShade="on-scheme"
-        />
+        <Icon name={icon} size="small" textColor={color} colorShade="bold" />
       )}
-      <Span textColor={color} colorShade="on-scheme">
+      <Span textColor={color} colorShade="bold">
         {label}
       </Span>
     </Tag>
