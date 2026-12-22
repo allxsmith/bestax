@@ -29,8 +29,8 @@ and starts it.
   its sections, built from bestax components in place of the original's Bulma markup.
   `ListingCard.tsx` is the card they share.
 - `src/index.css` is the original's stylesheet, ported, after the Bulma variables that set back
-  the look it had on Bulma 0.8, and `public/media/` holds the images drawn for this port (see
-  [Images](#images)).
+  the look it had on Bulma 0.8. The page's pictures are drawn by `src/scenes/` (see
+  [Images](#images)), and `public/` holds the favicon.
 - Icons are Font Awesome, from its npm package.
 - The headings and buttons name Montserrat, as the original's do, without loading it, so they
   show it only where it is installed. To have it everywhere, load it from Google Fonts in
@@ -41,8 +41,10 @@ and starts it.
 - The logo is the site's name in type, and the "Made with Bulma" badge is a text link to
   bulma.io. The original shows Bulma's logo and badge, a trademark the port draws no copy of,
   hot-linked from bulma.io addresses that no longer exist, so both show as broken images there.
-- The listing photos are a placeholder drawn for this port, in place of the one the original
-  hot-links from a placeholder service. Put each listing's photo in its place.
+- The listing photos are homes drawn by the scene library, a different kind or seed on each card,
+  in place of the placeholder the original hot-links from a placeholder service. Put each
+  listing's photo in its place: `src/ListingCard.tsx` says how.
+- The page has a favicon, a house with a lit door. The original has none.
 - "Sign in" opens the demo of aldi's
   [Bulma Login Template](https://github.com/aldi/bulma-login-template). The original links a
   login page awesome-bulma-templates no longer has.
@@ -61,18 +63,28 @@ and starts it.
 
 ## Images
 
-Every image in `public/media/` is voxel art drawn by code for this port: the street of homes in the
-hero, the chart beside "All marketplaces", the riverside town, the row houses at night, and the
-listing placeholder.
-[`scenes/rent.mjs`](https://github.com/allxsmith/bestax/blob/main/docs/scripts/template-art/scenes/rent.mjs)
-in the bestax repository places every block, and the renderer beside it writes the SVG, so running
-it again writes the same files. No photo, illustration, stock image or image-generation model went
-into them, and none copies existing artwork. They replace the original's illustrations, whose source
-the original does not record, and the placeholder it hot-links, so this port ships no image of
-unknown origin.
+The page's pictures come from the bestax scene library, React components in `src/scenes/` that
+draw SVG in the page:
 
-`image-provenance.json` records each image with its SHA-256 hash, so anyone can check that the file
-shipped is the one described here.
+- `home-street`, homes along a street that curves away between low hills, under the search box in
+  place of the original's `property_image.png`, and again at dusk over the landlords' call to
+  action in place of its `cartoon_city.png`.
+- `home-front`, one home seen across its lawn, in each listing card's photo, a different kind (a
+  house, a cottage, a row of townhouses, a block of flats or a modern home) or seed on each card,
+  in place of the 640x360 placeholder the original hot-links, and beside "All marketplaces" in
+  place of its `house_for_rent.png`.
+- `town-map`, a map of an invented town, its streets, river, park and shore, under the listings
+  in place of the original's `city_clipart.png`.
+
+The original does not record where its illustrations came from.
+[`templates/_scenes`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes) in the bestax
+repository holds their source and reference pictures. `public/favicon.svg`, a house with a lit
+door, is an SVG written by hand for this port, in the scenes' style. No photo, illustration, stock
+image or image-generation model went into any of them, and none copies existing artwork, so this
+port ships no image of unknown origin.
+
+`image-provenance.json` records each image with its SHA-256 hash, the scenes among them, so anyone
+can check that the file shipped is the one described here.
 
 ## License
 
