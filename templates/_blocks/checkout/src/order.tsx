@@ -31,6 +31,16 @@ export function orderSummaryRows(
     tax: taxLabel,
     taxValue: totals.tax === undefined ? null : formatMoney(totals.tax, always),
   });
+  // With the shipping, before the tax, which is the last row when there is one.
+  if (totals.extras)
+    rows.splice(
+      rows.length - (totals.tax === undefined ? 0 : 1),
+      0,
+      ...totals.extras.map(({ label, amount }) => ({
+        label,
+        value: formatMoney(amount, always),
+      }))
+    );
   if (totals.credit)
     rows.push({
       label: 'Already covered',

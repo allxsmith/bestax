@@ -341,6 +341,67 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'gift-wrap'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await fill(page);
+    await page.getByText('Gift wrap it, $5').click();
+    expect(
+      'it is a row of its own, untaxed, in the total',
+      (await row(page, 'Gift wrap')) === '$5.00' &&
+        (await row(page, 'Estimated tax')) === '$4.96' &&
+        (await place(page).textContent()).includes('$71.96'),
+      await summary(page).textContent()
+    );
+    await summary(page).getByLabel('Promo code').fill('teatime');
+    await summary(page).getByLabel('Promo code').press('Enter');
+    expect(
+      'a promo takes nothing off it',
+      (await row(page, 'Promo TEATIME')) === '-$6.20' &&
+        (await place(page).textContent()).includes('$65.26'),
+      await summary(page).textContent()
+    );
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    expect(
+      'the order and its receipt keep it',
+      /Gift wrap\$5\.00Tax/.test(
+        await page
+          .locator('.box', { hasText: 'What is coming' })
+          .last()
+          .textContent()
+      ) && (await inbox(page))[0].text.includes('Gift wrap: $5.00.')
+    );
+    await page.context().close();
+  },
+
+  async 'a-saved-address'({ browser, url, expect }) {
+    const page = await open(browser, url, { query: '?saved' });
+    const pick = name => page.getByLabel('Deliver to').selectOption(name);
+    const phone = box(page, 'Phone, for the courier');
+    await box(page, 'Email').fill('wren.adair@example.com');
+    await page.getByLabel('If nobody is in').selectOption('In the porch');
+    await fillCard(page, GOOD);
+    await pick('Studio');
+    expect('its fields stay away', (await phone.count()) === 0);
+    await place(page).click();
+    await problems(page).getByRole('link', { name: /phone/ }).click();
+    expect(
+      'a gap brings them back, and its link lands there',
+      await phone.evaluate(node => node === document.activeElement)
+    );
+    await phone.pressSequentially('555');
+    expect('and they stay while it is typed', (await phone.count()) === 1);
+    await pick('Home');
+    expect('another pick puts them away', (await phone.count()) === 0);
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    expect(
+      'the order goes to the one picked',
+      await page.getByText('12 Fuller Lane').isVisible()
+    );
+    await page.context().close();
+  },
+
   async 'nothing-left-to-pay'({ browser, url, expect }) {
     const page = await open(browser, url, { query: '?covered' });
     expect(
