@@ -153,6 +153,11 @@ export function CartItem({
               line.name
             )}
             onClick={onRemove}
+            // Enter held down presses again, and the next line's Remove has the
+            // focus by then: one press takes one line.
+            onKeyDown={event => {
+              if (event.key === 'Enter' && event.repeat) event.preventDefault();
+            }}
           >
             <Icon name="trash-can" size="small" />
             <span>{labels?.remove ?? 'Remove'}</span>
@@ -223,11 +228,11 @@ export function CartItems({
         listRef.current?.querySelectorAll<HTMLElement>('.cart-item-remove') ??
         [];
       if (left.length > 0) return left[Math.min(at, left.length - 1)].focus();
+      const id = focusWhenEmpty ?? titleId;
+      const empty = id ? document.getElementById(id) : null;
       // A drawer that closes on an empty cart has given the focus back already.
-      const now = document.activeElement;
-      if (now && now !== document.body) return;
-      const empty = focusWhenEmpty ?? titleId;
-      if (empty) focusOn(document.getElementById(empty));
+      // The page's body, or the drawer Safari leaves it on, is no such place.
+      if (document.activeElement?.contains(empty)) focusOn(empty);
     });
   };
 

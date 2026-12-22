@@ -252,6 +252,70 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  // The next Remove has the focus while the key that pressed the first is down.
+  async 'enter-held-on-remove-takes-one-line'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    for (const tea of ['Harbor Smoke', 'Meadow Green', 'Dusk Chamomile']) {
+      await add(page, tea);
+      await closeDrawer(page);
+    }
+    await lines(page)
+      .getByRole('button', { name: 'Remove Harbor Smoke' })
+      .focus();
+    await page.keyboard.down('Enter');
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.getAttribute('aria-label') ===
+        'Remove Meadow Green'
+    );
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    const held = await lines(page).getByRole('listitem').count();
+    expect('holding Enter removes one line', held === 2, held);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.getAttribute('aria-label') ===
+        'Remove Dusk Chamomile'
+    );
+    const pressed = await lines(page).getByRole('listitem').count();
+    expect('and pressing it again removes the next', pressed === 1, pressed);
+    await page.context().close();
+  },
+
+  // Safari gives a clicked button no focus: it goes to the drawer around it.
+  async 'a-click-that-focuses-the-drawer-finds-the-title'({
+    browser,
+    url,
+    expect,
+  }) {
+    const page = await open(browser, url);
+    await add(page, 'Harbor Smoke');
+    const left = await drawer(page)
+      .getByRole('button', { name: 'Remove Harbor Smoke' })
+      .evaluate(node => {
+        const around = node.closest('[tabindex="-1"]');
+        around?.focus();
+        const took = !!around && document.activeElement === around;
+        node.click();
+        return took;
+      });
+    expect('the drawer takes the focus first', left);
+    const title = await page
+      .waitForFunction(
+        () => document.activeElement?.textContent === 'Added to your basket',
+        null,
+        { timeout: 5000 }
+      )
+      .then(
+        () => true,
+        () => false
+      );
+    expect('the title has it once the drawer is empty', title);
+    await page.context().close();
+  },
+
   // At one, the button that took it there is off, and still holds its place.
   async 'the-stepper-keeps-its-place-at-one'({ browser, url, expect }) {
     const page = await open(browser, url);
