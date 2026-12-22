@@ -115,7 +115,7 @@ export function GiftCards() {
               as={Link}
               to={giveLink('once', dollars)}
               color="primary"
-              isLight={!popular}
+              isOutlined={!popular}
               isFullwidth
             >
               {`Give $${dollars}`}
