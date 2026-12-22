@@ -75,6 +75,7 @@ function RangeForm({ onDone }: { onDone: () => void }) {
   // What's wrong with the range, worked out when Apply is pressed, since
   // "in the future" depends on the time of the press.
   const [problem, setProblem] = useState<string | null>(null);
+  const [presses, setPresses] = useState(0);
   const apply = () => {
     const found =
       fromTime === null || toTime === null
@@ -85,6 +86,7 @@ function RangeForm({ onDone }: { onDone: () => void }) {
             ? "The range can't end in the future."
             : null;
     setProblem(found);
+    setPresses(count => count + 1);
     if (found || fromTime === null || toTime === null) return;
     setWindow({
       minutes: Math.round((toTime - fromTime) / 60000),
@@ -162,7 +164,15 @@ function RangeForm({ onDone }: { onDone: () => void }) {
           Times are in UTC.
         </Paragraph>
         {problem && (
-          <Paragraph textSize="7" textColor="danger" mb="3" role="alert">
+          // A new alert each time, since a screen reader says nothing of one
+          // that hasn't changed.
+          <Paragraph
+            key={presses}
+            textSize="7"
+            textColor="danger"
+            mb="3"
+            role="alert"
+          >
             {problem}
           </Paragraph>
         )}

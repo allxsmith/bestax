@@ -144,7 +144,44 @@ export async function run({
       );
 
       await page.getByRole('button', { name: /Last hour/ }).click();
-      await dialog.getByRole('button', { name: 'Apply the range' }).click();
+      const applyRange = dialog.getByRole('button', {
+        name: 'Apply the range',
+      });
+      const to = dialog.getByLabel('To', { exact: true });
+      const written = await to.inputValue();
+      const writeEnd = async time => {
+        await to.click();
+        await to.press('ControlOrMeta+a');
+        await to.pressSequentially(time);
+        // Leaving the field closes its wheels.
+        await applyRange.focus();
+      };
+      await writeEnd('23:59');
+      await applyRange.press('Enter');
+      const alert = dialog.getByRole('alert');
+      const problem = await alert.innerText();
+      // A screen reader says an alert that's added or changed. The same one
+      // left standing says nothing.
+      await alert.evaluate(node => {
+        window.changed = 0;
+        new window.MutationObserver(found => {
+          window.changed += found.length;
+        }).observe(node.parentElement, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      });
+      await applyRange.press('Enter');
+      await page.waitForTimeout(100);
+      record(
+        'a range that is still wrong is said again',
+        (await page.evaluate(() => window.changed)) > 0 &&
+          (await alert.innerText()) === problem,
+        problem
+      );
+      await writeEnd(written);
+      await applyRange.press('Enter');
       record(
         'a range of your own that ends now applies',
         (await dialog.count()) === 0 &&
