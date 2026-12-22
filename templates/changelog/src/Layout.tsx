@@ -46,7 +46,7 @@ export function Layout() {
             contained
             brand={<Brand />}
             links={[
-              { label: 'Changelog', to: '/' },
+              { label: 'Changelog', to: '/', within: '/releases/*' },
               { label: 'Roadmap', to: '/roadmap' },
             ]}
             actions={
