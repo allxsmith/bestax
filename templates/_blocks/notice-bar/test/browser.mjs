@@ -118,6 +118,12 @@ const SCENARIOS = {
       after[0].text === law.text && after[1].text === money.text,
       after
     );
+    expect(
+      'the focus moves on from the button that closed it',
+      await page
+        .getByRole('button', { name: 'Show the notice' })
+        .evaluate(node => node === document.activeElement)
+    );
     await page.close();
   },
 };
