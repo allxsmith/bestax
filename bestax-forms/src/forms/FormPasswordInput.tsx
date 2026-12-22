@@ -34,6 +34,11 @@ export interface FormPasswordInputProps<
  * (`refine`, with `path` naming the field that shows the error). A field
  * the form holds as `undefined` or `null` shows as an empty input.
  *
+ * The form holds the value, so the input is a controlled one, and React
+ * writes a controlled input's value into its `value` attribute. The
+ * password sits in the page's markup while the field holds it, as it does
+ * for a `PasswordInput` you pass a `value`.
+ *
  * @function
  * @param {FormPasswordInputProps} props - Props for FormPasswordInput.
  * @param {React.Ref<HTMLInputElement>} ref - Forwarded to the `<input>`, along with the form's own ref.
