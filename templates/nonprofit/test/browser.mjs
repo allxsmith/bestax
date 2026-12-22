@@ -1,0 +1,532 @@
+/**
+ * Drives Rootward's pages in a browser: a gift from the home page's box to its
+ * receipt, a volunteer day signed up for, a full day's waitlist, the filter, a
+ * year's figures and its file, a message to the office, the newsletter, Back
+ * to a page and between its sections, and every page's width on a phone. The clock stands at a Wednesday morning, so
+ * the days are the same on every run.
+ * `pnpm --filter @allxsmith/bestax-docs browser-test nonprofit` runs it
+ * against a build of the template's project.
+ */
+/* global document, getComputedStyle, requestAnimationFrame, window */
+import { readFile } from 'node:fs/promises';
+
+const SCENARIOS = [
+  'giving',
+  'mistakes',
+  'volunteer',
+  'waitlist',
+  'impact',
+  'message',
+  'letter',
+  'menu',
+  'back',
+  'lost',
+  'widths',
+];
+
+/** Wednesday, December 16, 2026, 11:40 AM. */
+const NOW = new Date(2026, 11, 16, 11, 40);
+
+const PAGES = [
+  '',
+  'work',
+  'impact',
+  'volunteer',
+  'about',
+  'donate',
+  'donate/thanks',
+  'no/such/page',
+];
+
+export async function run({
+  playwright,
+  url,
+  scenarios = SCENARIOS,
+  log = console.log,
+}) {
+  const results = [];
+  const recorder =
+    scenario =>
+    (step, ok, detail = '') => {
+      results.push({ scenario, step, ok, detail });
+      log(
+        `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
+      );
+    };
+  const base = url.endsWith('/') ? url : `${url}/`;
+  const browser = await playwright.chromium.launch();
+  const open = async (path, width = 1280, height = 900) => {
+    const page = await browser.newPage({ viewport: { width, height } });
+    await page.clock.setFixedTime(NOW);
+    await page.goto(base + path);
+    await page.locator('main').first().waitFor();
+    return page;
+  };
+  // Whether an element comes to match, rather than whether it does already.
+  const shows = locator =>
+    locator
+      .first()
+      .waitFor({ timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
+  const gone = locator =>
+    locator
+      .first()
+      .waitFor({ state: 'detached', timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
+  const focused = locator =>
+    locator.evaluate(field => field === document.activeElement);
+  const days = page => page.getByRole('button', { name: /^(Sign up|Join)/ });
+
+  try {
+    if (scenarios.includes('giving')) {
+      const record = recorder('giving');
+      const page = await open('');
+      await page.getByText('$150', { exact: true }).first().click();
+      await page.getByRole('link', { name: 'Give $150' }).first().click();
+      const give = page.getByRole('button', { name: /^Give \$/ });
+      record(
+        'the box opens the form on its amount',
+        (await shows(give.filter({ hasText: 'Give $150' }))) &&
+          page.url().includes('often=once&dollars=150'),
+        page.url()
+      );
+      await page.getByLabel('First name').fill('Jordan');
+      await page.getByLabel('Last name').fill('Ellis');
+      await page
+        .getByLabel('Email', { exact: true })
+        .fill('jordan.ellis@example.com');
+      await give.click();
+      record(
+        'the thank-you page has the name, the gift and the receipt',
+        (await shows(
+          page.getByRole('heading', { name: 'Thank you, Jordan.' })
+        )) &&
+          (await page.locator('main').innerText()).includes('$150') &&
+          (await page.locator('main').innerText()).includes(
+            'Spring planting'
+          ) &&
+          (await shows(page.getByText('EIN 00-0000000')))
+      );
+      record(
+        'and says no payment was taken',
+        await shows(page.getByText('no payment was taken'))
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('mistakes')) {
+      const record = recorder('mistakes');
+      const page = await open('donate?often=month&dollars=20');
+      record(
+        'the address starts a monthly gift',
+        await page.getByRole('radio', { name: 'Monthly' }).isChecked()
+      );
+      await page.getByRole('button', { name: /^Give \$/ }).click();
+      const box = page.locator('[id$="-problems"]');
+      await shows(box.getByRole('link'));
+      const gap = await box.evaluate(
+        list =>
+          list.nextElementSibling.getBoundingClientRect().top -
+          list.getBoundingClientRect().bottom
+      );
+      record('the list stands clear of the card below it', gap >= 16, `${gap}`);
+      await box.getByRole('link').first().click();
+      record(
+        'a line goes to its field',
+        await focused(page.getByLabel('First name'))
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('volunteer')) {
+      const record = recorder('volunteer');
+      const page = await open('volunteer');
+      const all = await days(page).count();
+      await page
+        .getByRole('button', { name: 'Creek Day', exact: true })
+        .click();
+      await gone(page.getByRole('heading', { name: 'Winter pruning walk' }));
+      const creek = await days(page).count();
+      record(
+        'a kind leaves only its days',
+        creek > 0 && creek < all && page.url().includes('kind=creek'),
+        `${creek} of ${all}`
+      );
+      await days(page).first().click();
+      const dialog = page.getByRole('dialog');
+      const send = dialog.getByRole('button', { name: 'Sign me up' });
+      await send.click();
+      const name = dialog.getByLabel('Name');
+      record(
+        'an empty form marks its fields',
+        (await shows(dialog.getByText('Enter your name'))) &&
+          (await name.getAttribute('aria-invalid')) === 'true'
+      );
+      const gap = await dialog.evaluate(card => {
+        const box = card.querySelector('[role="alert"]');
+        const fields = card.querySelector('form label');
+        return (
+          fields.getBoundingClientRect().top -
+          box.getBoundingClientRect().bottom
+        );
+      });
+      record('the box stands clear of the fields', gap >= 8, `${gap}`);
+      await name.fill('Jordan Ellis');
+      await dialog.getByLabel('Email').fill('jordan.ellis@example.com');
+      await dialog.getByLabel(/^Cell phone/).fill('(555) 010-4471');
+      await dialog.getByLabel('How many of you?').selectOption('3');
+      await send.click();
+      record(
+        'the day is theirs, with where the call comes',
+        (await shows(dialog.getByText('You’re on the list'))) &&
+          (await shows(dialog.getByText('we text (555) 010-4471')))
+      );
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        dialog.getByRole('button', { name: 'Add to calendar' }).click(),
+      ]);
+      const saved = await readFile(await file.path(), 'utf8');
+      record(
+        'and saves a calendar file for the day',
+        file.suggestedFilename() === 'rootward-volunteer-day.ics' &&
+          /DTSTART[^\n]*20270109T/.test(saved),
+        file.suggestedFilename()
+      );
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await dialog.waitFor({ state: 'hidden' });
+      record(
+        'closing it leaves the focus on the days',
+        await shows(page.locator('main [tabindex="-1"]:focus'))
+      );
+      const text = await page.locator('main').innerText();
+      record(
+        'the list counts all three of them',
+        text.includes('21 of 30'),
+        text.match(/\d+ of 30/g)?.join()
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('waitlist')) {
+      const record = recorder('waitlist');
+      const page = await open('volunteer?kind=keepers');
+      await page.getByRole('button', { name: /^Join the waitlist/ }).click();
+      const dialog = page.getByRole('dialog');
+      await dialog.getByLabel('Name').fill('Jordan Ellis');
+      await dialog.getByLabel('Email').fill('jordan.ellis@example.com');
+      await dialog.getByLabel(/^Cell phone/).fill('(555) 010-4471');
+      await dialog.getByRole('button', { name: 'Join the waitlist' }).click();
+      record(
+        'a full day takes a waitlist',
+        await shows(dialog.getByText('You’re on the waitlist'))
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('impact')) {
+      const record = recorder('impact');
+      const page = await open('impact');
+      record(
+        'the page opens on the newest year',
+        await shows(page.getByRole('heading', { name: 'Our impact in 2026' }))
+      );
+      await page.getByRole('combobox', { name: 'Year' }).selectOption('2025');
+      record(
+        'another year changes the page and its address',
+        (await shows(
+          page.getByRole('heading', { name: 'Our impact in 2025' })
+        )) && page.url().endsWith('?year=2025')
+      );
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: /^Save 2025/ }).click(),
+      ]);
+      const saved = await readFile(await file.path(), 'utf8');
+      record(
+        'the file holds that year and none after it',
+        file.suggestedFilename() === 'rootward-2025.csv' &&
+          saved.includes('"Trees planted in 2025"') &&
+          !saved.includes('2026'),
+        file.suggestedFilename()
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('message')) {
+      const record = recorder('message');
+      const page = await open('volunteer');
+      await page.getByRole('link', { name: 'Plan a group day' }).click();
+      record(
+        'the group link starts the message on its topic',
+        (await page.locator('#message select').inputValue()) === 'group'
+      );
+      const form = page.locator('#message');
+      await form.getByLabel(/name/i).first().fill('Jordan Ellis');
+      await form.getByLabel(/^Email/).fill('jordan.ellis@example.com');
+      await form.getByLabel(/^Message/).fill('Twenty of us, in the spring.');
+      await form.getByRole('button', { name: /^Send/ }).click();
+      record(
+        'and it sends',
+        await shows(page.getByRole('heading', { name: 'Message sent' }))
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('letter')) {
+      const record = recorder('letter');
+      const page = await open('');
+      const email = page.getByLabel('Your email');
+      const send = page.getByRole('button', { name: 'Subscribe' });
+      await email.fill('jordan');
+      await send.click();
+      record(
+        'a wrong address is named and takes the focus',
+        (await shows(page.getByText('Enter an email address'))) &&
+          (await focused(email))
+      );
+      // The same refusal is a new line, or a screen reader says it once only.
+      await page.locator('#letter-note').evaluate(el => {
+        el.dataset.said = 'yes';
+      });
+      await email.press('Enter');
+      record(
+        'refused again, it is said again',
+        (await shows(page.locator('#letter-note'))) &&
+          (await page.locator('#letter-note').getAttribute('data-said')) ===
+            null
+      );
+      await email.fill('jordan.ellis@example.com');
+      await send.click();
+      record(
+        'a right one joins the list',
+        await shows(
+          page.getByText(
+            'The next Root Letter goes to jordan.ellis@example.com'
+          )
+        )
+      );
+      record(
+        'and its thanks take the focus',
+        await focused(
+          page.locator('[role="status"]').filter({ hasText: 'Root Letter' })
+        )
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('menu')) {
+      const record = recorder('menu');
+      for (const [path, label] of [
+        ['work', 'Our work'],
+        ['impact', 'Impact'],
+        ['volunteer', 'Volunteer'],
+        ['about', 'About'],
+      ]) {
+        const page = await open(path);
+        const marked = await page
+          .locator('nav.navbar a.navbar-item[aria-current="page"]')
+          .evaluateAll(links =>
+            links.map(link => [
+              link.textContent,
+              getComputedStyle(link).boxShadow !== 'none',
+            ])
+          );
+        record(
+          `the menu marks ${label}`,
+          marked.length === 1 && marked[0][0] === label && marked[0][1],
+          JSON.stringify(marked)
+        );
+        await page.close();
+      }
+    }
+
+    if (scenarios.includes('back')) {
+      const record = recorder('back');
+      const page = await open('');
+      const settled = test =>
+        page.waitForFunction(test, null, { timeout: 5000 }).then(
+          () => true,
+          () => false
+        );
+      // A page whose section a plain link reached, then left and come back to.
+      await page.addInitScript(() => window.sessionStorage.clear());
+      await page.goto(`${base}about`);
+      await page.locator('#message').waitFor();
+      await page.evaluate(() => {
+        window.location.hash = '#message';
+      });
+      await settled(() => window.scrollY > 0);
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await settled(() => window.scrollY === 150);
+      await page
+        .locator('a[href="/work"]')
+        .first()
+        .evaluate(link => link.click());
+      await page.waitForURL('**/work');
+      await settled(() => window.scrollY === 0);
+      await page.goBack();
+      await page.locator('#message').waitFor();
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+      await settled(() => Math.abs(window.scrollY - 150) <= 1);
+      const then = await page.evaluate(() => window.scrollY);
+      record(
+        'Back returns to where the page was',
+        Math.abs(then - 150) <= 1,
+        `${then}`
+      );
+
+      // Back from one section of a page to another moves the page with it.
+      await page.goto('about:blank');
+      await page.goto(`${base}about#message`);
+      await settled(() => window.scrollY > 0);
+      await page.evaluate(() => {
+        window.location.hash = '#main';
+      });
+      await settled(
+        () => document.getElementById('main').getBoundingClientRect().top > -5
+      );
+      await page.goBack();
+      record(
+        'Back between two sections moves to the first',
+        await settled(
+          () =>
+            window.scrollY > 0 &&
+            Math.abs(
+              document.getElementById('message').getBoundingClientRect().top
+            ) < 200
+        )
+      );
+
+      // The page a tab opened at and one a plain link reached keep their own
+      // places, so Back to the first finds it at its top.
+      const goTo = async path => {
+        await page
+          .locator(`a[href="${path}"]`)
+          .first()
+          .evaluate(link => link.click());
+        await page.waitForURL(`**${path}`);
+      };
+      await page.goto('about:blank');
+      await page.goto(`${base}work`);
+      await goTo('/about');
+      await page.locator('#message').waitFor();
+      await page.evaluate(() => {
+        window.location.hash = '#message';
+      });
+      await page.waitForFunction(() => window.scrollY > 0);
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await page.waitForFunction(() => window.scrollY === 150);
+      await goTo('/work');
+      await page.goBack();
+      await page.goBack();
+      await page.goBack();
+      await page.waitForURL('**/work');
+      // Two frames, so a scroll the page makes once it's drawn has happened.
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+      const top = await page.evaluate(() => window.scrollY);
+      record(
+        'the page the tab opened at keeps its own place',
+        top === 0,
+        `${top}`
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('lost')) {
+      const record = recorder('lost');
+      const page = await open('no-such-page');
+      // Someone who speaks to the page says the words they see.
+      const seen = await page.locator('main').getByText('Go there').count();
+      const named = await page
+        .getByRole('link', { name: /^Go there: \w/ })
+        .count();
+      record(
+        'each way on is named by the words it shows',
+        seen > 0 && named === seen,
+        `${named} of ${seen}`
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('widths')) {
+      const record = recorder('widths');
+      for (const width of [390, 320]) {
+        for (const path of PAGES) {
+          const page = await open(path, width, 844);
+          // Nothing reaches past the window, whether the page would pan to it
+          // or a box would cut it off, but the drawings.
+          const over = await page.evaluate(() => {
+            const wide = document.documentElement.clientWidth;
+            // A chart's own table, for screen readers, sits in a box of one
+            // pixel, so nothing of it shows.
+            const hiddenTable = element =>
+              element.closest('table')?.parentElement.clientWidth <= 1;
+            const cut = [...document.querySelectorAll('main *, footer *')]
+              .filter(
+                element =>
+                  !element.closest('svg') &&
+                  !hiddenTable(element) &&
+                  getComputedStyle(element).visibility !== 'hidden'
+              )
+              .filter(element => {
+                const box = element.getBoundingClientRect();
+                return (
+                  box.width > 1 &&
+                  box.height > 1 &&
+                  (box.right > wide + 1 || box.left < -1)
+                );
+              })
+              .map(element => element.textContent.trim().slice(0, 40));
+            // A table wider than the box round it is cut there. The chart's own
+            // table, for screen readers, sits in a box of one pixel.
+            const tables = [...document.querySelectorAll('table')]
+              .filter(
+                table =>
+                  table.parentElement.clientWidth > 1 &&
+                  table.offsetWidth > table.parentElement.clientWidth + 1
+              )
+              .map(() => 'a table');
+            return {
+              pans: document.documentElement.scrollWidth > wide,
+              cut: [...cut, ...tables],
+            };
+          });
+          record(
+            `/${path} fits ${width} px`,
+            !over.pans && over.cut.length === 0,
+            over.cut.slice(0, 3).join(' | ')
+          );
+          await page.close();
+        }
+      }
+      const page = await open('volunteer', 320, 844);
+      await days(page).first().click();
+      const dialog = page.getByRole('dialog');
+      await dialog.waitFor();
+      const wide = await dialog
+        .locator('.modal-card-body')
+        .evaluate(body => body.scrollWidth - body.clientWidth);
+      record('the sign-up dialog fits 320 px', wide <= 0, `${wide}`);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

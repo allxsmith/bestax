@@ -8,10 +8,9 @@
  *
  * A scene is a part, as scripts/lib/templates.mjs reads it (readParts), and
  * this module reads the library through it. Every scene is held to the
- * picture it last drew, the way the ported templates' images are held to
- * their scenes in docs/scripts/template-art: `test/<name>.svg` in its folder
- * is its reference picture, the component's markup at its default props, and
- * its `image-provenance.json` records that picture, keyed by `scene`, which
+ * picture it last drew: `test/<name>.svg` in its folder is its reference
+ * picture, the component's markup at its default props, and its
+ * `image-provenance.json` records that picture, keyed by `scene`, which
  * scripts/lib/template-images.mjs holds to the file's bytes. A scene with
  * kinds, a family of pictures, has a reference picture and an entry for each
  * kind (scenePictures in scripts/lib/templates.mjs). So a drawing can only

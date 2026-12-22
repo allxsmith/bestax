@@ -1,0 +1,15 @@
+{
+  "template": "settlewood",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "0cb8e37b1dea255f63c0a44659d1128f43629a20a36991df5cd6fa749e671701",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and two paths, a sofa's back and its seat with two arms, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white sofa on a rounded blue square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
