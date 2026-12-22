@@ -124,7 +124,7 @@ function DealBoard({ deals, filtered }: { deals: Deal[]; filtered: boolean }) {
             footer: folded ? (
               <Button
                 size="small"
-                isFullWidth
+                isFullwidth
                 onClick={() => setAllSigned(true)}
               >
                 Show {held.length - SIGNED_SHOWN} more
