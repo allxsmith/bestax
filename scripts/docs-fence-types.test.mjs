@@ -61,7 +61,7 @@ import { fenceSpans, splitLines } from './lib/api-page.mjs';
 import { appCompilerOptions } from './lib/template-tsconfig.mjs';
 import { withoutCoverage } from './lib/without-coverage.mjs';
 import { toExampleModule } from '../docs/src/theme/CodeBlock/sandbox/example.mjs';
-import { isModuleLine } from '../docs/src/theme/CodeBlock/sandbox/moduleLines.mjs';
+import { moduleLineMask } from '../docs/src/theme/CodeBlock/sandbox/moduleLines.mjs';
 import {
   EXTRA_PACKAGES,
   exportClashes,
@@ -192,9 +192,10 @@ function asModule(body, { libraryNames, packageNames, docsOnlyModule }) {
       .map(([name, names]) => `import { ${names.join(', ')} } from '${name}';`),
     `import { ${DOCS_ONLY_NAMES.join(', ')} } from ${JSON.stringify(docsOnlyModule)};`,
   ];
-  const lines = body.map(line => {
+  const dropped = moduleLineMask(body);
+  const lines = body.map((line, i) => {
     if (line.trim().startsWith('import type ')) return line;
-    return isModuleLine(line) ? '' : line;
+    return dropped[i] ? '' : line;
   });
   const code = lines.map((line, i) =>
     line.trim() && !line.trim().startsWith('import type ') ? i : -1

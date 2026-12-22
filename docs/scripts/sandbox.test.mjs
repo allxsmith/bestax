@@ -369,6 +369,31 @@ describe('stripModuleLines', () => {
     }
   });
 
+  it('keeps an import line inside a template literal after code begins', () => {
+    // A streamed code snippet or tabbed CodeBlock example carries an import
+    // statement inside a string after the fence head (#2673).
+    const code = [
+      '// leading comment before imports',
+      "import { Box } from '@allxsmith/bestax-bulma';",
+      'const sample = `',
+      "import { createServer } from 'node:http';",
+      'const server = createServer();',
+      '`;',
+      '<Box>{sample}</Box>',
+    ].join('\n');
+    assert.equal(
+      stripModuleLines(code),
+      [
+        '// leading comment before imports',
+        'const sample = `',
+        "import { createServer } from 'node:http';",
+        'const server = createServer();',
+        '`;',
+        '<Box>{sample}</Box>',
+      ].join('\n')
+    );
+  });
+
   it('leaves the line in the sandbox it opens', () => {
     const { source } = convert(
       [
