@@ -102,6 +102,7 @@ export function Workloads({ id }: { id: RowId }) {
         >
           <Block mb="0" textSize="7">
             <DataTable
+              aria-label="Deployments"
               columns={COLUMNS}
               data={rows}
               getRowId={row => row.name}

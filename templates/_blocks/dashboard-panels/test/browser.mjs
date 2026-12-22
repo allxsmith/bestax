@@ -218,6 +218,14 @@ export async function run({
         ),
         rules.map(rule => rule.replace(/\s+/g, ' ')).join(' | ')
       );
+      const held = name =>
+        rules.find(rule => rule.includes(name)).replace(/\s+/g, ' ');
+      record(
+        'a rule fires once it has held for its whole time, and not a minute sooner',
+        held('Disk queue long').includes('pending for 4 min') &&
+          held('Memory nearly full').includes('firing for 5 min'),
+        `${held('Disk queue long')} | ${held('Memory nearly full')}`
+      );
       record(
         'a gauge is a meter with its value',
         (await page.locator('#busy').getByRole('meter').count()) === 1

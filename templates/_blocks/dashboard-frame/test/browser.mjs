@@ -77,10 +77,17 @@ export async function run({
       );
 
       await search('web-02');
+      // The address changes a moment before the page draws the host.
+      const switched = await page
+        .getByRole('heading', { level: 1, name: 'Host web-02' })
+        .waitFor()
+        .then(
+          () => true,
+          () => false
+        );
       record(
         'the search switches the host, which the address keeps',
-        (await heading(page)) === 'Host web-02' &&
-          page.url().includes('host=web-02'),
+        switched && page.url().includes('host=web-02'),
         page.url()
       );
       await page.reload();

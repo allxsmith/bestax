@@ -9,12 +9,15 @@ import {
   type LogLevel,
   type LogLine,
 } from '../blocks/dashboard-panels';
-import type { Host, Mount } from './hosts.ts';
+import { HOSTS, type Host, type Mount } from './hosts.ts';
 
 const one = (value: number) => Math.round(value * 10) / 10;
 
 const MINUTE = 60_000;
 const DAY = 86_400_000;
+
+/** The percent a root disk's alert rule allows. */
+const FULL = 90;
 
 /** When hosts.ts was true: its disks and days up are counted from here. */
 const OPENED = Date.now();
@@ -162,6 +165,9 @@ export function memoryPercent(host: Host) {
 export const mountPercent = (mount: Mount) =>
   one((mount.used / mount.size) * 100);
 
+/** Whether a mount is over the limit its host's alert rule watches. */
+const isAlmostFull = (mount: Mount) => mountPercent(mount) > FULL;
+
 /** Days until the mount is full, at the pace it fills now. */
 export const daysLeft = (mount: Mount) =>
   one((mount.size - mount.used) / mount.perDay);
@@ -295,7 +301,7 @@ const PROGRAMS = [
 export function processes(host: Host, at: number): Process[] {
   const busy = cpuBusy(host)(at);
   const used = memoryParts(host).used(at);
-  const rootFull = mountPercent(host.mounts[0]) >= 90;
+  const rootFull = isAlmostFull(host.mounts[0]);
   return PROGRAMS.map((program, k) => {
     const sway = signal(host.seed + 70 + k, { base: 1, spread: 0.2 })(at);
     const cpu = one(busy * program.cpu * sway);
@@ -384,13 +390,18 @@ const LINE_EVERY = 17_000;
 
 /** The system log's lines up to a moment, newest first. */
 export function logLines(host: Host, at: number, count: number): LogLine[] {
-  const rootFull = mountPercent(host.mounts[0]) >= 90;
-  const pool = rootFull ? [...MESSAGES, ...DISK_MESSAGES] : MESSAGES;
+  const base = HOSTS.find(({ id }) => id === host.id) ?? host;
   const newest = Math.floor(at / LINE_EVERY);
   return Array.from({ length: count }, (_, k) => {
     const index = newest - k;
     const draw = seeded(Math.imul(host.seed, 7919) + index);
-    const line = pick(draw, pool);
+    // The disk as it stood when the line was written, so a line stays the
+    // same whichever range shows it.
+    const [root] = hostAt(base, index * LINE_EVERY).mounts;
+    const line = pick(
+      draw,
+      isAlmostFull(root) ? [...MESSAGES, ...DISK_MESSAGES] : MESSAGES
+    );
     return {
       ...line,
       id: String(index),
@@ -472,7 +483,7 @@ export function alertRules(
             ...root,
             used: root.used + ((time - at) / DAY) * root.perDay,
           }),
-        { limit: 90, hold: 10, at }
+        { limit: FULL, hold: 10, at }
       ),
     },
     {

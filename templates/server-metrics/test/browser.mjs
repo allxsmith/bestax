@@ -103,6 +103,12 @@ export async function run({
             .getByRole('button', { name: /Notifications, [1-9]/ })
             .count()) === 1
       );
+      record(
+        'the table of processes has a name',
+        (await page
+          .getByRole('table', { name: 'Busiest processes' })
+          .count()) === 1
+      );
       const cpu = page.locator('#busiest').getByRole('button', { name: 'CPU' });
       const first = () => page.locator('#busiest tbody tr').first().innerText();
       const busiest = await first();
@@ -202,11 +208,23 @@ export async function run({
           .getAttribute('aria-valuenow'),
         up: await page.locator('#uptime').innerText(),
       });
+      // What the Host variable says of the host whose disk is filling.
+      const listed = async () => {
+        const button = page.getByRole('button', { name: /^Host: web-03/ });
+        await button.click();
+        const text = await page
+          .getByRole('menuitem', { name: /web-03/ })
+          .innerText();
+        await page.keyboard.press('Escape');
+        return text.replace(/\s+/g, ' ');
+      };
       const today = await disk();
+      const listedToday = await listed();
       await page.getByRole('button', { name: / – \w+ \d+, / }).click();
       await page.getByRole('button', { name: 'Last 7 days' }).click();
       await page.getByRole('button', { name: 'Step back one range' }).click();
       const weekAgo = await disk();
+      const listedThen = await listed();
       record(
         'a week ago the disk was emptier and the host had been up less long',
         Number(weekAgo.full) < 85 &&
@@ -214,6 +232,12 @@ export async function run({
           weekAgo.up !== today.up &&
           weekAgo.up.split('Up since')[1] === today.up.split('Up since')[1],
         `${weekAgo.full}% ${weekAgo.up} / ${today.full}%`.replace(/\s+/g, ' ')
+      );
+      record(
+        'and the list of hosts says so too',
+        listedToday.includes('almost full') &&
+          !listedThen.includes('almost full'),
+        `${listedThen} / ${listedToday}`
       );
       await page.context().close();
     },
@@ -239,16 +263,28 @@ export async function run({
       const record = recorder('phone');
       const page = await open('/', { width: 390, height: 844 });
       await page.locator('#cpu-memory svg.recharts-surface').first().waitFor();
-      const widths = await page.evaluate(() => [
-        document.documentElement.scrollWidth,
-        document.documentElement.clientWidth,
-      ]);
-      record(
-        'the page is no wider than the phone',
-        widths[0] <= widths[1],
-        widths.join(' in ')
-      );
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        // The charts redraw for the new width.
+        await page.waitForTimeout(300);
+        const widths = await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ]);
+        record(
+          `the page is no wider than a ${width} px phone`,
+          widths[0] <= widths[1],
+          widths.join(' in ')
+        );
+      }
       record('no page threw an error', errors.length === 0, errors.join('; '));
+      record(
+        'the color switch is in the title bar',
+        await page
+          .getByRole('button', { name: /dark|light|color/i })
+          .first()
+          .isVisible()
+      );
       await page.context().close();
     },
   };

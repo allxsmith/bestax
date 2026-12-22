@@ -24,6 +24,7 @@ import {
   seriesData,
   type AlertRule,
   type LogLine,
+  watch,
 } from './blocks/dashboard-panels';
 
 // The block on its own: every kind of panel content, on made-up figures
@@ -44,7 +45,25 @@ const FLOWS = [
   },
 ];
 const CORES = ['core 0', 'core 1', 'core 2', 'core 3'];
+const AT = Date.UTC(2026, 11, 16, 15);
+/** A figure that went over its limit so many minutes ago. */
+const overFor = (minutes: number) => (time: number) =>
+  time > AT - minutes * 60_000 ? 95 : 40;
 const ALERTS: AlertRule[] = [
+  // Two rules worked out from what they watch, either side of the five
+  // minutes each has to hold.
+  {
+    id: 'memory',
+    name: 'Memory nearly full',
+    summary: 'Over 80% for 5 minutes',
+    ...watch(overFor(5.5), { limit: 80, hold: 5, at: AT }),
+  },
+  {
+    id: 'queue',
+    name: 'Disk queue long',
+    summary: 'Over 80% for 5 minutes',
+    ...watch(overFor(4.5), { limit: 80, hold: 5, at: AT }),
+  },
   {
     id: 'disk',
     name: 'Root disk nearly full',

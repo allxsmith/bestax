@@ -201,15 +201,20 @@ export async function run({
         .locator('#cpu-namespaces svg.recharts-surface')
         .first()
         .waitFor();
-      const widths = await page.evaluate(() => [
-        document.documentElement.scrollWidth,
-        document.documentElement.clientWidth,
-      ]);
-      record(
-        'the page is no wider than the phone',
-        widths[0] <= widths[1],
-        widths.join(' in ')
-      );
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        // The charts redraw for the new width.
+        await page.waitForTimeout(300);
+        const widths = await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ]);
+        record(
+          `the page is no wider than a ${width} px phone`,
+          widths[0] <= widths[1],
+          widths.join(' in ')
+        );
+      }
       record('no page threw an error', errors.length === 0, errors.join('; '));
       await page.context().close();
     },

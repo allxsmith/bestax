@@ -9,8 +9,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Band, IconTile, SectionHead } from '../blocks/marketing-kit';
 import { CompareTable, PricingPlans } from '../blocks/pricing';
-import { Faq } from '../blocks/faq';
-import { AskByEmail } from '../composites/AskByEmail';
+import { AskUs, Faq } from '../blocks/faq';
 import { EmailCta } from '../composites/EmailCta';
 import { NightHero } from '../composites/NightHero';
 import { PageIntro } from '../composites/PageIntro';
@@ -98,7 +97,11 @@ export function Pricing() {
               align="left"
             />
           }
-          aside={<AskByEmail />}
+          aside={
+            <AskUs icon="envelope" title="Still curious?" email={PRODUCT.email}>
+              <Paragraph>A person answers within a day.</Paragraph>
+            </AskUs>
+          }
         />
       </Band>
       <EmailCta />

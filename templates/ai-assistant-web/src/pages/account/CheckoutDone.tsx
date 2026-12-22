@@ -1,4 +1,4 @@
-import { Link } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import {
   Box,
   Button,
@@ -30,8 +30,10 @@ import { SetupFrame } from '../../composites/SetupFrame.tsx';
  */
 export function CheckoutDone() {
   const session = useSession();
-  const pick = paidOf(readPick(whoOf(session)));
+  const pick = paidOf(readPick(whoOf(session)), session);
   const plan = planById(pick.plan);
+  // Free has no receipt.
+  if (plan.monthly === 0) return <Navigate to="/plan" replace />;
   return (
     <SetupFrame step={3}>
       <Flex
@@ -87,7 +89,10 @@ export function CheckoutDone() {
               label="Paid"
               value={`${money(priceOf(plan, pick.cycle))}, demo: nothing was charged`}
             />
-            <DescriptionList.Item label="Renews" value={renewsOn(pick.cycle)} />
+            <DescriptionList.Item
+              label={pick.isEnding ? 'Ends' : 'Renews'}
+              value={renewsOn(pick.cycle)}
+            />
             <DescriptionList.Item label="Receipt" value="SKM-2026-1220-0042" />
           </DescriptionList>
         </Box>
