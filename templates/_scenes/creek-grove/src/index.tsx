@@ -173,7 +173,7 @@ export function CreekGrove(props: SceneProps) {
   /** One of the scene's own colors in this palette: deep under a dark one. */
   const tone = (color: string) =>
     p.dark
-      ? mix(mix(color, p.field[2], 0.5), p.ink, 0.25)
+      ? mix(mix(color, p.field[2], 0.25), p.ink, 0.42)
       : mix(color, p.glow, 0.08);
   const grass = tone(GRASS);
   const leaf = p.dark
