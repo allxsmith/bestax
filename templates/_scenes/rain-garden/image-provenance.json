@@ -3,9 +3,9 @@
   "images": [
     {
       "path": "test/rain-garden.svg",
-      "sha256": "8e63dcb2ed602462e8ab64b8c8b7cd66451146e01683a36335231c1d4fca9196",
+      "sha256": "5dbfd24edc6b7d57468b6b4565438650c105686dce272f69fac059878223ba53",
       "origin": "original",
-      "made": "2026-12-21",
+      "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/rain-garden/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "A small rain cloud over a sprout in a pot on a windowsill, its drops falling into the pot, beside a watering can and a succulent, with seeds of light drifting.",

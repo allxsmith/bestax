@@ -10,6 +10,7 @@
  * rain and the pot and trims the window's frame and the wall. The seed
  * shapes the cloud, times the drops and scatters the lights.
  */
+import type { CSSProperties } from 'react';
 import {
   Field,
   Glow,
@@ -49,8 +50,9 @@ const CLAY = '#d9825b';
 
 const MOTION = [
   '.bxs-rain-garden .rain-garden-drop{animation:rain-garden-drop 1.8s linear infinite}',
-  '@keyframes rain-garden-drop{0%{transform:translateY(-70px);opacity:0}15%{opacity:1}',
-  '85%{opacity:1}100%{transform:translateY(70px);opacity:0}}',
+  // Each drop rests somewhere on its way down, and falls the whole way from there.
+  '@keyframes rain-garden-drop{0%{transform:translateY(var(--rain-garden-from));opacity:0}10%{opacity:1}',
+  '92%{opacity:1}100%{transform:translateY(var(--rain-garden-to));opacity:0}}',
   '.bxs-rain-garden .rain-garden-sway{animation:rain-garden-sway 5s ease-in-out infinite;',
   'transform-box:fill-box;transform-origin:50% 100%}',
   '@keyframes rain-garden-sway{0%,100%{transform:rotate(-2.5deg)}50%{transform:rotate(2.5deg)}}',
@@ -111,8 +113,8 @@ export function RainGarden(props: SceneProps) {
     `A44 44 0 1 1 ${CLOUD.x + 112} ${CLOUD.y + 44}Z`;
 
   const dropNext = random(subSeed(seed, 2));
-  const drops = [0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => ({
-    x: n(CLOUD.x - 92 + i * 23 + between(dropNext, -5, 5)),
+  const drops = [0, 1, 2, 3, 4, 5, 6].map(i => ({
+    x: n(CLOUD.x - 54 + i * 18 + between(dropNext, -3, 3)),
     y: n(between(dropNext, 240, 345)),
     size: n(between(dropNext, 15, 22)),
     delay: n(-between(dropNext, 0, 1.8)),
@@ -357,7 +359,13 @@ export function RainGarden(props: SceneProps) {
         <path
           key={i}
           className="rain-garden-drop"
-          style={{ animationDelay: `${d.delay}s` }}
+          style={
+            {
+              animationDelay: `${d.delay}s`,
+              '--rain-garden-from': `${n(CLOUD.y + 44 - d.y)}px`,
+              '--rain-garden-to': `${n(POT.top - d.y)}px`,
+            } as CSSProperties
+          }
           d={drop(d.x, d.y, d.size)}
           fill={water}
           opacity={0.9}
