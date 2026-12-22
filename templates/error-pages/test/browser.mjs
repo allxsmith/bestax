@@ -1,11 +1,11 @@
 /**
  * Drives Driftwire's pages in a browser: the subscribe dialog the address
- * opens, the history's filter, the error pages' own help, and every page's
+ * opens, the history's filter, Back to a page read partway, the error pages' own help, and every page's
  * width on a phone. `pnpm --filter @allxsmith/bestax-docs browser-test
  * error-pages` runs it against a build of the template's project.
  */
-/* global document */
-const SCENARIOS = ['subscribe', 'history', 'errors', 'phone'];
+/* global document, requestAnimationFrame, window */
+const SCENARIOS = ['subscribe', 'history', 'back', 'errors', 'phone'];
 
 const PAGES = [
   '',
@@ -116,6 +116,62 @@ export async function run({
         'and says so in a month with nothing for it',
         await shows(page.getByText('Nothing for this system this month.'))
       );
+      await page.close();
+    }
+
+    if (scenarios.includes('back')) {
+      const record = recorder('back');
+      const page = await open('history');
+      const go = async (path, title) => {
+        // Clicked in the page, since the mouse would scroll to the link first.
+        await page
+          .locator(`a[href="${path}"]`)
+          .first()
+          .evaluate(link => link.click());
+        await page.getByRole('heading', { level: 1, name: title }).waitFor();
+      };
+      const history = await page.getByRole('heading', { level: 1 }).innerText();
+      await page.locator('a[href="/incidents/7Q2K"]').first().waitFor();
+      await go('/incidents/7Q2K', /\S/);
+      await page.waitForURL('**/incidents/7Q2K');
+      const incident = await page
+        .getByRole('heading', { level: 1 })
+        .innerText();
+      // The trail's own link to the page it's on, a plain `#main`.
+      await page
+        .locator('a[href="#main"]')
+        .first()
+        .evaluate(link => link.click());
+      await page.waitForURL('**#main');
+      const down = await page.evaluate(() => {
+        window.scrollTo(0, 150);
+        return window.scrollY;
+      });
+      await page.waitForTimeout(200);
+      await go('/history', history);
+      await page.goBack();
+      await page.getByRole('heading', { level: 1, name: incident }).waitFor();
+      const drawn = () =>
+        page.evaluate(
+          () =>
+            new Promise(done =>
+              requestAnimationFrame(() =>
+                requestAnimationFrame(() => done(window.scrollY))
+              )
+            )
+        );
+      const back = await drawn();
+      record(
+        'Back returns to where the page was',
+        down === 150 && Math.abs(back - down) <= 1,
+        `${back}`
+      );
+      // The page the tab opened at keeps its own place, which is its top.
+      await page.goBack();
+      await page.goBack();
+      await page.getByRole('heading', { level: 1, name: history }).waitFor();
+      const top = await drawn();
+      record('and the page the tab opened at to its own', top === 0, `${top}`);
       await page.close();
     }
 

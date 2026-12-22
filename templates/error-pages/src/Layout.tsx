@@ -1,5 +1,10 @@
 import { useEffect } from 'react';
-import { Outlet, ScrollRestoration, useMatches } from 'react-router';
+import {
+  Outlet,
+  ScrollRestoration,
+  useMatches,
+  type Location,
+} from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
 import { SubscribeModal } from './composites/SubscribeModal';
@@ -15,6 +20,15 @@ function usePageTitle() {
   useEffect(() => {
     document.title = title ? `${title} - ${SITE.name}` : `${SITE.name} status`;
   }, [title]);
+}
+
+/**
+ * What a page's scroll place is kept under. The router gives the page a tab
+ * opened at, and each one a plain `#main` link reached, the same key, so
+ * those go by their address.
+ */
+function placeOf({ key, pathname, search, hash }: Location) {
+  return key === 'default' ? pathname + search + hash : key;
 }
 
 /**
@@ -39,7 +53,7 @@ export function Layout() {
     >
       <Outlet />
       <SubscribeModal />
-      <ScrollRestoration />
+      <ScrollRestoration getKey={placeOf} />
     </Theme>
   );
 }
