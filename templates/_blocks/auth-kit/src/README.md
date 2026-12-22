@@ -79,6 +79,10 @@ export function createAppRouter() {
   center sends the team's only owner to make someone else an owner before deleting the account.
   Leave it out of an app with no team page, and the security center says only that a team always
   keeps an owner.
+- `configureAuth({ personalAccounts: true })` is for an app whose accounts are each their own, as at
+  a bank or a shop. There's no team, so no account is its only owner and anyone may delete theirs,
+  after the same fresh check and the same phrase, and no page speaks of a team or a role. Left out,
+  the accounts make up one team. A real backend decides this itself: it answers `lastOwner: false`.
 - `authRoot` puts the idle timeout's warning beside every page, whatever root `Component` the
   template gives it.
 - `useSession()` gives a page the signed-in user, or null.
