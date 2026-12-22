@@ -120,8 +120,8 @@ function Build() {
             price: size.price,
             description:
               size.id === 'corner'
-                ? `${size.width} by ${size.depth} cm`
-                : `${size.width} cm wide`,
+                ? `${size.width} by ${size.depth} inches`
+                : `${size.width} inches wide`,
           }))}
         />
       </Block>
@@ -310,9 +310,9 @@ function Overview() {
             Deep enough to nap on
           </Title>
           <Paragraph mb="4">
-            A {SHARED.seatDepth} cm seat lets you sit back with your feet down,
-            or tuck them up. The back cushions are loose, so you can plump them
-            the way you like.
+            A {SHARED.seatDepth}-inch seat lets you sit back with your feet
+            down, or tuck them up. The back cushions are loose, so you can plump
+            them the way you like.
           </Paragraph>
           <Paragraph>
             <Strong>The legs.</Strong> {LEG_SHAPE} Yours are{' '}
@@ -323,7 +323,7 @@ function Overview() {
               <Column key={label}>
                 <Box p="3" fullHeight textAlign="centered">
                   <Span display="block" textSize="5" textWeight="bold">
-                    {value} cm
+                    {value} in
                   </Span>
                   <Span textSize="7">{label}</Span>
                 </Box>
@@ -336,51 +336,28 @@ function Overview() {
   );
 }
 
-const inches = (cm: number) => `${Math.round((cm / 2.54) * 2) / 2} in`;
-const pounds = (kg: number) => `${Math.round(kg * 2.205)} lb`;
-
 function Dimensions() {
   const { config } = useShop();
-  const [unit, setUnit] = useState('cm');
   const size = sizeOf(config);
-  const long = (cm: number) => (unit === 'cm' ? `${cm} cm` : inches(cm));
   const rows: [string, string][] = [
-    ['Width', long(size.width)],
+    ['Width', `${size.width} in`],
     [
       size.id === 'corner' ? 'Depth, with the chaise' : 'Depth',
-      long(size.depth),
+      `${size.depth} in`,
     ],
-    ['Height', long(SHARED.height)],
-    ['Seat width', long(size.seatWidth)],
-    ['Seat depth', long(SHARED.seatDepth)],
-    ['Seat height', long(SHARED.seatHeight)],
-    ['Arm height', long(SHARED.armHeight)],
-    ['Legs', `${size.legs}, each ${long(SHARED.legHeight)} tall`],
-    ['Weight', unit === 'cm' ? `${size.weight} kg` : pounds(size.weight)],
+    ['Height', `${SHARED.height} in`],
+    ['Seat width', `${size.seatWidth} in`],
+    ['Seat depth', `${SHARED.seatDepth} in`],
+    ['Seat height', `${SHARED.seatHeight} in`],
+    ['Arm height', `${SHARED.armHeight} in`],
+    ['Legs', `${size.legs}, each ${SHARED.legHeight} in tall`],
+    ['Weight', `${size.weight} lb`],
   ];
   return (
     <Band id="dimensions" tone="muted" aria-labelledby="dimensions-title">
-      <Flex
-        justifyContent="space-between"
-        alignItems="center"
-        flexWrap="wrap"
-        gap="3"
-        mb="5"
-      >
-        <Title as="h2" id="dimensions-title" textSize="3" mb="0">
-          Dimensions: the {size.label.toLowerCase()}
-        </Title>
-        <SegmentedControl
-          aria-label="Units"
-          size="small"
-          color="primary"
-          value={unit}
-          onChange={setUnit}
-        >
-          <SegmentedControl.Segment value="cm">cm</SegmentedControl.Segment>
-          <SegmentedControl.Segment value="in">in</SegmentedControl.Segment>
-        </SegmentedControl>
-      </Flex>
+      <Title as="h2" id="dimensions-title" textSize="3" mb="5">
+        Dimensions: the {size.label.toLowerCase()}
+      </Title>
       <Columns gap="5">
         <Column sizeTablet="7">
           <Block className="picture">
@@ -396,9 +373,9 @@ function Dimensions() {
             </DescriptionList>
           </Box>
           <Notification color="info" isLight>
-            <Strong>Will it fit?</Strong> It passes doorways{' '}
-            {long(SHARED.doorway)} wide and up. The legs unscrew, and the corner
-            size comes apart in two.
+            <Strong>Will it fit?</Strong> It passes doorways {SHARED.doorway}{' '}
+            inches wide and up. The legs unscrew, and the corner size comes
+            apart in two.
           </Notification>
         </Column>
       </Columns>

@@ -145,13 +145,13 @@ export const LEGS: LegOption[] = [
 
 /** The legs' shape, which the pictures only hint at. */
 export const LEG_SHAPE =
-  'Round, turned legs, 12 cm tall, that taper from 5 cm at the top to 3 cm at the floor. They screw in by hand, with a felt pad under each.';
+  'Round, turned legs, 5 inches tall, that taper from 2 inches at the top to 1 at the floor. They screw in by hand, with a felt pad under each.';
 
 export interface SizeOption {
   id: Size;
   label: string;
   price: number;
-  /** Centimeters, and kilograms for the weight. */
+  /** Inches, and pounds for the weight. */
   width: number;
   depth: number;
   seatWidth: number;
@@ -165,10 +165,10 @@ export const SIZES: SizeOption[] = [
     id: 'armchair',
     label: 'Armchair',
     price: 119000,
-    width: 88,
-    depth: 96,
-    seatWidth: 52,
-    weight: 31,
+    width: 35,
+    depth: 38,
+    seatWidth: 21,
+    weight: 70,
     legs: 4,
     seats: 'One seat',
   },
@@ -176,10 +176,10 @@ export const SIZES: SizeOption[] = [
     id: 'loveseat',
     label: 'Loveseat',
     price: 189000,
-    width: 168,
-    depth: 96,
-    seatWidth: 132,
-    weight: 50,
+    width: 66,
+    depth: 38,
+    seatWidth: 52,
+    weight: 110,
     legs: 4,
     seats: 'Two seats',
   },
@@ -187,10 +187,10 @@ export const SIZES: SizeOption[] = [
     id: 'sofa',
     label: 'Sofa',
     price: 239000,
-    width: 218,
-    depth: 96,
-    seatWidth: 182,
-    weight: 64,
+    width: 86,
+    depth: 38,
+    seatWidth: 72,
+    weight: 140,
     legs: 6,
     seats: 'Three seats',
   },
@@ -198,23 +198,23 @@ export const SIZES: SizeOption[] = [
     id: 'corner',
     label: 'Corner',
     price: 319000,
-    width: 268,
-    depth: 168,
-    seatWidth: 232,
-    weight: 92,
+    width: 106,
+    depth: 66,
+    seatWidth: 92,
+    weight: 200,
     legs: 8,
     seats: 'Three seats and a chaise',
   },
 ];
 
-/** The measurements every size shares, in centimeters. */
+/** The measurements every size shares, in inches. */
 export const SHARED = {
-  height: 82,
-  seatDepth: 58,
-  seatHeight: 44,
-  armHeight: 60,
-  legHeight: 12,
-  doorway: 76,
+  height: 32,
+  seatDepth: 23,
+  seatHeight: 17,
+  armHeight: 24,
+  legHeight: 5,
+  doorway: 30,
 };
 
 export interface Extra {
@@ -233,7 +233,7 @@ export const EXTRAS: Extra[] = [
     kind: 'ottoman',
     name: 'Settlewood Ottoman',
     price: 59000,
-    note: 'Made in your fabric, 70 by 52 cm',
+    note: 'Made in your fabric, 28 by 20 inches',
   },
   {
     id: 'cushion',
@@ -248,7 +248,7 @@ export const EXTRAS: Extra[] = [
     kind: 'throw',
     name: 'Wool Throw',
     price: 14000,
-    note: 'Slate wool, 130 by 180 cm',
+    note: 'Slate wool, 50 by 70 inches',
     color: '#6c7785',
   },
   {
@@ -256,7 +256,7 @@ export const EXTRAS: Extra[] = [
     kind: 'side-table',
     name: 'Round Side Table',
     price: 26000,
-    note: 'Solid oak, 45 cm across',
+    note: 'Solid oak, 18 inches across',
     color: '#9fae95',
   },
 ];
@@ -488,7 +488,7 @@ export const BUYING_QUESTIONS: Question[] = [
 export const DELIVERY_QUESTIONS: Question[] = [
   {
     question: 'What if it does not fit through the door?',
-    answer: `Measure the narrowest door first: ${SHARED.doorway} cm is enough for every size. If it still will not go, we take it back free, trial or not.`,
+    answer: `Measure the narrowest door first: ${SHARED.doorway} inches is enough for every size. If it still will not go, we take it back free, trial or not.`,
   },
   {
     question: 'How do I start a return?',

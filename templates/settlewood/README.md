@@ -17,7 +17,7 @@ its blocks and scenes, installs it and starts it.
 ## Pages
 
 - `/`, the sofa: its pictures, the options, when it could reach a ZIP code, the measurements in
-  centimeters or inches, the fabrics, reviews, questions and what goes with it.
+  inches, the fabrics, reviews, questions and what goes with it.
 - `/reviews`: the reviews, narrowed by stars or a word, and the form to write one.
 - `/swatches`: up to six fabric swatches, posted free.
 - `/delivery`: how delivery works, how long each region takes, and returns.

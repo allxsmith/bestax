@@ -83,10 +83,10 @@ export function Reviews() {
             count={found.length}
             stars={stars}
             onStarsChange={left => {
-              // The tag pressed goes, so the focus moves to that star's button.
-              const off = stars.find(star => !left.includes(star));
+              // The tag pressed goes, so the focus moves on to the star buttons:
+              // to all of them, since Enter held down would press just one.
               setStars(left);
-              document.getElementById(`stars-${off}`)?.focus();
+              document.getElementById('stars')?.focus();
             }}
             sort={sort}
             onSortChange={setSort}
@@ -94,11 +94,18 @@ export function Reviews() {
             onQueryChange={setQuery}
             searchPlaceholder="Search reviews, such as cat or velvet"
           />
-          <Flex gap="2" flexWrap="wrap" my="4" role="group" aria-label="Stars">
+          <Flex
+            id="stars"
+            tabIndex={-1}
+            gap="2"
+            flexWrap="wrap"
+            my="4"
+            role="group"
+            aria-label="Stars"
+          >
             {[5, 4, 3].map(star => (
               <Button
                 key={star}
-                id={`stars-${star}`}
                 size="small"
                 isRounded
                 color={stars.includes(star) ? 'primary' : undefined}

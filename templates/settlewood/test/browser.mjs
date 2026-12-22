@@ -104,7 +104,7 @@ const SCENARIOS = {
     );
     expect(
       'the measurements are the loveseat’s',
-      await page.getByText('168 cm', { exact: true }).isVisible()
+      await page.getByText('66 in', { exact: true }).isVisible()
     );
     await page.context().close();
   },
@@ -244,9 +244,20 @@ const SCENARIOS = {
           document.activeElement?.id ||
           document.activeElement?.getAttribute('aria-label')
       );
-    await page.locator('#stars-5').click();
-    await page.getByRole('button', { name: 'Remove 5 stars' }).click();
-    expect('a star’s tag hands it to its button', (await at()) === 'stars-5');
+    const five = page.getByRole('button', { name: '5 stars', exact: true });
+    await five.click();
+    await page.getByRole('button', { name: 'Remove 5 stars' }).focus();
+    await page.keyboard.down('Enter');
+    expect(
+      'a star’s tag hands it to the star buttons',
+      (await at()) === 'stars'
+    );
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    expect(
+      'and Enter held down leaves the filter off',
+      (await five.getAttribute('aria-pressed')) === 'false'
+    );
     await page.getByPlaceholder(/Search reviews/).fill('zzz');
     await page.getByRole('button', { name: 'Show every review' }).click();
     expect('clearing hands it to the reviews', (await at()) === 'Reviews');
