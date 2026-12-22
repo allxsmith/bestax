@@ -34,7 +34,7 @@ const DEFAULT_SETTINGS: Settings = {
 const DEFAULT_TEAM: Member[] = [
   {
     name: 'Avery Okonjo',
-    email: 'avery.okonjo@example.com',
+    email: 'demo@example.com',
     role: 'Owner',
     lastSeen: 0,
   },
