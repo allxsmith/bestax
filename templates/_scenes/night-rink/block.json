@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Night rink",
+  "description": "An outdoor ice rink under pole lights: a puck sliding toward a net in a spray of ice, by boards with a goal lamp, with pines, a far ridge and falling snow.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Take the shot",
+    "says": "The puck hits the mesh and the goal lamp lights"
+  }
+}

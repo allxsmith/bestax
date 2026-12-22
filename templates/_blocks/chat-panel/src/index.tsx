@@ -10,6 +10,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import './chat-panel.css';
 import {
   Component,
+  useEffect,
   useRef,
   useState,
   type ComponentType,
@@ -342,21 +343,23 @@ function PanelBody({
           </Button>
         }
       >
-        <Menu>
-          <Menu.List>
-            {files.map(f => (
-              <Menu.Item
-                key={f.path}
-                as="button"
-                icon={<Icon name="file-code" />}
-                active={f.path === file.path}
-                onClick={() => setPath(f.path)}
-              >
-                {f.path}
-              </Menu.Item>
-            ))}
-          </Menu.List>
-        </Menu>
+        <Popover.Body>
+          <Menu>
+            <Menu.List>
+              {files.map(f => (
+                <Menu.Item
+                  key={f.path}
+                  as="button"
+                  icon={<Icon name="file-code" />}
+                  active={f.path === file.path}
+                  onClick={() => setPath(f.path)}
+                >
+                  {f.path}
+                </Menu.Item>
+              ))}
+            </Menu.List>
+          </Menu>
+        </Popover.Body>
       </Popover>
     ) : (
       <Span display="inline-flex" alignItems="center" gap={2} textSize="7">
@@ -439,8 +442,11 @@ function PanelBody({
           value={f.path}
           icon={<Icon name="file-code" />}
           label={
-            <Flex alignItems="center" gap="2">
-              <Span>{fileName(f.path)}</Span>
+            // Wraps, so a phone's narrow row holds its tags.
+            <Flex alignItems="center" flexWrap="wrap" gap="1">
+              <Span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                {fileName(f.path)}
+              </Span>
               {f.isNew && (
                 <Tag color="success" isLight mb="0">
                   {labels.newFile}
@@ -625,6 +631,7 @@ function PanelBody({
               </ScrollArea>
               <Flex
                 alignItems="center"
+                flexWrap="wrap"
                 gap="2"
                 px="3"
                 py="2"
@@ -686,30 +693,35 @@ function PanelBody({
               <Icon name="cube" />
               {file && <Strong>{fileName(file.path)}</Strong>}
             </Span>
-            <SegmentedControl
-              aria-label={labels.previewWidth}
-              size="small"
-              color="primary"
-              value={narrow ? 'narrow' : 'wide'}
-              onChange={value => setNarrow(value === 'narrow')}
-              displayMobile="none"
-            >
-              <SegmentedControl.Segment value="wide">
-                <Icon name="desktop" />
-                <span>{labels.wide}</span>
-              </SegmentedControl.Segment>
-              <SegmentedControl.Segment value="narrow">
-                <Icon name="mobile-screen" />
-                <span>{labels.narrow}</span>
-              </SegmentedControl.Segment>
-            </SegmentedControl>
-            <IconButton
-              icon={<Icon name="rotate-right" />}
-              aria-label={labels.reload}
-              color="ghost"
-              textColor="grey"
-              onClick={() => setReloads(n => n + 1)}
-            />
+            {/* Only with something to size or reload. */}
+            {Preview && (
+              <>
+                <SegmentedControl
+                  aria-label={labels.previewWidth}
+                  size="small"
+                  color="primary"
+                  value={narrow ? 'narrow' : 'wide'}
+                  onChange={value => setNarrow(value === 'narrow')}
+                  displayMobile="none"
+                >
+                  <SegmentedControl.Segment value="wide">
+                    <Icon name="desktop" />
+                    <span>{labels.wide}</span>
+                  </SegmentedControl.Segment>
+                  <SegmentedControl.Segment value="narrow">
+                    <Icon name="mobile-screen" />
+                    <span>{labels.narrow}</span>
+                  </SegmentedControl.Segment>
+                </SegmentedControl>
+                <IconButton
+                  icon={<Icon name="rotate-right" />}
+                  aria-label={labels.reload}
+                  color="ghost"
+                  textColor="grey"
+                  onClick={() => setReloads(n => n + 1)}
+                />
+              </>
+            )}
           </Flex>
           <ScrollArea
             orientation="vertical"
@@ -730,7 +742,8 @@ function PanelBody({
                 p="5"
                 mx="auto"
                 style={{
-                  maxWidth: narrow ? '24rem' : undefined,
+                  // A small phone's width.
+                  maxWidth: narrow ? '20rem' : undefined,
                   minHeight: '100%',
                 }}
               >
@@ -843,6 +856,25 @@ export function ChatPanel({
     setOwnTab(next);
     onTabChange?.(next);
   };
+  // What opened the panel, when it kept the focus: closing the panel from
+  // inside takes the focus with it, so it goes back there. The Sidebar does
+  // this for itself.
+  const openerRef = useRef<Element | null>(null);
+  useEffect(() => {
+    openerRef.current = open ? document.activeElement : null;
+  }, [open]);
+  const close = () => {
+    const opener = openerRef.current;
+    onClose();
+    requestAnimationFrame(() => {
+      if (
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        document.activeElement === document.body
+      )
+        opener.focus();
+    });
+  };
   const body = (overPage: boolean) => (
     <PanelBody
       files={files}
@@ -851,7 +883,7 @@ export function ChatPanel({
       tab={tab}
       setTab={setTab}
       previews={previews}
-      onClose={onClose}
+      onClose={overPage ? onClose : close}
       overPage={overPage}
       labels={labels}
     />
