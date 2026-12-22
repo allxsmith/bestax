@@ -428,6 +428,21 @@ describe('Form, on a reset', () => {
     }
   );
 
+  // The limit the `onReset` TSDoc names: without `preventDefault()`, the
+  // form's own reset follows and wins over values set another way.
+  it("puts a setValues() made in the caller's onReset back to the defaults", async () => {
+    render(
+      <OrderForm
+        onReset={() =>
+          order.setValues({ ...defaults, note: 'Mine', gift: true, size: 'l' })
+        }
+      />
+    );
+    await change();
+    await startOver();
+    expectDefaults();
+  });
+
   it("still resets when the caller's onReset leads to a setValue", async () => {
     function Stamped() {
       const [resets, setResets] = React.useState(0);
