@@ -305,9 +305,11 @@ const errorIn = place =>
       () => ''
     );
 
+// The error on the page now, or ''. Read in one step: the address changes
+// before the last page goes, so its error can be there and gone a moment on.
 async function errorText(frame) {
-  const error = frame.getByTestId('error');
-  return (await error.count()) ? (await error.textContent()).trim() : '';
+  const [text = ''] = await frame.getByTestId('error').allTextContents();
+  return text.trim();
 }
 
 /** A Chromium scenario, with a virtual authenticator. */
