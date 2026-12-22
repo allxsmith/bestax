@@ -20,6 +20,7 @@ const SCENARIOS = [
   'letter',
   'menu',
   'back',
+  'lost',
   'widths',
 ];
 
@@ -443,6 +444,22 @@ export async function run({
         'the page the tab opened at keeps its own place',
         top === 0,
         `${top}`
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('lost')) {
+      const record = recorder('lost');
+      const page = await open('no-such-page');
+      // Someone who speaks to the page says the words they see.
+      const seen = await page.locator('main').getByText('Go there').count();
+      const named = await page
+        .getByRole('link', { name: /^Go there: \w/ })
+        .count();
+      record(
+        'each way on is named by the words it shows',
+        seen > 0 && named === seen,
+        `${named} of ${seen}`
       );
       await page.close();
     }

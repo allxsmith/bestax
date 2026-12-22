@@ -58,7 +58,7 @@ export function NotFound() {
                 size="small"
                 color="primary"
                 isOutlined
-                aria-label={`Go to ${place.title}`}
+                aria-label={`Go there: ${place.title}`}
               >
                 <span>Go there</span>
                 <Icon name="arrow-right" />

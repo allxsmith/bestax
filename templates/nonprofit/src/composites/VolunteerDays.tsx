@@ -92,7 +92,9 @@ export function VolunteerDays({
       people:
         full || Number(who.people) <= left
           ? undefined
-          : `Only ${left} spots are left that day`,
+          : left === 1
+            ? 'Only 1 spot is left that day'
+            : `Only ${left} spots are left that day`,
     };
     setProblems(found);
     if (FIELDS.some(key => found[key])) return;
