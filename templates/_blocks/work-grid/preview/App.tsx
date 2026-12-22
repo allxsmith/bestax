@@ -4,7 +4,10 @@ import {
   Button,
   Code,
   Container,
+  Flex,
   Icon,
+  IconButton,
+  Link,
   Section,
   SegmentedControl,
   Tag,
@@ -26,8 +29,9 @@ import {
 } from './blocks/work-grid';
 
 // The block on its own, for an invented studio's work and an invented
-// developer's projects: bare cards under poster covers, two across, and
-// Cards with a slot cover, figures and actions, three across.
+// developer's projects: bare cards under poster covers, two across, a case
+// study's opening cover, and Cards with a slot cover, figures and actions,
+// three across.
 
 interface Project {
   slug: string;
@@ -127,7 +131,12 @@ const TOOLS = [
   {
     name: 'marlinspike',
     kind: 'CLI',
-    line: 'Release notes people read, written from your commits.',
+    line: (
+      <>
+        Release notes people read, written from{' '}
+        <Link href="#commits">your commits</Link>.
+      </>
+    ),
     lang: ['TypeScript', '#3178c6'],
     stars: '4.2k',
     extra: '380k a week',
@@ -202,6 +211,19 @@ export default function App() {
       </Section>
       <Section>
         <Container>
+          <div id="hero">
+            <PaletteCover
+              size="hero"
+              tone="link"
+              icon="ship"
+              wordmark="Tidewater Ferries"
+              line="Across, on time."
+            />
+          </div>
+        </Container>
+      </Section>
+      <Section>
+        <Container>
           <div id="tools">
             <WorkGrid items={TOOLS} itemKey={p => p.name} columns={3}>
               {p => (
@@ -210,9 +232,20 @@ export default function App() {
                   to={`/projects/${p.name}`}
                   cover={
                     <SlotCover>
-                      <Code bgColor="inherit" textColor="white">
-                        $ npx {p.name} --since v3.1.0
-                      </Code>
+                      <Flex
+                        justifyContent="space-between"
+                        alignItems="flex-start"
+                        gap="2"
+                      >
+                        <Code bgColor="inherit" textColor="white">
+                          $ npx {p.name} --since v3.1.0
+                        </Code>
+                        <IconButton
+                          icon="copy"
+                          aria-label={`Copy the ${p.name} command`}
+                          size="small"
+                        />
+                      </Flex>
                     </SlotCover>
                   }
                 >
@@ -225,7 +258,9 @@ export default function App() {
                           <span>Archived</span>
                         </Tag>
                       ) : (
-                        <Tag>{p.kind}</Tag>
+                        <Link href={`#${p.kind}`}>
+                          <Tag>{p.kind}</Tag>
+                        </Link>
                       )
                     }
                   >

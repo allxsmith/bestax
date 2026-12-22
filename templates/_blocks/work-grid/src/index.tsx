@@ -68,7 +68,10 @@ export function WorkGrid<T>({
 }: {
   items: readonly T[];
   itemKey: (item: T) => Key;
-  /** How many across on a desktop: 2 (one on a phone), or 3 (two on a tablet, one on a phone). */
+  /**
+   * How many across at most: 2 (one on a phone), or 3 (two on a tablet, one on
+   * a phone), counted by the grid's own width, as Bulma's fixed grid does.
+   */
   columns?: 2 | 3;
   /** Each project's card. */
   children: (item: T) => ReactNode;
@@ -107,14 +110,20 @@ export function WorkCard({
   to?: string;
   children: ReactNode;
 }) {
-  // An empty link over the whole card, for a pointer alone. What a visitor
-  // can press inside the card (a footer's buttons) sits above it.
+  // An empty link over the whole card, for a pointer alone. work-grid.css
+  // puts what a visitor can press inside the card above it.
   const whole = to && (
     <Link as={RouterLink} to={to} overlay aria-hidden tabIndex={-1} />
   );
   if (surface === 'card')
     return (
-      <Card fullHeight pos="relative" display="flex" flexDirection="column">
+      <Card
+        className="work-card"
+        fullHeight
+        pos="relative"
+        display="flex"
+        flexDirection="column"
+      >
         {cover}
         <Card.Content flexGrow="1" display="flex" flexDirection="column">
           {children}
@@ -123,7 +132,12 @@ export function WorkCard({
       </Card>
     );
   return (
-    <Flex fullHeight pos="relative" flexDirection="column">
+    <Flex
+      className="work-card"
+      fullHeight
+      pos="relative"
+      flexDirection="column"
+    >
       {cover}
       <Flex flexDirection="column" flexGrow="1" mt="4">
         {children}
@@ -172,13 +186,13 @@ export function PaletteCover({
       overflow="hidden"
       aspectRatio="4by3"
       radius="large"
-      p="5"
+      p={size === 'hero' ? undefined : '5'}
       bgColor={color}
       {...field}
       textColor={color}
       colorShade={words}
     >
-      <Span textSize="5" textWeight="bold">
+      <Span className="work-cover-wordmark" textSize="5" textWeight="bold">
         <Icon name={icon} mr="1" />
         {wordmark}
       </Span>
