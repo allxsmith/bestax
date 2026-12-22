@@ -166,6 +166,13 @@ export interface DateTimeRangeInputBaseProps extends Omit<
    */
   mobileNative?: boolean | 'auto';
   /**
+   * Disable both inputs and the launcher, or an `inline` calendar's days and
+   * header buttons, and the time buttons with them. The hidden inputs are
+   * disabled too, so a disabled picker submits nothing, in every mode.
+   * `DateRangeInput`'s hidden inputs still submit while it is disabled.
+   */
+  disabled?: boolean | undefined;
+  /**
    * Close the popover once the calendar has picked the range's days. Off by
    * default, as in `DateTimeInput`, since the times are still to set: Done
    * closes it. The first pick, which only marks the start, never closes it.
@@ -796,6 +803,7 @@ export const DateTimeRangeInputBase = forwardRef<
           name={startField}
           form={form}
           value={isoMoment(start)}
+          disabled={disabled}
         />
       )}
       {endField && (
@@ -804,6 +812,7 @@ export const DateTimeRangeInputBase = forwardRef<
           name={endField}
           form={form}
           value={isoMoment(end)}
+          disabled={disabled}
         />
       )}
     </>
