@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import {
   Avatar,
   Block,
@@ -28,6 +28,8 @@ import { useNarrow } from '../composites/useNarrow';
 import { usePortal } from '../composites/usePortal';
 import { useSend } from '../composites/useSend';
 import { WriteMessage } from '../composites/WriteMessage';
+
+const saySent = () => 'Message sent.';
 
 const FILTERS = ['All', 'Teachers', 'School', 'PTA'] as const;
 
@@ -216,6 +218,8 @@ export function Messages() {
     if (unread) void portalApi.read(unread).then(() => refresh());
   }, [unread, refresh]);
   const reading = Boolean(narrow && id && open);
+  // A message just written opens here, with this in the page's state.
+  const isNew = (useLocation().state as { sent?: boolean } | null)?.sent;
   return (
     <>
       <PageHeader
@@ -283,6 +287,7 @@ export function Messages() {
           )}
         </Column>
       </Columns>
+      <StatusRegion items={isNew && id ? [{ id }] : []} describe={saySent} />
       <WriteMessage open={writing} onClose={() => setWriting(false)} />
     </>
   );

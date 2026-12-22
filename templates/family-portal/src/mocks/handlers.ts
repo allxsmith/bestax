@@ -1,7 +1,7 @@
 // The portal's mock API, answered in the browser beside the auth kit's
 // handlers. A real backend answers the same paths, and checks on each that
-// the children belong to whoever is signed in, which this mock leaves to the
-// routes' guards.
+// the children belong to whoever is signed in. This mock doesn't: it keeps
+// one family, and every account in the browser opens it.
 import { http, HttpResponse } from 'msw/http';
 import {
   TEACHERS,

@@ -26,6 +26,7 @@ export function ReportAbsence({
       id="report-absence"
       title="Report an absence"
       submitLabel="Send to the office"
+      sent="Absence sent. The office knows."
       open={open}
       onClose={onClose}
       send={form =>

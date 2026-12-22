@@ -1,9 +1,22 @@
 // A form in a modal card, which closes once what it sends has gone through.
-// Each opening starts a fresh one.
+// Each opening starts a fresh one, and
+// what it did is said to a screen reader.
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Buttons, Modal, Box } from '@allxsmith/bestax-bulma';
+import {
+  Box,
+  Button,
+  Buttons,
+  Modal,
+  StatusRegion,
+} from '@allxsmith/bestax-bulma';
 import { errorMessage } from '../blocks/auth-kit';
 import { usePortal } from './usePortal';
+
+interface Line {
+  id: string;
+  text: string;
+}
+const textOf = (line: Line) => line.text;
 
 export function FormCard({
   id,
@@ -12,6 +25,7 @@ export function FormCard({
   open,
   onClose,
   send,
+  sent,
   children,
 }: {
   id: string;
@@ -20,11 +34,14 @@ export function FormCard({
   open: boolean;
   onClose: () => void;
   send: (form: FormData) => Promise<unknown>;
+  /** What to say once it has gone through, where the page stays as it is. */
+  sent?: string;
   children: ReactNode;
 }) {
   const { refresh } = usePortal();
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const [said, setSaid] = useState<Line[]>([]);
   const sending = useRef(false);
   const [opening, setOpening] = useState(0);
   const [wasOpen, setWasOpen] = useState(open);
@@ -49,6 +66,10 @@ export function FormCard({
     try {
       await send(form);
       onClose();
+      if (sent)
+        setSaid(([last]) => [
+          { id: String(Number(last?.id ?? 0) + 1), text: sent },
+        ]);
       await refresh();
     } catch (problem) {
       setError(errorMessage(problem));
@@ -58,38 +79,41 @@ export function FormCard({
     }
   };
   return (
-    <Modal
-      type="card"
-      active={open}
-      onClose={close}
-      modalCardTitle={title}
-      modalCardFoot={
-        <Buttons>
-          <Button color="primary" type="submit" form={id} isLoading={busy}>
-            {submitLabel}
-          </Button>
-          <Button onClick={close} disabled={busy}>
-            Cancel
-          </Button>
-        </Buttons>
-      }
-    >
-      <form id={id} key={opening} onSubmit={submit}>
-        {error && (
-          <Box
-            shadow="shadowless"
-            bgColor="danger"
-            backgroundColorShade="soft"
-            textColor="danger"
-            colorShade="bold"
-            role="alert"
-            mb="5"
-          >
-            {error}
-          </Box>
-        )}
-        {children}
-      </form>
-    </Modal>
+    <>
+      <Modal
+        type="card"
+        active={open}
+        onClose={close}
+        modalCardTitle={title}
+        modalCardFoot={
+          <Buttons>
+            <Button color="primary" type="submit" form={id} isLoading={busy}>
+              {submitLabel}
+            </Button>
+            <Button onClick={close} disabled={busy}>
+              Cancel
+            </Button>
+          </Buttons>
+        }
+      >
+        <form id={id} key={opening} onSubmit={submit}>
+          {error && (
+            <Box
+              shadow="shadowless"
+              bgColor="danger"
+              backgroundColorShade="soft"
+              textColor="danger"
+              colorShade="bold"
+              role="alert"
+              mb="5"
+            >
+              {error}
+            </Box>
+          )}
+          {children}
+        </form>
+      </Modal>
+      <StatusRegion items={said} describe={textOf} />
+    </>
   );
 }

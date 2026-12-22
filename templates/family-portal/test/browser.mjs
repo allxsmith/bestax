@@ -140,12 +140,42 @@ const SCENARIOS = {
     );
     await form.getByRole('button', { name: 'Send to the office' }).click();
     expect(
+      'a sent absence is said to a screen reader',
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Absence sent.' })
+        .waitFor({ state: 'attached', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        )
+    );
+    expect(
       'a reported absence shows on her card',
       await shows(
         page
           .getByRole('region', { name: 'Mila' })
           .getByText(/Away (Dec 18|Fri).*The office knows/)
       )
+    );
+    await page.getByRole('button', { name: 'Message a teacher' }).click();
+    await form.getByLabel('Subject').fill('Concert shoes');
+    await form.getByLabel('Message').fill('Are sneakers all right?');
+    await form.getByRole('button', { name: 'Send', exact: true }).click();
+    expect(
+      'a message sent from Today opens as a conversation',
+      await shows(page.getByRole('region', { name: 'Concert shoes' }))
+    );
+    expect(
+      'and that it went is said to a screen reader',
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Message sent.' })
+        .waitFor({ state: 'attached', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        )
     );
     await page.context().close();
   },

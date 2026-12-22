@@ -1,5 +1,5 @@
 // A new message to a teacher or the office. Once it's sent, its conversation
-// opens, so there's no doubt it went.
+// opens, and the page there says it went.
 import { Input, Select, TextArea } from '@allxsmith/bestax-bulma';
 import { useNavigate } from 'react-router';
 import { portalApi } from '../api';
@@ -34,7 +34,7 @@ export function WriteMessage({
         );
         // Loaded first, so the page it opens on has the conversation.
         await refresh();
-        await navigate(`/app/messages/${id}`);
+        await navigate(`/app/messages/${id}`, { state: { sent: true } });
       }}
     >
       <Select label="To" name="to" isFullwidth defaultValue={to}>
