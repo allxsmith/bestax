@@ -54,6 +54,7 @@ const side = (town: string, seed: string, score?: number): CupSide => ({
   score,
 });
 
+/** The ones to come by date, then the one already played. */
 export const TOURNAMENTS: Tournament[] = [
   {
     id: 'holiday-cup',
@@ -117,21 +118,6 @@ export const TOURNAMENTS: Tournament[] = [
     },
   },
   {
-    id: 'valley-cup',
-    name: 'Valley Cup playoffs',
-    first: day(77),
-    last: day(78),
-    where: 'Kettle Bend and Silverpine',
-    rink: 'kettle-bend',
-    groups: ['U12', 'U14'],
-    text: 'The top four teams in each age group. U10 plays a festival.',
-    intro:
-      'The season ends here: the top four teams in U12 and U14 play semifinals on Saturday and the finals on Sunday. The bracket below is how it would be seeded if the season ended today.',
-    state: 'later',
-    fromStandings: true,
-    brackets: { u12: {}, u14: {} },
-  },
-  {
     id: 'pond-shinny-day',
     name: 'Pond Shinny Day',
     first: day(57),
@@ -149,6 +135,21 @@ export const TOURNAMENTS: Tournament[] = [
       ['mug-hot', 'Cocoa and soup in the warming hut'],
       ['people-group', 'Every age group, mixed teams'],
     ],
+  },
+  {
+    id: 'valley-cup',
+    name: 'Valley Cup playoffs',
+    first: day(77),
+    last: day(78),
+    where: 'Kettle Bend and Silverpine',
+    rink: 'kettle-bend',
+    groups: ['U12', 'U14'],
+    text: 'The top four teams in each age group. U10 plays a festival.',
+    intro:
+      'The season ends here: the top four teams in U12 and U14 play semifinals on Saturday and the finals on Sunday. The bracket below is how it would be seeded if the season ended today.',
+    state: 'later',
+    fromStandings: true,
+    brackets: { u12: {}, u14: {} },
   },
   {
     id: 'harvest-cup',

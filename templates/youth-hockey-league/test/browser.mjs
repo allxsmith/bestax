@@ -195,6 +195,15 @@ const SCENARIOS = {
       starts.length > 1 && new Set(starts).size === 1,
       { starts }
     );
+    const names = await page
+      .locator('main [role="article"] h2')
+      .allTextContents();
+    expect(
+      'the tournaments run by date, with the one played last',
+      names.join() ===
+        'Frostmere Holiday Cup,Pond Shinny Day,Valley Cup playoffs,Harvest Cup',
+      { names }
+    );
     await page.setViewportSize({ width: 390, height: 900 });
     await open(page, app, '/tournaments/harvest-cup');
     const pools = await page
