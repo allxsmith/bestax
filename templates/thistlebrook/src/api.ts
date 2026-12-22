@@ -120,6 +120,8 @@ export interface StatementsData {
 
 export interface AutopayData {
   autopay: AutopayState;
+  /** The card's credit limit, the most a set amount can be. */
+  limit: number;
   balance: number;
   minimum: number;
   due: string;

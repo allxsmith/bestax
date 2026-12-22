@@ -1,7 +1,7 @@
 // Changing a demo's made-up data from a page: a change with its wait and its
 // error, the switch that freezes a card, the button that puts the seed back,
 // and a grid for radio cards.
-import { useRef, useState, type ReactNode } from 'react';
+import { startTransition, useRef, useState, type ReactNode } from 'react';
 import { useRevalidator } from 'react-router';
 import {
   Block,
@@ -40,9 +40,10 @@ export function useChange() {
 
 /**
  * A choice that saves as it's picked. `value` shows the newest pick from the
- * moment it's made until the page's own figures have it, so a slower save of
- * an older pick never takes it back, and a pick that doesn't save goes back
- * to what is.
+ * moment it's made until the page's own figures have caught up. Saves go one
+ * at a time, so the newest pick is the last to land, and one that a newer
+ * pick overtook while it waited is never sent. A pick that doesn't save goes
+ * back to what is.
  */
 export function useSavedChoice<T>(
   saved: T,
@@ -50,18 +51,71 @@ export function useSavedChoice<T>(
 ) {
   const { error, run } = useChange();
   const [picked, setPicked] = useState<{ value: T }>();
-  const [saving, setSaving] = useState(0);
   const newestRef = useRef(0);
-  if (picked && !saving && picked.value === saved) setPicked(undefined);
+  const lastRef = useRef<Promise<unknown>>(Promise.resolve());
   const choose = async (value: T) => {
     const pick = ++newestRef.current;
     setPicked({ value });
-    setSaving(count => count + 1);
-    const done = await run(() => save(value));
-    setSaving(count => count - 1);
-    if (!done && pick === newestRef.current) setPicked(undefined);
+    const turn = lastRef.current.then(async () => {
+      if (pick === newestRef.current) await run(() => save(value));
+    });
+    lastRef.current = turn;
+    await turn;
+    // The router draws the new figures in a transition, so letting go of the
+    // pick in one too keeps the old figure from showing in between.
+    if (pick === newestRef.current) {
+      startTransition(() => setPicked(undefined));
+    }
   };
   return { value: picked ? picked.value : saved, choose, error };
+}
+
+/**
+ * A switch that saves as it's flipped. It stays enabled while it saves, so
+ * the focus stays on it and a second flip counts.
+ */
+export function SavedSwitch({
+  checked,
+  onSave,
+  label,
+  color,
+  disabled,
+  children,
+}: {
+  checked: boolean;
+  /** Makes the change, and rejects when it doesn't go through. */
+  onSave: (checked: boolean) => Promise<unknown>;
+  /** Names the switch when the page says its words beside it. */
+  label?: string;
+  color?: 'info';
+  disabled?: boolean;
+  /** The switch's own words. */
+  children?: string;
+}) {
+  const { value, choose, error } = useSavedChoice(checked, onSave);
+  return (
+    <Block mb="0">
+      <Switch
+        checked={value}
+        color={color}
+        disabled={disabled}
+        aria-label={children ? undefined : label}
+        onChange={event => void choose(event.target.checked)}
+      >
+        {children}
+      </Switch>
+      {error && (
+        <Paragraph
+          role="alert"
+          textSize="7"
+          textColor="danger"
+          colorShade="on-scheme"
+        >
+          {error}
+        </Paragraph>
+      )}
+    </Block>
+  );
 }
 
 /**
@@ -79,32 +133,15 @@ export function FreezeSwitch({
   /** The switch's own words, when the page doesn't say them beside it. */
   children?: string;
 }) {
-  const { busy, error, run } = useChange();
   return (
-    <Block mb="0">
-      <Switch
-        checked={frozen}
-        color="info"
-        aria-label={children ? undefined : 'Freeze this card'}
-        onChange={event => {
-          const { checked } = event.target;
-          // Left enabled while it saves, so the focus stays on it.
-          if (!busy) void run(() => onFreeze(checked));
-        }}
-      >
-        {children}
-      </Switch>
-      {error && (
-        <Paragraph
-          role="alert"
-          textSize="7"
-          textColor="danger"
-          colorShade="on-scheme"
-        >
-          {error}
-        </Paragraph>
-      )}
-    </Block>
+    <SavedSwitch
+      checked={frozen}
+      onSave={onFreeze}
+      label="Freeze this card"
+      color="info"
+    >
+      {children}
+    </SavedSwitch>
   );
 }
 

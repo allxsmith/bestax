@@ -22,7 +22,6 @@ import {
   Paragraph,
   Progress,
   Span,
-  Switch,
 } from '@allxsmith/bestax-bulma';
 import { PieChart, type ChartSlice } from '@allxsmith/bestax-charts';
 import { StepUpDialog, useSession, withStepUp } from '../blocks/auth-kit';
@@ -39,6 +38,7 @@ import {
   shortDay,
   useChange,
   FreezeSwitch,
+  SavedSwitch,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi, type CardsData } from '../api';
@@ -386,7 +386,6 @@ export function Cards() {
 
 /** Where the card works: a switch for each kind of purchase. */
 function Controls({ card }: { card: CardsData['card'] }) {
-  const { busy, error, run } = useChange();
   return (
     <SectionBox
       icon="toggle-on"
@@ -398,14 +397,6 @@ function Controls({ card }: { card: CardsData['card'] }) {
       }
       mb="5"
     >
-      {error && (
-        <Callout
-          color="danger"
-          icon="circle-exclamation"
-          title={error}
-          role="alert"
-        />
-      )}
       {CONTROLS.map(({ id, icon, title, text }, at) => (
         <Block key={id} mb="0">
           {at > 0 && <Divider my="3" />}
@@ -417,15 +408,11 @@ function Controls({ card }: { card: CardsData['card'] }) {
                 {text}
               </Paragraph>
             </Block>
-            <Switch
-              aria-label={title}
+            <SavedSwitch
+              label={title}
               checked={card.controls[id]}
               disabled={card.frozen}
-              onChange={event => {
-                const { checked } = event.target;
-                // Left enabled while it saves, so the focus stays on it.
-                if (!busy) void run(() => bankApi.setControl(id, checked));
-              }}
+              onSave={on => bankApi.setControl(id, on)}
             />
           </Flex>
         </Block>

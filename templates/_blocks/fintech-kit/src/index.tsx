@@ -18,6 +18,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 export {
   ChoiceGrid,
   FreezeSwitch,
+  SavedSwitch,
   ResetButton,
   useChange,
   useSavedChoice,
