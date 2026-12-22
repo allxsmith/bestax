@@ -16,6 +16,7 @@ import { Eyebrow, IconTile } from '../blocks/marketing-kit';
 import { ResultsEmpty } from '../blocks/results-bar';
 import { Steps } from '../blocks/steps';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { focusOn } from '../composites/focus';
 import { WriteToUs } from '../composites/WriteToUs';
 import { ANSWERS, TOPICS } from '../data/help';
 import { SHOP } from '../data/store';
@@ -65,6 +66,7 @@ export function Help() {
             Answers on shipping, returns, sizing and repairs.
           </Paragraph>
           <Input
+            id="help-search"
             type="search"
             size="medium"
             aria-label="Search help"
@@ -150,6 +152,7 @@ export function Help() {
               onClear={() => {
                 setQuery('');
                 showTopic();
+                focusOn('help-search');
               }}
             />
           )}

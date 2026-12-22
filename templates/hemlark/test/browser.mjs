@@ -11,6 +11,7 @@
  *             afterwards, with its receipt in the outbox
  *   account   the demo account sees its orders, and a repair starts from one
  *   keeps     a review and a saved piece are there after a reload
+ *   focus     a button that goes once it's pressed hands the keyboard on
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -203,6 +204,57 @@ const SCENARIOS = {
     expect('a repair opens with its order', /^HL-\d+$/.test(number), {
       number,
     });
+    await page.close();
+  },
+
+  async focus({ browser, app, expect }) {
+    const page = await laptop(browser);
+    const main = page.locator('main');
+    const press = async name => {
+      const button = main.getByRole('button', { name }).first();
+      await button.focus();
+      await page.keyboard.press('Enter');
+    };
+    // Where the keyboard is: `body` when the button took it along.
+    const lands = async (step, selector) => {
+      const landed = await page
+        .waitForFunction(
+          target => document.activeElement?.matches(target),
+          selector,
+          { timeout: 3000 }
+        )
+        .then(() => true)
+        .catch(() => false);
+      expect(step, landed, {
+        focus: await page.evaluate(() =>
+          document.activeElement?.outerHTML.slice(0, 120)
+        ),
+      });
+    };
+    await open(page, app, '/help');
+    await main.getByRole('searchbox').first().fill('zeppelin');
+    await press('Show every question');
+    await lands('help: to the search box', 'input[type="search"]');
+    const none = '/shop?size=XXL&color=Plum&material=Linen';
+    await open(page, app, none);
+    await press('Clear filters');
+    await lands('shop: clearing the filters, to the results', '#results');
+    await open(page, app, none);
+    await press('Remove “Linen”');
+    await lands('shop: taking one filter off, to the results', '#results');
+    await open(page, app, '/shop');
+    await press('Show more');
+    await lands('shop: showing more, to a piece', '.product-card-link');
+    await open(page, app, '/saved?list=linen-day-dress,cobble-low-trainer');
+    await press('Save them all');
+    await lands('saved: saving a list, to the title', 'h1');
+    await open(page, app, '/saved');
+    await press('Save Brackenrib Crew Knit');
+    await lands('saved: taking a piece off, to the title', 'h1');
+    await add(page, app, PIECE, 'M');
+    await open(page, app, '/bag');
+    await press(/^Remove/);
+    await lands('bag: taking the last piece out, to the title', 'h1');
     await page.close();
   },
 

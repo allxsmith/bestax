@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   useLocation,
   useParams,
@@ -28,6 +28,7 @@ import {
 import { ResultsBar, ResultsEmpty } from '../blocks/results-bar';
 import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { focusOn } from '../composites/focus';
 import { PieceGrid } from '../composites/PieceGrid';
 import {
   CATEGORIES,
@@ -198,6 +199,21 @@ function Listing({
     });
   };
 
+  // The empty state's buttons go with it, so the results take the focus.
+  const changeFromEmpty = (values: FilterValues) => {
+    change(values);
+    focusOn('results');
+  };
+  // Show more goes with the last pieces, so the first one it brought takes it.
+  const firstNew = useRef<number>(null);
+  useEffect(() => {
+    if (firstNew.current === null) return;
+    document
+      .querySelectorAll<HTMLAnchorElement>('main .product-card-link')
+      [firstNew.current]?.focus();
+    firstNew.current = null;
+  }, [shown]);
+
   const { results, active, values } = filters;
   const picked = (values.category as string[] | undefined) ?? [];
   const colors = (values.color as string[] | undefined) ?? [];
@@ -247,24 +263,32 @@ function Listing({
           />
         </Column>
         <Column>
-          <ResultsBar
-            count={results.length}
-            noun={['piece', 'pieces']}
-            context={query ? `for “${query}”` : undefined}
-            sort={{
-              value: filters.sort,
-              options: SORTS,
-              onChange: filters.setSort,
-              label: 'Sort by',
-            }}
-            filters={
-              <FiltersButton
-                count={active.length}
-                displayDesktop="none"
-                onClick={() => setOpen(true)}
-              />
-            }
-          />
+          <Block
+            id="results"
+            tabIndex={-1}
+            role="group"
+            aria-label="Results"
+            mb="0"
+          >
+            <ResultsBar
+              count={results.length}
+              noun={['piece', 'pieces']}
+              context={query ? `for “${query}”` : undefined}
+              sort={{
+                value: filters.sort,
+                options: SORTS,
+                onChange: filters.setSort,
+                label: 'Sort by',
+              }}
+              filters={
+                <FiltersButton
+                  count={active.length}
+                  displayDesktop="none"
+                  onClick={() => setOpen(true)}
+                />
+              }
+            />
+          </Block>
           <Block mt="4" mb={active.length > 0 ? '4' : '0'}>
             <ActiveFilters
               facets={filters.facets}
@@ -286,10 +310,12 @@ function Listing({
                   ? 'Take one filter off, or clear them and start again.'
                   : 'Try a color, a cloth or a shorter word.'
               }
-              onClear={active.length > 0 ? () => change({}) : undefined}
+              onClear={
+                active.length > 0 ? () => changeFromEmpty({}) : undefined
+              }
             >
               {last && (
-                <Button onClick={() => change(last.without)}>
+                <Button onClick={() => changeFromEmpty(last.without)}>
                   <Icon name="xmark" />
                   <span>Remove “{last.label}”</span>
                 </Button>
@@ -318,7 +344,12 @@ function Listing({
                     aria-label="Pieces shown"
                   />
                   {visible.length < results.length && (
-                    <Button onClick={() => setShown(count => count + PAGE)}>
+                    <Button
+                      onClick={() => {
+                        firstNew.current = visible.length;
+                        setShown(count => count + PAGE);
+                      }}
+                    >
                       Show more
                     </Button>
                   )}
