@@ -7,7 +7,9 @@
   line's picture from the line (`line.productId`, and `line.data`, what was picked). Each line has
   a stepper from one to the line's `max` and a Remove. `note` adds something under a line, such
   as a low-stock `Tag`, `href` links its name to the product, and `compact` is the drawer's size.
-  It renders nothing while the cart is empty, so the page shows its own `EmptyState` then.
+  It renders nothing while the cart is empty, so the page shows its own `EmptyState` then. Give
+  that state's heading an id and pass it as `focusWhenEmpty`: removing a line moves the focus to
+  the next Remove, and removing the last one moves it there. In a `CartDrawer` it's the title.
   **`CartItem`** is one line, for a page that keeps its lines elsewhere.
 - **`FreeShippingBar`** takes the cart's `subtotal` and the amount shipping is free `over`, in
   cents, and says how far there is to go, or that it's reached.

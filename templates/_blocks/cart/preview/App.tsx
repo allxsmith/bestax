@@ -157,13 +157,18 @@ export default function App() {
                   picture={picture}
                   note={note}
                   ariaLabel="In your basket"
+                  focusWhenEmpty="basket-empty"
                 />
               </>
             ) : (
-              <EmptyState
-                title="Nothing in the basket yet"
-                description="Add a tin from the shelf and it shows here."
-              />
+              <EmptyState>
+                <EmptyState.Title id="basket-empty">
+                  Nothing in the basket yet
+                </EmptyState.Title>
+                <EmptyState.Description>
+                  Add a tin from the shelf and it shows here.
+                </EmptyState.Description>
+              </EmptyState>
             )}
           </Column>
           <Column sizeDesktop="4" sizeTablet="5">

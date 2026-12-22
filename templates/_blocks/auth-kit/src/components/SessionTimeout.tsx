@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Form, useSubmit } from 'react-router';
+import { Form, useNavigation, useSubmit } from 'react-router';
 import { Button, Progress } from '@allxsmith/bestax-bulma';
 import { authApi, type IdleLeft } from '../api/auth.ts';
 import { signedOutUrl, useSession } from '../session.ts';
@@ -40,6 +40,15 @@ export function SessionTimeout() {
   const limited = (session?.session.idleMs ?? null) !== null;
   const submit = useSubmit();
   const [warning, setWarning] = useState<Warning | null>(null);
+  // A sign-out someone asked for is under way. The API ends the session
+  // before it answers, so what it says is left means nothing meanwhile.
+  const navigation = useNavigation();
+  const signingOut =
+    navigation.state !== 'idle' && navigation.formAction === '/sign-out';
+  const signingOutRef = useRef(false);
+  useEffect(() => {
+    signingOutRef.current = signingOut;
+  }, [signingOut]);
   // "Stay signed in", which the timer below hands out.
   const onStayRef = useRef(() => {});
 
@@ -92,9 +101,15 @@ export function SessionTimeout() {
         SIGN_OUT_WITHIN_MS
       );
     };
+    // While a sign-out is under way, asks again in a while, for one that
+    // fails. One that never finishes still ends with the warning's cutoff.
+    const later = () => {
+      if (signingOutRef.current) at(Date.now() + RETRY_MS, check);
+      return signingOutRef.current;
+    };
     // What the API says is left decides: wait, warn, or sign out.
     const heard = ({ idleMs, timedOut }: IdleLeft, told: boolean) => {
-      if (over) return;
+      if (over || later()) return;
       if (idleMs === null) {
         clearTimeout(timer);
         quiet();
@@ -129,7 +144,7 @@ export function SessionTimeout() {
           heard(answer, told);
         },
         () => {
-          if (over || number < heardUpTo) return;
+          if (over || number < heardUpTo || later()) return;
           // With the API out of reach, the warning still ends on time: the
           // session is over there by then anyway.
           if (warned && Date.now() >= warningEndsAt) return signOut(true);
