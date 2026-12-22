@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Container, Hero, Theme } from '@allxsmith/bestax-bulma';
+import { Block, Container, Hero, Theme } from '@allxsmith/bestax-bulma';
 import {
   initialColorMode,
   saveColorMode,
@@ -9,6 +9,7 @@ import EventIntro from './EventIntro.tsx';
 import ParticipationForm from './ParticipationForm.tsx';
 import SiteFooter from './SiteFooter.tsx';
 import ThemeToggle from './ThemeToggle.tsx';
+import { GalaLights } from './scenes/gala-lights';
 
 function App() {
   const [mode, setMode] = useState<ColorMode>(initialColorMode);
@@ -21,16 +22,19 @@ function App() {
   return (
     <Theme isRoot colorMode={mode}>
       <Hero size="fullheight" color="dark">
-        {/* The drifting gold lights behind the page, drawn in index.css. */}
-        <div className="bokeh" aria-hidden="true">
-          {Array.from({ length: 12 }, (_, light) => (
-            <span key={light} />
-          ))}
-        </div>
+        {/* The drifting gold lights behind the page, a scene that draws no
+            field of its own, so it takes the palette of the scheme on screen.
+            It is decoration, so screen readers pass over it. */}
+        <Block overlay mb="0" aria-hidden>
+          <GalaLights
+            fit="cover"
+            palette={mode === 'dark' ? 'night' : 'sunlit'}
+          />
+        </Block>
         <ThemeToggle mode={mode} onChange={changeMode} />
         <Hero.Body>
           <Container as="main" textAlign="centered">
-            <EventIntro />
+            <EventIntro mode={mode} />
             <ParticipationForm />
           </Container>
         </Hero.Body>
