@@ -44,6 +44,13 @@ export interface AuthConfig {
   // else an owner before deleting their account. Left out, the security
   // center says only that a team always keeps an owner.
   teamPath?: string;
+  // Where the app mounted the security center (`accountRoutes`), for the
+  // page a new member lands on to link there: '/app/account/security'.
+  // Left out, the page has no such link.
+  securityPath?: string;
+  // What the team is called, in an invitation's email and on the pages that
+  // accept one: "Harbor Team". Left out, they say "the team".
+  teamName?: string;
   // Whether each account is its own, as at a bank or a shop, with no team
   // around it. Set, anyone may delete their account after the fresh check,
   // and nothing speaks of a team or a role. Left out, the accounts make up
@@ -57,6 +64,10 @@ export const authConfig: AuthConfig = {
   signedInPath: '/app',
   idleTimeoutMinutes: 15,
 };
+
+// The team's name in a sentence, and to start one.
+export const teamName = () => authConfig.teamName ?? 'the team';
+export const TeamName = () => authConfig.teamName ?? 'The team';
 
 export function configureAuth(config: Partial<AuthConfig>) {
   Object.assign(authConfig, config);
