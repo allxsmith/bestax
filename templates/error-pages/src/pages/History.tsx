@@ -22,6 +22,7 @@ import { BarChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import { PageTop } from '../composites/PageTop';
 import { PageMain } from '../composites/PageMain';
+import { SoftTag } from '../composites/SoftTag';
 import { StatusFooter } from '../composites/StatusFooter';
 import { StatusNav } from '../composites/StatusNav';
 import {
@@ -65,15 +66,14 @@ function Entry({ item, month }: { item: Past; month: string }) {
           )}
         </Title>
         <Tags mb="0">
-          <Tag
+          <SoftTag
             color={
               item.state === 'Monitoring' ? 'info' : LEVELS[item.level].color
             }
-            isLight
+            icon={STATE_ICON[item.state]}
           >
-            <Icon name={STATE_ICON[item.state]} size="small" mr="1" />
-            <span>{item.state}</span>
-          </Tag>
+            {item.state}
+          </SoftTag>
           <Tag>{item.where}</Tag>
           <Span textSize="7" textColor="grey">
             {item.lasted}

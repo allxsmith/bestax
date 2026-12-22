@@ -88,9 +88,19 @@ export function Maintenance() {
           aria-label="37% of the upgrade is done"
         />
         {DURING.map(([icon, color, text]) => (
-          <IconText key={text} gap="1" display="flex" mt="2">
-            <Icon name={icon} textColor={color} colorShade="on-scheme" />
-            <span>{text}</span>
+          <IconText
+            flexWrap="nowrap"
+            key={text}
+            gap="1"
+            display="flex"
+            mt="2"
+            iconProps={{
+              name: icon,
+              textColor: color,
+              colorShade: 'on-scheme',
+            }}
+          >
+            {text}
           </IconText>
         ))}
       </Box>

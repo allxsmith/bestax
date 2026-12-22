@@ -94,13 +94,23 @@ export function ServerError() {
         shadow="shadowless"
         p="4"
       >
-        <IconText gap="1" textColor="warning" colorShade="on-scheme">
-          <Icon name="triangle-exclamation" />
-          <Strong textColor="inherit">Known issue</Strong>
+        <IconText
+          textWeight="semibold"
+          gap="1"
+          textColor="warning"
+          colorShade="on-scheme"
+          iconProps={{ name: 'triangle-exclamation' }}
+        >
+          Known issue
         </IconText>
         <Paragraph>
           Webhooks are slow in EU West. It may be related.{' '}
-          <Link as={RouterLink} to="/">
+          <Link
+            as={RouterLink}
+            to="/"
+            textColor="inherit"
+            style={{ textDecoration: 'underline' }}
+          >
             See the status page
           </Link>
           .

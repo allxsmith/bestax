@@ -100,7 +100,7 @@ export async function run({
       const page = await open('history');
       const slow = page.getByText('Slow sign-in through SSO for some teams');
       record('every month is listed', await shows(slow));
-      await page.getByLabel('System').selectOption('api');
+      await page.getByRole('combobox', { name: 'System' }).selectOption('api');
       await slow.waitFor({ state: 'detached' });
       record(
         'the filter keeps the picked system alone',

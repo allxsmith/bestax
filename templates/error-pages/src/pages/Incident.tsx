@@ -22,6 +22,7 @@ import { ChartPanel } from '../blocks/chart-panel';
 import { LevelText } from '../composites/LevelText';
 import { PageTop } from '../composites/PageTop';
 import { PageMain } from '../composites/PageMain';
+import { SoftTag } from '../composites/SoftTag';
 import { StatusFooter } from '../composites/StatusFooter';
 import { StatusNav } from '../composites/StatusNav';
 import { INCIDENT, SITE } from '../content';
@@ -104,10 +105,9 @@ export function Incident() {
             <Icon name="eye" size="small" mr="1" />
             <span>{INCIDENT.state}</span>
           </Tag>
-          <Tag color="warning" isLight>
-            <Icon name="gauge" size="small" mr="1" />
-            <span>{INCIDENT.impact}</span>
-          </Tag>
+          <SoftTag color="warning" icon="gauge">
+            {INCIDENT.impact}
+          </SoftTag>
         </Tags>
         <Title as="h1" textSize="2" textSizeMobile="3" textWeight="bold" mb="3">
           {INCIDENT.title}

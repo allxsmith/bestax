@@ -195,12 +195,15 @@ export function SubscribeModal() {
                   </Paragraph>
                 )}
               </Block>
-              <IconText textSize="7" textColor="grey">
-                <Icon name="circle-info" />
-                <span>
-                  A demo: nothing is sent. Every real update would carry a
-                  one-click unsubscribe.
-                </span>
+              <IconText
+                flexWrap="nowrap"
+                textSize="7"
+                textColor="grey"
+                gap="1"
+                iconProps={{ name: 'circle-info' }}
+              >
+                A demo: nothing is sent. Every real update would carry a
+                one-click unsubscribe.
               </IconText>
             </form>
           )}

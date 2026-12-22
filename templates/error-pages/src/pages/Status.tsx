@@ -23,6 +23,7 @@ import { ChartPanel } from '../blocks/chart-panel';
 import { saveFile } from '../blocks/file-save';
 import { BackdropHero } from '../blocks/hero';
 import { PageMain } from '../composites/PageMain';
+import { SoftTag } from '../composites/SoftTag';
 import { StatusFooter } from '../composites/StatusFooter';
 import { StatusNav } from '../composites/StatusNav';
 import { SystemRow } from '../composites/SystemRow';
@@ -75,9 +76,12 @@ function IncidentCard() {
             colorShade="on-scheme"
             mb="1"
           >
-            <IconText gap="1">
-              <Icon name="triangle-exclamation" />
-              <span>{INCIDENT.title}</span>
+            <IconText
+              flexWrap="nowrap"
+              gap="1"
+              iconProps={{ name: 'triangle-exclamation' }}
+            >
+              {INCIDENT.title}
             </IconText>
           </Title>
           <Paragraph textSize="7">
@@ -106,10 +110,10 @@ function IncidentCard() {
             to={`/incidents/${INCIDENT.id}`}
             textWeight="medium"
           >
-            <IconText gap="1">
+            <Span display="inline-flex" alignItems="center" gap="1">
               <span>All four updates</span>
               <Icon name="arrow-right" size="small" />
-            </IconText>
+            </Span>
           </Link>
         </Flex>
       </Block>
@@ -135,10 +139,9 @@ function MaintenanceCard() {
             <Title as="h2" textSize="6" textWeight="semibold">
               {MAINTENANCE.title}
             </Title>
-            <Tag color="link" isLight>
-              <Icon name="calendar" size="small" mr="1" />
-              <span>Scheduled</span>
-            </Tag>
+            <SoftTag color="link" icon="calendar">
+              Scheduled
+            </SoftTag>
           </Flex>
           <Paragraph>
             {MAINTENANCE.when}. {MAINTENANCE.text}
@@ -258,9 +261,8 @@ function RecentDays({ live }: { live: boolean }) {
       </Box>
       <Paragraph textAlign="centered">
         <Link as={RouterLink} to="/history" textWeight="medium">
-          <IconText gap="1">
-            <Icon name="clock-rotate-left" />
-            <span>Incident history</span>
+          <IconText gap="1" iconProps={{ name: 'clock-rotate-left' }}>
+            Incident history
           </IconText>
         </Link>
       </Paragraph>

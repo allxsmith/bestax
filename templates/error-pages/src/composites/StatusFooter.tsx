@@ -3,7 +3,6 @@ import {
   Container,
   Flex,
   Footer,
-  Icon,
   IconText,
   Link,
 } from '@allxsmith/bestax-bulma';
@@ -45,9 +44,8 @@ export function StatusFooter() {
                 preventScrollReset={to.startsWith('?')}
                 textColor="inherit"
               >
-                <IconText gap="1">
-                  <Icon name={icon} textColor="grey" />
-                  <span>{label}</span>
+                <IconText gap="1" iconProps={{ name: icon, textColor: 'grey' }}>
+                  {label}
                 </IconText>
               </Link>
             ))}
