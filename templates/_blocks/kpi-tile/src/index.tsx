@@ -2,12 +2,19 @@
 // change since last time and a note, with an icon on a tint beside the label,
 // or a Live tag for a figure that moves, and room at its foot for a sparkline
 // or a progress bar.
-import type { ComponentProps, ReactNode } from 'react';
+import {
+  useLayoutEffect,
+  useRef,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import {
   Badge,
   Box,
   Flex,
   Icon,
+  NumberFormatter,
+  Skeleton,
   Span,
   Stat,
   Tag,
@@ -22,7 +29,12 @@ export interface KpiTileProps extends Omit<
 > {
   /** What the figure is. */
   label: string;
-  /** The figure: a number, which `format` writes, or text of your own. */
+  /**
+   * The figure: a number, which `format` writes, or text of your own. It
+   * keeps to one line: where the tile is narrower than the figure at its
+   * size, it takes the size that fits, down to three quarters of its size,
+   * and a figure that would need smaller wraps.
+   */
   value: ReactNode;
   /** `Intl.NumberFormat` options for a number `value`. */
   format?: Intl.NumberFormatOptions;
@@ -55,6 +67,79 @@ export interface KpiTileProps extends Omit<
   children?: ReactNode;
 }
 
+/** The smallest a figure takes to keep its line, as a share of its size. */
+const SMALLEST = 0.75;
+
+/**
+ * Keeps the figure on one line. Stat lets a figure too wide for its box
+ * break anywhere, mid-number, so here it can't wrap, and where the tile is
+ * narrower than the figure at its size, it takes the size that fits, down to
+ * three quarters of its size. A figure that would need smaller wraps as Stat
+ * wraps one, so text a reader enlarges stays enlarged. The line keeps its
+ * height, so the notes and the foot under it stay where a neighbor's are. It
+ * fits again whenever the figure's room or its text changes width: a new
+ * width, value, format or locale, or a web font loading.
+ */
+function useFigureFits(size: KpiTileProps['size'], loading: boolean) {
+  const figureRef = useRef<HTMLElement>(null);
+  const textRef = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const element = figureRef.current;
+    const words = textRef.current;
+    if (!element || !words) return;
+    const fit = () => {
+      element.style.whiteSpace = 'nowrap';
+      element.style.fontSize = '';
+      element.style.lineHeight = '';
+      const style = getComputedStyle(element);
+      const room =
+        element.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight);
+      let needs = words.getBoundingClientRect().width;
+      if (room <= 0 || needs <= room) return;
+      const natural = parseFloat(style.fontSize);
+      if (room / needs < SMALLEST) {
+        element.style.whiteSpace = 'normal';
+        return;
+      }
+      element.style.lineHeight = style.lineHeight;
+      // Text widens with its size, nearly in step, so a step or two lands
+      // inside the room.
+      let next = natural;
+      for (let step = 0; step < 3 && needs > room; step += 1) {
+        next = Math.floor((next * room * 10) / needs) / 10;
+        element.style.fontSize = `${next}px`;
+        needs = words.getBoundingClientRect().width;
+      }
+    };
+    fit();
+    // Without ResizeObserver, as in a test's jsdom, the figure keeps the
+    // size it was given.
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    observer.observe(words);
+    // A wrapped figure fills its room whatever its text, so narrower text
+    // leaves both boxes as they were. New text and a font loading fit it
+    // again too.
+    const text = new MutationObserver(fit);
+    text.observe(words, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    const fonts = document.fonts;
+    fonts?.addEventListener('loadingdone', fit);
+    return () => {
+      observer.disconnect();
+      text.disconnect();
+      fonts?.removeEventListener('loadingdone', fit);
+    };
+  }, [size, loading]);
+  return { figureRef, textRef };
+}
+
 /** The Live tag: a pulsing dot and the word. */
 function LiveTag() {
   return (
@@ -82,6 +167,7 @@ export function KpiTile({
   children,
   ...box
 }: KpiTileProps) {
+  const { figureRef, textRef } = useFigureFits(size, loading);
   // The icon or the Live tag shares the label's line alone, so the figure and
   // the notes under it keep the tile's width. On a phone, two tiles to a row,
   // the icon steps aside and the Live tag moves under the figure, in a line
@@ -136,8 +222,6 @@ export function KpiTile({
     <Box p="4" mb="0" fullHeight {...box}>
       <Flex flexDirection="column" fullHeight>
         <Stat
-          value={value}
-          format={format}
           locale={locale}
           change={change}
           changeFormat={changeFormat}
@@ -156,6 +240,30 @@ export function KpiTile({
             <Span>{label}</Span>
             {corner}
           </Stat.Label>
+          {/* The figure is a part of the tile's own, so it can keep to its
+              line, written as Stat writes a `value`. Its width comes from
+              the tile, never from its text, so a long figure can't widen a
+              grid's cell, and the text sits in a span the fit measures. */}
+          <Stat.Value
+            ref={figureRef}
+            style={{ whiteSpace: 'nowrap', contain: 'inline-size' }}
+          >
+            {loading ? (
+              <Skeleton />
+            ) : (
+              <span ref={textRef} style={{ display: 'inline-block' }}>
+                {typeof value === 'number' ? (
+                  <NumberFormatter
+                    value={value}
+                    format={format}
+                    locale={locale}
+                  />
+                ) : (
+                  value
+                )}
+              </span>
+            )}
+          </Stat.Value>
         </Stat>
         {children && (
           <Box p="0" mt="3" mb="0" hasShadow={false} bgColor="inherit">
