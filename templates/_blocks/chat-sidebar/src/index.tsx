@@ -7,6 +7,7 @@
  * (useConvos holds one) and the words of each to search.
  */
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import './chat-sidebar.css';
 import {
   Fragment,
   useEffect,
@@ -53,7 +54,11 @@ export interface SidebarProject {
   color?: ProjectColor;
   /** How many conversations it holds. */
   count?: number;
-  /** Where it links, such as a project's page. */
+  /**
+   * Where it links, such as a project's page. A project with no page is a
+   * button that holds the list to its chats, and shows them all again when
+   * pressed a second time.
+   */
   to?: string;
 }
 
@@ -96,6 +101,10 @@ export interface ChatSidebarLabels {
   waiting?: string;
   allProjects?: string;
   noMatches?: string;
+  /** Over the chats while the list is held to one project. */
+  inProject?: (project: string) => string;
+  /** The same, for a project with no chats. */
+  noneInProject?: (project: string) => string;
   today?: string;
   yesterday?: string;
   earlierThisWeek?: string;
@@ -117,6 +126,8 @@ const LABELS: Required<ChatSidebarLabels> = {
   waiting: 'Needs you',
   allProjects: 'All projects',
   noMatches: 'No chats match',
+  inProject: project => `Only chats in ${project}`,
+  noneInProject: project => `No chats in ${project} yet`,
   today: 'Today',
   yesterday: 'Yesterday',
   earlierThisWeek: 'Earlier this week',
@@ -134,7 +145,7 @@ export interface ChatSidebarProps {
   workspace?: SidebarWorkspace;
   /**
    * What the workspace opens: a panel of the other workspaces and the
-   * workspace's settings, say, as a Popover's content.
+   * workspace's settings, say. The Popover it opens in pads it.
    */
   workspaceMenu?: ReactNode;
   /** Where New chat goes. */
@@ -150,7 +161,10 @@ export interface ChatSidebarProps {
   /** The search to start with, when the column holds it. */
   defaultQuery?: string;
   onQueryChange?: (query: string) => void;
-  /** The project the search is held to, by id, or null for all of them. */
+  /**
+   * The project the search is held to, by id, or null for all of them. One
+   * with no `to` holds the list to its chats too.
+   */
   projectFilter?: string | null;
   defaultProjectFilter?: string | null;
   onProjectFilterChange?: (projectId: string | null) => void;
@@ -266,8 +280,20 @@ export function searchConversations(
     const inTitle = conversation.title.toLowerCase().includes(needle);
     if (at < 0 && !inTitle) return [];
     if (at < 0) return [{ conversation }];
-    const from = Math.max(0, at - 32);
-    const to = Math.min(text.length, at + needle.length + 48);
+    const end = at + needle.length;
+    let from = Math.max(0, at - 32);
+    let to = Math.min(text.length, end + 48);
+    // Whole words at both edges. With no space between an edge and the
+    // match, as in a long path or a language written without them, the cut
+    // stays where it fell.
+    if (from > 0) {
+      const space = text.indexOf(' ', from - 1);
+      if (space >= 0 && space < at) from = space + 1;
+    }
+    if (to < text.length) {
+      const space = text.lastIndexOf(' ', to);
+      if (space >= end) to = space;
+    }
     const snippet = `${from > 0 ? '…' : ''}${text.slice(from, to).trim()}${to < text.length ? '…' : ''}`;
     return [{ conversation, snippet }];
   });
@@ -449,6 +475,11 @@ function moveFocus(event: KeyboardEvent<HTMLElement>) {
   }
 }
 
+// Every button in the rail is a square of one size. A menu's items fill
+// their menu, which centered in the column would be only as wide as its
+// icons, so the menus take the square's width.
+const RAIL_SQUARE = '2.5rem';
+
 /** The column folded to its rail: the workspace, and a Menu of icons. */
 function Rail({
   workspace,
@@ -472,25 +503,28 @@ function Rail({
       flexDirection="column"
       alignItems="center"
       py="3"
-      gap="2"
+      gap="1"
       style={{ minHeight: '100%' }}
     >
       {workspace && (
         // The tile is a button that opens the column, so a keyboard reaches
-        // the workspace's name too, and its tooltip on focus.
-        <Tooltip label={workspace.name} position="right">
-          <Button
-            color="ghost"
-            p="0"
-            aria-label={workspace.name}
-            onClick={expand}
-            style={{ height: 'auto' }}
-          >
-            <WorkspaceTile workspace={workspace} />
-          </Button>
-        </Tooltip>
+        // the workspace's name too, and its tooltip on focus. The rule sets
+        // the workspace apart from the rest.
+        <>
+          <Tooltip label={workspace.name} position="right">
+            <Button
+              color="ghost"
+              p="0"
+              aria-label={workspace.name}
+              onClick={expand}
+              style={{ width: RAIL_SQUARE, height: RAIL_SQUARE }}
+            >
+              <WorkspaceTile workspace={workspace} />
+            </Button>
+          </Tooltip>
+          <Divider my="0" style={{ width: '2rem' }} />
+        </>
       )}
-      <Divider my="1" style={{ width: '2rem' }} />
       <Tooltip label={labels.newChat} position="right">
         <IconButton
           as={Link}
@@ -500,8 +534,8 @@ function Rail({
           color="primary"
         />
       </Tooltip>
-      <Menu>
-        <Menu.List>
+      <Menu style={{ width: RAIL_SQUARE }}>
+        <Menu.List display="flex" flexDirection="column" rowGap="1">
           <Menu.Item
             as="button"
             icon={<Icon name="magnifying-glass" />}
@@ -523,7 +557,7 @@ function Rail({
         </Menu.List>
       </Menu>
       {settingsTo && (
-        <Menu mt="auto">
+        <Menu mt="auto" style={{ width: RAIL_SQUARE }}>
           <Menu.List>
             <Menu.Item
               as={Link}
@@ -664,6 +698,19 @@ export function ChatSidebar({
     if (item.top >= box.top && item.bottom <= box.bottom) return;
     list.scrollTop += item.top - box.top - (box.height - item.height) / 2;
   }, [activeId, rail]);
+  // A project with a page opens it, so only one without holds the list, and
+  // its row, pressed, is the way back to every chat.
+  const chosen = byId.get(filter ?? '');
+  const heldTo = chosen && !chosen.to ? chosen : undefined;
+  // Opening a chat from outside that project, such as one just started, shows
+  // every chat again, so the open one is always in the list.
+  const openChat = conversations.find(c => c.id === activeId);
+  const openedRef = useRef(openChat?.id);
+  useEffect(() => {
+    if (openedRef.current === openChat?.id) return;
+    openedRef.current = openChat?.id;
+    if (openChat && heldTo && openChat.projectId !== heldTo.id) setFilter(null);
+  });
   // The modifier the hint shows: ⌘ on a Mac, Ctrl everywhere else, as
   // app-shell's SearchButton shows it.
   const mac =
@@ -692,6 +739,10 @@ export function ChatSidebar({
         query
       )
     : [];
+  const listed = heldTo
+    ? conversations.filter(c => c.projectId === heldTo.id)
+    : conversations;
+  const hint = shortcut && !query;
 
   return (
     // In the column, the list scrolls between the top and the foot, which
@@ -745,7 +796,7 @@ export function ChatSidebar({
               </Button>
             }
           >
-            {workspaceMenu}
+            <Popover.Body>{workspaceMenu}</Popover.Body>
           </Popover>
         )}
         <Button as={Link} to={newChatTo} color="primary" isFullwidth mb="2">
@@ -753,22 +804,13 @@ export function ChatSidebar({
           <span>{labels.newChat}</span>
         </Button>
         <Field>
-          <Control
-            iconLeftName="magnifying-glass"
-            iconLeftSize="small"
-            iconRight={
-              query || !shortcut ? undefined : mac ? (
-                <Kbd label="Command K">⌘K</Kbd>
-              ) : (
-                <Kbd label="Control K">Ctrl K</Kbd>
-              )
-            }
-          >
+          <Control iconLeftName="magnifying-glass" iconLeftSize="small">
             <Input
               ref={searchRef}
               id={searchId}
               type="search"
               size="small"
+              className={`chat-sidebar-search${hint ? ' has-hint' : ''}`}
               value={query}
               placeholder={labels.search}
               aria-label={labels.search}
@@ -791,6 +833,16 @@ export function ChatSidebar({
                 }
               }}
             />
+            {hint && (
+              // The input's aria-keyshortcuts says it to a screen reader.
+              <Span className="chat-sidebar-hint" aria-hidden="true">
+                {mac ? (
+                  <Kbd label="Command K">⌘K</Kbd>
+                ) : (
+                  <Kbd label="Control K">Ctrl K</Kbd>
+                )}
+              </Span>
+            )}
           </Control>
         </Field>
       </Block>
@@ -803,6 +855,7 @@ export function ChatSidebar({
         ref={listRef}
       >
         <Block
+          pt="3"
           pb="3"
           mb="0"
           id={`${searchId}-list`}
@@ -815,7 +868,6 @@ export function ChatSidebar({
                 alignItems="center"
                 justifyContent="space-between"
                 px="2"
-                mt="3"
                 mb="1"
                 textSize="7"
               >
@@ -840,28 +892,30 @@ export function ChatSidebar({
                       </Button>
                     }
                   >
-                    <Menu>
-                      <Menu.List>
-                        <Menu.Item
-                          as="button"
-                          active={!filter}
-                          onClick={() => setFilter(null)}
-                        >
-                          {labels.allProjects}
-                        </Menu.Item>
-                        {projects.map(project => (
+                    <Popover.Body>
+                      <Menu>
+                        <Menu.List>
                           <Menu.Item
-                            key={project.id}
                             as="button"
-                            icon={<ProjectIcon project={project} />}
-                            active={filter === project.id}
-                            onClick={() => setFilter(project.id)}
+                            active={!filter}
+                            onClick={() => setFilter(null)}
                           >
-                            {project.name}
+                            {labels.allProjects}
                           </Menu.Item>
-                        ))}
-                      </Menu.List>
-                    </Menu>
+                          {projects.map(project => (
+                            <Menu.Item
+                              key={project.id}
+                              as="button"
+                              icon={<ProjectIcon project={project} />}
+                              active={filter === project.id}
+                              onClick={() => setFilter(project.id)}
+                            >
+                              {project.name}
+                            </Menu.Item>
+                          ))}
+                        </Menu.List>
+                      </Menu>
+                    </Popover.Body>
                   </Popover>
                 )}
               </Flex>
@@ -896,12 +950,13 @@ export function ChatSidebar({
                   <Menu.Label>{labels.projects}</Menu.Label>
                   <Menu.List>
                     {projects.map(project => {
+                      const held = project === heldTo;
                       const label = (
                         <>
                           {project.count !== undefined && (
                             <Span
                               textSize="7"
-                              textColor="grey"
+                              textColor={held ? undefined : 'grey'}
                               float="right"
                               mt="1"
                             >
@@ -922,16 +977,14 @@ export function ChatSidebar({
                           {label}
                         </Menu.Item>
                       ) : (
-                        // Bulma pads a menu list's links and buttons, not
-                        // another element, so a row with no link takes the
-                        // same padding to line up with the rest.
                         <Menu.Item
                           key={project.id}
-                          as="div"
+                          as="button"
                           icon={icon}
-                          style={{
-                            padding: 'var(--bulma-menu-list-link-padding)',
-                          }}
+                          active={held}
+                          aria-current={false}
+                          aria-pressed={held}
+                          onClick={() => setFilter(held ? null : project.id)}
                         >
                           {label}
                         </Menu.Item>
@@ -940,7 +993,18 @@ export function ChatSidebar({
                   </Menu.List>
                 </>
               )}
-              {groupByDay(conversations, now, labels).map(group => (
+              {/* Mounted before it has words, so a screen reader hears them
+                  when a project is pressed. */}
+              <Block role="status" mb="0" textSize="7">
+                {heldTo && (
+                  <Paragraph textColor="grey" mt="3">
+                    {listed.length
+                      ? labels.inProject(heldTo.name)
+                      : labels.noneInProject(heldTo.name)}
+                  </Paragraph>
+                )}
+              </Block>
+              {groupByDay(listed, now, labels).map(group => (
                 <Fragment key={group.label}>
                   <Menu.Label>{group.label}</Menu.Label>
                   <Menu.List>

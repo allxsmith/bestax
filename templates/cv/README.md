@@ -29,8 +29,9 @@ and starts it.
   step with the app's state. A small script in `index.html` writes the visitor's saved choice, or
   else their system's, before the first paint, and `src/colorMode.ts` saves each choice under the
   key that script reads.
-- `src/index.css` is the original's stylesheet, ported, with its entrance animations, and
-  `public/` holds the illustration drawn for this port (see [Images](#images)) and the favicon.
+- `src/index.css` is the original's stylesheet, ported, with its entrance animations. The art
+  half's picture is drawn by `src/scenes/drafting-compass/` (see [Images](#images)), and
+  `public/` holds the favicon.
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
   bestax's `Button` through `className`.
@@ -66,21 +67,23 @@ and starts it.
 
 ## Images
 
-`public/media/background.svg`, an invented blocky figure in headphones holding up a tablet among a
-web designer's tools, and `public/favicon.svg`, a pixel K on an orange block, are voxel art drawn by
-code for this port:
-[`scenes/cv.mjs`](https://github.com/allxsmith/bestax/blob/main/docs/scripts/template-art/scenes/cv.mjs)
-in the bestax repository places every block, and the renderer beside it writes the SVG, so running
-it again writes the same files. No photo, illustration, stock image or image-generation model went
-into them, and none copies existing artwork. They replace the original's portrait photo, whose
-source the original does not record, and an earlier favicon whose making was not recorded, so this
-port ships no image of unknown origin.
+The art half's picture is the bestax scene library's drafting compass, a React component in
+`src/scenes/drafting-compass/` that draws the SVG in the page: a compass drawing a glowing arc
+across a sheet on a studio table, among a browser window, code brackets, swatch cards and a pencil,
+under sparkles. It keeps its aurora palette, a night sky, in both color modes, as art in a panel of
+its own does. It takes the place of the original's portrait photo, whose source the original does not
+record, and fills the right column as that photo did.
+[`templates/_scenes/drafting-compass`](https://github.com/allxsmith/bestax/tree/main/templates/_scenes/drafting-compass)
+in the bestax repository holds its source and its reference picture. `public/favicon.svg`, a white
+K on an orange rounded square, is an SVG written by hand for this port, in the scenes' style. No
+photo, illustration, stock image or image-generation model went into either, and neither copies
+existing artwork, so this port ships no image of unknown origin.
 
-The figure portrays no one, and Kate Woodman is a made-up name. Put your own photo and name in their
-place.
+Kate Woodman is a made-up name. Put your own name in its place, and your own photo in the art half
+if you want one.
 
-`image-provenance.json` records each image with its SHA-256 hash, so anyone can check that the file
-shipped is the one described here.
+`image-provenance.json` records each image with its SHA-256 hash, the scene among them, so anyone
+can check that the file shipped is the one described here.
 
 ## License
 

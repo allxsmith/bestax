@@ -20,6 +20,7 @@ import { useLatestRef } from '../helpers/useLatestRef';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { MOBILE, useBulmaViewport } from '../helpers/useBulmaViewport';
+import { viewportCountStyle, wholeCount } from '../helpers/viewportCounts';
 import { inertProps } from '../helpers/inertProps';
 import { useSwipe } from '../helpers/useSwipe';
 import { usePrefersReducedMotion } from '../helpers/usePrefersReducedMotion';
@@ -74,31 +75,6 @@ export const CarouselItem = forwardRef<HTMLDivElement, CarouselItemProps>(
 CarouselItem.displayName = 'CarouselItem';
 
 type IconLibrary = 'fa' | 'mdi' | 'ion' | 'material-icons' | 'material-symbols';
-
-/**
- * The `--bulma-carousel-items-to-show*` variable each count prop writes, in
- * the order the component lists them: `useBulmaViewport`'s viewports, widest
- * first, then mobile, and last `itemsToShow` itself.
- */
-const COUNT_SUFFIXES = [
-  '-fullhd',
-  '-widescreen',
-  '-desktop',
-  '-tablet',
-  '-mobile',
-  '',
-];
-
-/**
- * A count prop as the whole number the carousel works with: rounded down,
- * and never below 1, so a zero or a stray `NaN` can't divide by nothing.
- *
- * @function
- * @param {number | undefined} count - The prop as given.
- * @returns {number | undefined} The count, or `undefined` when unset.
- */
-const wholeCount = (count: number | undefined) =>
-  count === undefined ? undefined : Math.max(1, Math.floor(count) || 1);
 
 // Focuses the track's item at `slot`, given `tabindex="-1"` unless it has a
 // tabindex of its own. Nothing, when no item is there.
@@ -558,13 +534,10 @@ export const Carousel = forwardRef<HTMLDivElement, CarouselProps>(
       1;
     // The props as the stylesheet reads them, so the widths are right from
     // the first paint, on the server too.
-    const countStyle: Record<string, number> = {};
-    [...counts, baseCount].forEach((count, i) => {
-      if (count !== undefined) {
-        countStyle[`--bulma-carousel-items-to-show${COUNT_SUFFIXES[i]}`] =
-          count;
-      }
-    });
+    const countStyle = viewportCountStyle('carousel-items-to-show', [
+      ...counts,
+      baseCount,
+    ]);
 
     const scroll = Math.min(wholeCount(itemsToScroll) ?? 1, inView);
     const looping = repeat && itemCount > inView;
