@@ -3,9 +3,9 @@
   "images": [
     {
       "path": "test/reading-nook.svg",
-      "sha256": "ee04fc14bf0b45520523b258bc5941075e4a129ae5d31c0e9afe34a73811643d",
+      "sha256": "19efb8d153c20bc1f673d915b06c4d10a30f32671e3486ef28b7b07542abfea2",
       "origin": "original",
-      "made": "2026-12-21",
+      "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/reading-nook/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "An armchair under a floor lamp between an arched window and shelves of books, with an open book glowing on its cushion and a cup steaming on a side table.",

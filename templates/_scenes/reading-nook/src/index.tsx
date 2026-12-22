@@ -24,10 +24,12 @@ import {
   n,
   paletteFor,
   pick,
+  rad,
   random,
   rim,
   roundRect,
   shade,
+  sin,
   subSeed,
   useSceneIds,
   type Palette,
@@ -102,7 +104,14 @@ function shelve(
     }
     const w = Math.round(between(next, 14, 28));
     const h = Math.round(between(next, 58, 92));
-    const lean = roll < 0.1 && x > from + 30 ? -9 : 0;
+    const prev = items[items.length - 1];
+    const upright = prev?.kind === 'book' && !prev.lean ? prev : undefined;
+    const lean = roll < 0.1 && x > from + 30 && upright ? -9 : 0;
+    // A leaning book reaches back over this much shelf by the height where it
+    // meets the upright book before it, so it stands that far on and rests there.
+    if (lean && upright) {
+      x += Math.round(Math.min(h, upright.h) * sin(rad(-lean))) - 3;
+    }
     if (x + w > to) break;
     items.push({
       kind: 'book',
@@ -112,7 +121,7 @@ function shelve(
       color: pick(next, colors),
       lean,
     });
-    x += w + (lean ? 12 : 3);
+    x += w + 3;
   }
   return items;
 }
@@ -738,7 +747,7 @@ export function ReadingNook(props: SceneProps) {
             width={128 + i * 6}
             height={21}
             rx={3}
-            fill={spines[(i * 2 + (seed % 3) + 3) % spines.length]}
+            fill={spines[(i * 2 + ((seed | 0) % 3) + 3) % spines.length]}
           />
           <rect
             x={994 - i * 7 + (i === 1 ? 12 : 0)}
