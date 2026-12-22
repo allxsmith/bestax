@@ -20,9 +20,17 @@
   min-height: 0;
 }
 
-.chat-panel > .tabs {
+/* The view starts under the tab row and runs to the panel's edges, and its
+   toolbar, code and foot pad themselves. Bulma's space under the row, and
+   the padding round a tab's content, would frame it in an empty band.
+   `:not(:last-child)` outranks Bulma's own rule, whichever loads first. */
+.chat-panel > .tabs:not(:last-child) {
   flex-shrink: 0;
   margin-bottom: 0;
+}
+
+.chat-panel > .chat-panel-views {
+  padding: 0;
 }
 
 .chat-panel-views,

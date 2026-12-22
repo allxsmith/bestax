@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { useNavigate } from 'react-router';
 import { Composer } from '@allxsmith/bestax-ai';
 import { Flex, Kbd, Paragraph, Span } from '@allxsmith/bestax-bulma';
@@ -27,6 +28,7 @@ export function ChatComposer({
   onStop,
   placeholder = 'Ask Slatewing to change, explain or write code',
   defaultValue,
+  inputRef,
 }: {
   projectId: ProjectId;
   onPickProject?: (id: ProjectId) => void;
@@ -38,12 +40,15 @@ export function ChatComposer({
   onStop?: () => void;
   placeholder?: string;
   defaultValue?: string;
+  /** The text box, for a page that moves the focus there. */
+  inputRef?: Ref<HTMLTextAreaElement>;
 }) {
   const { settings } = useSettings();
   const navigate = useNavigate();
   return (
     <>
       <Composer
+        ref={inputRef}
         defaultValue={defaultValue}
         onSubmit={({ text, files }) => onSend({ text, files })}
         isStreaming={isStreaming}

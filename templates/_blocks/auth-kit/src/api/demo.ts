@@ -15,6 +15,8 @@ export interface DemoAccount {
   // One unused recovery code, for an account with two-factor on, left out
   // once it has been spent or replaced.
   recoveryCode?: string;
+  // Two-factor is on, so its password alone doesn't sign in.
+  hasTwoFactor?: boolean;
 }
 
 export interface DemoAuthenticatorCode {
