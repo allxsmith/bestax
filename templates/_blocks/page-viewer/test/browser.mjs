@@ -11,7 +11,9 @@
  *   the button clear of the page's corners, the page's source,
  *   the scheme switch, and that it asks no demo path of a site with no mock.
  * - `phone`: the panel covers the page, picking a page closes it, its X
- *   closes it, and the button is clear of the page's corners.
+ *   closes it, and the button is a tab on the edge: in the page's margin,
+ *   with room for a finger, a focus ring that shows whole, and on the right
+ *   in right-to-left text too.
  * - `hidden`: a browser that keeps the viewer's hidden flag shows no button.
  * - `firefox` and `webkit`: `desktop` again, when their browsers are
  *   installed.
@@ -19,7 +21,7 @@
  * The runner hands in Playwright and the build, so this file imports only
  * Node's own modules.
  */
-/* global document, location */
+/* global window, document, location, getComputedStyle */
 import { existsSync } from 'node:fs';
 
 const BUTTON = 'Pages and demo tools';
@@ -315,6 +317,59 @@ async function desktop({ browser, app, record, scenario }) {
   }
 }
 
+// The margin the templates keep on a phone.
+const MARGIN = 16;
+
+// On a phone the button is a tab against the edge of the screen.
+async function tabOnTheEdge({ page, button, record, scenario }) {
+  const { width } = page.viewportSize();
+  const inMargin = box =>
+    box.x >= width - MARGIN && Math.round(box.x + box.width) === width;
+  const box = await button.boundingBox();
+  record(scenario, "the button fits in the page's margin", inMargin(box), box);
+  const taken = await button.evaluate(
+    (node, y) => {
+      const at = x => node.contains(document.elementFromPoint(x, y));
+      let reach = 0;
+      while (at(window.innerWidth - reach - 1)) reach += 1;
+      return reach;
+    },
+    box.y + box.height / 2
+  );
+  record(scenario, 'it takes a tap 24px across', taken === 24, taken);
+
+  await page.keyboard.press('Tab');
+  await button.focus();
+  const ring = await button.evaluate(node => {
+    const { outlineStyle, outlineWidth, outlineOffset } =
+      getComputedStyle(node);
+    return {
+      drawn: outlineStyle === 'solid' && parseFloat(outlineWidth) >= 2,
+      reach: parseFloat(outlineWidth) + parseFloat(outlineOffset),
+      room: window.innerWidth - node.getBoundingClientRect().right,
+    };
+  });
+  record(
+    scenario,
+    'its focus ring shows whole',
+    ring.drawn && ring.room >= ring.reach,
+    ring
+  );
+  await button.evaluate(node => node.blur());
+
+  await page.evaluate(() =>
+    document.documentElement.setAttribute('dir', 'rtl')
+  );
+  const rtl = await button.boundingBox();
+  record(
+    scenario,
+    'it stays on the right in right-to-left text',
+    inMargin(rtl),
+    rtl
+  );
+  await page.evaluate(() => document.documentElement.removeAttribute('dir'));
+}
+
 async function phone({ browser, app, record, scenario }) {
   const { context, page, button } = await open(browser, app, {
     width: 390,
@@ -322,6 +377,7 @@ async function phone({ browser, app, record, scenario }) {
   });
   try {
     await clearOfCorners({ page, button, record, scenario });
+    await tabOnTheEdge({ page, button, record, scenario });
     await button.click();
     const panel = panelOf(page);
     await panel.waitFor();

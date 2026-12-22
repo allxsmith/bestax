@@ -34,6 +34,7 @@ import { template } from './template.ts';
 import { useDemo } from './useDemo.ts';
 import { useSchemeOnScreen } from './useSchemeOnScreen.ts';
 import { useSite } from './useSite.ts';
+import './page-viewer.css';
 
 export interface PageViewerProps {
   router?: RouterLike;
@@ -59,6 +60,8 @@ function usePhone() {
 // down. A corner belongs to the template, whose chat keeps Send in one and
 // whose panels keep their buttons in the others, none of which scroll out
 // from under it. Here it sits mostly in the page's margin, over what scrolls.
+// A phone's margin is too narrow for that, so there it's a tab on the edge,
+// placed by page-viewer.css.
 const BUTTON_PLACE = {
   '--bulma-affix-offset-vertical': '25%',
   '--bulma-affix-offset-horizontal': '0.25rem',
@@ -165,10 +168,17 @@ function Viewer({
 
   return (
     <>
-      <FloatButtons position="top-right" style={BUTTON_PLACE}>
+      <FloatButtons
+        position="top-right"
+        className={phone ? 'page-viewer-tab-place' : undefined}
+        style={phone ? undefined : BUTTON_PLACE}
+      >
+        {/* The tab has no room for a number, so it has a dot, and its name
+            says how many. */}
         <Badge
-          content={unread}
-          overlap="circle"
+          {...(phone
+            ? { dot: true, position: 'top-left' }
+            : { content: unread, overlap: 'circle' })}
           color="danger"
           invisible={unread === 0}
         >
@@ -176,8 +186,7 @@ function Viewer({
             aria-label={name}
             icon={<Icon name="compass" variant="regular" />}
             color={neutral}
-            // A phone's margin is narrow, so the button is smaller there.
-            size={phone ? 'small' : undefined}
+            className={phone ? 'page-viewer-tab' : undefined}
             aria-expanded={open}
             aria-haspopup="dialog"
             onClick={() => {
