@@ -74,11 +74,10 @@ export default function App() {
         }
       >
         <Field hasAddons>
-          <Field.Control isExpanded hasIconsLeft>
+          <Field.Control isExpanded iconLeftName="magnifying-glass">
             <Input
               aria-label="Search"
               placeholder="Search the docs and your workspace"
-              iconLeftName="magnifying-glass"
             />
           </Field.Control>
           <Field.Control>
