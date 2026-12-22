@@ -20,7 +20,8 @@ Router's `ScrollRestoration`, which mixes up the page a tab opened at with the o
   is returned to once, as the page shows.
 - Give a `ChatThread` its chat's id as its `key`, so each chat opens at its own end. In any other
   element that stays while its page changes, a new page opens at its top. A link that changes only
-  the search part of the address leaves it where it is.
+  the search part of the address leaves it where it is, so keep a filter there: `preventScrollReset`
+  is for the window, and a new path still starts such an element at its top.
 - To stay put when a choice on the page changes its address, such as a filter, use the router's own
   `preventScrollReset` on that link or navigation.
 - A link to the top is `#top`. A bare `#` isn't a section, and may open the page at an old place.
