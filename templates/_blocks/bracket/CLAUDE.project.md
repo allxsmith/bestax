@@ -16,7 +16,8 @@ place after the last.
   side with no team yet shows its `placeholder` in italics, such as "Winner of semifinal 1".
 - `champion` is any node for the last column, such as a `Box` with a trophy `Icon` and the
   winner's name, under the heading `championLabel`. Left out, the bracket ends at the final.
-- On a phone the rounds are `Tabs`, one round at a time, with `champion` under them.
+- On a phone the rounds are `Tabs`, one round at a time, with `champion` under them,
+  its heading over it.
   `defaultRound` is the `id` of the round a phone opens on, such as the one being played.
 - `label` names the bracket to a screen reader: the box it scrolls sideways in when a tablet
   can't fit every round, and the tabs on a phone.

@@ -3,7 +3,7 @@
 // last column. A match is a small card of two rows, each a seed, the team's
 // mark and name and its score, the winner marked. On a phone the rounds are
 // tabs and show one at a time, with the champion under them.
-import { useId, type ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import {
   Block,
   Box,
@@ -231,13 +231,20 @@ export function Bracket({
         aria-label={label}
         displayMobile="none"
       >
-        <Flex className="league-bracket-rounds" pb="2">
+        <Block
+          className="league-bracket-rounds"
+          display="grid"
+          pb="2"
+          mb="0"
+          style={{ '--league-bracket-count': rounds.length } as CSSProperties}
+        >
           {rounds.map(round => (
-            <Flex
+            <Block
               key={round.id}
               as="section"
               className="league-bracket-round"
-              flexDirection="column"
+              display="grid"
+              mb="0"
               aria-labelledby={`${baseId}-${round.id}`}
             >
               <Block mb="3">
@@ -249,13 +256,11 @@ export function Bracket({
                 >
                   {round.name}
                 </Title>
-                <Paragraph
-                  className="league-bracket-when"
-                  textSize="7"
-                  textColor="grey"
-                >
-                  {round.when}
-                </Paragraph>
+                {round.when && (
+                  <Paragraph textSize="7" textColor="grey">
+                    {round.when}
+                  </Paragraph>
+                )}
               </Block>
               <UnorderedList className="league-bracket-matches">
                 {round.matches.map(match => (
@@ -268,22 +273,17 @@ export function Bracket({
                   </ListItem>
                 ))}
               </UnorderedList>
-            </Flex>
+            </Block>
           ))}
           {champion && (
-            <Flex className="league-bracket-champion" flexDirection="column">
-              <Block mb="3">
-                <Title as={heading} textSize="6" mb="0">
-                  {championLabel}
-                </Title>
-                <Paragraph className="league-bracket-when" textSize="7" />
-              </Block>
-              <Flex alignItems="center" flexGrow="1">
-                {champion}
-              </Flex>
-            </Flex>
+            <Block className="league-bracket-champion" display="grid" mb="0">
+              <Title as={heading} textSize="6" mb="3">
+                {championLabel}
+              </Title>
+              <Flex alignItems="center">{champion}</Flex>
+            </Block>
           )}
-        </Flex>
+        </Block>
       </ScrollArea>
       {/* On a phone: a tab per round, one round at a time. */}
       <Block className="league-bracket-phone" displayTablet="none" mb="0">
@@ -314,7 +314,14 @@ export function Bracket({
             ))}
           </Tabs.Content>
         </Tabs>
-        {champion}
+        {champion && (
+          <>
+            <Title as={heading} textSize="6" mb="3">
+              {championLabel}
+            </Title>
+            {champion}
+          </>
+        )}
       </Block>
     </>
   );

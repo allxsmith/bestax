@@ -133,7 +133,7 @@ const CUP: BracketRound[] = [
         id: 'cup-sf2',
         top: side(TOWNS.moose, 'B1', 3, true),
         bottom: side(TOWNS.otters, 'A2', 2, false),
-        note: '2:00 PM · Sheet B · OT',
+        note: 'Saturday, November 28, 2:00 PM · Sheet B · OT',
       },
     ],
   },
