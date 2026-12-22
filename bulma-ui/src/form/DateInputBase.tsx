@@ -506,6 +506,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       );
     }, [min, max, granularity, firstDayOfWeek]);
     const [open, setOpenState] = useState(false);
+    const [presetPicks, setPresetPicks] = useState(0);
     const [text, setText] = useState<string>(
       value ? formatValue(value, resolvedFormat, locale) : ''
     );
@@ -829,6 +830,10 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         firstDayOfWeek
       );
     const handlePreset = (d: Date | null) => {
+      // Text typed and not committed gives way to the pick, which can be the
+      // value the picker has already and so change nothing itself.
+      setText(value ? formatValue(value, resolvedFormat, locale) : '');
+      setPresetPicks(n => n + 1);
       if (d) {
         handleSelect(d);
         return;
@@ -871,6 +876,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
           // keeps the id it released with.
           id={inline ? popoverId : `${popoverId}-cal`}
           autoFocusCell={open}
+          outsidePicks={presetPicks}
           labels={labels}
           disabled={disabled}
           readOnly={readOnly}

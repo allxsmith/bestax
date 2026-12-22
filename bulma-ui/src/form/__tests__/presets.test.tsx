@@ -73,12 +73,30 @@ describe('the list of presets', () => {
     expect(button('Clear')).toHaveClass('bestax-dateinput-preset');
   });
 
-  it('changes nothing with no presets', () => {
-    const { container } = render(<DateInput inline presets={[]} />);
+  it('changes nothing without the prop', () => {
+    const { container } = render(<DateInput inline />);
     expect(screen.queryByRole('list')).toBeNull();
     expect(
       container.querySelector('.dateinput-container > .dateinput')
     ).not.toBeNull();
+  });
+
+  it('keeps the calendar as it is when an empty list fills in', () => {
+    const { rerender } = render(<DateRangeInput inline presets={[]} />);
+    expect(screen.queryByRole('list')).toBeNull();
+    const before = grid();
+    act(() => before.querySelector<HTMLElement>('[tabindex="0"]')?.focus());
+    const focused = document.activeElement;
+    rerender(
+      <DateRangeInput
+        inline
+        presets={[{ label: 'Clear', value: [null, null] }]}
+      />
+    );
+    expect(button('Clear')).toBeInTheDocument();
+    expect(grid()).toBe(before);
+    expect(document.activeElement).toBe(focused);
+    expect(focused).not.toBe(document.body);
   });
 
   it.each([
@@ -640,6 +658,177 @@ describe('Calendar presets', () => {
     const ref = createRef<HTMLDivElement>();
     render(<Calendar ref={ref} presets={[{ label: 'Clear', value: null }]} />);
     expect(ref.current).toHaveClass('calendar');
+  });
+});
+
+describe('a preset over what was in progress', () => {
+  const day = (n: number) =>
+    screen
+      .getAllByRole('gridcell')
+      .filter(el => el.textContent === String(n))[0];
+  const week: DateRangeValue = [june(3), june(5)];
+
+  it.each([
+    [
+      'DateRangeInput',
+      (value: DateRangeValue, onChange: () => void) => (
+        <DateRangeInput
+          inline
+          defaultValue={value}
+          onChange={onChange}
+          presets={[
+            { label: 'Clear', value: [null, null] },
+            { label: 'Week', value: week },
+          ]}
+        />
+      ),
+    ],
+    [
+      'Calendar',
+      (value: DateRangeValue, onChange: () => void) => (
+        <Calendar
+          selectionMode="range"
+          defaultValue={value}
+          defaultMonth={june(1)}
+          onChange={onChange}
+          presets={[
+            { label: 'Clear', value: [null, null] },
+            { label: 'Week', value: week },
+          ]}
+        />
+      ),
+    ],
+  ])('drops a range half picked in %s', (_name, el) => {
+    vi.useFakeTimers({ now: june(15), toFake: ['Date'] });
+    const onChange = vi.fn();
+    const { unmount } = render(el([null, null], onChange));
+    fireEvent.click(day(20));
+    expect(picked()).toEqual(['20']);
+    fireEvent.click(button('Clear'));
+    expect(picked()).toEqual([]);
+    onChange.mockClear();
+    fireEvent.click(day(22));
+    expect(onChange).not.toHaveBeenCalled();
+    unmount();
+
+    render(el(week, onChange));
+    fireEvent.click(day(20));
+    expect(picked()).toEqual(['20']);
+    fireEvent.click(button('Week'));
+    expect(picked()).toEqual(['3', '4', '5']);
+  });
+
+  it.each([
+    [
+      'DateInput',
+      <DateInput
+        key="d"
+        inline
+        defaultValue={june(5)}
+        presets={[{ label: 'P', value: june(9) }]}
+      />,
+    ],
+    [
+      'DateTimeInput',
+      <DateTimeInput
+        key="t"
+        inline
+        defaultValue={june(5)}
+        presets={[{ label: 'P', value: june(9) }]}
+      />,
+    ],
+    [
+      'MultiDateInput',
+      <MultiDateInput
+        key="m"
+        inline
+        defaultValue={[june(5)]}
+        presets={[{ label: 'P', value: [june(9)] }]}
+      />,
+    ],
+    [
+      'Calendar',
+      <Calendar
+        key="c"
+        defaultValue={june(5)}
+        presets={[{ label: 'P', value: june(9) }]}
+      />,
+    ],
+  ])('closes the year list of %s', (_name, el) => {
+    render(el);
+    fireEvent.click(screen.getByRole('button', { name: /June 2024/ }));
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    fireEvent.click(button('P'));
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(picked()).toEqual(['9']);
+  });
+
+  it.each([
+    [
+      'DateInput',
+      'Choose week',
+      '2026-12-25',
+      (onChange: () => void) => (
+        <DateInput
+          label="When"
+          mobileNative={false}
+          granularity="week"
+          openOnFocus={false}
+          onChange={onChange}
+          presets={[{ label: 'Clear', value: null }]}
+        />
+      ),
+    ],
+    [
+      'DateTimeInput',
+      'Choose date and time',
+      'December 25, 2026 9:00',
+      (onChange: () => void) => (
+        <DateTimeInput
+          label="When"
+          mobileNative={false}
+          closeOnSelect
+          openOnFocus={false}
+          format={{ dateStyle: 'medium' }}
+          parse={s => new Date(s)}
+          onChange={onChange}
+          presets={[{ label: 'Clear', value: null }]}
+        />
+      ),
+    ],
+  ])('drops text typed in %s and not committed', (_n, launcher, text, el) => {
+    const onChange = vi.fn();
+    render(el(onChange));
+    const input = screen.getByLabelText('When');
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: text } });
+    expect(input).toHaveValue(text);
+    fireEvent.click(button(launcher));
+    fireEvent.click(button('Clear'));
+    expect(input).toHaveValue('');
+    act(() => input.blur());
+    for (const [next] of onChange.mock.calls) expect(next).toBeNull();
+  });
+
+  it('drops text typed in DateRangeInput and not committed', () => {
+    const onChange = vi.fn();
+    render(
+      <DateRangeInput
+        label="Stay"
+        mobileNative={false}
+        openOnFocus={false}
+        format={{ dateStyle: 'medium' }}
+        parse={s => new Date(s)}
+        onChange={onChange}
+        presets={[{ label: 'Clear', value: [null, null] }]}
+      />
+    );
+    const [start] = screen.getAllByRole('combobox');
+    act(() => start.focus());
+    fireEvent.change(start, { target: { value: 'June 3, 2024' } });
+    fireEvent.click(button('Choose date range'));
+    fireEvent.click(button('Clear'));
+    expect(start).toHaveValue('');
   });
 });
 

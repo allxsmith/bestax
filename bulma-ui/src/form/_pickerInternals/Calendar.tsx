@@ -86,6 +86,12 @@ interface CalendarBaseProps {
    * focus, focus follows its tab stop from cell to cell.
    */
   autoFocusCell?: boolean;
+  /**
+   * Counts the picks made beside the calendar, by a preset. Each one drops a
+   * range half picked and closes the year list opened from the header, so the
+   * calendar shows what was picked, even where that was the value already.
+   */
+  outsidePicks?: number;
   /** Optional translatable string overrides. */
   labels?: PickerLabels;
   /**
@@ -484,6 +490,7 @@ export const Calendar: React.FC<CalendarProps> = ({
   className,
   id,
   autoFocusCell = false,
+  outsidePicks = 0,
   labels,
   yearsRange,
   granularity = 'day',
@@ -836,6 +843,14 @@ export const Calendar: React.FC<CalendarProps> = ({
   // The day under the pointer while a start is pending, which the preview
   // runs to ahead of the focused day.
   const [hoverDate, setHoverDate] = useState<Date | null>(null);
+
+  const [seenOutsidePicks, setSeenOutsidePicks] = useState(outsidePicks);
+  if (seenOutsidePicks !== outsidePicks) {
+    setSeenOutsidePicks(outsidePicks);
+    setAnchor(valuePending);
+    setHoverDate(null);
+    setView(baseView);
+  }
 
   // Whether `day` can end a range that starts on `start`. The start is
   // checked as well as the end: one the range brought, or one picked before

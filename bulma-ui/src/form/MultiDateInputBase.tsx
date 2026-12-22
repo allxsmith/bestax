@@ -287,6 +287,7 @@ export const MultiDateInputBase = forwardRef<
   const t = mergeLabels(labels);
   const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
 
+  const [presetPicks, setPresetPicks] = useState(0);
   const [held, setHeld] = useControlled<Date[]>(
     controlledValue,
     defaultValue ?? NO_DATES
@@ -426,6 +427,7 @@ export const MultiDateInputBase = forwardRef<
       )
     );
   const handlePreset = (list: Date[]) => {
+    setPresetPicks(n => n + 1);
     const next = pickedPeriods(list, granularity, firstDayOfWeek);
     setHeld(next);
     if (next.length) setFocusedDate(reachable(pickedPeriods(list)[0]));
@@ -465,6 +467,7 @@ export const MultiDateInputBase = forwardRef<
         size={size}
         id={`${popoverId}-cal`}
         autoFocusCell={open}
+        outsidePicks={presetPicks}
         labels={labels}
         disabled={disabled}
         readOnly={readOnly}

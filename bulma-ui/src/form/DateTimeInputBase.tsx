@@ -494,6 +494,7 @@ export const DateTimeInputBase = forwardRef<
   // The time wheels are collapsed by default (iOS-style); the user reveals
   // them by clicking the time value in the footer.
   const [timeOpen, setTimeOpen] = useState(false);
+  const [presetPicks, setPresetPicks] = useState(0);
   const [text, setText] = useState<string>(
     value ? formatDateTime(value, defaultFormat, locale) : ''
   );
@@ -812,6 +813,10 @@ export const DateTimeInputBase = forwardRef<
       !isWithin(d, lowerBound, max) ||
       !!isBlocked?.(d));
   const handlePreset = (d: Date | null) => {
+    // Text typed and not committed gives way to the pick, which can be the
+    // value the picker has already and so change nothing itself.
+    setText(value ? formatDateTime(value, defaultFormat, locale) : '');
+    setPresetPicks(n => n + 1);
     commitValue(d);
     if (closeOnSelect) setOpen(false);
   };
@@ -858,6 +863,7 @@ export const DateTimeInputBase = forwardRef<
               size={size}
               id={`${popoverId}-cal`}
               autoFocusCell={open}
+              outsidePicks={presetPicks}
               labels={labels}
               disabled={disabled}
               readOnly={readOnly}

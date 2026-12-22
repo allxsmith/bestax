@@ -35,7 +35,11 @@ export interface PickerPresetsProps<T> {
   children: React.ReactNode;
 }
 
-/** The calendar with its presets beside it, or as it is when there are none. */
+/**
+ * The calendar with its presets beside it, or as it is without the prop. An
+ * empty list keeps the wrapper, so one that fills in later, as from a fetch,
+ * leaves the calendar mounted, with its focus and a range half picked.
+ */
 export function PickerPresets<T>({
   presets,
   isRuledOut,
@@ -53,7 +57,7 @@ export function PickerPresets<T>({
     [`is-${size}`]: !!size,
   });
   const presetClass = usePrefixedClassNames('dateinput-preset');
-  if (!presets?.length) return <>{children}</>;
+  if (!presets) return <>{children}</>;
 
   const isOff = (preset: PickerPreset<T>) =>
     (hydrated || typeof preset.value !== 'function') &&
@@ -62,23 +66,25 @@ export function PickerPresets<T>({
   return (
     <div className={layoutClass}>
       {/* Safari drops the list's role along with its markers. */}
-      <ul className={listClass} role="list" aria-label={label}>
-        {presets.map((preset, i) => (
-          <li key={i}>
-            <button
-              type="button"
-              className={presetClass}
-              disabled={disabled || isOff(preset)}
-              onClick={() => {
-                const value = presetValue(preset);
-                if (!isRuledOut(value)) onPick(value);
-              }}
-            >
-              {preset.label}
-            </button>
-          </li>
-        ))}
-      </ul>
+      {presets.length > 0 && (
+        <ul className={listClass} role="list" aria-label={label}>
+          {presets.map((preset, i) => (
+            <li key={i}>
+              <button
+                type="button"
+                className={presetClass}
+                disabled={disabled || isOff(preset)}
+                onClick={() => {
+                  const value = presetValue(preset);
+                  if (!isRuledOut(value)) onPick(value);
+                }}
+              >
+                {preset.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       {children}
     </div>
   );

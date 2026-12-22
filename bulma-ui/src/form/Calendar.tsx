@@ -490,6 +490,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     warnMismatch(valueProp, selectionMode, 'value');
     warnMismatch(defaultValue, selectionMode, 'defaultValue');
 
+    const [presetPicks, setPresetPicks] = useState(0);
     const [held, setHeld] = useControlled<CalendarValue>(
       valueProp,
       defaultValue ?? null
@@ -629,6 +630,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       return !!from && !!to && !canCloseRange(from, to, constraints);
     };
     const handlePreset = (value: CalendarValue) => {
+      setPresetPicks(n => n + 1);
       const list = Array.isArray(value) ? value : [value];
       const first = pickedPeriods(list)[0];
       if (isMultiple) {
@@ -705,6 +707,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       getDayLabel,
       dayContent: dayTemplate,
       busy: loading,
+      outsidePicks: presetPicks,
     };
 
     return (
