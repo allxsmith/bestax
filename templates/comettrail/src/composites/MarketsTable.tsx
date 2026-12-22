@@ -106,6 +106,7 @@ export function MarketsTable({
                     isVcentered
                     textAlign="right"
                     textWeight="semibold"
+                    pl="0"
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     ${formatPrice(coin, quote.price)}

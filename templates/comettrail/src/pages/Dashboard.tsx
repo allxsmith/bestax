@@ -130,8 +130,8 @@ export function Dashboard() {
           />
         </Column>
       </Columns>
-      <Columns>
-        <Column sizeDesktop="7">
+      <Columns isMultiline>
+        <Column sizeTablet="full" sizeWidescreen="7">
           <SectionBox
             icon="wallet"
             title="Holdings"
@@ -170,7 +170,12 @@ export function Dashboard() {
                         <Paragraph>{formatPrice(coin, quote.price)}</Paragraph>
                         <Change value={quote.change} />
                       </Td>
-                      <Td textAlign="right" isVcentered textWeight="semibold">
+                      <Td
+                        textAlign="right"
+                        isVcentered
+                        textWeight="semibold"
+                        pl="0"
+                      >
                         {money(worth)}
                         <Block mb="0" displayTablet="none" textWeight="normal">
                           <Change value={quote.change} />
@@ -190,7 +195,7 @@ export function Dashboard() {
             )}
           </SectionBox>
         </Column>
-        <Column sizeDesktop="5">
+        <Column sizeTablet="full" sizeWidescreen="5">
           <ChartPanel
             icon="chart-pie"
             title="How it's split"

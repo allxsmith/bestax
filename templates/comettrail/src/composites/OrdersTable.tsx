@@ -5,6 +5,7 @@ import {
   Flex,
   IconButton,
   Paragraph,
+  Span,
   Table,
   Tbody,
   Td,
@@ -102,7 +103,9 @@ export function OrdersTable({
                   Status
                 </Th>
               )}
-              <Th scope="col">Cancel</Th>
+              <Th scope="col">
+                <Span visibility="sr-only">Cancel</Span>
+              </Th>
             </Tr>
           </Thead>
           <Tbody>
@@ -130,7 +133,7 @@ export function OrdersTable({
                           {order.when}, {order.type}
                         </Paragraph>
                       )}
-                      <Flex gap="1" mt="1">
+                      <Flex flexWrap="wrap" gap="1" mt="1">
                         <SideTag side={order.side} />
                         {history && (
                           <StatusTag color={color}>{status}</StatusTag>
@@ -145,7 +148,7 @@ export function OrdersTable({
                   <Td textAlign="right" displayMobile="none">
                     {price}
                   </Td>
-                  <Td textAlign="right">
+                  <Td textAlign="right" pl="0">
                     {writeCoins(order.amount)}
                     <Paragraph
                       displayTablet="none"

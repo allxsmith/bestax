@@ -1,4 +1,3 @@
-import { useRef, useState } from 'react';
 import { useLoaderData } from 'react-router';
 import {
   Block,
@@ -17,7 +16,7 @@ import {
   PageHeader,
   PaymentRow,
   money,
-  useChange,
+  useSavedChoice,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { exchangeApi } from '../api';
@@ -32,11 +31,10 @@ export async function cardLoader() {
 export function CardPage() {
   const { state, rate, spent, cashback } = useLoaderData<typeof cardLoader>();
   const session = useSession();
-  const { error, run } = useChange();
-  // The choice on its way to being saved. An older save that ends after a
-  // newer choice leaves the newer one showing.
-  const [picked, setPicked] = useState<string>();
-  const pickRef = useRef(0);
+  const { value, choose, error } = useSavedChoice(
+    state.cashbackIn,
+    exchangeApi.cashbackIn
+  );
   return (
     <>
       <PageHeader
@@ -93,14 +91,8 @@ export function CardPage() {
             <Radios
               aria-label="Cashback lands in"
               name="cashback"
-              value={picked ?? state.cashbackIn}
-              onChange={symbol => {
-                const pick = ++pickRef.current;
-                setPicked(symbol);
-                void run(() => exchangeApi.cashbackIn(symbol)).then(() => {
-                  if (pick === pickRef.current) setPicked(undefined);
-                });
-              }}
+              value={value}
+              onChange={symbol => void choose(symbol)}
             >
               <ChoiceGrid columns={3}>
                 {COINS.map(({ symbol, name }) => (

@@ -24,8 +24,8 @@ export function CoinMark({ coin, size = 36 }: { coin: Coin; size?: number }) {
 /** A coin's mark beside its name and its symbol. */
 export function CoinName({ coin }: { coin: Coin }) {
   return (
-    <Flex alignItems="center" gap="3">
-      <CoinMark coin={coin} />
+    <Flex alignItems="center" gap="2">
+      <CoinMark coin={coin} size={28} />
       <Block mb="0">
         <Paragraph textWeight="semibold">{coin.name}</Paragraph>
         <Paragraph textSize="7" textColor="grey">
