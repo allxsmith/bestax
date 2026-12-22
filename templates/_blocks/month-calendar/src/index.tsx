@@ -63,8 +63,8 @@ export interface CalendarEvent {
   place?: string;
   /** A page of the event's own, as a router path, which makes its title a link. */
   to?: string;
-  /** `moved` and `cancelled` strike what no longer holds, and say so. */
-  status?: 'final' | 'moved' | 'cancelled';
+  /** `moved` and `canceled` strike what no longer holds, and say so. */
+  status?: 'final' | 'moved' | 'canceled';
 }
 
 export interface EventSpan extends Omit<Segment<CalendarEvent>, 'event'> {
@@ -130,12 +130,12 @@ function softly(color: KindColor) {
 const FALLBACK: CalendarKind = { label: 'Event', color: 'grey' };
 
 /** What a status says in words, for the ones that change what's shown. */
-const CHANGED = { moved: 'Moved', cancelled: 'Cancelled' } as const;
+const CHANGED = { moved: 'Moved', canceled: 'Canceled' } as const;
 
 /** An event's title, linked to its page, and struck through where its status says so. */
 function EventWords({ event }: { event: CalendarEvent }) {
   const title =
-    event.status === 'cancelled' ? <s>{event.title}</s> : event.title;
+    event.status === 'canceled' ? <s>{event.title}</s> : event.title;
   return event.to ? (
     <Link to={event.to} className="month-calendar-link">
       {title}
@@ -168,8 +168,8 @@ function Pill({
   const words = (
     <>
       {change && (
-        // A line through the title shows a cancelled one.
-        <Span visibility={event.status === 'cancelled' ? 'sr-only' : undefined}>
+        // A line through the title shows a canceled one.
+        <Span visibility={event.status === 'canceled' ? 'sr-only' : undefined}>
           {change}:{' '}
         </Span>
       )}
@@ -185,7 +185,7 @@ function Pill({
       title={[change ? `${change}: ${event.title}` : event.title, details]
         .filter(Boolean)
         .join(', ')}
-      {...softly(event.status === 'cancelled' ? 'grey' : color)}
+      {...softly(event.status === 'canceled' ? 'grey' : color)}
     >
       {span.named ? words : <Span visibility="sr-only">{words}</Span>}
       {details && <Span visibility="sr-only">, {details}</Span>}
