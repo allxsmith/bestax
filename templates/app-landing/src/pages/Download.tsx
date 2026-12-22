@@ -51,7 +51,7 @@ export function Download() {
               <Column isNarrow visibilityMobile="hidden">
                 <QrCard
                   isStacked
-                  size={112}
+                  size={128}
                   value={downloadAddress()}
                   text="Scan with your phone’s camera."
                 />

@@ -88,7 +88,7 @@ function QrCode({
   size: number;
 }) {
   const { modules, path } = useMemo(() => {
-    const matrix = encodeQR(value, 'raw', { border: 2 });
+    const matrix = encodeQR(value, 'raw', { border: 4 });
     return {
       modules: matrix.length,
       path: matrix
@@ -120,7 +120,7 @@ export function QrCard({
   label = 'A QR code for the download page',
   title,
   text,
-  size = 96,
+  size = 112,
   isStacked,
 }: {
   /** The whole address the code opens. */
@@ -171,6 +171,7 @@ export function SendLink({
   const id = useId();
   const [email, setEmail] = useState('');
   const [problem, setProblem] = useState('');
+  const [sentTo, setSentTo] = useState('');
   const [status, setStatus] = useState<'open' | 'sending' | 'sent'>('open');
   const inputRef = useRef<HTMLInputElement>(null);
   const sentRef = useRef<HTMLDivElement>(null);
@@ -195,6 +196,7 @@ export function SendLink({
     setStatus('sending');
     try {
       await onSend(address);
+      setSentTo(address);
       setStatus('sent');
     } catch {
       setStatus('open');
@@ -226,7 +228,7 @@ export function SendLink({
                 colorShade="on-scheme"
               />
               <div className="app-download-words">
-                <Strong display="block">Link sent to {email}</Strong>
+                <Strong display="block">Link sent to {sentTo}</Strong>
                 <Paragraph className="app-download-sent">{sentText}</Paragraph>
               </div>
             </Flex>

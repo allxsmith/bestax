@@ -92,6 +92,22 @@ export async function run({
       record('it is a named image', await code.isVisible());
       const opens = await scan(code, dist);
       record('scanned, it opens this page', opens === page.url(), opens);
+      // The margin a scanner needs, in modules, on each of the code's sides.
+      const margins = await code.evaluate(svg => {
+        const side = svg.viewBox.baseVal.width;
+        const drawn = svg.querySelector('path').getBBox();
+        return [
+          drawn.x,
+          drawn.y,
+          side - drawn.x - drawn.width,
+          side - drawn.y - drawn.height,
+        ];
+      });
+      record(
+        'it has four modules of white around it',
+        margins.every(margin => margin === 4),
+        margins.join(' ')
+      );
     }
 
     if (scenarios.includes('link')) {
@@ -121,6 +137,8 @@ export async function run({
       );
       await field.fill(' june@example.com ');
       await button.click();
+      // Typed while the link is on its way, which the thanks don't repeat.
+      await field.fill('july@example.com');
       const sent = page.getByText('Link sent to june@example.com');
       await sent.waitFor();
       record(
