@@ -519,9 +519,6 @@ export function getMonthNames(
   return out;
 }
 
-// The year is padded to four digits, as `datetime-local` requires. HTML has
-// no such shape for a year before 1, so a date then is empty, as that input
-// would make it.
 /**
  * The format a date and time picker shows with no `format` of its own: 24
  * hours or 12 with AM and PM, with seconds when it has them.
@@ -538,6 +535,9 @@ export const defaultDateTimeFormat = (
       ? 'YYYY-MM-DD HH:mm:ss'
       : DEFAULT_DATETIME_FORMAT;
 
+// The year is padded to four digits, as `datetime-local` requires. HTML has
+// no such shape for a year before 1, so a date then is empty, as that input
+// would make it.
 /**
  * A date and time as `datetime-local` and the pickers' hidden inputs carry it.
  */

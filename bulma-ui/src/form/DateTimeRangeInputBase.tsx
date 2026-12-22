@@ -451,8 +451,6 @@ export const DateTimeRangeInputBase = forwardRef<
   // sees it before React renders. The callbacks fire here rather than in a
   // state updater, which StrictMode calls twice.
   const requestedOpenRef = useRef(false);
-  // Set below, once the range's rules are in hand.
-  const forgetHeldEndRef = useRef<() => void>(() => {});
   const setOpen = useCallback(
     (next: boolean) => {
       if (requestedOpenRef.current === next) return;
@@ -462,7 +460,6 @@ export const DateTimeRangeInputBase = forwardRef<
         rangeAtOpenRef.current = range;
         onOpen?.();
       } else {
-        forgetHeldEndRef.current();
         onClose?.();
       }
     },
@@ -516,12 +513,15 @@ export const DateTimeRangeInputBase = forwardRef<
   // A date and time neither end can be: on a day the calendar disables, or
   // at a time `unselectableTimes` blocks. Typing and the native inputs check
   // the bounds alongside it.
-  const isBlockedMoment = useCallback(
+  const isBlockedDay = useCallback(
     (d: Date) =>
       !!shouldDisableDate?.(d) ||
-      !!unselectableDates?.some(u => isSameDay(u, d)) ||
-      !!unselectableTimes?.(d),
-    [shouldDisableDate, unselectableDates, unselectableTimes]
+      !!unselectableDates?.some(u => isSameDay(u, d)),
+    [shouldDisableDate, unselectableDates]
+  );
+  const isBlockedMoment = useCallback(
+    (d: Date) => isBlockedDay(d) || !!unselectableTimes?.(d),
+    [isBlockedDay, unselectableTimes]
   );
   const isBlockedEnd = useCallback(
     (d: Date) => isBlockedMoment(d) || (!!start && !closesRange(start, d)),
@@ -534,7 +534,11 @@ export const DateTimeRangeInputBase = forwardRef<
   // or the start's wheels close, focus leaves the start input, or the end is
   // set.
   const { endFor, forgetHeldEnd } = useHeldEnd(start, end, closesRange);
-  forgetHeldEndRef.current = forgetHeldEnd;
+  // The popover closing settles the edit. An effect rather than the close
+  // itself, which is declared before the range's rules are in hand.
+  useEffect(() => {
+    if (!open) forgetHeldEnd();
+  }, [open, forgetHeldEnd]);
   const commitStart = useCallback(
     (next: Date | null) => {
       commitRange([next, endFor(next)]);
@@ -610,6 +614,9 @@ export const DateTimeRangeInputBase = forwardRef<
       commit: (d: Date) => void,
       parts: TimeWheelsValue
     ) => {
+      // The wheels start nothing while read-only. This catches a drag or a
+      // fling already under way when `readOnly` turns on.
+      if (readOnly) return;
       const next = current
         ? setTimeOfDay(current, parts)
         : setTimeOfDay(base, {
@@ -617,10 +624,12 @@ export const DateTimeRangeInputBase = forwardRef<
             seconds: parts.seconds ?? 0,
             milliseconds: 0,
           });
-      if (!isWithin(next, lowerBound, max)) return;
+      // An empty end begins on the focused day, which may be one the caller
+      // disabled. The wheels pick a time and never a day nothing else could.
+      if (!isWithin(next, lowerBound, max) || isBlockedDay(next)) return;
       commit(next);
     },
-    [lowerBound, max]
+    [readOnly, lowerBound, max, isBlockedDay]
   );
   const handleStartWheels = useCallback(
     (parts: TimeWheelsValue) =>
@@ -634,19 +643,20 @@ export const DateTimeRangeInputBase = forwardRef<
   );
   // The end's wheels skip the times that would put it before the start,
   // which only a time on the start's own day can. They ask about a time on
-  // today's date, so it is read on the end's day.
-  const endDay = end ?? start;
+  // today's date, so it is read on the end's day, the start's for an empty
+  // end.
+  const endRest = end ?? start;
   const endWheelBlocked = useMemo(() => {
     const ordered =
-      start && endDay && isSameDay(start, endDay)
+      start && endRest && isSameDay(start, endRest)
         ? (probe: Date) =>
-            momentCount(setTimeOfDay(endDay, timeOf(probe)), enableSeconds) <
+            momentCount(setTimeOfDay(endRest, timeOf(probe)), enableSeconds) <
             momentCount(start, enableSeconds)
         : undefined;
     if (!unselectableTimes) return ordered;
     if (!ordered) return unselectableTimes;
     return (probe: Date) => unselectableTimes(probe) || ordered(probe);
-  }, [start, endDay, enableSeconds, unselectableTimes]);
+  }, [start, endRest, enableSeconds, unselectableTimes]);
 
   const tryParse = useCallback(
     (s: string): Date | null => {
@@ -903,6 +913,10 @@ export const DateTimeRangeInputBase = forwardRef<
       <div className={calendarWrapClass}>
         <div {...inertProps(!!timeOpen)}>
           <Calendar
+            // A first pick waits in the calendar for its second. A change made
+            // to the range another way meanwhile, on the wheels or by typing,
+            // starts the calendar over from the range, as it does in
+            // DateRangeInput.
             range={range}
             onRangeSelect={handleRangeSelect}
             allowDisabledInRange={allowDisabledInRange}
@@ -952,7 +966,7 @@ export const DateTimeRangeInputBase = forwardRef<
               <TimeWheels
                 // An empty end's wheels rest on the start, where its range
                 // begins.
-                value={wheelsValue(timeOpen === 'start' ? start : endDay)}
+                value={wheelsValue(timeOpen === 'start' ? start : endRest)}
                 onChange={
                   timeOpen === 'start' ? handleStartWheels : handleEndWheels
                 }

@@ -868,6 +868,58 @@ describe('DateTimeRangeInput', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('start the calendar over from the range, past a first pick', () => {
+      const onChange = vi.fn();
+      render(<DateTimeRangeInput defaultValue={stay()} onChange={onChange} />);
+      open();
+      pick(20);
+      const [hours] = openWheels('Start time');
+      turn(hours, 'ArrowUp');
+      expect(lastRange(onChange)).toEqual([on(10, 16), on(13, 11)]);
+      act(() => {
+        fireEvent.keyDown(hours, { key: 'Escape' });
+      });
+      // The wheels changed the range, so the 20th is no longer waiting and
+      // this pick starts a range of its own.
+      pick(22);
+      expect(lastRange(onChange)).toEqual([on(10, 16), on(13, 11)]);
+      pick(24);
+      expect(lastRange(onChange)).toEqual([on(22, 16), on(24, 11)]);
+    });
+
+    it('commit no time on a day the caller disabled', () => {
+      const onChange = vi.fn();
+      render(
+        <DateTimeRangeInput
+          inline
+          defaultValue={[null, on(13, 11)]}
+          shouldDisableDate={d => d.getDate() === 13}
+          onChange={onChange}
+        />
+      );
+      // The focused day is the end's, which is disabled.
+      turn(openWheels('Start time')[0], 'ArrowUp');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('commit nothing once read-only, for a wheel already turning', () => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <DateTimeRangeInput inline defaultValue={stay()} onChange={onChange} />
+      );
+      const [hours] = openWheels('Start time');
+      rerender(
+        <DateTimeRangeInput
+          inline
+          readOnly
+          defaultValue={stay()}
+          onChange={onChange}
+        />
+      );
+      turn(hours, 'ArrowUp');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('take the 12-hour cycle from the format', () => {
       render(
         <DateTimeRangeInput format="YYYY-MM-DD hh:mm A" defaultValue={stay()} />

@@ -475,8 +475,6 @@ export const TimeRangeInputBase = forwardRef<
   // sees it before React renders. The callbacks fire here rather than in a
   // state updater, which StrictMode calls twice.
   const requestedOpenRef = useRef(false);
-  // Set below, once the range's rules are in hand.
-  const forgetHeldEndRef = useRef<() => void>(() => {});
   // Which input had focus last, and the one the popover opens on, below.
   const endFocusedRef = useRef(false);
   const [endFocusedLast, setEndFocusedLast] = useState(false);
@@ -489,7 +487,6 @@ export const TimeRangeInputBase = forwardRef<
         rangeAtOpenRef.current = range;
         onOpen?.();
       } else {
-        forgetHeldEndRef.current();
         // Focus that moved between the inputs while it was open counts now.
         setEndFocusedLast(endFocusedRef.current);
         onClose?.();
@@ -563,7 +560,11 @@ export const TimeRangeInputBase = forwardRef<
   // start comes back to before it. Kept until the edit settles: the popover
   // closes, focus leaves the start's input or wheels, or the end is set.
   const { endFor, forgetHeldEnd } = useHeldEnd(start, end, closesRange);
-  forgetHeldEndRef.current = forgetHeldEnd;
+  // The popover closing settles the edit. An effect rather than the close
+  // itself, which is declared before the range's rules are in hand.
+  useEffect(() => {
+    if (!open) forgetHeldEnd();
+  }, [open, forgetHeldEnd]);
   const commitStart = useCallback(
     (next: Date | null) => commitRange([next, endFor(next)]),
     [endFor, commitRange]
