@@ -286,6 +286,32 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  async 'a-card-changed-while-the-order-is-sent'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await fill(page, BAD);
+    await place(page).click();
+    // The preview's store takes a moment to answer.
+    await box(page, 'Card number').fill(GOOD);
+    expect('it is changed before the answer', !(await problems(page).count()));
+    await problems(page).waitFor();
+    expect(
+      'the decline is told, and no longer about the new number',
+      (await problems(page)
+        .getByText(/declined/)
+        .count()) === 1 &&
+        (await problems(page).getByRole('link').count()) === 0,
+      await problems(page).textContent()
+    );
+    expect(
+      'which is not marked as wrong',
+      (await box(page, 'Card number').getAttribute('aria-invalid')) !== 'true'
+    );
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    expect('and the order goes through with it', true);
+    await page.context().close();
+  },
+
   async 'an-account-that-loads-after-a-try'({ browser, url, expect }) {
     const page = await open(browser, url, { query: '?known' });
     await box(page, 'First name').fill('Rowan');
