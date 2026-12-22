@@ -26,9 +26,6 @@ It comes from `@allxsmith/bestax-forms`, and it's a [`Select`](../form/select.md
 wiring done. It takes every prop `Select` takes except `value` and `defaultValue`, which the form
 holds now, and `name` says which field of the form it is.
 
-Reset it with the form's `reset()`. A `<button type="reset">` changes what the browser shows and not
-what the form holds, so the two can differ.
-
 ---
 
 ## Import

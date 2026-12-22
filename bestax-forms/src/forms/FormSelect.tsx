@@ -75,9 +75,6 @@ export type FormSelectProps<TFieldValues extends FieldValues = FieldValues> =
  *
  * Your own `onChange` gets the event, as on `Select`, before the form does.
  *
- * Reset it with the form's `reset()`. A `<button type="reset">` changes what
- * the browser shows and not what the form holds, so the two can differ.
- *
  * @function
  * @param {FormSelectProps} props - Props for FormSelect.
  * @param {React.Ref<HTMLSelectElement>} ref - Forwarded to the `<select>`, along with the form's own ref.
