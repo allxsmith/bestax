@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import {
   Box,
@@ -56,6 +57,15 @@ export function Saved() {
   const jobs = JOBS.filter(job => saved.has(job.id));
   const change = (id: string, patch: Partial<Alert>) =>
     alerts.set(searches.map(a => (a.id === id ? { ...a, ...patch } : a)));
+  // A job or an alert that is taken off goes with the button that did it.
+  const things = jobs.length + searches.length;
+  const hadRef = useRef(things);
+  useEffect(() => {
+    if (things < hadRef.current && document.activeElement === document.body) {
+      document.getElementById('page')?.focus();
+    }
+    hadRef.current = things;
+  }, [things]);
   return (
     <>
       <PageHead

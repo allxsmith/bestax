@@ -6,7 +6,7 @@ export function PageHead({ title, text }: { title: string; text?: ReactNode }) {
   return (
     <Section bgColor="scheme-main-bis" py="5">
       <Container>
-        <Title as="h1" textSize="3">
+        <Title as="h1" id="page" tabIndex={-1} textSize="3">
           {title}
         </Title>
         {text && (

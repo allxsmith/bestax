@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigationType, useSearchParams } from 'react-router';
 import {
   Box,
@@ -170,6 +170,8 @@ function filtersIn(params: URLSearchParams): FilterValues {
 
 /** How a search run from the page itself marks its address. */
 const FROM_PAGE = { fromPage: true };
+/** And how a cleared one does, which moves focus to the heading. */
+const CLEARED = { cleared: true };
 
 /**
  * The search page. A link to a search, or the way back to one, starts the
@@ -186,11 +188,16 @@ export function Search() {
     const fromPage = (state as { fromPage?: boolean } | null)?.fromPage;
     if (!fromPage || type === 'POP') setBoard(board + 1);
   }
-  return <Board key={board} />;
+  const cleared = (state as { cleared?: boolean } | null)?.cleared;
+  return <Board key={board} cleared={!!cleared && type !== 'POP'} />;
 }
 
 /** The band of fields, the filters, and the jobs that match. */
-function Board() {
+function Board({ cleared }: { cleared: boolean }) {
+  // Clearing starts the page over without the button that did it.
+  useEffect(() => {
+    if (cleared) document.getElementById('jobs')?.focus();
+  }, [cleared]);
   const [params, setParams] = useSearchParams();
   const user = useSession()?.user;
   const saved = useList(alerts);
@@ -299,7 +306,7 @@ function Board() {
     <>
       <Section bgColor="scheme-main-bis" py="4">
         <Container>
-          <Title as="h1" visibility="sr-only">
+          <Title as="h1" id="jobs" tabIndex={-1} visibility="sr-only">
             Find jobs
           </Title>
           <SearchBar
@@ -391,7 +398,7 @@ function Board() {
                     <ResultsEmpty
                       title="No jobs match all of that"
                       description="Nothing on the board fits every filter this week. Clear them, or let us tell you when one comes up."
-                      onClear={() => setParams({})}
+                      onClear={() => setParams({}, { state: CLEARED })}
                       clearLabel="Clear search and filters"
                     >
                       <Button onClick={openAlert}>

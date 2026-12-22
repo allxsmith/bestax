@@ -85,6 +85,7 @@ export function CompanyPage() {
         radius="radiusless"
         overflow="clipped"
         shadow="shadowless"
+        aria-hidden="true"
       >
         <CitySkyline
           fit="cover"

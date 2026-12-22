@@ -126,6 +126,10 @@ const SCENARIOS = {
       'clearing an empty search empties its box',
       (await page.locator('[role="search"] input').first().inputValue()) === ''
     );
+    expect(
+      'and moves focus to the heading',
+      await page.evaluate(() => document.activeElement?.id === 'jobs')
+    );
     // Back past the cleared search, the empty one and the baker's.
     for (let step = 0; step < 3; step += 1) await page.goBack();
 

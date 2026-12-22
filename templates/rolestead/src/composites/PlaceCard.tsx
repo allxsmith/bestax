@@ -13,7 +13,7 @@ export function PlaceCard({
 }) {
   return (
     <Box mb="0" p="0" overflow="clipped">
-      <Block relative mb="0">
+      <Block relative mb="0" aria-hidden="true">
         <TownMap seed={company.founded} still label="" />
         <Block
           overlay
@@ -21,7 +21,6 @@ export function PlaceCard({
           display="flex"
           alignItems="center"
           justifyContent="center"
-          aria-hidden="true"
         >
           <Icon
             name="building"
