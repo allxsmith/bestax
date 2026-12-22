@@ -185,14 +185,23 @@ export function TeamHeader({
               {eyebrow}
             </Paragraph>
           )}
-          <Title as="h1" size="1" textSizeMobile="2" mb="3" {...onBand}>
+          {/* Beside the panel a tablet leaves less room than a phone does. */}
+          <Title
+            as="h1"
+            size="1"
+            textSizeMobile="2"
+            textSizeTablet="3"
+            textSizeDesktop="1"
+            mb="3"
+            {...onBand}
+          >
             {title ?? team.name}
           </Title>
           {tags && <Tags mb="2">{tags}</Tags>}
           {facts.length > 0 && (
             <Flex flexWrap="wrap" columnGap="2" rowGap="1" mb="2">
-              {facts.map(fact => (
-                <IconText key={fact.icon} iconProps={{ name: fact.icon }}>
+              {facts.map((fact, k) => (
+                <IconText key={k} iconProps={{ name: fact.icon }}>
                   {fact.text}
                 </IconText>
               ))}
