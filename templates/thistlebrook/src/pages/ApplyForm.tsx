@@ -37,9 +37,12 @@ import { bankApi } from '../api';
 import {
   APPLICANT,
   APPLICATION_DRAFT,
+  NAME_LENGTH,
+  holderOf,
   type Answers,
 } from '../composites/application';
 import { Brand } from '../composites/Brand';
+import { ChoiceGrid } from '../composites/ChoiceGrid';
 import { CardFace } from '../composites/CardFace';
 import { TERMS } from '../data/seed';
 
@@ -50,7 +53,6 @@ const mayGoOn = (answers: Answers) =>
   answers.application === null || approved(answers);
 
 const DESIGNS: CardDesign[] = ['night', 'dawn', 'fern', 'glacier', 'graphite'];
-const NAME_LENGTH = 21;
 
 const missing = (value: string, problem: string) =>
   value.trim() ? undefined : problem;
@@ -128,26 +130,29 @@ const steps: FormStep<Answers>[] = [
           value={answers.work}
           onChange={value => set('work', value as Answers['work'])}
         >
-          <RadioCard
-            value="employed"
-            title="Employed"
-            description="Paid by an employer"
-          />
-          <RadioCard
-            value="self-employed"
-            title="Self-employed"
-            description="Their own business or freelance"
-          />
-          <RadioCard
-            value="retired"
-            title="Retired"
-            description="A pension or savings"
-          />
-          <RadioCard
-            value="student"
-            title="Student"
-            description="Or something else"
-          />
+          <ChoiceGrid>
+            {' '}
+            <RadioCard
+              value="employed"
+              title="Employed"
+              description="Paid by an employer"
+            />
+            <RadioCard
+              value="self-employed"
+              title="Self-employed"
+              description="Their own business or freelance"
+            />
+            <RadioCard
+              value="retired"
+              title="Retired"
+              description="A pension or savings"
+            />
+            <RadioCard
+              value="student"
+              title="Student"
+              description="Or something else"
+            />
+          </ChoiceGrid>
         </Radios>
         <Numberinput
           label="Made-up yearly income, in dollars"
@@ -200,8 +205,8 @@ const steps: FormStep<Answers>[] = [
     intro:
       'Choose a design. The virtual card takes it today, and the plastic one when it arrives.',
     when: mayGoOn,
-    validate: ({ holder }) => ({
-      holder: missing(holder, 'Enter the name to print on the card'),
+    validate: answers => ({
+      holder: missing(holderOf(answers), 'Enter the name to print on the card'),
     }),
     render: step => <Picker step={step} />,
   },
@@ -453,7 +458,7 @@ function Picker({
   return (
     <Columns>
       <Column sizeDesktop="6">
-        <CardFace design={answers.design} holder={answers.holder} />
+        <CardFace design={answers.design} holder={holderOf(answers)} />
         <Paragraph textAlign="centered" textSize="7" mt="2">
           <Strong>{CARD_DESIGN_NAMES[answers.design]}</Strong> · Everyday card
         </Paragraph>
@@ -465,15 +470,18 @@ function Picker({
           value={answers.design}
           onChange={value => set('design', value as CardDesign)}
         >
-          {DESIGNS.map(design => (
-            <RadioCard
-              key={design}
-              value={design}
-              title={CARD_DESIGN_NAMES[design]}
-            >
-              <CardFace design={design} holder="" still label="" />
-            </RadioCard>
-          ))}
+          <ChoiceGrid>
+            {' '}
+            {DESIGNS.map(design => (
+              <RadioCard
+                key={design}
+                value={design}
+                title={CARD_DESIGN_NAMES[design]}
+              >
+                <CardFace design={design} holder="" still label="" />
+              </RadioCard>
+            ))}
+          </ChoiceGrid>
         </Radios>
         <Input
           label="Name on the card"
@@ -481,7 +489,7 @@ function Picker({
           required
           autoComplete="off"
           maxLength={NAME_LENGTH}
-          value={answers.holder}
+          value={holderOf(answers)}
           onChange={event => set('holder', event.target.value.toUpperCase())}
         />
         <Paragraph textSize="7" textColor="grey">
@@ -528,7 +536,7 @@ function Finished({ answers }: { answers: Answers }) {
       </Verdict>
       <Columns isCentered>
         <Column sizeTablet="7">
-          <CardFace design={answers.design} holder={answers.holder} />
+          <CardFace design={answers.design} holder={holderOf(answers)} />
         </Column>
       </Columns>
       <Buttons isCentered>
@@ -553,7 +561,8 @@ export function ApplyForm() {
     initial: APPLICANT,
     draft: { ...APPLICATION_DRAFT, omit: ['signature', 'agreed'] },
     submitLabel: 'Finish',
-    onSubmit: ({ design, holder }) => bankApi.issue({ design, holder }),
+    onSubmit: answers =>
+      bankApi.issue({ design: answers.design, holder: holderOf(answers) }),
   });
   const at = form.walked[form.index]?.id ?? '';
   const beside = !form.result && WITH_ASIDE.includes(at);
@@ -586,7 +595,7 @@ export function ApplyForm() {
       </header>
       <Divider my="0" />
       <main id="main">
-        <Section py="5">
+        <Section py="5" bgColor="scheme-main-bis">
           <Container>
             <Block>
               <StepFormSteps form={form} />

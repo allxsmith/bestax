@@ -213,7 +213,9 @@ export function Cards() {
                   size="4"
                   note={
                     autopay.on
-                      ? `Next around ${shortDay(card.due)}`
+                      ? card.next
+                        ? `${money(card.next.amount)} on ${shortDay(card.next.date)}`
+                        : 'Nothing to pay'
                       : 'Pay by hand'
                   }
                 />
@@ -297,6 +299,7 @@ export function Cards() {
           >
             <PieChart
               isDonut
+              hasLegend
               label="This statement's card spending by category"
               data={spending.map(
                 ({ category, amount }, at) =>
@@ -415,10 +418,11 @@ function Controls({ card }: { card: CardsData['card'] }) {
             <Switch
               aria-label={title}
               checked={card.controls[id]}
-              disabled={busy || card.frozen}
+              disabled={card.frozen}
               onChange={event => {
                 const { checked } = event.target;
-                void run(() => bankApi.setControl(id, checked));
+                // Left enabled while it saves, so the focus stays on it.
+                if (!busy) void run(() => bankApi.setControl(id, checked));
               }}
             />
           </Flex>

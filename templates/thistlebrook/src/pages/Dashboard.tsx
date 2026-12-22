@@ -48,11 +48,11 @@ const RANGES = [
 export function Dashboard() {
   const data = useLoaderData<typeof dashboardLoader>();
   const session = useSession();
-  const { hash } = useLocation();
+  const { hash, key } = useLocation();
   // The search's payments land on their row.
   useEffect(() => {
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash]);
+  }, [hash, key]);
   const { card } = data;
   const first = session?.user.name.split(' ')[0];
   return (
@@ -220,7 +220,7 @@ function Tiles({ data }: { data: Overview }) {
             format={CENTS}
             locale="en-US"
             change={account.change}
-            changeFormat={{ ...CENTS, maximumFractionDigits: 0 }}
+            changeFormat={{ ...CENTS, trailingZeroDisplay: 'stripIfInteger' }}
             description={account.note}
             icon={account.icon}
             color={at === 0 ? 'primary' : 'success'}
@@ -241,7 +241,7 @@ function Tiles({ data }: { data: Overview }) {
           format={CENTS}
           locale="en-US"
           description={
-            card.balance === 0
+            card.balance <= 0
               ? 'paid in full'
               : `due ${shortDay(card.due)}${card.autopay.on ? ', on autopay' : ''}`
           }

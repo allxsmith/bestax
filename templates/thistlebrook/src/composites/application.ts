@@ -20,7 +20,8 @@ export interface Answers {
   paperless: boolean;
   signature: string;
   design: CardDesign;
-  holder: string;
+  /** The name on the card, or null while it's the applicant's own. */
+  holder: string | null;
 }
 
 export const APPLICANT: Answers = {
@@ -37,8 +38,19 @@ export const APPLICANT: Answers = {
   paperless: true,
   signature: '',
   design: 'night',
-  holder: 'IMANI CASTELLANOS',
+  holder: null,
 };
+
+/** The letters a card has room for. */
+export const NAME_LENGTH = 21;
+
+/** The name to print: the one typed, or the applicant's until one is. */
+export const holderOf = ({
+  holder,
+  firstName,
+  lastName,
+}: Pick<Answers, 'holder' | 'firstName' | 'lastName'>) =>
+  holder ?? `${firstName} ${lastName}`.toUpperCase().slice(0, NAME_LENGTH);
 
 /** Kept in this tab only, and cleared by finishing or by Reset the data. */
 export const APPLICATION_DRAFT: Draft = {

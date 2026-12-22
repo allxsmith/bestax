@@ -17,12 +17,12 @@ export function FreezeSwitch({
     <Block mb="0">
       <Switch
         checked={frozen}
-        disabled={busy}
         color="info"
         aria-label={children ? undefined : 'Freeze this card'}
         onChange={event => {
           const { checked } = event.target;
-          void run(() => bankApi.freeze(checked));
+          // Left enabled while it saves, so the focus stays on it.
+          if (!busy) void run(() => bankApi.freeze(checked));
         }}
       >
         {children}

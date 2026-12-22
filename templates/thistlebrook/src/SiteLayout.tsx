@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Link, Outlet, ScrollRestoration, useLocation } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { Block, Button, Container, Section } from '@allxsmith/bestax-bulma';
 import { SchemeToggle } from './blocks/color-scheme';
 import { DemoBand, NotReal } from './blocks/fintech-kit';
@@ -81,7 +81,7 @@ export function SiteLayout() {
         ]}
         copyright="© 2026 Thistlebrook (invented). Built with bestax."
       />
-      <Section pt="0">
+      <Section bgColor="scheme-main-bis" pt="0" pb="5">
         <Container>
           <Block>
             <NotReal name="Thistlebrook" kind="bank">
@@ -90,7 +90,6 @@ export function SiteLayout() {
           </Block>
         </Container>
       </Section>
-      <ScrollRestoration />
     </>
   );
 }

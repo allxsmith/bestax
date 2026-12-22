@@ -6,9 +6,10 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
 import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
-import { demoStore } from '../blocks/fintech-kit';
+import { demoStore, money, shortDay } from '../blocks/fintech-kit';
 import { checkTestCard } from '../blocks/test-card-field';
 import { CARD_DESIGNS } from '../scenes/card-art';
+import { nextPayment } from '../data/autopay';
 import {
   ACCOUNTS,
   ACTIVITY,
@@ -65,28 +66,74 @@ function trend(seed: number, end: number, sway: number): number[] {
   return drift.map(value => Math.round((end + value - last) * 100) / 100);
 }
 
-/** The balance once a hand payment of December's statement has landed. */
-const balanceOf = (state: BankState) => (state.paid ? 0 : CARD.balance);
+const worth = (points: number) => points / REWARDS.perDollar;
+const cents = (value: number) => Math.round(value * 100) / 100;
+
+const STATEMENT_CREDIT = 'Statement credit';
+const INTO_SAVINGS = 'Into Savings ••0004';
+const WAYS = [STATEMENT_CREDIT, INTO_SAVINGS, 'Gift card'];
+
+/** What was redeemed one way, in dollars. */
+const redeemedAs = ({ redeemed }: BankState, way: string) =>
+  redeemed
+    .filter(({ how }) => how === way)
+    .reduce((sum, { points }) => sum + worth(points), 0);
+
+/** Every balance, after what the visitor has redeemed and paid. */
+function balancesOf(state: BankState) {
+  return {
+    // Under zero, it's credit: points redeemed after the statement was paid.
+    card: cents(
+      CARD.balance - redeemedAs(state, STATEMENT_CREDIT) - (state.paid ?? 0)
+    ),
+    checking: cents(ACCOUNTS[0].balance - (state.paid ?? 0)),
+    savings: cents(ACCOUNTS[1].balance + redeemedAs(state, INTO_SAVINGS)),
+  };
+}
+
+/** What's left to pay, the least of it, and when. */
+function owedOf(state: BankState) {
+  const balance = Math.max(0, balancesOf(state).card);
+  return {
+    balance,
+    minimum: Math.min(balance, CARD.minimum),
+    due: CARD.due,
+  };
+}
+
+/** The accounts' ninety days, with today's changes on the last one. */
+function daysOf(state: BankState) {
+  const { checking, savings } = balancesOf(state);
+  return BALANCES.map((day, k) =>
+    k === BALANCES.length - 1 ? { ...day, checking, savings } : day
+  );
+}
 
 function cardOf(state: BankState): Card {
-  const balance = balanceOf(state);
+  const balance = balancesOf(state).card;
+  const owed = owedOf(state);
   return {
     ...state,
     name: CARD.name,
     balance,
-    limit: CARD.limit,
-    available: CARD.limit - balance,
-    minimum: state.paid ? 0 : CARD.minimum,
+    available: cents(state.limit - balance),
+    minimum: owed.minimum,
     due: CARD.due,
     spent: 1286,
+    next: nextPayment(state.autopay, owed),
   };
 }
 
-const worth = (points: number) => points / REWARDS.perDollar;
+const NEXT_TITLES = {
+  statement: 'Everyday card, statement balance',
+  minimum: 'Everyday card, minimum due',
+  fixed: 'Everyday card, set amount',
+};
 
 export const bankHandlers = [
   http.get('/api/bank/layout', async () => {
     const state = await store().read();
+    const { next } = cardOf(state);
     const layout: Layout = {
       cards: 2,
       frozen: state.frozen,
@@ -112,7 +159,13 @@ export const bankHandlers = [
           id: 'n3',
           icon: 'calendar-check',
           color: 'primary',
-          text: "December's statement is ready. Autopay covers it on Jan 8.",
+          text: `December's statement is ready. ${
+            state.paid !== null
+              ? "It's paid."
+              : next
+                ? `Autopay pays ${money(next.amount)} on ${shortDay(next.date)}.`
+                : `It's due ${shortDay(CARD.due)}.`
+          }`,
           when: 'Dec 9',
         },
       ],
@@ -123,17 +176,22 @@ export const bankHandlers = [
   http.get('/api/bank/overview', async () => {
     const state = await store().read();
     const card = cardOf(state);
+    const held = balancesOf(state);
+    const days = daysOf(state);
     const overview: Overview = {
       accounts: ACCOUNTS.map((account, k) => ({
         ...account,
-        trend: BALANCES.slice(-30)
-          .filter((_, day) => day % 2 === 0)
+        balance: k === 0 ? held.checking : held.savings,
+        // Every other day, the last one today.
+        trend: days
+          .slice(-30)
+          .filter((_, day) => day % 2 === 1)
           .map(day => (k === 0 ? day.checking : day.savings)),
       })),
       card,
       cardTrend: trend(5, card.balance, 160),
       creditTrend: trend(9, card.available, 160),
-      balances: BALANCES,
+      balances: days,
       spend: SPEND_GRID,
       budgets: BUDGETS.map(budget => {
         const category = CATEGORIES.find(c => c.id === budget.id)!;
@@ -142,12 +200,12 @@ export const bankHandlers = [
       activity: ACTIVITY,
       upcoming: [
         ...UPCOMING,
-        ...(state.autopay.on && !state.paid
+        ...(card.next
           ? [
               {
-                date: CARD.due,
-                title: 'Everyday card, statement balance',
-                amount: -CARD.balance,
+                date: card.next.date,
+                title: NEXT_TITLES[state.autopay.amount],
+                amount: -card.next.amount,
                 tag: 'Autopay',
               },
             ]
@@ -184,14 +242,23 @@ export const bankHandlers = [
     const state = await store().update(data => ({
       ...data,
       controls: { ...data.controls, [control.id]: on === true },
+      // Cash at ATMs and its limit are one setting: off is a limit of 0.
+      limits:
+        control.id === 'atm'
+          ? {
+              ...data.limits,
+              cashDay: on === true ? data.limits.cashDay || 200 : 0,
+            }
+          : data.limits,
     }));
     return json({ card: cardOf(state) });
   }),
 
   http.post('/api/bank/card/limits', async ({ request }) => {
     const asked = await body<BankState['limits']>(request);
-    const monthly = whole(asked.monthly, 200, CARD.limit);
-    const perPurchase = whole(asked.perPurchase, 50, CARD.limit);
+    const { limit } = await store().read();
+    const monthly = whole(asked.monthly, 200, limit);
+    const perPurchase = whole(asked.perPurchase, 50, limit);
     const cashDay = whole(asked.cashDay, 0, 500);
     if (monthly === null || perPurchase === null || cashDay === null) {
       return fail(400, 'Give each limit as a number of dollars.');
@@ -208,6 +275,7 @@ export const bankHandlers = [
     const state = await store().update(data => ({
       ...data,
       limits: { monthly, perPurchase, cashDay, blocked },
+      controls: { ...data.controls, atm: cashDay > 0 },
     }));
     return json({ card: cardOf(state) });
   }),
@@ -287,15 +355,14 @@ export const bankHandlers = [
       sources: REWARDS.sources,
       trend: REWARDS.trend,
       redeemed: state.redeemed,
-      balance: balanceOf(state),
+      balance: balancesOf(state).card,
     };
     return json(data);
   }),
 
   http.post('/api/bank/rewards/redeem', async ({ request }) => {
     const { how } = await body<{ how: string }>(request);
-    const ways = ['Statement credit', 'Into Savings ••0004', 'Gift card'];
-    if (!ways.includes(how ?? '')) return fail(400, 'Pick a way to redeem.');
+    if (!WAYS.includes(how ?? '')) return fail(400, 'Pick a way to redeem.');
     let redeemed = 0;
     await store().update(data => {
       redeemed = data.points;
@@ -313,40 +380,47 @@ export const bankHandlers = [
 
   http.get('/api/bank/statements', async () => {
     const state = await store().read();
-    const [december, ...earlier] = STATEMENTS;
+    const [first, ...earlier] = STATEMENTS;
+    const owed = owedOf(state);
+    const december = {
+      ...first,
+      balance: state.paid ?? owed.balance,
+      paidOn: state.paid === null ? null : 'Dec 16',
+    };
     const data: StatementsData = {
       current: {
         ...december,
-        paidOn: state.paid ? 'Dec 16' : null,
-        minimum: CARD.minimum,
+        minimum: owed.minimum,
         due: CARD.due,
         previous: 1104.22,
-        payments: -1104.22,
+        // Last month's payment, and points redeemed as credit since.
+        payments: cents(december.balance - CARD.balance - 1104.22),
         purchases: CARD.balance,
       },
       spend: STATEMENT_SPEND,
-      statements: [
-        { ...december, paidOn: state.paid ? 'Dec 16' : null },
-        ...earlier,
-      ],
-      autopay: state.autopay,
+      statements: [december, ...earlier],
+      next: nextPayment(state.autopay, owed),
+      autopay: state.autopay.on,
     };
     return json(data);
   }),
 
   http.post('/api/bank/statements/pay', async () => {
-    await store().update(data => ({ ...data, paid: true }));
-    return json({ paid: true });
+    const state = await store().update(data =>
+      data.paid === null ? { ...data, paid: owedOf(data).balance } : data
+    );
+    return json({ paid: state.paid });
   }),
 
   http.get('/api/bank/autopay', async () => {
     const state = await store().read();
     const data: AutopayData = {
       autopay: state.autopay,
-      balance: balanceOf(state),
-      minimum: state.paid ? 0 : CARD.minimum,
-      due: CARD.due,
-      checking: { last4: ACCOUNTS[0].last4, balance: ACCOUNTS[0].balance },
+      ...owedOf(state),
+      checking: {
+        last4: ACCOUNTS[0].last4,
+        balance: balancesOf(state).checking,
+      },
       past: [
         { date: '2026-12-08', amount: 1104.22 },
         { date: '2026-11-08', amount: 968.75 },
@@ -362,7 +436,8 @@ export const bankHandlers = [
       a => a === asked.amount
     );
     if (!amount) return fail(400, 'Pick how much autopay pays.');
-    const fixed = whole(asked.fixed, CARD.minimum, CARD.limit);
+    const { limit } = await store().read();
+    const fixed = whole(asked.fixed, CARD.minimum, limit);
     if (amount === 'fixed' && fixed === null) {
       return fail(400, 'Give the set amount in dollars.');
     }
@@ -449,6 +524,11 @@ export const bankHandlers = [
               limit: Math.min(12000, Math.round((income * 0.14) / 500) * 500),
               reference,
             };
+    // What was approved waits here for the card to be issued.
+    await store().update(data => ({
+      ...data,
+      offer: application.limit ?? null,
+    }));
     return json(application);
   }),
 
@@ -459,10 +539,24 @@ export const bankHandlers = [
       .trim()
       .slice(0, 26);
     if (!design || !holder) return fail(400, 'Pick a design and a name.');
+    const { offer } = await store().read();
+    if (offer === null) {
+      return fail(
+        409,
+        'No application has been approved. Go back a few steps.'
+      );
+    }
     await store().update(data => ({
       ...data,
       design: design as BankState['design'],
       holder,
+      limit: offer,
+      offer: null,
+      limits: {
+        ...data.limits,
+        monthly: Math.min(data.limits.monthly, offer),
+        perPurchase: Math.min(data.limits.perPurchase, offer),
+      },
     }));
     return json({ ok: true });
   }),

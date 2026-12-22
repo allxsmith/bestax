@@ -119,8 +119,11 @@ export interface BankState {
   /** Points left to spend, and what's been redeemed. */
   points: number;
   redeemed: { how: string; points: number }[];
-  /** Whether December's statement has been paid by hand. */
-  paid: boolean;
+  /** What was paid on December's statement by hand, or null before that. */
+  paid: number | null;
+  /** The credit limit, and the one an approved application has on offer. */
+  limit: number;
+  offer: number | null;
 }
 
 export const seedState = (): BankState => ({
@@ -148,13 +151,14 @@ export const seedState = (): BankState => ({
   },
   points: 4860,
   redeemed: [],
-  paid: false,
+  paid: null,
+  limit: 7000,
+  offer: null,
 });
 
 export const CARD = {
   name: 'Everyday card',
   balance: 1286.4,
-  limit: 7000,
   minimum: 35,
   due: '2027-01-08',
   /** The virtual card: one of the demo's own test numbers. */
@@ -197,7 +201,10 @@ const MONTHS = [
   'Dec',
 ];
 
-/** Ninety days of both balances, to the demo's today, with paydays. */
+/**
+ * Ninety days of both balances, with paydays and a transfer a month, ending
+ * on what the accounts hold on the demo's today.
+ */
 export const BALANCES = (() => {
   const next = seeded(41);
   let checking = 4200;
@@ -207,19 +214,29 @@ export const BALANCES = (() => {
     const date = new Date(Date.UTC(2026, 8, 18 + k));
     const dayOfMonth = date.getUTCDate();
     if (dayOfMonth === 1 || dayOfMonth === 15) checking += 2650;
-    checking -= 70 + next() * 120;
-    if (dayOfMonth === 2) {
+    checking -= 104 + next() * 120;
+    if (dayOfMonth === 12) {
       checking -= 400;
       savings += 400;
     }
     savings += savings * 0.000105;
     days.push({
       day: `${MONTHS[date.getUTCMonth()]} ${dayOfMonth}`,
-      checking: Math.round(checking),
-      savings: Math.round(savings),
+      checking,
+      savings,
     });
   }
-  return days;
+  // The walk keeps its shape and moves to end on the accounts' balances.
+  const last = days[days.length - 1];
+  const moved = {
+    checking: ACCOUNTS[0].balance - last.checking,
+    savings: ACCOUNTS[1].balance - last.savings,
+  };
+  return days.map(({ day, checking, savings }) => ({
+    day,
+    checking: Math.round(checking + moved.checking),
+    savings: Math.round(savings + moved.savings),
+  }));
 })();
 
 /** Card spending by day of the week, the last twelve weeks. */

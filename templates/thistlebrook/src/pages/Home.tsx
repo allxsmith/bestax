@@ -11,6 +11,8 @@ import {
   Icon,
   IconText,
   Paragraph,
+  Container,
+  Section,
   Span,
   Strong,
   Tag,
@@ -203,26 +205,31 @@ export function Home() {
         <FeatureGrid features={CONTROLS} />
       </Band>
 
-      <CallToAction
-        title="Apply in about five minutes"
-        text="Bring a name, an address and a made-up income. The demo does the rest."
-        actions={
-          <Buttons>
-            <Button as={Link} to="/apply" color="white" size="medium">
-              Apply for a card
-            </Button>
-            <Button
-              as={Link}
-              to="/sign-in"
-              color="white"
-              isOutlined
-              size="medium"
-            >
-              Sign in
-            </Button>
-          </Buttons>
-        }
-      />
+      <Section>
+        <Container>
+          {' '}
+          <CallToAction
+            title="Apply in about five minutes"
+            text="Bring a name, an address and a made-up income. The demo does the rest."
+            actions={
+              <Buttons>
+                <Button as={Link} to="/apply" color="white" size="medium">
+                  Apply for a card
+                </Button>
+                <Button
+                  as={Link}
+                  to="/sign-in"
+                  color="white"
+                  isOutlined
+                  size="medium"
+                >
+                  Sign in
+                </Button>
+              </Buttons>
+            }
+          />
+        </Container>
+      </Section>
     </>
   );
 }

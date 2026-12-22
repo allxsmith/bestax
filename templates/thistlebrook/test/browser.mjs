@@ -8,7 +8,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const PUBLIC = ['/', '/card', '/apply', '/apply/form'];
@@ -48,6 +48,24 @@ async function open(page, app, path) {
 }
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+
+/**
+ * Turns on a switch, a radio card or a checkbox by keyboard: its input is
+ * drawn over, so Playwright calls it hidden and won't click it.
+ */
+async function press(control) {
+  await control.focus();
+  await control.press('Space');
+}
+
+/** Waits until `read` answers true in the page, and says whether it did. */
+async function settles(read) {
+  for (let tries = 0; tries < 50; tries++) {
+    if (await read()) return true;
+    await new Promise(done => setTimeout(done, 100));
+  }
+  return false;
+}
 
 const wide = page =>
   page.evaluate(() => [
@@ -104,7 +122,11 @@ const SCENARIOS = {
 
   async 'an-approval-ends-with-a-card'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
-    await decide(page, app, 68000);
+    await open(page, app, '/apply/form');
+    await page.getByLabel('First name').fill('Rosa');
+    await button(page, 'Continue').click();
+    await page.getByLabel('Made-up yearly income, in dollars').fill('40000');
+    await button(page, 'See the decision').click();
     await page.getByText("You're approved").waitFor();
     await button(page, 'Review the terms').click();
     await button(page, 'Accept and continue').click();
@@ -115,15 +137,24 @@ const SCENARIOS = {
     await page.getByText("I've read the card agreement").click();
     await page
       .getByLabel("Sign with the applicant's full name")
-      .fill('Imani Castellanos');
+      .fill('Rosa Castellanos');
     await button(page, 'Accept and continue').click();
-    await page.getByRole('radio', { name: 'Fern' }).check();
+    expect(
+      "the card takes the applicant's changed name",
+      (await page.getByLabel('Name on the card').inputValue()) ===
+        'ROSA CASTELLANOS'
+    );
+    await press(page.getByRole('radio', { name: 'Fern' }));
     await button(page, 'Finish').click();
     await page.getByText('The card is ready').waitFor();
     await page.getByRole('link', { name: 'Open the app' }).click();
     const card = page.getByRole('img', { name: /Fern design/ });
     await card.first().waitFor();
     expect('the app shows the design it picked', (await card.count()) > 0);
+    expect(
+      'the approved limit is the limit in the app',
+      (await page.getByText('$4,213.60').count()) > 0
+    );
     await page.close();
   },
 
@@ -146,7 +177,7 @@ const SCENARIOS = {
   async 'a-freeze-lasts-and-reset-undoes-it'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app/cards');
-    await page.getByRole('checkbox', { name: 'Freeze this card' }).click();
+    await press(page.getByRole('checkbox', { name: 'Freeze this card' }));
     await page.getByText('This card is frozen').waitFor();
     await page.reload();
     await page.getByText('This card is frozen').waitFor();
@@ -157,6 +188,81 @@ const SCENARIOS = {
     await button(page, 'Reset the data').click();
     await page.getByText('This card is frozen').waitFor({ state: 'detached' });
     expect('Reset the data unfreezes it', true);
+    await page.close();
+  },
+
+  // A figure changed on one page is the same figure on the others.
+  async 'the-pages-agree'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/rewards');
+    await button(page, 'Redeem 4,860 points for $48.60').click();
+    await page.getByText('4,860 points redeemed').waitFor();
+    await open(page, app, '/app/statements');
+    expect(
+      'a statement credit comes off the statement',
+      await button(page, 'Pay $1,237.80 now').isVisible()
+    );
+    await open(page, app, '/app/cards/autopay');
+    await press(page.getByRole('radio', { name: /Minimum due/ }));
+    await page.getByLabel('Pay on').selectOption('early');
+    await button(page, 'Save autopay').click();
+    await page.getByText('Autopay saved.').waitFor();
+    await open(page, app, '/app');
+    expect(
+      "what's coming up is what autopay was told",
+      await page.getByText('Everyday card, minimum due').isVisible()
+    );
+    await open(page, app, '/app/statements');
+    await button(page, 'Pay $1,237.80 now').click();
+    await page.getByText('Paid in full').waitFor();
+    await open(page, app, '/app');
+    expect(
+      'the payment came out of checking',
+      (await page.getByText('$2,244.36').count()) > 0
+    );
+    await page.close();
+  },
+
+  async 'a-reset-reaches-the-autopay-form'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards/autopay');
+    const amount = page.getByRole('radio', { name: /A set amount/ });
+    await press(amount);
+    await button(page, 'Save autopay').click();
+    await page.getByText('Autopay saved.').waitFor();
+    await button(page, 'Reset the data').click();
+    await page
+      .getByLabel('Set amount, in dollars')
+      .waitFor({ state: 'detached' });
+    expect('the form shows the seed again', !(await amount.isChecked()));
+    await page.close();
+  },
+
+  // A switch keeps the focus while it saves, so Space turns it back.
+  async 'a-switch-keeps-the-focus'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    const online = page.getByRole('checkbox', { name: 'Online purchases' });
+    await press(online);
+    expect(
+      'Space turns it off',
+      await settles(async () => !(await online.isChecked()))
+    );
+    expect(
+      'the focus stays on it',
+      await online.evaluate(input => input === document.activeElement)
+    );
+    await page.close();
+  },
+
+  async 'a-page-opens-at-its-top'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app');
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await page.getByRole('link', { name: 'Statements' }).first().click();
+    await page.getByRole('heading', { name: 'Statements', level: 1 }).waitFor();
+    await page.waitForFunction(() => window.scrollY === 0);
+    expect('the next page starts at its top', true);
     await page.close();
   },
 
@@ -223,7 +329,9 @@ const SCENARIOS = {
     await page.getByText('Card added.').waitFor();
     expect(
       'autopay pays from it',
-      (await page.getByLabel('Pay from').inputValue()) === 'debit'
+      await settles(
+        async () => (await page.getByLabel('Pay from').inputValue()) === 'debit'
+      )
     );
     await page.close();
   },

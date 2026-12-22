@@ -23,6 +23,7 @@ import {
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi } from '../api';
+import { ChoiceGrid } from '../composites/ChoiceGrid';
 import { useChange } from '../composites/useChange';
 
 export async function rewardsLoader() {
@@ -146,6 +147,7 @@ export function Rewards() {
           >
             <PieChart
               isDonut
+              hasLegend
               label="This year's rewards by category"
               data={data.sources.map(
                 ({ category, earned }, at): ChartSlice => ({
@@ -173,14 +175,17 @@ export function Rewards() {
               value={how}
               onChange={setHow}
             >
-              {WAYS.map(way => (
-                <RadioCard
-                  key={way.value}
-                  value={way.value}
-                  title={way.value}
-                  description={way.text}
-                />
-              ))}
+              <ChoiceGrid columns={1}>
+                {' '}
+                {WAYS.map(way => (
+                  <RadioCard
+                    key={way.value}
+                    value={way.value}
+                    title={way.value}
+                    description={way.text}
+                  />
+                ))}{' '}
+              </ChoiceGrid>
             </Radios>
             {error && (
               <Callout

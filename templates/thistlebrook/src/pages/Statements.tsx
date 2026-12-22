@@ -64,7 +64,7 @@ function Paid({ statement, due }: { statement: Statement; due: string }) {
 
 /** The card's statements: this month's, where it went, and every one before. */
 export function Statements() {
-  const { current, spend, statements, autopay } =
+  const { current, spend, statements, next, autopay } =
     useLoaderData<typeof statementsLoader>();
   const { busy, error, run } = useChange();
   return (
@@ -89,14 +89,14 @@ export function Statements() {
             <DescriptionList hasDividers mt="4">
               <DescriptionList.Item
                 label="Minimum due"
-                value={money(current.paidOn ? 0 : current.minimum)}
+                value={money(current.minimum)}
               />
               <DescriptionList.Item
                 label="Previous balance"
                 value={money(current.previous)}
               />
               <DescriptionList.Item
-                label="Payments"
+                label="Payments and credits"
                 value={money(current.payments)}
               />
               <DescriptionList.Item
@@ -130,9 +130,11 @@ export function Statements() {
             <Paragraph textSize="7" textColor="grey" role="status">
               {current.paidOn
                 ? 'Paid from Checking ••0003, in demo dollars.'
-                : autopay.on
-                  ? 'Autopay is on, so it pays itself on the due date. '
-                  : 'Autopay is off. '}
+                : next
+                  ? `Autopay pays ${money(next.amount)} on ${shortDay(next.date)}. `
+                  : autopay
+                    ? 'Autopay is on. '
+                    : 'Autopay is off. '}
               {!current.paidOn && (
                 <Link to="/app/cards/autopay">Change autopay</Link>
               )}

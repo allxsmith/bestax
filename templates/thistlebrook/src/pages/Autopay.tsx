@@ -26,7 +26,6 @@ import {
   Select,
   Span,
   Switch,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
 import {
@@ -54,7 +53,9 @@ import {
   type CardValue,
   type TestCard,
 } from '../blocks/test-card-field';
-import { bankApi, type AutopayData, type AutopayState } from '../api';
+import { bankApi, type AutopayData } from '../api';
+import { nextPayment, type Plan } from '../data/autopay';
+import { ChoiceGrid } from '../composites/ChoiceGrid';
 import { useChange } from '../composites/useChange';
 
 export async function autopayLoader() {
@@ -68,20 +69,10 @@ export const autopayAction = ({ request }: ActionFunctionArgs) =>
     bankApi.addDebit({ number, expiry, code })
   );
 
-type Plan = Omit<AutopayState, 'debit'>;
-
-/** What the next payment comes to, on a plan. */
-const nextAmount = (plan: Plan, { balance, minimum }: AutopayData) =>
-  plan.amount === 'statement'
-    ? balance
-    : Math.min(balance, plan.amount === 'minimum' ? minimum : plan.fixed);
-
-/** When it goes out: the due date, or three days before. */
-function nextDay({ when }: Plan, due: string) {
-  const day = new Date(`${due}T12:00:00Z`);
-  if (when === 'early') day.setUTCDate(day.getUTCDate() - 3);
-  return shortDay(day.toISOString().slice(0, 10));
-}
+const samePlan = (a: Plan, b: Plan) =>
+  (['on', 'amount', 'fixed', 'from', 'when'] as const).every(
+    key => a[key] === b[key]
+  );
 
 const sourceOf = (plan: Plan, data: AutopayData) =>
   plan.from === 'debit' && data.autopay.debit
@@ -94,8 +85,20 @@ export function Autopay() {
   const { debit, ...saved } = data.autopay;
   const { busy, error, run } = useChange();
   const [plan, setPlan] = useState<Plan>(saved);
-  const [adding, setAdding] = useState(false);
   const [said, setSaid] = useState('');
+  const [adding, setAdding] = useState(false);
+  // When what's saved changes behind the form, as Reset the data does, the
+  // form takes it. A card just added is the one change that keeps the edits.
+  const [seen, setSeen] = useState<Plan>(saved);
+  if (!samePlan(seen, saved)) {
+    setSeen(saved);
+    const added = debit && saved.from === 'debit' && plan.from === 'debit';
+    if (!added && !samePlan(plan, saved)) {
+      setPlan(saved);
+      setSaid('');
+    }
+  }
+  const next = nextPayment(plan, data);
   const navigate = useNavigate();
   const submit = useSubmit();
   const sending = useNavigation().state !== 'idle';
@@ -128,7 +131,7 @@ export function Autopay() {
     <>
       <PageHeader
         before={
-          <Breadcrumb aria-label="Breadcrumb" mb="2">
+          <Breadcrumb separator="arrow" aria-label="Breadcrumb" mb="2">
             <li>
               <Link to="/app/cards">Cards</Link>
             </li>
@@ -157,9 +160,11 @@ export function Autopay() {
                     Autopay is {plan.on ? 'on' : 'off'}
                   </Title>
                   <Paragraph textColor="grey">
-                    {plan.on
-                      ? `The next payment goes out on ${nextDay(plan, data.due)}.`
-                      : 'Nothing is paid until you pay it.'}
+                    {next
+                      ? `The next payment goes out on ${shortDay(next.date)}.`
+                      : plan.on
+                        ? 'There is nothing to pay right now.'
+                        : 'Nothing is paid until you pay it.'}
                   </Paragraph>
                 </Block>
                 <Switch
@@ -174,21 +179,24 @@ export function Autopay() {
                 value={plan.amount}
                 onChange={value => change({ amount: value as Plan['amount'] })}
               >
-                <RadioCard
-                  value="statement"
-                  title="Statement balance"
-                  description={`${money(data.balance)}, no interest`}
-                />
-                <RadioCard
-                  value="minimum"
-                  title="Minimum due"
-                  description={`${money(data.minimum)}, interest on the rest`}
-                />
-                <RadioCard
-                  value="fixed"
-                  title="A set amount"
-                  description="The same figure each month"
-                />
+                <ChoiceGrid columns={3}>
+                  {' '}
+                  <RadioCard
+                    value="statement"
+                    title="Statement balance"
+                    description={`${money(data.balance)}, no interest`}
+                  />
+                  <RadioCard
+                    value="minimum"
+                    title="Minimum due"
+                    description={`${money(data.minimum)}, interest on the rest`}
+                  />
+                  <RadioCard
+                    value="fixed"
+                    title="A set amount"
+                    description="The same figure each month"
+                  />{' '}
+                </ChoiceGrid>
               </Radios>
               {plan.amount === 'fixed' && (
                 <Numberinput
@@ -260,12 +268,14 @@ export function Autopay() {
           <Box>
             <Figure
               label="Next payment"
-              value={plan.on ? money(nextAmount(plan, data)) : 'None'}
+              value={next ? money(next.amount) : 'None'}
               size="3"
               note={
-                plan.on
-                  ? `${nextDay(plan, data.due)}, from ${sourceOf(plan, data)}`
-                  : 'Autopay is off'
+                next
+                  ? `${shortDay(next.date)}, from ${sourceOf(plan, data)}`
+                  : plan.on
+                    ? 'Nothing to pay'
+                    : 'Autopay is off'
               }
             />
           </Box>
@@ -275,12 +285,8 @@ export function Autopay() {
                 key={date}
                 icon="check"
                 title={shortDay(date)}
+                detail="Paid"
                 amount={money(amount)}
-                tag={
-                  <Tag color="success" isLight>
-                    Paid
-                  </Tag>
-                }
               />
             ))}
           </SectionBox>
@@ -302,7 +308,12 @@ export function Autopay() {
             busy={sending}
             error={answer && 'error' in answer ? answer.error : undefined}
             onClose={close}
-            onAdd={card => void submit({ ...card }, { method: 'post' })}
+            onAdd={card =>
+              void submit(
+                { ...card },
+                { method: 'post', preventScrollReset: true }
+              )
+            }
           />
         ))}
     </>

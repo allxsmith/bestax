@@ -62,7 +62,7 @@ export function Apply() {
       <Container>
         <Columns>
           <Column sizeDesktop="7">
-            <Breadcrumb aria-label="Breadcrumb" mb="4">
+            <Breadcrumb separator="arrow" aria-label="Breadcrumb" mb="4">
               <li>
                 <Link to="/#cards">Cards</Link>
               </li>

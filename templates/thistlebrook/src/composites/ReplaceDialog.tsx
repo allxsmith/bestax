@@ -8,6 +8,7 @@ import {
 } from '../blocks/auth-kit/components/AccountDialog.tsx';
 import { Callout, ending } from '../blocks/fintech-kit';
 import { bankApi, type Replacement } from '../api';
+import { ChoiceGrid } from './ChoiceGrid';
 import { useChange } from './useChange';
 
 export function ReplaceDialog({
@@ -59,21 +60,24 @@ export function ReplaceDialog({
           value={reason}
           onChange={value => setReason(value as Replacement['reason'])}
         >
-          <RadioCard
-            value="lost"
-            title="It's lost"
-            description="A new number, and the old one stops now"
-          />
-          <RadioCard
-            value="stolen"
-            title="It was stolen"
-            description="A new number, and the old one stops now"
-          />
-          <RadioCard
-            value="damaged"
-            title="It's damaged"
-            description="The same number on new plastic"
-          />
+          <ChoiceGrid>
+            {' '}
+            <RadioCard
+              value="lost"
+              title="It's lost"
+              description="A new number, and the old one stops now"
+            />
+            <RadioCard
+              value="stolen"
+              title="It was stolen"
+              description="A new number, and the old one stops now"
+            />
+            <RadioCard
+              value="damaged"
+              title="It's damaged"
+              description="The same number on new plastic"
+            />
+          </ChoiceGrid>
         </Radios>
         <Radios
           label="How fast"
@@ -81,8 +85,15 @@ export function ReplaceDialog({
           value={speed}
           onChange={value => setSpeed(value as Replacement['speed'])}
         >
-          <RadioCard value="standard" title="5 to 7 days" description="Free" />
-          <RadioCard value="express" title="2 days" description="Free" />
+          <ChoiceGrid>
+            {' '}
+            <RadioCard
+              value="standard"
+              title="5 to 7 days"
+              description="Free"
+            />
+            <RadioCard value="express" title="2 days" description="Free" />
+          </ChoiceGrid>
         </Radios>
         {reason !== 'damaged' && (
           <Callout

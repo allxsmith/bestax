@@ -13,6 +13,7 @@ import type {
   Replacement,
   TravelNotice,
 } from './data/seed';
+import type { NextPayment } from './data/autopay';
 
 export type {
   AutopayState,
@@ -35,6 +36,8 @@ export interface Card extends BankState {
   due: string;
   /** Spent this month, against the monthly limit. */
   spent: number;
+  /** What autopay pays next, if anything. */
+  next: NextPayment | null;
 }
 
 export interface Account {
@@ -109,7 +112,10 @@ export interface StatementsData {
   };
   spend: { category: string; amount: number }[];
   statements: Statement[];
-  autopay: AutopayState;
+  /** What autopay pays next, if anything. */
+  next: NextPayment | null;
+  /** Whether autopay is on, with or without anything left to pay. */
+  autopay: boolean;
 }
 
 export interface AutopayData {
@@ -171,7 +177,7 @@ export const bankApi = {
       how,
     }),
   statements: () => get<StatementsData>('/api/bank/statements'),
-  pay: () => post<{ paid: true }>('/api/bank/statements/pay'),
+  pay: () => post<{ paid: number }>('/api/bank/statements/pay'),
   autopay: () => get<AutopayData>('/api/bank/autopay'),
   saveAutopay: (autopay: Omit<AutopayState, 'debit'>) =>
     post<{ autopay: AutopayState }>('/api/bank/autopay', autopay),

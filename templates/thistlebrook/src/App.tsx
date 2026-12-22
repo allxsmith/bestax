@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
 import {
@@ -26,10 +26,12 @@ import { Statements, statementsLoader } from './pages/Statements.tsx';
 // color-scheme block.
 function Root() {
   const { mode } = useColorMode();
+  // Links and what's selected take the brand's blue, as the buttons do.
   return (
-    <Theme isRoot colorMode={mode}>
+    <Theme isRoot colorMode={mode} linkH="202" linkS="67%" linkL="36%">
       <PageTitle />
       <Outlet />
+      <ScrollRestoration />
     </Theme>
   );
 }
