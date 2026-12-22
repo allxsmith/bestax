@@ -502,9 +502,34 @@ function DateRangeInputExample() {
 
 ---
 
+### MultiDateInput
+
+Several dates in one field, for picks that don't run together, such as days off or shifts. A click on a day in the popover calendar adds it and another takes it out, `maxSelected` caps the list, and each date submits with a form under one name.
+
+```tsx live
+function MultiDateInputExample() {
+  const [days, setDays] = React.useState<Date[]>([]);
+  return (
+    <div>
+      <MultiDateInput
+        label="Days off"
+        placeholder="Pick your days"
+        value={days}
+        onChange={setDays}
+      />
+      <p className="mt-2">Picked: {days.length}</p>
+    </div>
+  );
+}
+```
+
+[View full documentation.](../../api/form/datetime/multidateinput)
+
+---
+
 ### Calendar
 
-Months on the page, not behind an input. A click picks a day or a range, `dayTemplate` draws what's on each day, with `getDayLabel` saying it to a screen reader, and `month` with `onMonthChange` lets an app load each month's data as it comes up. It posts nothing with a form: use `DateInput inline` for that.
+Months on the page, not behind an input. A click picks a day, several days or a range, `dayTemplate` draws what's on each day, with `getDayLabel` saying it to a screen reader, and `month` with `onMonthChange` lets an app load each month's data as it comes up. It posts nothing with a form: use `DateInput inline` for that.
 
 ```tsx live
 function CalendarExample() {

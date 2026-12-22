@@ -316,6 +316,7 @@ function RangeFormDemo() {
 ## Related Components
 
 - [DateInput](./dateinput.md) - A single date, month or year.
+- [MultiDateInput](./multidateinput.md) - Several dates that don't run together.
 - [DateTimeInput](./datetimeinput.md) - A date and a time of day.
 - [Field](../field.md) - Label, help text and layout for any input.
 
@@ -418,6 +419,9 @@ function RangeFormDemo() {
   - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.
   - `rangeSeparator`: `string` — Range picking: shown between the start and end inputs.
   - `chooseDateRange`: `string` — Range picking: names the launcher and the popover.
+  - `chooseDates`: `string` — Picking several dates: names the launcher and the popover.
+  - `selectedDates`: `string` — Picking several dates: goes before how many are picked, which a screen reader hears after each pick, "Selected dates: 3".
+  - `dateSeparator`: `string` — Picking several dates: written between the dates in the field. Default `', '`.
   - `hours`: `string`
   - `minutes`: `string`
   - `seconds`: `string`

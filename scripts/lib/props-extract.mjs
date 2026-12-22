@@ -1858,6 +1858,9 @@ export const EXTRA_VAR_ROOTS = {
   // field is a Bulma `.input` holding the two inputs.
   DateRangeInput: ['dateinput', 'picker-popover', 'input'],
   DateRangeInputBase: ['dateinput', 'picker-popover', 'input'],
+  // Its root borrows `dateinput-container` too, and registers nothing.
+  MultiDateInput: ['dateinput', 'picker-popover', 'input'],
+  MultiDateInputBase: ['dateinput', 'picker-popover', 'input'],
   TimeInput: ['timeinput', 'picker-popover'],
   TimeInputBase: ['timeinput', 'picker-popover'],
   // DateTimeInputBase renders both the calendar grid AND the time wheels
