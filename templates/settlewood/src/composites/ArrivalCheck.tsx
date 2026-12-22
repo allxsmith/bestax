@@ -7,10 +7,12 @@ import {
   Icon,
   Input,
   Paragraph,
+  StatusRegion,
   Strong,
 } from '@allxsmith/bestax-bulma';
 import { STORE, regionOf } from '../data';
 import { arrival, shortDay, weeksLine } from '../delivery';
+import { sayIt, useSay } from './say';
 
 /** What a ZIP code's delivery comes to, in a line. */
 function answerFor(zip: string) {
@@ -33,9 +35,12 @@ function answerFor(zip: string) {
 export function ArrivalCheck() {
   const [zip, setZip] = useState('');
   const [answer, setAnswer] = useState<ReturnType<typeof answerFor>>();
+  const [said, say] = useSay();
   const check = (event: FormEvent) => {
     event.preventDefault();
-    setAnswer(answerFor(zip.trim()));
+    const next = answerFor(zip.trim());
+    setAnswer(next);
+    say(next.line);
   };
   return (
     <Box p="4">
@@ -62,13 +67,14 @@ export function ArrivalCheck() {
         </Field>
       </form>
       <Paragraph
-        role="status"
         textSize="7"
+        data-testid="arrival"
         textColor={answer?.ok ? 'success' : undefined}
         colorShade={answer?.ok ? 'on-scheme' : undefined}
       >
         {answer?.line}
       </Paragraph>
+      <StatusRegion items={said} describe={sayIt} />
     </Box>
   );
 }

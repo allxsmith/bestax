@@ -14,6 +14,7 @@ import {
   Paragraph,
   Progress,
   Span,
+  StatusRegion,
   Tag,
   Tags,
   Title,
@@ -22,6 +23,7 @@ import { problemProps } from '../blocks/booking-form';
 import { Band } from '../blocks/marketing-kit';
 import { formatMoney } from '../blocks/store-kit';
 import { SofaPicture } from '../composites/Pictures';
+import { sayIt, useSay } from '../composites/say';
 import { useShop } from '../composites/shop';
 import { FABRICS, STORE, WEAVES } from '../data';
 import { fabricOf } from '../sofa';
@@ -67,6 +69,7 @@ function SwatchOrder() {
   const [picked, setPicked] = useState<string[]>([config.fabric]);
   const [to, setTo] = useState(EMPTY);
   const [problems, setProblems] = useState<Partial<Record<Key, string>>>({});
+  const [said, say] = useSay();
   const [sent, setSent] = useState(false);
   // The form goes once it's sent, and the focus with it.
   const sentRef = useRef<HTMLDivElement>(null);
@@ -88,7 +91,11 @@ function SwatchOrder() {
       Object.fromEntries(wrong.map(({ key, problem }) => [key, problem]))
     );
     if (wrong.length > 0) {
-      document.getElementById(`swatches-${wrong[0].key}`)?.focus();
+      const field = document.getElementById(`swatches-${wrong[0].key}`);
+      // Enter leaves the focus where it is, so a field that has it already
+      // wouldn't have its problem read out.
+      if (field === document.activeElement) say(wrong[0].problem);
+      else field?.focus();
       return;
     }
     if (picked.length === 0) return;
@@ -247,6 +254,7 @@ function SwatchOrder() {
                 </Button>
               </Buttons>
             </form>
+            <StatusRegion items={said} describe={sayIt} />
             <Paragraph textSize="7" textColor="grey" mt="3">
               Free, no card needed. A demo: nothing is posted.
             </Paragraph>

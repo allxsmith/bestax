@@ -41,6 +41,17 @@ const pick = (page, group, option) =>
 const price = page => page.getByTestId('price').textContent();
 const box = (page, name) => page.getByRole('textbox', { name, exact: true });
 
+/** Whether a status region says this after the act, once it has gone quiet. */
+async function hears(page, words, act) {
+  const line = page.locator('[role="status"]', { hasText: words });
+  await line.waitFor({ state: 'detached' });
+  await act();
+  return line
+    .waitFor({ state: 'attached', timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
+}
+
 async function addSofa(page) {
   await page.getByRole('button', { name: /^Add to cart/ }).click();
   await page.getByRole('link', { name: 'Checkout' }).waitFor();
@@ -137,17 +148,22 @@ const SCENARIOS = {
     const ask = async zip => {
       await box(page, 'ZIP code').fill(zip);
       await page.getByRole('button', { name: 'Check', exact: true }).click();
-      return page
-        .locator('[role="status"]', { hasText: /\S/ })
-        .allTextContents();
+      return page.getByTestId('arrival').textContent();
     };
-    expect('a near one', (await ask('97488')).join().includes('3 to 4 weeks'));
+    expect('a near one', (await ask('97488')).includes('3 to 4 weeks'));
     expect(
       'a territory is quoted, not called a typo',
-      (await ask('96910')).join().includes('We quote')
+      (await ask('96910')).includes('We quote')
     );
-    expect('one we quote', (await ask('99501')).join().includes('We quote'));
-    expect('no ZIP at all', (await ask('9')).join().includes('five-digit'));
+    expect('one we quote', (await ask('99501')).includes('We quote'));
+    expect('no ZIP at all', (await ask('9')).includes('five-digit'));
+    for (const time of ['first', 'second'])
+      expect(
+        `it is read out the ${time} time it is asked`,
+        await hears(page, /five-digit/, () =>
+          box(page, 'ZIP code').press('Enter')
+        )
+      );
     await page.context().close();
   },
   async 'an-order-from-the-sofa-to-the-receipt'({ browser, url, expect }) {
@@ -276,6 +292,14 @@ const SCENARIOS = {
     await box(page, 'Name').fill('Mira Solberg');
     await box(page, 'Street address').fill('48 Tanner Street');
     await box(page, 'City and state').fill('Juniper Flats, OR');
+    for (const time of ['first', 'second'])
+      expect(
+        `Enter in the field it is about reads its problem the ${time} time`,
+        await hears(page, /Type a five-digit/, async () => {
+          await box(page, 'ZIP code').focus();
+          await page.keyboard.press('Enter');
+        })
+      );
     await box(page, 'ZIP code').fill('97488');
     await page.getByRole('button', { name: 'Send my swatches' }).click();
     await page.getByRole('heading', { name: '1 swatch on the way' }).waitFor();
