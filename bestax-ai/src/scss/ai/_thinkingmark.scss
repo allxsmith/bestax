@@ -1,0 +1,427 @@
+// ThinkingMark Component Styles
+// A logo that moves while the assistant thinks: a square box on Icon's scale
+// that holds the app's own art, and one layer per effect around it. Each
+// effect is a keyframe set on a layer of its own, so any set of them stacks,
+// since transforms on nested boxes multiply rather than replace each other.
+// Every keyframe set starts and ends with the mark at rest, so a mark that
+// stops at the end of a cycle settles without a jump. The art's own colors are
+// the app's, and nothing here draws one.
+
+@use 'sass:math';
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+
+// ThinkingMark-specific SCSS variables
+// The box's side, on the scale of Bulma's icon.
+$thinking-mark-size: 1.5rem !default;
+$thinking-mark-size-small: 1rem !default;
+$thinking-mark-size-medium: 2rem !default;
+$thinking-mark-size-large: 3rem !default;
+// One loop. The component writes its `duration` prop over this on the root,
+// which is where to set it: the parts drawn in script read the prop.
+$thinking-mark-duration: 3200ms !default;
+// How far `turn` rocks to each side.
+$thinking-mark-turn-angle: 13deg !default;
+// How much `squish` adds to one axis as it takes it from the other.
+$thinking-mark-squish-amount: 0.085 !default;
+// How much of its size `collapse` gives up at its smallest.
+$thinking-mark-collapse-amount: 0.58 !default;
+// How much `pulse` grows at its largest.
+$thinking-mark-pulse-amount: 0.11 !default;
+// The opacity `fade` reaches at its faintest.
+$thinking-mark-fade-opacity: 0.38 !default;
+// The radius `blur` reaches, as a share of the mark's size.
+$thinking-mark-blur-amount: 0.06 !default;
+// How far the outer copies of `fan` open, and how strong the copies are.
+$thinking-mark-fan-angle: 30deg !default;
+$thinking-mark-fan-opacity: 0.4 !default;
+
+// Register CSS custom properties
+.#{iv.$class-prefix}thinking-mark {
+  @include cv.register-vars(
+    (
+      'thinking-mark-size': #{$thinking-mark-size},
+      'thinking-mark-size-small': #{$thinking-mark-size-small},
+      'thinking-mark-size-medium': #{$thinking-mark-size-medium},
+      'thinking-mark-size-large': #{$thinking-mark-size-large},
+      'thinking-mark-duration': #{$thinking-mark-duration},
+      'thinking-mark-turn-angle': #{$thinking-mark-turn-angle},
+      'thinking-mark-squish-amount': #{$thinking-mark-squish-amount},
+      'thinking-mark-collapse-amount': #{$thinking-mark-collapse-amount},
+      'thinking-mark-pulse-amount': #{$thinking-mark-pulse-amount},
+      'thinking-mark-fade-opacity': #{$thinking-mark-fade-opacity},
+      'thinking-mark-blur-amount': #{$thinking-mark-blur-amount},
+      'thinking-mark-fan-angle': #{$thinking-mark-fan-angle},
+      'thinking-mark-fan-opacity': #{$thinking-mark-fan-opacity},
+    )
+  );
+}
+
+// A sine wave's quarters, as easings: rising from rest, between its two
+// peaks, and falling back to rest.
+$sine-out: cubic-bezier(0.61, 1, 0.88, 1);
+$sine-in-out: cubic-bezier(0.37, 0, 0.63, 1);
+$sine-in: cubic-bezier(0.12, 0, 0.39, 0);
+
+// The stops a keyframe set written point by point gets.
+$stops: 24;
+
+.#{iv.$class-prefix}thinking-mark {
+  block-size: cv.getVar('thinking-mark-size');
+  display: inline-block;
+  flex: none;
+  inline-size: cv.getVar('thinking-mark-size');
+  position: relative;
+  vertical-align: middle;
+
+  // A size sets the mark's own size variable, so whatever is worked out from
+  // the size, such as the blur's radius, follows it.
+  &.#{iv.$class-prefix}is-small {
+    @include cv.register-vars(
+      (
+        'thinking-mark-size': #{cv.getVar('thinking-mark-size-small')},
+      )
+    );
+  }
+
+  &.#{iv.$class-prefix}is-medium {
+    @include cv.register-vars(
+      (
+        'thinking-mark-size': #{cv.getVar('thinking-mark-size-medium')},
+      )
+    );
+  }
+
+  &.#{iv.$class-prefix}is-large {
+    @include cv.register-vars(
+      (
+        'thinking-mark-size': #{cv.getVar('thinking-mark-size-large')},
+      )
+    );
+  }
+}
+
+.#{iv.$class-prefix}thinking-mark-layer,
+.#{iv.$class-prefix}thinking-mark-fan,
+.#{iv.$class-prefix}thinking-mark-frames,
+.#{iv.$class-prefix}thinking-mark-frame {
+  inset: 0;
+  position: absolute;
+}
+
+// The art fills the box: an image, an inline SVG, or whatever node the app
+// gave, which is centered when it's smaller.
+.#{iv.$class-prefix}thinking-mark-frame {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+
+  > img,
+  > svg {
+    block-size: 100%;
+    display: block;
+    inline-size: 100%;
+    object-fit: contain;
+  }
+}
+
+// The filters the fuzz and the goo blend draw with, which take no room.
+.#{iv.$class-prefix}thinking-mark-defs {
+  block-size: 0;
+  inline-size: 0;
+  overflow: hidden;
+  position: absolute;
+}
+
+// The copies `fan` opens from below the mark, like a hand of cards.
+.#{iv.$class-prefix}thinking-mark-fan {
+  opacity: cv.getVar('thinking-mark-fan-opacity');
+  transform-origin: 50% 100%;
+
+  &.#{iv.$class-prefix}is-fan-a,
+  &.#{iv.$class-prefix}is-fan-d {
+    opacity: calc(#{cv.getVar('thinking-mark-fan-opacity')} / 2);
+  }
+}
+
+// One effect a layer. An effect whose cycle is half the loop runs twice in
+// it, so every set of effects comes back to rest together.
+.#{iv.$class-prefix}thinking-mark-layer {
+  &.#{iv.$class-prefix}is-spin {
+    animation: thinking-mark-spin cv.getVar('thinking-mark-duration') linear
+      infinite;
+  }
+
+  &.#{iv.$class-prefix}is-turn {
+    animation: thinking-mark-turn cv.getVar('thinking-mark-duration') linear
+      infinite;
+  }
+
+  &.#{iv.$class-prefix}is-squish {
+    animation: thinking-mark-squish
+      calc(#{cv.getVar('thinking-mark-duration')} / 2) linear infinite;
+  }
+
+  &.#{iv.$class-prefix}is-pop-y {
+    animation: thinking-mark-pop-y
+      calc(#{cv.getVar('thinking-mark-duration')} / 2) linear infinite;
+  }
+
+  &.#{iv.$class-prefix}is-pop-x {
+    animation: thinking-mark-pop-x
+      calc(#{cv.getVar('thinking-mark-duration')} / 2) linear infinite;
+  }
+
+  &.#{iv.$class-prefix}is-collapse {
+    animation: thinking-mark-collapse cv.getVar('thinking-mark-duration') linear
+      infinite;
+  }
+
+  &.#{iv.$class-prefix}is-pulse {
+    animation: thinking-mark-pulse
+      calc(#{cv.getVar('thinking-mark-duration')} / 2) $sine-in-out infinite;
+  }
+
+  &.#{iv.$class-prefix}is-fade {
+    animation: thinking-mark-fade cv.getVar('thinking-mark-duration')
+      $sine-in-out infinite;
+  }
+
+  &.#{iv.$class-prefix}is-blur {
+    animation: thinking-mark-blur cv.getVar('thinking-mark-duration')
+      $sine-in-out infinite;
+  }
+}
+
+.#{iv.$class-prefix}thinking-mark-fan.#{iv.$class-prefix}is-running {
+  animation: thinking-mark-fan-a cv.getVar('thinking-mark-duration')
+    $sine-in-out infinite;
+
+  &.#{iv.$class-prefix}is-fan-b {
+    animation-name: thinking-mark-fan-b;
+  }
+
+  &.#{iv.$class-prefix}is-fan-c {
+    animation-name: thinking-mark-fan-c;
+  }
+
+  &.#{iv.$class-prefix}is-fan-d {
+    animation-name: thinking-mark-fan-d;
+  }
+}
+
+// Reduced motion holds the mark still on its first frame, with no copies
+// around it. The component drops the effects itself once it has read the
+// setting, and this covers the first paint.
+@media (prefers-reduced-motion: reduce) {
+  .#{iv.$class-prefix}thinking-mark-layer,
+  .#{iv.$class-prefix}thinking-mark-fan {
+    animation: none !important;
+  }
+
+  .#{iv.$class-prefix}thinking-mark-fan {
+    visibility: hidden;
+  }
+}
+
+// The keyframes are named the same in the prefixed build, which differs from
+// the plain one only in its classes.
+@keyframes thinking-mark-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes thinking-mark-turn {
+  0% {
+    animation-timing-function: $sine-out;
+    transform: rotate(0deg);
+  }
+
+  25% {
+    animation-timing-function: $sine-in-out;
+    transform: rotate(cv.getVar('thinking-mark-turn-angle'));
+  }
+
+  75% {
+    animation-timing-function: $sine-in;
+    transform: rotate(calc(-1 * #{cv.getVar('thinking-mark-turn-angle')}));
+  }
+
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes thinking-mark-squish {
+  0% {
+    animation-timing-function: $sine-out;
+    transform: scale(1, 1);
+  }
+
+  25% {
+    animation-timing-function: $sine-in-out;
+    transform: scale(
+      calc(1 + #{cv.getVar('thinking-mark-squish-amount')}),
+      calc(1 - #{cv.getVar('thinking-mark-squish-amount')})
+    );
+  }
+
+  75% {
+    animation-timing-function: $sine-in;
+    transform: scale(
+      calc(1 - #{cv.getVar('thinking-mark-squish-amount')}),
+      calc(1 + #{cv.getVar('thinking-mark-squish-amount')})
+    );
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+// A spring that rings three times as it dies away, at `$at` from 0 to 1.
+@function spring($at) {
+  @return 0.26 * math.sin(math.$pi * 3 * $at) * math.pow(1 - $at, 2);
+}
+
+// A hop: the mark stretches upward off its base, lands, and rings out in the
+// first half of the cycle, then rests.
+@keyframes thinking-mark-pop-y {
+  @for $i from 0 through $stops {
+    $s: spring(math.div($i, $stops));
+    #{math.div(math.round(math.div($i * 50000, $stops)), 1000) * 1%} {
+      transform: translateY(
+          #{math.div(math.round(-28000 * math.max($s, 0)), 1000) * 1%}
+        )
+        scale(
+          #{math.div(math.round((1 - 0.55 * $s) * 10000), 10000)},
+          #{math.div(math.round((1 + $s) * 10000), 10000)}
+        );
+    }
+  }
+
+  100% {
+    transform: translateY(0%) scale(1, 1);
+  }
+}
+
+// The same spring sideways, in the second half of the cycle, so the two pops
+// take turns when both are on.
+@keyframes thinking-mark-pop-x {
+  0% {
+    transform: scale(1, 1);
+  }
+
+  @for $i from 0 through $stops {
+    $s: spring(math.div($i, $stops));
+    #{50% + math.div(math.round(math.div($i * 50000, $stops)), 1000) * 1%} {
+      transform: scale(
+        #{math.div(math.round((1 + $s) * 10000), 10000)},
+        #{math.div(math.round((1 - 0.55 * $s) * 10000), 10000)}
+      );
+    }
+  }
+}
+
+// Down to its smallest and back, staying small a little longer than a sine
+// would.
+@keyframes thinking-mark-collapse {
+  @for $i from 0 through $stops {
+    $swell: 0.5 - 0.5 * math.cos(math.$pi * 2 * math.div($i, $stops));
+    $share: math.div(math.round(math.pow($swell, 1.4) * 10000), 10000);
+    #{math.div(math.round(math.div($i * 100000, $stops)), 1000) * 1%} {
+      transform: scale(
+        calc(1 - #{cv.getVar('thinking-mark-collapse-amount')} * #{$share})
+      );
+    }
+  }
+}
+
+@keyframes thinking-mark-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.92;
+    transform: scale(calc(1 + #{cv.getVar('thinking-mark-pulse-amount')}));
+  }
+}
+
+@keyframes thinking-mark-fade {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: cv.getVar('thinking-mark-fade-opacity');
+  }
+}
+
+@keyframes thinking-mark-blur {
+  0%,
+  100% {
+    filter: blur(0);
+  }
+
+  50% {
+    filter: blur(
+      calc(
+        #{cv.getVar('thinking-mark-size')} *
+          #{cv.getVar('thinking-mark-blur-amount')}
+      )
+    );
+  }
+}
+
+@keyframes thinking-mark-fan-a {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(calc(-1 * #{cv.getVar('thinking-mark-fan-angle')}));
+  }
+}
+
+@keyframes thinking-mark-fan-b {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(calc(-0.5 * #{cv.getVar('thinking-mark-fan-angle')}));
+  }
+}
+
+@keyframes thinking-mark-fan-c {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(calc(0.5 * #{cv.getVar('thinking-mark-fan-angle')}));
+  }
+}
+
+@keyframes thinking-mark-fan-d {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  50% {
+    transform: rotate(cv.getVar('thinking-mark-fan-angle'));
+  }
+}
