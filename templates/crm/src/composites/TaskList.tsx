@@ -128,7 +128,6 @@ export function TaskGroupHeading({
       gap="2"
       px="5"
       py="2"
-      backgroundColor="background"
       mb="0"
     >
       <Title

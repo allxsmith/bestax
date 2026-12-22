@@ -188,7 +188,7 @@ function MeetingRow({ meeting: m }: { meeting: Meeting }) {
         hasShadow={false}
         p="3"
         mb="3"
-        bgColor={next ? 'link' : 'background'}
+        bgColor={next ? 'link' : 'scheme-main-bis'}
         backgroundColorShade={next ? 'soft' : undefined}
       >
         <Flex
