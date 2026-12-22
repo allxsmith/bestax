@@ -17,6 +17,7 @@ import {
   Radios,
   Section,
   Stack,
+  StatusRegion,
   Strong,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -192,6 +193,13 @@ export function Search() {
   return <Board key={board} cleared={!!cleared && type !== 'POP'} />;
 }
 
+/** What saving a search last did. A new `id` has it read out again. */
+interface Note {
+  id: string;
+  text: string;
+}
+const noteText = (note: Note) => note.text;
+
 /** The band of fields, the filters, and the jobs that match. */
 function Board({ cleared }: { cleared: boolean }) {
   // Clearing starts the page over without the button that did it.
@@ -218,7 +226,8 @@ function Board({ cleared }: { cleared: boolean }) {
   const [alertOpen, setAlertOpen] = useState(false);
   const [alertName, setAlertName] = useState('');
   const [frequency, setFrequency] = useState<Frequency>('Daily');
-  const [savedNote, setSavedNote] = useState('');
+  const [notes, setNotes] = useState<Note[]>([]);
+  const say = (text: string) => setNotes([{ id: String(Date.now()), text }]);
 
   const runSearch = (values: Record<string, string>) => {
     const next = new URLSearchParams();
@@ -250,20 +259,24 @@ function Board({ cleared }: { cleared: boolean }) {
     if (filters.active.length > 0) {
       search.set('filters', JSON.stringify(filters.values));
     }
+    const href = `/jobs?${search.toString()}`;
+    // One alert to a search, so saving it again changes its name and pace.
+    const others = saved.filter(alert => alert.href !== href);
+    const done = others.length < saved.length ? 'Updated' : 'Saved';
     alerts.set([
-      ...saved,
+      ...others,
       {
         id: `alert-${String(Date.now())}`,
         name,
         query: [summary, detail].filter(Boolean).join(' · '),
-        href: `/jobs?${search.toString()}`,
+        href,
         frequency,
         on: frequency !== 'Never',
         news: 0,
       },
     ]);
     setAlertOpen(false);
-    setSavedNote(`Saved “${name}”. It is on your Saved page.`);
+    say(`${done} “${name}”. It is on your Saved page.`);
     // The search is kept either way, so a failed email costs only the email.
     if (frequency === 'Never') return;
     await api
@@ -274,7 +287,7 @@ function Board({ cleared }: { cleared: boolean }) {
         link: '/saved',
       })
       .catch(() =>
-        setSavedNote(`Saved “${name}”, but the email about it didn't send.`)
+        say(`${done} “${name}”, but the email about it didn't send.`)
       );
   };
 
@@ -384,15 +397,16 @@ function Board({ cleared }: { cleared: boolean }) {
                   values={filters.values}
                   onChange={filters.setValues}
                 />
-                {savedNote && (
+                {notes.map(note => (
                   <Paragraph
-                    role="status"
+                    key="note"
                     textColor="success"
                     colorShade="on-scheme"
                   >
-                    <Icon name="circle-check" /> {savedNote}
+                    <Icon name="circle-check" /> {note.text}
                   </Paragraph>
-                )}
+                ))}
+                <StatusRegion items={notes} describe={noteText} />
                 {filters.results.length === 0 ? (
                   <>
                     <ResultsEmpty

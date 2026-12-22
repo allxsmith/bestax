@@ -119,8 +119,19 @@ const SCENARIOS = {
     await dialog.getByRole('textbox').first().fill('Remote work');
     await dialog.getByRole('button', { name: /save/i }).click();
     await dialog.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: /alert/i }).first().click();
+    await dialog.getByRole('textbox').first().fill('Remote work, again');
+    await dialog.getByRole('button', { name: /save/i }).click();
+    await dialog.waitFor({ state: 'hidden' });
     await open(page, app, '/saved');
-    await page.getByRole('link', { name: 'Remote work' }).click();
+    const again = page.getByRole('link', { name: 'Remote work' });
+    await again.first().waitFor();
+    expect(
+      'a search saved twice is kept once, under its new name',
+      (await again.allTextContents()).join().trim() === 'Remote work, again',
+      await again.allTextContents()
+    );
+    await again.click();
     await page.waitForURL(/\/jobs\?/);
     expect(
       'a saved search opens with its filters',
