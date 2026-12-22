@@ -218,30 +218,34 @@ export function isPeriodUnselectable(
 }
 
 /**
- * The most days {@link canCloseRange} walks between a range's ends, about
- * eleven years. A span it would have to walk further is refused, so the check
- * stays cheap enough to run on every pointer move over the calendar.
+ * The most days, or weeks, months, quarters or years, {@link canCloseRange}
+ * walks between a range's ends, about eleven years of days. A span it would
+ * have to walk further is refused, so the check stays cheap enough to run on
+ * every pointer move over the calendar.
  */
 export const RANGE_WALK_LIMIT = 4000;
 
 /**
- * Whether `end` can close a range that opens on `start`: it falls on `start`'s
- * day or later, and, unless `allowDisabled`, no day between the two is one
- * that `shouldDisableDate` or `unselectableDates` disables. Checking that
- * walks the days between, so with either rule set and `allowDisabled` off,
- * an `end` more than {@link RANGE_WALK_LIMIT} days after `start` is refused.
- * The ends' own constraints, `min` and `max` among them, are the caller's to
- * check. Bounds can't fall between two days inside them, so they are not
- * walked.
+ * Whether `end` can close a range of days, or of weeks, months, quarters or
+ * years, that opens on `start`: it falls in `start`'s unit or later, and,
+ * unless `allowDisabled`, no unit between the two is one that
+ * `shouldDisableDate` or `unselectableDates` disables, which past a day is
+ * one with every day disabled. Checking that walks the units between, so with
+ * either rule set and `allowDisabled` off, an `end` more than
+ * {@link RANGE_WALK_LIMIT} units after `start` is refused. The ends' own
+ * constraints, `min` and `max` among them, are the caller's to check. Bounds
+ * can't fall between two units inside them, so they are not walked.
  */
 export function canCloseRange(
   start: Date,
   end: Date,
   c: DayConstraints,
-  allowDisabled = false
+  allowDisabled = false,
+  granularity: DateGranularity = 'day',
+  firstDayOfWeek: DayOfWeek = 0
 ): boolean {
-  const first = startOfDay(start);
-  const last = startOfDay(end).getTime();
+  const first = startOfPeriod(start, granularity, firstDayOfWeek);
+  const last = startOfPeriod(end, granularity, firstDayOfWeek).getTime();
   if (last < first.getTime()) return false;
   if (allowDisabled) return true;
   const blocks: DayConstraints = {
@@ -251,12 +255,17 @@ export function canCloseRange(
   if (!blocks.shouldDisableDate && !blocks.unselectableDates?.length) {
     return true;
   }
+  const next = (d: Date) =>
+    startOfDay(addDays(endOfPeriod(d, granularity, firstDayOfWeek), 1));
   for (
-    let d = addDays(first, 1), walked = 1;
+    let d = next(first), walked = 1;
     d.getTime() < last;
-    d = addDays(d, 1), walked++
+    d = next(d), walked++
   ) {
-    if (walked >= RANGE_WALK_LIMIT || isDayUnselectable(d, blocks)) {
+    if (
+      walked >= RANGE_WALK_LIMIT ||
+      isPeriodUnselectable(d, granularity, blocks, firstDayOfWeek)
+    ) {
       return false;
     }
   }

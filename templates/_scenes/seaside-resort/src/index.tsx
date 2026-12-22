@@ -54,8 +54,8 @@ const LIGHT = 0.5;
 const STAGGER = n((TRICK_MS / 1000 - LIGHT) / (LANTERNS - 1));
 /** The palms at the front corners, whose trunks the lanterns' string is tied to. */
 const PALMS = [
-  { base: [230, 830] as Point, height: 430, lean: 50 },
-  { base: [1210, 830] as Point, height: 450, lean: -56 },
+  { base: [155, 830] as Point, height: 430, lean: 50 },
+  { base: [1275, 830] as Point, height: 450, lean: -56 },
 ];
 /** Partway up a palm's trunk, a point its curve passes through. */
 const trunkMid = ({ base, height, lean }: (typeof PALMS)[number]): Point => [

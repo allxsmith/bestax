@@ -1,0 +1,65 @@
+{
+  "scene": "school-story",
+  "images": [
+    {
+      "path": "test/school-story.svg",
+      "sha256": "7321cd3c472de00a448e0cc5de75757a298545f705da201fbab7ef012f5a324f",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/school-story/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A stage between drawn curtains, five music stands in a row under two spotlights and notes rising over them.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/school-story-hooks.svg",
+      "sha256": "293afe2055449ddb00e78c49e4c07e51913fb00bb295facb43477e0a10ba8e42",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/school-story/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Four small backpacks on a row of coat hooks, over a bench with rain boots under it.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/school-story-garden.svg",
+      "sha256": "fca69f3fac6bdd383ddd03c444e4b8c74c7afb2d10353c6b0959f4f39c19f646",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/school-story/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A shelf of seedlings in pots under a long grow light, with a watering can at the end.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/school-story-books.svg",
+      "sha256": "d5ee2c694382f8e5a83f00fd610b20a225758d615c478afbe29c82aa1503db42",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/school-story/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A table of stacked books under a string of bunting, some of them standing open.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/school-story-library.svg",
+      "sha256": "7c96ff157800a6d4dff1f7be1ad3c854833175e5703cdc5a6a04141fda2087d0",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/school-story/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Two bookcases on either side of a window with a low sun in it, and a reading lamp.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/school-story-kites.svg",
+      "sha256": "e7f0576c067d4bae7bcefe32c7bcadc787dce6cac1793dc0ecb0606385cc0f7e",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/school-story/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Four kites on their strings over a field of low hills.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

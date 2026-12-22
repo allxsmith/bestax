@@ -149,7 +149,13 @@ export function ProductCard({
         <Price amount={price} was={was} money={money} labels={labels?.price} />
       </Flex>
       {colors.length > 0 || rating !== undefined ? (
-        <Flex justifyContent="space-between" alignItems="center" gap="2" mt="2">
+        <Flex
+          justifyContent="space-between"
+          alignItems="center"
+          flexWrap="wrap"
+          gap="2"
+          mt="2"
+        >
           {colors.length > 0 ? (
             <Flex
               alignItems="center"
