@@ -720,6 +720,52 @@ const SCENARIOS = {
       expect(`Back from ${there} returns to it`, Math.abs(at - 150) <= 1, at);
     }
 
+    // The same where the section was reached by a plain link on its page.
+    await page.goto(`${app}/legal`);
+    await page.locator('a[href="#document"]').evaluate(link => link.click());
+    await settled(() => window.location.hash === '#document');
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await settled(() => window.scrollY === 700);
+    await page
+      .locator('a[href="/pricing"]')
+      .first()
+      .evaluate(link => link.click());
+    await page.waitForURL(`${app}/pricing`);
+    await page.locator('#document').waitFor({ state: 'detached' });
+    await page.goBack();
+    await page.locator('#document').waitFor();
+    await page.evaluate(
+      () =>
+        new Promise(done =>
+          requestAnimationFrame(() => requestAnimationFrame(done))
+        )
+    );
+    await settled(() => Math.abs(window.scrollY - 700) <= 1);
+    const read = await page.evaluate(() => window.scrollY);
+    expect(
+      'Back returns to it after a plain link too',
+      Math.abs(read - 700) <= 1,
+      read
+    );
+
+    // Back from one section of a page to another moves the page with it.
+    const links = await page
+      .locator('main a[href^="#"]:not([href="#document"])')
+      .evaluateAll(all => all.map(link => link.getAttribute('href')));
+    const [from, to] = [links[0], links.at(-1)];
+    await page.goto('about:blank');
+    await page.goto(`${app}/legal${from}`);
+    await atSection(from.slice(1));
+    const top = await page.evaluate(() => window.scrollY);
+    await page.locator(`a[href="${to}"]`).evaluate(link => link.click());
+    await settled(top => window.scrollY > top + 200, top);
+    await page.goBack();
+    expect(
+      'Back between two sections moves to the first',
+      await settled(top => Math.abs(window.scrollY - top) <= 1, top),
+      await page.evaluate(() => window.scrollY)
+    );
+
     // Followed in the page, a link to a section still goes there, and so
     // does the current page's own breadcrumb, a plain link.
     await page.goto(app);

@@ -8,29 +8,32 @@ import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand.tsx';
 import { FOOTER, NAV, SIGN_IN, SIGN_UP, TAGLINE } from './site/content.ts';
 
-// The address the browser loaded, until a public page has drawn. Kept out
-// here because the app and the sign-in pages take this layout off the page.
-let opened: string | null = window.location.href;
+// The page last on show, from the one the browser loaded on, or null once
+// the app or a sign-in page has taken this layout away.
+let last: string | null = window.location.pathname;
 
 /**
  * A link to a section of a page, `/features#models`, scrolls to it once the
  * page is there, each time it's followed, the same address again included.
- * Back and Forward return to where the visitor was, which App.tsx's
- * ScrollRestoration does.
+ * Back and Forward to another page return to where the visitor was, which
+ * App.tsx's ScrollRestoration does.
  */
 function useScrollToSection() {
-  const { hash, key } = useLocation();
+  const { hash, key, pathname } = useLocation();
   const type = useNavigationType();
   useEffect(() => {
-    const isOpening = opened === window.location.href;
-    opened = null;
-    // A plain link to a section, `#document`, is a POP too, and leaves no
-    // state where the router's own pages have some.
-    const returning =
-      type === 'POP' && !isOpening && window.history.state !== null;
+    // A plain link to a section, `#document`, is a POP too, on its own page.
+    const returning = type === 'POP' && last !== window.location.pathname;
+    last = window.location.pathname;
     if (!hash || returning) return;
     document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key, type]);
+  }, [hash, key, pathname, type]);
+  useEffect(
+    () => () => {
+      last = null;
+    },
+    []
+  );
 }
 
 /** Every public page: the navbar, the page, then the footer. */

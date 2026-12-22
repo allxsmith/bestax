@@ -82,7 +82,13 @@ function Themed() {
       </ConfigProvider>
       {/* Here and not in a layout, since it forgets where each page was
           scrolled to when it leaves the page. */}
-      <ScrollRestoration />
+      <ScrollRestoration
+        // Picking another way to confirm a sign-in changes the address, and
+        // the page stays where it is.
+        getKey={({ key, pathname }) =>
+          pathname === '/sign-in/two-factor' ? pathname : key
+        }
+      />
     </Theme>
   );
 }
