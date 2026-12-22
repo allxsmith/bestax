@@ -1,4 +1,4 @@
-import { Link, useParams, useNavigationType } from 'react-router';
+import { Link, useLocation, useNavigationType, useParams } from 'react-router';
 import {
   Button,
   Column,
@@ -19,6 +19,9 @@ import { JOBS, companyById, jobById } from '../data/jobs';
 export function Applied() {
   const { id = '' } = useParams();
   const user = useSession()?.user;
+  // The address typed on the form, which can differ from the account's.
+  const { state } = useLocation();
+  const sentTo = (state as { sentTo?: string } | null)?.sentTo ?? user?.email;
   const job = jobById(id);
   const company = job && companyById(job.company);
   const name = company?.name ?? 'the employer';
@@ -66,7 +69,7 @@ export function Applied() {
                 </>
               }
             >
-              We sent a copy to <Strong>{user?.email}</Strong>. {name} usually
+              We sent a copy to <Strong>{sentTo}</Strong>. {name} usually
               replies within 6 days. In this demo the copy is in the page
               viewer's inbox.
             </SentCard>

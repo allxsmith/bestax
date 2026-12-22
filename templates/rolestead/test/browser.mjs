@@ -139,6 +139,37 @@ const SCENARIOS = {
       { remote, now: await count.textContent() }
     );
 
+    // The way back from a job finds the filters, the sort and the page.
+    await open(page, app, '/jobs');
+    await page.locator('aside label', { hasText: 'Full time' }).first().click();
+    await page
+      .locator('main select')
+      .filter({ hasText: 'Highest pay' })
+      .first()
+      .selectOption({ label: 'Highest pay' });
+    await page.waitForURL(url => /filters=/.test(url) && /sort=pay/.test(url));
+    await page.getByRole('button', { name: /page 2/i }).click();
+    await page.waitForURL(/page=2/);
+    const jobs = page.locator('main h2 a[href^="/jobs/"]');
+    const listed = async () => ({
+      count: await count.textContent(),
+      jobs: (await jobs.allTextContents()).join(' | '),
+    });
+    const left = await listed();
+    await jobs.first().click();
+    await page.waitForURL(/\/jobs\/[^/?]+$/);
+    await page.goBack();
+    await count.waitFor();
+    const found = await listed();
+    expect(
+      'the way back from a job finds the filters, the sort and the page',
+      left.count !== all &&
+        left.jobs !== '' &&
+        found.count === left.count &&
+        found.jobs === left.jobs,
+      { left, found }
+    );
+
     await open(page, app, '/jobs?what=designer');
     const designers = await count.textContent();
     await page.locator('[role="search"] input').first().fill('baker');
@@ -196,6 +227,7 @@ const SCENARIOS = {
       await page.locator('main form [role="alert"]').first().isVisible()
     );
     await page.locator('#phone').fill('(555) 014-0000');
+    await page.locator('#email').fill('another@example.com');
     await next.click();
     await heading.getByText('Step 2').waitFor();
     expect(
@@ -214,7 +246,10 @@ const SCENARIOS = {
     await heading.getByText('Step 4').waitFor();
     await next.click();
     await page.waitForURL(/\/applied$/);
-    expect('a sent application reaches its own page', true);
+    expect(
+      'a sent application names the address its copy went to',
+      await page.getByText('another@example.com').first().isVisible()
+    );
     await open(page, app, `/jobs/${JOB}/apply`);
     expect(
       'a second application for the job is turned away',
@@ -224,6 +259,20 @@ const SCENARIOS = {
     expect(
       'the application is on the list',
       await page.getByText('Senior product designer').first().isVisible()
+    );
+    await page
+      .getByRole('button', { name: /^Withdraw your application/ })
+      .first()
+      .press('Enter');
+    await page
+      .waitForFunction(() => document.activeElement?.id === 'page', null, {
+        timeout: 5000,
+      })
+      .catch(() => {});
+    expect(
+      'withdrawing one moves focus to the heading',
+      (await focused()) === 'page',
+      await focused()
     );
     await page.close();
   },

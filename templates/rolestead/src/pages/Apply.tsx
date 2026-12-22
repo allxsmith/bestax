@@ -179,7 +179,9 @@ export function Apply() {
       return;
     }
     applications.set([{ job: job.id, sentAt: Date.now(), stage: 0 }, ...sent]);
-    await navigate(`/jobs/${job.id}/applied`);
+    await navigate(`/jobs/${job.id}/applied`, {
+      state: { sentTo: form.email },
+    });
   };
   const back = () => {
     setProblems([]);

@@ -169,7 +169,7 @@ function filtersIn(params: URLSearchParams): FilterValues {
   }
 }
 
-/** How a search run from the page itself marks its address. */
+/** How a search or a filter set on the page itself marks its address. */
 const FROM_PAGE = { fromPage: true };
 /** And how a cleared one does, which moves focus to the heading. */
 const CLEARED = { cleared: true };
@@ -229,14 +229,54 @@ function Board({ cleared }: { cleared: boolean }) {
   const [notes, setNotes] = useState<Note[]>([]);
   const say = (text: string) => setNotes([{ id: String(Date.now()), text }]);
 
+  // The address opens the page as it was left, on its sort and its page.
+  const [started, setStarted] = useState(false);
+  if (!started) {
+    setStarted(true);
+    const sort = params.get('sort');
+    if (SORTS.some(({ value }) => value === sort)) filters.setSort(sort!);
+    const page = Number(params.get('page'));
+    if (Number.isInteger(page) && page > 1) pages.setPage(page);
+  }
+
+  const query = filters.query.trim();
+  /** A search's address, with the filters that are set. */
+  const searchFor = (text: string, place: string) => {
+    const search = new URLSearchParams();
+    if (text) search.set('what', text);
+    if (place) search.set('where', place);
+    if (filters.active.length > 0) {
+      search.set('filters', JSON.stringify(filters.values));
+    }
+    return search;
+  };
+  const withSort = (search: URLSearchParams) => {
+    if (filters.sort !== SORTS[0].value) search.set('sort', filters.sort);
+    return search;
+  };
   const runSearch = (values: Record<string, string>) => {
-    const next = new URLSearchParams();
-    if (values.what) next.set('what', values.what);
-    if (values.where) next.set('where', values.where);
-    setParams(next, { state: FROM_PAGE });
+    setParams(withSort(searchFor(values.what.trim(), values.where)), {
+      state: FROM_PAGE,
+    });
     filters.setQuery(values.what);
   };
-  const query = filters.query.trim();
+  const now = withSort(searchFor(query, town));
+  if (pages.page > 1) now.set('page', String(pages.page));
+  const address = now.toString();
+  // What is set goes in the address, so the way back from a job finds it.
+  // It waits for a pause, since browsers limit how often an address changes.
+  useEffect(() => {
+    if (address === params.toString()) return;
+    const timer = setTimeout(() => {
+      setParams(address, {
+        replace: true,
+        state: FROM_PAGE,
+        preventScrollReset: true,
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [address, params, setParams]);
+
   const context = [
     query && `for ${query}`,
     town && town.toLowerCase() !== 'anywhere' && `near ${town}`,
@@ -253,13 +293,7 @@ function Board({ cleared }: { cleared: boolean }) {
   const saveAlert = async () => {
     const name = alertName.trim() || 'New jobs';
     const address = user?.email ?? 'you@example.com';
-    const search = new URLSearchParams();
-    if (query) search.set('what', query);
-    if (town) search.set('where', town);
-    if (filters.active.length > 0) {
-      search.set('filters', JSON.stringify(filters.values));
-    }
-    const href = `/jobs?${search.toString()}`;
+    const href = `/jobs?${searchFor(query, town).toString()}`;
     // One alert to a search, so saving it again changes its name and pace.
     const others = saved.filter(alert => alert.href !== href);
     const done = others.length < saved.length ? 'Updated' : 'Saved';

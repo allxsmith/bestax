@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import {
   Box,
@@ -146,6 +146,17 @@ export function Applications() {
   const active = all.filter(a => !a.closed);
   const closed = all.filter(a => a.closed);
   const shown = tab === 0 ? active : closed;
+  // An application that is withdrawn goes with the button that did it.
+  const hadRef = useRef(active.length);
+  useEffect(() => {
+    if (
+      active.length < hadRef.current &&
+      document.activeElement === document.body
+    ) {
+      document.getElementById('page')?.focus();
+    }
+    hadRef.current = active.length;
+  }, [active.length]);
   const at = (stage: number) => active.filter(a => a.stage === stage).length;
   const byWeek = WEEKS.map((week, index) => ({
     week,
