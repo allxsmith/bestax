@@ -28,6 +28,9 @@ const pictures = (glaze: string): MediaItem[] =>
     caption: labelOf(view),
   }));
 
+// `?one` in the address leaves the second gallery a single picture.
+const one = new URLSearchParams(window.location.search).has('one');
+
 // The block on its own, with an invented potter's jug: its thumbnails under
 // the picture and beside it, and a glaze to pick, which redraws every
 // picture, the viewer's too.
@@ -68,7 +71,7 @@ export default function App() {
             <MediaGallery
               thumbs="side"
               ariaLabel="The jug, once more"
-              items={pictures(glaze.color)}
+              items={pictures(glaze.color).slice(0, one ? 1 : undefined)}
               badge={
                 <Tag color="primary" isLight isRounded>
                   New

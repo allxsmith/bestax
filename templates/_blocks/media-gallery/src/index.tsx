@@ -151,7 +151,9 @@ export function MediaGallery({
     setOpen(true);
   };
 
-  const strip = items.length > 1 && (
+  // One picture has nothing to pick from, so it gets the whole width.
+  const many = items.length > 1;
+  const strip = many && (
     <Block
       mb="0"
       className="media-gallery-thumbs"
@@ -162,6 +164,7 @@ export function MediaGallery({
       {items.map((item, at) => (
         <Button
           key={at}
+          type="button"
           className="media-gallery-thumb"
           aria-label={item.alt}
           aria-current={at === index ? 'true' : undefined}
@@ -175,7 +178,7 @@ export function MediaGallery({
 
   return (
     <Block
-      className={['media-gallery', `is-${thumbs}`, className]
+      className={['media-gallery', `is-${many ? thumbs : 'below'}`, className]
         .filter(Boolean)
         .join(' ')}
     >
@@ -185,7 +188,7 @@ export function MediaGallery({
           value={index}
           onChange={show}
           ariaLabel={ariaLabel}
-          indicator={thumbs === 'side'}
+          indicator={many && thumbs === 'side'}
           indicatorInside
         >
           {items.map((item, at) => (
@@ -193,7 +196,7 @@ export function MediaGallery({
           ))}
         </Carousel>
         {badge ? <Span className="media-gallery-badge">{badge}</Span> : null}
-        {count && items.length > 1 ? (
+        {count && many ? (
           <Tag isRounded className="media-gallery-count" aria-hidden="true">
             {(labels?.count ?? COUNT)(index + 1, items.length)}
           </Tag>
@@ -205,7 +208,12 @@ export function MediaGallery({
             className="media-gallery-zoom"
             aria-label={labels?.zoom ?? 'Open full screen'}
             aria-haspopup="dialog"
-            onClick={() => void openViewer()}
+            onClick={event => {
+              // Safari leaves a clicked button without the focus, which the
+              // viewer gives back to whatever had it.
+              event.currentTarget.focus({ preventScroll: true });
+              void openViewer();
+            }}
           />
         ) : null}
       </Block>
