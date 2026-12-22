@@ -23,7 +23,9 @@ export type DateGranularity = 'day' | 'week' | 'month' | 'quarter' | 'year';
 
 /**
  * A range of days, start first. Either end may be `null` while the range is
- * half filled, and `[null, null]` is empty.
+ * half filled, and `[null, null]` is empty. A picker whose `granularity` is a
+ * week, month, quarter or year gives each end as the first day of its period,
+ * the end's too, so the range runs on to the end of that last period.
  */
 export type DateRangeValue = [Date | null, Date | null];
 

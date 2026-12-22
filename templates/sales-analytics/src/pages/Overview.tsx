@@ -150,8 +150,10 @@ function TargetPanel({
             flexWrap="wrap"
             gap="2"
           >
-            <Flex alignItems="baseline" gap="3">
-              <Title as="p" textSize="2" mb="0">
+            {/* The figure keeps whole, and the target goes under it where
+                the row has no room for both. */}
+            <Flex alignItems="baseline" flexWrap="wrap" gap="3">
+              <Title as="p" textSize="2" mb="0" flexShrink="0">
                 {money(closed)}
               </Title>
               <Span textColor="grey">of {money(totals.target)}</Span>
@@ -293,7 +295,8 @@ function ForecastPanel({
                 },
               ]}
             >
-              {money(commit)}
+              {/* A size that fits inside the ring's hole. */}
+              <Span textSize="4">{money(commit)}</Span>
             </RingProgress>
           </Flex>
           <Paragraph textAlign="centered" textSize="7" textColor="grey" mb="3">
@@ -463,7 +466,9 @@ function FunnelPanel({ data, loading }: { data: Data; loading: boolean }) {
       {loading ? (
         <Skeleton variant="lines" lines={8} />
       ) : (
-        <Columns isMobile gap="2" mb="0">
+        // Beside the funnel from a tablet up, and over it on a phone, where
+        // the funnel needs the card's width.
+        <Columns gap="2" mb="0">
           <Column
             isNarrow
             display="flex"

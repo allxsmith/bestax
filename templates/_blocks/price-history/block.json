@@ -1,0 +1,12 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Price history",
+  "description": "A price over time in a section box: candles with volume or a line, a switch between ranges, and the latest price with its change over the range.",
+  "blocks": ["section-box"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@allxsmith/bestax-charts": "^1.8.0",
+    "react-is": "^19.2.7",
+    "recharts": "^3.11.3"
+  }
+}

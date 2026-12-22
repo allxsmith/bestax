@@ -121,6 +121,17 @@ Centered; a collection of items → Card grid. For mixed requests, pick the domi
   parcel or a deployment, `active={i}` marks progress and `pending="Out for delivery"` ends it on
   what's under way, oldest first. A journey the user moves through, like a wizard or a checkout,
   stays `Steps`.
+- **A schedule, a room's bookings or anything with a start and an end drawn on its days is
+  `EventCalendar`**, not a hand-built `Grid` of days:
+  `<EventCalendar aria-label="Team schedule" events={events} onEventClick={open} />` with each
+  event `{ id, title, start, end, allDay?, color? }`, `start` and `end` being `Date`s and `color`
+  a Bulma color name. `defaultView` is `'month'`, `'week'` or `'day'`, and `minTime="08:00"`
+  with `maxTime="18:00"` keeps the week and day views to working hours. It only draws and
+  reports: open your own `Modal` or `Popover` from `onEventClick(event, e)` and add from
+  `onSlotClick(start, end)`, load a period's events from `onRangeChange(start, end)` with
+  `loading`, and expand a repeating event into its occurrences yourself. There's no dragging.
+  A timed event stops just before its `end`, and an `allDay` one runs through its `end` day. To
+  pick a date, that's `Calendar` or `DateInput`.
 - **Facts about one thing, each a label and its value (an order summary, a profile, a file's
   details), are `DescriptionList`**, not `Columns` of label and value or a two-column `Table`:
   `<DescriptionList aria-labelledby="order-heading">` under a `Title id="order-heading"`, with a

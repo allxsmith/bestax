@@ -3,9 +3,9 @@
   "images": [
     {
       "path": "test/seaside-resort.svg",
-      "sha256": "897f0c9caa7bc16aa59667639f11a7420433da872168fcb8b92401bd677fc442",
+      "sha256": "1b5004e62b30dbe1a2fbb729a2cf1f3edbc9a84240bd92d9f7b0d198476db18d",
       "origin": "original",
-      "made": "2026-12-20",
+      "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/seaside-resort/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "A resort hotel's two wings round a glowing pool, with palms, parasols and loungers on the deck, lanterns strung over the water, and the sea beyond.",

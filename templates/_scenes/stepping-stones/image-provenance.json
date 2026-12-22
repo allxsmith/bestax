@@ -1,0 +1,15 @@
+{
+  "scene": "stepping-stones",
+  "images": [
+    {
+      "path": "test/stepping-stones.svg",
+      "sha256": "85fc578afd44e1ec244e4156dc7b0360300ea6bbdc9b1ff0d7f56306db28468a",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/stepping-stones/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A path of round stones across a stream, each one glowing a little more than the last, leading up to a small flag on a hill under the first stars.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

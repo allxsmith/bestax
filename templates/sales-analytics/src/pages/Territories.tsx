@@ -17,6 +17,7 @@ import { ChartPanel } from '../blocks/chart-panel';
 import { Leaderboard } from '../blocks/leaderboard';
 import { SectionBox } from '../blocks/section-box';
 import { money, salesApi, scopeOf } from '../api';
+import { personInitials } from '../data/seed';
 import { ScopeBar, useRepHref } from '../composites/Scope';
 import { TerritoryMap } from '../composites/TerritoryMap';
 import { useNarrow } from '../composites/useNarrow';
@@ -173,7 +174,13 @@ export function Territories() {
         note="Accounts, reps and growth on last year"
         flush
       >
-        <Table isFullwidth isHoverable aria-label="Every territory" mb="0">
+        <Table
+          isFullwidth
+          isHoverable
+          isResponsive
+          aria-label="Every territory"
+          mb="0"
+        >
           <Table.Thead>
             <Table.Tr>
               <Table.Th pl="5">Territory</Table.Th>
@@ -185,7 +192,13 @@ export function Territories() {
               <Table.Th textAlign="right" displayMobile="none">
                 Target
               </Table.Th>
-              <Table.Th textAlign="right" pr="5">
+              {/* The heading keeps to its line, so the table scrolls rather
+                  than stack its words. No helper keeps text to its line. */}
+              <Table.Th
+                textAlign="right"
+                pr="5"
+                style={{ whiteSpace: 'nowrap' }}
+              >
                 On last year
               </Table.Th>
             </Table.Tr>
@@ -200,16 +213,25 @@ export function Territories() {
                   </Paragraph>
                 </Table.Td>
                 <Table.Td isVcentered displayMobile="none">
-                  <Avatars>
-                    {t.reps.map(rep => (
-                      <Link
-                        key={rep.id}
-                        to={repHref(rep.id)}
-                        aria-label={rep.name}
-                      >
-                        <Avatar name={rep.name} size="24x24" aria-hidden />
-                      </Link>
-                    ))}
+                  {/* Each avatar is the link, so the group stacks them: a
+                      link round an avatar hides it from the group's
+                      overlap. Its name starts with the initials it shows,
+                      and a 2px overlap leaves them clear of the next face. */}
+                  <Avatars spacing={2}>
+                    {t.reps.map(rep => {
+                      const initials = personInitials(rep.name);
+                      return (
+                        <Avatar
+                          key={rep.id}
+                          as={Link}
+                          to={repHref(rep.id)}
+                          name={rep.name}
+                          initials={initials}
+                          alt={`${initials}, ${rep.name}`}
+                          size="24x24"
+                        />
+                      );
+                    })}
                   </Avatars>
                 </Table.Td>
                 <Table.Td isVcentered textAlign="right" displayMobile="none">
@@ -227,9 +249,12 @@ export function Territories() {
                     colorShade="bold"
                     textWeight="semibold"
                   >
+                    {/* The arrow says which way, for a screen reader too. */}
                     <Icon
                       name={t.growth >= 0 ? 'arrow-up' : 'arrow-down'}
                       size="small"
+                      aria-label={t.growth >= 0 ? 'Up' : 'Down'}
+                      role="img"
                     />
                     {Math.abs(t.growth * 100).toFixed(1)}%
                   </Span>

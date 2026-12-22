@@ -1,0 +1,19 @@
+/*
+ * What no prop of Menu sets. The page on show takes primary, where Bulma
+ * fills it with the link color, and a tinted column's items take the
+ * column's own background. Bulma registers these on .menu itself, so they
+ * are set there too. The labels take the text's own color, since the weak one
+ * is hard to read this small on the tint.
+ */
+.menu.docs-sidebar {
+  --bulma-menu-item-selected-h: var(--bulma-primary-h);
+  --bulma-menu-item-selected-s: var(--bulma-primary-s);
+  --bulma-menu-item-selected-l: var(--bulma-primary-l);
+  --bulma-menu-item-selected-background-l: var(--bulma-primary-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-primary-invert-l);
+}
+
+.menu.docs-sidebar.is-on-muted {
+  --bulma-menu-item-background-l: var(--bulma-scheme-main-bis-l);
+  --bulma-menu-label-color: var(--bulma-text);
+}
