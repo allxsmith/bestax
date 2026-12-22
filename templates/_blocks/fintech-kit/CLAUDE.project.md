@@ -9,12 +9,15 @@
   network, by name, logo or card design.
 - `money` writes dollars and cents with a true minus sign, `dollars` whole dollars, `shortDay` a
   date as "Dec 19" and `ending` the last four digits of an account as "••0003".
+- `typedAmount` reads a typed amount: `1,500.25` is a number, and `1,5` is NaN rather than fifteen.
 - `demoStore(database, key, seed)` keeps a piece of made-up data in IndexedDB: `read`, `update`
   with a function of the data, and `reset` back to the seed. Call it from the mock API's
   handlers, never from a page.
 - `BrandMark` is the brand in a navbar (`compact` in an app's header), `PageHeader` a signed-in page's heading,
   `Callout` a soft box that says one thing, `Figure` a number under its label, and `PaymentRow`
   one payment in a list.
+- `StatusTag` says how something stands in a tag that follows the color mode. Use it rather than
+  Tag's `isLight`, which stays pale in dark mode.
 - `useChange` runs a change to that data, loads the page's figures again and keeps what went
   wrong. `FreezeSwitch` and `ResetButton` are built on it, and `ChoiceGrid` sets the radio cards
   of a `Radios` in even columns.
