@@ -74,6 +74,9 @@ describe('FormAutocomplete', () => {
     expect(input).toHaveValue('Apricot');
     expect(onInput).toHaveBeenLastCalledWith('Apricot');
     expect(onSelect).toHaveBeenLastCalledWith('Apricot');
+    // A pick with the mouse keeps focus in the input, so it isn't a blur.
+    expect(input).toHaveFocus();
+    expect(form.getFieldState('fruit').isTouched).toBe(false);
   });
 
   it('empties the field from the clear button', async () => {
