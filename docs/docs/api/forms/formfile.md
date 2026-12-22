@@ -123,7 +123,9 @@ function AvatarForm() {
   return (
     <Form form={form} aria-label="Avatar" onSubmit={() => {}}>
       <FormFile name="avatar" label="Avatar" accept="image/*" hasName />
-      <Button onClick={() => form.reset()}>Start over</Button>
+      <Button type="button" onClick={() => form.reset()}>
+        Start over
+      </Button>
     </Form>
   );
 }

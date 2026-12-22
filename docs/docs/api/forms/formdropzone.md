@@ -132,10 +132,12 @@ function AttachForm() {
     <Form form={form} aria-label="Attachments" onSubmit={() => {}}>
       <FormDropzone name="files" label="Attachments" multiple />
       <Buttons mt="4">
-        <Button onClick={() => form.setValue('files', [note()])}>
+        <Button type="button" onClick={() => form.setValue('files', [note()])}>
           Attach a note
         </Button>
-        <Button onClick={() => form.reset()}>Start over</Button>
+        <Button type="button" onClick={() => form.reset()}>
+          Start over
+        </Button>
       </Buttons>
     </Form>
   );
