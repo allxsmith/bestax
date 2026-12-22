@@ -13,9 +13,9 @@ import {
   Section,
   TextArea,
 } from '@allxsmith/bestax-bulma';
-import { SaveTheDate } from './scenes/save-the-date';
+import { WeddingSpots } from './scenes/wedding-spots';
 
-/** The contact box: an invitation picture beside the message form. */
+/** The contact box: a mailbox picture beside the message form. */
 function Contact() {
   return (
     <Section id="contact">
@@ -26,11 +26,10 @@ function Contact() {
         <Box>
           <Columns>
             <Column>
-              {/* The header's invitation at another seed, in place of the
-                  original's letterbox. It is decoration, so screen readers
-                  pass over it. */}
+              {/* In place of the original's letterbox. It is decoration, so
+                  screen readers pass over it. */}
               <Block mb="0" aria-hidden>
-                <SaveTheDate seed={2} />
+                <WeddingSpots kind="mailbox" />
               </Block>
               <Paragraph
                 textColor="black"

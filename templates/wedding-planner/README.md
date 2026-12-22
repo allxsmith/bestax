@@ -68,10 +68,11 @@ The page's pictures come from the bestax scene library: React components in `src
 draw SVG in the page.
 
 - `save-the-date`, an invitation card rising from an envelope sealed with a heart, is the hero's
-  picture, and again, at another seed, the picture beside the contact form.
+  picture.
 - `wedding-spots` draws the four steps (a wedding plan on a clipboard, a gown on a hanger, an open
-  photo album and two glasses in a toast) and three of the gallery's pictures (a three-tier cake,
-  two rings in an open box and a tied bouquet), a kind of the scene for each.
+  photo album and two glasses in a toast), three of the gallery's pictures (a three-tier cake,
+  two rings in an open box and a tied bouquet) and the mailbox beside the contact form, a kind of
+  the scene for each.
 - `wedding-arch`, a flowered arch over an aisle between rows of chairs by the water, is the
   gallery's ceremony.
 - `garden-party`, a long table laid with candles, glasses and flowers under strings of lights on
