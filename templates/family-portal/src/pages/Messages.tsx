@@ -1,0 +1,278 @@
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import {
+  Avatar,
+  Block,
+  Box,
+  Button,
+  Column,
+  Columns,
+  Content,
+  EmptyState,
+  Flex,
+  Icon,
+  Paragraph,
+  Span,
+  StatusRegion,
+  Strong,
+  Tabs,
+  TextArea,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import { portalApi } from '../api';
+import { KIDS, TODAY, type Message, type Thread } from '../data/seed';
+import { shortDay } from '../dates';
+import { PageHeader } from '../composites/PageHeader';
+import { KidTag } from '../composites/Parts';
+import { useNarrow } from '../composites/useNarrow';
+import { usePortal } from '../composites/usePortal';
+import { useSend } from '../composites/useSend';
+import { WriteMessage } from '../composites/WriteMessage';
+
+const FILTERS = ['All', 'Teachers', 'School', 'PTA'] as const;
+
+const Face = ({ thread: t, size = 36 }: { thread: Thread; size?: number }) => (
+  <Avatar
+    name={t.with.replace(/^(Ms|Mr|Coach)\.? /, '')}
+    icon={t.icon && <Icon name={t.icon} />}
+    color={t.tone}
+    size={size}
+    aria-hidden
+  />
+);
+
+const sent = (m: Message) =>
+  m.day === TODAY ? m.time : `${shortDay(m.day)}, ${m.time}`;
+
+function ThreadRow({ thread: t, open }: { thread: Thread; open: boolean }) {
+  const last = t.messages.at(-1)!;
+  return (
+    <Flex
+      as="li"
+      gap="3"
+      px="4"
+      py="3"
+      className="ruled-row"
+      bgColor={open ? 'link' : undefined}
+      backgroundColorShade={open ? 'soft' : undefined}
+    >
+      <Face thread={t} />
+      <Block mb="0" flexGrow="1" className="shrinks">
+        <Flex justifyContent="space-between" gap="2">
+          <Span textWeight={t.unread ? 'bold' : undefined}>{t.with}</Span>
+          <Span textSize="7" flexShrink="0">
+            {last.day === TODAY ? last.time : shortDay(last.day)}
+          </Span>
+        </Flex>
+        <Link
+          to={`/app/messages/${t.id}`}
+          aria-current={open ? 'page' : undefined}
+        >
+          {t.subject}
+        </Link>
+        {t.unread && (
+          <Paragraph textSize="7" textColor="link" colorShade="bold">
+            Unread
+          </Paragraph>
+        )}
+      </Block>
+    </Flex>
+  );
+}
+
+function Bubble({ thread, message: m }: { thread: Thread; message: Message }) {
+  const mine = m.from === 'me';
+  return (
+    <Flex
+      as="li"
+      justifyContent={mine ? 'flex-end' : 'flex-start'}
+      gap="3"
+      mb="4"
+    >
+      {!mine && <Face thread={thread} size={32} />}
+      <Box
+        hasShadow={false}
+        p="4"
+        mb="0"
+        className="shrinks"
+        bgColor={mine ? 'link' : 'background'}
+        backgroundColorShade={mine ? 'soft' : undefined}
+      >
+        <Paragraph textSize="7" mb="1">
+          <Strong>{mine ? 'You' : m.from}</Strong> · {sent(m)}
+        </Paragraph>
+        <Content mb="0">
+          {m.text.map(line => (
+            <p key={line}>{line}</p>
+          ))}
+          {m.list && (
+            <ul>
+              {m.list.map(line => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </Content>
+      </Box>
+    </Flex>
+  );
+}
+
+function Conversation({ thread: t }: { thread: Thread }) {
+  const [send, problem] = useSend();
+  const [busy, setBusy] = useState(false);
+  const [missing, setMissing] = useState(false);
+  const [sentCount, setSentCount] = useState(0);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (busy) return;
+    const text = box.current?.value.trim() ?? '';
+    if (!text) {
+      setMissing(true);
+      box.current?.focus();
+      return;
+    }
+    setMissing(false);
+    setBusy(true);
+    const done = await send(() => portalApi.reply(t.id, text));
+    setBusy(false);
+    if (done && box.current) {
+      box.current.value = '';
+      setSentCount(n => n + 1);
+    }
+  };
+  return (
+    <Box as="section" aria-label={t.subject}>
+      <Flex alignItems="center" flexWrap="wrap" gap="3" mb="5">
+        <Face thread={t} size={40} />
+        <Block mb="0" flexGrow="1" className="shrinks">
+          <Title as="h2" size="5" mb="1">
+            {t.subject}
+          </Title>
+          <Paragraph>
+            {t.with}, {t.role.toLowerCase()}
+          </Paragraph>
+        </Block>
+        {t.kid && <KidTag kid={t.kid} />}
+      </Flex>
+      <ol role="list" aria-label="Messages">
+        {t.messages.map((m, k) => (
+          <Bubble key={k} thread={t} message={m} />
+        ))}
+      </ol>
+      <form onSubmit={submit} noValidate>
+        <TextArea
+          ref={box}
+          label={`Reply to ${t.with}`}
+          rows={3}
+          color={missing ? 'danger' : undefined}
+          message={
+            missing
+              ? 'Write a few words first.'
+              : 'The school replies on school days, 8:00 AM to 4:00 PM.'
+          }
+          messageColor={missing ? 'danger' : undefined}
+        />
+        <Flex justifyContent="flex-end">
+          <Button color="primary" type="submit" isLoading={busy}>
+            <Icon name="paper-plane" />
+            <Span>Send</Span>
+          </Button>
+        </Flex>
+      </form>
+      <StatusRegion>{sentCount > 0 ? 'Reply sent.' : ''}</StatusRegion>
+      {problem}
+    </Box>
+  );
+}
+
+export function Messages() {
+  const { threads, refresh } = usePortal();
+  const { id } = useParams();
+  const [params] = useSearchParams();
+  const narrow = useNarrow();
+  const navigate = useNavigate();
+  const [writing, setWriting] = useState(false);
+  const show = params.get('show') ?? 'All';
+  const shown = threads.filter(t => show === 'All' || t.kind === show);
+  const open =
+    threads.find(t => t.id === id) ?? (narrow ? undefined : shown[0]);
+  const unread = open?.unread ? open.id : undefined;
+  // Opening a message reads it.
+  useEffect(() => {
+    if (unread) void portalApi.read(unread).then(() => refresh());
+  }, [unread, refresh]);
+  const reading = Boolean(narrow && id && open);
+  return (
+    <>
+      <PageHeader
+        title="Messages"
+        description={`Notes from ${KIDS.ollie.name}’s and ${KIDS.mila.name}’s teachers, the office and the PTA.`}
+        actions={
+          <Button color="primary" onClick={() => setWriting(true)}>
+            <Icon name="pen-to-square" />
+            <Span>New message</Span>
+          </Button>
+        }
+      />
+      {reading && (
+        <Paragraph mb="4">
+          <Icon name="arrow-left" size="small" />{' '}
+          <Link to="/app/messages">All messages</Link>
+        </Paragraph>
+      )}
+      <Columns isDesktop>
+        {!reading && (
+          <Column sizeDesktop="one-third">
+            <Tabs mb="4" aria-label="Which messages">
+              <ul>
+                {FILTERS.map(name => (
+                  <Tabs.Item key={name} active={name === show}>
+                    <Link
+                      to={name === 'All' ? '?' : `?show=${name}`}
+                      aria-current={name === show ? 'true' : undefined}
+                    >
+                      {name}
+                    </Link>
+                  </Tabs.Item>
+                ))}
+              </ul>
+            </Tabs>
+            <Box p="0">
+              <ul role="list" aria-label="Conversations">
+                {shown.map(t => (
+                  <ThreadRow
+                    key={t.id}
+                    thread={t}
+                    open={!narrow && t === open}
+                  />
+                ))}
+              </ul>
+            </Box>
+          </Column>
+        )}
+        <Column>
+          {open ? (
+            <Conversation key={open.id} thread={open} />
+          ) : (
+            !narrow && (
+              <Box>
+                <EmptyState
+                  icon={<Icon name="comments" />}
+                  title="No messages here"
+                  titleAs="h2"
+                />
+              </Box>
+            )
+          )}
+        </Column>
+      </Columns>
+      <WriteMessage
+        open={writing}
+        onClose={() => setWriting(false)}
+        onSent={thread => navigate(`/app/messages/${thread}`)}
+      />
+    </>
+  );
+}

@@ -1,0 +1,46 @@
+// A new message to a teacher or the office.
+import { Input, Select, TextArea } from '@allxsmith/bestax-bulma';
+import { portalApi } from '../api';
+import { TEACHERS } from '../data/seed';
+import { FormCard } from './FormCard';
+
+export function WriteMessage({
+  open,
+  onClose,
+  to,
+  onSent,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** Who it starts addressed to. */
+  to?: string;
+  onSent?: (thread: string) => void;
+}) {
+  return (
+    <FormCard
+      id="write-message"
+      title="New message"
+      submitLabel="Send"
+      open={open}
+      onClose={onClose}
+      send={async form => {
+        const { id } = await portalApi.write(
+          String(form.get('to')),
+          String(form.get('subject')),
+          String(form.get('text'))
+        );
+        onSent?.(id);
+      }}
+    >
+      <Select label="To" name="to" isFullwidth defaultValue={to}>
+        {TEACHERS.map(one => (
+          <option key={one.with} value={one.with}>
+            {one.with}, {one.role}
+          </option>
+        ))}
+      </Select>
+      <Input label="Subject" name="subject" required />
+      <TextArea label="Message" name="text" rows={5} required />
+    </FormCard>
+  );
+}

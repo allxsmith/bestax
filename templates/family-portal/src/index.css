@@ -1,0 +1,22 @@
+/*
+ * What no component or helper prop sets: the school's title font, a rule
+ * between a panel's rows, and a column of a row that may shrink so its words
+ * wrap.
+ */
+
+/*
+ * Titles in Lexend, as on the school's own site. A block that sets a family
+ * on its title uses a helper class, which only !important outranks.
+ */
+.title {
+  font-family: 'Lexend Variable', sans-serif !important;
+}
+
+.ruled-row + .ruled-row {
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.shrinks {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

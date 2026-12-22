@@ -1,0 +1,15 @@
+{
+  "template": "family-portal",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "e319f48acf7db4ee9da97af225faa2d4ac927a3313692221fc1cccbeaa11c4da",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, two paths for the leaf and its veins, one for the berry with a gradient, and circles for its drupelets, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A red berry under a green leaf on a cream tile, the school's mark and the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
