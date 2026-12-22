@@ -222,10 +222,18 @@ const SCENARIOS = {
       .click();
     await page.getByText('Nothing in your cart yet').waitFor();
     expect('no sofa, so nothing to take one away', true);
-    expect(
-      'the focus goes to the empty cart’s heading',
-      await page.evaluate(() => document.activeElement?.id === 'cart-empty')
-    );
+    // The cart moves it in the frame after the line goes.
+    const moved = await page
+      .waitForFunction(
+        () => document.activeElement?.id === 'cart-empty',
+        null,
+        { timeout: 5000 }
+      )
+      .then(
+        () => true,
+        () => false
+      );
+    expect('the focus goes to the empty cart’s heading', moved);
     await page.context().close();
   },
   async 'the-focus-outlives-a-filter'({ browser, url, expect }) {
