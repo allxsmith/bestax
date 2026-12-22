@@ -149,6 +149,7 @@ export function DashPanel({
   const { copy, copied } = useClipboard();
   const titleId = `${id}-title`;
   const side = compact ? '3' : '4';
+  const shown = compact && editing ? undefined : status;
   return (
     <Box
       id={id}
@@ -207,13 +208,14 @@ export function DashPanel({
             />
           </Tooltip>
         )}
-        {status === 'firing' && (
+        {/* A tile being edited keeps its room for the title and the arrows. */}
+        {shown === 'firing' && (
           <Tag color="danger" isLight={tone !== 'danger'} isRounded>
             <Icon name="bell" size="small" />
             <Span visibility={compact ? 'sr-only' : undefined}>Firing</Span>
           </Tag>
         )}
-        {status === 'pending' && (
+        {shown === 'pending' && (
           <Tag color="warning" isLight isRounded>
             <Icon name="hourglass-half" size="small" />
             <Span visibility={compact ? 'sr-only' : undefined}>Pending</Span>
