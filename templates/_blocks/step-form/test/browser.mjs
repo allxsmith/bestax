@@ -6,7 +6,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, sessionStorage, localStorage */
+/* global document */
 
 const KEY = 'tool-library';
 

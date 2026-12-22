@@ -172,7 +172,7 @@ export function useStepForm<A extends object, R = void>({
   });
   const [answers, setAnswers] = useState<A>(start.answers);
   // The answers as of the last change, for code that runs after a wait.
-  const latest = useRef(start.answers);
+  const latestRef = useRef(start.answers);
   const [own, setOwn] = useState(start.step);
   const [reachedRaw, setReached] = useState(start.reached);
   const [problems, setProblems] = useState<Problems<A>>(none);
@@ -223,7 +223,8 @@ export function useStepForm<A extends object, R = void>({
     // The draft's own fields, so a new object each render writes nothing.
   }, [answers, shown, reached, result, draft?.storage, draft?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const moveTo = (to: number, list = walked) => {
+  /** Puts the form on a step, without telling the page. */
+  const place = (to: number, list = walked) => {
     const next = list[to];
     if (!next) return;
     setOwn(next.id);
@@ -232,7 +233,11 @@ export function useStepForm<A extends object, R = void>({
     setError(undefined);
     if (next.id !== REVIEW) setAcknowledged(false);
     setMoved(count => count + 1);
-    onStepChange?.(next.id);
+  };
+
+  const moveTo = (to: number, list = walked) => {
+    place(to, list);
+    if (list[to]) onStepChange?.(list[to].id);
   };
 
   const fail = (found: Problems<A>) => {
@@ -251,8 +256,8 @@ export function useStepForm<A extends object, R = void>({
   };
 
   const apply = (more: Partial<A>) => {
-    latest.current = { ...latest.current, ...more };
-    setAnswers(latest.current);
+    latestRef.current = { ...latestRef.current, ...more };
+    setAnswers(latestRef.current);
   };
 
   const next = async () => {
@@ -266,7 +271,7 @@ export function useStepForm<A extends object, R = void>({
       const more = await current.own?.onNext?.(answers);
       // What was typed during the wait is kept, under what the step learned.
       if (more) apply(more);
-      const now = latest.current;
+      const now = latestRef.current;
       const list = walk(now);
       const here = list.findIndex(step => step.id === current.id);
       if (here + 1 < list.length) return moveTo(here + 1, list);
@@ -290,32 +295,38 @@ export function useStepForm<A extends object, R = void>({
     if (!busy && index > 0) moveTo(index - 1);
   };
 
-  /** Goes to a reached step, and returns the id of the step it landed on. */
-  const travel = (to: string): string | undefined => {
+  /**
+   * Goes to a reached step with `move`. Going forward again passes each step
+   * between, so none is left wrong: it stops on the first that is.
+   */
+  const travel = (to: string, move: (at: number) => void) => {
     const target = walked.findIndex(step => step.id === to);
     if (busy || result || target < 0 || target > reached || target === index)
-      return shown;
-    // Going forward again passes each step between, so none is left wrong.
+      return;
     for (let at = index; at < target; at++) {
       const found = check(walked[at], answers);
       if (hasProblems(found)) {
-        if (at !== index) moveTo(at);
+        if (at !== index) move(at);
         fail(found);
-        return walked[at].id;
+        return;
       }
     }
-    moveTo(target);
-    return to;
+    move(target);
   };
-  const goTo = (to: string) => void travel(to);
+  const goTo = (to: string) => travel(to, moveTo);
 
   // A page that keeps the step asks for one by changing `step`, as the
-  // browser's Back does. It is taken as a visitor's own move would be, and
-  // the page is told where the form is when that isn't where it asked.
+  // browser's Back does. It is taken as a visitor's own move would be, while
+  // rendering, so the step it left is never drawn under the new address.
+  const [asked, setAsked] = useState<string>();
+  if (controlled !== asked) {
+    setAsked(controlled);
+    if (controlled !== undefined) travel(controlled, place);
+  }
+  // The page is told where the form is when that isn't where it asked.
   useEffect(() => {
-    if (controlled === undefined || controlled === shown) return;
-    const landed = travel(controlled);
-    if (landed && landed !== controlled) onStepChange?.(landed);
+    if (controlled !== undefined && shown && controlled !== shown)
+      onStepChange?.(shown);
     // Only a new `step` is a request: the form's own moves report themselves.
   }, [controlled]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -431,13 +442,13 @@ export function StepFormBody<A extends object, R = void>({
   // A new step starts at its heading, and a failed try at what went wrong,
   // so a screen reader says each and a long step scrolls back up to it.
   const { moved, failed } = form;
-  const seen = useRef({ moved, failed });
+  const seenRef = useRef({ moved, failed });
   useEffect(() => {
-    if (moved !== seen.current.moved)
+    if (moved !== seenRef.current.moved)
       (sentRef.current ?? document.getElementById(`${id}-heading`))?.focus();
-    else if (failed !== seen.current.failed)
+    else if (failed !== seenRef.current.failed)
       document.getElementById(`${id}-problems`)?.focus();
-    seen.current = { moved, failed };
+    seenRef.current = { moved, failed };
   }, [moved, failed, id]);
 
   if (result && sent)
