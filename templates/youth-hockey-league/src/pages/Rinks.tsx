@@ -84,7 +84,7 @@ export function Rinks() {
                     justifyContent="space-between"
                     alignItems="center"
                     gap="3"
-                    bgColor="scheme-main-bis"
+                    style={{ background: 'var(--bulma-scheme-main-bis)' }}
                     radius="normal"
                     px="3"
                     py="2"

@@ -16,6 +16,7 @@ import {
   Icon,
   IconText,
   Input,
+  Link,
   Paragraph,
   RadioCard,
   Radios,
@@ -340,25 +341,42 @@ function RegisterForm({
           <Columns isDesktop gap="5">
             <Column>
               {found.length > 0 && (
-                <Callout
+                <Box
                   id={`${id}-summary`}
                   tabIndex={-1}
                   role="alert"
-                  icon="circle-exclamation"
-                  tone="danger"
-                  title={`${COUNTS[found.length]} to fix before we can save this registration`}
+                  shadow="shadowless"
+                  bgColor="danger"
+                  backgroundColorShade="soft"
                   data-testid="error-summary"
                 >
-                  <Content as="span" display="block">
+                  <IconText
+                    textColor="danger"
+                    colorShade="bold"
+                    textWeight="semibold"
+                  >
+                    <Icon name="circle-exclamation" />
+                    <span>
+                      {COUNTS[found.length]} to fix before we can save this
+                      registration
+                    </span>
+                  </IconText>
+                  <Content mt="2">
                     <ul>
                       {found.map(([key, words]) => (
                         <li key={key}>
-                          <a href={`#${id}-${key}`}>{words(form)}</a>
+                          <Link
+                            href={`#${id}-${key}`}
+                            textColor="danger"
+                            colorShade="bold"
+                          >
+                            {words(form)}
+                          </Link>
                         </li>
                       ))}
                     </ul>
                   </Content>
-                </Callout>
+                </Box>
               )}
               <Step
                 n={1}
@@ -515,7 +533,7 @@ function RegisterForm({
                   <Flex alignItems="center" gap="3">
                     <Avatar
                       name={session?.user.name ?? 'You'}
-                      size="40x40"
+                      size={40}
                       color="primary"
                       aria-hidden
                     />

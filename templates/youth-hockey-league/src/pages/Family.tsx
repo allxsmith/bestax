@@ -232,7 +232,10 @@ export function Family() {
                   gap="4"
                   px="5"
                   py="3"
-                  bgColor={i % 2 ? 'scheme-main-bis' : undefined}
+                  style={{
+                    background:
+                      i % 2 ? 'var(--bulma-scheme-main-bis)' : undefined,
+                  }}
                 >
                   <Block mb="0" flexShrink="0">
                     <Title as="p" textSize="5" mb="0">

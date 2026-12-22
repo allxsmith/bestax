@@ -236,7 +236,7 @@ const SCENARIOS = {
       await page.getByText(/^Plays U10 in/).isVisible(),
       { born }
     );
-    await page.getByRole('checkbox', { name: /code of conduct/ }).check();
+    await page.getByRole('checkbox', { name: /code of conduct/ }).press('Space');
     await page.getByRole('button', { name: 'Register Wren' }).click();
     await page
       .getByRole('heading', { level: 1, name: 'Wren is registered' })

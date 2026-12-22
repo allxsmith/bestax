@@ -118,7 +118,11 @@ export function Teams() {
                         </Flex>
                       </Block>
                     </Flex>
-                    <Level isMobile bgColor="scheme-main-bis" mb="0">
+                    <Level
+                      isMobile
+                      mb="0"
+                      style={{ background: 'var(--bulma-scheme-main-bis)' }}
+                    >
                       {place ? (
                         <>
                           <Figure value={recordLine(place.row)} label="W–L–T" />

@@ -105,7 +105,7 @@
     "bracket",
     "team-header"
   ],
-  "scenes": ["stargazer"],
+  "scenes": ["night-rink"],
   "dependencies": {
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fortawesome/fontawesome-free": "^7.2.0",

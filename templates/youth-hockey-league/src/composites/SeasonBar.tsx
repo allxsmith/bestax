@@ -26,7 +26,12 @@ export function SeasonBar({ group }: { group: GroupId }) {
   // /schedule/u10, and a team's or a game's page goes to that group's list.
   const [, section] = pathname.split('/');
   return (
-    <Block bgColor="scheme-main-bis" py="2" px="4" mb="0">
+    <Block
+      py="2"
+      px="4"
+      mb="0"
+      style={{ background: 'var(--bulma-scheme-main-bis)' }}
+    >
       <Container>
         <Flex
           justifyContent="space-between"

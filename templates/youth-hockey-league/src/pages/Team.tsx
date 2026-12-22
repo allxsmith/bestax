@@ -157,8 +157,8 @@ export function Team() {
                     )}
                   </Flex>
                 </Th>
-                <Td isVcentered textColor="grey">
-                  {POSITIONS[player.position]}
+                <Td isVcentered>
+                  <Span textColor="grey">{POSITIONS[player.position]}</Span>
                 </Td>
                 {lines && (
                   <>
@@ -229,7 +229,7 @@ export function Team() {
             icon: 'location-dot',
             text: (
               <Link to={`/rinks#${town.rink}`}>
-                <Span {...onBand} textDecoration="underline">
+                <Span {...onBand} textTransform="underlined">
                   {homeOf(town)}
                 </Span>
               </Link>
@@ -292,7 +292,7 @@ export function Team() {
                           gap="3"
                           mb="3"
                         >
-                          <Avatar name={person.name} size="40x40" aria-hidden />
+                          <Avatar name={person.name} size={40} aria-hidden />
                           <Block mb="0">
                             <Paragraph textWeight="semibold">
                               {person.name}
@@ -349,7 +349,12 @@ export function Team() {
                           gap="4"
                           px="5"
                           py="3"
-                          bgColor={i % 2 ? 'scheme-main-bis' : undefined}
+                          style={{
+                            background:
+                              i % 2
+                                ? 'var(--bulma-scheme-main-bis)'
+                                : undefined,
+                          }}
                         >
                           <Block mb="0" flexShrink="0">
                             <Paragraph textSize="7" textWeight="semibold">

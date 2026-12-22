@@ -162,7 +162,7 @@ export function GameSheet() {
                     <Title
                       as="h3"
                       textSize="6"
-                      bgColor="scheme-main-bis"
+                      style={{ background: 'var(--bulma-scheme-main-bis)' }}
                       px="5"
                       py="2"
                       mb="0"
