@@ -136,7 +136,7 @@ export function GiftCards() {
     if (!on || on < today) found.on = 'Pick today or a day after it.';
     setProblems(found);
     const first = Object.keys(found)[0];
-    if (first) {
+    if (first || !on) {
       document.getElementById(`gift-${first}`)?.focus();
       return;
     }
