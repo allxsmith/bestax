@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Box,
   Button,
@@ -47,6 +47,7 @@ const VIEWS = [
 // empty state.
 function Jobs() {
   const [query, setQuery] = useState('designer');
+  const searchRef = useRef<HTMLInputElement>(null);
   const [sort, setSort] = useState('relevant');
   const [view, setView] = useState('list');
   const found = JOBS.filter(job =>
@@ -57,6 +58,7 @@ function Jobs() {
   return (
     <>
       <Input
+        ref={searchRef}
         type="search"
         aria-label="Search jobs"
         iconLeftName="magnifying-glass"
@@ -82,7 +84,10 @@ function Jobs() {
           title={`No jobs match "${query.trim()}"`}
           description="Check the spelling, or try a wider word such as designer."
           clearLabel="Clear search"
-          onClear={() => setQuery('')}
+          onClear={() => {
+            setQuery('');
+            searchRef.current?.focus();
+          }}
         />
       ) : (
         <Columns isMultiline mt="3">
