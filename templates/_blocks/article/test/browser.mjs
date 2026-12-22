@@ -96,6 +96,8 @@ const SCENARIOS = {
         background: style.backgroundColor,
         bar: style.borderLeftColor,
         barWidth: style.borderLeftWidth,
+        above: style.marginTop,
+        below: style.marginBottom,
         primary,
       };
     });
@@ -109,7 +111,28 @@ const SCENARIOS = {
       quote.barWidth === '4px' && quote.bar === quote.primary,
       quote
     );
+    expect(
+      'as much room below it as above',
+      quote.above === '40px' && quote.below === quote.above,
+      quote
+    );
     await page.close();
+  },
+
+  async 'the-standfirst-stands-clear-of-the-title'({ browser, url, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      await page.goto(url);
+      const gap = await page.evaluate(() => {
+        const title = document.querySelector('h1');
+        const dek = title.nextElementSibling;
+        return (
+          dek.getBoundingClientRect().top - title.getBoundingClientRect().bottom
+        );
+      });
+      expect(`a line of room at ${width}`, gap >= 12, gap);
+      await page.close();
+    }
   },
 };
 

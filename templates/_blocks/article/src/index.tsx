@@ -175,7 +175,7 @@ export function Article({
             textSizeMobile="3"
             textWeight="semibold"
             fontFamily={family}
-            isSpaced={Boolean(dek)}
+            mb={dek ? '4' : undefined}
           >
             {title}
           </Title>
