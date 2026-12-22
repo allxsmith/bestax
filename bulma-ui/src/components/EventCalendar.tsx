@@ -836,26 +836,38 @@ export const EventCalendar = forwardRef(function EventCalendarRender<
     );
   };
 
-  /** A row's lanes for one of its days: an event where one starts, else a gap. */
-  const renderLanes = (segments: RowSegment<TEvent>[], col: number) => {
+  /**
+   * A row's lanes for one of its days: an event where one starts, else a gap.
+   * With `named`, the day is a cell named by what's in it, so a bar that
+   * began on an earlier day and is drawn across this one is named here too,
+   * out of sight.
+   */
+  const renderLanes = (
+    segments: RowSegment<TEvent>[],
+    col: number,
+    named = false
+  ) => {
     const shown = segments.filter(
       segment => segment.col <= col && col < segment.col + segment.span
     );
     const laneCount = Math.max(-1, ...shown.map(segment => segment.lane)) + 1;
     const lanes = Array.from({ length: laneCount }, (_, lane) => {
-      const starting = shown.find(
-        segment => segment.lane === lane && segment.col === col
-      );
+      const here = shown.find(segment => segment.lane === lane);
+      const starting = here?.col === col ? here : undefined;
       return (
         <div key={lane} className={cx('event-calendar-lane')}>
-          {starting
-            ? renderEvent(
-                starting.placed,
-                starting.placed.isBar ? 'bar' : 'chip',
-                starting,
-                { 'data-span': starting.span }
-              )
-            : null}
+          {starting ? (
+            renderEvent(
+              starting.placed,
+              starting.placed.isBar ? 'bar' : 'chip',
+              starting,
+              { 'data-span': starting.span }
+            )
+          ) : here && named && hydrated ? (
+            <span className={cx('event-calendar-sr-only')}>
+              {eventName(here.placed)}
+            </span>
+          ) : null}
         </div>
       );
     });
@@ -1043,7 +1055,7 @@ export const EventCalendar = forwardRef(function EventCalendarRender<
               className={cx('event-calendar-week')}
             >
               {week.map((day, col) => {
-                const { lanes, shown } = renderLanes(row.segments, col);
+                const { lanes, shown } = renderLanes(row.segments, col, true);
                 const hidden = row.hidden[col];
                 const total = shown + hidden;
                 const isFocused = isSameDay(day, focusDay);

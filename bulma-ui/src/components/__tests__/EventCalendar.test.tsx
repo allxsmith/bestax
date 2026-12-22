@@ -537,6 +537,28 @@ describe('EventCalendar', () => {
       expect(number.children[1]).toHaveTextContent(
         'Tuesday, October 20, 2026, 1 event'
       );
+      // The offsite's bar starts on the 21st and is drawn across the 22nd,
+      // where the deploy starts: the 22nd names both, the bar out of sight.
+      const offsiteName =
+        'Offsite, Wednesday, October 21, 2026 – Friday, October 23, 2026, All day';
+      const thursday = dayCell(
+        `Thursday, October 22, 2026, 2 events ${offsiteName} Deploy, Thursday, October 22, 2026, 22:00 – Friday, October 23, 2026, 02:00`
+      );
+      expect(within(thursday).queryByRole('button', { name: /^Offsite/ })).toBe(
+        null
+      );
+      expect(
+        thursday.querySelector('.event-calendar-lane')!.children
+      ).toHaveLength(1);
+      expect(thursday.querySelector('.event-calendar-lane > span')).toHaveClass(
+        'event-calendar-sr-only'
+      );
+      // The deploy's bar runs on into the 23rd, with the offsite's.
+      expect(
+        dayCell(
+          `Friday, October 23, 2026, 2 events ${offsiteName} Deploy, Thursday, October 22, 2026, 22:00 – Friday, October 23, 2026, 02:00`
+        )
+      ).toBeInTheDocument();
       // The offsite and the deploy are both on the 22nd.
       expect(
         dayCell(/^Thursday, October 22, 2026, 2 events /)
@@ -581,7 +603,10 @@ describe('EventCalendar', () => {
       // The days it goes on over keep its lane free.
       const thursday = dayCell(/^Thursday, October 22/);
       const lanes = thursday.querySelectorAll('.event-calendar-lane');
-      expect(lanes[0]).toBeEmptyDOMElement();
+      // Nothing is drawn there: the lane holds the bar's name alone, hidden.
+      expect(lanes[0].querySelector('[data-event]')).toBeNull();
+      expect(lanes[0].children).toHaveLength(1);
+      expect(lanes[0].firstElementChild).toHaveClass('event-calendar-sr-only');
     });
 
     it('names a one-day all-day event by its day', () => {
