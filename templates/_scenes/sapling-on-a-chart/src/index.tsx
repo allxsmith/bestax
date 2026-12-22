@@ -11,7 +11,6 @@
  */
 import {
   Field,
-  Glow,
   Linear,
   Radial,
   SceneFrame,
@@ -84,6 +83,19 @@ const leafPath = (length: number) => {
   const w = n(length * 0.34);
   return `M0 0C${n(length * 0.25)} ${-w} ${n(length * 0.8)} ${-w} ${l} 0C${n(length * 0.8)} ${w} ${n(length * 0.25)} ${w} 0 0Z`;
 };
+
+/** Whether (x, y) lies within a leaf's length of the trunk. */
+const nearTrunk = (x: number, y: number) =>
+  TURNS.slice(1).some(([bx, by], i) => {
+    const [ax, ay] = TURNS[i];
+    const dx = bx - ax;
+    const dy = by - ay;
+    const t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy);
+    const along = Math.min(1, Math.max(0, t));
+    const px = x - ax - dx * along;
+    const py = y - ay - dy * along;
+    return px * px + py * py < 50 * 50;
+  });
 
 interface LeafSpot {
   x: number;
@@ -193,7 +205,7 @@ export function SaplingOnAChart(props: SceneProps) {
     add(bx, by, -40, scale);
   }
 
-  // Specks of light in the glow.
+  // Specks of light in the glow, clear of the trunk and the leaves on it.
   const specks = scatter(
     subSeed(seed, 2),
     34,
@@ -201,7 +213,8 @@ export function SaplingOnAChart(props: SceneProps) {
     {
       r: [1, 2.8],
       spacing: 46,
-      avoid: (x, y) => x - y * 0.4 < 120 || (x > 240 && x < 400 && y > 300),
+      avoid: (x, y) =>
+        x - y * 0.4 < 120 || (x > 240 && x < 400 && y > 300) || nearTrunk(x, y),
     }
   );
 
@@ -265,8 +278,6 @@ export function SaplingOnAChart(props: SceneProps) {
             [1, shade(metal, -0.5)],
           ]}
         />
-        <Glow id={ids.id('glow')} blur={4} />
-        <Glow id={ids.id('soft')} blur={2} strength={1.2} />
       </defs>
 
       {/* The glow the leaves catch, at the top right. */}
@@ -319,7 +330,7 @@ export function SaplingOnAChart(props: SceneProps) {
               cy={s.y}
               r={s.r}
               fill={s.tint > 0.5 ? p.warm : p.glow}
-              opacity={n(0.4 + s.tint * 0.5)}
+              fillOpacity={n(0.4 + s.tint * 0.5)}
             />
           )
         )}
@@ -438,7 +449,7 @@ export function SaplingOnAChart(props: SceneProps) {
             cy={y}
             r={11}
             fill={p.glow}
-            opacity={0.28}
+            fillOpacity={0.28}
           />
           <circle
             cx={x}
@@ -447,7 +458,6 @@ export function SaplingOnAChart(props: SceneProps) {
             fill={p.pale}
             stroke={p.glow}
             strokeWidth={3}
-            filter={i === TURNS.length - 2 ? ids.url('glow') : undefined}
           />
         </g>
       ))}
