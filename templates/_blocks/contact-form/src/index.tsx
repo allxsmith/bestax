@@ -39,6 +39,8 @@ import {
   EMPTY,
   findProblems,
   isNeeded,
+  startOfToday,
+  startWith,
   toDate,
   toDay,
   type ContactField,
@@ -178,13 +180,15 @@ export function ContactForm({
   sent,
 }: ContactFormProps) {
   const id = useId();
-  const start = (): ContactValues => ({ ...EMPTY, ...initial });
+  const start = () => startWith(initial, topic);
   const [values, setValues] = useState(start);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<'open' | 'sending' | 'failed' | 'sent'>(
     'open'
   );
   const [result, setResult] = useState<ContactResult>({});
+  // What was sent, for the thank-you: a field can change while it's on its way.
+  const [gone, setGone] = useState(EMPTY);
   const [tries, setTries] = useState(0);
   const troubleRef = useRef<HTMLDivElement>(null);
   const thanksRef = useRef<HTMLDivElement>(null);
@@ -215,6 +219,20 @@ export function ContactForm({
       )
     );
   };
+  /** A field one topic needs and the next doesn't drops its problem too. */
+  const pickTopic = (value: string) => {
+    set({ topic: value });
+    const eased = fields.filter(
+      extra => !isNeeded(extra, value) && !values.extras[extra.name]
+    );
+    setProblems(now =>
+      Object.fromEntries(
+        Object.entries(now).filter(
+          ([name]) => !eased.some(extra => extra.name === name)
+        )
+      )
+    );
+  };
   const setExtra = (name: string, value: string) => {
     setValues(now => ({ ...now, extras: { ...now.extras, [name]: value } }));
     setProblems(now =>
@@ -238,6 +256,7 @@ export function ContactForm({
       return;
     }
     setStatus('sending');
+    setGone(values);
     try {
       setResult((await onSend(values)) ?? {});
       setStatus('sent');
@@ -288,13 +307,13 @@ export function ContactForm({
             />
           </Box>
           <Title as={sent?.level ?? 'h2'} textSize="4" mb="3">
-            {read(sent?.title ?? 'Message sent', values)}
+            {read(sent?.title ?? 'Message sent', gone)}
           </Title>
           <Paragraph>
             {read(
               sent?.text ??
                 (({ email }) => `Thanks. We’ll write back to ${email}.`),
-              values
+              gone
             )}
           </Paragraph>
           {result.reference && (
@@ -338,7 +357,7 @@ export function ContactForm({
           name={`${id}-topic`}
           label={topicLabel}
           value={values.topic}
-          onChange={value => set({ topic: value })}
+          onChange={pickTopic}
           message={problems.topic}
           messageColor="danger"
         >
@@ -385,7 +404,7 @@ export function ContactForm({
           aria-describedby={problems.topic ? `${id}-topic-problem` : undefined}
           color="primary"
           value={values.topic || null}
-          onChange={value => set({ topic: value })}
+          onChange={pickTopic}
         >
           {topic.options.map(option => (
             <SegmentedControl.Segment key={option.value} value={option.value}>
@@ -412,7 +431,7 @@ export function ContactForm({
         isFullwidth
         value={values.topic}
         required={topic.required}
-        onChange={event => set({ topic: event.target.value })}
+        onChange={event => pickTopic(event.target.value)}
         {...field('topic')}
       >
         <option value="">{topic.placeholder ?? 'Choose a topic'}</option>
@@ -449,13 +468,30 @@ export function ContactForm({
       );
     if (extra.kind === 'date')
       return (
-        <DateInput
-          {...shared}
-          placeholder={extra.placeholder}
-          min={extra.notPast ? toDate(toDay(new Date())) : undefined}
-          value={value ? toDate(value) : null}
-          onChange={day => setExtra(extra.name, day ? toDay(day) : '')}
-        />
+        <>
+          <DateInput
+            {...shared}
+            placeholder={extra.placeholder}
+            min={extra.notPast ? startOfToday() : undefined}
+            value={value ? toDate(value) : null}
+            onChange={day => setExtra(extra.name, day ? toDay(day) : '')}
+          />
+          {/* The calendar only changes a day, so an optional one gets a way out. */}
+          {value && !needed && (
+            <Button
+              type="button"
+              size="small"
+              color="ghost"
+              onClick={() => {
+                setExtra(extra.name, '');
+                document.getElementById(shared.id)?.focus();
+              }}
+            >
+              <Icon name="xmark" />
+              <span>Clear {extra.label.toLowerCase()}</span>
+            </Button>
+          )}
+        </>
       );
     return (
       <Input
@@ -559,7 +595,11 @@ export function ContactForm({
           </Paragraph>
         )}
         <Flex gap="1" flexGrow={isWide ? '1' : undefined}>
-          {onCancel && <Button onClick={onCancel}>Cancel</Button>}
+          {onCancel && (
+            <Button type="button" onClick={onCancel}>
+              Cancel
+            </Button>
+          )}
           <Button
             type="submit"
             color="primary"

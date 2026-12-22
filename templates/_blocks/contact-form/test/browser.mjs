@@ -97,9 +97,30 @@ export async function run({
         (await tuner.getByText('Fill in day.').count()) === 1
       );
       await pickCard(tuner, 'A repair');
+      record(
+        'the day is no longer marked once a repair is picked',
+        (await tuner.getByText('Fill in day.').count()) === 0
+      );
+      await tuner.getByLabel(/^Day/).first().click();
+      const today = new Date().getDate();
+      const cell = page
+        .locator('[aria-current="date"]')
+        .filter({ hasText: String(today) });
+      await cell.first().click();
+      const clear = tuner.getByRole('button', { name: 'Clear day' });
+      await clear.waitFor();
+      record('today can be picked', true);
+      await clear.click();
+      record(
+        'and a day that is optional can be taken back, with focus kept',
+        (await clear.count()) === 0 &&
+          (await page.evaluate(
+            () => document.activeElement.closest('form') !== null
+          ))
+      );
       await press(tuner).click();
       await page.getByText('Thanks, Ona.').waitFor();
-      record('and a repair does not', true);
+      record('a repair needs no day', true);
     },
     async sent(page, [tuner, shop], record) {
       await pickCard(tuner, 'A repair');
@@ -125,7 +146,11 @@ export async function run({
           ))
       );
       await fill(shop, 'Hello.');
-      await press(shop).click();
+      await shop.getByLabel('Email').press('Enter');
+      record(
+        'Enter sends the form, and never presses Cancel',
+        (await page.getByText('Cancelled').count()) === 0
+      );
       const back = page.getByRole('link', { name: 'Back to the shop' });
       await back.waitFor();
       record(

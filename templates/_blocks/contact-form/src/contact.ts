@@ -70,6 +70,28 @@ export function toDate(day: string) {
   return new Date(year, month - 1, date, 12);
 }
 
+/** Midnight, so today itself is a day a date field can take. */
+export function startOfToday() {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+/**
+ * The values a form opens with. A key that's undefined stays empty, and so
+ * does a topic the form doesn't offer, as an old link can ask for.
+ */
+export function startWith(
+  initial: Partial<ContactValues> = {},
+  topic?: { options: ContactTopic[] }
+): ContactValues {
+  const given = Object.fromEntries(
+    Object.entries(initial).filter(([, value]) => value !== undefined)
+  );
+  const values: ContactValues = { ...EMPTY, ...given };
+  const isOffered = topic?.options.some(({ value }) => value === values.topic);
+  return isOffered ? values : { ...values, topic: '' };
+}
+
 export const isNeeded = (field: ContactField, topic: string) =>
   Array.isArray(field.required)
     ? field.required.includes(topic)

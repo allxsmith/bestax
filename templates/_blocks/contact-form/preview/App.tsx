@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import {
   Column,
@@ -20,6 +21,7 @@ async function send({ message }: ContactValues) {
 
 // The block on its own, as an invented piano tuner's page.
 export default function App() {
+  const [cancels, setCancels] = useState(0);
   return (
     <MemoryRouter>
       <Section>
@@ -94,6 +96,9 @@ export default function App() {
                     { value: 'other', title: 'Something else' },
                   ],
                 }}
+                initial={{ email: undefined, topic: 'gone' }}
+                onCancel={() => setCancels(n => n + 1)}
+                foot={cancels > 0 ? 'Cancelled' : undefined}
                 optIn="Send me the shop’s letter, four times a year"
                 isWide
                 rows={3}
