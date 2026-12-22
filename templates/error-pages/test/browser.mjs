@@ -4,6 +4,7 @@
  * width on a phone. `pnpm --filter @allxsmith/bestax-docs browser-test
  * error-pages` runs it against a build of the template's project.
  */
+/* global document */
 const SCENARIOS = ['subscribe', 'history', 'errors', 'phone'];
 
 const PAGES = [

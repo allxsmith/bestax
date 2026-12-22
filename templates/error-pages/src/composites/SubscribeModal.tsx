@@ -205,6 +205,7 @@ export function SubscribeModal() {
                 )}
               </Block>
               <IconText
+                display="inline-flex"
                 flexWrap="nowrap"
                 textSize="7"
                 textColor="grey"

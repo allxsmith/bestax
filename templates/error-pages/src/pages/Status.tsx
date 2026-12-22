@@ -77,6 +77,7 @@ function IncidentCard() {
             mb="1"
           >
             <IconText
+              display="inline-flex"
               flexWrap="nowrap"
               gap="1"
               iconProps={{ name: 'triangle-exclamation' }}
