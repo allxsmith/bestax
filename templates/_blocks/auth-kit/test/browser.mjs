@@ -3846,6 +3846,28 @@ const idleFor = (frame, email, minutes, pick = 'all') =>
     { name: `${APP_ID}-mock-api`, email, minutes, pick }
   );
 
+// Ends every session the account has, as signing it out from another device
+// does: this tab isn't told.
+const endSessions = (frame, email) =>
+  frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'sessions'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      const sessions = tx.objectStore('sessions');
+      for (const id of await ask(sessions.index('userId').getAllKeys(user.id)))
+        sessions.delete(id);
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+    },
+    { name: `${APP_ID}-mock-api`, email }
+  );
+
 /**
  * The idle timeout: the API ends a session with no activity for its limit,
  * and the page warns a minute before, with ?idle-seconds= on the preview
@@ -4061,24 +4083,9 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   // idle before it's ended.
   await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=900');
   await waitForPath(frame, u => u.pathname === '/app');
-  await frame.evaluate(
-    async ({ name, email }) => {
-      const ask = request =>
-        new Promise((resolve, reject) => {
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
-      const database = await ask(indexedDB.open(name));
-      const tx = database.transaction(['users', 'sessions'], 'readwrite');
-      const user = await ask(tx.objectStore('users').index('email').get(email));
-      const sessions = tx.objectStore('sessions');
-      for (const id of await ask(sessions.index('userId').getAllKeys(user.id)))
-        sessions.delete(id);
-      await new Promise(resolve => (tx.oncomplete = resolve));
-      database.close();
-      document.dispatchEvent(new Event('visibilitychange'));
-    },
-    { name: `${APP_ID}-mock-api`, email: account.email }
+  await endSessions(frame, account.email);
+  await frame.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange'))
   );
   url = await waitForPath(frame, u => u.pathname === '/sign-in');
   record(
@@ -4123,50 +4130,102 @@ async function idleFlows(scenario, { frame, go, record, account }) {
 
   // Requests that never answer, the sign-out's included: the warning still
   // ends, a moment late, and the sign-in page loads in the page's place.
+  // Whoever pressed "Stay signed in" was there, so it doesn't say they were
+  // away.
   await unreachable('/api/session/', true);
   await unreachable('/api/sign-out', true);
   await warning.getByRole('button', { name: 'Stay signed in' }).click();
-  url = await waitForPath(frame, u => u.pathname === '/sign-in', 30000);
-  // The page itself, with its notice: a moment of its address isn't
-  // enough, since a session still alive would be sent on to the app.
-  const landed = await frame
-    .getByTestId('notice')
-    .waitFor({ timeout: 10000 })
-    .then(
-      () => new URL(frame.url()).pathname === '/sign-in',
-      () => false
-    );
+  // The page itself, not only a moment of its address, since a session still
+  // alive would be sent on to the app; and whether it has the notice.
+  const signInPage = async () => {
+    await waitForPath(frame, u => u.pathname === '/sign-in', 30000);
+    const opened = await frame
+      .getByLabel('Password', { exact: true })
+      .waitFor({ timeout: 10000 })
+      .then(
+        () => true,
+        () => false
+      );
+    const url = new URL(frame.url());
+    return {
+      opened: opened && url.pathname === '/sign-in',
+      away: (await frame.getByTestId('notice').count()) > 0,
+      at: url.pathname + url.search,
+    };
+  };
+  let ended = await signInPage();
   record(
     scenario,
     'a request that never answers still lets the warning end',
-    landed && url.searchParams.get('timedout') === '1',
-    url.pathname + url.search
+    ended.opened && !ended.away,
+    ended.at
   );
 
   // With the API out of reach, sign-out included, "Stay signed in" can't
   // reach it, and the warning still ends on time, on the sign-in page.
-  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
-  await waitForPath(frame, u => u.pathname === '/app');
-  await warns();
-  await unreachable('/api/session/');
-  await unreachable('/api/sign-out');
+  const cutOff = async (hang = false) => {
+    await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+    await waitForPath(frame, u => u.pathname === '/app');
+    await warns();
+    await unreachable('/api/session/', hang);
+    await unreachable('/api/sign-out', hang);
+  };
+  await cutOff();
   await warning.getByRole('button', { name: 'Stay signed in' }).click();
-  url = await waitForPath(frame, u => u.pathname === '/sign-in', 20000);
-  // The page itself, with its notice: a moment of its address isn't
-  // enough, since a session still alive would be sent on to the app.
-  const arrived = await frame
-    .getByTestId('notice')
-    .waitFor({ timeout: 10000 })
-    .then(
-      () => new URL(frame.url()).pathname === '/sign-in',
-      () => false
-    );
+  ended = await signInPage();
   record(
     scenario,
     'with the API out of reach, the warning still ends on time',
-    arrived && url.searchParams.get('timedout') === '1',
-    url.pathname + url.search
+    ended.opened && !ended.away,
+    ended.at
   );
+
+  // The same press on a session already ended from another device: it didn't
+  // go idle either.
+  await cutOff(true);
+  await endSessions(frame, account.email);
+  await warning.getByRole('button', { name: 'Stay signed in' }).click();
+  ended = await signInPage();
+  record(
+    scenario,
+    '"Stay signed in" on a session ended elsewhere never says the visitor was away',
+    ended.opened && !ended.away,
+    ended.at
+  );
+
+  // A laptop that slept through the countdown wakes with the warning still
+  // up. Pressing it then is no sign anyone was there, so the page says why.
+  // The clock jumps and the press comes before any timer can run.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  await waitForPath(frame, u => u.pathname === '/app');
+  await warns();
+  await warning
+    .getByRole('button', { name: 'Stay signed in' })
+    .evaluate(button => {
+      const now = Date.now;
+      Date.now = () => now() + 60 * 60 * 1000;
+      button.click();
+    });
+  ended = await signInPage();
+  record(
+    scenario,
+    '"Stay signed in" pressed after the countdown ended still says why',
+    ended.opened && ended.away,
+    ended.at
+  );
+
+  // Nobody pressed anything: the sign-in page says why, with no answer from
+  // the API at all.
+  for (const hang of [true, false]) {
+    await cutOff(hang);
+    ended = await signInPage();
+    record(
+      scenario,
+      `a warning left alone says why, with requests that ${hang ? 'never answer' : 'fail'}`,
+      ended.opened && ended.away,
+      ended.at
+    );
+  }
   // A fresh load, with the usual limit and every request, for anything
   // after: the tab forgets the test's limit first.
   await frame.evaluate(() => sessionStorage.removeItem('idle-seconds'));

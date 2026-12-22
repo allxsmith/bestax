@@ -51,6 +51,9 @@ export function SessionTimeout() {
     let toldAt = Date.now();
     let warned = false;
     let warningEndsAt = 0;
+    // "Stay signed in" was pressed while the countdown ran, and the API
+    // hasn't taken it yet.
+    let stayed = false;
     let over = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let telling: ReturnType<typeof setTimeout> | undefined;
@@ -69,12 +72,15 @@ export function SessionTimeout() {
     };
     const quiet = () => {
       warned = false;
+      stayed = false;
       clearTimeout(cutoff);
       setWarning(null);
     };
     // Signs out, back to this page after signing in, and with the sign-in
-    // page saying why when the session went idle.
-    const signOut = (idle: boolean) => {
+    // page saying why when the session went idle. Someone who pressed "Stay
+    // signed in" wasn't away, so it doesn't tell them they were.
+    const signOut = (timedOut: boolean) => {
+      const idle = timedOut && !stayed;
       over = true;
       clearTimeout(timer);
       clearTimeout(telling);
@@ -161,7 +167,10 @@ export function SessionTimeout() {
     const shown = () => {
       if (document.visibilityState === 'visible' && !over) void check();
     };
-    onStayRef.current = () => void tell();
+    onStayRef.current = () => {
+      stayed ||= Date.now() < warningEndsAt;
+      void tell();
+    };
     const listening = { capture: true, passive: true };
     for (const type of ACTIVITY) addEventListener(type, used, listening);
     document.addEventListener('visibilitychange', shown);

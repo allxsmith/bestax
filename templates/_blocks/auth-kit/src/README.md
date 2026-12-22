@@ -242,7 +242,8 @@ a page, which `SessionTimeout` passes on at most once a minute. A minute before 
 API how long is really left, so the account in use in another tab puts it off, and then shows
 "Still there?" with a countdown, "Stay signed in" and "Sign out now". Left alone, it signs out to
 the sign-in page, which says why and goes back to the same page after. A session that ended
-another way, signed out from another device, say, signs the page out without saying it went idle.
+another way, signed out from another device, say, signs the page out without saying it went idle, and
+so does "Stay signed in" when the API can't be reached to take it.
 
 No form tells a stranger who has an account. A sign-up, a sign-in link or a reset for an email
 that has one gets the same next page as one that doesn't, and only the email it receives differs.
