@@ -1,13 +1,13 @@
 /**
  * Drives Rootward's pages in a browser: a gift from the home page's box to its
  * receipt, a volunteer day signed up for, a full day's waitlist, the filter, a
- * year's figures and its file, a message to the office, the newsletter, and
- * every page's width on a phone. The clock stands at a Wednesday morning, so
+ * year's figures and its file, a message to the office, the newsletter, Back
+ * to a page and between its sections, and every page's width on a phone. The clock stands at a Wednesday morning, so
  * the days are the same on every run.
  * `pnpm --filter @allxsmith/bestax-docs browser-test nonprofit` runs it
  * against a build of the template's project.
  */
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, requestAnimationFrame, window */
 import { readFile } from 'node:fs/promises';
 
 const SCENARIOS = [
@@ -19,6 +19,7 @@ const SCENARIOS = [
   'message',
   'letter',
   'menu',
+  'back',
   'widths',
 ];
 
@@ -331,6 +332,70 @@ export async function run({
         );
         await page.close();
       }
+    }
+
+    if (scenarios.includes('back')) {
+      const record = recorder('back');
+      const page = await open('');
+      const settled = test =>
+        page.waitForFunction(test, null, { timeout: 5000 }).then(
+          () => true,
+          () => false
+        );
+      // A page whose section a plain link reached, then left and come back to.
+      await page.addInitScript(() => window.sessionStorage.clear());
+      await page.goto(`${base}about`);
+      await page.locator('#message').waitFor();
+      await page.evaluate(() => {
+        window.location.hash = '#message';
+      });
+      await settled(() => window.scrollY > 0);
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await settled(() => window.scrollY === 150);
+      await page
+        .locator('a[href="/work"]')
+        .first()
+        .evaluate(link => link.click());
+      await page.waitForURL('**/work');
+      await settled(() => window.scrollY === 0);
+      await page.goBack();
+      await page.locator('#message').waitFor();
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+      await settled(() => Math.abs(window.scrollY - 150) <= 1);
+      const then = await page.evaluate(() => window.scrollY);
+      record(
+        'Back returns to where the page was',
+        Math.abs(then - 150) <= 1,
+        `${then}`
+      );
+
+      // Back from one section of a page to another moves the page with it.
+      await page.goto('about:blank');
+      await page.goto(`${base}about#message`);
+      await settled(() => window.scrollY > 0);
+      await page.evaluate(() => {
+        window.location.hash = '#main';
+      });
+      await settled(
+        () => document.getElementById('main').getBoundingClientRect().top > -5
+      );
+      await page.goBack();
+      record(
+        'Back between two sections moves to the first',
+        await settled(
+          () =>
+            window.scrollY > 0 &&
+            Math.abs(
+              document.getElementById('message').getBoundingClientRect().top
+            ) < 200
+        )
+      );
+      await page.close();
     }
 
     if (scenarios.includes('widths')) {
