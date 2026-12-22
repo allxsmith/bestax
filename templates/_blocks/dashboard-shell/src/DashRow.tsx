@@ -185,6 +185,8 @@ export function DashRow({
         trigger={
           <Flex
             alignItems="center"
+            // On the narrowest phones a long title and its tags don't fit one line.
+            flexWrap="wrap"
             gap="2"
             py="2"
             // Room for the buttons that move the row, which sit over its end.
