@@ -291,15 +291,28 @@ export function PendingInvitations({
             <div key={invitation.id}>
               {index > 0 && <Divider my="3" />}
               <Flex alignItems="center" flexWrap="wrap" gap="3">
-                <IconTile icon="envelope" />
-                <Flex flexDirection="column" flexGrow="1">
-                  <Strong>{breakable(invitation.email)}</Strong>
-                  <Paragraph textColor="grey">
-                    Invited by {invitation.invitedBy} ·{' '}
-                    {invitation.hasAccount
-                      ? 'Has an account now'
-                      : expiresIn(invitation.expiresAt)}
-                  </Paragraph>
+                {/* The address keeps its icon beside it on a phone, where the
+                    role and the buttons drop under them. */}
+                <Flex
+                  alignItems="center"
+                  gap="3"
+                  flexGrow="1"
+                  style={{ flexBasis: '16rem' }}
+                >
+                  <IconTile icon="envelope" flexShrink="0" />
+                  <Flex
+                    flexDirection="column"
+                    flexGrow="1"
+                    style={{ minWidth: 0 }}
+                  >
+                    <Strong>{breakable(invitation.email)}</Strong>
+                    <Paragraph textColor="grey">
+                      Invited by {invitation.invitedBy} ·{' '}
+                      {invitation.hasAccount
+                        ? 'Has an account now'
+                        : expiresIn(invitation.expiresAt)}
+                    </Paragraph>
+                  </Flex>
                 </Flex>
                 <Tag isRounded>
                   <Icon name={ROLE_ICONS[invitation.role]} size="small" />

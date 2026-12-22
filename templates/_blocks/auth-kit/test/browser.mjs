@@ -537,7 +537,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await longAddresses(scenario, { browser, app, record });
     await personalAccounts(scenario, { browser, app, record });
     await mainLandmarks(scenario, { browser, app, record });
-    await membersOnAPhone(scenario, { browser, app, record });
+    await teamOnAPhone(scenario, { browser, app, record });
     await methodKeepsScroll(scenario, { browser, app, record });
   }
 }
@@ -839,8 +839,8 @@ async function longAddresses(scenario, { browser, app, record }) {
   await context.close();
 }
 
-/** On a phone the team's table fits its card, the roles included. */
-async function membersOnAPhone(scenario, { browser, app, record }) {
+/** The team page on a phone: its table, the invite dialog, a pending row. */
+async function teamOnAPhone(scenario, { browser, app, record }) {
   const context = await browser.newContext({
     viewport: { width: 375, height: 800 },
   });
@@ -860,6 +860,34 @@ async function membersOnAPhone(scenario, { browser, app, record }) {
     "the team's table shows its roles on a phone",
     room > 0 && needed <= room,
     `${needed}px in ${room}px`
+  );
+  await page.getByRole('button', { name: 'Invite someone' }).first().click();
+  const dialog = page.getByRole('dialog');
+  const title = await dialog.getByText(/^Invite someone to/).boundingBox();
+  const close = await dialog
+    .getByRole('button', { name: /close/i })
+    .boundingBox();
+  record(
+    scenario,
+    "the invite dialog's close button has its place beside the title on a phone",
+    title.x + title.width <= close.x && close.x + close.width <= 375 - 8,
+    `title to ${Math.round(title.x + title.width)}, close to ${Math.round(close.x + close.width)}`
+  );
+  await api(page, '/api/team/invitations', {
+    email: 'phone.guest@example.com',
+    role: 'member',
+  });
+  await page.goto(`${app}/app/team`);
+  const row = page.getByTestId('invitations');
+  const tile = await row.locator('.icon').first().boundingBox();
+  const who = await row
+    .getByText(/phone\./)
+    .first()
+    .boundingBox();
+  record(
+    scenario,
+    'a pending invitation has its icon beside its address on a phone',
+    tile.x + tile.width <= who.x && who.y < tile.y + tile.height
   );
   await context.close();
 }
