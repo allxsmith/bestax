@@ -27,32 +27,39 @@ function App() {
           <Container textAlign="centered">
             <Columns isCentered>
               <Column sizeTablet="10" sizeDesktop="10" sizeWidescreen="8">
-                {/* The page comes in piece by piece, as the original's does. */}
-                <Reveal delay={300} duration={1000} mb="5">
+                {/* The page comes in piece by piece, as the original's does.
+                    One Reveal holds them all, so they start together when the
+                    page opens, wherever each one sits on the screen. */}
+                <Reveal
+                  cascade
+                  delay={300}
+                  cascadeInterval={430}
+                  duration={1000}
+                >
                   <Title textWeight="bold" className="soon-title">
                     COMING SOON.
                   </Title>
+                  <Block>
+                    <SocialLinks />
+                  </Block>
+                  <SubTitle
+                    as="p"
+                    size="5"
+                    textWeight="light"
+                    pt="2"
+                    mx="auto"
+                    mb="6"
+                    className="soon-intro"
+                  >
+                    Our website is under construction, but we are ready to go!
+                    Want to know more about us, tell us about your project or
+                    just to say hello? Contact us on social media and we will
+                    get back as soon as possible.
+                  </SubTitle>
+                  <Block>
+                    <NotifyForm />
+                  </Block>
                 </Reveal>
-                <Reveal delay={800} duration={1000}>
-                  <SocialLinks />
-                  <Reveal delay={1200} duration={1000}>
-                    <SubTitle
-                      as="p"
-                      size="5"
-                      textWeight="light"
-                      pt="2"
-                      mx="auto"
-                      mb="6"
-                      className="soon-intro"
-                    >
-                      Our website is under construction, but we are ready to go!
-                      Want to know more about us, tell us about your project or
-                      just to say hello? Contact us on social media and we will
-                      get back as soon as possible.
-                    </SubTitle>
-                  </Reveal>
-                </Reveal>
-                <NotifyForm />
               </Column>
             </Columns>
           </Container>

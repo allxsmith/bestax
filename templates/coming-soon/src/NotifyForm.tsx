@@ -4,7 +4,6 @@ import {
   Field,
   Icon,
   InputBase,
-  Reveal,
 } from '@allxsmith/bestax-bulma';
 
 /** The email signup: an input and its button, joined as Bulma addons. */
@@ -13,13 +12,7 @@ function NotifyForm() {
     // The original posts to `/subscribe`, which a static host answers with
     // an error page. Submitting stays on the page instead, after the
     // browser's own checks; send the address to your list from here.
-    <Reveal
-      as="form"
-      className="soon-notify"
-      delay={1600}
-      duration={1000}
-      onSubmit={event => event.preventDefault()}
-    >
+    <form className="soon-notify" onSubmit={event => event.preventDefault()}>
       <Field hasAddons="centered">
         <Control iconLeft={{ name: 'envelope', size: 'medium' }}>
           <label htmlFor="emailInput" className="is-sr-only">
@@ -48,7 +41,7 @@ function NotifyForm() {
           </Button>
         </Control>
       </Field>
-    </Reveal>
+    </form>
   );
 }
 
