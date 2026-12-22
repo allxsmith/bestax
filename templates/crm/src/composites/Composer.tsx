@@ -1,6 +1,6 @@
 // Logs a note, a call, an email or a meeting on a contact's page, with a
 // follow-up task when it's wanted, and an Undo for a slip.
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Box,
   Button,
@@ -42,6 +42,11 @@ export function Composer({ contact }: { contact: Contact }) {
   const [missing, setMissing] = useState(false);
   const [logged, setLogged] = useState<{ undo: string; label: string }>();
   const words = useRef<HTMLTextAreaElement>(null);
+  // Once the message is on the page, so a screen reader reads it with the field.
+  const [misses, setMisses] = useState(0);
+  useEffect(() => {
+    if (misses) words.current?.focus();
+  }, [misses]);
   const about = deals.filter(d => d.company === contact.company && !d.lost);
   const { did, outcomes } = WORDS[kind];
 
@@ -53,7 +58,7 @@ export function Composer({ contact }: { contact: Contact }) {
     const text = (name: string) => String(data.get(name) ?? '').trim();
     if (!text('detail')) {
       setMissing(true);
-      words.current?.focus();
+      setMisses(n => n + 1);
       return;
     }
     setMissing(false);

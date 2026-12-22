@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import {
   Avatar,
@@ -94,6 +94,14 @@ export function Companies() {
   const [health, setHealth] = useState('');
   const [industry, setIndustry] = useState('');
   const [all, setAll] = useState(false);
+  // The button goes once every company shows, so focus moves to the first one
+  // it brought in.
+  useEffect(() => {
+    if (all)
+      document
+        .querySelectorAll<HTMLElement>('#company-cards h2 a')
+        [SHOWN]?.focus();
+  }, [all]);
   const words = query.trim().toLowerCase();
   const found = companies.filter(
     c =>
@@ -147,7 +155,7 @@ export function Companies() {
       />
       {shown.length ? (
         <>
-          <Columns isMultiline>
+          <Columns id="company-cards" isMultiline>
             {shown.map(c => (
               <Column
                 key={c.id}

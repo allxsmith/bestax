@@ -20,6 +20,23 @@ const PAGES = [
   '/app/tasks',
 ];
 
+/** What a field's description says at the moment it takes focus. */
+const readAtFocus = field =>
+  field.evaluate(node => {
+    node.blur();
+    node.addEventListener(
+      'focus',
+      () => {
+        const ids = node.getAttribute('aria-describedby') ?? '';
+        node.dataset.read = ids
+          .split(' ')
+          .map(id => document.getElementById(id)?.textContent)
+          .join(' ');
+      },
+      { once: true }
+    );
+  });
+
 /** What a download holds, as text. */
 async function textOf(file) {
   let text = '';
@@ -188,11 +205,16 @@ const SCENARIOS = {
       await search.evaluate(node => node === document.activeElement)
     );
     await page.getByRole('link', { name: 'Dominic Ashe' }).click();
+    await readAtFocus(page.getByLabel('What you talked about'));
     await page.getByRole('button', { name: 'Log the call' }).click();
     expect(
       'a call with no words asks for them',
       await shows(page.getByText('Write a line, so the team'))
     );
+    const read = await page
+      .getByLabel('What you talked about')
+      .getAttribute('data-read');
+    expect('as the box takes focus', /^Write a line/.test(read), read);
     const said = 'Section 4 reads fine to them.';
     await page.getByLabel('What you talked about').fill(said);
     await page.getByRole('button', { name: 'Log the call' }).click();
@@ -250,6 +272,17 @@ const SCENARIOS = {
     expect(
       'clearing the search puts focus back in it',
       await search.evaluate(node => node === document.activeElement)
+    );
+    const cards = page.getByRole('main').getByRole('heading', { level: 2 });
+    const before = await cards.count();
+    await page.getByRole('button', { name: 'Show the rest' }).press('Enter');
+    expect(
+      'showing the rest puts focus on the first company it adds',
+      (await cards.count()) > before &&
+        (await cards
+          .nth(before)
+          .getByRole('link')
+          .evaluate(node => node === document.activeElement))
     );
     await page.context().close();
   },
