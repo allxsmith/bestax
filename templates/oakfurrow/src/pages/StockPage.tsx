@@ -52,7 +52,7 @@ import {
 export async function stockLoader({ params }: LoaderFunctionArgs) {
   const stock = stockOf(params.symbol);
   if (!stock) throw data("That isn't listed here.", { status: 404 });
-  return { symbol: stock.symbol, account: await brokerApi.acwriteShares() };
+  return { symbol: stock.symbol, account: await brokerApi.account() };
 }
 
 const RANGES = [
