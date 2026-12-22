@@ -69,7 +69,7 @@ async function overview() {
       'warning',
     ],
     ['user-plus', 'added 6 seats', 'success'],
-    ['xmark', 'cancelled their subscription', 'danger'],
+    ['xmark', 'canceled their subscription', 'danger'],
   ];
   const activity = customers.length
     ? verbs.map(([icon, what, color], k) => ({
