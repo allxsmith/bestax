@@ -8,15 +8,15 @@ import {
 } from './bound';
 
 /**
- * `useBoundControl` for TreeSelect and Cascader, which call `onChange` with
- * an empty value a task after their `<form>` resets, for whoever holds the
+ * `useBoundControl` for TreeSelect, Cascader and Dropzone, which report an
+ * empty value a task after their `<form>` resets, for whoever holds the
  * value to set. The form has put its defaults back by then, whether a reset
  * button started it or React Hook Form's `reset()`, which resets the
  * `<form>` itself when a native field is registered in it. So that call is
  * dropped, and a reset leaves the field to the form, as it does for the
  * other controls.
  */
-export function useBoundDialogSelect<
+export function useBoundResettingControl<
   TProps extends FormBindingProps & FormFieldCallerProps,
   TEmpty,
 >(
@@ -31,8 +31,9 @@ export function useBoundDialogSelect<
     empty
   );
   const isResettingRef = useRef(false);
-  // The control listens the same way. Its effect runs before this one, being
-  // a child's, so its timer is set first and has fired when this one clears.
+  // The control sets a timer of its own on the same event, before this one's
+  // or after it. Clearing the flag from a timer set in a timer comes after
+  // the control's either way.
   useEffect(() => {
     const root = inputRef.current!.getRootNode();
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,7 +44,9 @@ export function useBoundDialogSelect<
       // call, so the first one's timer doesn't clear the flag.
       clearTimeout(timer);
       timer = setTimeout(() => {
-        isResettingRef.current = false;
+        timer = setTimeout(() => {
+          isResettingRef.current = false;
+        });
       });
     };
     root.addEventListener('reset', onReset, true);

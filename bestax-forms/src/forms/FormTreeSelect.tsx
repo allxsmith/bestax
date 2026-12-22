@@ -7,7 +7,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import type { FieldValues } from 'react-hook-form';
 import type { BoundControl, FormBindingProps } from '../internal/bound';
-import { useBoundDialogSelect } from '../internal/boundDialogSelect';
+import { useBoundResettingControl } from '../internal/boundResetting';
 import type { FormFieldName } from './useFormField';
 
 /**
@@ -97,7 +97,7 @@ export const FormTreeSelect = forwardRef(function FormTreeSelect(
   ref: React.ForwardedRef<HTMLInputElement>
 ) {
   const { selectionMode = 'single' } = props;
-  const field = useBoundDialogSelect(
+  const field = useBoundResettingControl(
     props,
     ref,
     selectionMode === 'single' ? null : []

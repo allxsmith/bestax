@@ -1,11 +1,8 @@
 import React, { forwardRef } from 'react';
 import { Dropzone, type DropzoneProps } from '@allxsmith/bestax-bulma';
 import type { FieldValues } from 'react-hook-form';
-import {
-  useBoundControl,
-  type BoundControl,
-  type FormBindingProps,
-} from '../internal/bound';
+import type { BoundControl, FormBindingProps } from '../internal/bound';
+import { useBoundResettingControl } from '../internal/boundResetting';
 import type { FormFieldName } from './useFormField';
 
 /**
@@ -52,13 +49,13 @@ export const FormDropzone = forwardRef(function FormDropzone(
   { onFilesChange, onChange, ...props }: FormDropzoneProps,
   ref: React.ForwardedRef<HTMLInputElement>
 ) {
-  // `useBoundControl` binds the handler named `onChange`, so the caller's
+  // `useBoundResettingControl` binds the handler named `onChange`, so the caller's
   // `onFilesChange` goes in under that name and comes back merged.
   const {
     value,
     onChange: report,
     ...field
-  } = useBoundControl({ ...props, onChange: onFilesChange }, ref, []);
+  } = useBoundResettingControl({ ...props, onChange: onFilesChange }, ref, []);
   return (
     <Dropzone
       {...field}

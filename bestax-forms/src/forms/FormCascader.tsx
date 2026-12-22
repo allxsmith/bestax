@@ -2,7 +2,7 @@ import React, { forwardRef } from 'react';
 import { Cascader, type CascaderProps } from '@allxsmith/bestax-bulma';
 import type { FieldValues } from 'react-hook-form';
 import type { BoundControl, FormBindingProps } from '../internal/bound';
-import { useBoundDialogSelect } from '../internal/boundDialogSelect';
+import { useBoundResettingControl } from '../internal/boundResetting';
 import type { FormFieldName } from './useFormField';
 
 /**
@@ -56,5 +56,5 @@ export const FormCascader = forwardRef(function FormCascader(
   props: FormCascaderProps,
   ref: React.ForwardedRef<HTMLInputElement>
 ) {
-  return <Cascader {...useBoundDialogSelect(props, ref, null)} />;
+  return <Cascader {...useBoundResettingControl(props, ref, null)} />;
 }) as BoundControl<string | null | undefined, CascaderProps, HTMLInputElement>;
