@@ -18,7 +18,6 @@ import {
   Columns,
   Flex,
   Icon,
-  Notification,
   Numberinput,
   Paragraph,
   RadioCard,
@@ -248,9 +247,12 @@ export function Autopay() {
                 />
               )}
               {said && (
-                <Notification color="success" isLight role="status">
-                  {said}
-                </Notification>
+                <Callout
+                  color="success"
+                  icon="check"
+                  title={said}
+                  role="status"
+                />
               )}
               <Buttons mb="0">
                 <Button type="submit" color="primary" isLoading={busy}>

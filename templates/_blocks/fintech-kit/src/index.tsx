@@ -51,9 +51,35 @@ export function DemoBand({ children }: { children: ReactNode }) {
 /** The small tag an app's header carries on every signed-in page. */
 export function DemoTag() {
   return (
-    <Tag color="warning" isLight>
-      <Icon name="flask" size="small" />
-      <Span>Demo</Span>
+    <StatusTag color="warning" icon="flask">
+      Demo
+    </StatusTag>
+  );
+}
+
+/**
+ * A tag that says how something stands, on its color's soft shade, which
+ * follows the color mode: paid, due, blocked, bought. A plain one without a
+ * color.
+ */
+export function StatusTag({
+  color,
+  icon,
+  children,
+}: {
+  color?: Tone;
+  icon?: string;
+  children: ReactNode;
+}) {
+  if (!color) return <Tag>{children}</Tag>;
+  return (
+    <Tag backgroundColor={color} backgroundColorShade="soft">
+      {icon && (
+        <Icon name={icon} size="small" textColor={color} colorShade="bold" />
+      )}
+      <Span textColor={color} colorShade="bold">
+        {children}
+      </Span>
     </Tag>
   );
 }

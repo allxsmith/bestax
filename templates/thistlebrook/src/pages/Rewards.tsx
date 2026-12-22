@@ -6,7 +6,6 @@ import {
   Column,
   Columns,
   Flex,
-  Notification,
   Paragraph,
   RadioCard,
   Radios,
@@ -69,9 +68,7 @@ export function Rewards() {
         description="What the Everyday card has earned, and where it can go."
       />
       {said && (
-        <Notification color="success" isLight role="status">
-          {said}
-        </Notification>
+        <Callout color="success" icon="check" title={said} role="status" />
       )}
       <Columns>
         <Column sizeDesktop="5">
