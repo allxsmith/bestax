@@ -44,25 +44,24 @@ parity decisions, show the recipes below worked out.
 - **Every image is made for the port, and drawn by code.** Companies that hold image libraries
   scan the web for their images and send a claim for each copy they find, or for a picture close
   enough to one, and a template is published twice, here and in the mirror. So a template ships
-  only images drawn for it, in a style no photo resembles: the scene library's smooth vector
-  scenes (**The scene library**, below), or, for a port whose art isn't redrawn yet (#2727),
-  blocky voxel scenes, inspired by Minecraft but never taken from it, so no texture, mob,
-  character, logo, font or UI from the game, and no template uses its name. The people in them are invented and resemble no one.
-  `docs/scripts/template-art/scenes/<slug>.mjs` draws a ported template's images with the
-  renderer beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image
-  a ported template ships to what its scene draws, byte for byte. So the scene is each image's
-  source, and anyone can run it again. A template made for the gallery, whose `origin.type` isn't
-  `ported`, draws its pictures from the scene library instead and has no module there, and so
-  does a port whose manifest names the scenes it draws (#2727). Whatever the original ships or hot-links is drawn anew, licensed stock
-  (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
-  Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
-  takes its place. An SVG a component draws inline is held to the same rule. A scene from the
-  library (**The scene library**, below) is held to the picture it draws by
-  `scripts/template-scenes.test.mjs`. No check can read any other inline drawing, so the README
-  says it was drawn for the port.
+  only images drawn for it, in a style no photo resembles: smooth vector shapes, layered
+  gradients and soft glow. The people in them are invented and resemble no one, and nothing in
+  them comes from a game, a film or a brand.
+  - **The page's pictures are scenes from the library** (**The scene library**, below), which
+    the manifest's `scenes` names and the page renders as components, so the template ships no
+    file for them. `scripts/template-scenes.test.mjs` holds each scene to the picture it draws.
+  - **What a page needs as a file**, such as a favicon or a logo, is an SVG written by hand in
+    the scenes' style, with an entry in `image-provenance.json`.
+  - **An SVG a component draws inline** is held to the same rule. No check can read one, so the
+    README says it was drawn for the port.
+
+  Whatever the original ships or hot-links is drawn anew, licensed stock (Unsplash, unDraw,
+  Icons8) included, since a license is one more thing to defend. A trademark such as Bulma's logo
+  or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link, takes its place.
+
 - **`image-provenance.json` records each image**, an entry per image file git tracks in the
-  folder, favicons included. The command that draws the images (step 4) writes their entries
-  too, and keeps the `replaces` an entry already has:
+  folder, favicons included. Write a hand-written SVG's entry by hand. The export command below
+  writes a PNG's:
 
   ```json
   {
@@ -87,7 +86,7 @@ parity decisions, show the recipes below worked out.
   so an image changed after its entry was written fails until the entry is written anew. An
   image that must stay someone else's, which the maintainer decides, takes
   `"origin": "third-party"` with `source`, `author`, `licenseName`, `licenseUrl` and `retrieved`
-  in place of `made`, `madeBy` and `method`, and no scene draws it.
+  in place of `made`, `madeBy` and `method`.
 
 - **A raster image is exported from an SVG source in `design/`.** A page or a device that needs
   pixels, such as a phone's home-screen icon, gets a PNG rendered from an SVG the template keeps
@@ -305,7 +304,7 @@ in every template that uses the piece, in one change.
 
 ## The scene library
 
-The scenes in `_scenes/` are the pictures new templates use, drawn as React components in the
+The scenes in `_scenes/` are the pictures the templates use, drawn as React components in the
 style #2700 sets out under "Art style": smooth vector shapes, layered gradients and soft glow, one
 mascot or hero object per template, seeded scatters of small lights, still under reduced motion.
 #2723 started the library.
@@ -461,17 +460,16 @@ mascot or hero object per template, seeded scatters of small lights, still under
      - A second component class on a converted element (`box` on a `Notification`) needs its
        own component.
    - Assets:
-     - Draw each image the original ships or hot-links anew, in a scene module
-       `docs/scripts/template-art/scenes/<slug>.mjs` (any module there shows the shape), at the
-       path in `public/`, size and aspect ratio its layout gives it, in colors that suit the
-       page. Then `pnpm --filter @allxsmith/bestax-docs draw:template-art <slug>` writes the
-       images and their records (**Every image is made for the port**, above). Work from what
-       the layout needs, never by tracing the original's image: a hero keeps calm space where
-       its text sits, and an image shown with `object-fit: cover` keeps its subject inside what
-       a phone's crop leaves. A placeholder service's image becomes a drawn placeholder.
-       Everything in a scene is seeded and uses only arithmetic and `Math.sqrt` for its shapes,
-       with the renderer's own `sin` and `cos`, since the test compares bytes and `Math.sin`
-       may change between Node releases.
+     - Give each picture the original ships or hot-links a scene from the library that suits the
+       page, at the size and aspect ratio its layout gives it, in a palette near the page's
+       colors. Name it in the manifest's `scenes` and import it from `./scenes/<name>`. A `kind`
+       or a `seed` makes one scene several pictures. When none suits, add one to the library, or
+       a kind to a scene there (**The scene library**, above), so the next template has it too.
+     - Work from what the layout needs, never by tracing the original's image: a hero keeps calm
+       space where its text sits, and a scene shown with `fit="cover"` keeps its subject inside
+       what a phone's crop leaves. A placeholder service's image becomes a scene as well.
+     - Write the favicon, and any logo, as an SVG in `public/`, and record it (**Every image is
+       made for the port**, above).
      - A web font the original names but never loads stays unloaded: the original's real look is
        its fallback stack, so keep that, and say in the README how to load the font.
 5. **Check parity.** Screenshot the original (the manifest's `origin.demo`) and the port side by
@@ -497,8 +495,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
      first. The bestax-theming skill's `examples/dark-mode.tsx` has the script and the app's
      side.
 6. **Finish up.**
-   - Add a `replaces` to each new image's entry in `image-provenance.json`, saying what upstream
-     image it stands in for; drawing the images again keeps it.
+   - Add a `replaces` to each new image's entry in `image-provenance.json` that stands in for
+     an upstream one, saying which. For a scene, which has no entry in the folder, the README's
+     **Images** section says it.
    - Write the template's `template.json` (**The manifest and the taxonomy**, above), and add
      its line to the Templates section of the root `NOTICE`.
    - `git add` the folder, manifest included. The screenshot builds what git tracks, as the
