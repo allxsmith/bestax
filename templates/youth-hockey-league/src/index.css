@@ -42,9 +42,10 @@
 /*
  * A team's name wraps in a table at any width, since the home page's table
  * sits in a narrow column on a desktop too. The standings block does this on
- * a phone and cuts a name short elsewhere.
+ * a phone and cuts a name short elsewhere. The clipped name's own class is
+ * here so this outranks the league kit's rule, whichever file loads last.
  */
-.league-standings .league-name-words > :first-child {
+.league-standings .league-name.is-clipped .league-name-words > :first-child {
   overflow: visible;
   line-height: 1.25;
   white-space: normal;
