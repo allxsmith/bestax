@@ -309,11 +309,12 @@ export function Timetable<Item extends TimetableItem = TimetableItem>({
                     </Tag>
                   )}
                 </Flex>
+                {/* Grey is too pale on the current column's tint. */}
                 {column.note !== undefined && (
                   <Span
                     display="block"
                     textSize="7"
-                    textColor="grey"
+                    textColor={column.current ? undefined : 'grey'}
                     textWeight="normal"
                   >
                     {column.note}
