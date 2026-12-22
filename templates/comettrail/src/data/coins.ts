@@ -13,7 +13,7 @@ export const COINS: Coin[] = [
   {
     symbol: 'BMTH',
     name: 'Brightmoth',
-    seed: 11,
+    seed: 29,
     price: 4.562,
     decimals: 3,
     cap: '$2.41B',
@@ -22,7 +22,7 @@ export const COINS: Coin[] = [
   {
     symbol: 'FNNL',
     name: 'Fennelcoin',
-    seed: 23,
+    seed: 24,
     price: 1286.4,
     decimals: 2,
     cap: '$18.7B',
@@ -31,7 +31,7 @@ export const COINS: Coin[] = [
   {
     symbol: 'SRRL',
     name: 'Sorrel',
-    seed: 37,
+    seed: 41,
     price: 0.6431,
     decimals: 4,
     volatility: 0.009,
@@ -41,7 +41,7 @@ export const COINS: Coin[] = [
   {
     symbol: 'MPTL',
     name: 'Moonpetal',
-    seed: 41,
+    seed: 34,
     price: 38.92,
     decimals: 2,
     cap: '$3.12B',
@@ -50,7 +50,7 @@ export const COINS: Coin[] = [
   {
     symbol: 'PDLS',
     name: 'Puddlestone',
-    seed: 53,
+    seed: 10,
     price: 0.0384,
     decimals: 4,
     volatility: 0.011,
@@ -60,7 +60,7 @@ export const COINS: Coin[] = [
   {
     symbol: 'SLLT',
     name: 'Saltlight',
-    seed: 67,
+    seed: 46,
     price: 0.2219,
     decimals: 4,
     volatility: 0.008,

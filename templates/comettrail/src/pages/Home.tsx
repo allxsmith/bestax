@@ -80,7 +80,7 @@ export function Home() {
             columnGap="5"
             rowGap="3"
           >
-            {COINS.slice(0, 5).map(coin => (
+            {COINS.slice(0, 4).map(coin => (
               <Ticker key={coin.symbol} coin={coin} />
             ))}
             <LiveToggle />
@@ -116,7 +116,7 @@ export function Home() {
                   <Title
                     as="h2"
                     id="card-title"
-                    size="3"
+                    textSize="3"
                     mt="3"
                     mb="2"
                     textColor="primary"

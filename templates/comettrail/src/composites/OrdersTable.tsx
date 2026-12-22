@@ -3,14 +3,13 @@ import {
   IconButton,
   Paragraph,
   Table,
-  Tag,
   Tbody,
   Td,
   Th,
   Thead,
   Tr,
 } from '@allxsmith/bestax-bulma';
-import { Callout, useChange } from '../blocks/fintech-kit';
+import { Callout, StatusTag, useChange } from '../blocks/fintech-kit';
 import { formatPrice } from '../blocks/market-data';
 import { exchangeApi, type Order } from '../api';
 import { coinOf } from '../data/coins';
@@ -75,17 +74,18 @@ export function OrdersTable({
             const { label: status, color } = STATUS[order.status];
             return (
               <Tr key={order.id}>
-                {history && <Td>{order.when}</Td>}
+                {history && (
+                  <Td style={{ whiteSpace: 'nowrap' }}>{order.when}</Td>
+                )}
                 <Th scope="row" style={{ whiteSpace: 'nowrap' }}>
                   {order.symbol} / DDLR
                 </Th>
                 <Td>
-                  <Tag
-                    isLight
+                  <StatusTag
                     color={order.side === 'buy' ? 'success' : 'danger'}
                   >
                     {order.side === 'buy' ? 'Buy' : 'Sell'}
-                  </Tag>
+                  </StatusTag>
                 </Td>
                 {history && <Td>{order.type}</Td>}
                 <Td textAlign="right">
@@ -96,9 +96,7 @@ export function OrdersTable({
                 </Td>
                 {history && (
                   <Td>
-                    <Tag isLight color={color}>
-                      {status}
-                    </Tag>
+                    <StatusTag color={color}>{status}</StatusTag>
                   </Td>
                 )}
                 <Td>

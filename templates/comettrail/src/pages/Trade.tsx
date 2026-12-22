@@ -9,7 +9,6 @@ import {
   Block,
   Column,
   Columns,
-  Field,
   Flex,
   IconButton,
   Input,
@@ -155,7 +154,7 @@ function Header({
         <Flex alignItems="center" gap="3">
           <CoinMark coin={coin} size={40} />
           <Block mb="0">
-            <Title as="h1" size="4" mb="0">
+            <Title as="h1" textSize="4" mb="0">
               {coin.symbol} / DDLR
             </Title>
             <Paragraph textSize="7" textColor="grey">
@@ -347,22 +346,20 @@ function Ticket({
         notice="Orders fill against the demo's own prices, and the coins are invented."
       >
         {type === 'Limit' && (
-          <Field>
-            <Input
-              label="Limit price, in DDLR"
-              inputMode="decimal"
-              autoComplete="off"
-              value={limit}
-              color={checked && badPrice ? 'danger' : undefined}
-              message={
-                checked && badPrice ? 'Enter a price over zero.' : undefined
-              }
-              onChange={event => {
-                onLimit(event.target.value);
-                reset();
-              }}
-            />
-          </Field>
+          <Input
+            label="Limit price, in DDLR"
+            inputMode="decimal"
+            autoComplete="off"
+            value={limit}
+            color={checked && badPrice ? 'danger' : undefined}
+            message={
+              checked && badPrice ? 'Enter a price over zero.' : undefined
+            }
+            onChange={event => {
+              onLimit(event.target.value);
+              reset();
+            }}
+          />
         )}
       </OrderTicket>
       {said && (
