@@ -398,7 +398,7 @@ export function CheckoutShipping({
           value={shipping?.id ?? ''}
           onChange={picked => set({ shipping: picked })}
         >
-          <Columns isMultiline gap="3">
+          <Columns isMultiline gap="3" flexGrow="1">
             {shippingOptions.map(option => {
               const free =
                 option.price === 0 ||
