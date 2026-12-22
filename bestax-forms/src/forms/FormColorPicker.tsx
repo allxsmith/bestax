@@ -54,6 +54,17 @@ export const FormColorPicker = forwardRef(function FormColorPicker(
   // The error's `color` stays out: ColorPicker takes none, and would read it
   // as the text color helper.
   const { color: _color, value, ...field } = useBoundControl(props, ref, '');
-  // `||`, since the picker can't read `""` and keeps the last color for it.
-  return <ColorPicker {...field} value={value || '#000'} />;
+  return (
+    <ColorPicker
+      {...field}
+      // `||`, since the picker can't read `""` and keeps the last color for it.
+      value={value || '#000'}
+      onChangeEnd={color => {
+        field.onChangeEnd?.(color);
+        // Picking the black an empty field shows is no change to the picker,
+        // so it calls no `onChange`.
+        if (!value) field.onChange(color);
+      }}
+    />
+  );
 }) as BoundControl<string | null | undefined, ColorPickerProps, HTMLDivElement>;
