@@ -1,1 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="A blocky padlock"><title>A blocky padlock</title><rect width="64" height="64" rx="12" fill="#2a1a12"/><path fill="#c9c2b8" d="M20 6h24v4h-24zM16 10h8v4h-8zM40 10h8v4h-8zM12 14h8v4h-8zM44 14h8v4h-8zM12 18h4v4h-4zM48 18h4v4h-4zM12 22h4v4h-4zM48 22h4v4h-4z"/><path fill="#b45309" d="M8 26h48v4h-48zM8 30h4v4h-4zM52 30h4v4h-4zM8 34h4v4h-4zM52 34h4v4h-4zM8 38h4v4h-4zM52 38h4v4h-4zM8 42h4v4h-4zM52 42h4v4h-4zM8 46h4v4h-4zM52 46h4v4h-4zM8 50h4v4h-4zM52 50h4v4h-4zM8 54h48v4h-48z"/><path fill="#f2c230" d="M12 30h40v4h-40zM12 34h16v4h-16zM36 34h16v4h-16zM12 38h12v4h-12zM40 38h12v4h-12zM12 42h16v4h-16zM36 42h16v4h-16zM12 46h16v4h-16zM36 46h16v4h-16zM12 50h40v4h-40z"/><path fill="#4a2a0c" d="M28 34h8v4h-8zM24 38h16v4h-16zM28 42h8v4h-8zM28 46h8v4h-8z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f2f5c"/>
+      <stop offset="1" stop-color="#0a1230"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.62" r="0.5">
+      <stop offset="0" stop-color="#ffcf6e" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#ffcf6e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#ffe6a8"/>
+      <stop offset="0.5" stop-color="#ffcf6e"/>
+      <stop offset="1" stop-color="#c58a2a"/>
+    </linearGradient>
+    <linearGradient id="shackle" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f3d58c"/>
+      <stop offset="0.5" stop-color="#fff0c8"/>
+      <stop offset="1" stop-color="#c99a3e"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#field)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="#6ee7d8" stroke-opacity="0.45" stroke-width="1.5"/>
+  <ellipse cx="32" cy="40" rx="26" ry="22" fill="url(#halo)"/>
+  <path d="M22.5 30V24.5a9.5 9.5 0 0 1 19 0V30" fill="none" stroke="url(#shackle)" stroke-width="6.5" stroke-linecap="round"/>
+  <rect x="14.5" y="28" width="35" height="25.5" rx="6.5" fill="url(#gold)" stroke="#fff3cf" stroke-opacity="0.7" stroke-width="1.25"/>
+  <path d="M18 31.5h27" stroke="#ffffff" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="32" cy="39" r="4.2" fill="#3d2a0c"/>
+  <path d="M30.4 41.5h3.2l0.9 6.2h-5z" fill="#3d2a0c"/>
+  <path d="M51 8.5q0.6 2.9 3.5 3.5q-2.9 0.6-3.5 3.5q-0.6-2.9-3.5-3.5q2.9-0.6 3.5-3.5z" fill="#f2f5ff"/>
+</svg>

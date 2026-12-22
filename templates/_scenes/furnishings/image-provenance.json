@@ -1,0 +1,55 @@
+{
+  "scene": "furnishings",
+  "images": [
+    {
+      "path": "test/furnishings.svg",
+      "sha256": "5d3fa3d049ebc738081ab85c9617dac45f50dfbab03a4dc95541b39a10e9b47f",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/furnishings/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "An upholstered ottoman on tapered wooden legs.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/furnishings-cushion.svg",
+      "sha256": "59a254ba30c4dcd50df3807f2f4af2025eedcb7f2d1af52a39efac5e458d03da",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/furnishings/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A plump upholstered cushion with a piped edge.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/furnishings-throw.svg",
+      "sha256": "15bf1e21abd410acf6d0923b884c01b6cc697f802366ca8161d1b125af57b139",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/furnishings/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A folded throw blanket with a fringe along one edge.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/furnishings-side-table.svg",
+      "sha256": "195505090170e5e13730db39c7e23d7e92d4e4b5d04aa90d8476f64e8a231e16",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/furnishings/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A round wooden side table on a pedestal, with a small plant in a pot.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/furnishings-lamp.svg",
+      "sha256": "bf2106aaa72e056d7d2a4ecb7578658462522b4cc6ccc4a2a38b8cdeb2ad7a6f",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/furnishings/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A floor lamp with a shade on three slender legs, lit among small lights.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
