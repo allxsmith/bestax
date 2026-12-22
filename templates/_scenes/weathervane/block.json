@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Weathervane",
+  "description": "A weathervane on the crest of a hill, its arrow swung into the wind, with a few small houses on the ridge behind it and wind lines and sparks blowing past.",
+  "scenes": ["scene-kit"]
+}
