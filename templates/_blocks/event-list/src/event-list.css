@@ -1,0 +1,135 @@
+/*
+ * What no helper prop gives the list: a date tile of one width, the rule
+ * between two lines, the width the spots keep beside a row, and the foot of
+ * a card pinned to its bottom. The classes are unprefixed, as in the
+ * stylesheet every template loads.
+ */
+.event-list {
+  margin: 0;
+  list-style: none;
+}
+
+.event-list.is-rows {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.event-list.is-lines > li + li {
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.event-list-tile {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  padding-block: 0.375rem;
+  border-radius: var(--bulma-radius);
+  line-height: 1.2;
+}
+
+.event-list-tile.is-large {
+  width: 4rem;
+  padding-block: 0.5rem;
+}
+
+/* Bulma's least width for a card, which a narrow phone can't always give. */
+.event-list.grid {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, var(--bulma-grid-column-min)), 1fr)
+  );
+}
+
+/* A tile with no color of its own. A kind's color, from the helpers, goes
+   over it. */
+.event-list-tile {
+  background-color: var(--bulma-scheme-main-ter);
+  color: var(--bulma-text-strong);
+}
+
+.event-list-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+}
+
+/* The date stands at the top of words that run to several lines. */
+.event-list-row > time {
+  align-self: flex-start;
+}
+
+/* The words take a shared line's room, and an end on its own line fills it. */
+.event-list-words {
+  flex: 999 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.event-list-end {
+  display: flex;
+  flex-grow: 1;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.event-list-spots {
+  flex: 1 1 8rem;
+  min-width: 8rem;
+}
+
+.event-list-spots .progress:not(:last-child) {
+  margin-bottom: 0;
+}
+
+.event-list-title {
+  color: var(--bulma-text-strong);
+}
+
+a.event-list-title:hover {
+  text-decoration: underline;
+}
+
+.event-list-line.is-selected {
+  position: relative;
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+/*
+ * A bar where the line starts, in either direction. A logical inset, since
+ * Vite's CSS build rewrites :dir(rtl) as a list of languages.
+ */
+.event-list-line.is-selected::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background-color: var(--bulma-primary);
+}
+
+.event-list-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.event-list-foot {
+  margin-block-start: auto;
+}
+
+@media (forced-colors: active) {
+  .event-list-tile {
+    border: 1px solid CanvasText;
+  }
+
+  .event-list-line.is-selected {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

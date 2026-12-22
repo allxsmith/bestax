@@ -45,6 +45,7 @@ export default function App() {
           About the club
         </Title>
         <Faq
+          aside={<Paragraph>Anything else? Ask at the desk.</Paragraph>}
           questions={[
             {
               question: 'Can I pause my books?',

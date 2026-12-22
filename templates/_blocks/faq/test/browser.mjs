@@ -159,6 +159,12 @@ const SCENARIOS = {
       second.boundingBox(),
       page.getByRole('heading', { name: 'About the club' }).boundingBox(),
     ]);
+    const aside = await page.getByText('Ask at the desk').boundingBox();
+    expect(
+      'who to ask comes under them',
+      aside !== null && aside.y >= list.y + list.height,
+      JSON.stringify(aside)
+    );
     expect(
       "the questions are as wide as the page's text",
       Math.abs(list.width - title.width) <= 4,

@@ -6,7 +6,7 @@ import {
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
-import ListingCard from './ListingCard.tsx';
+import ListingCard, { homeFor } from './ListingCard.tsx';
 
 /** Two rows of four, each a line break between the kind and the city. */
 const STATES = [
@@ -23,6 +23,15 @@ const STATES = [
     { kind: 'Apartments', city: 'Austin, TX' },
   ],
 ];
+
+/**
+ * Where a state's card falls among the cards of its own kind, so the houses
+ * and the apartments each take their homes in turn.
+ */
+const kindIndex = (state: { kind: string; city: string }) =>
+  STATES.flat()
+    .filter(other => other.kind === state.kind)
+    .indexOf(state);
 
 /** "Dallas houses for rent", from the card's own kind and city. */
 const photoAlt = ({ kind, city }: { kind: string; city: string }) =>
@@ -84,7 +93,14 @@ function Browse() {
                   <Columns key={index}>
                     {row.map(state => (
                       <Column key={state.city}>
-                        <ListingCard alt={photoAlt(state)}>
+                        <ListingCard
+                          alt={photoAlt(state)}
+                          home={homeFor(
+                            kindIndex(state),
+                            state.kind === 'Houses' ? 'houses' : 'apartments',
+                            100
+                          )}
+                        >
                           <Title as="h2" textSize="6">
                             <a href="#">
                               {state.kind} for rent in
@@ -121,9 +137,12 @@ function Browse() {
                   Browse by popular neighborhoods
                 </Title>
                 <Columns>
-                  {NEIGHBORHOODS.map(neighborhood => (
+                  {NEIGHBORHOODS.map((neighborhood, index) => (
                     <Column key={neighborhood.name}>
-                      <ListingCard alt={neighborhood.alt}>
+                      <ListingCard
+                        alt={neighborhood.alt}
+                        home={homeFor(index, undefined, 200)}
+                      >
                         <Title as="h3" textSize="7">
                           <a href="#">{neighborhood.name}</a>
                         </Title>
