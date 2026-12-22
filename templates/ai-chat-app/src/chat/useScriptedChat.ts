@@ -9,11 +9,19 @@ import { useMemo } from 'react';
 import {
   scriptedAdapter,
   useChat,
+  type ChatRequestContext,
   type ScriptedChunk,
 } from '@allxsmith/bestax-ai';
 import { usePrefersReducedMotion } from '@allxsmith/bestax-bulma';
-import { actionsOf, replyTo, type DemoScript } from '../blocks/chat-demo';
+import {
+  actionsOf,
+  normalize,
+  replyTo,
+  textOf,
+  type DemoScript,
+} from '../blocks/chat-demo';
 import { useSettings } from '../settings.tsx';
+import { scriptAsRun } from './edited.ts';
 import { FALLBACK, FILES_REPLY, READ_ONLY_TOOLS, STARTERS } from './seed.ts';
 import { modelById, useChats, type Chat } from './store.tsx';
 
@@ -39,6 +47,28 @@ const withModel = (chunks: ScriptedChunk[], model: string): ScriptedChunk[] =>
     chunk.type === 'start' ? { ...chunk, messageMetadata: { model } } : chunk
   );
 
+/**
+ * The request with the files off its last message when the script knows the
+ * question: it answers a message with files by naming them, and a question
+ * it knows has a reply of its own.
+ */
+function asKnown(
+  script: DemoScript,
+  context: ChatRequestContext
+): ChatRequestContext {
+  const last = context.messages[context.messages.length - 1];
+  if (last?.role !== 'user') return context;
+  const asked = normalize(textOf(last));
+  if (!script.prompts.some(p => normalize(p.prompt) === asked)) return context;
+  return {
+    ...context,
+    messages: [
+      ...context.messages.slice(0, -1),
+      { ...last, parts: last.parts.filter(part => part.type !== 'file') },
+    ],
+  };
+}
+
 export function useScriptedChat(chat: Chat) {
   const store = useChats();
   const { settings } = useSettings();
@@ -60,7 +90,7 @@ export function useScriptedChat(chat: Chat) {
       scriptedAdapter({
         reply: context =>
           withModel(
-            replyTo(script, context),
+            replyTo(scriptAsRun(script, context), asKnown(script, context)),
             typeof context.body?.model === 'string' ? context.body.model : ''
           ),
         delay: reduced ? 0 : 22,

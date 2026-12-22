@@ -677,7 +677,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     topic: 'start',
     title: 'Move a chat into a project',
     body: [
-      'Open the chat’s menu in the sidebar and choose "Move to project". The chat keeps its messages and starts following the project’s instructions.',
+      'Open the chat and the menu beside its title, and pick a project. To move several, select them in All chats and choose "Move to project". A chat keeps its messages and starts following the project’s instructions.',
     ],
   },
   {
@@ -685,7 +685,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     topic: 'teams',
     title: 'Add or remove seats on Team',
     body: [
-      'An admin changes seats from Settings, then Billing. A new seat is charged for the rest of the month, and a removed one stops at the next renewal.',
+      'An admin changes seats from Settings, then Team. A new seat is charged for the rest of the month, and a removed one stops at the next renewal.',
     ],
   },
   {
@@ -693,7 +693,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     topic: 'files',
     title: 'Which files can it read, and how big?',
     body: [
-      'Spreadsheets, PDFs, slides, text and images, up to 30 MB each. A spreadsheet is read whole, however many rows it has.',
+      'Spreadsheets, PDFs, slides, text and images, up to 5 MB each in a message and 20 MB in a project. A spreadsheet is read whole, however many rows it has.',
     ],
   },
   {
