@@ -24,7 +24,7 @@
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formradios--default",
-  "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color. Reset it with the form's `reset()`. A `<button type=\"reset\">` changes what the browser shows and not what the form holds, so the two can differ.",
+  "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormRadios } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormRadios.tsx",
@@ -32,7 +32,7 @@
   "parts": [
     {
       "path": "FormRadios",
-      "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color. Reset it with the form's `reset()`. A `<button type=\"reset\">` changes what the browser shows and not what the form holds, so the two can differ.",
+      "summary": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's `message`. Put `Radio`s or `RadioCard`s in it, each with a `value` and none with a `name`: they take the group's. One radio holds no field of its own, so there's no bound `Radio` or `RadioCard`. A field the form holds as `undefined`, `null` or `\"\"` shows as nothing picked, and a user can't go back to that once they pick one. An enum field takes no `\"\"` as its default, so leave it out of `defaultValues` to start there. `Radios` has no `color`, so an error doesn't redraw the radios. It shows as the message, in Bulma's danger color.",
       "component": null,
       "props": [
         {
@@ -57,7 +57,7 @@
           "name": "rules",
           "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
           "default": null,
-          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and reads only `deps` from them: the names of the fields to check again when this one changes, for an error that depends on both.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -84,7 +84,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disables the control. As in React Hook Form, a disabled field is left out of the submitted values and its `rules` are skipped. A `schema` still checks the whole form, so it has to accept the value a disabled field holds. A disabled `Fieldset` around the control does the same, unless this is `false`.",
+          "description": "Disables the control. As in React Hook Form, a disabled field is left out of the submitted values and its `rules` are skipped. A `schema` still checks the whole form, so it has to accept the value a disabled field holds. A disabled `Fieldset` around the control does the same, whatever this is: the browser disables the control either way.",
           "required": false,
           "inherited": true,
           "deprecated": false

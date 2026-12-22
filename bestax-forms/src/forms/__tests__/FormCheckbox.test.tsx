@@ -1,6 +1,7 @@
 import type React from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Checkbox } from '@allxsmith/bestax-bulma';
 import { z } from 'zod';
 import { Form } from '../Form';
 import { FormCheckbox } from '../FormCheckbox';
@@ -68,9 +69,18 @@ describe('FormCheckbox', () => {
     expect(onSubmit).toHaveBeenCalledWith({ terms: true });
   });
 
-  it('writes no `value` when it is given none', () => {
-    render(<Probe />);
-    expect(screen.getByLabelText('I accept')).not.toHaveAttribute('value');
+  it('leaves `value` as a plain Checkbox has it when it is given none', () => {
+    render(
+      <>
+        <Probe />
+        <Checkbox>Plain</Checkbox>
+      </>
+    );
+    // React 18 writes `value=""` for a plain Checkbox (#3035), and React 19
+    // nothing. Once that's fixed, this can ask for no attribute at all.
+    expect(screen.getByLabelText('I accept').getAttribute('value')).toBe(
+      screen.getByLabelText('Plain').getAttribute('value')
+    );
   });
 
   it("reads the caller's own description before the error", async () => {

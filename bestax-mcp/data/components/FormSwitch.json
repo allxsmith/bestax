@@ -17,7 +17,7 @@
   "accessibility": "- **The error is the switch's description.** It's tied to the `<input>` with `aria-describedby`,\n  after any ids of yours, so a screen reader reads it after the switch's name and state.\n- **`aria-invalid` is set on the `<input>` while the field has an error.** The danger color shows on\n  the switch's focus ring and on its track when it's on, so on a switch that's off and that you've\n  left, the message is what shows the error.\n- **A failed submit moves focus to the switch** when it's the first field with an error.\n- Everything on the [`Switch` page](https://bestax.io/docs/api/form/switch#accessibility) applies.",
   "related": ["Form", "FormCheckbox", "FormField", "Switch", "useForm"],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formswitch--default",
-  "summary": "The `FormSwitch` component is a `Switch` bound to a field of a form: the form holds `true` while it's on and `false` while it's off, and the field's error shows under the switch and is announced with it. The field holds a boolean, and `undefined` or `null` shows as off. It renders what `Switch` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Switch`'s own: what a native post sends for a switch that's on, which the form never reads. Reset it with the form's `reset()`. A `<button type=\"reset\">` changes what the browser shows and not what the form holds, so the two can differ.",
+  "summary": "The `FormSwitch` component is a `Switch` bound to a field of a form: the form holds `true` while it's on and `false` while it's off, and the field's error shows under the switch and is announced with it. The field holds a boolean, and `undefined` or `null` shows as off. It renders what `Switch` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Switch`'s own: what a native post sends for a switch that's on, which the form never reads.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormSwitch } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormSwitch.tsx",
@@ -25,7 +25,7 @@
   "parts": [
     {
       "path": "FormSwitch",
-      "summary": "The `FormSwitch` component is a `Switch` bound to a field of a form: the form holds `true` while it's on and `false` while it's off, and the field's error shows under the switch and is announced with it. The field holds a boolean, and `undefined` or `null` shows as off. It renders what `Switch` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Switch`'s own: what a native post sends for a switch that's on, which the form never reads. Reset it with the form's `reset()`. A `<button type=\"reset\">` changes what the browser shows and not what the form holds, so the two can differ.",
+      "summary": "The `FormSwitch` component is a `Switch` bound to a field of a form: the form holds `true` while it's on and `false` while it's off, and the field's error shows under the switch and is announced with it. The field holds a boolean, and `undefined` or `null` shows as off. It renders what `Switch` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Switch`'s own: what a native post sends for a switch that's on, which the form never reads.",
       "component": null,
       "props": [
         {
@@ -50,7 +50,7 @@
           "name": "rules",
           "type": "UseFormFieldOptions<TFieldValues, TName, TTransformedValues>['rules']",
           "default": null,
-          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and doesn't read them.",
+          "description": "React Hook Form's validation rules for this field (`required`, `minLength`, `pattern`, `validate` and the rest), for a form with no `schema`. A form with a `schema` validates with that and reads only `deps` from them: the names of the fields to check again when this one changes, for an error that depends on both.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -77,7 +77,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disables the control. As in React Hook Form, a disabled field is left out of the submitted values and its `rules` are skipped. A `schema` still checks the whole form, so it has to accept the value a disabled field holds. A disabled `Fieldset` around the control does the same, unless this is `false`.",
+          "description": "Disables the control. As in React Hook Form, a disabled field is left out of the submitted values and its `rules` are skipped. A `schema` still checks the whole form, so it has to accept the value a disabled field holds. A disabled `Fieldset` around the control does the same, whatever this is: the browser disables the control either way.",
           "required": false,
           "inherited": true,
           "deprecated": false
