@@ -44,7 +44,7 @@ function Form({ start, onClose }: { start: string; onClose: () => void }) {
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const found = {
-      email: /^\S+@\S+\.\S+$/.test(email.trim())
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
         ? undefined
         : 'Enter an email address, like name@example.com.',
       kinds: kinds.length ? undefined : 'Pick at least one kind of update.',

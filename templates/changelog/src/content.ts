@@ -262,6 +262,10 @@ export const monthOf = (day: string): string =>
     timeZone: 'UTC',
   });
 
+// Months need their year once the releases reach into a second one.
+const SPANS_YEARS =
+  new Set(RELEASES.map(({ day }) => day.slice(0, 4))).size > 1;
+
 /** What shipped each month, oldest first, for the roadmap's chart. */
 export const SHIPPED = [...new Set(RELEASES.map(({ day }) => monthOf(day)))]
   .reverse()
@@ -273,7 +277,7 @@ export const SHIPPED = [...new Set(RELEASES.map(({ day }) => monthOf(day)))]
         // A change told in words and code counts as one.
         .reduce((sum, change) => sum + (change.points.length || 1), 0);
     return {
-      month: month.split(' ')[0],
+      month: SPANS_YEARS ? month : month.split(' ')[0],
       new: points('new'),
       improved: points('improved'),
       fixed: points('fixed'),

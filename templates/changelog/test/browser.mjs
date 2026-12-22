@@ -219,7 +219,7 @@ const SCENARIOS = {
       .click();
     const dialog = page.getByRole('dialog');
     const field = dialog.getByLabel('Email');
-    await field.fill('nobody');
+    await field.fill('sam@home@example.com');
     const said = dialog
       .getByRole('status')
       .getByText('Enter an email address, like name@example.com.')
