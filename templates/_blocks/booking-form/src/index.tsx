@@ -22,6 +22,7 @@ import {
   Radios,
   SegmentedControl,
   Select,
+  StatusRegion,
   TextArea,
 } from '@allxsmith/bestax-bulma';
 import {
@@ -112,6 +113,12 @@ function check(details: Details, unread: boolean): Problems {
   return problems;
 }
 
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 export function BookingForm({
   reasons,
   providers,
@@ -140,6 +147,10 @@ export function BookingForm({
     payment: payment[0] ?? '',
   });
   const [problems, setProblems] = useState<Problems>({});
+
+  // What the form says when it's sent with something to fix. Enter leaves focus
+  // in the field, and one that has it already gives a screen reader no news.
+  const [said, setSaid] = useState<Said[]>([]);
 
   const reason = reasons.find(r => r.value === reasonValue) ?? null;
   const provider = providers.find(p => p.value === providerValue) ?? null;
@@ -185,8 +196,15 @@ export function BookingForm({
     // A day or time gone since it was picked is dropped now too, and its
     // word takes focus, since it comes first on the page.
     if (day && picked && !slots.recheck()) return;
-    const firstProblem = Object.keys(found)[0];
+    const firstProblem = Object.keys(found)[0] as keyof Details | undefined;
     if (firstProblem) {
+      // A new id each time, so the same words are said again.
+      setSaid(([last]) => [
+        {
+          id: String(Number(last?.id ?? 0) + 1),
+          text: found[firstProblem] ?? '',
+        },
+      ]);
       document.getElementById(`${id}-${firstProblem}`)?.focus();
       return;
     }
@@ -230,6 +248,7 @@ export function BookingForm({
 
   return (
     <form onSubmit={submit} noValidate aria-label="Book a visit">
+      <StatusRegion items={said} describe={sayText} />
       <Columns isDesktop gap="5">
         <Column>
           <BookingSection

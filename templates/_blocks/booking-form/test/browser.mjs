@@ -59,6 +59,9 @@ async function settled(field, want) {
   return field.inputValue();
 }
 
+/** The preview's word that the booking went through. The form has a status of its own. */
+const booked = page => page.locator('.notification[role="status"]');
+
 const SCENARIOS = {
   // Before anything is picked, the summary says so and the button waits.
   async 'starts-empty'({ page, expect }) {
@@ -124,7 +127,40 @@ const SCENARIOS = {
     expect('focus on a field that needs fixing', focused === 'true', {
       focused,
     });
-    expect('not booked', (await page.getByRole('status').count()) === 0);
+    expect('not booked', (await booked(page).count()) === 0);
+  },
+
+  // Enter sends the form from the field itself, which keeps the focus it has,
+  // so what's wrong is said each time.
+  async 'enter-says-the-problem-each-time'({ page, expect }) {
+    await pickVisit(page);
+    const first = page.getByLabel('First name');
+    await first.focus();
+    const region = page.locator('form [role="status"]');
+    expect(
+      'the region is there, with nothing to say',
+      (await region.count()) === 1 && (await region.textContent()) === ''
+    );
+    for (const time of ['first', 'second']) {
+      await page.keyboard.press('Enter');
+      const said = await region
+        .getByText('Enter your first name')
+        .waitFor({ state: 'attached', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        );
+      expect(`the ${time} Enter says it`, said);
+      expect(
+        `the ${time} Enter leaves focus there`,
+        await first.evaluate(input => input === document.activeElement)
+      );
+      // It's cleared once read, so the next one is new.
+      await region
+        .getByText('Enter your first name')
+        .waitFor({ state: 'detached', timeout: 5000 })
+        .catch(() => {});
+    }
   },
 
   // With only the privacy notice box left unticked, focus goes to the box,
@@ -289,7 +325,7 @@ const SCENARIOS = {
       focused,
     });
     expect('the time is dropped', await request.isDisabled());
-    expect('not booked', (await page.getByRole('status').count()) === 0);
+    expect('not booked', (await booked(page).count()) === 0);
     expect(
       'and no longer offered',
       (await times.filter({ hasText: picked }).count()) === 0,
@@ -318,7 +354,7 @@ const SCENARIOS = {
       .filter({ hasText: new RegExp(`^${day.getDate()}$`) })
       .count();
     expect('and no longer offered', sameDay === 0, { sameDay });
-    expect('still not booked', (await page.getByRole('status').count()) === 0);
+    expect('still not booked', (await booked(page).count()) === 0);
   },
 
   // With every detail in, the form hands the booking back.
@@ -330,7 +366,7 @@ const SCENARIOS = {
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();
     await page.getByRole('button', { name: 'Request this visit' }).click();
-    const status = await page.getByRole('status').textContent();
+    const status = await booked(page).textContent();
     expect(
       'booked',
       status.includes('Booked: A haircut') && status.includes('for Jordan'),
@@ -441,7 +477,7 @@ const SCENARIOS = {
     await birthday.fill('05/17/1990');
     moved = await pressAndMeasure(send);
     expect('and so does leaving a good one', moved === 0, moved);
-    const status = await page.getByRole('status').textContent();
+    const status = await booked(page).textContent();
     expect('the booking has it', status.includes('born 1990-05-17'), status);
   },
 
