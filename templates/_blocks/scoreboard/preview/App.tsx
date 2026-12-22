@@ -121,6 +121,7 @@ export default function App() {
           />
         </LeagueProvider>
         <Scoreboard
+          className="preview-live"
           home={DADS}
           away={CHUCKS}
           homeScore={1}

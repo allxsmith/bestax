@@ -182,6 +182,10 @@ export async function run({
 
     if (scenarios.includes('states')) {
       const record = recorder('states');
+      record(
+        "a class of the template's joins the block's own",
+        (await desktop.locator('.preview-live.league-scoreboard').count()) === 1
+      );
       const title = desktop.getByRole('heading', {
         level: 1,
         name: 'Bag Dads against Slide Rules',
