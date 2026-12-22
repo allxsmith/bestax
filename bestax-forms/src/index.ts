@@ -4,11 +4,16 @@
 
 export * from './forms/Form';
 export * from './forms/FormAutocomplete';
+export * from './forms/FormColorInput';
+export * from './forms/FormColorPicker';
+export * from './forms/FormDropzone';
 export * from './forms/FormField';
+export * from './forms/FormFile';
 export * from './forms/FormInput';
 export * from './forms/FormPasswordInput';
 export * from './forms/FormPinInput';
 export * from './forms/FormSubmit';
+export * from './forms/FormTaginput';
 export * from './forms/FormTextArea';
 export { useForm } from './forms/useForm';
 export type {
