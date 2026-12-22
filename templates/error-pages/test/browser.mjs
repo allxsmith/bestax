@@ -143,6 +143,8 @@ export async function run({
         .first()
         .evaluate(link => link.click());
       await page.waitForURL('**#main');
+      // The page goes to the section a moment after its address does.
+      await page.waitForTimeout(200);
       const down = await page.evaluate(() => {
         window.scrollTo(0, 150);
         return window.scrollY;
@@ -172,6 +174,25 @@ export async function run({
       await page.getByRole('heading', { level: 1, name: history }).waitFor();
       const top = await drawn();
       record('and the page the tab opened at to its own', top === 0, `${top}`);
+      // The trail's link again, on a page it reached before and left at 150.
+      const trail = page.locator('a[href="#main"]').first();
+      const follow = async () => {
+        await trail.evaluate(link => link.click());
+        await page.waitForURL('**#main');
+        await page.waitForTimeout(200);
+        return drawn();
+      };
+      const first = await follow();
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await page.waitForTimeout(200);
+      await page.goBack();
+      await page.waitForURL('**/history');
+      const again = await follow();
+      record(
+        'a link to a section goes there each time',
+        first !== 150 && again === first,
+        `${first}, ${again}`
+      );
       await page.close();
     }
 

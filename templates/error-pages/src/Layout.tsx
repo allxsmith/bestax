@@ -1,8 +1,10 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Outlet,
   ScrollRestoration,
+  useLocation,
   useMatches,
+  useNavigationType,
   type Location,
 } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
@@ -32,6 +34,23 @@ function placeOf({ key, pathname, search, hash }: Location) {
 }
 
 /**
+ * A link to a section of a page, `/history#main`, scrolls to it. Back and
+ * Forward return to where the visitor was, which ScrollRestoration does.
+ */
+function useScrollToSection() {
+  const { hash, key, pathname } = useLocation();
+  const type = useNavigationType();
+  const lastRef = useRef(pathname);
+  useEffect(() => {
+    // A plain link to a section, `#main`, is a POP too, on its own page.
+    const returning = type === 'POP' && lastRef.current !== pathname;
+    lastRef.current = pathname;
+    if (!hash || returning) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, key, pathname, type]);
+}
+
+/**
  * Every page. Each one brings its own bar, since the status page's sits in
  * its band and an error page's in the error page; the subscribe dialog is
  * here so any page's Subscribe link can open it.
@@ -39,6 +58,7 @@ function placeOf({ key, pathname, search, hash }: Location) {
 export function Layout() {
   const { mode } = useColorMode();
   usePageTitle();
+  useScrollToSection();
   return (
     <Theme
       isRoot
