@@ -73,7 +73,6 @@ interface Paint {
   leaf: string;
   line: string;
   petals: string[];
-  next: () => number;
 }
 
 /** A heart centred on (0, 0), `size` across. */
@@ -483,7 +482,8 @@ function Photo({
 }
 
 /** The album: open on both pages, photos on each, a pressed flower across. */
-function Album({ c }: { c: Paint }) {
+function Album({ c, seed }: { c: Paint; seed: number }) {
+  const next = random(seed);
   const { p, ids } = c;
   return (
     <g>
@@ -533,7 +533,7 @@ function Album({ c }: { c: Paint }) {
         r={13}
         petal={c.petals[0]}
         middle={p.warm}
-        turn={n(between(c.next, 0, 72))}
+        turn={n(between(next, 0, 72))}
       />
     </g>
   );
@@ -666,7 +666,8 @@ const drips = (x: number, y: number, w: number): string => {
 };
 
 /** The cake: three tiers on a stand, flowers down them, two hearts on top. */
-function Cake({ c }: { c: Paint }) {
+function Cake({ c, seed }: { c: Paint; seed: number }) {
+  const next = random(seed);
   const { p, ids } = c;
   const tiers = [
     { x: 160, y: 226, w: 160, h: 66 },
@@ -723,9 +724,9 @@ function Cake({ c }: { c: Paint }) {
           x={x}
           y={y}
           r={r}
-          petal={pick(c.next, c.petals)}
+          petal={pick(next, c.petals)}
           middle={p.warm}
-          turn={n(between(c.next, 0, 72))}
+          turn={n(between(next, 0, 72))}
         />
       ))}
       {[
@@ -796,7 +797,8 @@ function Rings({ c }: { c: Paint }) {
 }
 
 /** The bouquet: a dome of blossoms among leaves, its stems tied with a bow. */
-function Bouquet({ c }: { c: Paint }) {
+function Bouquet({ c, seed }: { c: Paint; seed: number }) {
+  const next = random(seed);
   const { p } = c;
   const stems = [-26, -14, -4, 6, 16, 26];
   const blossoms = [
@@ -852,9 +854,9 @@ function Bouquet({ c }: { c: Paint }) {
           x={x}
           y={y}
           r={r}
-          petal={pick(c.next, c.petals)}
+          petal={pick(next, c.petals)}
           middle={p.warm}
-          turn={n(between(c.next, 0, 72))}
+          turn={n(between(next, 0, 72))}
         />
       ))}
       <path
@@ -899,7 +901,6 @@ export function WeddingSpots(props: WeddingSpotsProps) {
       mix(p.warm, p.pale, 0.45),
       shade(p.glow, 0.15),
     ],
-    next,
   };
   const veil = p.dark ? p.pale : mix(p.pale, p.body[0], 0.3);
   const gold: [string, string, string] = [
@@ -1059,11 +1060,11 @@ export function WeddingSpots(props: WeddingSpotsProps) {
 
       {kind === 'plan' ? <Plan c={c} /> : null}
       {kind === 'gown' ? <Gown c={c} /> : null}
-      {kind === 'album' ? <Album c={c} /> : null}
+      {kind === 'album' ? <Album c={c} seed={subSeed(seed, 13)} /> : null}
       {kind === 'toast' ? <Toast c={c} seed={seed} /> : null}
-      {kind === 'cake' ? <Cake c={c} /> : null}
+      {kind === 'cake' ? <Cake c={c} seed={subSeed(seed, 14)} /> : null}
       {kind === 'rings' ? <Rings c={c} /> : null}
-      {kind === 'bouquet' ? <Bouquet c={c} /> : null}
+      {kind === 'bouquet' ? <Bouquet c={c} seed={subSeed(seed, 15)} /> : null}
 
       <g filter={ids.url('glow')}>
         <Sparkle
