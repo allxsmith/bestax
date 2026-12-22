@@ -109,16 +109,23 @@ export function Home() {
     <>
       <BackdropHero
         size="medium"
-        backdrop={<FerryCrossing fit="cover" />}
+        backdrop={
+          // Closer in and moved left, so the near pier and its lamp are out
+          // of the frame and the ferry sails beside the words.
+          <FerryCrossing
+            fit="cover"
+            style={{ width: '150%', marginLeft: '-27%' }}
+          />
+        }
         phoneArt={
           <Block mb="0" radius="large" overflow="hidden">
             <FerryCrossing />
           </Block>
         }
       >
-        {/* At the left, clear of the ferry in the middle of the harbor. */}
+        {/* At the left, clear of the ferry. */}
         <Columns>
-          <Column sizeTablet="7" sizeDesktop="6">
+          <Column size="6">
             <Link as={RouterLink} to="/releases">
               <Tag isRounded color="white">
                 v3.4 adds scheduled jobs
