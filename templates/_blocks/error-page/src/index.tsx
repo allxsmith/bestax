@@ -37,6 +37,11 @@ export interface ErrorPageProps {
   title: ReactNode;
   /** The heading's element, an `h1` unless the page already has one. */
   titleAs?: 'h1' | 'h2';
+  /**
+   * The words' element: the page's `main`, or a `div` inside a layout that
+   * already has one.
+   */
+  as?: 'main' | 'div';
   /** A line or two under the heading. */
   text?: ReactNode;
   /** What this page offers of its own: a search, a reference, a countdown. */
@@ -54,7 +59,8 @@ export interface ErrorPageProps {
 /**
  * A whole page for an error or a pause: not found, no access, a failure,
  * planned work, no connection. The scene sits in its own panel beside the
- * words, and over them on a phone. The words are a `main` landmark.
+ * words, and over them on a phone. The words are a `main` landmark, unless
+ * `as` says otherwise.
  */
 export function ErrorPage({
   scene,
@@ -63,6 +69,7 @@ export function ErrorPage({
   color,
   title,
   titleAs = 'h1',
+  as = 'main',
   text,
   children,
   actions,
@@ -73,7 +80,7 @@ export function ErrorPage({
   return (
     <Flex className="error-page" flexDirection="column">
       {header}
-      <Flex as="main" flexGrow="1" alignItems="center">
+      <Flex as={as} flexGrow="1" alignItems="center">
         <Section flexGrow="1">
           <Container>
             <Columns

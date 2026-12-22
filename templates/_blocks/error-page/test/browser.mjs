@@ -53,7 +53,11 @@ export async function run({
         `${size.height}`
       );
       const main = first.getByRole('main');
-      record('its words are a main landmark', (await main.count()) === 1);
+      record(
+        "its words are the page's one main landmark",
+        (await main.count()) === 1 &&
+          (await page.getByRole('main').count()) === 1
+      );
       record(
         'the heading is the h1 the page asked for',
         (await main.getByRole('heading', { level: 1 }).textContent()) ===

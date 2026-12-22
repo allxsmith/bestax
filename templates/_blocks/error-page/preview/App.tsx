@@ -88,6 +88,7 @@ export default function App() {
       <ErrorPage
         reversed
         titleAs="h2"
+        as="div"
         scene={<Art icon="wifi" label="A signal with nothing on it" />}
         code="No connection"
         icon="wifi"

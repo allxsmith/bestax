@@ -11,5 +11,6 @@ that is not found, private, broken, down for planned work or offline.
   (a search, a reference to copy, a countdown), `actions` are its Buttons, which take the full
   width on a phone, and `foot` is a last small line.
 - `header` goes over the page, such as the site's navbar. The words are the page's `main`, so
-  render nothing else as one. `reversed` puts the scene on the right.
+  render nothing else as one, or give the block `as="div"` inside a layout that already has a
+  `main`. `reversed` puts the scene on the right.
 - The page fills the window. Its rules are in `error-page.css`.
