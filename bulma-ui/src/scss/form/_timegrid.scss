@@ -1,0 +1,103 @@
+// Bestax Extras - TimeGrid Styles
+// A grid of time slots, one of which is picked. The slots are a
+// SegmentedControl's segments with no addons, so the row is Bulma's
+// `.buttons`, and each slot a Bulma `.button` that takes Bulma's colors,
+// sizes, focus ring, disabled look and dark mode as they are. This partial
+// only lays the row out as a grid.
+
+@use 'bulma/sass/utilities/initial-variables' as iv;
+@use 'bulma/sass/utilities/css-variables' as cv;
+@use 'bulma/sass/utilities/mixins' as mx;
+
+$time-grid-gap: 0.5rem !default;
+// The narrowest a slot gets, which is also what decides how many fit in a
+// row when no count is set. Room for a 12-hour slot such as "09:00 AM".
+$time-grid-slot-min-width: 6.5em !default;
+// How many slots sit in a row: a number, or `auto-fill` for as many as fit.
+$time-grid-columns: auto-fill !default;
+
+.#{iv.$class-prefix}time-grid {
+  @include cv.register-vars(
+    (
+      'time-grid-gap': #{$time-grid-gap},
+      'time-grid-slot-min-width': #{$time-grid-slot-min-width},
+      // `TimeGrid` writes each `columns*` prop it is given as the variable
+      // of the same name on its own element; the rest fall back the way the
+      // props do, each viewport to the next narrower one and all of them to
+      // `columns`.
+      'time-grid-columns': #{$time-grid-columns},
+      'time-grid-columns-mobile': #{cv.getVar('time-grid-columns')},
+      'time-grid-columns-tablet': #{cv.getVar('time-grid-columns')},
+      'time-grid-columns-desktop': #{cv.getVar('time-grid-columns-tablet')},
+      'time-grid-columns-widescreen': #{cv.getVar('time-grid-columns-desktop')},
+      'time-grid-columns-fullhd': #{cv.getVar('time-grid-columns-widescreen')},
+      // The count for the viewport the page is in. Bulma's breakpoint mixins
+      // below pick the tablet count and wider; every width they don't reach
+      // is mobile, as in Carousel's partial.
+      'time-grid-columns-in-view': #{cv.getVar('time-grid-columns-mobile')},
+    )
+  );
+}
+
+@include mx.tablet {
+  .#{iv.$class-prefix}time-grid {
+    @include cv.register-vars(
+      (
+        'time-grid-columns-in-view': #{cv.getVar('time-grid-columns-tablet')},
+      )
+    );
+  }
+}
+
+@include mx.desktop {
+  .#{iv.$class-prefix}time-grid {
+    @include cv.register-vars(
+      (
+        'time-grid-columns-in-view': #{cv.getVar('time-grid-columns-desktop')},
+      )
+    );
+  }
+}
+
+@include mx.widescreen {
+  .#{iv.$class-prefix}time-grid {
+    @include cv.register-vars(
+      (
+        'time-grid-columns-in-view': #{cv.getVar(
+            'time-grid-columns-widescreen'
+          )},
+      )
+    );
+  }
+}
+
+@include mx.fullhd {
+  .#{iv.$class-prefix}time-grid {
+    @include cv.register-vars(
+      (
+        'time-grid-columns-in-view': #{cv.getVar('time-grid-columns-fullhd')},
+      )
+    );
+  }
+}
+
+// Bulma's `.buttons` is a wrapping flex row. Naming both classes outranks it
+// whichever stylesheet loads first.
+.#{iv.$class-prefix}buttons.#{iv.$class-prefix}time-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    #{cv.getVar('time-grid-columns-in-view')},
+    minmax(#{cv.getVar('time-grid-slot-min-width')}, 1fr)
+  );
+  gap: cv.getVar('time-grid-gap');
+  // A slot fills its cell, so the columns line up whatever each one says.
+  align-items: stretch;
+}
+
+// A horizontal Field's body is a flex row where only a `.field` grows, so the
+// Control holding the grid would shrink to its content and `auto-fill` would
+// fit one column. It takes the row's width instead.
+.#{iv.$class-prefix}field-body
+  > .#{iv.$class-prefix}control:has(> .#{iv.$class-prefix}time-grid) {
+  flex-grow: 1;
+}
