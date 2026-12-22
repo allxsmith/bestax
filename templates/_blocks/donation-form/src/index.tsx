@@ -594,8 +594,7 @@ export function DonationForm({
             title="Payment"
             done={
               // A declined card checks out as a card, but pays for nothing.
-              Boolean(checkTestCard(card, CARDS).card) &&
-              !problems['card-number']
+              checkTestCard(card, CARDS).card?.outcome === 'approved'
             }
           >
             <Flex
