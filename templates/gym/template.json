@@ -1,0 +1,68 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Gym",
+  "description": "A gym's site, with a week's timetable you filter and book from, waitlists, memberships, coaches, and a join form that books an intro.",
+  "kind": "marketing-site/small-business",
+  "industries": ["health/fitness"],
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar", "full-bleed-hero"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/timetable", "title": "Timetable" },
+    { "path": "/classes", "title": "Classes" },
+    { "path": "/memberships", "title": "Memberships" },
+    { "path": "/coaches", "title": "Coaches" },
+    { "path": "/join", "title": "Join" },
+    { "path": "/join/welcome", "title": "Welcome" },
+    { "path": "/visit", "title": "Visit us" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "feature-grid",
+    "stats-band",
+    "steps",
+    "pricing",
+    "team-grid",
+    "testimonials",
+    "faq",
+    "call-to-action",
+    "timetable",
+    "booking-form",
+    "contact-form",
+    "chart-panel",
+    "site-footer"
+  ],
+  "scenes": ["training-floor"],
+  "dependencies": {
+    "@allxsmith/bestax-charts": "^1.10.0",
+    "@fontsource-variable/oswald": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "gym",
+    "fitness",
+    "timetable",
+    "class-booking",
+    "waitlist",
+    "memberships",
+    "coaches",
+    "join-form",
+    "hours",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-22"
+}

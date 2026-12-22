@@ -500,7 +500,8 @@
         {
           "id": "fitness",
           "label": "Fitness",
-          "description": "Gyms, studios and trainers."
+          "description": "Gyms, studios and trainers.",
+          "intro": "Gyms, studios and trainers: what is on this week and which classes still have room, what a membership costs, who coaches, and a way to book a first class without joining."
         },
         {
           "id": "spa-beauty",
