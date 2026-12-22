@@ -1,14 +1,17 @@
-import React, { useCallback, useMemo, useRef } from 'react';
+import React, { forwardRef, useCallback, useMemo, useRef } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import {
   useInsideField,
   useInsideControl,
   rendersOwnField,
   rendersOwnControl,
   CheckboxesProvider,
+  FieldsetDisabledProvider,
+  useFieldsetDisabled,
   CheckboxesGroupContextValue,
 } from './FormContext';
 import { Field } from './Field';
@@ -28,6 +31,8 @@ import { useFieldMessage } from './useFieldMessage';
  * nested in the `.control`, and warns in development. Wrap the `Control` in a
  * `Field` instead, and set the `label`, `horizontal` and class name on that
  * `Field`.
+ *
+ * @extraProp {React.Ref<HTMLDivElement | HTMLFieldSetElement>} [ref] - Ref forwarded to the group element: the `<div>`, or the `<fieldset>` with `as="fieldset"`.
  */
 export interface CheckboxesProps
   extends Omit<BulmaClassesProps, 'color'>, FormFieldProps {
@@ -53,6 +58,30 @@ export interface CheckboxesProps
    * it.
    */
   onChange?: ((values: string[]) => void) | undefined;
+  /**
+   * Disables every box in the group, the way a disabled `Fieldset` does:
+   * each takes it as the default for its own `disabled`, so one given
+   * `disabled={false}` stays enabled. Unset, the group follows a disabled
+   * `Fieldset` around it, and `false` keeps its boxes enabled inside one,
+   * though the browser still disables them there. With `as="fieldset"` the
+   * `<fieldset>` gets the native attribute too, and the browser then
+   * disables every box whatever its own prop says.
+   */
+  disabled?: boolean | undefined;
+  /**
+   * Fires when focus comes into the group from outside it, once, and not as
+   * it moves from one box to the next. The event's `target` is the box
+   * that took focus.
+   */
+  onFocus?:
+    React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement> | undefined;
+  /**
+   * Fires when focus leaves the group as a whole, once, and not as it moves
+   * from one box to the next. The event's `target` is the box that
+   * lost focus.
+   */
+  onBlur?:
+    React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement> | undefined;
   /** Checkbox elements to render in the group. */
   children?: React.ReactNode;
   /**
@@ -95,174 +124,205 @@ export interface CheckboxesProps
  *   <Checkbox value="angular">Angular</Checkbox>
  * </Checkboxes>
  */
-const CheckboxesComponent: React.FC<CheckboxesProps> = ({
-  label,
-  labelSize,
-  labelProps,
-  horizontal,
-  message,
-  messageColor,
-  fieldClassName,
-  name,
-  value,
-  defaultValue,
-  onChange,
-  children,
-  className,
-  as,
-  ...props
-}) => {
-  const insideField = useInsideField();
-  const insideControl = useInsideControl();
-  const ownField = rendersOwnField('Checkboxes', {
-    insideField,
-    insideControl,
-    label,
-    message,
-    horizontal,
-    fieldClassName,
-  });
-  // As a fieldset with a Field of its own, the group's label is its legend,
-  // which names it with no id, so nothing points `aria-labelledby` at it.
-  const asFieldset = as === 'fieldset';
-  const fieldsetField = asFieldset && ownField;
-  const { ariaLabelledBy, fieldLabelProps } = useAutoLabelledBy({
-    label,
-    labelProps,
-    rendersLabel: ownField && !fieldsetField,
-    callerProps: props,
-  });
-  const { bulmaHelperClasses, rest } = useBulmaClasses({
-    ...props,
-  });
-
-  const mainClass = usePrefixedClassNames('checkboxes');
-  const wrapperClass = classNames(mainClass, bulmaHelperClasses, className);
-
-  const { messageEl, describedBy } = useFieldMessage(
-    message,
-    messageColor,
-    (props as React.AriaAttributes)['aria-describedby']
-  );
-
-  const groupActive =
-    value !== undefined || defaultValue !== undefined || onChange !== undefined;
-
-  const [currentValue, setOwnValue] = useControlled<string[] | undefined>(
-    value,
-    defaultValue
-  );
-
-  const handleChange = useCallback(
-    (newValues: string[]) => {
-      setOwnValue(newValues);
-      onChange?.(newValues);
+const CheckboxesComponent = forwardRef<
+  HTMLDivElement | HTMLFieldSetElement,
+  CheckboxesProps
+>(
+  (
+    {
+      label,
+      labelSize,
+      labelProps,
+      horizontal,
+      message,
+      messageColor,
+      fieldClassName,
+      name,
+      value,
+      defaultValue,
+      onChange,
+      children,
+      className,
+      as,
+      disabled: disabledProp,
+      onFocus,
+      onBlur,
+      ...props
     },
-    [setOwnValue, onChange]
-  );
+    ref
+  ) => {
+    const disabled = useFieldsetDisabled(disabledProp);
+    const focusHandlers = useFocusWithin(onFocus, onBlur);
+    const insideField = useInsideField();
+    const insideControl = useInsideControl();
+    const ownField = rendersOwnField('Checkboxes', {
+      insideField,
+      insideControl,
+      label,
+      message,
+      horizontal,
+      fieldClassName,
+    });
+    // As a fieldset with a Field of its own, the group's label is its legend,
+    // which names it with no id, so nothing points `aria-labelledby` at it.
+    const asFieldset = as === 'fieldset';
+    const fieldsetField = asFieldset && ownField;
+    const { ariaLabelledBy, fieldLabelProps } = useAutoLabelledBy({
+      label,
+      labelProps,
+      rendersLabel: ownField && !fieldsetField,
+      callerProps: props,
+    });
+    const { bulmaHelperClasses, rest } = useBulmaClasses({
+      ...props,
+    });
 
-  // A group given only `onChange` holds no value until its first change. The
-  // choices register the values they start checked with, so that change
-  // starts from what was checked rather than from an empty array. A ref, not
-  // state: nothing renders from it.
-  const startingRef = useRef(new Map<object, string>());
-  const registerChecked = useCallback((checkedValue: string) => {
-    const key = {};
-    startingRef.current.set(key, checkedValue);
-    return () => {
-      startingRef.current.delete(key);
-    };
-  }, []);
-  const startingValue = useCallback(
-    () => Array.from(new Set(startingRef.current.values())),
-    []
-  );
+    const mainClass = usePrefixedClassNames('checkboxes');
+    const wrapperClass = classNames(mainClass, bulmaHelperClasses, className);
 
-  const ctx = useMemo<CheckboxesGroupContextValue>(
-    () => ({
-      name,
-      ...(groupActive
-        ? {
-            value: currentValue,
-            onChange: handleChange,
-            registerChecked,
-            startingValue,
-          }
-        : {}),
-    }),
-    [
-      name,
-      groupActive,
-      currentValue,
-      handleChange,
-      registerChecked,
-      startingValue,
-    ]
-  );
-
-  const choices = (
-    <CheckboxesProvider value={ctx}>{children}</CheckboxesProvider>
-  );
-  // A fieldset is a group already, so it takes no role of its own.
-  const Group = asFieldset ? 'fieldset' : 'div';
-  const checkboxesElement = fieldsetField ? (
-    <div className={wrapperClass}>{choices}</div>
-  ) : (
-    <Group
-      className={wrapperClass}
-      role={asFieldset ? undefined : 'group'}
-      aria-labelledby={ariaLabelledBy}
-      {...rest}
-      aria-describedby={describedBy}
-    >
-      {choices}
-    </Group>
-  );
-
-  let content = checkboxesElement;
-
-  if (rendersOwnControl('Checkboxes', { insideControl })) {
-    content = <Control>{content}</Control>;
-  }
-
-  if (fieldsetField) {
-    return (
-      <GroupFieldset
-        label={label}
-        labelSize={labelSize}
-        labelProps={labelProps}
-        horizontal={horizontal}
-        fieldClassName={fieldClassName}
-        attributes={{ ...rest, 'aria-describedby': describedBy }}
-        message={messageEl}
-      >
-        {content}
-      </GroupFieldset>
+    const { messageEl, describedBy } = useFieldMessage(
+      message,
+      messageColor,
+      (props as React.AriaAttributes)['aria-describedby']
     );
-  }
 
-  if (ownField) {
-    return (
-      <Field
-        label={label}
-        labelSize={labelSize}
-        labelProps={fieldLabelProps}
-        horizontal={horizontal}
-        className={fieldClassName}
+    const groupActive =
+      value !== undefined ||
+      defaultValue !== undefined ||
+      onChange !== undefined;
+
+    const [currentValue, setOwnValue] = useControlled<string[] | undefined>(
+      value,
+      defaultValue
+    );
+
+    const handleChange = useCallback(
+      (newValues: string[]) => {
+        setOwnValue(newValues);
+        onChange?.(newValues);
+      },
+      [setOwnValue, onChange]
+    );
+
+    // A group given only `onChange` holds no value until its first change. The
+    // choices register the values they start checked with, so that change
+    // starts from what was checked rather than from an empty array. A ref, not
+    // state: nothing renders from it.
+    const startingRef = useRef(new Map<object, string>());
+    const registerChecked = useCallback((checkedValue: string) => {
+      const key = {};
+      startingRef.current.set(key, checkedValue);
+      return () => {
+        startingRef.current.delete(key);
+      };
+    }, []);
+    const startingValue = useCallback(
+      () => Array.from(new Set(startingRef.current.values())),
+      []
+    );
+
+    const ctx = useMemo<CheckboxesGroupContextValue>(
+      () => ({
+        name,
+        ...(groupActive
+          ? {
+              value: currentValue,
+              onChange: handleChange,
+              registerChecked,
+              startingValue,
+            }
+          : {}),
+      }),
+      [
+        name,
+        groupActive,
+        currentValue,
+        handleChange,
+        registerChecked,
+        startingValue,
+      ]
+    );
+
+    // The group's own attributes, which go on the group element: the box of
+    // choices, or the `<fieldset>` around the `Field`'s markup. A `<div>` takes
+    // no `disabled`, so only the fieldset gets the native attribute.
+    const groupAttributes = {
+      ...rest,
+      ...focusHandlers,
+      ...(asFieldset && { disabled: disabled || undefined }),
+      'aria-describedby': describedBy,
+    };
+
+    const choices = (
+      <CheckboxesProvider value={ctx}>
+        <FieldsetDisabledProvider value={disabled}>
+          {children}
+        </FieldsetDisabledProvider>
+      </CheckboxesProvider>
+    );
+    // A fieldset is a group already, so it takes no role of its own.
+    const Group = asFieldset ? 'fieldset' : 'div';
+    const checkboxesElement = fieldsetField ? (
+      <div className={wrapperClass}>{choices}</div>
+    ) : (
+      <Group
+        // One ref for either element: the caller's holds whichever renders.
+        ref={ref as React.Ref<HTMLDivElement & HTMLFieldSetElement>}
+        className={wrapperClass}
+        role={asFieldset ? undefined : 'group'}
+        aria-labelledby={ariaLabelledBy}
+        {...groupAttributes}
       >
+        {choices}
+      </Group>
+    );
+
+    let content = checkboxesElement;
+
+    if (rendersOwnControl('Checkboxes', { insideControl })) {
+      content = <Control>{content}</Control>;
+    }
+
+    if (fieldsetField) {
+      return (
+        <GroupFieldset
+          label={label}
+          labelSize={labelSize}
+          labelProps={labelProps}
+          horizontal={horizontal}
+          fieldClassName={fieldClassName}
+          groupRef={ref}
+          attributes={groupAttributes}
+          message={messageEl}
+        >
+          {content}
+        </GroupFieldset>
+      );
+    }
+
+    if (ownField) {
+      return (
+        <Field
+          label={label}
+          labelSize={labelSize}
+          labelProps={fieldLabelProps}
+          horizontal={horizontal}
+          className={fieldClassName}
+        >
+          {content}
+          {messageEl}
+        </Field>
+      );
+    }
+
+    return (
+      <>
         {content}
         {messageEl}
-      </Field>
+      </>
     );
   }
-
-  return (
-    <>
-      {content}
-      {messageEl}
-    </>
-  );
-};
+);
 
 export const Checkboxes = withSubComponents(
   CheckboxesComponent,
