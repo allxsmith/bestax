@@ -1,0 +1,56 @@
+// INTERNAL: deliberately not exported from src/index.ts.
+import { useCallback } from 'react';
+import type React from 'react';
+
+/** The focus handlers `useFocusWithin` returns, for the element around a control's parts. */
+export interface FocusWithinHandlers<T extends Element> {
+  /** Calls the caller's `onFocus` when focus comes in from outside the element. */
+  onFocus: React.FocusEventHandler<T>;
+  /** Calls the caller's `onBlur` when focus leaves the element for somewhere outside it. */
+  onBlur: React.FocusEventHandler<T>;
+}
+
+/**
+ * Turns the focus events of a control's parts into `onFocus` and `onBlur` for
+ * the control as a whole: each is called once, as focus enters the element
+ * the handlers are on and as it leaves it, and not as it moves between the
+ * parts inside.
+ *
+ * React's `onFocus` and `onBlur` bubble, so a caller's handler put straight
+ * on the element around several parts runs for every move between them: for
+ * each box of a group of checkboxes, and for each arrow key in a group of
+ * radios. A form library marks a field touched and validates it on `onBlur`,
+ * so it would do that mid-control. Put what this returns on the element
+ * instead of the caller's handlers.
+ *
+ * A move counts as inside when the element contains the other end of it, the
+ * event's `relatedTarget`. A part the control renders somewhere else in the
+ * page, through a portal, isn't contained, so focus going to it reads as
+ * leaving. The event the caller gets is the part's own: its `target` is the
+ * part and its `currentTarget` the element. The browser names no other end
+ * when focus leaves or returns to the window, so both are called then, as
+ * they are for a single input.
+ *
+ * @function useFocusWithin
+ * @param onFocus - The caller's `onFocus`, or `undefined`.
+ * @param onBlur - The caller's `onBlur`, or `undefined`.
+ * @returns The handlers to put on the element around the parts.
+ */
+export function useFocusWithin<T extends Element>(
+  onFocus: React.FocusEventHandler<T> | undefined,
+  onBlur: React.FocusEventHandler<T> | undefined
+): FocusWithinHandlers<T> {
+  const handleFocus = useCallback(
+    (event: React.FocusEvent<T>) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) onFocus?.(event);
+    },
+    [onFocus]
+  );
+  const handleBlur = useCallback(
+    (event: React.FocusEvent<T>) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) onBlur?.(event);
+    },
+    [onBlur]
+  );
+  return { onFocus: handleFocus, onBlur: handleBlur };
+}
