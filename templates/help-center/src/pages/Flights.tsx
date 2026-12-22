@@ -65,12 +65,12 @@ export function Flights() {
                 <Table.Tr>
                   {[
                     'Flight',
+                    'Status',
                     'From',
                     'To',
                     'Leaves',
                     'Lands',
                     'Gate',
-                    'Status',
                   ].map(column => (
                     <Table.Th key={column} scope="col">
                       {column}
@@ -81,12 +81,9 @@ export function Flights() {
               <Table.Tbody>
                 {flights.map(flight => (
                   <Table.Tr key={flight.number}>
-                    <Table.Th scope="row">{flight.number}</Table.Th>
-                    <Table.Td>{flight.from}</Table.Td>
-                    <Table.Td>{flight.to}</Table.Td>
-                    <Table.Td>{flight.departs}</Table.Td>
-                    <Table.Td>{flight.arrives}</Table.Td>
-                    <Table.Td>{flight.gate}</Table.Td>
+                    <Table.Th scope="row">
+                      {flight.number.replace(' ', '\u00a0')}
+                    </Table.Th>
                     <Table.Td>
                       <Tag color={COLORS[flight.status]}>{flight.status}</Tag>
                       {flight.note && (
@@ -95,6 +92,11 @@ export function Flights() {
                         </Span>
                       )}
                     </Table.Td>
+                    <Table.Td>{flight.from}</Table.Td>
+                    <Table.Td>{flight.to}</Table.Td>
+                    <Table.Td>{flight.departs}</Table.Td>
+                    <Table.Td>{flight.arrives}</Table.Td>
+                    <Table.Td>{flight.gate}</Table.Td>
                   </Table.Tr>
                 ))}
               </Table.Tbody>

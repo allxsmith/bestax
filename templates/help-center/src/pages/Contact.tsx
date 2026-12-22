@@ -31,6 +31,7 @@ import {
 import { ContactCards } from '../composites/ContactCards';
 import { Trail } from '../composites/Trail';
 import { useTitle } from '../composites/useTitle';
+import { CONTACT } from '../content';
 
 const ABOUT = [
   { value: 'change', label: 'Change or cancel' },
@@ -307,7 +308,7 @@ export function Contact() {
               <Title as="h2" textSize="6">
                 Flying in the next 24 hours?
               </Title>
-              <Paragraph>
+              <Paragraph mb="4">
                 Call us instead. A message can take a day to answer. You can
                 also{' '}
                 <Link as={RouterLink} to="/flights">
@@ -315,7 +316,10 @@ export function Contact() {
                 </Link>
                 .
               </Paragraph>
-              <ContactCards stacked />
+              <ContactCards
+                stacked
+                ways={CONTACT.filter(({ to }) => to !== '/contact')}
+              />
             </Column>
           </Columns>
         )}

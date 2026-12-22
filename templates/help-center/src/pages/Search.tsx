@@ -57,7 +57,8 @@ function Results({ query }: { query: string }) {
   return (
     <Columns isDesktop gap="6">
       <Column sizeDesktop="3">
-        <Menu>
+        {/* The class fills the picked topic in primary, as the sidebar does. */}
+        <Menu className="docs-sidebar">
           <Menu.Label>Topic</Menu.Label>
           <Menu.List>
             {[null, ...topics].map(name => (

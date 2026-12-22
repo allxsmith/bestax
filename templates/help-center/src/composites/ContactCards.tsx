@@ -13,7 +13,13 @@ import { IconTile } from '../blocks/marketing-kit';
 import { CONTACT } from '../content';
 
 /** The ways to reach a person, side by side or stacked beside a page. */
-export function ContactCards({ stacked }: { stacked?: boolean }) {
+export function ContactCards({
+  stacked,
+  ways = CONTACT,
+}: {
+  stacked?: boolean;
+  ways?: typeof CONTACT;
+}) {
   return (
     <Grid
       isFixed
@@ -21,7 +27,7 @@ export function ContactCards({ stacked }: { stacked?: boolean }) {
       fixedColsTablet={stacked ? undefined : 2}
       gap={4}
     >
-      {CONTACT.map(way => (
+      {ways.map(way => (
         <Cell key={way.title}>
           <Box fullHeight>
             <Flex gap="4">

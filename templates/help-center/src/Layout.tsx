@@ -3,7 +3,6 @@ import {
   Block,
   Button,
   Container,
-  Flex,
   Icon,
   IconButton,
   Link,
@@ -30,19 +29,16 @@ function Alert() {
       colorShade="on-scheme"
     >
       <Container>
-        <Flex gap="2" flexWrap="wrap" alignItems="center">
-          <Icon name="triangle-exclamation" />
-          <Strong textColor="inherit">{ALERT.title}</Strong>
-          <span>{ALERT.text}</span>
-          <Link
-            as={RouterLink}
-            to={ALERT.to}
-            textColor="current"
-            textTransform="underlined"
-          >
-            Read more
-          </Link>
-        </Flex>
+        <Icon name="triangle-exclamation" mr="2" />
+        <Strong textColor="inherit">{ALERT.title}</Strong> {ALERT.text}{' '}
+        <Link
+          as={RouterLink}
+          to={ALERT.to}
+          textColor="current"
+          textTransform="underlined"
+        >
+          Read more
+        </Link>
       </Container>
     </Block>
   );

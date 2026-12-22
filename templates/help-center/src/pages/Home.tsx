@@ -41,7 +41,7 @@ export function Home() {
         bgColor="primary"
         backgroundColorShade="80"
       >
-        <Block overlay mb="0">
+        <Block overlay mb="0" visibilityMobile="hidden">
           <JetDawn fit="cover" />
         </Block>
         <Hero.Body relative>
@@ -76,6 +76,16 @@ export function Home() {
                 </Buttons>
               </Column>
             </Columns>
+            {/* A phone has no room for words over the airliner. */}
+            <Block
+              mt="6"
+              mb="0"
+              radius="large"
+              overflow="hidden"
+              visibilityTablet="hidden"
+            >
+              <JetDawn />
+            </Block>
           </Container>
         </Hero.Body>
       </Hero>
