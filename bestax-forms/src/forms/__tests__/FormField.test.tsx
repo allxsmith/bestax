@@ -339,11 +339,19 @@ describe('FormField', () => {
       );
     });
 
-    it("keeps a `disabled={false}` of the field's own over the Fieldset", async () => {
+    it("lets the Fieldset win over a `disabled={false}` of the field's own, as the browser does", async () => {
       render(<Company fieldset disabled={false} />);
+      // Nobody can edit it, so the form doesn't hold it to its rules.
+      expect(screen.getByLabelText('VAT number')).toBeDisabled();
       await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-      // The form still holds the field to its rules.
-      expect(onSubmit).not.toHaveBeenCalled();
+      expect(onSubmit).toHaveBeenCalledWith({ vat: undefined, note: 'kept' });
+    });
+
+    it("keeps the field's own `disabled` outside a disabled Fieldset", async () => {
+      render(<Company fieldset={false} disabled />);
+      expect(screen.getByLabelText('VAT number')).toBeDisabled();
+      await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+      expect(onSubmit).toHaveBeenCalledWith({ vat: undefined, note: 'kept' });
     });
 
     // React Hook Form skips a disabled field's `rules`, not the schema.

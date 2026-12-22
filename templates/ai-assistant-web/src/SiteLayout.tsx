@@ -27,6 +27,7 @@ export function SiteLayout() {
       <SiteNavbar
         brand={<Brand />}
         links={NAV}
+        contained
         touchActions={<SchemeToggle />}
         actions={
           <>
