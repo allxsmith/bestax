@@ -56,8 +56,9 @@ export interface FormProps<
   onSubmit: SubmitHandler<TTransformedValues>;
   /**
    * Called with the form's errors when a submit finds the values invalid,
-   * and with the submit event. By then React Hook Form has moved focus to
-   * the first field with an error.
+   * and with the submit event. React Hook Form moves focus to the first
+   * field with an error once this has run, and waits for a promise it
+   * returns, so don't move focus yourself in it.
    */
   onInvalid?: SubmitErrorHandler<TFieldValues>;
   /**
