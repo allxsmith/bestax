@@ -26,6 +26,7 @@ import {
   Notifications,
   SearchButton,
   type NavGroup,
+  type RowLink,
 } from './blocks/app-shell';
 
 // The block on its own: the frame round a page that names where you are,
@@ -272,8 +273,47 @@ function FillShell() {
   );
 }
 
+// A page in rows, as a dashboard lays out its panels, with the column
+// linking to each. The third has something to flag.
+const ROWS: RowLink[] = [
+  { id: 'overview', label: 'Overview', icon: 'gauge-high', count: 8 },
+  { id: 'cpu', label: 'CPU', icon: 'microchip', count: 2 },
+  { id: 'disk', label: 'Disk', icon: 'hard-drive', alert: '1 firing' },
+  { id: 'network', label: 'Network', icon: 'network-wired', count: 3 },
+  { id: 'logs', label: 'Logs', icon: 'list-check', count: 2 },
+];
+
+// The shell with its column linking to the rows of one long page, and
+// starting as the rail: a dashboard's shape.
+function RowsShell() {
+  return (
+    <AppShell
+      brand={<Brand />}
+      rows={ROWS}
+      rowsLabel="On this dashboard"
+      defaultCollapsed
+      resizable
+    >
+      {ROWS.map(row => (
+        <section key={row.id} id={row.id} aria-labelledby={`${row.id}-title`}>
+          <Box mb="5">
+            <Title as="h2" size="5" id={`${row.id}-title`}>
+              {row.label}
+            </Title>
+            {/* Taller than a window, so each row scrolls to the top. */}
+            <Paragraph style={{ minHeight: '60rem' }}>
+              The column's link to this row goes to <code>#{row.id}</code>.
+            </Paragraph>
+          </Box>
+        </section>
+      ))}
+    </AppShell>
+  );
+}
+
 const router = createBrowserRouter([
   { path: '/fill', Component: FillShell },
+  { path: '/rows', Component: RowsShell },
   { path: '*', Component: Shell },
 ]);
 

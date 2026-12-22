@@ -23,7 +23,7 @@ export const MEMORIES: Memory[] = [
   },
   {
     id: 'm4',
-    text: 'Works as a designer at Halyard Studio, a team of five',
+    text: 'Works as a designer at Halyard Studio, a team of three',
     saved: 'Nov 28',
   },
 ];
@@ -112,72 +112,27 @@ export const RECEIPTS: Receipt[] = [
   },
 ];
 
-/** What was paid each month, in dollars, oldest first. */
-export const SPEND = [
-  { month: 'Jul', paid: 0 },
-  { month: 'Aug', paid: 7 },
-  { month: 'Sep', paid: 18 },
-  { month: 'Oct', paid: 18 },
-  { month: 'Nov', paid: 18 },
-  { month: 'Dec', paid: 18 },
-];
+/** What a set of receipts came to in each of the last six months, oldest first. */
+export const spendOf = (receipts: Receipt[]) =>
+  ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map(month => ({
+    month,
+    paid: receipts
+      .filter(receipt => receipt.date.startsWith(month))
+      .reduce((sum, receipt) => sum + receipt.amount, 0),
+  }));
 
-export type Role = 'Owner' | 'Admin' | 'Member';
+export const TEAM = { name: 'Halyard Studio', seats: 5 };
 
-export interface Person {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  active: string;
-  /** Messages sent this month. */
-  messages: number;
-}
-
-export const TEAM = { name: 'Halyard Studio', seats: 8 };
-
-export const PEOPLE: Person[] = [
-  {
-    id: 'mo',
-    name: 'Avery Okonjo',
-    email: 'avery@halyard.example',
-    role: 'Owner',
-    active: 'Now',
-    messages: 318,
-  },
-  {
-    id: 'tw',
-    name: 'Tomasz Wilde',
-    email: 'tomasz@halyard.example',
-    role: 'Admin',
-    active: '2 h ago',
-    messages: 264,
-  },
-  {
-    id: 'ab',
-    name: 'Adaeze Brandt',
-    email: 'adaeze@halyard.example',
-    role: 'Member',
-    active: 'Yesterday',
-    messages: 141,
-  },
-  {
-    id: 'cf',
-    name: 'Callum Ferreira',
-    email: 'callum@halyard.example',
-    role: 'Member',
-    active: 'Dec 17',
-    messages: 97,
-  },
-  {
-    id: 'ys',
-    name: 'Yuna Sato',
-    email: 'yuna@halyard.example',
-    role: 'Member',
-    active: 'Dec 15',
-    messages: 52,
-  },
-];
+/**
+ * What each of the demo's people did lately, by address. Who is on the team
+ * and their role come from the auth kit's team API; these are the figures
+ * beside them.
+ */
+export const ACTIVITY: Record<string, { active: string; messages: number }> = {
+  'demo@example.com': { active: '1 h ago', messages: 318 },
+  'mateo.ferreira@example.com': { active: '2 h ago', messages: 264 },
+  'rosa.lindqvist@example.com': { active: 'Yesterday', messages: 141 },
+};
 
 /** The languages the app is written in, by region, for the language picker. */
 export const LANGUAGES = [
