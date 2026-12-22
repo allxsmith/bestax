@@ -316,9 +316,11 @@ const SCENARIOS = {
     }
     for (const path of PUBLIC) {
       await open(page, app, path);
-      const photos = await page
-        .locator('main img:not([src$=".svg"]):not([src^="data:image/svg"])')
-        .count();
+      const photos = await page.locator('main img').evaluateAll(
+        // A drawing is an SVG file, or one the build wrote into the page.
+        images =>
+          images.filter(({ src }) => !/svg/.test(src.split(',')[0])).length
+      );
       expect(`${path} shows no photo`, photos === 0, { photos });
     }
     await page.close();
