@@ -2,15 +2,14 @@
   "template": "event-participation",
   "images": [
     {
-      "path": "public/media/event_logo_gold.svg",
-      "sha256": "6eeab1d2ff61a6613ee4918cf0d4b2d0772582a81964bb11e2bacb30f57a82ac",
+      "path": "public/favicon.svg",
+      "sha256": "bd9b7e5787ab2eaddace2935651ad0c0da57306a89d8aef23604832c41ad03e6",
       "origin": "original",
-      "made": "2026-10-26",
+      "made": "2026-12-20",
       "madeBy": "Alex Smith, for this bestax port",
-      "method": "Drawn by code: docs/scripts/template-art/scenes/event-participation.mjs places every block and shape, and the voxel renderer in docs/scripts/template-art writes the SVG, with every texture generated from a palette and a seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
-      "depicts": "A blocky gold medal with the number 50 in the pixel font standing proud of its face, inside a raised rim, with two small sparkles; the event's logo.",
-      "license": "MIT, under this template's LICENSE",
-      "replaces": "public/media/event_logo_gold.webp, the original's logo image, whose source the original does not record."
+      "method": "Hand-written SVG in the scene library's style: a rounded square, a medal with a raised star and a ribbon, in gradients with a thin rim, a soft glow and a sparkle, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A gold medal with a star under a ribbon, on a dark rounded square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
     }
   ]
 }

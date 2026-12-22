@@ -1,0 +1,12 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Code highlight",
+  "description": "Syntax colors for every CodeBlock in an app: Prism tokenizes the code, and CodeBlock colors each token from Bulma's own colors.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.88.0",
+    "prismjs": "^1.30.0"
+  },
+  "devDependencies": {
+    "@types/prismjs": "^1.26.6"
+  }
+}
