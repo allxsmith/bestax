@@ -335,8 +335,10 @@ export function ClassDialog({
               p="4"
               mt="4"
             >
-              <Strong display="block">This class is full</Strong>
-              <Paragraph>
+              <Strong display="block" textColor="warning" colorShade="bold">
+                This class is full
+              </Strong>
+              <Paragraph textColor="warning" colorShade="bold">
                 Join the waitlist and you’ll be{' '}
                 {ordinal(countOf(session).waiting + 1)}. We email you the moment
                 a spot opens, up to two hours before.
