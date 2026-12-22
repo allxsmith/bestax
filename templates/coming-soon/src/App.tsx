@@ -4,6 +4,7 @@ import {
   Columns,
   Container,
   Hero,
+  Reveal,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -26,16 +27,36 @@ function App() {
           <Container textAlign="centered">
             <Columns isCentered>
               <Column sizeTablet="10" sizeDesktop="10" sizeWidescreen="8">
-                <Title size="1">COMING SOON.</Title>
-                <Container className="area-center">
+                {/* The page comes in piece by piece, as the original's does. */}
+                <Reveal
+                  as={Title}
+                  size="1"
+                  textWeight="bold"
+                  className="soon-title"
+                  delay={300}
+                  duration={1000}
+                >
+                  COMING SOON.
+                </Reveal>
+                <Reveal as={Container} delay={800} duration={1000}>
                   <SocialLinks />
-                  <SubTitle as="p" size="5" mb="6">
-                    Our website is under construction, but we are ready to go!
-                    Want to know more about us, tell us about your project or
-                    just to say hello? Contact us on social media and we will
-                    get back as soon as possible.
-                  </SubTitle>
-                </Container>
+                  <Reveal delay={1200} duration={1000}>
+                    <SubTitle
+                      as="p"
+                      size="5"
+                      textWeight="light"
+                      pt="2"
+                      mx="auto"
+                      mb="6"
+                      className="soon-intro"
+                    >
+                      Our website is under construction, but we are ready to go!
+                      Want to know more about us, tell us about your project or
+                      just to say hello? Contact us on social media and we will
+                      get back as soon as possible.
+                    </SubTitle>
+                  </Reveal>
+                </Reveal>
                 <NotifyForm />
               </Column>
             </Columns>
