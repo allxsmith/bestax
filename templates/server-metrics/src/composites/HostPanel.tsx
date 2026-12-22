@@ -1,5 +1,9 @@
 // A panel of the host on show: its figures, or why there are none.
-import { DashPanel, type DashPanelProps } from '../blocks/dashboard-shell';
+import {
+  DashPanel,
+  formatAge,
+  type DashPanelProps,
+} from '../blocks/dashboard-shell';
 import { PanelEmpty, PanelLoading } from '../blocks/dashboard-panels';
 import type { PanelId } from '../rows.ts';
 import { useHost } from '../useHost.tsx';
@@ -12,8 +16,8 @@ export function HostPanel({
   ...panel
 }: DashPanelProps & { id: PanelId }) {
   const { host, loading } = useHost();
-  const silent = host.silentFor !== undefined;
-  if (loading || silent)
+  const { silentFor } = host;
+  if (loading || silentFor !== undefined)
     return (
       <DashPanel {...panel}>
         {loading ? (
@@ -22,9 +26,9 @@ export function HostPanel({
           <PanelEmpty
             title="No data"
             description={
-              panel.compact
+              panel.compact || silentFor === undefined
                 ? undefined
-                : `${host.id} last reported ${host.silentFor} minutes ago.`
+                : `${host.id} last reported ${formatAge(silentFor)} ago.`
             }
           />
         )}

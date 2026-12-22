@@ -91,7 +91,8 @@ export function Disk({ id }: { id: RowId }) {
             thresholds={SPACE_LIMITS}
             rows={host.mounts.map(other => ({
               label: other.path,
-              value: Math.round(mountPercent(other)),
+              value: mountPercent(other),
+              display: `${Math.round(mountPercent(other))}%`,
               note: `${formatSize(other.used)} of ${formatSize(other.size)}`,
             }))}
           />
