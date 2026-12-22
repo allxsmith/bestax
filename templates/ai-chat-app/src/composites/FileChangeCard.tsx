@@ -57,8 +57,14 @@ export function FileChangeCard({
         style={{ background: 'var(--bulma-scheme-main-ter)' }}
       />
       <Flex flexDirection="column" flexGrow="1" style={{ minWidth: 0 }}>
-        <Flex alignItems="center" gap="2">
-          <Strong fontFamily="code" textSize="7">
+        {/* On a phone the tag goes under the name, and a long name breaks,
+            so neither runs under the button. No helper breaks a word. */}
+        <Flex alignItems="center" flexWrap="wrap" gap={2}>
+          <Strong
+            fontFamily="code"
+            textSize="7"
+            style={{ overflowWrap: 'anywhere' }}
+          >
             {name}
           </Strong>
           {change.isNew && (
