@@ -66,7 +66,9 @@ export * from './gift';
 const CARDS = TEST_CARDS.filter(card => card.outcome !== 'check').map(card => ({
   ...card,
   label:
-    card.outcome === 'approved' ? 'The gift goes through' : 'The card is declined',
+    card.outcome === 'approved'
+      ? 'The gift goes through'
+      : 'The card is declined',
 }));
 
 /** Says plainly that the form is a demo. `short` is the summary's own copy. */
