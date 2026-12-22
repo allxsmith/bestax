@@ -14,7 +14,6 @@ import {
   IconText,
   Input,
   Modal,
-  Notification,
   Paragraph,
   Radio,
   Radios,
@@ -125,9 +124,17 @@ export function SubscribeModal() {
       {/* Here before its words are, so they are announced. */}
       <Block role="status" mb="0">
         {done && (
-          <Notification color="success" isLight mb="0">
+          <Box
+            shadow="shadowless"
+            bgColor="success"
+            backgroundColorShade="soft"
+            textColor="success"
+            colorShade="bold"
+            p="4"
+            mb="0"
+          >
             {done}
-          </Notification>
+          </Box>
         )}
       </Block>
       {!done && (

@@ -7,7 +7,6 @@ import {
   Button,
   Flex,
   Icon,
-  Notification,
   Span,
   Strong,
   TextArea,
@@ -66,11 +65,19 @@ export function Forbidden() {
         {/* Here before its words are, so they are announced. */}
         <Block role="status" mb="0">
           {asked && (
-            <Notification color="success" isLight mb="0">
+            <Box
+              shadow="shadowless"
+              bgColor="success"
+              backgroundColorShade="soft"
+              textColor="success"
+              colorShade="bold"
+              p="4"
+              mb="0"
+            >
               Nadia and Theo have your request
               {note.trim() && ', with your note'}. We’ll email you when one of
               them answers.
-            </Notification>
+            </Box>
           )}
         </Block>
         {!asked && (
