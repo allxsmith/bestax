@@ -139,17 +139,20 @@ export function valueOf(
         : fallback;
     case 'switch':
       return typeof value === 'boolean' ? value : fallback;
-    case 'range':
+    case 'range': {
+      const inside = (n: unknown): n is number =>
+        finite(n) && n >= facet.min && n <= facet.max;
       if (facet.range) {
         return Array.isArray(value) &&
           value.length === 2 &&
-          finite(value[0]) &&
-          finite(value[1]) &&
+          inside(value[0]) &&
+          inside(value[1]) &&
           value[0] <= value[1]
           ? value
           : fallback;
       }
-      return finite(value) ? value : fallback;
+      return inside(value) ? value : fallback;
+    }
     default:
       return facet.options.some(option => option.value === value)
         ? (value as string)
