@@ -238,8 +238,9 @@ its value still posts with a form. To stop only typing and keep the buttons, use
 
 A Numberinput holds a number: clear it and leave, and the last number comes back. `allowEmpty`
 lets it be cleared instead, for an optional number or a required one you want to check as
-missing. A cleared field stays empty and `onChange` is called with `null`. Hold `null` for an
-empty `value`, since `undefined` hands the value back to the Numberinput.
+missing. A cleared field stays empty and `onChange` is called with `null`. Hold that `null` in a
+`value` you control: `undefined` hands the value back to the Numberinput, and the old number
+goes straight back in the field.
 
 ```tsx live
 function OptionalGuests() {
