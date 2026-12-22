@@ -1170,6 +1170,42 @@ describe('Reveal', () => {
 
       expect(container.querySelector('.reveal')).not.toHaveClass('reveal-fade');
     });
+
+    it('omits inline transition delay and duration on the wrapper while preserving caller style', () => {
+      mockMatchMedia(true);
+
+      const { container } = render(
+        <Reveal delay={200} duration={1000} style={{ color: 'red' }}>
+          Content
+        </Reveal>
+      );
+      const el = container.querySelector('.reveal') as HTMLElement;
+
+      expect(el.style.transitionDelay).toBe('');
+      expect(el.style.transitionDuration).toBe('');
+      expect(el.style.color).toBe('red');
+    });
+
+    it('omits inline transition delay and duration on cascaded children while preserving child style', () => {
+      mockMatchMedia(true);
+
+      const { container } = render(
+        <Reveal cascade delay={100} cascadeInterval={80} duration={1000}>
+          <p data-testid="child-0" style={{ color: 'blue' }}>
+            One
+          </p>
+          Plain text
+        </Reveal>
+      );
+      const child0 = screen.getByTestId('child-0');
+      const wrapped = container.querySelector('span') as HTMLElement;
+
+      expect(child0.style.transitionDelay).toBe('');
+      expect(child0.style.transitionDuration).toBe('');
+      expect(child0.style.color).toBe('blue');
+      expect(wrapped.style.transitionDelay).toBe('');
+      expect(wrapped.style.transitionDuration).toBe('');
+    });
   });
 
   describe('cascade', () => {
