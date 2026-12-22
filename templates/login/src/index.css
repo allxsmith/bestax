@@ -118,9 +118,12 @@ body {
    the pointer. */
 .on-scene {
   --bulma-link-text: var(--bulma-white);
-  --bulma-link-text-hover: var(--login-gold);
   color: var(--bulma-white);
   text-shadow: var(--login-text-shadow);
+}
+
+.on-scene a:hover {
+  color: var(--login-gold);
 }
 
 .hero-foot.on-scene {
