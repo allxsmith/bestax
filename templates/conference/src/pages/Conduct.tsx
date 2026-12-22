@@ -4,7 +4,6 @@ import {
   Column,
   Columns,
   Content,
-  Icon,
   IconText,
   Link,
   Message,
@@ -64,12 +63,20 @@ export function Conduct() {
               >
                 Conduct team
               </Paragraph>
-              <IconText flexWrap="nowrap" display="flex" mb="3">
-                <Icon name="phone" textColor="grey" />
+              <IconText
+                iconProps={{ name: 'phone', textColor: 'grey' }}
+                display="flex"
+                flexWrap="nowrap"
+                mb="3"
+              >
                 <Link href="tel:+15550142">+1 555 0142</Link>
               </IconText>
-              <IconText flexWrap="nowrap" display="flex" mb="3">
-                <Icon name="envelope" textColor="grey" />
+              <IconText
+                iconProps={{ name: 'envelope', textColor: 'grey' }}
+                display="flex"
+                flexWrap="nowrap"
+                mb="3"
+              >
                 <Link href="mailto:conduct@glasspier.example">
                   conduct@glasspier.example
                 </Link>
