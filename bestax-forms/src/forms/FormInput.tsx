@@ -26,11 +26,12 @@ export interface FormInputProps<
 /**
  * The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form, and shows the field's error as its own `color` and `message`.
  *
- * The form holds the text as a string, whatever the `type`: with
- * `type="number"` the field is still a string, such as `"42"`, and empty
- * is `""`. Turning it into a number is the schema's job
+ * The form holds the text as a string for every `type` that is typed
+ * into: with `type="number"` the field is still a string, such as `"42"`,
+ * and empty is `""`. Turning it into a number is the schema's job
  * (`z.coerce.number()`). A field the form holds as `undefined` or `null`
- * shows as an empty input.
+ * shows as an empty input. It isn't for `type="checkbox"`, `"radio"` or
+ * `"file"`, which hold no text: bind `Checkbox`, `Radios` or `File`.
  *
  * @function
  * @param {FormInputProps} props - Props for FormInput.
