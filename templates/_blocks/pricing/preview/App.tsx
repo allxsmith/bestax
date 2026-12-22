@@ -33,11 +33,11 @@ const PLANS: Plan[] = [
   {
     name: 'Library',
     icon: 'building-columns',
-    price: 30,
+    price: 120,
     note: 'Ask us about school rates',
     blurb: 'For a book club or a classroom.',
     features: [
-      'Ten books a month',
+      'Thirty books a month',
       '20% off the shop',
       'A private event a year',
       'Orders through classrooms@fernhillbooks.example',
@@ -69,14 +69,15 @@ const EVENINGS: Plan[] = [
     ],
   },
   {
-    name: 'A writing class',
-    icon: 'pen-nib',
-    price: 60,
-    blurb: 'An afternoon writing with the author.',
+    name: 'The whole shop',
+    icon: 'key',
+    price: 1250,
+    unit: 'an evening',
+    blurb: 'The author, the shop and your guests.',
     features: [
-      'Three hours, twelve seats',
-      'Notes on your own pages',
-      'A signed copy of the book',
+      'Up to forty guests',
+      'Supper at the long table',
+      'A signed copy for everyone',
     ],
   },
 ];
@@ -111,7 +112,7 @@ export default function App() {
                 icon: 'book',
                 title: 'Books',
                 rows: [
-                  { label: 'Books a month', values: [false, '3', '10'] },
+                  { label: 'Books a month', values: [false, '3', '30'] },
                   { label: 'Delivery', values: [false, true, true] },
                 ],
               },

@@ -542,7 +542,16 @@ export const DateTimeRangeInputBase = forwardRef<
   // start comes back to before it. Kept until the edit settles: the popover
   // or the start's wheels close, focus leaves the start input, or the end is
   // set.
-  const { endFor, forgetHeldEnd } = useHeldEnd(start, end, closesRange);
+  const isStillAllowed = useCallback(
+    (d: Date) => isWithin(d, lowerBound, max) && !isBlockedMoment(d),
+    [lowerBound, max, isBlockedMoment]
+  );
+  const { endFor, forgetHeldEnd } = useHeldEnd(
+    start,
+    end,
+    closesRange,
+    isStillAllowed
+  );
   // The popover closing settles the edit. An effect rather than the close
   // itself, which is declared before the range's rules are in hand.
   useEffect(() => {
@@ -637,9 +646,9 @@ export const DateTimeRangeInputBase = forwardRef<
       commit: (d: Date) => void,
       parts: TimeWheelsValue
     ) => {
-      // The wheels start nothing while read-only. This catches a drag or a
-      // fling already under way when `readOnly` turns on.
-      if (readOnly) return;
+      // The wheels start nothing while read-only or disabled. This catches a
+      // drag or a fling already under way when either turns on.
+      if (readOnly || disabled) return;
       const next = current
         ? setTimeOfDay(current, parts)
         : setTimeOfDay(base, {
@@ -649,10 +658,12 @@ export const DateTimeRangeInputBase = forwardRef<
           });
       // An empty end begins on the focused day, which may be one the caller
       // disabled. The wheels pick a time and never a day nothing else could.
-      if (!isWithin(next, lowerBound, max) || isBlockedDay(next)) return;
+      // They ask `unselectableTimes` about a time on today's date, and the
+      // time lands on the end's own, where the answer may differ.
+      if (!isWithin(next, lowerBound, max) || isBlockedMoment(next)) return;
       commit(next);
     },
-    [readOnly, lowerBound, max, isBlockedDay]
+    [readOnly, disabled, lowerBound, max, isBlockedMoment]
   );
   const handleStartWheels = useCallback(
     (parts: TimeWheelsValue) =>

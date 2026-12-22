@@ -610,6 +610,86 @@ describe('TimeRangeInput', () => {
       expect(endInput()).toHaveValue('17:00');
     });
 
+    it('gives back no held end the bounds have since ruled out', () => {
+      const onChange = vi.fn();
+      const props = {
+        hourFormat: '12' as const,
+        openOnFocus: false,
+        defaultValue: [at(14), at(15)] as TimeRangeValue,
+        onChange,
+      };
+      const { rerender } = render(<TimeRangeInput {...props} />);
+      typeInto(startInput(), '1100');
+      expect(lastRange(onChange)).toEqual([at(23), null]);
+      // While the end is held, 3:00 PM stops being a time the picker takes.
+      rerender(<TimeRangeInput {...props} max={at(14, 30)} />);
+      fireEvent.keyDown(startInput(), { key: 'a' });
+      expect(lastRange(onChange)).toEqual([at(11), null]);
+    });
+
+    it('gives back no held end unselectableTimes has since blocked', () => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <TimeRangeInput defaultValue={[at(16), at(17)]} onChange={onChange} />
+      );
+      open();
+      const hours = () => wheels('Start time')[0];
+      turn(hours(), 'ArrowUp');
+      turn(hours(), 'ArrowUp');
+      rerender(
+        <TimeRangeInput
+          defaultValue={[at(16), at(17)]}
+          unselectableTimes={d => d.getHours() === 17}
+          onChange={onChange}
+        />
+      );
+      // The wheel steps over 17:00, which is blocked for the start too.
+      turn(hours(), 'ArrowDown');
+      turn(hours(), 'ArrowDown');
+      expect(lastRange(onChange)).toEqual([at(15), null]);
+    });
+
+    it("asks unselectableTimes about a turned time on the end's own date", () => {
+      const onChange = vi.fn();
+      // Blocked on the range's date only, which is not today's, the date
+      // the wheels ask about.
+      render(
+        <TimeRangeInput
+          inline
+          defaultValue={[at(9), at(17)]}
+          unselectableTimes={d => d.getDate() === 10 && d.getHours() === 10}
+          onChange={onChange}
+        />
+      );
+      turn(wheels('Start time')[0], 'ArrowUp');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('commits nothing from a drag already under way when disabled turns on', () => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <TimeRangeInput
+          inline
+          defaultValue={[at(9), at(17)]}
+          onChange={onChange}
+        />
+      );
+      const hours = wheels('Start time')[0];
+      hours.setPointerCapture = vi.fn();
+      hours.releasePointerCapture = vi.fn();
+      fireEvent.pointerDown(hours, { pointerId: 1, clientY: 200 });
+      rerender(
+        <TimeRangeInput
+          inline
+          disabled
+          defaultValue={[at(9), at(17)]}
+          onChange={onChange}
+        />
+      );
+      fireEvent.pointerMove(hours, { pointerId: 1, clientY: 168 });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('forgets an end the start passed once the popover closes', () => {
       const onChange = vi.fn();
       render(
@@ -935,6 +1015,26 @@ describe('TimeRangeInput', () => {
       // end's wheels.
       expect(screen.getByRole('dialog')).toBeInTheDocument();
       expect(wheels('End time')[0]).toHaveFocus();
+      vi.restoreAllMocks();
+    });
+
+    it('takes such a press right to left, where the start is on the right', () => {
+      const { container } = render(<TimeRangeInput openOnFocus={false} />);
+      const box = (left: number, right: number) =>
+        ({ left, right, top: 0, bottom: 30 }) as DOMRect;
+      vi.spyOn(startInput(), 'getBoundingClientRect').mockReturnValue(
+        box(120, 210)
+      );
+      vi.spyOn(endInput(), 'getBoundingClientRect').mockReturnValue(
+        box(10, 100)
+      );
+      const field = container.querySelector('.daterangeinput-field')!;
+      fireEvent.mouseDown(field, { clientX: 2 });
+      expect(endInput()).toHaveFocus();
+      fireEvent.mouseDown(field, { clientX: 215 });
+      expect(startInput()).toHaveFocus();
+      fireEvent.mouseDown(field, { clientX: 108 });
+      expect(endInput()).toHaveFocus();
       vi.restoreAllMocks();
     });
 
@@ -1413,6 +1513,59 @@ describe('TimeRangeInput', () => {
       screen.getByLabelText('Start time') as HTMLInputElement;
     const nativeEnd = () =>
       screen.getByLabelText('End time') as HTMLInputElement;
+
+    it("give an input a bound only on the bound's own day", () => {
+      // A time input compares times of day, so yesterday's 20:00 as its min
+      // would refuse this morning, which the picker takes.
+      const yesterdayEvening = new Date(2024, 5, 9, 20);
+      const tomorrowMorning = new Date(2024, 5, 11, 6);
+      const { rerender } = render(
+        <TimeRangeInput
+          mobileNative
+          allowOvernight
+          defaultValue={[at(9), at(17)]}
+          min={yesterdayEvening}
+          max={tomorrowMorning}
+        />
+      );
+      for (const input of [nativeStart(), nativeEnd()]) {
+        expect(input).not.toHaveAttribute('min');
+        expect(input).not.toHaveAttribute('max');
+        expect(input.validity.valid).toBe(true);
+      }
+      rerender(
+        <TimeRangeInput
+          mobileNative
+          allowOvernight
+          defaultValue={[at(9), at(17)]}
+          min={at(8)}
+          max={at(18)}
+        />
+      );
+      for (const input of [nativeStart(), nativeEnd()]) {
+        expect(input).toHaveAttribute('min', '08:00');
+        expect(input).toHaveAttribute('max', '18:00');
+      }
+    });
+
+    it('keeps the year of a date before year 100 when a time is picked', () => {
+      const onChange = vi.fn();
+      const early = (hours: number) => {
+        const d = new Date(2024, 5, 10, hours);
+        d.setFullYear(1);
+        return d;
+      };
+      render(
+        <TimeRangeInput
+          mobileNative
+          defaultValue={[early(9), early(17)]}
+          onChange={onChange}
+        />
+      );
+      fireEvent.change(nativeStart(), { target: { value: '10:00' } });
+      expect(lastRange(onChange)[0]).toEqual(early(10));
+      expect(lastRange(onChange)[0]?.getFullYear()).toBe(1);
+    });
 
     it('renders two time inputs with a separator', () => {
       const { container } = render(

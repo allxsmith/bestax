@@ -1406,6 +1406,11 @@ The panel's two sets of wheels and their headings. Its field is `DateRangeInput`
 `--bulma-daterangeinput-gap` and `--bulma-daterangeinput-separator-color`, and its wheels are
 `TimeInput`'s, with the variables above.
 
+These are declared on `.timerangeinput` and again on `.timerangeinput-panel.is-portal`, the panel
+`appendToBody` moves out of the root. A panel in place inherits the root's, so a value set on
+`.timerangeinput` reaches it. For a portaled one, set it on `.timerangeinput-panel.is-portal` as
+well, in a rule that loads after the library styles.
+
 `--bulma-timerangeinput-ends-gap`, `--bulma-timerangeinput-heading-color`,
 `--bulma-timerangeinput-heading-gap`, `--bulma-timerangeinput-heading-size`,
 `--bulma-timerangeinput-heading-weight`

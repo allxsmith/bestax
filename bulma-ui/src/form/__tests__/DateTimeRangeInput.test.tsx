@@ -942,6 +942,86 @@ describe('DateTimeRangeInput', () => {
       expect(onChange).not.toHaveBeenCalled();
     });
 
+    it('commit nothing from a drag already under way when disabled turns on', () => {
+      const onChange = vi.fn();
+      const { rerender } = render(
+        <DateTimeRangeInput inline defaultValue={stay()} onChange={onChange} />
+      );
+      const [hours] = openWheels('Start time');
+      // jsdom has no pointer capture, which a drag takes as it starts.
+      hours.setPointerCapture = vi.fn();
+      hours.releasePointerCapture = vi.fn();
+      fireEvent.pointerDown(hours, { pointerId: 1, clientY: 200 });
+      rerender(
+        <DateTimeRangeInput
+          inline
+          disabled
+          defaultValue={stay()}
+          onChange={onChange}
+        />
+      );
+      fireEvent.pointerMove(hours, { pointerId: 1, clientY: 168 });
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("ask unselectableTimes about a turned time on the end's own date", () => {
+      const onChange = vi.fn();
+      // Blocked on the start's date only, which is not today's, the date
+      // the wheels ask about.
+      render(
+        <DateTimeRangeInput
+          inline
+          defaultValue={stay()}
+          unselectableTimes={d => d.getDate() === 10 && d.getHours() === 16}
+          onChange={onChange}
+        />
+      );
+      turn(openWheels('Start time')[0], 'ArrowUp');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('give back no held end unselectableTimes has since blocked', () => {
+      const onChange = vi.fn();
+      const range: DateTimeRangeValue = [on(10, 16), on(10, 17)];
+      const { rerender } = render(
+        <DateTimeRangeInput inline defaultValue={range} onChange={onChange} />
+      );
+      const [hours] = openWheels('Start time');
+      turn(hours, 'ArrowUp');
+      turn(hours, 'ArrowUp');
+      expect(lastRange(onChange)).toEqual([on(10, 18), null]);
+      rerender(
+        <DateTimeRangeInput
+          inline
+          defaultValue={range}
+          unselectableTimes={d => d.getHours() === 17}
+          onChange={onChange}
+        />
+      );
+      // The wheel steps over 17:00, which is blocked for the start too.
+      turn(hours, 'ArrowDown');
+      turn(hours, 'ArrowDown');
+      expect(lastRange(onChange)).toEqual([on(10, 15), null]);
+    });
+
+    it('go to the nearer input on a press beside them, right to left too', () => {
+      const { container } = render(<DateTimeRangeInput openOnFocus={false} />);
+      const box = (left: number, right: number) =>
+        ({ left, right, top: 0, bottom: 30 }) as DOMRect;
+      vi.spyOn(startInput(), 'getBoundingClientRect').mockReturnValue(
+        box(120, 210)
+      );
+      vi.spyOn(endInput(), 'getBoundingClientRect').mockReturnValue(
+        box(10, 100)
+      );
+      const field = container.querySelector('.daterangeinput-field')!;
+      fireEvent.mouseDown(field, { clientX: 2 });
+      expect(endInput()).toHaveFocus();
+      fireEvent.mouseDown(field, { clientX: 215 });
+      expect(startInput()).toHaveFocus();
+      vi.restoreAllMocks();
+    });
+
     it('take the 12-hour cycle from the format', () => {
       render(
         <DateTimeRangeInput format="YYYY-MM-DD hh:mm A" defaultValue={stay()} />

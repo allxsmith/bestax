@@ -158,7 +158,7 @@ function Bounded() {
 }
 ```
 
-`min` and `max` are compared with their dates, as `TimeInput`'s are, so give them the date the range is on. A typed time lands on today.
+`min` and `max` are compared with their dates, as `TimeInput`'s are, so give them the date the range is on. A typed time keeps the date its end already has. An empty end takes the start's date, and with no start to take one from, a typed time lands on today.
 
 ---
 
@@ -458,7 +458,7 @@ function RangeFormDemo() {
 
 <!-- bestax:generated cssvars -->
 
-`TimeRangeInput` registers these variables on its own `.timerangeinput` element. Override them there (or via `className`) — a value set on an ancestor is only inherited, and loses to the component-level declaration. See [Theme](../../helpers/theme.md).
+`TimeRangeInput` registers these variables on its own `.timerangeinput` element, and declares them again on `.timerangeinput-panel.is-portal`, which takes nothing from it. Override them on `.timerangeinput` with inline `style`, or with a class via `className` whose rule loads after the library styles, and set them on `.timerangeinput-panel.is-portal` too, with a selector that matches it and loads after the library styles, or one that exceeds it. A value set on an ancestor is only inherited, and loses to both declarations. See [Theme](../../helpers/theme.md).
 
 | CSS Variable                                  | Sass Variable                        | Default                                                                                                                  |
 | --------------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
