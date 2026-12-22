@@ -536,6 +536,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await coverArt(scenario, { browser, app, record });
     await longAddresses(scenario, { browser, app, record });
     await personalAccounts(scenario, { browser, app, record });
+    await mainLandmarks(scenario, { browser, app, record });
   }
 }
 
@@ -832,6 +833,61 @@ async function longAddresses(scenario, { browser, app, record }) {
     !/Team page|Make someone/.test(await reason.textContent()) &&
       (await page.getByRole('link', { name: 'Go to Team' }).count()) === 0,
     await reason.textContent()
+  );
+  await context.close();
+}
+
+/**
+ * The kit's pages and the preview's have one main landmark each, with the
+ * page's heading in it, for a screen reader to jump to.
+ */
+async function mainLandmarks(scenario, { browser, app, record }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const wrong = [];
+  let looked = 0;
+  const look = async name => {
+    await page.getByRole('heading', { level: 1 }).first().waitFor();
+    looked += 1;
+    const [mains, headed] = await page.evaluate(() => [
+      document.querySelectorAll('main, [role="main"]').length,
+      Boolean(document.querySelector('main h1')),
+    ]);
+    if (mains !== 1 || !headed) wrong.push(`${name}: ${mains}`);
+  };
+  for (const path of [
+    '/sign-in',
+    '/sign-in/link',
+    '/sign-in/sso',
+    '/sign-up',
+    '/forgot-password',
+    '/reset-password?token=none',
+    '/account-recovery',
+    '/legal/terms',
+    '/errors/401',
+    '/errors/403',
+    '/no-such-page',
+  ]) {
+    await page.goto(`${app}${path}`);
+    await look(path);
+  }
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', TWO_FACTOR);
+  await page.goto(`${app}/sign-in/two-factor`);
+  await waitForPath(page, u => u.pathname === '/sign-in/two-factor');
+  await look('/sign-in/two-factor');
+  await api(page, '/api/sign-in/password', OWNER);
+  for (const path of ['/', '/app', '/app/team', '/app/account/security']) {
+    await page.goto(`${app}${path}`);
+    await waitForPath(page, u => u.pathname === path);
+    await look(path);
+  }
+  record(
+    scenario,
+    'every page has one main landmark, with its heading in it',
+    wrong.length === 0,
+    wrong.join(', ') || `${looked} pages`
   );
   await context.close();
 }
@@ -1476,6 +1532,41 @@ async function securityFlows(
   );
   await forgetFreshCheck();
 
+  // Leaving the page while the check is being answered stops the change, as
+  // Cancel does. Both pages are reached by link, so Back stays in the app.
+  const follow = async (name, path) => {
+    await frame.getByRole('link', { name, exact: true }).first().click();
+    await waitForPath(frame, u => u.pathname === path);
+  };
+  // Goes back from a page that waits, lets the answer come, and gives what
+  // follows it the time to be sent.
+  const leave = async (path, back = 1) => {
+    await frame.evaluate(steps => window.history.go(-steps), back);
+    const left = await waitForPath(frame, u => u.pathname === path);
+    await frame.evaluate(() => window.held.release());
+    await frame.waitForTimeout(1000);
+    return left.pathname === path;
+  };
+  await go('/app/account/security');
+  await follow('Dashboard', '/app');
+  await holdAnswer(frame, '/api/account/step-up');
+  await frame.getByRole('button', { name: 'Show the export key' }).click();
+  await stepUpWithPassword(changed);
+  await frame.waitForFunction(() => window.held.waiting);
+  // Its form posts to the index route, `/app?index`, which is an entry of its
+  // own in the history, so the page before is two back.
+  const leftApp = await leave('/app/account/security', 2);
+  const keysAsked = await requestsTo(frame, '/api/workspace/export-key');
+  record(
+    scenario,
+    "leaving an app's own page during the check stops the change",
+    leftApp && keysAsked === 1,
+    `${keysAsked} request for the key`
+  );
+  await forgetFreshCheck();
+  await go('/app/account/security');
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+
   if (!passkeys) return;
   // A passkey: added after a fresh check, named, then removed.
   await frame.getByRole('button', { name: 'Add a passkey' }).click();
@@ -1655,7 +1746,81 @@ async function securityFlows(
     /cancelled/.test(late) && keptLate,
     `${late || 'no error in the dialog'}, ${removals} removals sent`
   );
-  // The API took that check, which would cover the next change.
+  // Leaving the security center during a passkey check stops its change too.
+  const removeTestKey = async () => {
+    await frame.getByRole('button', { name: 'Actions for Test key' }).click();
+    await frame.getByRole('menuitem', { name: 'Remove' }).click();
+    await frame.getByRole('button', { name: 'Remove passkey' }).click();
+    await checkingDialog.waitFor();
+  };
+  await forgetFreshCheck();
+  await go('/app');
+  await follow('Security', '/app/account/security');
+  await holdAnswer(frame, '/api/account/step-up');
+  await removeTestKey();
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  const leftAnswer = await leave('/app');
+  const removed = await requestsTo(frame, '/api/account/passkeys/remove');
+  record(
+    scenario,
+    "leaving while the passkey's check is being answered stops the change",
+    leftAnswer && removed === 1,
+    `${removed} removals sent`
+  );
+  // With the browser's prompt still open, leaving closes it: the request the
+  // page made of the browser is aborted.
+  const watchPrompts = () =>
+    frame.evaluate(() => {
+      window.prompts = [];
+      for (const name of ['get', 'create']) {
+        const ask = navigator.credentials[name].bind(navigator.credentials);
+        navigator.credentials[name] = options => {
+          window.prompts.push(options.signal);
+          return ask(options);
+        };
+      }
+    });
+  const promptOpens = () =>
+    frame.waitForFunction(() => window.prompts.length === 1);
+  const promptClosed = () => frame.evaluate(() => window.prompts[0].aborted);
+  await forgetFreshCheck();
+  await go('/app');
+  await follow('Security', '/app/account/security');
+  await holdAnswer(frame, '/api/account/step-up');
+  await removeTestKey();
+  await watchPrompts();
+  await presence(false);
+  await frame.getByRole('button', { name: 'Use your passkey' }).click();
+  await promptOpens();
+  const leftPrompt = await leave('/app');
+  const checkClosed = await promptClosed();
+  const answered = await requestsTo(frame, '/api/account/step-up');
+  record(
+    scenario,
+    'leaving with the passkey prompt open closes it',
+    leftPrompt && checkClosed && answered === 0,
+    `closed ${checkClosed}, ${answered} checks sent`
+  );
+  // The same for the prompt that adds a passkey, after its check.
+  await go('/app');
+  await follow('Security', '/app/account/security');
+  await holdAnswer(frame, '/api/account/passkeys');
+  await watchPrompts();
+  await frame.getByRole('button', { name: 'Add a passkey' }).click();
+  await stepUpWithPassword(changed);
+  await promptOpens();
+  const leftAdding = await leave('/app');
+  const addClosed = await promptClosed();
+  const addsSent = await requestsTo(frame, '/api/account/passkeys');
+  await presence(true);
+  record(
+    scenario,
+    'leaving while a passkey is being added closes its prompt',
+    leftAdding && addClosed && addsSent === 0,
+    `closed ${addClosed}, ${addsSent} passkeys sent`
+  );
+  // The API took a check above, which would cover the next change.
   await forgetFreshCheck();
   await go('/app/account/security');
   await frame.getByRole('heading', { name: 'Security' }).waitFor();
@@ -3691,6 +3856,28 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     url.pathname + url.search
   );
 
+  // The API slow to answer it, past the countdown's end: still one sign-out,
+  // and the same landing.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  await waitForPath(frame, u => u.pathname === '/app');
+  await frame.getByRole('link', { name: 'Security', exact: true }).click();
+  await frame.getByRole('heading', { name: 'Security' }).waitFor();
+  await warns();
+  await holdAnswer(frame, '/api/sign-out');
+  await warning.getByRole('button', { name: 'Sign out now' }).click();
+  await frame.waitForFunction(() => window.held.waiting);
+  await frame.waitForTimeout(6000);
+  const signOuts = await requestsTo(frame, '/api/sign-out');
+  await frame.evaluate(() => window.held.release());
+  url = await waitForPath(frame, u => u.pathname === '/sign-in');
+  await frame.getByLabel('Email').waitFor();
+  record(
+    scenario,
+    'a slow "Sign out now" signs out once',
+    signOuts === 1 && url.pathname + url.search === '/sign-in',
+    `${signOuts} sent, ${url.pathname + url.search}`
+  );
+
   // A session that ended another way, signed out from another device, say,
   // signs this tab out too, without saying it went idle.
   await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
@@ -4736,6 +4923,7 @@ async function withoutPasskeys(scenario, { browser, app, record }) {
   await coverArt(scenario, { browser, app, record });
   await longAddresses(scenario, { browser, app, record });
   await personalAccounts(scenario, { browser, app, record });
+  await mainLandmarks(scenario, { browser, app, record });
 }
 
 /** The page viewer over the kit: the demo accounts, the inbox, the reset. */

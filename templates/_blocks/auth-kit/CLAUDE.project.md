@@ -8,7 +8,7 @@ says how to move to a real backend.
 - The signed-out pages share `AuthLayout`, whose art is the key-shield scene in `src/scenes/`.
   Build a new account page inside it, from bestax components, and reuse `Brand`, `BrandMark`,
   `NightSky`, `OrDivider`, `IconTile`, `Callout`, `AccountRow` and `BackLink` rather than drawing
-  those again.
+  those again. `AuthLayout` is the page's `<main>`, so never put it inside another one.
 - To put the app's own scene beside those pages, pass it to `configureAuth` as `art`. A landscape
   scene takes `artFit: 'cover'` too, which fills the whole art panel with it, behind the brand and
   the pitch. Cover only a scene, not a button, and one whose top and bottom stay dark.

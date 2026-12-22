@@ -240,61 +240,65 @@ export function AuthLayout({
   footer?: ReactNode;
 }) {
   const withArt = authConfig.art !== false;
+  // The page's main landmark. These pages sit outside the app's own layout,
+  // so nothing around them has one.
   return (
-    <Columns isGapless mb="0">
-      {withArt && (
-        <Column size="5" visibilityMobile="hidden">
-          <ArtPanel />
-        </Column>
-      )}
-      <Column>
-        {/* The page fills the screen, the band included, so on a phone the
+    <main>
+      <Columns isGapless mb="0">
+        {withArt && (
+          <Column size="5" visibilityMobile="hidden">
+            <ArtPanel />
+          </Column>
+        )}
+        <Column>
+          {/* The page fills the screen, the band included, so on a phone the
             form starts just under the band. */}
-        <Hero size="fullheight">
-          {withArt && (
-            <Hero.Head visibilityTablet="hidden">
-              <ArtBand />
-            </Hero.Head>
-          )}
-          <Hero.Body>
-            <Container>
-              <Columns isCentered>
-                <Column
-                  sizeTablet={withArt ? '11' : '6'}
-                  sizeDesktop={withArt ? '9' : '5'}
-                  sizeWidescreen={withArt ? '7' : '4'}
-                >
-                  <Brand
-                    mb="6"
-                    visibilityTablet={withArt ? 'hidden' : undefined}
-                  />
-                  {icon && <IconTile icon={icon} tone={tone} mb="4" />}
-                  {/* textSize, not size: Title's size would make it an h3. */}
-                  <Title as="h1" textSize="3" mb="2">
-                    {title}
-                  </Title>
-                  {intro && (
-                    <Paragraph
-                      textColor="grey"
-                      mb="5"
-                      style={{ overflowWrap: 'anywhere' }}
-                    >
-                      {intro}
-                    </Paragraph>
-                  )}
-                  {children}
-                  {footer && (
-                    <Paragraph textAlign="centered" textColor="grey" mt="5">
-                      {footer}
-                    </Paragraph>
-                  )}
-                </Column>
-              </Columns>
-            </Container>
-          </Hero.Body>
-        </Hero>
-      </Column>
-    </Columns>
+          <Hero size="fullheight">
+            {withArt && (
+              <Hero.Head visibilityTablet="hidden">
+                <ArtBand />
+              </Hero.Head>
+            )}
+            <Hero.Body>
+              <Container>
+                <Columns isCentered>
+                  <Column
+                    sizeTablet={withArt ? '11' : '6'}
+                    sizeDesktop={withArt ? '9' : '5'}
+                    sizeWidescreen={withArt ? '7' : '4'}
+                  >
+                    <Brand
+                      mb="6"
+                      visibilityTablet={withArt ? 'hidden' : undefined}
+                    />
+                    {icon && <IconTile icon={icon} tone={tone} mb="4" />}
+                    {/* textSize, not size: Title's size would make it an h3. */}
+                    <Title as="h1" textSize="3" mb="2">
+                      {title}
+                    </Title>
+                    {intro && (
+                      <Paragraph
+                        textColor="grey"
+                        mb="5"
+                        style={{ overflowWrap: 'anywhere' }}
+                      >
+                        {intro}
+                      </Paragraph>
+                    )}
+                    {children}
+                    {footer && (
+                      <Paragraph textAlign="centered" textColor="grey" mt="5">
+                        {footer}
+                      </Paragraph>
+                    )}
+                  </Column>
+                </Columns>
+              </Container>
+            </Hero.Body>
+          </Hero>
+        </Column>
+      </Columns>
+    </main>
   );
 }
 
