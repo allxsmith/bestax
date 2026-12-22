@@ -447,6 +447,13 @@ export async function run({
         name: /^Date test fails only on CI/,
       });
       const before = await link.isVisible();
+      record(
+        'phone',
+        'the burger is named for what it opens',
+        await page
+          .getByRole('button', { name: 'Navigation', exact: true })
+          .isVisible()
+      );
       await page.locator('.navbar-burger').first().click();
       await link.waitFor({ state: 'visible' });
       record('phone', 'the burger opens the list as a drawer', !before);
