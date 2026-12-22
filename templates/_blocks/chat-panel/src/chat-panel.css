@@ -1,0 +1,56 @@
+/* The side panel's layout, which no helper gives: a column the height of
+   the frame under its header, whose view (a ScrollArea) grows between the
+   tab row and the foot, a rule under the toolbar and over the foot, and the
+   preview's canvas of dots. Colors are Bulma's variables, so both schemes
+   follow. */
+
+.chat-panel-aside {
+  position: sticky;
+  top: var(--bulma-app-frame-header-height);
+  height: calc(100dvh - var(--bulma-app-frame-header-height));
+  border-inline-start: 1px solid var(--bulma-border);
+}
+
+.chat-panel-sheet .chat-panel {
+  height: 100dvh;
+}
+
+.chat-panel {
+  height: 100%;
+  min-height: 0;
+}
+
+.chat-panel > .tabs {
+  flex-shrink: 0;
+  margin-bottom: 0;
+}
+
+.chat-panel-views,
+.chat-panel-views > .tabs-content-item.is-active {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0;
+}
+
+.chat-panel-toolbar {
+  border-bottom: 1px solid var(--bulma-border-weak);
+}
+
+.chat-panel-foot {
+  border-top: 1px solid var(--bulma-border);
+}
+
+/* The code fills the view, on the code's own background, square at its
+   edges. */
+.chat-panel-code {
+  --bulma-code-block-radius: 0;
+  min-height: 100%;
+  margin-bottom: 0;
+}
+
+.chat-panel-canvas {
+  background-color: var(--bulma-scheme-main-ter);
+  background-image: radial-gradient(var(--bulma-border) 1px, transparent 1px);
+  background-size: 1.125rem 1.125rem;
+}
