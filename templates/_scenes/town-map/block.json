@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Town map",
+  "description": "A map of a town: streets in blocks either side of a river that winds to the shore, piers and boats, a park and main roads crossing on bridges.",
+  "scenes": ["scene-kit"]
+}

@@ -42,6 +42,8 @@ and starts it.
 
 ## Changes from the original
 
+- The skip link's orange is deeper than the page's accent, so its white text reads at 4.5:1 or
+  better. The original's read at 3.41:1.
 - At phone and tablet widths the heading starts below the theme toggle. The original pads the
   column by a share of its width, which leaves the toggle on top of the heading there.
 - On a phone the page no longer pans sideways. Bulma's columns reach past their parent by half a

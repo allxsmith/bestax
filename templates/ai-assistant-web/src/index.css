@@ -1,0 +1,159 @@
+/* Skimstone's own touches, each in Bulma's registered variables, so no Bulma
+   color changes anywhere else. */
+
+/* The thinking mark's motion: a skimming stone. It squashes flat as it
+   touches the water, stretches as it lifts, leans out of true, and turns
+   once a loop. Every step is a transform, so any mark can take it, and the
+   squash comes before the turn in each list, so it bends a turned mark
+   rather than resizing it. With reduced motion there is no animation at
+   all: the word "Thinking" beside the mark carries the state. */
+@keyframes thinking-mark-skim {
+  0% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+  14% {
+    transform: scale(1.26, 0.7) rotate(18deg);
+  }
+  30% {
+    transform: scale(0.82, 1.18) skewX(-10deg) rotate(84deg);
+  }
+  46% {
+    transform: scale(1.06, 0.94) rotate(172deg);
+  }
+  60% {
+    transform: scale(1.22, 0.74) rotate(198deg);
+  }
+  76% {
+    transform: scale(0.88, 1.12) skewX(8deg) rotate(270deg);
+  }
+  100% {
+    transform: scale(1, 1) rotate(360deg);
+  }
+}
+
+.thinking-mark {
+  flex-shrink: 0;
+  transform-origin: 50% 54%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .thinking-mark.is-thinking {
+    animation: thinking-mark-skim 1.8s cubic-bezier(0.45, 0.05, 0.35, 1)
+      infinite;
+  }
+}
+
+/* The thinking's words sit on a rule down their left, apart from the reply. */
+.thinking-text {
+  border-inline-start: 2px solid var(--bulma-border);
+}
+
+/* The Thinking button reads as the text around it, where a ghost button
+   takes the link's color and underlines on hover. */
+.thinking-toggle {
+  --bulma-button-ghost-color: var(--bulma-text-weak);
+  --bulma-button-ghost-hover-color: var(--bulma-text-strong);
+  text-decoration: none;
+}
+
+/* The nav column on the scheme's second shade, its items on that shade too,
+   and the open chat on a soft tint of the primary in place of Menu's
+   filled link color. */
+.app-frame {
+  --bulma-app-frame-nav-background: var(--bulma-scheme-main-bis);
+}
+
+.app-frame-nav .menu {
+  --bulma-menu-item-background-l: var(--bulma-scheme-main-bis-l);
+  --bulma-menu-item-selected-h: var(--bulma-primary-h);
+  --bulma-menu-item-selected-s: var(--bulma-primary-s);
+  --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+}
+
+/* Inline code in a chat reads in the text's strongest color on its own
+   shade, where Bulma draws it in the danger color: a reply is full of it. */
+.app-frame-main,
+.shared-chat {
+  --bulma-code: var(--bulma-text-strong);
+}
+
+/* The side panel's tabs and its file tree pick in the primary, as the chat
+   around them does, rather than the link color. */
+.chat-panel .tabs {
+  --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
+  --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
+}
+
+.chat-panel .tree-view {
+  --bulma-tree-view-item-selected-h: var(--bulma-primary-h);
+  --bulma-tree-view-item-selected-s: var(--bulma-primary-s);
+  --bulma-tree-view-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-tree-view-item-selected-color-l: var(--bulma-bold-l);
+}
+
+/* The composer's model button reads as the text around it, in the text's
+   strongest color, where a ghost button takes the link's. */
+.composer .button {
+  --bulma-button-ghost-color: var(--bulma-text-strong);
+  --bulma-button-ghost-hover-color: var(--bulma-text-strong);
+}
+
+/* While dictation listens, five bars rise and fall beside the words. Still
+   under reduced motion, where the word "Listening" says it. */
+@keyframes dictation-bar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.dictation-bar {
+  width: 3px;
+  height: 1rem;
+  border-radius: 2px;
+  background: var(--bulma-danger);
+  transform: scaleY(0.6);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dictation-bar {
+    animation: dictation-bar 0.9s ease-in-out infinite;
+  }
+}
+
+/* A panel with a hairline round it in place of Box's shadow: the settings
+   panels, a chart in a reply, a list of chats. No helper draws a border. */
+.box.is-outlined {
+  border: 1px solid var(--bulma-border);
+  box-shadow: none;
+}
+
+/* A Menu in a page, the settings tabs, picks in the primary on a soft tint
+   too, as the nav column's does. */
+.app-frame-main .menu {
+  --bulma-menu-item-selected-h: var(--bulma-primary-h);
+  --bulma-menu-item-selected-s: var(--bulma-primary-s);
+  --bulma-menu-item-selected-background-l: var(--bulma-soft-l);
+  --bulma-menu-item-selected-color-l: var(--bulma-bold-l);
+}
+
+/* The home page's question box is one field to the eye: the box takes the
+   focus ring its borderless textarea gives up, in Bulma's own focus color. */
+.prompt-box:focus-within {
+  border-color: hsl(
+    var(--bulma-focus-h),
+    var(--bulma-focus-s),
+    var(--bulma-focus-l)
+  );
+  box-shadow: var(--bulma-focus-shadow-size)
+    hsla(
+      var(--bulma-focus-h),
+      var(--bulma-focus-s),
+      var(--bulma-focus-l),
+      var(--bulma-focus-shadow-alpha)
+    );
+}
