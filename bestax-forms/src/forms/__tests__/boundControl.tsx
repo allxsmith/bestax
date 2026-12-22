@@ -108,12 +108,21 @@ export function describeBoundControl(c: BoundControlCase) {
     field,
     children,
     inForm = true,
+    both = false,
   }: {
     field: unknown;
+    /**
+     * Starts `first` from the same value as `field`, for a test that binds
+     * a second control to it. Otherwise `first` holds `''`, which only a
+     * text control can show.
+     */
+    both?: boolean;
     children: (form: UseFormReturn<Values>) => React.ReactNode;
     inForm?: boolean;
   }) {
-    const made = useForm<Values>({ defaultValues: { first: '', field } });
+    const made = useForm<Values>({
+      defaultValues: { first: both ? field : '', field },
+    });
     form = made;
     if (!inForm) return <>{children(made)}</>;
     return (
@@ -200,7 +209,7 @@ export function describeBoundControl(c: BoundControlCase) {
     it('takes focus on a failed submit when it is the first invalid field', async () => {
       const user = userEvent.setup();
       render(
-        <Host field={c.empty}>
+        <Host field={c.empty} both>
           {() => (
             <>
               {one({ rules: required })}
