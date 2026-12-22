@@ -134,7 +134,9 @@ function TaskForm() {
       <FormDateInput name="due" label="Due" />
       <Buttons>
         <FormSubmit>Save</FormSubmit>
-        <Button onClick={() => form.setValue('due', null)}>No due date</Button>
+        <Button type="button" onClick={() => form.setValue('due', null)}>
+          No due date
+        </Button>
       </Buttons>
     </Form>
   );
