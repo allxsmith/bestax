@@ -108,7 +108,9 @@ import { z } from 'zod';
 
 ## A First Form
 
-A form is a schema, the form itself, the `<form>` element and the controls in it.
+A form is a schema, the form itself, the `<form>` element and the controls in it. In your app,
+write the schema outside the component, as here. The live examples on this page keep it inside
+because a live example is one function.
 
 ```tsx
 // What the values have to be.
@@ -142,7 +144,7 @@ function Subscribe() {
   [`FormSelect`](../../../api/forms/formselect.md) is `Select`,
   [`FormCheckbox`](../../../api/forms/formcheckbox.md) is `Checkbox`. It takes the control's
   props, and `name` says which field it holds. TypeScript checks the name against the schema once
-  you pass `control={form.control}`, or everywhere if you type the form's values.
+  you pass `control={form.control}`.
 - **[`FormSubmit`](../../../api/forms/formsubmit.md)** is a submit `Button` that shows as loading,
   and drops a second click, while `onSubmit` is waiting on a promise.
 
@@ -203,7 +205,7 @@ function TeamForm() {
   const schema = z.object({
     team: z.string().min(1, 'Name the team'),
     // Optional: a full address, or nothing at all.
-    website: z.url('Enter a full address, with https://').or(z.literal('')),
+    website: z.httpUrl('Enter a full address, with https://').or(z.literal('')),
     seats: z.coerce
       .number<string>('Enter a number')
       .int('Enter a whole number')
@@ -335,7 +337,7 @@ function TripForm() {
 
 After a submit, React Hook Form checks a field again when that field changes, and only that
 field. So lowering Adults wouldn't clear the error on Children by itself. `rules.deps` names the
-fields to check along with this one, which is what Adults and Email have here. Pass `control`
+fields to check along with this one, and it's the one rule a form with a schema reads, which is what Adults and Email have here. Pass `control`
 beside `rules`, so TypeScript goes on reading the field names from the form.
 
 ---
@@ -374,8 +376,8 @@ Install the validator you pick in place of zod. bestax-forms depends on neither.
 
 ## When a Field Is Checked
 
-By default nothing is checked until the first submit. After that, each field with an error is
-checked again as it changes, so the error clears the moment it's fixed. That's the quiet setting,
+By default nothing is checked until the first submit. After that, a field is checked again each
+time it changes, so an error clears the moment it's fixed. That's the quiet setting,
 and it's a good one: nobody is told off for a field they haven't finished.
 
 `mode` moves the first check, and `reValidateMode` the checks after a submit. Both are React Hook
@@ -388,6 +390,9 @@ Form's options.
 | `'onBlur'`             | each time the user leaves it                |
 | `'onChange'`           | on every change                             |
 | `'all'`                | on blur and on change                       |
+
+After a submit `reValidateMode` takes over from `'onBlur'` and `'onTouched'`, and its default is
+`'onChange'`. Set `reValidateMode: 'onBlur'` to go on checking only when the user leaves a field.
 
 This one checks a field when you leave it. Tab through it without typing.
 
@@ -526,7 +531,7 @@ function PlanForm() {
 }
 ```
 
-The two extra buttons are `type="button"`. A button inside a `<form>` submits it unless it says
+The buttons that don't submit are `type="button"`. A button inside a `<form>` submits it unless it says
 otherwise, which is HTML's rule and not this package's.
 
 ---
@@ -536,8 +541,9 @@ otherwise, which is HTML's rule and not this package's.
 A control with no bound component binds with
 [`FormField`](../../../api/forms/formfield.md). Its `render` gets a `field` to spread: the
 field's `name`, `value`, `onChange`, `onBlur`, `ref` and `disabled`, and while the field has an error,
-`color="danger"`, `aria-invalid`, `message` and `messageColor`. A bestax control takes all of
-those. For anything else, pick out what it takes and show the message yourself.
+`color="danger"`, `aria-invalid`, `message` and `messageColor`. A bestax text control
+such as `Input`, `Select` or `TextArea` takes all of those. For a control that doesn't, pick out
+what it takes and show the message yourself.
 
 [`SegmentedControl`](../../../api/components/segmentedcontrol.md) has a `value` and an `onChange`
 and no `message`, so the message goes in a `Paragraph` under it, tied to the group with
@@ -780,7 +786,7 @@ as above.
 ### Resetting a Form
 
 `form.reset()` puts every field back to its default and clears the errors, the touched and dirty
-state, and the submit count. Pass values to make them the new defaults, which is what you want
+state, and the submit count. Pass values, in the shape the fields hold, to make them the new defaults, which is what you want
 after a save: the form then holds what was saved, and `formState.isDirty` is false again.
 
 ```tsx
