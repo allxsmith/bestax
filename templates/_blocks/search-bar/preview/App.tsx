@@ -22,6 +22,8 @@ export default function App() {
   const [where, setWhere] = useState('Sablewater');
   const [within, setWithin] = useState('25');
   const [searched, setSearched] = useState('nothing yet');
+  // What the last search ran with, which the folded band says.
+  const [last, setLast] = useState({ what, where, within });
   const fields: SearchField[] = [
     {
       id: 'what',
@@ -50,8 +52,10 @@ export default function App() {
       options: DISTANCES,
     },
   ];
-  const search = (values: Record<string, string>) =>
+  const search = (values: Record<string, string>) => {
+    setLast({ what: values.what, where: values.where, within: values.within });
     setSearched(Object.values(values).join(', '));
+  };
   return (
     <>
       <Section>
@@ -85,8 +89,8 @@ export default function App() {
             fields={fields}
             onSearch={search}
             summary={[
-              what || 'Any job',
-              `${where || 'Anywhere'} · ${DISTANCES.find(d => d.value === within)?.label}`,
+              last.what || 'Any job',
+              `${last.where || 'Anywhere'} · ${DISTANCES.find(d => d.value === last.within)?.label}`,
             ]}
           />
           <Paragraph role="status" mt="4">
