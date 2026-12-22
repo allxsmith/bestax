@@ -100,7 +100,7 @@ export function PieceReviews({ piece }: { piece: Piece }) {
                 <Paragraph textSize="7" textWeight="semibold" mb="2">
                   How it fits
                 </Paragraph>
-                <Suspense fallback={<Skeleton width="100%" height={150} />}>
+                <Suspense fallback={<Skeleton lines={5} />}>
                   <FitChart fits={fits} />
                 </Suspense>
               </Block>

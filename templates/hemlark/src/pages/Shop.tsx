@@ -26,7 +26,6 @@ import {
   type SortOption,
 } from '../blocks/filter-panel';
 import { ResultsBar, ResultsEmpty } from '../blocks/results-bar';
-import { formatMoney } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { PieceGrid } from '../composites/PieceGrid';
 import {

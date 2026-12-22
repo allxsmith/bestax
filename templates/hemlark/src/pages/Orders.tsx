@@ -50,7 +50,7 @@ function OrderCard({ order }: { order: Order }) {
   const [open, setOpen] = useState(false);
   const inMotion = !state.delivered || order.data?.repair !== undefined;
   return (
-    <Box as="article" mb="0" aria-label={`Order ${order.id}`}>
+    <Box role="article" mb="0" aria-label={`Order ${order.id}`}>
       <Flex alignItems="center" flexWrap="wrap" columnGap="5" rowGap="2" mb="4">
         <Fact label="Order">{order.id}</Fact>
         <Fact label="Placed">
@@ -196,7 +196,7 @@ export function Orders() {
                   </Tabs.Tab>
                 ))}
               </Tabs.List>
-              <Tabs.Content px="0">
+              <Tabs.Content>
                 {lists.map(({ label, orders }, index) => (
                   <Tabs.Content.Item key={label} index={index}>
                     {orders.length > 0 ? (

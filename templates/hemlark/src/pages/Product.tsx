@@ -9,6 +9,7 @@ import {
   Column,
   Columns,
   Container,
+  Content,
   Flex,
   Icon,
   IconText,
@@ -192,9 +193,11 @@ function ProductView({ piece }: { piece: Piece }) {
                 <Span textSize="4">
                   <Price amount={piece.price} was={piece.was} />
                 </Span>
-                <a href="#reviews">
-                  <RatingLine rating={piece.rating} count={ratings(piece)} />
-                </a>
+                <RatingLine
+                  value={piece.rating}
+                  count={ratings(piece)}
+                  href="#reviews"
+                />
               </Flex>
               <Paragraph mb="5">{piece.text}</Paragraph>
               <PiecePicker
@@ -252,11 +255,13 @@ function ProductView({ piece }: { piece: Piece }) {
                 </Stack>
               </Box>
               <Fold title="Details" icon="list" open>
-                <UnorderedList listStyle="disc" ml="5">
-                  {piece.details.map(detail => (
-                    <ListItem key={detail}>{detail}</ListItem>
-                  ))}
-                </UnorderedList>
+                <Content>
+                  <UnorderedList>
+                    {piece.details.map(detail => (
+                      <ListItem key={detail}>{detail}</ListItem>
+                    ))}
+                  </UnorderedList>
+                </Content>
               </Fold>
               {chart && (
                 <Fold title="Fit and size" icon="ruler">

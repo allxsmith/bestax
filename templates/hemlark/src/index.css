@@ -8,7 +8,9 @@
   line-height: 1.05;
 }
 
+/* The name reads in the scheme's strong text, whatever link holds it. */
 .brand {
+  color: var(--bulma-text-strong);
   font-size: 1.875rem;
 }
 
@@ -21,6 +23,11 @@
 
 .shop-frame > main {
   flex: 1;
+}
+
+/* The checkout's form sits on the scheme's second shade. */
+.checkout-main {
+  background: var(--bulma-scheme-main-bis);
 }
 
 /* The sale's link in the navbar takes the danger color, which the navbar
@@ -92,4 +99,9 @@
 
 .pill-row > * {
   flex: none;
+}
+
+/* An order list's tabs line up with the page's title. */
+.tabs-root {
+  --bulma-tabs-content-padding: 1rem 0;
 }

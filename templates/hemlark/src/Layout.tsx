@@ -107,9 +107,9 @@ export function CheckoutLayout() {
           </Flex>
         </Container>
       </header>
-      <Block as="main" id="main" mb="0" bgColor="scheme-main-bis">
+      <main id="main" className="checkout-main">
         <Outlet />
-      </Block>
+      </main>
       <PageFooter py="5" bgColor="scheme-main">
         <Container>
           <Flex
