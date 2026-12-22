@@ -153,15 +153,17 @@ function starting(player: string | null, saved: Registration[]): Form {
   };
 }
 
+// One line, as the line it takes the place of is.
+const ENTER_BORN = 'Enter a birth date as MM/DD/YYYY.';
+
 function check(form: Form): Problems {
   const problems: Problems = {};
-  const name = form.first.trim() || 'the player';
   if (!form.first.trim()) problems.first = "Enter the player's first name.";
   if (!form.last.trim()) problems.last = "Enter the player's last name.";
   if (!form.born) {
-    problems.born = `Enter a birth date so we can place ${name} in an age group.`;
+    problems.born = ENTER_BORN;
   } else if (!programFor(form.born)) {
-    problems.born = `Our programs take players born ${START - 13} to ${START - 5}. Check the year.`;
+    problems.born = `Check the year: we take ${START - 13} to ${START - 5}.`;
   }
   const digits = form.guardianPhone.replace(/\D/g, '').length;
   if ((form.guardian.trim() || form.guardianPhone.trim()) && digits < 10) {
@@ -278,6 +280,10 @@ function RegisterForm({
     checked ? check(form) : {}
   );
 
+  // What the summary lists: the problems found on opening or on sending. It
+  // keeps them until the next try, so the form doesn't move as one is fixed.
+  const [listed, setListed] = useState(problems);
+
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
     setForm(current => ({ ...current, [key]: value }));
     setProblems(current => ({ ...current, [key]: undefined }));
@@ -300,11 +306,12 @@ function RegisterForm({
     if (!born && typed.trim())
       setProblems(current => ({
         ...current,
-        born: 'Enter a date, such as 05/14/2016.',
+        born: ENTER_BORN,
       }));
   };
 
   const program = programFor(form.born);
+  const placed = program && `Plays ${program.label} in ${NEXT_SEASON}`;
   const name = form.first.trim();
   const short = name
     ? `${name}${form.last.trim() ? ` ${form.last.trim()[0].toUpperCase()}.` : ''}`
@@ -322,12 +329,13 @@ function RegisterForm({
       ]
     : [];
   const total = lines.reduce((sum, [, amount]) => sum + amount, 0);
-  const found = SUMMARY.filter(([key]) => problems[key]);
+  const found = SUMMARY.filter(([key]) => listed[key]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const next = check(form);
     setProblems(next);
+    setListed(next);
     if (Object.keys(next).length > 0 || !program) {
       // The summary takes focus, so a screen reader starts from it.
       requestAnimationFrame(() =>
@@ -450,21 +458,21 @@ function RegisterForm({
                       onChange={day => set('born', day ? toField(day) : '')}
                       onBlur={event => readBorn(event.target.value)}
                       {...field('born')}
+                      // Always a line here: one that came as the field is
+                      // left would move the button out from under the click
+                      // that left it.
+                      message={problems.born ?? placed ?? 'As MM/DD/YYYY'}
+                      messageColor={
+                        problems.born
+                          ? 'danger'
+                          : placed
+                            ? 'success'
+                            : undefined
+                      }
                     />
-                    {program && !problems.born && (
-                      <IconText
-                        textSize="7"
-                        textColor="success"
-                        colorShade="on-scheme"
-                        mt="1"
-                        role="status"
-                      >
-                        <Icon name="circle-check" />
-                        <span>
-                          Plays {program.label} in {NEXT_SEASON}
-                        </span>
-                      </IconText>
-                    )}
+                    <Span className="is-sr-only" role="status">
+                      {!problems.born && placed}
+                    </Span>
                   </Column>
                   <Column sizeTablet="half">
                     <Select
@@ -544,12 +552,18 @@ function RegisterForm({
                               {bornIn(one.turns)}
                               <br />
                               <Strong>{money(one.fee)}</Strong> a season
-                              {one.id === program?.id && name && (
-                                <>
-                                  <br />
-                                  Matches {name}'s birth year
-                                </>
-                              )}
+                              <br />
+                              {/* Each card keeps this line's room, so the
+                                  form below stays put as a date is read. */}
+                              <Span
+                                visibility={
+                                  one.id === program?.id && name
+                                    ? undefined
+                                    : 'invisible'
+                                }
+                              >
+                                Matches {name || 'the player'}'s birth year
+                              </Span>
                             </>
                           }
                         />

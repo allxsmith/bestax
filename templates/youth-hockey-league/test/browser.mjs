@@ -94,6 +94,29 @@ async function measure(page, path, width, expect) {
   expect(`${path} has one h1, ${width}`, headings === 1, { headings });
 }
 
+/**
+ * Presses a button as a mouse does, near its top edge, and says how far the
+ * page moved it between the press and the release. A line that comes as a
+ * field is left would move it, and the click with it is lost.
+ */
+async function pressAndMeasure(button) {
+  const page = button.page();
+  await button.scrollIntoViewIfNeeded();
+  const top = () =>
+    button.evaluate(
+      node =>
+        node.getBoundingClientRect().top + document.scrollingElement.scrollTop
+    );
+  const before = await top();
+  const box = await button.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 4);
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  const moved = Math.round((await top()) - before);
+  await page.mouse.up();
+  return moved;
+}
+
 const SCENARIOS = {
   async 'pages-fit-the-window'({ browser, app, expect }) {
     const page = await browser.newPage();
@@ -415,6 +438,21 @@ const SCENARIOS = {
       (await alert.getByRole('listitem').count()) === 3,
       { alert: await alert.innerText() }
     );
+    const year = new Date().getFullYear() - 8;
+    // In a window this tall no scrolling makes up for a line that comes in.
+    await page.setViewportSize({ width: 1280, height: 2400 });
+    for (const [date, name] of [
+      ['0514', 'a bad date'],
+      [`0514${year}`, 'a good date'],
+    ]) {
+      await open(page, app, '/register?player=new');
+      await page.getByRole('combobox', { name: 'Birth date' }).fill(date);
+      const moved = await pressAndMeasure(
+        page.getByRole('button', { name: /^Register/ }).last()
+      );
+      expect(`leaving ${name} keeps the button still`, moved === 0, moved);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
     await open(page, app, '/register?player=new');
     await page
       .getByRole('button', { name: /^Register/ })
@@ -444,13 +482,15 @@ const SCENARIOS = {
     // It reads MM/DD/YYYY. Half a date isn't one, and is said.
     const birthDate = page.getByRole('combobox', { name: 'Birth date' });
     await birthDate.fill('0514');
-    await page.getByLabel('Last name').focus();
-    await page
-      .getByText('Enter a date, such as 05/14/2016.', { exact: true })
-      .waitFor();
+    const send = page.getByRole('button', { name: 'Register Wren' });
+    await send.click();
+    await page.getByText('Enter a birth date as MM/DD/YYYY.').waitFor();
     await birthDate.fill(`0514${born.slice(0, 4)}`);
-    await page.getByLabel('Last name').focus();
-    await page.getByText(/^Plays U10 in/).waitFor();
+    await send.click();
+    await page
+      .getByText(/^Plays U10 in/)
+      .first()
+      .waitFor();
     // The field writes the day out a moment after taking it.
     let shown = '';
     for (let i = 0; i < 20 && !shown.includes('/'); i++) {
