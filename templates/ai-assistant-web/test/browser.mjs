@@ -181,6 +181,44 @@ const SCENARIOS = {
     }
   },
 
+  // Two pinned chats can have one name: each line still opens its own chat,
+  // and unpinning one leaves the other.
+  async 'pinned-chats-can-share-a-name'({ browser, app, expect }) {
+    const name = 'Outline for the Q4 deck';
+    const page = await signedIn(browser, app, SIZES[0]);
+    await page.goto(`${app}/app/chats/sourdough`);
+    await press(page, 'Chat options').click();
+    await page.locator(PANEL).getByLabel('Title').fill(name);
+    await page.locator(PANEL).getByRole('button', { name: 'Rename' }).click();
+    await page.getByRole('heading', { name, exact: true }).waitFor();
+    await press(page, 'Chat options').click();
+    await page.locator(PANEL).getByRole('button', { name: 'Pin' }).click();
+    const pinned = async () => {
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: 'Pinned' }).click();
+      const lines = page.locator(PANEL).getByRole('link', { name });
+      await lines.first().waitFor();
+      return lines.evaluateAll(links => links.map(link => link.pathname));
+    };
+    const both = await pinned();
+    expect(
+      'each of two pinned chats with one name has its own line',
+      both.length === 2 && new Set(both).size === 2,
+      both
+    );
+    await page.locator(PANEL).locator('a[href$="/sourdough"]').click();
+    await page.waitForURL(`${app}/app/chats/sourdough`);
+    await press(page, 'Chat options').click();
+    await page.locator(PANEL).getByRole('button', { name: 'Unpin' }).click();
+    const left = await pinned();
+    expect(
+      'unpinning one leaves the other',
+      left.length === 1 && !left[0].endsWith('/sourdough'),
+      left
+    );
+    await page.close();
+  },
+
   // The account pages keep off the edges, and Security is no wider than the
   // window.
   async 'the-account-pages-are-padded'({ browser, app, expect }) {

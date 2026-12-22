@@ -72,7 +72,8 @@ export function MenuPopover({
                 },
               };
               return (
-                <Fragment key={choice.label}>
+                // Two chats can share a title, and never an address.
+                <Fragment key={choice.to ?? choice.label}>
                   {choice.isApart && (
                     <li role="presentation">
                       <Divider my="2" />
