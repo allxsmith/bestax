@@ -17,7 +17,7 @@
   "accessibility": "- **The error is the input's description.** `ColorInput` ties its `message` to its text input with\n  `aria-describedby`, so a screen reader reads the error after the label when the input takes\n  focus.\n- **`aria-invalid` is set on that input while the field has an error.**\n- **A failed submit moves focus to the input** when it's the first field with an error. With\n  `openOnFocus` that opens the panel too.\n- **Moving to the launcher counts as leaving the field**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur\n  checks it before a color is picked in the panel.\n- Everything on the [`ColorInput` page](https://bestax.io/docs/api/form/colorinput#accessibility) applies.",
   "related": ["ColorInput", "Form", "FormColorPicker", "FormField", "useForm"],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formcolorinput--default",
-  "summary": "The `FormColorInput` component is a `ColorInput` bound to a field of a form: the form holds the color as a string, typed or picked, and the field's error shows as its own `color` and `message`. The string is written in the control's `format`, `hsl()` unless you pass another, so a schema that checks for a hex color goes with `format=\"hex\"`. Empty is `\"\"`, and a field the form holds as `undefined` or `null` shows as empty.",
+  "summary": "The `FormColorInput` component is a `ColorInput` bound to a field of a form: the form holds the color as a string, typed or picked, and the field's error shows as its own `color` and `message`. The string is written in the control's `format`, `hsl()` unless you pass another, so a schema that checks for a hex color goes with `format=\"hex\"`. A value you give the form stays as you wrote it, so write defaults in that format too. Empty is `\"\"`, and a field the form holds as `undefined` or `null` shows as empty.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormColorInput } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormColorInput.tsx",
@@ -25,7 +25,7 @@
   "parts": [
     {
       "path": "FormColorInput",
-      "summary": "The `FormColorInput` component is a `ColorInput` bound to a field of a form: the form holds the color as a string, typed or picked, and the field's error shows as its own `color` and `message`. The string is written in the control's `format`, `hsl()` unless you pass another, so a schema that checks for a hex color goes with `format=\"hex\"`. Empty is `\"\"`, and a field the form holds as `undefined` or `null` shows as empty.",
+      "summary": "The `FormColorInput` component is a `ColorInput` bound to a field of a form: the form holds the color as a string, typed or picked, and the field's error shows as its own `color` and `message`. The string is written in the control's `format`, `hsl()` unless you pass another, so a schema that checks for a hex color goes with `format=\"hex\"`. A value you give the form stays as you wrote it, so write defaults in that format too. Empty is `\"\"`, and a field the form holds as `undefined` or `null` shows as empty.",
       "component": null,
       "props": [
         {
