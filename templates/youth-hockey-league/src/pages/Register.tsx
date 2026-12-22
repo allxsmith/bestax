@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   Avatar,
@@ -196,7 +196,7 @@ function Step({
   n: number;
   title: string;
   text?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <Box>

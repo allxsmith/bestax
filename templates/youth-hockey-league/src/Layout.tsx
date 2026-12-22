@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
   Link as RouterLink,
   Outlet,
@@ -17,7 +18,7 @@ import { LEAGUE, isGroup } from './data/league.ts';
 import { useGroup } from './store.ts';
 
 /** A team's name as a link to its page: a team's id is the end of its address. */
-const renderTeam = (team: LeagueTeam, name: React.ReactNode) => (
+const renderTeam = (team: LeagueTeam, name: ReactNode) => (
   <Link as={RouterLink} to={`/teams/${team.id}`} textColor="inherit">
     {name}
   </Link>
