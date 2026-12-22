@@ -22,7 +22,7 @@
       "code": "function Service() {\n  const form = useForm({ defaultValues: { service: 3.5 } });\n\n  return (\n    <Form form={form} aria-label=\"Service\" onSubmit={() => {}}>\n      <FormRate name=\"service\" label=\"Service\" precision={0.5} showScore />\n      <FormSubmit>Send</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- **The error is the group's description.** `Rate` ties its `message` to its `radiogroup` with\n  `aria-describedby`, so a screen reader reads the error after the label when the stars take\n  focus.\n- **`aria-invalid` is set on that group while the field has an error,** and the stars turn red.\n- **A failed submit moves focus to the group** when it's the first field with an error, and the\n  arrow keys set the rating from there.\n- Everything on the [`Rate` page](https://bestax.io/docs/api/form/rate#accessibility) applies.",
+  "accessibility": "- **The error is the group's description.** `Rate` ties its `message` to its `radiogroup` with\n  `aria-describedby`, so a screen reader reads the error after the label when the stars take\n  focus.\n- **`aria-invalid` is set on that group while the field has an error.** With no stars picked, the\n  message is all that turns red, since `color` paints the filled ones.\n- **A failed submit moves focus to the group** when it's the first field with an error, and the\n  arrow keys set the rating from there.\n- **Moving from the group to a star, or from one star to another, counts as a blur**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form with `mode: 'onBlur'` can\n  check the old rating as a new one is clicked, and show its error until focus leaves the stars.\n  `mode: 'onTouched'`, which checks each change after the first blur, doesn't leave it there.\n- Everything on the [`Rate` page](https://bestax.io/docs/api/form/rate#accessibility) applies.",
   "related": [
     "Form",
     "FormField",
@@ -32,7 +32,7 @@
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formrate--default",
-  "summary": "The `FormRate` component is a `Rate` bound to a field of a form: the form holds the rating as a number, and the field's error shows as its own `color` and `message`. No stars is `0`, which is what picking the current star again sets, and a field the form holds as `undefined` or `null` shows no stars too. `0` is a number like any other to a validator, so a rating that has to be given is `z.number().min(1)`, or `rules={{ min: 1 }}` with no schema: `required` alone lets `0` through.",
+  "summary": "The `FormRate` component is a `Rate` bound to a field of a form: the form holds the rating as a number, and the field's error shows as its own `color` and `message`. No stars is `0`, which is what picking the current star again sets, and a field the form holds as `undefined` or `null` shows no stars too. `0` is a number like any other to a validator, so a rating that has to be given is `z.number().min(1)`. With no schema it's `rules={{ min: 1 }}` and a default value of `0`: `required` lets `0` through, and `min` lets a field with no value through.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormRate } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormRate.tsx",
@@ -40,7 +40,7 @@
   "parts": [
     {
       "path": "FormRate",
-      "summary": "The `FormRate` component is a `Rate` bound to a field of a form: the form holds the rating as a number, and the field's error shows as its own `color` and `message`. No stars is `0`, which is what picking the current star again sets, and a field the form holds as `undefined` or `null` shows no stars too. `0` is a number like any other to a validator, so a rating that has to be given is `z.number().min(1)`, or `rules={{ min: 1 }}` with no schema: `required` alone lets `0` through.",
+      "summary": "The `FormRate` component is a `Rate` bound to a field of a form: the form holds the rating as a number, and the field's error shows as its own `color` and `message`. No stars is `0`, which is what picking the current star again sets, and a field the form holds as `undefined` or `null` shows no stars too. `0` is a number like any other to a validator, so a rating that has to be given is `z.number().min(1)`. With no schema it's `rules={{ min: 1 }}` and a default value of `0`: `required` lets `0` through, and `min` lets a field with no value through.",
       "component": null,
       "props": [
         {
