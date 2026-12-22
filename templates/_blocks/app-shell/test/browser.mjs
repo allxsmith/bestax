@@ -22,7 +22,7 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document, localStorage, window */
+/* global document, window */
 
 export const SCENARIOS = ['desktop', 'phone', 'fill', 'rows', 'resize'];
 
@@ -422,6 +422,11 @@ export async function run({
         await phone.locator('.navbar-burger').first().click();
         const link = phone.getByRole('link', { name: /^Network/ });
         await link.waitFor();
+        record(
+          'rows',
+          'resizable, the drawer has no handle',
+          !(await phone.getByRole('separator').isVisible())
+        );
         await link.click();
         await link.waitFor({ state: 'hidden' });
         const phoneHeader = await phone.locator('header').first().boundingBox();
@@ -453,8 +458,8 @@ export async function run({
         const railWidth = Math.round((await rail.boundingBox()).width);
         record(
           'rows',
-          'resizable, the rail keeps its own width and has no handle',
-          railWidth === 64 && !(await handle.isVisible()),
+          'resizable, the rail keeps its own width',
+          railWidth === 64,
           `${railWidth}`
         );
         await wide.locator('.navbar-burger').first().click();
