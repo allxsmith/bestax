@@ -31,6 +31,36 @@ and carries every page in `docs/docs/api/forms/` into bestax-mcp's index, the sk
 ESLint plugin's metadata, each under this package's name, so a change to a page or its TSDoc
 commits what `pnpm gen` rewrites there too.
 
+## Bound controls
+
+A bound control is a bestax-bulma form control tied to a field: `FormInput` is `Input`.
+
+- `src/internal/bound.ts` holds what they share: `FormBindingProps` (the props the form adds, with
+  the TSDoc every props table shows), the `BoundControl` type a component is cast to so its `name`
+  is checked against the form's values, and `useBoundControl`, which calls `useFormField` and
+  shows a field held as `undefined` or `null` as the control's empty value. `useBoundControl` is
+  internal. The two types are exported, since they're in the components' signatures.
+- A bound control is a props interface that extends `FormBindingProps` and an `Omit` of the
+  control's props, written with literal keys because the API docs generator reads the heritage
+  clause, and a `forwardRef` that spreads `useBoundControl(props, ref, <empty value>)` onto the
+  control. Copy `src/forms/FormInput.tsx`. `FormAutocomplete.tsx` is the shape for a control whose
+  value arrives on another handler.
+- No cases by `type`, and no coercion. Turning a string into a number, trimming, or reading an
+  empty string as no value is the schema's job, and the page says so.
+- `src/forms/__tests__/boundControl.tsx` is the shared suite. A control's test file calls
+  `describeBoundControl` with a case that says how to render it, change it and find its parts, then
+  adds tests for what's its own. `boundTypes.test.tsx` holds the type checks.
+- `scripts/bestax-forms-bound-controls.test.mjs` fails while a bestax-bulma form control has no
+  bound component and isn't in its `NOT_BOUND_YET` or `NEVER_BOUND` list. Binding a control takes
+  it out of `NOT_BOUND_YET`.
+- Besides the artifacts below, a new bound control gets a line in `SCSS_SOURCES`
+  (`scripts/lib/api-sources.mjs`), an entry in the `UNRENDERED` list of
+  `scripts/helper-props-placement.test.mjs`, and a "With bestax-forms" section on its control's
+  bestax-bulma API page.
+- A live docs example that uses `z` starts with `import { z } from 'zod';`.
+- A `schema` validates a disabled field with the value it holds, so a disabled story or example
+  needs a default its schema accepts.
+
 ## Rules
 
 - **React Hook Form is the form library, and it's a peer.** The package wraps it and hides none of
