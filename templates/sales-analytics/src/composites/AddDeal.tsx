@@ -24,9 +24,10 @@ const isoOf = (day: Date) =>
     String(day.getMonth() + 1).padStart(2, '0'),
     String(day.getDate()).padStart(2, '0'),
   ].join('-');
-// A day from what's typed, `01/15/2027` or `01152027`. Null when it's
-// neither, or no such day.
+// A day from what's typed, `01/15/2027` or `01152027`, or a phone's own field
+// holds, `2027-01-15`. Null when it's none of them, or no such day.
 const parseDay = (typed: string) => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(typed)) return dayOf(typed);
   const parts = /^(?=\d{8}$|\d+\/\d+\/)(\d{1,2})\/?(\d{1,2})\/?(\d{4})$/.exec(
     typed.trim()
   );
@@ -98,15 +99,14 @@ export function AddDeal({
     const day = parseDay(typed);
     if (day && day.getTime() === close?.getTime()) return;
     pickClose(day);
-    if (typed.trim() && !day)
-      setCloseProblem('Enter a date, such as 01/15/2027');
+    if (typed.trim() && !day) setCloseProblem('Use MM/DD/YYYY');
   };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!close) return;
     if (close < EARLIEST) {
       setCloseProblem(
-        `Pick ${EARLIEST.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} or later`
+        `${EARLIEST.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} or later`
       );
       closeRef.current?.focus();
       return;
@@ -235,15 +235,18 @@ export function AddDeal({
               openOnFocus={false}
               appendToBody
               min={typing ? undefined : EARLIEST}
-              onFocus={() => setTyping(true)}
+              onFocus={event => setTyping(event.target.type !== 'date')}
               onBlur={event => {
                 setTyping(false);
                 readClose(event.target.value);
               }}
               value={close}
               onChange={pickClose}
-              message={closeProblem}
-              messageColor="danger"
+              // Always a line here, and short enough to stay one: a line that
+              // came as the field is left would move the button out from under
+              // the click that left it.
+              message={closeProblem ?? 'MM/DD/YYYY'}
+              messageColor={closeProblem ? 'danger' : undefined}
               color={closeProblem ? 'danger' : undefined}
               aria-invalid={closeProblem ? true : undefined}
               required

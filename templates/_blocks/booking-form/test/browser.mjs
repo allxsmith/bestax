@@ -29,6 +29,29 @@ const summary = page =>
     return heading?.closest('.card')?.textContent ?? '';
   });
 
+/**
+ * Presses a button as a mouse does, near its top edge, and says how far the
+ * page moved it between the press and the release. A line that comes as a
+ * field is left would move it, and the click with it is lost.
+ */
+async function pressAndMeasure(button) {
+  const page = button.page();
+  await button.scrollIntoViewIfNeeded();
+  const top = () =>
+    button.evaluate(
+      node =>
+        node.getBoundingClientRect().top + document.scrollingElement.scrollTop
+    );
+  const before = await top();
+  const box = await button.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 4);
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  const moved = Math.round((await top()) - before);
+  await page.mouse.up();
+  return moved;
+}
+
 /** What a field reads, once it does or a second has gone: a DateInput writes a day out a moment after taking it. */
 async function settled(field, want) {
   for (let i = 0; i < 20 && (await field.inputValue()) !== want; i++)
@@ -247,15 +270,21 @@ const SCENARIOS = {
     await page.getByText('I have read the privacy notice').click();
     const request = page.getByRole('button', { name: 'Request this visit' });
     // The page's own timers are the clock's, so wait on this side.
-    const sent = async () => {
+    const sent = async want => {
       await request.click();
-      await page.waitForTimeout(300);
-      return page.evaluate(() => document.activeElement?.textContent ?? '');
+      let focused = '';
+      for (let i = 0; i < 40 && !focused.includes(want); i++) {
+        await page.waitForTimeout(50);
+        focused = await page.evaluate(
+          () => document.activeElement?.textContent ?? ''
+        );
+      }
+      return focused;
     };
 
     // Past noon, the morning time has gone by.
     await page.clock.setSystemTime(at(12, 30));
-    let focused = await sent();
+    let focused = await sent('no longer open');
     expect('a time gone by is named', focused.includes('no longer open'), {
       focused,
     });
@@ -274,7 +303,7 @@ const SCENARIOS = {
       (await page.getByText('no longer open').count()) === 0
     );
     await page.clock.setSystemTime(at(0, 30, 1));
-    focused = await sent();
+    focused = await sent('has passed');
     expect('a day gone by is named', focused.includes('has passed'), {
       focused,
     });
@@ -381,13 +410,17 @@ const SCENARIOS = {
     await page.getByLabel('Mobile phone').click();
     expect(
       'it can be emptied again',
-      (await birthday.inputValue()) === '' && (await problem()) === '',
-      await birthday.inputValue()
+      (await birthday.inputValue()) === '' &&
+        (await problem()) === 'Optional, as MM/DD/YYYY',
+      { value: await birthday.inputValue(), says: await problem() }
     );
     // Half a date isn't one, nor is a day to come, and neither goes with the
-    // booking or is left out of it without a word.
+    // booking or is left out of it without a word. At this width nothing
+    // beside the field is tall enough to hide a line it grows by.
+    await page.setViewportSize({ width: 800, height: 900 });
     await birthday.fill('0517');
-    await send.click();
+    let moved = await pressAndMeasure(send);
+    expect('leaving a bad date keeps the button still', moved === 0, moved);
     const half = await problem();
     expect(
       'half a date is said',
@@ -405,7 +438,9 @@ const SCENARIOS = {
     );
     const typed = await type('05/17/1990');
     expect('a typed day is read', typed === '05/17/1990', typed);
-    await send.click();
+    await birthday.fill('05/17/1990');
+    moved = await pressAndMeasure(send);
+    expect('and so does leaving a good one', moved === 0, moved);
     const status = await page.getByRole('status').textContent();
     expect('the booking has it', status.includes('born 1990-05-17'), status);
   },

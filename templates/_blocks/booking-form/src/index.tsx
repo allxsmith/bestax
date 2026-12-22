@@ -361,6 +361,10 @@ export function BookingForm({
                   onChange={day => setBirthday(isoDay(day))}
                   onBlur={event => readBirthday(event.target.value)}
                   {...field('birthday')}
+                  // Always a line here: one that came as the field is left
+                  // would move the button out from under the click that left it.
+                  message={problems.birthday ?? 'Optional, as MM/DD/YYYY'}
+                  messageColor={problems.birthday ? 'danger' : undefined}
                 />
               </Column>
               <Column sizeTablet="half">

@@ -81,6 +81,29 @@ async function open(page, app, path) {
 const panel = title =>
   `.box:has(:is(h2, h3, .title):text-is(${JSON.stringify(title)}))`;
 
+/**
+ * Presses a button as a mouse does, near its top edge, and says how far the
+ * page moved it between the press and the release. A line that comes as a
+ * field is left would move it, and the click with it is lost.
+ */
+async function pressAndMeasure(button) {
+  const page = button.page();
+  await button.scrollIntoViewIfNeeded();
+  const top = () =>
+    button.evaluate(
+      node =>
+        node.getBoundingClientRect().top + document.scrollingElement.scrollTop
+    );
+  const before = await top();
+  const box = await button.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 4);
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  const moved = Math.round((await top()) - before);
+  await page.mouse.up();
+  return moved;
+}
+
 /** What a field reads, once it does or a second has gone: a DateInput writes a day out a moment after taking it. */
 async function settled(field, want) {
   for (let i = 0; i < 20 && (await field.inputValue()) !== want; i++)
@@ -438,7 +461,7 @@ const SCENARIOS = {
       (await type('12102026', '12/10/2026')) === '12/10/2026'
     );
     await page.getByRole('button', { name: 'Add the deal' }).click();
-    await modal.getByText('Pick December 16 or later').waitFor();
+    await modal.getByText('December 16 or later').waitFor();
     const early = await close.evaluate(input => ({
       focused: document.activeElement === input,
       invalid: input.getAttribute('aria-invalid'),
@@ -449,7 +472,7 @@ const SCENARIOS = {
       'an early day is named where focus goes',
       early.focused &&
         early.invalid === 'true' &&
-        early.described === 'Pick December 16 or later',
+        early.described === 'December 16 or later',
       early
     );
     expect('and nothing is sent', sent.length === 0, sent);
@@ -461,9 +484,12 @@ const SCENARIOS = {
     const leap = await type('02/29/2028');
     expect('a leap day is read', leap === '02/29/2028', leap);
     // Seven digits could be January 15 or November 5.
-    await type('1152027', '');
-    await modal.getByText('Enter a date, such as 01/15/2027').waitFor();
-    await page.getByRole('button', { name: 'Add the deal' }).click();
+    await close.fill('1152027');
+    const moved = await pressAndMeasure(
+      page.getByRole('button', { name: 'Add the deal' })
+    );
+    expect('leaving a bad date keeps the button still', moved === 0, moved);
+    await modal.getByText('Use MM/DD/YYYY').waitFor();
     expect('half a date sends nothing', sent.length === 0, sent);
     await type('01/20/2027');
 
