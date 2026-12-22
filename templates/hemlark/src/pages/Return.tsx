@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router';
 import {
   Block,
   Box,
-  Breadcrumb,
   Button,
   Buttons,
   Checkbox,
@@ -34,6 +33,7 @@ import { api } from '../api';
 import { OrderSummary } from '../blocks/cart';
 import { CheckoutSection, OrderProgress, type Order } from '../blocks/checkout';
 import { formatMoney, type CartLine } from '../blocks/store-kit';
+import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { OrderMissing } from '../composites/OrderMissing';
 import { linePicture } from '../composites/Pictures';
@@ -56,13 +56,13 @@ const money = (amount: number) => formatMoney(amount, { cents: 'always' });
 
 function Trail({ order, here }: { order: Order; here: string }) {
   return (
-    <Breadcrumb aria-label="Where you are">
-      <Link to="/account/orders">Orders</Link>
-      <Link to={`/order/${order.id}`}>{order.id}</Link>
-      <Link to={`/order/${order.id}/return`} aria-current="page">
-        {here}
-      </Link>
-    </Breadcrumb>
+    <Crumbs
+      items={[
+        { label: 'Orders', to: '/account/orders' },
+        { label: order.id, to: `/order/${order.id}` },
+        { label: here, to: `/order/${order.id}/return` },
+      ]}
+    />
   );
 }
 

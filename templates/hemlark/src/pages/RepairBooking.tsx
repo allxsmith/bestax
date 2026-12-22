@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   Block,
   Box,
-  Breadcrumb,
   Button,
   Buttons,
   Column,
@@ -25,6 +24,7 @@ import { useSession } from '../blocks/auth-kit';
 import { OrderSummary } from '../blocks/cart';
 import { CheckoutSection } from '../blocks/checkout';
 import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
+import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { linePicture } from '../composites/Pictures';
 import { FAULTS } from '../data/repairs';
@@ -127,12 +127,12 @@ export function RepairBooking() {
   return (
     <Section bgColor="scheme-main-bis">
       <Container>
-        <Breadcrumb aria-label="Where you are">
-          <Link to="/repairs">Repairs</Link>
-          <Link to="/repairs/book" aria-current="page">
-            Book a repair
-          </Link>
-        </Breadcrumb>
+        <Crumbs
+          items={[
+            { label: 'Repairs', to: '/repairs' },
+            { label: 'Book a repair', to: '/repairs/book' },
+          ]}
+        />
         <DisplayTitle as="h1" textSize="1" mb="5">
           Book a repair
         </DisplayTitle>

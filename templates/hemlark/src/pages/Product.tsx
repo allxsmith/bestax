@@ -1,9 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { useParams, useSearchParams } from 'react-router';
 import {
   Block,
   Box,
-  Breadcrumb,
   Button,
   Collapse,
   Column,
@@ -27,6 +26,7 @@ import { MediaGallery, type MediaItem } from '../blocks/media-gallery';
 import { RatingLine } from '../blocks/reviews';
 import { SaveToggle, useSaved } from '../blocks/saved-items';
 import { Price, formatMoney, useCart } from '../blocks/store-kit';
+import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { LookedAt } from '../composites/LookedAt';
 import { PieceGrid } from '../composites/PieceGrid';
@@ -151,15 +151,16 @@ function ProductView({ piece }: { piece: Piece }) {
     <>
       <Section>
         <Container>
-          <Breadcrumb aria-label="Where you are">
-            <Link to="/">Home</Link>
-            <Link to={`/shop?category=${encodeURIComponent(piece.category)}`}>
-              {piece.category}
-            </Link>
-            <Link to={`/products/${piece.id}`} aria-current="page">
-              {piece.name}
-            </Link>
-          </Breadcrumb>
+          <Crumbs
+            items={[
+              { label: 'Home', to: '/' },
+              {
+                label: piece.category,
+                to: `/shop?category=${encodeURIComponent(piece.category)}`,
+              },
+              { label: piece.name, to: `/products/${piece.id}` },
+            ]}
+          />
           <Columns gap="6">
             <Column>
               <Block className="stays-in-view" mb="0">

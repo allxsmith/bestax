@@ -27,6 +27,7 @@ import {
 } from '../blocks/filter-panel';
 import { ResultsBar, ResultsEmpty } from '../blocks/results-bar';
 import { CollectionHead } from '../composites/CollectionHead';
+import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { Letters } from '../composites/Letters';
 import { PieceGrid } from '../composites/PieceGrid';
@@ -384,7 +385,7 @@ function Listing({
 /** Everything the shop sells, or one of its sections, with the filters. */
 export function Shop() {
   const { section } = useParams();
-  const { key, state } = useLocation() as Location<{
+  const { key, pathname, state } = useLocation() as Location<{
     kept?: string;
   }>;
   const [params] = useSearchParams();
@@ -413,6 +414,13 @@ export function Shop() {
             />
           ) : (
             <>
+              <Crumbs
+                items={[
+                  { label: 'Home', to: '/' },
+                  ...(shop ? [{ label: 'Shop', to: '/shop' }] : []),
+                  { label: shop?.title ?? 'All clothing', to: pathname },
+                ]}
+              />
               <DisplayTitle as="h1" textSize="1" mb="3">
                 {shop?.title ?? (query ? `“${query}”` : 'All clothing')}
               </DisplayTitle>
