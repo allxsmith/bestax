@@ -17,6 +17,11 @@
   );
 }
 
+/* A tab's page keeps to the edges of the column it sits in. */
+.tabs-root {
+  --bulma-tabs-content-padding: 1rem 0;
+}
+
 /* The home page's words and search keep to the hero's calmer side, and the
    night behind them is dimmed so they read over the lit windows. */
 .home-hero-words {

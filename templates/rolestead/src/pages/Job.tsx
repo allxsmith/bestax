@@ -253,7 +253,7 @@ export function JobPage() {
                     saved={saved.has(job.id)}
                     onToggle={() => saved.toggle(job.id)}
                   >
-                    {saved.has(job.id) ? 'Saved' : 'Save'}
+                    Save
                   </SaveToggle>
                 </Stack>
               </Column>

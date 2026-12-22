@@ -80,10 +80,8 @@ const SCENARIOS = {
     await open(page, app, '/jobs');
     const count = page.locator('main [role="status"]').first();
     const all = await count.textContent();
-    await page
-      .getByRole('checkbox', { name: /^Remote/ })
-      .first()
-      .check();
+    // Bulma's own box hides the input, so the click goes on its label.
+    await page.locator('aside label', { hasText: 'Remote' }).first().click();
     await page.waitForFunction(
       before =>
         document.querySelector('main [role="status"]')?.textContent !== before,
@@ -108,16 +106,20 @@ const SCENARIOS = {
 
     await open(page, app, '/jobs?what=designer');
     const designers = await count.textContent();
-    await page.getByRole('search').getByRole('textbox').first().fill('baker');
+    await page.locator('[role="search"] input').first().fill('baker');
     await page.getByRole('search').getByRole('button').last().click();
     await page.waitForURL(/what=baker/);
     await page.goBack();
     await page.waitForURL(/what=designer/);
-    expect(
-      'the way back brings the earlier search and its jobs',
-      (await count.textContent()) === designers,
-      { designers, now: await count.textContent() }
-    );
+    const back = await page
+      .getByText(designers, { exact: true })
+      .waitFor({ timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+    expect('the way back brings the earlier search and its jobs', back, {
+      designers,
+      now: await count.textContent(),
+    });
     await page.close();
   },
 

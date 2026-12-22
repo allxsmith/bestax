@@ -150,6 +150,39 @@ export function Applications() {
     ['comments', at(2), 'Interview', 'success'],
     ['handshake', at(3), 'Decision', 'warning'],
   ];
+  const list = (
+    <>
+      <Title as="h2" visibility="sr-only">
+        {tab === 0 ? 'Active applications' : 'Closed applications'}
+      </Title>
+      {shown.length === 0 ? (
+        <Box mb="0">
+          <EmptyState
+            icon={<Icon name="paper-plane" size="large" />}
+            title={tab === 0 ? 'Nothing in play' : 'Nothing closed'}
+            titleAs="h3"
+            description={
+              tab === 0
+                ? 'Apply to a job and it shows up here.'
+                : 'Applications that end are kept here.'
+            }
+          >
+            {tab === 0 && (
+              <Button as={Link} to="/jobs" color="primary">
+                Find jobs
+              </Button>
+            )}
+          </EmptyState>
+        </Box>
+      ) : (
+        <Stack gap="2">
+          {shown.map(application => (
+            <Row key={application.job} application={application} />
+          ))}
+        </Stack>
+      )}
+    </>
+  );
   return (
     <>
       <PageHead
@@ -184,36 +217,14 @@ export function Applications() {
                   <Tabs.Tab index={0}>Active {active.length}</Tabs.Tab>
                   <Tabs.Tab index={1}>Closed {closed.length}</Tabs.Tab>
                 </Tabs.List>
-              </Tabs>
-              <Title as="h2" visibility="sr-only">
-                {tab === 0 ? 'Active applications' : 'Closed applications'}
-              </Title>
-              {shown.length === 0 ? (
-                <Box mb="0">
-                  <EmptyState
-                    icon={<Icon name="paper-plane" size="large" />}
-                    title={tab === 0 ? 'Nothing in play' : 'Nothing closed'}
-                    titleAs="h3"
-                    description={
-                      tab === 0
-                        ? 'Apply to a job and it shows up here.'
-                        : 'Applications that end are kept here.'
-                    }
-                  >
-                    {tab === 0 && (
-                      <Button as={Link} to="/jobs" color="primary">
-                        Find jobs
-                      </Button>
-                    )}
-                  </EmptyState>
-                </Box>
-              ) : (
-                <Stack gap="2">
-                  {shown.map(application => (
-                    <Row key={application.job} application={application} />
+                <Tabs.Content>
+                  {['active', 'closed'].map((name, index) => (
+                    <Tabs.Content.Item key={name} index={index}>
+                      {tab === index && list}
+                    </Tabs.Content.Item>
                   ))}
-                </Stack>
-              )}
+                </Tabs.Content>
+              </Tabs>
             </Column>
             <Column size="one-third">
               <ChartPanel

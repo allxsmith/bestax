@@ -109,10 +109,7 @@ export function CompanyPage() {
               <Paragraph textSize="5">{company.line}</Paragraph>
             </Flex>
             <Flex gap="1">
-              <Button
-                aria-pressed={following}
-                onClick={() => setFollowing(on => !on)}
-              >
+              <Button onClick={() => setFollowing(on => !on)}>
                 <Icon name="bell" variant={following ? 'solid' : 'regular'} />
                 <span>{following ? 'Following' : 'Follow'}</span>
               </Button>
@@ -124,80 +121,93 @@ export function CompanyPage() {
               </Button>
             </Flex>
           </Flex>
-          <Tabs value={tab} onChange={setTab}>
-            <Tabs.List aria-label={`About ${company.name}`}>
-              {TABS.map((name, index) => (
-                <Tabs.Tab key={name} index={index}>
-                  {name === 'Jobs' ? `Jobs ${String(jobs.length)}` : name}
-                </Tabs.Tab>
-              ))}
-            </Tabs.List>
-          </Tabs>
           <Columns gap="6">
             <Column>
-              {tab === 0 && (
-                <Stack gap="3">
-                  <section aria-labelledby="about-company">
-                    <Title as="h2" id="about-company" textSize="5">
-                      About {company.name}
-                    </Title>
-                    <Paragraph>{company.about}</Paragraph>
-                  </section>
-                  <Grid isFixed fixedCols={3}>
-                    {[
-                      [String(company.people), 'people'],
-                      [String(company.founded), 'founded'],
-                      [company.promoted, 'promoted from within'],
-                    ].map(([value, label]) => (
-                      <Cell key={label}>
-                        <Box
-                          mb="0"
-                          textAlign="centered"
-                          fullHeight
-                          className="is-outlined"
+              <Tabs value={tab} onChange={setTab}>
+                <Tabs.List aria-label={`About ${company.name}`}>
+                  {TABS.map((name, index) => (
+                    <Tabs.Tab key={name} index={index}>
+                      {name === 'Jobs' ? `Jobs ${String(jobs.length)}` : name}
+                    </Tabs.Tab>
+                  ))}
+                </Tabs.List>
+                <Tabs.Content>
+                  <Tabs.Content.Item index={0}>
+                    {tab === 0 && (
+                      <Stack gap="3">
+                        <section aria-labelledby="about-company">
+                          <Title as="h2" id="about-company" textSize="5">
+                            About {company.name}
+                          </Title>
+                          <Paragraph>{company.about}</Paragraph>
+                        </section>
+                        <Grid isFixed fixedCols={3}>
+                          {[
+                            [String(company.people), 'people'],
+                            [String(company.founded), 'founded'],
+                            [company.promoted, 'promoted from within'],
+                          ].map(([value, label]) => (
+                            <Cell key={label}>
+                              <Box
+                                mb="0"
+                                px="2"
+                                textAlign="centered"
+                                fullHeight
+                                className="is-outlined"
+                              >
+                                <Strong display="block" textSize="3">
+                                  {value}
+                                </Strong>
+                                <Span textSize="7" textColor="grey">
+                                  {label}
+                                </Span>
+                              </Box>
+                            </Cell>
+                          ))}
+                        </Grid>
+                        <ChartPanel
+                          title="People at the company"
+                          icon="users"
+                          level="h2"
+                          figure={now.people.toLocaleString('en-US')}
+                          figureLabel={`people at the end of ${now.year}`}
                         >
-                          <Strong display="block" textSize="3">
-                            {value}
-                          </Strong>
-                          <Span textSize="7" textColor="grey">
-                            {label}
-                          </Span>
-                        </Box>
-                      </Cell>
-                    ))}
-                  </Grid>
-                  <ChartPanel
-                    title="People at the company"
-                    icon="users"
-                    level="h2"
-                    figure={now.people.toLocaleString('en-US')}
-                    figureLabel={`people at the end of ${now.year}`}
-                  >
-                    <AreaChart
-                      label={`How many people worked at ${company.name} at the end of each year`}
-                      data={company.headcount}
-                      dataKey="year"
-                      series={[
-                        { name: 'people', label: 'People', color: 'primary' },
-                      ]}
-                      hasGradient
-                      height={220}
-                    />
-                    <ChartNote>
-                      Headcount at the end of each year, as the company gave it.
-                      Invented figures, as the company is.
-                    </ChartNote>
-                  </ChartPanel>
-                  <section aria-labelledby="open-jobs">
-                    <Title as="h2" id="open-jobs" textSize="5">
-                      Open jobs
-                    </Title>
-                    {jobList}
-                  </section>
-                </Stack>
-              )}
-              {tab === 1 && <section aria-label="Open jobs">{jobList}</section>}
-              {tab === 2 && <section aria-label="Benefits">{benefits}</section>}
+                          <AreaChart
+                            label={`How many people worked at ${company.name} at the end of each year`}
+                            data={company.headcount}
+                            dataKey="year"
+                            series={[
+                              {
+                                name: 'people',
+                                label: 'People',
+                                color: 'primary',
+                              },
+                            ]}
+                            hasGradient
+                            height={220}
+                          />
+                          <ChartNote>
+                            Headcount at the end of each year, as the company
+                            gave it. Invented figures, as the company is.
+                          </ChartNote>
+                        </ChartPanel>
+                        <section aria-labelledby="open-jobs">
+                          <Title as="h2" id="open-jobs" textSize="5">
+                            Open jobs
+                          </Title>
+                          {jobList}
+                        </section>
+                      </Stack>
+                    )}
+                  </Tabs.Content.Item>
+                  <Tabs.Content.Item index={1}>
+                    {tab === 1 && jobList}
+                  </Tabs.Content.Item>
+                  <Tabs.Content.Item index={2}>
+                    {tab === 2 && benefits}
+                  </Tabs.Content.Item>
+                </Tabs.Content>
+              </Tabs>
             </Column>
             <Column size="one-third">
               <Stack gap="2.5">
