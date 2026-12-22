@@ -32,7 +32,7 @@ const CONTROLS = [
   {
     icon: 'snowflake',
     title: 'Freeze and unfreeze',
-    text: 'Misplaced your card? Freeze it, look under the sofa, unfreeze it. Recurring bills still go through.',
+    text: 'Misplaced your card? Freeze it, look under the couch, unfreeze it. Recurring bills still go through.',
   },
   {
     icon: 'sliders',
@@ -52,7 +52,7 @@ const CONTROLS = [
   {
     icon: 'rotate',
     title: 'Replace a card',
-    text: 'Lost, stolen or bent: a new number now and a new card in the post.',
+    text: 'Lost, stolen or bent: a new number now and a new card in the mail.',
   },
   {
     icon: 'calendar-check',
