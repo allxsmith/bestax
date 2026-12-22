@@ -284,7 +284,12 @@ export function DashBar({
           </Title>
           {description && <Paragraph textColor="grey">{description}</Paragraph>}
         </Block>
-        <Flex alignItems="center" flexWrap="wrap" gap="2">
+        <Flex
+          alignItems="center"
+          flexWrap="wrap"
+          gap="2"
+          style={{ maxWidth: '100%' }}
+        >
           <LiveSwitch />
           <RangePicker />
           <RefreshPicker />
