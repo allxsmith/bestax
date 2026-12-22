@@ -272,6 +272,136 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // A flip made while another saves counts, on the same switch or the next.
+  async 'quick-flips-all-count'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    const kept = () =>
+      page.evaluate(async () => {
+        const { card } = await (await fetch('/api/bank/card')).json();
+        return { ...card.controls, frozen: card.frozen };
+      });
+    await press(page.getByRole('checkbox', { name: 'Online purchases' }));
+    await press(page.getByRole('checkbox', { name: 'Contactless' }));
+    expect(
+      'two switches flipped at once are both saved',
+      await settles(async () => {
+        const { online, contactless } = await kept();
+        return !online && !contactless;
+      }),
+      await kept()
+    );
+    const freeze = page.getByRole('checkbox', { name: 'Freeze this card' });
+    await press(freeze);
+    await press(freeze);
+    await page.waitForTimeout(1500);
+    expect(
+      'a freeze taken straight back leaves the card working',
+      !(await freeze.isChecked()) && !(await kept()).frozen,
+      await kept()
+    );
+    await page.close();
+  },
+
+  async 'cash-comes-back-at-its-own-limit'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    const limit = () =>
+      page.evaluate(
+        async () =>
+          (await (await fetch('/api/bank/card')).json()).card.limits.cashDay
+      );
+    const cash = page.getByRole('checkbox', { name: 'Cash at ATMs' });
+    await press(cash);
+    await settles(async () => (await limit()) > 0);
+    await button(page, 'Edit limits').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Cash a day, at ATMs').fill('40');
+    await button(page, 'Save limits').click();
+    await page.getByText('Spending limits saved.').waitFor();
+    expect('the limit is set', (await limit()) === 40, await limit());
+    await press(cash);
+    expect('off is none', await settles(async () => (await limit()) === 0));
+    await page.waitForTimeout(500);
+    await press(cash);
+    expect(
+      'on again is the same limit',
+      await settles(async () => (await limit()) === 40),
+      await limit()
+    );
+    await page.close();
+  },
+
+  async 'autopay-keeps-what-is-picked'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    // An approved application moves the credit limit.
+    const limit = await page.evaluate(async () => {
+      const post = (path, body) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      await post('/api/bank/applications', { name: 'Avery', income: 30000 });
+      await post('/api/bank/applications/card', {
+        design: 'night',
+        holder: 'Avery',
+      });
+      return (await (await fetch('/api/bank/card')).json()).card.limit;
+    });
+    await open(page, app, '/app/cards/autopay');
+    const set = page.getByRole('radio', { name: /A set amount/ });
+    await press(set);
+    const most = await page
+      .getByLabel('Set amount, in dollars')
+      .getAttribute('max');
+    expect(
+      'a set amount goes up to the credit limit',
+      limit !== 7000 && most === String(limit),
+      { limit, most }
+    );
+    const when = page.getByLabel('Pay on');
+    await button(page, 'Save autopay').click();
+    await when.selectOption('early');
+    await page.waitForTimeout(1500);
+    expect(
+      'an edit made during a save stays in the form',
+      (await when.inputValue()) === 'early' && (await set.isChecked())
+    );
+    expect(
+      'and is not called saved',
+      !(await page.getByText('Autopay saved.').count())
+    );
+    await page.close();
+  },
+
+  async 'a-reset-takes-the-debit-card-away'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards/autopay');
+    await button(page, 'Add a demo debit card').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Card number').fill('0000000000000000');
+    await dialog.getByLabel(/Expir/).fill('1230');
+    await dialog.getByLabel(/code/i).fill('000');
+    await button(page, 'Add card').click();
+    await page.getByText('Card added.').waitFor();
+    await dialog.waitFor({ state: 'detached' });
+    const from = page.getByLabel('Pay from');
+    await from.selectOption('checking');
+    await button(page, 'Save autopay').click();
+    await page.getByText('Autopay saved.').waitFor();
+    await from.selectOption('debit');
+    await button(page, 'Reset the data').click();
+    await from.locator('option[value=debit]').waitFor({ state: 'detached' });
+    await button(page, 'Save autopay').click();
+    await page.getByText('Autopay saved.').waitFor({ timeout: 5000 });
+    expect(
+      'autopay pays from checking again',
+      (await from.inputValue()) === 'checking'
+    );
+    await page.close();
+  },
+
   async 'a-page-opens-at-its-top'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app');

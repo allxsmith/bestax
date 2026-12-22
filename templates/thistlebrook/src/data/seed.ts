@@ -113,6 +113,8 @@ export interface BankState {
   last4: string;
   controls: Record<ControlId, boolean>;
   limits: Limits;
+  /** The daily cash limit to go back to when cash at ATMs comes back on. */
+  cashWhenOn: number;
   travel: TravelNotice[];
   replacement: Replacement | null;
   autopay: AutopayState;
@@ -139,6 +141,7 @@ export const seedState = (): BankState => ({
     advances: false,
   },
   limits: { monthly: 3000, perPurchase: 1000, cashDay: 0, blocked: [] },
+  cashWhenOn: 200,
   travel: [],
   replacement: null,
   autopay: {
