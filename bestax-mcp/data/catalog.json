@@ -428,8 +428,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Calendar } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 30,
-      "exampleCount": 12
+      "propCount": 31,
+      "exampleCount": 13
     },
     {
       "name": "CandlestickChart",
@@ -836,8 +836,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 53,
-      "exampleCount": 43
+      "propCount": 54,
+      "exampleCount": 47
     },
     {
       "name": "DateRangeInput",
@@ -848,8 +848,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 60,
-      "exampleCount": 11
+      "propCount": 61,
+      "exampleCount": 12
     },
     {
       "name": "DateTimeInput",
@@ -860,8 +860,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 62,
-      "exampleCount": 41
+      "propCount": 63,
+      "exampleCount": 42
     },
     {
       "name": "Delete",
@@ -4374,7 +4374,7 @@
     "DateInputBase": {
       "component": "DateInput",
       "path": "DateInputBase",
-      "purpose": "Raw DateInput — input + popover calendar without Field/Control wrapping.",
+      "purpose": "",
       "standalone": "base"
     },
     "DateRangeInputBase": {

@@ -38,6 +38,22 @@
       "code": "<DateInput\n  label=\"Billing period\"\n  granularity=\"month\"\n  inline\n  defaultValue={new Date()}\n/>"
     },
     {
+      "title": "Week and Quarter Pickers",
+      "code": "function example() {\n  const [week, setWeek] = useState<Date | null>(null);\n  return (\n    <Block>\n      <DateInput\n        label=\"Sprint week\"\n        granularity=\"week\"\n        firstDayOfWeek={1}\n        weekNumbers\n        value={week}\n        onChange={setWeek}\n        mobileNative={false}\n      />\n      <Paragraph mt=\"2\">\n        Week starting: {week ? week.toDateString() : 'none'}\n      </Paragraph>\n    </Block>\n  );\n}"
+    },
+    {
+      "title": "Week and Quarter Pickers",
+      "code": "function example() {\n  const [quarter, setQuarter] = useState<Date | null>(null);\n  return (\n    <Block>\n      <DateInput\n        label=\"Reporting quarter\"\n        granularity=\"quarter\"\n        value={quarter}\n        onChange={setQuarter}\n      />\n      <Paragraph mt=\"2\">\n        Quarter starting: {quarter ? quarter.toDateString() : 'none'}\n      </Paragraph>\n    </Block>\n  );\n}"
+    },
+    {
+      "title": "Week and Quarter Pickers",
+      "code": "<DateInput\n  label=\"Quarter\"\n  granularity=\"quarter\"\n  inline\n  defaultValue={new Date()}\n/>"
+    },
+    {
+      "title": "Week Numbers",
+      "code": "<DateInput\n  label=\"Delivery date\"\n  weekNumbers\n  firstDayOfWeek={1}\n  inline\n  defaultValue={new Date()}\n/>"
+    },
+    {
       "title": "Min and Max",
       "code": "function example() {\n  const today = new Date();\n  const min = new Date(today.getFullYear(), today.getMonth(), 1);\n  const max = new Date(today.getFullYear(), today.getMonth() + 1, 0);\n  return (\n    <DateInput\n      label=\"This month only\"\n      min={min}\n      max={max}\n      defaultValue={today}\n    />\n  );\n}"
     },
@@ -178,7 +194,7 @@
       "code": "function example() {\n  return (\n    <Field\n      horizontal\n      label=\"Date\"\n      labelProps={{ htmlFor: 'date-field-control' }}\n    >\n      <Field.Body>\n        <Field>\n          <Control iconLeftName=\"calendar-alt\">\n            <DateInput id=\"date-field-control\" placeholder=\"YYYY-MM-DD\" />\n          </Control>\n        </Field>\n      </Field.Body>\n    </Field>\n  );\n}"
     }
   ],
-  "accessibility": "- Trigger uses `role=\"combobox\"` with `aria-haspopup=\"dialog\"`, `aria-expanded`, and `aria-controls`.\n- A focused input that can't be typed in, with `readOnly` or `editable={false}`, shows Bulma's focus ring, as one you can type in does.\n- In forced colors (Windows' contrast themes), a focused input that can't be typed in, with `readOnly` or `editable={false}`, draws an outline in Bulma's focus style and width, painted in a system color.\n- Popover panel has `role=\"dialog\"` with an accessible name. Opening it puts focus on the focused date, month or year.\n- An `inline` picker has no input for its `label` to name, so its root is a `role=\"group\"` the `label` names through `aria-labelledby` and its `message` describes. A labeled `Field` around it names it the same way, unless the `Field` is `grouped` or `hasAddons`, or a label is wired by hand with `labelProps.htmlFor`. An `aria-label` or `aria-labelledby` you give it names it instead. With no name it stays a plain `div`, and its grid or year list inside keep their own names.\n- Closing the popover with `Escape` or a pick returns focus to the input, whether the input or the launcher opened it. Under `openOnFocus` that returning focus leaves the popover closed; focusing or clicking the input again opens it. Dismissing without a pick commits nothing: an empty field stays empty, and leaving afterwards commits only what you typed.\n- Calendar uses `role=\"grid\"` with cells as `role=\"gridcell\"`. Its first row holds the weekday names as `role=\"columnheader\"`s, each named by the full weekday in the picker's locale, so a screen reader can name the weekday as focus moves to another column. A server-rendered calendar adds those full names once the page hydrates, and with `dayNames` the columns are named by the names you give instead. Each day keeps its number as its name.\n- With `nearbyMonthDays` off, the calendar leaves a nearby month's days blank, and a week with no day on show keeps its place, so the grid keeps its height, and is hidden from assistive technology rather than read as an empty row. A blank day is still a cell of its week, an empty one with no name, so the days after it keep their weekday's column. The device's own picker, which `mobileNative` opens on a touch device, draws its own grid.\n- Days expose `aria-selected`, `aria-disabled`, and `aria-current=\"date\"` for today. On a server-rendered page, today's day, month and year get it once the page hydrates, so the reader's clock decides which.\n- In forced colors (Windows' contrast themes), the fill that marks the selected day, month or year, and the year the header's year list is on, is replaced, so bestax's styles draw it in the system's highlight colors there, or in the system's color for a disabled control when it's disabled.\n- In forced colors, a disabled day, month or year, a disabled month or arrow button in the header, and a disabled launcher draw in the system's color for a disabled control, at full strength rather than faded.\n- A `disabled` inline calendar puts `aria-disabled=\"true\"` on its grid or year list and disables every button in it. A `readOnly` one puts `aria-readonly=\"true\"` on the grid or year list it picks from, and keeps its tab stop and keys.\n- Roving `tabindex` keeps a single grid cell focusable at a time, and focus moves with it, inline as in the popover. When the focused date is disabled, that cell is the nearest enabled day of the month.\n- Closing the year list opened from the header, with a pick or `Escape`, puts focus back on the grid's tab stop, inline as in the popover.\n- The month grid is a `role=\"grid\"` of `role=\"row\"`s, labelled by the year in its header. Each month cell carries the full month name as its accessible name, `aria-current=\"date\"` for this month and `aria-disabled` for a month with no selectable day.\n- The year list is a `role=\"listbox\"`, named by the `chooseYear` label where it is the selection surface and by the heading that opens it otherwise. As the selection surface its options take `aria-selected` from the value's year rather than from focus, which roves through the list. When the focused year is disabled, the nearest enabled year takes the tab stop, so `Tab` still reaches the list.\n- The launcher and popover are named \"Choose month\" or \"Choose year\" to match the granularity; override them, and the month grid's \"Previous year\" / \"Next year\" buttons, through `labels` (`chooseMonth`, `chooseYear`, `prevYear`, `nextYear`).\n- Honors `prefers-reduced-motion` (skip popover fade-in).\n- On a right-to-left page the launcher sits at the end of the line and the calendar icon at the start, and the previous-month chevron points right. The month names follow the page.\n- A panel that would run past the left or right edge of the screen, as on a phone with the\n  field mid-row, keeps its corner and moves sideways just far enough to fit, or, wider than\n  the screen, to the edge its text starts from.\n- The `message` describes the input through `aria-describedby`, so a screen reader reads it when the input takes focus. Ids you pass in `aria-describedby` go on the container with the other attributes, except on a phone's native input, which lists them first. An `inline` picker has no input, so there the message describes the picker's group, when something names it.\n- `aria-invalid` and `aria-errormessage` go on the input, while the other attributes you pass go on the container, so a screen reader hears the input is invalid when it takes focus. An `inline` picker has no input, and they stay on its container.\n- The input takes its name from `label`, from a labeled `Field` that isn't `grouped` or `hasAddons` around a `DateInputBase` with no `id` of its own, or from a `<label htmlFor>` of your own pointing at the `id` you give it. `aria-label` and `aria-labelledby` go on the container with the other attributes you pass, so they don't name the input, except on the native input `mobileNative` renders, which takes them itself. An `inline` picker has no input to name.\n- A date of birth takes `autoComplete=\"bday\"`, which goes on the field, so the browser and assistive technology know what it asks for (WCAG 1.3.5). Without a token the text field turns autocomplete off, since the browser's own suggestions would cover the calendar. A date that autofill writes commits when it reads in the token `format` (the default one when `format` is `Intl` options) or through your `parse`. One it can't read, or that `min`, `max` or a blocked day rules out, isn't committed, as with typing: the field shows it as written, and submits it under a `name`, until focus next leaves the field.",
+  "accessibility": "- Trigger uses `role=\"combobox\"` with `aria-haspopup=\"dialog\"`, `aria-expanded`, and `aria-controls`.\n- A focused input that can't be typed in, with `readOnly` or `editable={false}`, shows Bulma's focus ring, as one you can type in does.\n- In forced colors (Windows' contrast themes), a focused input that can't be typed in, with `readOnly` or `editable={false}`, draws an outline in Bulma's focus style and width, painted in a system color.\n- Popover panel has `role=\"dialog\"` with an accessible name. Opening it puts focus on the focused date, month or year.\n- An `inline` picker has no input for its `label` to name, so its root is a `role=\"group\"` the `label` names through `aria-labelledby` and its `message` describes. A labeled `Field` around it names it the same way, unless the `Field` is `grouped` or `hasAddons`, or a label is wired by hand with `labelProps.htmlFor`. An `aria-label` or `aria-labelledby` you give it names it instead. With no name it stays a plain `div`, and its grid or year list inside keep their own names.\n- Closing the popover with `Escape` or a pick returns focus to the input, whether the input or the launcher opened it. Under `openOnFocus` that returning focus leaves the popover closed; focusing or clicking the input again opens it. Dismissing without a pick commits nothing: an empty field stays empty, and leaving afterwards commits only what you typed.\n- Calendar uses `role=\"grid\"` with cells as `role=\"gridcell\"`. Its first row holds the weekday names as `role=\"columnheader\"`s, each named by the full weekday in the picker's locale, so a screen reader can name the weekday as focus moves to another column. A server-rendered calendar adds those full names once the page hydrates, and with `dayNames` the columns are named by the names you give instead. Each day keeps its number as its name.\n- With `nearbyMonthDays` off, the calendar leaves a nearby month's days blank, and a week with no day on show keeps its place, so the grid keeps its height, and is hidden from assistive technology rather than read as an empty row. A blank day is still a cell of its week, an empty one with no name, so the days after it keep their weekday's column. The device's own picker, which `mobileNative` opens on a touch device, draws its own grid.\n- Days expose `aria-selected`, `aria-disabled`, and `aria-current=\"date\"` for today. On a server-rendered page, today's day, month and year get it once the page hydrates, so the reader's clock decides which.\n- In forced colors (Windows' contrast themes), the fill that marks the selected day, month or year, and the year the header's year list is on, is replaced, so bestax's styles draw it in the system's highlight colors there, or in the system's color for a disabled control when it's disabled.\n- In forced colors, a disabled day, month or year, a disabled month or arrow button in the header, and a disabled launcher draw in the system's color for a disabled control, at full strength rather than faded.\n- A `disabled` inline calendar puts `aria-disabled=\"true\"` on its grid or year list and disables every button in it. A `readOnly` one puts `aria-readonly=\"true\"` on the grid or year list it picks from, and keeps its tab stop and keys.\n- Roving `tabindex` keeps a single grid cell focusable at a time, and focus moves with it, inline as in the popover. When the focused date is disabled, that cell is the nearest enabled day of the month.\n- Closing the year list opened from the header, with a pick or `Escape`, puts focus back on the grid's tab stop, inline as in the popover.\n- The month grid is a `role=\"grid\"` of `role=\"row\"`s, labelled by the year in its header. Each month cell carries the full month name as its accessible name, `aria-current=\"date\"` for this month and `aria-disabled` for a month with no selectable day.\n- The year list is a `role=\"listbox\"`, named by the `chooseYear` label where it is the selection surface and by the heading that opens it otherwise. As the selection surface its options take `aria-selected` from the value's year rather than from focus, which roves through the list. When the focused year is disabled, the nearest enabled year takes the tab stop, so `Tab` still reaches the list.\n- The launcher and popover are named \"Choose week\", \"Choose month\", \"Choose quarter\" or \"Choose year\" to match the granularity; override them, and the month and quarter grids' \"Previous year\" / \"Next year\" buttons, through `labels` (`chooseWeek`, `chooseMonth`, `chooseQuarter`, `chooseYear`, `prevYear`, `nextYear`).\n- At `granularity=\"week\"` the grid stays a grid of days. Every day of the picked week has `aria-selected=\"true\"`, and a day is `aria-disabled` only when no day of its week can be picked. The week's row takes the hover fill and, around the focused day's own ring, the focus ring, where the browser supports `:has()`.\n- The quarter grid is a `role=\"grid\"` with one `role=\"row\"`, labelled by the year in its header. Each quarter is named by the text it shows (\"Q3\"), whose letter comes from the `quarter` label, with `aria-current=\"date\"` for this quarter and `aria-disabled` for a quarter with no selectable day.\n- With `weekNumbers`, each week's row starts with a `role=\"rowheader\"` named by the `week` label and its number (\"Week 51\"), and the column has a `role=\"columnheader\"` named by that label. The numbers aren't buttons and take no focus. A week with no day on show has no number.\n- Honors `prefers-reduced-motion` (skip popover fade-in).\n- On a right-to-left page the launcher sits at the end of the line and the calendar icon at the start, and the previous-month chevron points right. The month names follow the page.\n- A panel that would run past the left or right edge of the screen, as on a phone with the\n  field mid-row, keeps its corner and moves sideways just far enough to fit, or, wider than\n  the screen, to the edge its text starts from.\n- The `message` describes the input through `aria-describedby`, so a screen reader reads it when the input takes focus. Ids you pass in `aria-describedby` go on the container with the other attributes, except on a phone's native input, which lists them first. An `inline` picker has no input, so there the message describes the picker's group, when something names it.\n- `aria-invalid` and `aria-errormessage` go on the input, while the other attributes you pass go on the container, so a screen reader hears the input is invalid when it takes focus. An `inline` picker has no input, and they stay on its container.\n- The input takes its name from `label`, from a labeled `Field` that isn't `grouped` or `hasAddons` around a `DateInputBase` with no `id` of its own, or from a `<label htmlFor>` of your own pointing at the `id` you give it. `aria-label` and `aria-labelledby` go on the container with the other attributes you pass, so they don't name the input, except on the native input `mobileNative` renders, which takes them itself. An `inline` picker has no input to name.\n- A date of birth takes `autoComplete=\"bday\"`, which goes on the field, so the browser and assistive technology know what it asks for (WCAG 1.3.5). Without a token the text field turns autocomplete off, since the browser's own suggestions would cover the calendar. A date that autofill writes commits when it reads in the token `format` (the default one when `format` is `Intl` options) or through your `parse`. One it can't read, or that `min`, `max` or a blocked day rules out, isn't committed, as with typing: the field shows it as written, and submits it under a `name`, until focus next leaves the field.",
   "related": ["DateTimeInput", "Input", "TimeInput"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-dateinput",
   "summary": "The `DateInput` component is a form input that opens a popover calendar for date selection.",
@@ -455,9 +471,9 @@
         },
         {
           "name": "granularity",
-          "type": "'day' | 'month' | 'year'",
+          "type": "'day' | 'week' | 'month' | 'quarter' | 'year'",
           "default": "'day'",
-          "description": "What the calendar shows and what a selection means: `'day'` shows the day grid, `'month'` a grid of the focused year's months whose header steps a year at a time, and `'year'` the year list. A month or year value is the first day of that period at local midnight, so `onChange` gets `new Date(2026, 5, 1)` for June 2026. A `value` elsewhere in the period shows as that period and stays as given until the user picks a period or types a different one. `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole periods: a month or year can be picked while any day in it can, so a `min` of 15 June still allows June, and June commits as 1 June, earlier than that `min`. The default `format` follows the granularity (`'YYYY-MM'`, `'YYYY'`); a custom `format` with finer tokens still renders them, but typing skips them. `firstDayOfWeek`, `dayNames` and `nearbyMonthDays` only affect the day grid, and an `inline` calendar's hidden form value is `YYYY-MM` or `YYYY`. The `labels` keys `chooseMonth` / `chooseYear` name the launcher and popover, and `prevYear` / `nextYear` the month grid's header buttons.",
+          "description": "What the calendar shows and what a selection means: `'day'` shows the day grid, `'week'` the day grid too, where a pick takes the whole week, `'month'` a grid of the focused year's months whose header steps a year at a time, `'quarter'` that year's four quarters the same way, and `'year'` the year list. A week, month, quarter or year value is the first day of that period at local midnight, so `onChange` gets `new Date(2026, 5, 1)` for June 2026, `new Date(2026, 3, 1)` for its second quarter, and for a week the day it starts on by `firstDayOfWeek`. A `value` elsewhere in the period shows as that period and stays as given until the user picks a period or types a different one. `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole periods: a period can be picked while any day in it can, so a `min` of 15 June still allows June, and June commits as 1 June, earlier than that `min`. In a week picker a day that is disabled on its own still picks its week. The default `format` follows the granularity (`'YYYY-MM'`, `'YYYY-Q'`, `'YYYY'`); a custom `format` with finer tokens still renders them, but typing skips them. A week is written as its first day, `'YYYY-MM-DD'`, and `format` has no token for a week's number. Its field takes a typed date as free text, with no segments, and reads it on Enter or as the field is left, as the week holding that date. `firstDayOfWeek`, `dayNames`, `nearbyMonthDays` and `weekNumbers` only affect the day grid, and an `inline` calendar's hidden form value is `YYYY-MM` or `YYYY`, or for a week or a quarter its first day, `YYYY-MM-DD`. The `labels` keys `chooseWeek` / `chooseMonth` / `chooseQuarter` / `chooseYear` name the launcher and popover, `prevYear` / `nextYear` the month and quarter grids' header buttons, and `quarter` is what a quarter's cell writes before its number.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -466,7 +482,7 @@
           "name": "format",
           "type": "Intl.DateTimeFormatOptions | string",
           "default": "'YYYY-MM-DD'",
-          "description": "Token format string or `Intl.DateTimeFormat` options. Defaults to `'YYYY-MM-DD'`, or to `'YYYY-MM'` / `'YYYY'` when `granularity` is `'month'` / `'year'`.",
+          "description": "Token format string or `Intl.DateTimeFormat` options. Defaults to `'YYYY-MM-DD'`, or to `'YYYY-MM'` / `'YYYY-Q'` / `'YYYY'` when `granularity` is `'month'` / `'quarter'` / `'year'`. At `'quarter'` the `Q` token writes the quarter with its letter, `Q3`, so a quarter's format can't hold a literal capital Q. At any other granularity `Q` is the letter.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -502,7 +518,7 @@
           "name": "mobileNative",
           "type": "boolean | 'auto'",
           "default": "'auto'",
-          "description": "Use `<input type=\"date\">` on coarse-pointer + small-viewport devices. At `'month'` granularity it uses `<input type=\"month\">` where the browser implements one, as Chromium browsers, Safari on iOS and Firefox for Android do, and the calendar where it doesn't, as in desktop Firefox. Desktop Safari accepts the type but draws no month control, so forcing `true` there shows a plain text box. HTML has no year input, so `'year'` granularity always renders the calendar.",
+          "description": "Use `<input type=\"date\">` on coarse-pointer + small-viewport devices. At `'month'` granularity it uses `<input type=\"month\">` where the browser implements one, as Chromium browsers, Safari on iOS and Firefox for Android do, and the calendar where it doesn't, as in desktop Firefox. Desktop Safari accepts the type but draws no month control, so forcing `true` there shows a plain text box. At `'week'` granularity it uses `<input type=\"week\">` where the browser implements one, and only when the week starts on Monday, since that input picks ISO 8601 weeks, which do: with any other `firstDayOfWeek` it renders the calendar. HTML has no quarter or year input, so those granularities always render the calendar.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -643,6 +659,15 @@
           "deprecated": false
         },
         {
+          "name": "weekNumbers",
+          "type": "boolean",
+          "default": "false",
+          "description": "Add a column of week numbers before the day grid's days, at any granularity that shows it. A week that starts on Monday is numbered as ISO 8601 numbers it, where week 1 is the one holding 4 January, so the first days of January can fall in week 52 or 53. With any other `firstDayOfWeek`, week 1 is the one holding 1 January. The numbers aren't buttons: at `'week'` granularity a week is picked by any of its days.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "iconLeftName",
           "type": "string",
           "default": "'calendar'",
@@ -675,7 +700,7 @@
           "name": "name",
           "type": "string",
           "default": null,
-          "description": "Form field name. The text field submits the text it displays. The native input on touch devices submits the ISO value (`YYYY-MM-DD`, or `YYYY-MM` at month granularity), and an `inline` calendar, which has no visible input, submits it from a hidden input (`YYYY-MM-DD`, `YYYY-MM` or `YYYY`).",
+          "description": "Form field name. The text field submits the text it displays. The native input on touch devices submits the ISO value (`YYYY-MM-DD`, `YYYY-MM` at month granularity, or `YYYY-Www` at week granularity), and an `inline` calendar, which has no visible input, submits it from a hidden input (`YYYY-MM-DD`, `YYYY-MM` or `YYYY`, and for a week or a quarter its first day as `YYYY-MM-DD`).",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -771,6 +796,13 @@
               "required": false
             },
             {
+              "name": "chooseWeek",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a week.",
+              "required": false
+            },
+            {
               "name": "chooseMonth",
               "type": "string",
               "default": null,
@@ -778,10 +810,31 @@
               "required": false
             },
             {
+              "name": "chooseQuarter",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a quarter.",
+              "required": false
+            },
+            {
               "name": "chooseYear",
               "type": "string",
               "default": null,
               "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "week",
+              "type": "string",
+              "default": "'Week'",
+              "description": "Names the week-number column `weekNumbers` adds, and with its number each week in it: \"Week 51\".",
+              "required": false
+            },
+            {
+              "name": "quarter",
+              "type": "string",
+              "default": "'Q'",
+              "description": "Quarter grid: what a quarter's cell writes before its number, \"Q3\", which is the cell's accessible name too.",
               "required": false
             },
             {
@@ -986,7 +1039,7 @@
     },
     {
       "path": "DateInputBase",
-      "summary": "Raw DateInput — input + popover calendar without Field/Control wrapping. Use `DateInput` for the convenience wrapper.",
+      "summary": "",
       "component": null,
       "props": [
         {
@@ -1081,9 +1134,9 @@
         },
         {
           "name": "granularity",
-          "type": "'day' | 'month' | 'year'",
+          "type": "'day' | 'week' | 'month' | 'quarter' | 'year'",
           "default": "'day'",
-          "description": "What the calendar shows and what a selection means: `'day'` shows the day grid, `'month'` a grid of the focused year's months whose header steps a year at a time, and `'year'` the year list. A month or year value is the first day of that period at local midnight, so `onChange` gets `new Date(2026, 5, 1)` for June 2026. A `value` elsewhere in the period shows as that period and stays as given until the user picks a period or types a different one. `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole periods: a month or year can be picked while any day in it can, so a `min` of 15 June still allows June, and June commits as 1 June, earlier than that `min`. The default `format` follows the granularity (`'YYYY-MM'`, `'YYYY'`); a custom `format` with finer tokens still renders them, but typing skips them. `firstDayOfWeek`, `dayNames` and `nearbyMonthDays` only affect the day grid, and an `inline` calendar's hidden form value is `YYYY-MM` or `YYYY`. The `labels` keys `chooseMonth` / `chooseYear` name the launcher and popover, and `prevYear` / `nextYear` the month grid's header buttons.",
+          "description": "What the calendar shows and what a selection means: `'day'` shows the day grid, `'week'` the day grid too, where a pick takes the whole week, `'month'` a grid of the focused year's months whose header steps a year at a time, `'quarter'` that year's four quarters the same way, and `'year'` the year list. A week, month, quarter or year value is the first day of that period at local midnight, so `onChange` gets `new Date(2026, 5, 1)` for June 2026, `new Date(2026, 3, 1)` for its second quarter, and for a week the day it starts on by `firstDayOfWeek`. A `value` elsewhere in the period shows as that period and stays as given until the user picks a period or types a different one. `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole periods: a period can be picked while any day in it can, so a `min` of 15 June still allows June, and June commits as 1 June, earlier than that `min`. In a week picker a day that is disabled on its own still picks its week. The default `format` follows the granularity (`'YYYY-MM'`, `'YYYY-Q'`, `'YYYY'`); a custom `format` with finer tokens still renders them, but typing skips them. A week is written as its first day, `'YYYY-MM-DD'`, and `format` has no token for a week's number. Its field takes a typed date as free text, with no segments, and reads it on Enter or as the field is left, as the week holding that date. `firstDayOfWeek`, `dayNames`, `nearbyMonthDays` and `weekNumbers` only affect the day grid, and an `inline` calendar's hidden form value is `YYYY-MM` or `YYYY`, or for a week or a quarter its first day, `YYYY-MM-DD`. The `labels` keys `chooseWeek` / `chooseMonth` / `chooseQuarter` / `chooseYear` name the launcher and popover, `prevYear` / `nextYear` the month and quarter grids' header buttons, and `quarter` is what a quarter's cell writes before its number.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1092,7 +1145,7 @@
           "name": "format",
           "type": "Intl.DateTimeFormatOptions | string",
           "default": "'YYYY-MM-DD'",
-          "description": "Token format string or `Intl.DateTimeFormat` options. Defaults to `'YYYY-MM-DD'`, or to `'YYYY-MM'` / `'YYYY'` when `granularity` is `'month'` / `'year'`.",
+          "description": "Token format string or `Intl.DateTimeFormat` options. Defaults to `'YYYY-MM-DD'`, or to `'YYYY-MM'` / `'YYYY-Q'` / `'YYYY'` when `granularity` is `'month'` / `'quarter'` / `'year'`. At `'quarter'` the `Q` token writes the quarter with its letter, `Q3`, so a quarter's format can't hold a literal capital Q. At any other granularity `Q` is the letter.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1128,7 +1181,7 @@
           "name": "mobileNative",
           "type": "boolean | 'auto'",
           "default": "'auto'",
-          "description": "Use `<input type=\"date\">` on coarse-pointer + small-viewport devices. At `'month'` granularity it uses `<input type=\"month\">` where the browser implements one, as Chromium browsers, Safari on iOS and Firefox for Android do, and the calendar where it doesn't, as in desktop Firefox. Desktop Safari accepts the type but draws no month control, so forcing `true` there shows a plain text box. HTML has no year input, so `'year'` granularity always renders the calendar.",
+          "description": "Use `<input type=\"date\">` on coarse-pointer + small-viewport devices. At `'month'` granularity it uses `<input type=\"month\">` where the browser implements one, as Chromium browsers, Safari on iOS and Firefox for Android do, and the calendar where it doesn't, as in desktop Firefox. Desktop Safari accepts the type but draws no month control, so forcing `true` there shows a plain text box. At `'week'` granularity it uses `<input type=\"week\">` where the browser implements one, and only when the week starts on Monday, since that input picks ISO 8601 weeks, which do: with any other `firstDayOfWeek` it renders the calendar. HTML has no quarter or year input, so those granularities always render the calendar.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1269,6 +1322,15 @@
           "deprecated": false
         },
         {
+          "name": "weekNumbers",
+          "type": "boolean",
+          "default": "false",
+          "description": "Add a column of week numbers before the day grid's days, at any granularity that shows it. A week that starts on Monday is numbered as ISO 8601 numbers it, where week 1 is the one holding 4 January, so the first days of January can fall in week 52 or 53. With any other `firstDayOfWeek`, week 1 is the one holding 1 January. The numbers aren't buttons: at `'week'` granularity a week is picked by any of its days.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "iconLeftName",
           "type": "string",
           "default": null,
@@ -1369,6 +1431,13 @@
               "required": false
             },
             {
+              "name": "chooseWeek",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a week.",
+              "required": false
+            },
+            {
               "name": "chooseMonth",
               "type": "string",
               "default": null,
@@ -1376,10 +1445,31 @@
               "required": false
             },
             {
+              "name": "chooseQuarter",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a quarter.",
+              "required": false
+            },
+            {
               "name": "chooseYear",
               "type": "string",
               "default": null,
               "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "week",
+              "type": "string",
+              "default": "'Week'",
+              "description": "Names the week-number column `weekNumbers` adds, and with its number each week in it: \"Week 51\".",
+              "required": false
+            },
+            {
+              "name": "quarter",
+              "type": "string",
+              "default": "'Q'",
+              "description": "Quarter grid: what a quarter's cell writes before its number, \"Q3\", which is the cell's accessible name too.",
               "required": false
             },
             {
