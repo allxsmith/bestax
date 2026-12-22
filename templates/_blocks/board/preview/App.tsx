@@ -6,6 +6,7 @@ import {
   Dropdown,
   Flex,
   Icon,
+  Notification,
   Paragraph,
   Section,
   Span,
@@ -25,7 +26,7 @@ interface Job {
 
 const BENCHES: { id: string; title: string; tone?: BoardTone }[] = [
   { id: 'in', title: 'Checked in' },
-  { id: 'stand', title: 'On the stand', tone: 'link' },
+  { id: 'on the stand', title: 'On the stand', tone: 'link' },
   { id: 'parts', title: 'Waiting on parts', tone: 'warning' },
   { id: 'ready', title: 'Ready', tone: 'success' },
 ];
@@ -54,7 +55,7 @@ const JOBS: Record<string, Job[]> = {
       due: 'Mon, Dec 21',
     },
   ],
-  stand: [
+  'on the stand': [
     {
       id: 'j4',
       work: 'Replace the drivetrain',
@@ -119,6 +120,7 @@ function JobCard({ job }: { job: Job }) {
 export default function App() {
   const [jobs, setJobs] = useState(JOBS);
   const [all, setAll] = useState(false);
+  const [refused, setRefused] = useState('');
   const columns = BENCHES.map(bench => {
     const items = jobs[bench.id];
     const folded = bench.id === 'in' && !all && items.length > 2;
@@ -149,12 +151,17 @@ export default function App() {
             getId={job => job.id}
             getName={job => job.work}
             renderCard={job => <JobCard job={job} />}
-            onMove={(job, to) =>
+            onMove={(job, to) => {
+              if (to === 'ready' && jobs.parts.includes(job)) {
+                setRefused(`“${job.work}” is still waiting on its parts.`);
+                return false;
+              }
+              setRefused('');
               setJobs(now => {
                 const rest = without(now, job);
-                return { ...rest, [to]: [job, ...rest[to]] };
-              })
-            }
+                return { ...rest, [to]: [...rest[to], job] };
+              });
+            }}
             renderActions={job => (
               <Dropdown.Item
                 as="button"
@@ -165,6 +172,11 @@ export default function App() {
               </Dropdown.Item>
             )}
           />
+          {refused && (
+            <Notification color="warning" isLight mt="4">
+              {refused}
+            </Notification>
+          )}
         </Block>
         <Title as="h2" textSize="4">
           The weekend’s rides

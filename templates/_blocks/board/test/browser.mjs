@@ -7,7 +7,7 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
 export const SCENARIOS = ['columns', 'menu', 'drag', 'tablet', 'phone'];
 
@@ -157,10 +157,45 @@ export async function run({
         await focusName(page)
       );
       await menuOf(page, name).press('Enter');
+      record(
+        'a focused menu button shows a ring',
+        await menuOf(page, name).evaluate(
+          button => getComputedStyle(button).boxShadow !== 'none'
+        )
+      );
       await page.getByRole('menuitem', { name: 'Cancel the job' }).click();
       record(
         'an action of the page’s own runs',
         await until(async () => (await cards(page, 'Ready').count()) === 0)
+      );
+      record(
+        'focus goes to the column once its last card is gone',
+        await until(
+          async () =>
+            (await page.evaluate(() => document.activeElement.textContent)) ===
+            'Ready'
+        )
+      );
+      const fit = 'Tune-up and new brake pads';
+      await menuOf(page, fit).press('Enter');
+      await page
+        .getByRole('menuitem', { name: 'Cancel the job' })
+        .press('Enter');
+      record(
+        'or to the card that took its place',
+        await until(async () => /^Actions for /.test(await focusName(page))),
+        await focusName(page)
+      );
+      const brake = 'Bleed the front brake';
+      await menuOf(page, brake).press('Enter');
+      await page
+        .getByRole('menuitem', { name: 'Move to Ready' })
+        .press('Enter');
+      record(
+        'a move the page turns down isn’t said',
+        (await until(() =>
+          page.getByText('is still waiting on its parts').isVisible()
+        )) && !(await says(page)).includes(brake)
       );
     },
     async drag(page, record) {
@@ -182,7 +217,7 @@ export async function run({
       record(
         'dropping moves the card',
         await until(async () =>
-          (await firstCard(page, 'On the stand')).includes(name)
+          (await column(page, 'On the stand').innerText()).includes(name)
         )
       );
       record(

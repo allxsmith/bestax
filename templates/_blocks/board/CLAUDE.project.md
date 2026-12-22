@@ -10,7 +10,8 @@ what's left to do.
   often at the top. Without `onMove` nothing moves, and the cards have no "Move to" menu.
 - Dragging and the menu do the same thing, and the menu is the way there by keyboard, by touch and
   with a screen reader. Keep it: don't leave a move that only a pointer can make. The board says
-  each move aloud once the page has made it, so a move the page turns down isn't announced.
+  each move aloud once the page has made it. Return `false` from `onMove`, or a promise of it, for a
+  move the page turns down, so the board doesn't wait for it.
 - `renderActions` adds to a card's menu, in `Dropdown.Item`s: a link to its page, or "Mark as lost".
 - `count` is for a column that shows only some of its cards, with a button in `footer` for the rest.
 - `minColumnWidth` is where the columns stop shrinking and the board scrolls sideways.
