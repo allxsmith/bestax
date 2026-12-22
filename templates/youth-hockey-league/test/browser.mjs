@@ -169,6 +169,33 @@ const SCENARIOS = {
     expect('a phone shows the roster up to its points', box[0] <= box[1], {
       box,
     });
+    const lines = await roster
+      .locator('tbody th > div > span:first-child')
+      .evaluateAll(names =>
+        names.map(name => {
+          const range = document.createRange();
+          range.selectNodeContents(name);
+          return range.getClientRects().length;
+        })
+      );
+    expect(
+      "and each player's name on one line",
+      lines.length === 15 && lines.every(count => count === 1),
+      { lines }
+    );
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await open(page, app, '/tournaments');
+    const starts = await page
+      .locator('main [role="article"] h2')
+      .evaluateAll(titles =>
+        titles.map(title => Math.round(title.getBoundingClientRect().left))
+      );
+    expect(
+      "the tournaments' titles line up",
+      starts.length > 1 && new Set(starts).size === 1,
+      { starts }
+    );
+    await page.setViewportSize({ width: 390, height: 900 });
     await open(page, app, '/tournaments/harvest-cup');
     const pools = await page
       .getByRole('table', { name: /Pool/ })

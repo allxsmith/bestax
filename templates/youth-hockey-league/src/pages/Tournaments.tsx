@@ -72,9 +72,11 @@ export function Tournaments() {
                   bgColor={next ? 'primary' : 'scheme-main-ter'}
                   textColor={next ? 'white' : undefined}
                   textAlign="centered"
-                  px="5"
+                  px="3"
                   py="3"
                   mb="0"
+                  flexShrink="0"
+                  style={{ width: '6.5rem' }}
                 >
                   <Paragraph textSize="7" textWeight="semibold" aria-hidden>
                     {monthTag(tournament.first)}

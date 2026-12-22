@@ -57,6 +57,23 @@ import {
 } from '../data/season.ts';
 import { NotFound } from './NotFound.tsx';
 
+/** The letter a captain or an alternate wears, as a Tag. */
+function Letter({ letter }: { letter: 'C' | 'A' }) {
+  const captain = letter === 'C';
+  return (
+    <Tag
+      color="warning"
+      isLight
+      title={captain ? 'Captain' : 'Alternate captain'}
+    >
+      {letter}
+      <Span visibility="sr-only">
+        {captain ? ', captain' : ', alternate captain'}
+      </Span>
+    </Tag>
+  );
+}
+
 export function Team() {
   const params = useParams();
   if (!isGroup(params.group) || !isTown(params.town)) return <NotFound />;
@@ -141,24 +158,12 @@ export function Team() {
                   <Flex alignItems="center" gap="2">
                     <span>{player.name}</span>
                     {player.letter && (
-                      <Tag
-                        color="warning"
-                        isLight
-                        title={
-                          player.letter === 'C'
-                            ? 'Captain'
-                            : 'Alternate captain'
-                        }
-                      >
-                        {player.letter}
-                        <Span visibility="sr-only">
-                          {player.letter === 'C'
-                            ? ', captain'
-                            : ', alternate captain'}
-                        </Span>
-                      </Tag>
+                      <Span displayMobile={lines ? 'none' : undefined}>
+                        <Letter letter={player.letter} />
+                      </Span>
                     )}
                   </Flex>
+                  {/* On a phone the position and the letter go under the name. */}
                   {lines && (
                     <Span
                       display="block"
@@ -167,7 +172,8 @@ export function Team() {
                       textWeight="normal"
                       textColor="grey"
                     >
-                      {POSITIONS[player.position]}
+                      {POSITIONS[player.position]}{' '}
+                      {player.letter && <Letter letter={player.letter} />}
                     </Span>
                   )}
                 </Th>
