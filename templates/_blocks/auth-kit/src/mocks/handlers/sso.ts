@@ -18,17 +18,25 @@ import { issueToken, peekToken, takeSsoTokens } from '../tokens.ts';
 // is a page of the app (/sso/authorize) answered by /api/demo/sso/*, which
 // a real backend doesn't have, and the organizations are invented.
 
+// The demo's one organization. `sso.example` is a second domain of its
+// own, short enough to type, for the address the sign-in page offers.
+export const DEMO_SSO_EMAIL = 'demo@sso.example';
+
+const ASHGROVE = {
+  name: 'Ashgrove Studio',
+  people: {
+    [DEMO_SSO_EMAIL]: 'Sam Ortega',
+    'sam.ortega@ashgrove.example': 'Sam Ortega',
+    'noor.haddad@ashgrove.example': 'Noor Haddad',
+  } as Record<string, string>,
+};
+
 export const SSO_ORGANIZATIONS: Record<
   string,
   { name: string; people: Record<string, string> }
 > = {
-  'ashgrove.example': {
-    name: 'Ashgrove Studio',
-    people: {
-      'sam.ortega@ashgrove.example': 'Sam Ortega',
-      'noor.haddad@ashgrove.example': 'Noor Haddad',
-    },
-  },
+  'ashgrove.example': ASHGROVE,
+  'sso.example': ASHGROVE,
 };
 
 const STATE_TTL_MS = 1000 * 60 * 10;
