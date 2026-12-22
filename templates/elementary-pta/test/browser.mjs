@@ -146,6 +146,12 @@ const SCENARIOS = {
       download.suggestedFilename() === 'pta-events.ics',
       download.suggestedFilename()
     );
+    await page.goto(`${app}/events?kind=toString`);
+    await page.getByRole('heading', { name: 'April' }).waitFor();
+    expect(
+      'a kind the site lacks shows every event',
+      (await items.count()) === all
+    );
     await page.close();
   },
 

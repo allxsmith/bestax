@@ -7,11 +7,12 @@ import { saveEvents } from '../composites/calendar';
 import { PageHead } from '../composites/PageHead';
 import { EVENTS, KINDS } from '../content';
 
+/** The months that have an event, in order: `2026-12`. */
 const MONTHS = [
-  ['2026-12', 'December'],
-  ['2027-01', 'January'],
-  ['2027-04', 'April'],
-];
+  ...new Set(EVENTS.flatMap(({ date }) => date?.slice(0, 7) ?? [])),
+].sort();
+const nameOf = (month: string) =>
+  new Date(`${month}-01T00:00`).toLocaleString('en-US', { month: 'long' });
 
 const ALL = 'All';
 
@@ -66,8 +67,8 @@ export function Events() {
           </SegmentedControl>
         </Block>
         <EventList
-          groups={MONTHS.map(([month, heading]) => ({
-            heading,
+          groups={MONTHS.map(month => ({
+            heading: nameOf(month),
             items: shown.filter(({ date }) => date?.startsWith(month)),
           })).filter(({ items }) => items.length > 0)}
           actions={actions}
