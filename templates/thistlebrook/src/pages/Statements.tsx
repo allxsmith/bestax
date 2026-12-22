@@ -26,11 +26,11 @@ import {
   dollars,
   money,
   shortDay,
+  useChange,
 } from '../blocks/fintech-kit';
 import { saveFile } from '../blocks/file-save';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi, type Statement } from '../api';
-import { useChange } from '../composites/useChange';
 
 export async function statementsLoader() {
   return bankApi.statements();

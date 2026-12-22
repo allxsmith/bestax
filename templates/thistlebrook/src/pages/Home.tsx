@@ -207,7 +207,6 @@ export function Home() {
 
       <Section>
         <Container>
-          {' '}
           <CallToAction
             title="Apply in about five minutes"
             text="Bring a name, an address and a made-up income. The demo does the rest."

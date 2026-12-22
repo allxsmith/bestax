@@ -14,10 +14,9 @@ import {
   AccountDialog,
   DialogActions,
 } from '../blocks/auth-kit/components/AccountDialog.tsx';
-import { Callout } from '../blocks/fintech-kit';
+import { Callout, useChange } from '../blocks/fintech-kit';
 import { bankApi, type CategoryId, type Limits } from '../api';
 import { CATEGORIES } from '../data/seed';
-import { useChange } from './useChange';
 
 export function LimitsDialog({
   limits: saved,

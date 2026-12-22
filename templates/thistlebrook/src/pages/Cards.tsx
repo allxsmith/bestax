@@ -37,6 +37,8 @@ import {
   ending,
   money,
   shortDay,
+  useChange,
+  FreezeSwitch,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi, type CardsData } from '../api';
@@ -45,8 +47,6 @@ import { ReplaceDialog } from '../composites/ReplaceDialog';
 import { RevealDialog } from '../composites/RevealDialog';
 import { TravelDialog } from '../composites/TravelDialog';
 import { CardFace } from '../composites/CardFace';
-import { FreezeSwitch } from '../composites/FreezeSwitch';
-import { useChange } from '../composites/useChange';
 import { CONTROLS } from '../data/seed';
 
 export async function cardsLoader() {
@@ -57,7 +57,7 @@ export async function cardsLoader() {
 export const cardsAction = ({ request }: ActionFunctionArgs) =>
   withStepUp(request, () => bankApi.reveal());
 
-const COLORS = ['primary', 'info', 'success', 'warning', 'danger', 'link'];
+const COLORS = ['primary', 'info', 'success', 'warning', 'danger', 'grey'];
 
 type Open = 'limits' | 'replace' | 'travel';
 
@@ -231,7 +231,9 @@ export function Cards() {
             icon="snowflake"
             title="Freeze this card"
             note="Can't find it? Freeze it now and unfreeze it when it turns up."
-            actions={<FreezeSwitch frozen={card.frozen} />}
+            actions={
+              <FreezeSwitch frozen={card.frozen} onFreeze={bankApi.freeze} />
+            }
             mb="5"
           />
           <SectionBox

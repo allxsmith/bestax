@@ -12,8 +12,11 @@
 - `demoStore(database, key, seed)` keeps a piece of made-up data in IndexedDB: `read`, `update`
   with a function of the data, and `reset` back to the seed. Call it from the mock API's
   handlers, never from a page.
-- `BrandMark` is the brand in a navbar or sidebar, `PageHeader` a signed-in page's heading,
+- `BrandMark` is the brand in a navbar (`compact` in an app's header), `PageHeader` a signed-in page's heading,
   `Callout` a soft box that says one thing, `Figure` a number under its label, and `PaymentRow`
   one payment in a list.
+- `useChange` runs a change to that data, loads the page's figures again and keeps what went
+  wrong. `FreezeSwitch` and `ResetButton` are built on it, and `ChoiceGrid` sets the radio cards
+  of a `Radios` in even columns.
 - A form that takes a card uses the test-card-field block, which takes only the demo's own test
   numbers.

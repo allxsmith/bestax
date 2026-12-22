@@ -24,7 +24,13 @@ import {
   Timeline,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { Callout, DemoTag, dollars, type Tone } from '../blocks/fintech-kit';
+import {
+  Callout,
+  DemoTag,
+  dollars,
+  type Tone,
+  ChoiceGrid,
+} from '../blocks/fintech-kit';
 import {
   StepFormBody,
   StepFormSteps,
@@ -42,7 +48,6 @@ import {
   type Answers,
 } from '../composites/application';
 import { Brand } from '../composites/Brand';
-import { ChoiceGrid } from '../composites/ChoiceGrid';
 import { CardFace } from '../composites/CardFace';
 import { TERMS } from '../data/seed';
 

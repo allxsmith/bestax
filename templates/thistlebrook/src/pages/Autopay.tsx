@@ -42,6 +42,8 @@ import {
   ending,
   money,
   shortDay,
+  useChange,
+  ChoiceGrid,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import {
@@ -55,8 +57,6 @@ import {
 } from '../blocks/test-card-field';
 import { bankApi, type AutopayData } from '../api';
 import { nextPayment, type Plan } from '../data/autopay';
-import { ChoiceGrid } from '../composites/ChoiceGrid';
-import { useChange } from '../composites/useChange';
 
 export async function autopayLoader() {
   return bankApi.autopay();

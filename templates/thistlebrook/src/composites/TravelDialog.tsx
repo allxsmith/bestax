@@ -11,9 +11,8 @@ import {
   AccountDialog,
   DialogActions,
 } from '../blocks/auth-kit/components/AccountDialog.tsx';
-import { Callout } from '../blocks/fintech-kit';
+import { Callout, useChange } from '../blocks/fintech-kit';
 import { bankApi } from '../api';
-import { useChange } from './useChange';
 
 const COUNTRIES = [
   'Argentina',

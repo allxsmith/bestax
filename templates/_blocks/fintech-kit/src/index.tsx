@@ -15,6 +15,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 
+export { ChoiceGrid, FreezeSwitch, ResetButton, useChange } from './changes';
 export { dollars, ending, money, shortDay } from './money';
 export { demoStore, type DemoStore } from './store';
 
@@ -123,12 +124,18 @@ export function BrandMark({
   icon,
   name,
   tag,
+  compact = false,
 }: {
   /** A Font Awesome name: "leaf". */
   icon: string;
   name: string;
   /** A word after the name, hidden on a phone: "Bank". */
   tag?: string;
+  /**
+   * Shows only the mark on a phone, where an app's header has the burger and
+   * its icons to fit beside it. A screen reader still hears the name.
+   */
+  compact?: boolean;
 }) {
   return (
     <Flex alignItems="center" gap="2">
@@ -139,7 +146,14 @@ export function BrandMark({
         textColor="white"
         radius="normal"
       />
-      <Strong textSize="5">{name}</Strong>
+      <Strong textSize="5" displayMobile={compact ? 'none' : undefined}>
+        {name}
+      </Strong>
+      {compact && (
+        <Span visibility="sr-only" displayTablet="none">
+          {name}
+        </Span>
+      )}
       {tag && (
         <Tag isRounded displayMobile="none">
           {tag}

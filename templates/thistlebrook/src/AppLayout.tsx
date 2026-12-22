@@ -1,12 +1,5 @@
-import { useState } from 'react';
-import {
-  Outlet,
-  useLoaderData,
-  useNavigate,
-  useRevalidator,
-  useSubmit,
-} from 'react-router';
-import { Block, Button, Dropdown, Icon, Span } from '@allxsmith/bestax-bulma';
+import { Outlet, useLoaderData, useNavigate, useSubmit } from 'react-router';
+import { Block, Dropdown, Icon } from '@allxsmith/bestax-bulma';
 import {
   AccountMenu,
   AppShell,
@@ -16,11 +9,11 @@ import {
 } from './blocks/app-shell';
 import { useSession } from './blocks/auth-kit';
 import { SchemeToggle } from './blocks/color-scheme';
-import { DemoNote, DemoTag } from './blocks/fintech-kit';
+import { DemoNote, DemoTag, ResetButton } from './blocks/fintech-kit';
 import { clearDraft } from './blocks/step-form';
 import { bankApi } from './api';
 import { APPLICATION_DRAFT } from './composites/application';
-import { Brand } from './composites/Brand';
+import { AppBrand } from './composites/Brand';
 
 // The signed-in frame: the app shell with the bank's nav, its search over
 // payments, payees and pages, the bell, the account, and the demo's notes.
@@ -30,28 +23,9 @@ export async function layoutLoader() {
 
 // Puts the bank back as it started: the card, its limits, the points and any
 // half-filled application. The accounts stay, so a visitor stays signed in.
-function ResetData() {
-  const { revalidate } = useRevalidator();
-  const [busy, setBusy] = useState(false);
-  return (
-    <Button
-      size="small"
-      isLoading={busy}
-      onClick={async () => {
-        setBusy(true);
-        try {
-          await bankApi.resetData();
-          clearDraft(APPLICATION_DRAFT);
-          await revalidate();
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <Icon name="rotate-left" />
-      <Span>Reset the data</Span>
-    </Button>
-  );
+async function resetBank() {
+  await bankApi.resetData();
+  clearDraft(APPLICATION_DRAFT);
 }
 
 export function AppLayout() {
@@ -102,11 +76,11 @@ export function AppLayout() {
 
   return (
     <AppShell
-      brand={<Brand tag="Bank" />}
+      brand={<AppBrand />}
       home="/app"
       nav={nav}
       navFooter={
-        <DemoNote action={<ResetData />}>
+        <DemoNote action={<ResetButton onReset={resetBank} />}>
           Every account, card and figure is made up in your browser.
         </DemoNote>
       }
