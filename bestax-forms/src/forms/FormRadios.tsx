@@ -30,7 +30,8 @@ export interface FormRadiosProps<
  * `name`: they take the group's. One radio holds no field of its own, so
  * there's no bound `Radio` or `RadioCard`. A field the form holds as
  * `undefined`, `null` or `""` shows as nothing picked, and a user can't go
- * back to that once they pick one.
+ * back to that once they pick one. An enum field takes no `""` as its
+ * default, so leave it out of `defaultValues` to start there.
  *
  * `Radios` has no `color`, so an error doesn't redraw the radios. It shows
  * as the message, in Bulma's danger color.
