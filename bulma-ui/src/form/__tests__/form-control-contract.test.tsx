@@ -84,7 +84,8 @@ type Line = keyof typeof LINES;
 const ISSUES = {
   2918: {
     title: 'onBlur fires while focus is still inside the control',
-    shows: /^onBlur fired/,
+    // Not "0 times": a control that never calls it is #2919's problem.
+    shows: /^onBlur fired (?!0 times)/,
   },
   2919: {
     title: 'the pickers drop onBlur on the native input and inline',
