@@ -1016,7 +1016,7 @@ export const QUESTIONS = [
   {
     question: 'What does the fee include?',
     answer:
-      'A flat fee covers every meeting, draft and change until the work is done. An hourly fee always starts from a written estimate.',
+      'A flat fee covers everything listed with it, and we agree it before we start. An hourly fee always starts from a written estimate.',
   },
 ];
 

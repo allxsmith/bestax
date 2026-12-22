@@ -73,6 +73,7 @@ const STEPS: FormStep<Consultation>[] = [
         <>
           <Radios
             label="Practice area"
+            aria-required="true"
             value={answers.area}
             onChange={value => set('area', value as Consultation['area'])}
           >
@@ -347,18 +348,20 @@ function Beside() {
 }
 
 const DRAFT = { storage: 'session', key: 'consultation-request' } as const;
-const PICKED = 'consultation-area';
 
 /**
  * An area named in the address beats the one a draft was left with. It goes
- * in the draft, where the form reads it, and the other answers stay. Each
- * visit picks once, so a reload keeps an area the visitor changed since.
+ * in the draft, where the form reads it, and the other answers stay. The
+ * browser's history entry is marked, so each visit picks once: a reload, or
+ * Back to it, keeps an area the visitor changed since.
  */
-function pickInDraft(area: AreaSlug, visit: string) {
+function pickInDraft(area: AreaSlug) {
   try {
-    const picked = `${visit} ${area}`;
-    if (sessionStorage.getItem(PICKED) === picked) return;
-    sessionStorage.setItem(PICKED, picked);
+    if (window.history.state?.areaPicked) return;
+    window.history.replaceState(
+      { ...window.history.state, areaPicked: true },
+      ''
+    );
     const saved = JSON.parse(sessionStorage.getItem(DRAFT.key) ?? 'null');
     if (!saved?.answers) return;
     saved.answers.area = area;
@@ -371,9 +374,8 @@ function pickInDraft(area: AreaSlug, visit: string) {
 /** The form, opened on an area when the address names one. */
 function Request({ area }: { area?: AreaSlug }) {
   const navigate = useNavigate();
-  const { key: visit } = useLocation();
   const [initial] = useState<Consultation>(() => {
-    if (area) pickInDraft(area, visit);
+    if (area) pickInDraft(area);
     return { ...EMPTY_REQUEST, area: area ?? '' };
   });
   return (

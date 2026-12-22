@@ -312,6 +312,16 @@ const SCENARIOS = {
     await page.reload();
     await page.getByLabel('Tell us briefly what’s happening').waitFor();
     expect('a reload keeps a later pick', !(await picked(/^Family/)));
+    await page.goto(new URL('/contact?area=business', url).href);
+    await page.getByLabel('Tell us briefly what’s happening').waitFor();
+    expect('a second address picks its own', await picked(/^Business/));
+    await page.getByText('Employment', { exact: true }).first().click();
+    await page.goBack();
+    await page.getByLabel('Tell us briefly what’s happening').waitFor();
+    expect(
+      'and Back to the first keeps the later pick',
+      await picked(/^Employment/)
+    );
     await page.close();
   },
 
@@ -355,6 +365,7 @@ const SCENARIOS = {
     for (const [path, title] of [
       ['/', 'Home'],
       ['/attorneys/daniel-whitcombe', 'Daniel Whitcombe'],
+      ['/Attorneys/daniel-whitcombe', 'Daniel Whitcombe'],
       ['/attorneys/nobody', 'Page not found'],
     ]) {
       const page = await open(browser, url, path, DESKTOP);

@@ -21,9 +21,11 @@ import { AREAS, ATTORNEYS, FIRM, INSIGHTS, NAV, OFFICES } from './content';
 
 /** The practice area, attorney or article a page is about. */
 function nameOf(pathname: string, slug: string) {
-  if (pathname.startsWith('/practice-areas/'))
+  // The router matches a path in any case.
+  const path = pathname.toLowerCase();
+  if (path.startsWith('/practice-areas/'))
     return AREAS.find(area => area.slug === slug)?.title;
-  if (pathname.startsWith('/attorneys/'))
+  if (path.startsWith('/attorneys/'))
     return ATTORNEYS.find(person => person.slug === slug)?.name;
   return INSIGHTS.find(insight => insight.slug === slug)?.title;
 }
