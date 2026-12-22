@@ -9,7 +9,14 @@
  */
 /* global document */
 
-export const SCENARIOS = ['problems', 'topic', 'sent', 'failed', 'phone'];
+export const SCENARIOS = [
+  'problems',
+  'topic',
+  'sent',
+  'failed',
+  'cards',
+  'phone',
+];
 
 export async function run({
   playwright,
@@ -47,6 +54,24 @@ export async function run({
     await form.getByText(title, { exact: true }).click();
     if (!(await form.getByRole('radio', { name: title }).isChecked()))
       throw new Error(`the ${title} card picked nothing`);
+  };
+  /** The topic cards run from one edge of the form's fields to the other. */
+  const cardsFill = async (form, record) => {
+    const field = await form.getByLabel('Message').boundingBox();
+    const cards = await form.locator('.radio-card').evaluateAll(all =>
+      all.map(card => {
+        const { left, right } = card.getBoundingClientRect();
+        return { left, right };
+      })
+    );
+    const left = Math.min(...cards.map(card => card.left));
+    const right = Math.max(...cards.map(card => card.right));
+    record(
+      'the topic cards fill the form’s width',
+      Math.abs(left - field.x) <= 1 &&
+        Math.abs(right - (field.x + field.width)) <= 1,
+      `${left} to ${right}, in ${field.x} to ${field.x + field.width}`
+    );
   };
   const press = form => form.getByRole('button', { name: 'Send message' });
   const steps = {
@@ -169,6 +194,9 @@ export async function run({
         (await tuner.getByLabel('Message').inputValue()) === 'This should fail.'
       );
     },
+    async cards(page, [tuner], record) {
+      await cardsFill(tuner, record);
+    },
     async phone(page, [tuner], record) {
       const wide = await page.evaluate(
         () =>
@@ -179,6 +207,7 @@ export async function run({
       const name = await tuner.getByLabel('Your name').boundingBox();
       const email = await tuner.getByLabel('Email').boundingBox();
       record('the fields stack', email.y > name.y + name.height);
+      await cardsFill(tuner, record);
     },
   };
   try {

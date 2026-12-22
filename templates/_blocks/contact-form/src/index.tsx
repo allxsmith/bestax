@@ -13,14 +13,12 @@ import {
   Block,
   Box,
   Button,
-  Cell,
   Checkbox,
   Code,
   Column,
   Columns,
   DateInput,
   Flex,
-  Grid,
   Icon,
   Input,
   Paragraph,
@@ -361,37 +359,30 @@ export function ContactForm({
           message={problems.topic}
           messageColor="danger"
         >
-          {/* It grows, since the radios sit in a flex row. */}
-          <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={4} flexGrow="1">
-            {topic.options.map(option => (
-              <Cell key={option.value}>
-                <RadioCard
-                  fullHeight
-                  value={option.value}
-                  color="primary"
-                  title={
-                    <Flex justifyContent="space-between" gap="1">
-                      <span>{option.title}</span>
-                      {option.icon && (
-                        <Icon
-                          name={option.icon}
-                          textColor={
-                            option.value === values.topic ? 'primary' : 'grey'
-                          }
-                          colorShade={
-                            option.value === values.topic
-                              ? 'on-scheme'
-                              : undefined
-                          }
-                        />
-                      )}
-                    </Flex>
-                  }
-                  description={option.text}
-                />
-              </Cell>
-            ))}
-          </Grid>
+          {topic.options.map(option => (
+            <RadioCard
+              key={option.value}
+              value={option.value}
+              color="primary"
+              title={
+                <Flex justifyContent="space-between" gap="1">
+                  <span>{option.title}</span>
+                  {option.icon && (
+                    <Icon
+                      name={option.icon}
+                      textColor={
+                        option.value === values.topic ? 'primary' : 'grey'
+                      }
+                      colorShade={
+                        option.value === values.topic ? 'on-scheme' : undefined
+                      }
+                    />
+                  )}
+                </Flex>
+              }
+              description={option.text}
+            />
+          ))}
         </Radios>
       </Block>
     ) : style === 'segmented' ? (
