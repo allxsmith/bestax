@@ -420,6 +420,14 @@ const SCENARIOS = {
       .getByRole('button', { name: /^Register/ })
       .last()
       .click();
+    // The summary takes focus in the next frame, which a busy machine draws late.
+    await page
+      .waitForFunction(
+        () => document.activeElement?.dataset.testid === 'error-summary',
+        null,
+        { timeout: 5000 }
+      )
+      .catch(() => {});
     expect(
       'an empty form says what is missing and takes focus there',
       (await alert.getByRole('listitem').count()) === 4 &&
