@@ -49,8 +49,11 @@ function openTimes(day: Date): TimeGroup[] {
   ].filter(group => group.times.length > 0);
 }
 
-// A day picked on another page, handed in as `?day=2026-12-19`.
-const handed = new URLSearchParams(window.location.search).get('day');
+// A day picked on another page, handed in as `?day=2026-12-19`, and a
+// largest party other than the default, as `?max=10`, for the browser tests.
+const query = new URLSearchParams(window.location.search);
+const handed = query.get('day');
+const max = Number(query.get('max')) || undefined;
 const initial = handed ? { day: new Date(`${handed}T00:00`) } : undefined;
 
 // The block on its own, booking a table at an invented bistro.
@@ -66,6 +69,7 @@ export default function App() {
           </Notification>
         )}
         <ReservationForm
+          maxParty={max}
           openTimes={openTimes}
           isClosed={isClosed}
           first={today}
