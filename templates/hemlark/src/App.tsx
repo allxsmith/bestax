@@ -10,7 +10,7 @@ import {
 } from './blocks/auth-kit';
 import { useColorMode } from './blocks/color-scheme';
 import { page } from './blocks/page-viewer';
-import { CheckoutLayout, Layout } from './Layout.tsx';
+import { AccountFrame, CheckoutLayout, Layout } from './Layout.tsx';
 import { Bag } from './pages/Bag.tsx';
 import { CheckoutPage } from './pages/Checkout.tsx';
 import { Help } from './pages/Help.tsx';
@@ -79,7 +79,7 @@ export function createAppRouter() {
                   Component: Orders,
                   ...page('Orders', 'App'),
                 },
-                ...accountRoutes,
+                { Component: AccountFrame, children: accountRoutes },
               ],
             },
             {

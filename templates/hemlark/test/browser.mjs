@@ -14,7 +14,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, localStorage */
+/* global document */
 
 const PIECE = '/products/fieldwork-overshirt';
 const PUBLIC = [
@@ -96,12 +96,15 @@ const SCENARIOS = {
     await page.waitForURL(/\/products\//);
     await page.goBack();
     await page.waitForURL(/category=Knitwear/);
-    await count.waitFor();
-    expect(
-      'the way back brings the filter',
-      (await count.textContent()) === fewer,
-      { fewer, now: await count.textContent() }
-    );
+    const kept = await count
+      .filter({ hasText: fewer })
+      .waitFor({ timeout: 5000 })
+      .then(() => true)
+      .catch(() => false);
+    expect('the way back brings the filter', kept, {
+      fewer,
+      now: await count.textContent(),
+    });
     await open(page, app, '/shop?size=XXL&color=Plum&material=Linen');
     const clear = page.getByRole('button', { name: 'Clear filters' });
     expect('no match offers a way out', await clear.isVisible(), {});
@@ -139,7 +142,7 @@ const SCENARIOS = {
     await open(page, app, '/checkout');
     const place = page.getByRole('button', { name: /^Place order/ });
     await place.click();
-    const problems = page.getByRole('alert').first();
+    const problems = page.getByRole('group', { name: /need a look/ });
     await problems.waitFor();
     for (const [label, value] of [
       ['Email', 'wren.adair@example.com'],

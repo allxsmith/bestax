@@ -15,6 +15,7 @@ import {
   Link,
   Paragraph,
   Progress,
+  Section,
   Span,
 } from '@allxsmith/bestax-bulma';
 import { SchemeSwitch } from './blocks/color-scheme';
@@ -78,6 +79,17 @@ export function Layout() {
         <Footer />
       </ShoppingProvider>
     </RoutedLinks>
+  );
+}
+
+/** The room round the auth kit's account pages, which leave it to the app. */
+export function AccountFrame() {
+  return (
+    <Section>
+      <Container>
+        <Outlet />
+      </Container>
+    </Section>
   );
 }
 
