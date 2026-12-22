@@ -685,6 +685,58 @@ describe('SegmentedControl', () => {
       expect(onChange).toHaveBeenCalledWith('grid');
     });
 
+    it('clicks nothing when a key lands on the checked segment it started from', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      render(
+        <SegmentedControl aria-label="View" defaultValue="list">
+          <SegmentedControl.Segment value="list" onClick={onClick}>
+            List
+          </SegmentedControl.Segment>
+          <SegmentedControl.Segment value="grid" isDisabled>
+            Grid
+          </SegmentedControl.Segment>
+        </SegmentedControl>
+      );
+      await user.tab();
+      await user.keyboard('{Home}{End}{ArrowRight}{ArrowLeft}');
+      expect(onClick).not.toHaveBeenCalled();
+      expect(screen.getByRole('radio', { name: 'List' })).toHaveFocus();
+    });
+
+    it('focuses the checked segment without clicking it when a key comes back to it', async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      // Controlled, and the caller keeps "list" whatever is picked.
+      render(
+        <SegmentedControl aria-label="View" value="list" onChange={() => {}}>
+          <SegmentedControl.Segment value="list" onClick={onClick}>
+            List
+          </SegmentedControl.Segment>
+          <SegmentedControl.Segment value="grid">Grid</SegmentedControl.Segment>
+        </SegmentedControl>
+      );
+      await user.tab();
+      await user.keyboard('{ArrowRight}');
+      expect(screen.getByRole('radio', { name: 'Grid' })).toHaveFocus();
+      await user.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('radio', { name: 'List' })).toHaveFocus();
+      expect(onClick).not.toHaveBeenCalled();
+    });
+
+    it('still checks an unchecked segment a key has nowhere to move from', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <SegmentedControl aria-label="View" onChange={onChange}>
+          <SegmentedControl.Segment value="list">List</SegmentedControl.Segment>
+        </SegmentedControl>
+      );
+      await user.tab();
+      await user.keyboard('{Home}');
+      expect(onChange).toHaveBeenCalledWith('list');
+    });
+
     it('checks through a click on the segment, so its onClick sees the arrow keys', async () => {
       const user = userEvent.setup();
       const onClick = vi.fn();

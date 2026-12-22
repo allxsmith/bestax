@@ -32,12 +32,27 @@ export interface StepUpRequest {
 // The `intent` StepUpDialog's forms send.
 export const STEP_UP_INTENT = 'step-up';
 
-// Cancel during a passkey check: before the check's options come back
-// there's no prompt to end, so the check is marked to stop before it opens
-// one. Checks are numbered, and Cancel marks every one started so far, so a
-// later submission can't unmark one whose options are still on their way.
+// Cancel during a passkey check stops the change it was for, whenever it
+// comes: it ends the browser's prompt, and the check is marked, so one with
+// no prompt open (its options, or the API's answer, still on the way) stops
+// when that arrives. Checks are numbered, and Cancel marks every one started
+// so far, so a later submission can't unmark one still running.
 let checksStarted = 0;
 let checksCancelled = 0;
+// The passkey checks running now. Once the check has passed, the change is
+// on its way and Cancel can't stop it, so the dialog offers Cancel only
+// while this is above zero.
+let checksRunning = 0;
+const watchers = new Set<() => void>();
+function running(by: 1 | -1) {
+  checksRunning += by;
+  for (const watcher of watchers) watcher();
+}
+export const watchChecks = (watcher: () => void) => {
+  watchers.add(watcher);
+  return () => void watchers.delete(watcher);
+};
+export const canCancelCheck = () => checksRunning > 0;
 export function cancelStepUp() {
   checksCancelled = checksStarted;
   WebAuthnAbortService.cancelCeremony();
@@ -48,11 +63,22 @@ export function cancelStepUp() {
 export async function confirmItsYou(fields: StepUpFields) {
   if (fields.method === 'passkey') {
     const check = (checksStarted += 1);
-    const { options } = await accountApi.stepUpOptions();
-    if (check <= checksCancelled)
-      throw new Error('The passkey request was cancelled.');
-    const response = await startAuthentication({ optionsJSON: options });
-    return accountApi.stepUp({ method: 'passkey', response });
+    const stopIfCancelled = () => {
+      if (check <= checksCancelled)
+        throw new Error('The passkey request was cancelled.');
+    };
+    running(1);
+    try {
+      const { options } = await accountApi.stepUpOptions();
+      stopIfCancelled();
+      const response = await startAuthentication({ optionsJSON: options });
+      stopIfCancelled();
+      const passed = await accountApi.stepUp({ method: 'passkey', response });
+      stopIfCancelled();
+      return passed;
+    } finally {
+      running(-1);
+    }
   }
   if (fields.method === 'code')
     return accountApi.stepUp({ method: 'code', code: fields.code });
@@ -89,6 +115,24 @@ export async function askToStepUp(
   }
 }
 
+// The check as an action's answer, with why the last try failed, if one did.
+// When the API can't say which ways the account has, there's no dialog to
+// show, so the answer is the error alone.
+export async function offerStepUp(
+  fields: StepUpFields,
+  request: Request,
+  error?: string
+): Promise<{ stepUp: StepUpRequest; error?: string } | { error: string }> {
+  try {
+    const stepUp = await askToStepUp(fields, request);
+    return error ? { stepUp, error } : { stepUp };
+  } catch (cause) {
+    // A redirect to sign in.
+    if (cause instanceof Response) throw cause;
+    return { error: error ?? errorMessage(cause) };
+  }
+}
+
 // How a change behind a fresh check went: done, with what it answered; the
 // check still to take (or to take again, with why the last try failed); or
 // refused for another reason.
@@ -118,18 +162,14 @@ export async function withStepUp<T>(
       await confirmItsYou(form);
     } catch (error) {
       signInAgainIf(error, request);
-      return {
-        stepUp: await askToStepUp(fields, request),
-        error: errorMessage(error),
-      };
+      return offerStepUp(fields, request, errorMessage(error));
     }
   }
   try {
     return { done: await change(fields) };
   } catch (error) {
     signInAgainIf(error, request);
-    if (needsStepUp(error))
-      return { stepUp: await askToStepUp(fields, request) };
+    if (needsStepUp(error)) return offerStepUp(fields, request);
     return { error: errorMessage(error) };
   }
 }

@@ -77,6 +77,8 @@ export function createAppRouter() {
   `/app`, the security center is at `/app/account/security`.
 - `configureAuth({ teamPath: '/app/team' })` names the app's team page, where the security
   center sends the team's only owner to make someone else an owner before deleting the account.
+  Leave it out of an app with no team page, and the security center says only that a team always
+  keeps an owner.
 - `authRoot` puts the idle timeout's warning beside every page, whatever root `Component` the
   template gives it.
 - `useSession()` gives a page the signed-in user, or null.
@@ -156,7 +158,8 @@ of its own, showing a card's number or adding a payee, say. Its mock handler cal
 `requireFreshCheck(cookies)` from `mocks/freshCheck.ts`, which hands back who is asking, or the
 answer to send instead: 401 signed out, or 403 with the code `step_up`. Its route action wraps the
 request in `withStepUp(request, change)`, which calls `change` with the form's fields and answers
-`{ done }` with what it returned, `{ stepUp }` when the API asked for the check, or `{ error }`.
+`{ done }` with what it returned, `{ stepUp }` when the API asked for the check, or `{ error }`
+when something else went wrong, for the page to show.
 The page shows `StepUpDialog` with the `stepUp` it got, and the dialog posts back to the same
 action, which runs the check and then the change, with the fields the first try had:
 
@@ -164,20 +167,25 @@ action, which runs the check and then the change, with the fields the first try 
 export const cardAction = ({ request }: ActionFunctionArgs) =>
   withStepUp(request, fields => cardApi.reveal(fields.id));
 
-// In the page, with `result` from useActionData:
-{
-  result && 'stepUp' in result && (
+export function CardCheck() {
+  const result = useActionData<typeof cardAction>();
+  // Shown until it's put away; the next answer opens it anew.
+  const [closed, setClosed] = useState<typeof result>(undefined);
+  if (!result || result === closed || !('stepUp' in result)) return null;
+  return (
     <StepUpDialog
       {...result.stepUp}
       what="Showing the card number"
       error={result.error}
-      onClose={putAway}
+      onClose={() => setClosed(result)}
     />
   );
 }
 ```
 
 The check covers the security center's changes and the app's alike, for the same five minutes.
+Cancel in the dialog stops the change up to the moment the check passes. The API may have taken the
+check by then, and it would cover the next change.
 A field named `password` isn't carried through the check, so a change that takes one asks for it
 after. The preview's Dashboard shows its export key this way.
 
@@ -201,7 +209,8 @@ by that address.
 goes with its passkeys, sessions, links and activity, in one transaction; the browser is told to
 forget its passkeys; and the visitor lands, signed out, on a page that says so. The address gets a
 last email, in case it wasn't them. The team's only owner can't delete their account: the security
-center says why, and links to `teamPath` to make someone else an owner first.
+center says why, and links to `teamPath`, when the app gives one, to make someone else an owner
+first.
 
 **The team.** The mock keeps no team record: every account is on the one team, and its role
 (owner, admin or member) says what it may do there. `teamApi.members()` lists the team for owners
@@ -245,12 +254,21 @@ msw normally answers from its service worker, which its Vite plugin writes into 
 page can't register one, the same handlers run behind a patched `fetch` instead. StackBlitz keeps
 its own service worker in charge of its preview, so there that is the only path.
 
+**The demo account.** The first demo account is `demo@example.com` with the password `demo1234`,
+short so a visitor can type it. The sign-in page reads the demo accounts from
+`GET /api/demo/accounts` and offers the first whose seeded password still signs in and that has no
+two-factor on (`hasTwoFactor`), in a "Try the demo" notice with a button that fills the form. A
+real backend has no such endpoint, so the notice isn't there. Single sign-on's page offers
+`demo@sso.example`. A database seeded when the owner's address was longer has that account moved
+to the new one as the mock opens it, with the new password only if the seeded one was still in
+use.
+
 `/api/demo/*` exists only in the mock, for the page viewer: `GET /api/demo/accounts` lists the
 demo accounts (invented people, with their passwords) the database still has, `POST /api/demo/sign-in-as` signs in as
 one, `GET /api/demo/outbox` lists the emails and texts the API would have sent (`?to=` for one
 address), and `POST /api/demo/reset` puts everything back. `/api/demo/sso/authorize` plays the
 identity provider behind "Continue with SSO", for an invented organization: try
-`sam.ortega@ashgrove.example`. `GET /api/demo/authenticator` is the demo's authenticator app,
+`demo@sso.example`. `GET /api/demo/authenticator` is the demo's authenticator app,
 the current code for the account signing in or setting up (or `?email=`), and
 `POST /api/demo/recovery/skip-hold` ends an account recovery's hold at once. One demo account has
 two-factor on, with one of its recovery codes in the list. `api/demo.ts` reads a missing endpoint
@@ -297,10 +315,12 @@ verification" ticked. Passkeys made while it's on live only in that panel.
    and `ssoRequest` and `approveSso` in `api/demo.ts`. For the idle timeout, `GET /api/session`
    answers `session.idleMs`, how long the session lasts with no more activity, and the warning
    stays away when that's `null` or missing.
-4. Delete `mocks/`, and in `start.tsx` the block that starts it and the `mockHandlers` option,
-   then the packages only the mock used (`msw`, `@mswjs/interceptors`,
-   `@simplewebauthn/server`, `idb`), the `msw` plugin in `vite.config.ts`, and the
-   `@levischuck/tiny-cbor` override.
+4. Delete `mocks/`, and in `start.tsx` the block that starts it and the `mockHandlers` option.
+   Take `mockHandlers` out of the app's own `startApp` call in `main.tsx` too, if it passes any,
+   and delete the file those handlers are in: in the kit's starter, `src/mocks.ts`, which answers
+   for the Dashboard's export key. Then remove the packages only the mock used (`msw`,
+   `@mswjs/interceptors`, `@simplewebauthn/server`, `idb`), the `msw` plugin in
+   `vite.config.ts`, and the `@levischuck/tiny-cbor` override.
 
 That override pins a library SimpleWebAuthn's server code uses to 0.4.2. Its 0.2.13 reads
 `SharedArrayBuffer` without checking for it, which a browser only defines on a cross-origin

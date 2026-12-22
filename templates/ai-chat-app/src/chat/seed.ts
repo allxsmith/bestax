@@ -310,15 +310,33 @@ export interface SeedChat {
   title: string;
   projectId: ProjectId;
   turns: DemoTurn[];
-  /** What it answers to next, beside a new chat's starting points. */
+  /**
+   * What it answers to, beside a new chat's starting points. Every question
+   * in its turns gets the reply it had, so writing one again says the same;
+   * give a prompt here for a reply that should differ from the one stored.
+   */
   prompts?: DemoPrompt[];
 }
+
+/** Each question in a chat's turns, with the reply it had. */
+const askedIn = (turns: DemoTurn[]): DemoPrompt[] =>
+  turns.flatMap((turn, i) => {
+    const next = turns[i + 1];
+    return turn.role === 'user' && next?.role === 'assistant'
+      ? [{ icon: 'rotate', prompt: turn.text, reply: next.reply }]
+      : [];
+  });
 
 /** The chats, built when the app starts, so "today" is the visitor's today. */
 export function seedChats(now = Date.now()): SeedChat[] {
   const ago = (minutes: number) => now - minutes * MINUTE;
   const WEBHOOK_ASK =
     'Failed webhook deliveries are just dropped. Add retries with backoff.';
+  const INDEX_ASK =
+    "Looking up a customer's orders by date takes about 2 seconds. What index would help?\n\n```sql\nselect * from orders\nwhere customer_id = $1\norder by placed_at desc\nlimit 20;\n```";
+  // As far as the reply got before the connection dropped. A retry finishes it.
+  const INDEX_REPLY =
+    "An index on `(customer_id, placed_at desc)` matches that query exactly: Postgres can jump to the customer and read their 20 newest orders in order, with no sort. Build it concurrently so writes keep going while it builds:\n\n```sql\ncreate index concurrently orders_customer_placed_idx\n  on orders (customer_id, placed_at desc);\n```\n\nOnce it's built, run the query under explain analyze and look for";
   const webhookReply: DemoReply = {
     parts: [
       steps('Read 3 files', 9, [
@@ -345,7 +363,7 @@ export function seedChats(now = Date.now()): SeedChat[] {
     action: RUN_WEBHOOK_TESTS,
     metadata: { model: 'Heron' },
   };
-  return [
+  const chats: SeedChat[] = [
     {
       id: 'refactor-group-orders',
       title: 'Refactor groupOrdersByDay',
@@ -486,7 +504,6 @@ export function seedChats(now = Date.now()): SeedChat[] {
         { role: 'user', text: WEBHOOK_ASK, at: daysAgo(1, 16, 2) },
         { role: 'assistant', reply: webhookReply, at: daysAgo(1, 16, 3) },
       ],
-      prompts: [{ icon: 'rotate', prompt: WEBHOOK_ASK, reply: webhookReply }],
     },
     {
       id: 'date-test-ci',
@@ -515,13 +532,13 @@ export function seedChats(now = Date.now()): SeedChat[] {
       turns: [
         {
           role: 'user',
-          text: "Looking up a customer's orders by date takes about 2 seconds. What index would help?\n\n```sql\nselect * from orders\nwhere customer_id = $1\norder by placed_at desc\nlimit 20;\n```",
+          text: INDEX_ASK,
           at: daysAgo(1, 11, 20),
         },
         {
           role: 'assistant',
           reply: {
-            text: "An index on `(customer_id, placed_at desc)` matches that query exactly: Postgres can jump to the customer and read their 20 newest orders in order, with no sort. Build it concurrently so writes keep going while it builds:\n\n```sql\ncreate index concurrently orders_customer_placed_idx\n  on orders (customer_id, placed_at desc);\n```\n\nOnce it's built, run the query under explain analyze and look for",
+            text: INDEX_REPLY,
             metadata: { model: 'Heron' },
           },
           error: {
@@ -530,6 +547,15 @@ export function seedChats(now = Date.now()): SeedChat[] {
             code: '503 upstream unavailable',
           },
           at: daysAgo(1, 11, 21),
+        },
+      ],
+      prompts: [
+        {
+          icon: 'rotate',
+          prompt: INDEX_ASK,
+          reply: {
+            text: `${INDEX_REPLY} \`Index Scan using orders_customer_placed_idx\`. If it still says \`Seq Scan\`, run \`analyze orders;\` so the planner sees the new index.`,
+          },
         },
       ],
     },
@@ -594,4 +620,8 @@ export function seedChats(now = Date.now()): SeedChat[] {
       ],
     },
   ];
+  return chats.map(chat => ({
+    ...chat,
+    prompts: [...(chat.prompts ?? []), ...askedIn(chat.turns)],
+  }));
 }
