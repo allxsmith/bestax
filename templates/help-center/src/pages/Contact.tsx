@@ -32,6 +32,7 @@ import { ContactCards } from '../composites/ContactCards';
 import { Trail } from '../composites/Trail';
 import { useTitle } from '../composites/useTitle';
 import { CONTACT } from '../content';
+import { useSay } from '../composites/useSay';
 
 const ABOUT = [
   { value: 'change', label: 'Change or cancel' },
@@ -182,6 +183,7 @@ export function Contact() {
     setLetter(EMPTY);
   }
   const formRef = useRef<HTMLFormElement>(null);
+  const [say, said] = useSay();
 
   const set = (key: keyof Letter, value: string) => {
     const next = { ...letter, [key]: value };
@@ -197,6 +199,7 @@ export function Contact() {
     setProblems(found);
     const first = FIELDS.find(field => found[field]);
     if (first) {
+      say(FIELDS.flatMap(field => found[field] ?? []).join(' '));
       formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
       return;
     }
@@ -238,6 +241,7 @@ export function Contact() {
                 </Message>
               )}
               <form ref={formRef} noValidate onSubmit={send}>
+                {said}
                 <Radios
                   label="What’s it about?"
                   name="about"

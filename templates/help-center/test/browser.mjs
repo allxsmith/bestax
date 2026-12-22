@@ -202,6 +202,31 @@ const SCENARIOS = {
     );
     await page.close();
   },
+
+  // Sent with Enter, the field has the focus already, so a screen reader hears
+  // why only if the page says it, and says it again the second time.
+  async 'a-refused-form-says-why'({ browser, url, expect }) {
+    const page = await open(browser, url, '/contact', 390);
+    const field = page.getByLabel('Last name');
+    await field.fill('Reyes');
+    const said = page
+      .getByRole('status')
+      .getByText(/Enter an email address/)
+      .first();
+    for (const time of ['first', 'second']) {
+      await field.press('Enter');
+      const heard = await said
+        .waitFor({ state: 'attached', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        );
+      expect(`it says why the ${time} time`, heard);
+      // What was said clears itself, so the second time is a new line.
+      if (heard) await said.waitFor({ state: 'detached' });
+    }
+    await page.close();
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
