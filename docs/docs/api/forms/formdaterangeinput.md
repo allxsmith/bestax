@@ -99,7 +99,8 @@ function LongStayForm() {
         'Pick your nights'
       )
       .refine(
-        ([start, end]) => Math.round((end - start) / day) >= 3,
+        ([start, end]) =>
+          Math.round((end.getTime() - start.getTime()) / day) >= 3,
         'Stay at least three nights'
       ),
   });

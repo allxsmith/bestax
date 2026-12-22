@@ -85,11 +85,14 @@ one. A phone's native picker can't grey out single days, so check them in both p
 import { z } from 'zod';
 
 function DeliveryForm() {
-  const isWeekend = day => day.getDay() === 0 || day.getDay() === 6;
+  const weekend = [0, 6];
   const schema = z.object({
     day: z
       .date('Pick a delivery day')
-      .refine(day => !isWeekend(day), 'We deliver Monday to Friday'),
+      .refine(
+        day => !weekend.includes(day.getDay()),
+        'We deliver Monday to Friday'
+      ),
   });
   const form = useForm({ schema });
 
@@ -99,7 +102,7 @@ function DeliveryForm() {
         name="day"
         label="Delivery day"
         min={new Date()}
-        shouldDisableDate={isWeekend}
+        shouldDisableDate={day => weekend.includes(day.getDay())}
         message="Monday to Friday"
       />
       <FormSubmit>Order</FormSubmit>
