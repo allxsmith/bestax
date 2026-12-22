@@ -192,6 +192,19 @@ export async function run({
           document.documentElement.clientWidth
       );
       record('the page does not pan sideways', pans <= 0, `${pans}px over`);
+      // Beside the panel, a word of the name has to fit on a line.
+      await phone.setViewportSize({ width: 769, height: 1024 });
+      const boxed = phone.getByRole('heading', { level: 1, name: 'Bag Dads' });
+      const lines = await boxed.evaluate(element => {
+        element.textContent = 'Woodchucks';
+        const height = element.getBoundingClientRect().height;
+        return height / parseFloat(getComputedStyle(element).lineHeight);
+      });
+      record(
+        'a tablet keeps a long word of the name whole',
+        Math.round(lines) === 1,
+        `${lines} lines`
+      );
       await phone.close();
     }
   } catch (error) {
