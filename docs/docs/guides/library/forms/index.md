@@ -265,10 +265,13 @@ function TripForm() {
     .object({
       email: z.email('Enter an email address'),
       confirmEmail: z.string(),
-      adults: z.coerce.number<string>().int().min(1, 'At least one adult'),
+      adults: z.coerce
+        .number<string>('Enter a number')
+        .int('Enter a whole number')
+        .min(1, 'At least one adult'),
       children: z.coerce
-        .number<string>()
-        .int()
+        .number<string>('Enter a number')
+        .int('Enter a whole number')
         .min(0, "That can't be negative"),
     })
     .refine(values => values.email === values.confirmEmail, {
@@ -293,7 +296,14 @@ function TripForm() {
         setBooked(`Booked for ${values.adults + values.children}.`)
       }
     >
-      <FormInput name="email" label="Email" type="email" autoComplete="email" />
+      <FormInput
+        name="email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        control={form.control}
+        rules={{ deps: ['confirmEmail'] }}
+      />
       <FormInput
         name="confirmEmail"
         label="Email again"
@@ -302,7 +312,13 @@ function TripForm() {
       />
       <Columns isMobile>
         <Column>
-          <FormInput name="adults" label="Adults" inputMode="numeric" />
+          <FormInput
+            name="adults"
+            label="Adults"
+            inputMode="numeric"
+            control={form.control}
+            rules={{ deps: ['children'] }}
+          />
         </Column>
         <Column>
           <FormInput name="children" label="Children" inputMode="numeric" />
@@ -317,8 +333,10 @@ function TripForm() {
 }
 ```
 
-zod runs a `refine` on the object only once each field passes its own checks, so a cross-field
-error shows up after the simpler ones are fixed.
+After a submit, React Hook Form checks a field again when that field changes, and only that
+field. So lowering Adults wouldn't clear the error on Children by itself. `rules.deps` names the
+fields to check along with this one, which is what Adults and Email have here. Pass `control`
+beside `rules`, so TypeScript goes on reading the field names from the form.
 
 ---
 
@@ -517,7 +535,7 @@ otherwise, which is HTML's rule and not this package's.
 
 A control with no bound component binds with
 [`FormField`](../../../api/forms/formfield.md). Its `render` gets a `field` to spread: the
-field's `name`, `value`, `onChange`, `onBlur` and `ref`, and while the field has an error,
+field's `name`, `value`, `onChange`, `onBlur`, `ref` and `disabled`, and while the field has an error,
 `color="danger"`, `aria-invalid`, `message` and `messageColor`. A bestax control takes all of
 those. For anything else, pick out what it takes and show the message yourself.
 
@@ -525,9 +543,8 @@ those. For anything else, pick out what it takes and show the message yourself.
 and no `message`, so the message goes in a `Paragraph` under it, tied to the group with
 `aria-describedby`.
 
-It has no input for the form's `ref` to focus either, so a failed submit that finds only this
-field wrong leaves focus where it was. A control of your own that can take focus should pass
-`field.ref` to the element that does.
+Pass `ref` along too. It's what a failed submit focuses, and for a group like this one the form
+moves focus to the first control inside it.
 
 ```tsx live
 import { z } from 'zod';
@@ -539,6 +556,7 @@ function TicketForm() {
   });
   const form = useForm({ schema, defaultValues: { subject: '' } });
   const [filed, setFiled] = useState('');
+  const id = React.useId();
 
   return (
     <Form
@@ -550,16 +568,18 @@ function TicketForm() {
       <FormField
         name="priority"
         control={form.control}
-        render={({ field: { value, onChange, message } }) => (
+        render={({ field: { value, onChange, onBlur, ref, message } }) => (
           <Field>
-            <Paragraph id="priority-label" textWeight="semibold" mb="2">
+            <Paragraph id={`${id}-label`} textWeight="semibold" mb="2">
               Priority
             </Paragraph>
             <SegmentedControl
-              aria-labelledby="priority-label"
-              aria-describedby={message ? 'priority-error' : undefined}
+              aria-labelledby={`${id}-label`}
+              aria-describedby={message ? `${id}-error` : undefined}
               value={value ?? null}
               onChange={onChange}
+              onBlur={onBlur}
+              ref={ref}
             >
               <SegmentedControl.Segment value="low">
                 Low
@@ -572,7 +592,7 @@ function TicketForm() {
               </SegmentedControl.Segment>
             </SegmentedControl>
             {message && (
-              <Paragraph id="priority-error" textColor="danger" textSize="7">
+              <Paragraph id={`${id}-error`} textColor="danger" textSize="7">
                 {message}
               </Paragraph>
             )}
@@ -636,7 +656,13 @@ function BillingForm() {
     >
       <FormInput name="name" label="Name" autoComplete="name" />
       <Field>
-        <FormCheckbox name="isCompany">I'm buying for a company</FormCheckbox>
+        <FormCheckbox
+          name="isCompany"
+          control={form.control}
+          rules={{ deps: ['vat'] }}
+        >
+          I'm buying for a company
+        </FormCheckbox>
       </Field>
       <FormInput
         name="vat"
@@ -652,6 +678,9 @@ function BillingForm() {
   );
 }
 ```
+
+The checkbox names the VAT field in `rules.deps`, so unticking it after a failed submit checks
+the VAT field again and its error goes.
 
 A control inside a disabled [`Fieldset`](../../../api/form/fieldset.md) counts as disabled too.
 
