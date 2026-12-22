@@ -11,6 +11,9 @@ const one = (value: number) => Math.round(value * 10) / 10;
 const MINUTE = 60_000;
 const DAY = 86_400_000;
 
+/** The percent a root disk's alert rule allows. */
+const FULL = 90;
+
 /** When hosts.ts was true: its disks and days up are counted from here. */
 const OPENED = Date.now();
 
@@ -157,6 +160,9 @@ export function memoryPercent(host: Host) {
 export const mountPercent = (mount: Mount) =>
   one((mount.used / mount.size) * 100);
 
+/** Whether a mount is over the limit its host's alert rule watches. */
+const isAlmostFull = (mount: Mount) => mountPercent(mount) > FULL;
+
 /** Days until the mount is full, at the pace it fills now. */
 export const daysLeft = (mount: Mount) =>
   one((mount.size - mount.used) / mount.perDay);
@@ -290,7 +296,7 @@ const PROGRAMS = [
 export function processes(host: Host, at: number): Process[] {
   const busy = cpuBusy(host)(at);
   const used = memoryParts(host).used(at);
-  const rootFull = mountPercent(host.mounts[0]) >= 90;
+  const rootFull = isAlmostFull(host.mounts[0]);
   return PROGRAMS.map((program, k) => {
     const sway = signal(host.seed + 70 + k, { base: 1, spread: 0.2 })(at);
     const cpu = one(busy * program.cpu * sway);
@@ -397,7 +403,7 @@ export function logLines(host: Host, at: number, count: number): LogLine[] {
     const [root] = hostAt(base, index * LINE_EVERY).mounts;
     const line = pick(
       draw,
-      mountPercent(root) >= 90 ? [...MESSAGES, ...DISK_MESSAGES] : MESSAGES
+      isAlmostFull(root) ? [...MESSAGES, ...DISK_MESSAGES] : MESSAGES
     );
     return {
       ...line,
@@ -508,7 +514,7 @@ export function alertRules(
             ...root,
             used: root.used + ((time - at) / DAY) * root.perDay,
           }),
-        90,
+        FULL,
         10,
         at
       ),
