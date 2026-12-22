@@ -125,6 +125,22 @@ function save(key: string, value: unknown) {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+const isList = (value: unknown, of: 'string' | 'number') =>
+  Array.isArray(value) && value.every(item => typeof item === of);
+
+/** Whether a saved value has a layout's shape, all the way in. */
+const isLayout = (value: unknown) =>
+  isObject(value) &&
+  (value.rows === undefined || isList(value.rows, 'string')) &&
+  (value.lines === undefined ||
+    (isObject(value.lines) &&
+      Object.values(value.lines).every(
+        line =>
+          isObject(line) &&
+          isList(line.order, 'string') &&
+          isList(line.sizes, 'number')
+      )));
+
 /**
  * `ids` in the order a visitor saved, when what they saved is those same
  * ids. Anything else, such as a layout saved before a panel was added, gives
@@ -191,7 +207,7 @@ function Inner({
   const layoutKey = `dashboard:${id}:layout`;
   const foldedKey = `dashboard:${id}:folded`;
   const [saved, setSaved] = useState<DashLayout>(() =>
-    load<DashLayout>(layoutKey, {}, isObject)
+    load<DashLayout>(layoutKey, {}, isLayout)
   );
   const [draft, setDraft] = useState<DashLayout | null>(null);
   const [folds, setFolds] = useState<Record<string, boolean>>(() =>
@@ -364,6 +380,14 @@ const shortDay = new Intl.DateTimeFormat('en-US', {
   timeZone: ZONE,
 });
 
+const seconds = new Intl.DateTimeFormat('en-US', {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+  timeZone: ZONE,
+});
+
 /** A time of day, as `09:12`. */
 export const formatClock = (date: Date) => clock.format(date);
 
@@ -381,12 +405,18 @@ export function formatWindow(from: Date, to: Date) {
 
 /**
  * The times along a chart's x-axis: `points` of them, evenly spaced, the
- * last one the window's end. A window of a day or less writes the time of
- * day, and a longer one the day too.
+ * last one the window's end. No two read the same, since a chart tells its
+ * moments apart by them: a window of a day or more writes the day too, and
+ * points closer than a minute their seconds.
  */
 export function windowTimes(from: Date, to: Date, points: number): string[] {
   const span = to.getTime() - from.getTime();
-  const write = span > 1440 * 60000 ? formatMoment : formatClock;
+  const write =
+    span >= 1440 * 60000
+      ? formatMoment
+      : span / Math.max(points - 1, 1) < 60000
+        ? (date: Date) => seconds.format(date)
+        : formatClock;
   return Array.from({ length: points }, (_, k) =>
     write(
       new Date(

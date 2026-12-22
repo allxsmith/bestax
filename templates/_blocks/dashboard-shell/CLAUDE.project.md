@@ -17,17 +17,19 @@ panels draw. A page wraps itself in `Dashboard`, then renders a `DashBar` and it
   `windowTimes(from, to, points)` gives a chart its x-axis. A range that ends in the past stops
   the clock, and Resume brings it back to now.
 - `DashRow` is a row that folds, with an `id` the app shell's row links go to. A link to a
-  folded row opens it, and `#row/panel`, which the panel's menu copies, goes to a panel in it. Its panels render only while it's open. `useRowOrder(rows)` puts the
-  shell's row links in the order a visitor has given the rows.
+  folded row opens it, and `#row/panel`, which the panel's menu copies, goes to a panel in it.
+  Its panels render only while it's open. `useRowOrder(rows)` puts the shell's row links in the
+  order a visitor has given the rows.
 - `DashLine` is one line of panels, with each panel's share of the width in `sizes`. Below the
-  desktop breakpoint the panels stack, or sit a few across with `tiles`, for a line of figures. Its `id`, and each panel's, name them in the saved
-  layout, so keep them stable.
+  desktop breakpoint the panels stack, or sit a few across with `tiles`, for a line of figures.
+  Its `id`, and each panel's, name them in the saved layout, so keep them stable.
 - `DashPanel` is the box: a title, an optional `info` tip, a `status` of `firing` or `pending`,
   and a menu. Pass `data` (columns and rows) and the menu shows it as a table and saves it as
   CSV, through the file-save block. `usePanel()` tells content whether it's full screen and
   whether its legend shows.
 - Editing the layout: the bars between panels resize them, and the arrows on a panel and a row
-  move it. Nothing is dragged by pointer. Save keeps the layout in `localStorage`, Cancel puts
+  move it. Opening and closing the editor mounts a line's panels again, so keep what a panel's
+  content must not lose, such as a filter, outside the `DashLine`. Save keeps the layout in `localStorage`, Cancel puts
   back the last saved one, and Reset goes back to the page's own.
 - With a real backend, load each panel's figures for `from` and `to` when they change, and
   whenever `useLive().tick` moves.

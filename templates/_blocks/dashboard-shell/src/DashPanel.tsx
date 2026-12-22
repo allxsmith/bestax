@@ -76,10 +76,17 @@ export interface DashPanelProps {
   children: ReactNode;
 }
 
-/** A value as a CSV field, quoted when it holds a comma, a quote or a line break. */
+/**
+ * A value as a CSV field, quoted when it holds a comma, a quote or a line
+ * break. Text a spreadsheet would run as a formula gets an apostrophe before
+ * it, which keeps it as text.
+ */
 const field = (value: string | number) => {
-  const text = String(value);
-  return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  const text =
+    typeof value === 'string' && /^[=+\-@\t\r]/.test(value)
+      ? `'${value}`
+      : String(value);
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 };
 
 /** `data` as CSV, a header row and a row per row. */
@@ -229,51 +236,54 @@ export function DashPanel({
             onClick={() => setView('chart')}
           />
         )}
-        <Dropdown
-          label={`${title} menu`}
-          icon={<Icon name="ellipsis-vertical" />}
-          right
-          className="dashboard-panel-menu"
-        >
-          <Dropdown.Item as="button" onClick={() => setView('chart')}>
-            <Icon name="up-right-and-down-left-from-center" mr="2" />
-            View full screen
-          </Dropdown.Item>
-          {data && (
-            <Dropdown.Item as="button" onClick={() => setView('data')}>
-              <Icon name="table" mr="2" />
-              Inspect the data
+        {/* The editor's panes clip what hangs out of them, so the menu waits. */}
+        {!editing && (
+          <Dropdown
+            label={`${title} menu`}
+            icon={<Icon name="ellipsis-vertical" />}
+            right
+            className="dashboard-panel-menu"
+          >
+            <Dropdown.Item as="button" onClick={() => setView('chart')}>
+              <Icon name="up-right-and-down-left-from-center" mr="2" />
+              View full screen
             </Dropdown.Item>
-          )}
-          {data && (
+            {data && (
+              <Dropdown.Item as="button" onClick={() => setView('data')}>
+                <Icon name="table" mr="2" />
+                Inspect the data
+              </Dropdown.Item>
+            )}
+            {data && (
+              <Dropdown.Item
+                as="button"
+                onClick={() => saveFile(`${id}.csv`, toCsv(data), 'text/csv')}
+              >
+                <Icon name="download" mr="2" />
+                Download as CSV
+              </Dropdown.Item>
+            )}
             <Dropdown.Item
               as="button"
-              onClick={() => saveFile(`${id}.csv`, toCsv(data), 'text/csv')}
+              onClick={() => {
+                const { origin, pathname, search } = window.location;
+                // With its row in the link, a folded row opens for it.
+                const target = row ? `${row}/${id}` : id;
+                void copy(`${origin}${pathname}${search}#${target}`);
+              }}
             >
-              <Icon name="download" mr="2" />
-              Download as CSV
+              <Icon name="link" mr="2" />
+              Copy a link to this panel
             </Dropdown.Item>
-          )}
-          <Dropdown.Item
-            as="button"
-            onClick={() => {
-              const { origin, pathname, search } = window.location;
-              // With its row in the link, a folded row opens for it.
-              const target = row ? `${row}/${id}` : id;
-              void copy(`${origin}${pathname}${search}#${target}`);
-            }}
-          >
-            <Icon name="link" mr="2" />
-            Copy a link to this panel
-          </Dropdown.Item>
-          {hasLegend && <Dropdown.Divider />}
-          {hasLegend && (
-            <Dropdown.Item as="button" onClick={() => setLegend(on => !on)}>
-              <Icon name="list" mr="2" />
-              {legend ? 'Hide the legend' : 'Show the legend'}
-            </Dropdown.Item>
-          )}
-        </Dropdown>
+            {hasLegend && <Dropdown.Divider />}
+            {hasLegend && (
+              <Dropdown.Item as="button" onClick={() => setLegend(on => !on)}>
+                <Icon name="list" mr="2" />
+                {legend ? 'Hide the legend' : 'Show the legend'}
+              </Dropdown.Item>
+            )}
+          </Dropdown>
+        )}
       </Flex>
       <Flex
         flexDirection="column"

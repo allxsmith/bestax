@@ -138,7 +138,19 @@ function Panels({ host }: { host: string }) {
             >
               <Figure value={requests.value} unit="/s" />
             </DashPanel>
-            <DashPanel id="errors" title="Errors" compact>
+            <DashPanel
+              id="errors"
+              title="Errors"
+              compact
+              data={{
+                columns: [
+                  { key: 'handler', label: 'Handler' },
+                  { key: 'change', label: 'Change' },
+                ],
+                // Text that a spreadsheet would take for a formula, and a number that isn't one.
+                rows: [{ handler: '@api/orders', change: -3 }],
+              }}
+            >
               <Figure value={errors.value} unit="/s" />
             </DashPanel>
           </DashLine>

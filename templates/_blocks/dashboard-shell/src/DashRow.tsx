@@ -266,7 +266,10 @@ export function DashLine({
 }: DashLineProps) {
   const { layout, editing, changeLayout } = useDashboard();
   const wide = useWide();
-  const panels = withIds(children);
+  const panels = withIds(children) as ReactElement<{
+    id: string;
+    title?: string;
+  }>[];
   const ids = panels.map(panel => panel.props.id);
   const even = ids.map(() => 100 / ids.length);
   const own = sizes && sizes.length === ids.length ? sizes : even;
@@ -297,8 +300,12 @@ export function DashLine({
       next.map(other => shares[order.indexOf(other)])
     );
   };
+  // Low enough that no panel starts under it, so opening the editor changes
+  // nothing and every bar has room to move.
+  const least = Math.min(15, 50 / ids.length, ...shares);
   const inOrder = order.map(
-    panel => panels.find(other => other.props.id === panel) as ReactElement
+    panel =>
+      panels.find(other => other.props.id === panel) as (typeof panels)[number]
   );
 
   return (
@@ -311,7 +318,12 @@ export function DashLine({
           mb="3"
         >
           {inOrder.map((panel, k) => (
-            <Splitter.Pane key={order[k]} minSize={15} p="1">
+            <Splitter.Pane
+              key={order[k]}
+              label={panel.props.title ?? order[k]}
+              minSize={least}
+              p="1"
+            >
               {panel}
             </Splitter.Pane>
           ))}

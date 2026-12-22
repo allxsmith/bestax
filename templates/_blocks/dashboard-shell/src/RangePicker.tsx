@@ -33,13 +33,13 @@ import { useWide } from './useWide.ts';
 // reads the same as its UTC one, and comes back the same way.
 const toPicker = (time: number) => {
   const utc = new Date(time);
-  return new Date(
-    utc.getUTCFullYear(),
-    utc.getUTCMonth(),
-    utc.getUTCDate(),
-    utc.getUTCHours(),
-    utc.getUTCMinutes()
-  );
+  return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
+};
+// A time of day alone sits on a day whose clocks don't change anywhere, so no
+// hour of it is missing.
+const toClock = (time: number) => {
+  const utc = new Date(time);
+  return new Date(2000, 0, 1, utc.getUTCHours(), utc.getUTCMinutes());
 };
 const fromPicker = (day: Date, clock: Date) =>
   Date.UTC(
@@ -62,9 +62,9 @@ function RangeForm({ onDone }: { onDone: () => void }) {
     toPicker(to.getTime()),
   ]);
   const [start, setStart] = useState<Date | null>(() =>
-    toPicker(from.getTime())
+    toClock(from.getTime())
   );
-  const [end, setEnd] = useState<Date | null>(() => toPicker(to.getTime()));
+  const [end, setEnd] = useState<Date | null>(() => toClock(to.getTime()));
   // Today where the dashboard writes its times, which can be a day off the
   // browser's.
   const [today] = useState(() => toPicker(Date.now()));

@@ -206,6 +206,20 @@ export async function run({
         (await page.getByText('Editing the layout').count()) === 1
       );
       await page.getByRole('button', { name: 'Move CPU busy later' }).click();
+      const bars = page.locator('.splitter [role="separator"]');
+      record(
+        'each bar is named after the panel it resizes',
+        (await bars.first().getAttribute('aria-label'))?.includes(
+          'Memory used'
+        ) === true,
+        String(await bars.first().getAttribute('aria-label'))
+      );
+      record(
+        "the panels' menus wait until the editor closes",
+        (await page
+          .getByRole('button', { name: 'Memory used menu' })
+          .count()) === 0
+      );
       const movedTitles = await titles(page);
       record(
         'a panel moves along its line',
@@ -255,6 +269,22 @@ export async function run({
       await page.getByRole('button', { name: 'Save the layout' }).click();
       record(
         "Reset goes back to the page's own layout",
+        (await titles(page)).join() === before.join()
+      );
+
+      await page.evaluate(() => {
+        const key = Object.keys(localStorage).find(name =>
+          name.endsWith(':layout')
+        );
+        localStorage.setItem(
+          key,
+          '{"lines":{"overview-figures":{"order":["cpu","memory","disk"]}}}'
+        );
+      });
+      await page.reload();
+      await page.getByRole('heading', { level: 1 }).waitFor();
+      record(
+        'a saved layout of another shape is passed over',
         (await titles(page)).join() === before.join()
       );
       await page.context().close();
@@ -307,6 +337,35 @@ export async function run({
         file.suggestedFilename() === 'cpu.csv',
         file.suggestedFilename()
       );
+
+      await page.getByRole('button', { name: /^Traffic/ }).click();
+      await page.getByRole('button', { name: 'Errors menu' }).click();
+      const second = page.waitForEvent('download');
+      await page.getByRole('menuitem', { name: 'Download as CSV' }).click();
+      let csv = '';
+      for await (const part of await (await second).createReadStream())
+        csv += part;
+      record(
+        'text that reads as a formula is saved as text, and a number as it is',
+        csv.split('\n')[1] === "'@api/orders,-3",
+        csv.split('\n')[1]
+      );
+
+      await page.getByRole('button', { name: 'Last 6 hours' }).click();
+      await page.getByRole('button', { name: 'Last 24 hours' }).click();
+      await page.getByRole('button', { name: 'CPU busy menu' }).click();
+      await page.getByRole('menuitem', { name: 'Inspect the data' }).click();
+      const moments = await dialog
+        .getByRole('row')
+        .getByRole('cell')
+        .filter({ hasText: ':' })
+        .allInnerTexts();
+      record(
+        'the two ends of a day read apart',
+        moments.length === 6 && new Set(moments).size === 6,
+        `${moments[0]} / ${moments[5]}`
+      );
+      await page.keyboard.press('Escape');
 
       await page
         .getByRole('button', { name: 'View Memory used full screen' })
