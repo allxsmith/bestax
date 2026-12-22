@@ -440,10 +440,10 @@ export function ActiveFilters({
             size="medium"
             backgroundColor="primary"
             backgroundColorShade="soft"
-            textColor="primary"
-            colorShade="on-scheme"
           >
-            {filter.label}
+            <Span textColor="primary" colorShade="on-scheme">
+              {filter.label}
+            </Span>
             <Delete
               size="small"
               aria-label={`Remove ${filter.label}`}

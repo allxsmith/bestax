@@ -21,6 +21,7 @@ import {
 import { savedJobs } from '../stores';
 import { CompanyLogo } from './CompanyLogo';
 import { PlainLink } from './PlainLink';
+import { SoftTag } from './SoftTag';
 
 /**
  * One job in a list: the company's mark, the title and where it is, its
@@ -72,52 +73,24 @@ export function JobCard({
           </Flex>
           <Tags mb="0">
             {featured && (
-              <Tag
-                isRounded
-                backgroundColor="link"
-                backgroundColorShade="soft"
-                textColor="link"
-                colorShade="on-scheme"
-              >
-                <Icon name="star" size="small" />
-                <span>Featured</span>
-              </Tag>
+              <SoftTag tone="link" icon="star">
+                Featured
+              </SoftTag>
             )}
             {job.posted === 0 && !featured && (
-              <Tag
-                isRounded
-                backgroundColor="success"
-                backgroundColorShade="soft"
-                textColor="success"
-                colorShade="on-scheme"
-              >
-                <Icon name="bolt" size="small" />
-                <span>New</span>
-              </Tag>
+              <SoftTag tone="success" icon="bolt">
+                New
+              </SoftTag>
             )}
             {job.closes !== undefined && (
-              <Tag
-                isRounded
-                backgroundColor="warning"
-                backgroundColorShade="soft"
-                textColor="warning"
-                colorShade="on-scheme"
-              >
-                <Icon name="clock" size="small" />
-                <span>Closes in {job.closes} days</span>
-              </Tag>
+              <SoftTag tone="warning" icon="clock">
+                Closes in {job.closes} days
+              </SoftTag>
             )}
             {applied && (
-              <Tag
-                isRounded
-                backgroundColor="info"
-                backgroundColorShade="soft"
-                textColor="info"
-                colorShade="on-scheme"
-              >
-                <Icon name="paper-plane" size="small" />
-                <span>Applied</span>
-              </Tag>
+              <SoftTag tone="info" icon="paper-plane">
+                Applied
+              </SoftTag>
             )}
             <Tag>
               <Icon name={PLACE_ICON[job.place]} size="small" />

@@ -30,6 +30,7 @@ import { CompanyLogo, Tile } from '../composites/CompanyLogo';
 import { Facts } from '../composites/Facts';
 import { JobCard } from '../composites/JobCard';
 import { PlaceCard } from '../composites/PlaceCard';
+import { SoftTag } from '../composites/SoftTag';
 import {
   JOBS,
   PLACE_ICON,
@@ -205,16 +206,9 @@ export function JobPage() {
                   · {job.place === 'Remote' ? job.where : company.street}
                 </Paragraph>
                 <Tags mb="3">
-                  <Tag
-                    size="medium"
-                    backgroundColor="success"
-                    backgroundColorShade="soft"
-                    textColor="success"
-                    colorShade="on-scheme"
-                  >
-                    <Icon name="money-bill-wave" size="small" />
-                    <span>{payText(job)}</span>
-                  </Tag>
+                  <SoftTag tone="success" size="medium" icon="money-bill-wave">
+                    {payText(job)}
+                  </SoftTag>
                   <Tag size="medium">
                     <Icon name={PLACE_ICON[job.place]} size="small" />
                     <span>{job.place}</span>

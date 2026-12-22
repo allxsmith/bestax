@@ -7,12 +7,12 @@ import {
   Paragraph,
   Section,
   Span,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { CompanyLogo } from '../composites/CompanyLogo';
 import { PageHead } from '../composites/PageHead';
 import { PlainLink } from '../composites/PlainLink';
+import { SoftTag } from '../composites/SoftTag';
 import { COMPANIES, jobsAt } from '../data/jobs';
 
 /** Every company hiring on the board, with how many jobs each has open. */
@@ -45,15 +45,9 @@ export function Companies() {
                       </div>
                     </Flex>
                     <Paragraph mb="3">{company.line}</Paragraph>
-                    <Tag
-                      isRounded
-                      backgroundColor="primary"
-                      backgroundColorShade="soft"
-                      textColor="primary"
-                      colorShade="on-scheme"
-                    >
+                    <SoftTag tone="primary">
                       {open} open {open === 1 ? 'job' : 'jobs'}
-                    </Tag>
+                    </SoftTag>
                   </Box>
                 </Cell>
               );

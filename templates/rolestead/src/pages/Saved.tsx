@@ -25,6 +25,7 @@ import { useSaved } from '../blocks/saved-items';
 import { JobCard } from '../composites/JobCard';
 import { PageHead } from '../composites/PageHead';
 import { PlainLink } from '../composites/PlainLink';
+import { SoftTag } from '../composites/SoftTag';
 import { JOBS } from '../data/jobs';
 import {
   alerts,
@@ -127,19 +128,11 @@ export function Saved() {
                         />
                       </Flex>
                       <Flex alignItems="center" gap="1">
-                        <Tag
-                          isRounded
-                          {...(alert.news > 0 && {
-                            backgroundColor: 'success',
-                            backgroundColorShade: 'soft',
-                            textColor: 'success',
-                            colorShade: 'on-scheme',
-                          })}
-                        >
-                          {alert.news > 0
-                            ? `${String(alert.news)} new`
-                            : 'Nothing new'}
-                        </Tag>
+                        {alert.news > 0 ? (
+                          <SoftTag tone="success">{alert.news} new</SoftTag>
+                        ) : (
+                          <Tag isRounded>Nothing new</Tag>
+                        )}
                         <Flex ml="auto" alignItems="center" gap="0.5">
                           <Select
                             size="small"

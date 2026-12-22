@@ -28,6 +28,7 @@ import { ChartNote, ChartPanel } from '../blocks/chart-panel';
 import { CompanyLogo, Tile } from '../composites/CompanyLogo';
 import { PageHead } from '../composites/PageHead';
 import { PlainLink } from '../composites/PlainLink';
+import { SoftTag } from '../composites/SoftTag';
 import { companyById, jobById, type Tone } from '../data/jobs';
 import { STAGES, applications, useList, type Application } from '../stores';
 
@@ -64,19 +65,15 @@ function Row({ application }: { application: Application }) {
             {company.name} · {job.where} · Applied {application.when}
           </Span>
         </Flex>
-        <Tag
-          isRounded
-          size="medium"
-          {...(!application.closed &&
-            tone && {
-              backgroundColor: tone,
-              backgroundColorShade: 'soft',
-              textColor: tone,
-              colorShade: 'on-scheme',
-            })}
-        >
-          {application.closed ?? status}
-        </Tag>
+        {tone && !application.closed ? (
+          <SoftTag tone={tone} size="medium">
+            {status}
+          </SoftTag>
+        ) : (
+          <Tag isRounded size="medium">
+            {application.closed ?? status}
+          </Tag>
+        )}
       </Flex>
       {!application.closed && (
         <Steps

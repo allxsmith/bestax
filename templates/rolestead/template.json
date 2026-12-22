@@ -1,7 +1,7 @@
 {
   "$schema": "../template.schema.json",
   "title": "Rolestead",
-  "description": "A job board for three invented towns: search with filters, jobs that all show their pay, saved jobs and alerts, a four-step application and a page that follows each one.",
+  "description": "A job board for three invented towns: search with filters, jobs that show their pay, saved jobs and alerts, and a four-step application.",
   "kind": "listings/jobs",
   "industries": ["business/recruiting"],
   "style": ["corporate"],
