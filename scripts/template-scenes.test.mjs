@@ -23,6 +23,8 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createElement, isValidElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, describe, it } from 'vitest';
 
 import { main as drawMain } from './draw-scenes.mjs';
@@ -212,6 +214,22 @@ function kindsFixture() {
   return root;
 }
 
+/** Calls the component `type` twice, as StrictMode does, and draws the second. */
+function Twice({ type, given }) {
+  type(given);
+  return twice(type(given));
+}
+
+/** The tree `node` with every component in it called twice. */
+function twice(node) {
+  if (Array.isArray(node)) return node.map(twice);
+  if (!isValidElement(node)) return node;
+  const { type, props, key } = node;
+  return typeof type === 'function'
+    ? createElement(Twice, { type, given: props, key })
+    : createElement(type, { ...props, key, children: twice(props.children) });
+}
+
 /**
  * Holds one picture of the scene `name` in the checkout at `root`, whose
  * scenes are `parts`, to what every scene's picture is held to. `picture` is
@@ -254,6 +272,16 @@ function holdsPicture(root, parts, name, { path, depicts, kind, props }) {
     const once = await draw({ seed: 7 });
     assert.equal(await draw({ seed: 7 }), once);
     assert.notEqual(await draw({ seed: 8 }), once);
+  });
+
+  it('draws the same bytes when React calls its components twice, as StrictMode does', async () => {
+    const scene = await loadScene(root, name);
+    const given = { idPrefix: name, ...props };
+    assert.equal(
+      renderToStaticMarkup(twice(createElement(scene, given))),
+      await draw(),
+      'a component draws from a random stream made outside it; give it a seed and its own stream'
+    );
   });
 
   it('holds still: its motion stops under reduced motion, and `still` leaves it out', async () => {
@@ -399,6 +427,110 @@ describe('the scene library', () => {
   });
 
   for (const name of SCENES) holdsScene(REPO, PARTS, name);
+});
+
+describe("a book cover's lettering", () => {
+  const texts = svg =>
+    [...svg.matchAll(/<text [^>]*>([^<]*)<\/text>/g)].map(([, text]) =>
+      decodeXml(text)
+    );
+
+  it('draws the bare cover, with no words, until it is given a title', async () => {
+    assert.deepEqual(texts(await renderScene(REPO, 'book-cover')), []);
+  });
+
+  it("sets the title's lines and the author in the drawing, and says both", async () => {
+    const svg = await renderScene(REPO, 'book-cover', {
+      kind: 'kite',
+      title: ['How to', 'Mend a Kite'],
+      author: 'Cyprian Oduya',
+      titleFont: 'Literata, serif',
+    });
+    assert.deepEqual(texts(svg), ['How to', 'Mend a Kite', 'CYPRIAN ODUYA']);
+    assert.match(
+      svg,
+      /^<svg [^>]*aria-label="The cover of How to Mend a Kite, by Cyprian Oduya\."/
+    );
+    assert.match(svg, /<text [^>]*font-family="Literata, serif"[^>]*>How to</);
+    // A template's own label still wins.
+    assert.match(
+      await renderScene(REPO, 'book-cover', {
+        title: ['Comet', 'Season'],
+        label: 'This month’s read',
+      }),
+      /^<svg [^>]*aria-label="This month’s read"/
+    );
+  });
+
+  it('sets a title smaller when a line runs long or its lines run deep', async () => {
+    const size = async title =>
+      /<text [^>]*font-size="(\d+)"/.exec(
+        await renderScene(REPO, 'book-cover', { title })
+      )[1];
+    assert.equal(await size(['Comet', 'Season']), '25');
+    assert.equal(await size(['The', 'Cartographer']), '21');
+    assert.equal(await size(['of Small Rains', 'and more']), '21');
+    assert.equal(await size(['Marguerite Oyelaran']), '16');
+    // Long enough to run off the cover at any of the three sizes.
+    assert.equal(await size(['A Very Long Line of a Title Indeed']), '9');
+    // Five lines end above the motif.
+    assert.equal(await size(['One', 'Two', 'Three', 'Four', 'Five']), '11');
+  });
+
+  it('keeps the drawing off the words', async () => {
+    const cover = kind => renderScene(REPO, 'book-cover', { kind });
+    // A title of three lines ends above 112, and the author's line stands
+    // between 268 and 288.
+    const [, bee, height] = /<ellipse [^>]*cy="(\d+)" rx="6" ry="(\d+)"/.exec(
+      await cover('hexes')
+    );
+    assert.ok(bee - height >= 112, `the bee flies at ${bee}`);
+    const [, mouth] = /<path d="M112 204[^"]* (\d+)"/.exec(
+      await cover('river')
+    );
+    assert.ok(mouth <= 268, `the river runs to ${mouth}`);
+    const blades = [
+      ...(await cover('bell')).matchAll(/<path d="M\d+ (\d+)q2 /g),
+    ];
+    assert.equal(blades.length, 14);
+    for (const [, foot] of blades)
+      assert.ok(foot <= 268, `the grass grows from ${foot}`);
+    // Nor does a speck land on the rule under the title, whatever the seed.
+    for (const kind of ['snow', 'comet', 'boat'])
+      for (let seed = 1; seed <= 12; seed++) {
+        const svg = await renderScene(REPO, 'book-cover', { kind, seed });
+        for (const [, x, y] of svg.matchAll(
+          /<circle cx="([\d.]+)" cy="([\d.]+)"/g
+        ))
+          assert.ok(x >= 54 || y >= 130, `${kind}, seed ${seed}: ${x}, ${y}`);
+      }
+  });
+
+  it("letters a cover in the color that reads on a book's own paper", async () => {
+    const paper = {
+      field: ['#f6e7cf', '#f1dcbd', '#ecd2ac'],
+      glow: '#c0602a',
+      warm: '#c0602a',
+      pale: '#ffffff',
+      body: ['#c0602a', '#c0602a', '#c0602a'],
+      ink: '#3b2414',
+      dark: false,
+    };
+    const light = await renderScene(REPO, 'book-cover', {
+      title: ['A Year of', 'Slow Bread'],
+      palette: paper,
+    });
+    assert.match(light, /<text [^>]*fill="#3b2414"/);
+    const dark = await renderScene(REPO, 'book-cover', {
+      title: ['A Year of', 'Slow Bread'],
+      palette: {
+        ...paper,
+        field: ['#16324a', '#11273b', '#0c1c2c'],
+        dark: true,
+      },
+    });
+    assert.match(dark, /<text [^>]*fill="#ffffff"/);
+  });
 });
 
 describe('a scene with kinds', () => {

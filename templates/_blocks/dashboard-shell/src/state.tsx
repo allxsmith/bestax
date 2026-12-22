@@ -403,6 +403,12 @@ export const formatClock = (date: Date) => clock.format(date);
 export const formatMoment = (date: Date) =>
   `${shortDay.format(date)}, ${clock.format(date)}`;
 
+/** A window as short as it goes: its times within a day, or its days, for a phone's button. */
+export const formatShortWindow = (from: Date, to: Date) => {
+  const write = day.format(from) === day.format(to) ? clock : shortDay;
+  return `${write.format(from)} – ${write.format(to)}`;
+};
+
 /** The window's two ends in words, as `Wed, Dec 16 · 09:12 – 15:12 UTC`. */
 export function formatWindow(from: Date, to: Date) {
   const sameDay = day.format(from) === day.format(to);

@@ -7,9 +7,11 @@
  *
  * - `desktop`: the button and its name, the panel and its pages in order,
  *   the page open marked, opening a page, the search and its empty state,
- *   Escape clearing a search and then closing the panel, the page's source,
+ *   Escape clearing a search and then closing the panel, its X closing it,
+ *   the button clear of the page's corners, the page's source,
  *   the scheme switch, and that it asks no demo path of a site with no mock.
- * - `phone`: the panel covers the page, and picking a page closes it.
+ * - `phone`: the panel covers the page, picking a page closes it, its X
+ *   closes it, and the button is clear of the page's corners.
  * - `hidden`: a browser that keeps the viewer's hidden flag shows no button.
  * - `firefox` and `webkit`: `desktop` again, when their browsers are
  *   installed.
@@ -136,6 +138,36 @@ const listed = panel =>
 
 const current = panel => titles(panel.locator('[aria-current="page"]'));
 
+// The panel's own X closes it.
+async function closesByItsX({ page, panel, button, record, scenario }) {
+  await button.click();
+  await rested(page, panel);
+  await panel.getByRole('button', { name: 'Close', exact: true }).click();
+  const closed = await dialogOf(page)
+    .waitFor({ state: 'hidden', timeout: 5000 })
+    .then(
+      () => true,
+      () => false
+    );
+  record(scenario, 'its X closes the panel', closed);
+}
+
+// The button floats on the right edge, above the middle: an app keeps its
+// own buttons in the corners, such as a chat's Send, where a visitor can't
+// scroll them out from under it.
+async function clearOfCorners({ page, button, record, scenario }) {
+  const box = await button.boundingBox();
+  const { width, height } = page.viewportSize();
+  record(
+    scenario,
+    "the button is on the right edge, clear of the page's corners",
+    width - (box.x + box.width) <= 8 &&
+      box.y > height * 0.15 &&
+      box.y + box.height < height * 0.5,
+    box
+  );
+}
+
 async function desktop({ browser, app, record, scenario }) {
   const { context, page, button, asked } = await open(browser, app, {
     width: 1280,
@@ -143,6 +175,7 @@ async function desktop({ browser, app, record, scenario }) {
   });
   try {
     record(scenario, 'the button has its name', true);
+    await clearOfCorners({ page, button, record, scenario });
     // From the keyboard, since Safari doesn't focus a button it clicks, and
     // focus goes back to the button the panel was opened from.
     await button.focus();
@@ -262,6 +295,9 @@ async function desktop({ browser, app, record, scenario }) {
       dark === 'dark' && auto === undefined,
       { dark, auto }
     );
+    await page.keyboard.press('Escape');
+    await dialogOf(page).waitFor({ state: 'hidden' });
+    await closesByItsX({ page, panel, button, record, scenario });
 
     record(
       scenario,
@@ -285,6 +321,7 @@ async function phone({ browser, app, record, scenario }) {
     height: 844,
   });
   try {
+    await clearOfCorners({ page, button, record, scenario });
     await button.click();
     const panel = panelOf(page);
     await panel.waitFor();
@@ -300,6 +337,7 @@ async function phone({ browser, app, record, scenario }) {
     await page.waitForFunction(() => location.hash === '#/contact');
     await dialogOf(page).waitFor({ state: 'hidden' });
     record(scenario, 'closes once a page is picked', true);
+    await closesByItsX({ page, panel, button, record, scenario });
   } finally {
     await context.close();
   }

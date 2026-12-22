@@ -23,6 +23,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import {
   QUICK_RANGES,
   formatMoment,
+  formatShortWindow,
   formatSpan,
   useDashboard,
 } from './state.tsx';
@@ -188,6 +189,12 @@ export function RangePicker() {
     (shown.end === undefined
       ? `Last ${formatSpan(shown.minutes)}`
       : `${formatMoment(from)} – ${formatMoment(to)}`);
+  // A range of the visitor's own is too long for a phone, where the button
+  // shows it short and keeps the whole of it as its name.
+  const short =
+    !wide && !quick && shown.end !== undefined
+      ? formatShortWindow(from, to)
+      : undefined;
   const step = (by: -1 | 1) => {
     const end = to.getTime() + by * shown.minutes * 60000;
     // A step on that reaches now is the live window again.
@@ -200,15 +207,22 @@ export function RangePicker() {
   const trigger = (
     <Button
       aria-haspopup="dialog"
+      aria-label={short && label}
       onClick={wide ? undefined : () => setOpen(true)}
     >
       <Icon name="clock" textColor="grey" />
-      <Span>{label}</Span>
+      <Span>{short ?? label}</Span>
       <Icon name="chevron-down" size="small" textColor="link" />
     </Button>
   );
   return (
-    <Field hasAddons mb="0" role="group" aria-label="Time range">
+    <Field
+      hasAddons
+      mb="0"
+      role="group"
+      aria-label="Time range"
+      className="dashboard-range-picker"
+    >
       <Field.Control>
         <IconButton
           icon="chevron-left"

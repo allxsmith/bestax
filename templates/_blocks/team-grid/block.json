@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Team grid",
+  "description": "A group of people as initials Avatars with names and roles, in full cards, stacked tiles or one compact box, with optional tags, bio and actions.",
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  }
+}

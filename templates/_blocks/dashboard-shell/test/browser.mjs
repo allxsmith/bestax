@@ -220,6 +220,16 @@ export async function run({
           .getByRole('button', { name: 'Memory used menu' })
           .count()) === 0
       );
+      const edges = await page.evaluate(() => {
+        const right = selector =>
+          document.querySelector(selector).getBoundingClientRect().right;
+        return [right('#overview .splitter'), right('#overview')];
+      });
+      record(
+        "an edited line is as wide as its row, beside the row's own buttons",
+        Math.abs(edges[0] - edges[1]) <= 1,
+        edges.join(' in ')
+      );
       const movedTitles = await titles(page);
       record(
         'a panel moves along its line',
@@ -406,6 +416,45 @@ export async function run({
         (await page.getByRole('button', { name: 'Last 24 hours' }).count()) ===
           1
       );
+      await page.getByRole('button', { name: 'Step back one range' }).click();
+      const picker = page.getByRole('group', { name: 'Time range' });
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        const { left, right, edges, cut } = await picker.evaluate(group => {
+          const title = document.querySelector('h1').parentElement;
+          const box = group.getBoundingClientRect();
+          const label = group.querySelector(
+            '[aria-haspopup] > span:not(.icon)'
+          );
+          return {
+            left: box.left,
+            right: Math.max(
+              ...[...group.querySelectorAll('.control')].map(
+                control => control.getBoundingClientRect().right
+              )
+            ),
+            edges: [
+              title.getBoundingClientRect().left,
+              title.getBoundingClientRect().right,
+            ],
+            cut: label.scrollWidth > label.clientWidth,
+          };
+        });
+        record(
+          `at ${width}px a range of your own stays inside the page, uncut`,
+          left >= edges[0] - 1 && right <= edges[1] + 1 && !cut,
+          `${left} to ${right} in ${edges.join(' to ')}${cut ? ', cut' : ''}`
+        );
+      }
+      record(
+        'and its button is named after the whole of it',
+        await picker
+          .getByRole('button', {
+            name: /^\w+ \d+, \d\d:\d\d – \w+ \d+, \d\d:\d\d$/,
+          })
+          .isVisible()
+      );
+      await page.setViewportSize({ width: 390, height: 844 });
       record(
         'the layout is not edited on a phone',
         !(await page.getByRole('button', { name: 'Edit layout' }).isVisible())

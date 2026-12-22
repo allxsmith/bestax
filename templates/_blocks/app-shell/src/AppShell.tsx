@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link, matchPath, useLocation } from 'react-router';
 import {
   AppFrame,
@@ -14,6 +14,7 @@ import {
   useControlled,
   useScrollSpy,
 } from '@allxsmith/bestax-bulma';
+import { ResizableNav } from './ResizableNav.tsx';
 
 /** A link in the nav column. */
 export interface NavItem {
@@ -130,6 +131,13 @@ export interface AppShellProps {
   onCollapsedChange?: (collapsed: boolean) => void;
   /** Whether the column starts collapsed to its rail, when the shell holds the state. */
   defaultCollapsed?: boolean;
+  /**
+   * Puts a handle on the nav column's edge that a drag or the arrow keys
+   * move, so a visitor sets the column's width, up to 30% of the window. The
+   * browser remembers it. The rail and the drawer on a phone keep their own
+   * widths.
+   */
+  resizable?: boolean;
 }
 
 function isCurrent(item: NavItem, pathname: string, search: string) {
@@ -204,7 +212,7 @@ function NavColumn({
  * The column's links to the rows of the page, under their heading, and its
  * footer while the column is open, as `NavColumn` keeps it. Each is a plain
  * in-page link, so the browser scrolls the row under the header, where
- * AppFrame pads the scroll, and moves focus there.
+ * AppFrame pads the scroll, and the next Tab goes on from there.
  */
 function RowColumn({
   rows,
@@ -217,6 +225,19 @@ function RowColumn({
 }) {
   const frame = useAppFrame();
   const rail = Boolean(frame?.navCollapsed && !frame.isDrawer);
+  // A drawer hands focus back to the burger as it closes, so a link followed
+  // in one takes it on to its row. The frame gives focus back in an effect's
+  // cleanup, which React runs before this effect.
+  const followedRef = useRef<string | null>(null);
+  const drawerOpen = Boolean(frame?.isDrawer && frame.navOpen);
+  useEffect(() => {
+    if (drawerOpen || followedRef.current === null) return;
+    const row = document.getElementById(followedRef.current);
+    followedRef.current = null;
+    if (!row) return;
+    if (!row.hasAttribute('tabindex')) row.setAttribute('tabindex', '-1');
+    row.focus({ preventScroll: true });
+  }, [drawerOpen]);
   // The library's scroll spy names the row being read: the last one at or
   // above the line under the header, the last of all at the page's foot, and
   // the one a link jumped to until the reader scrolls on. Above the first
@@ -243,6 +264,16 @@ function RowColumn({
               <Menu.Item
                 key={row.id}
                 href={`#${row.id}`}
+                onClick={event => {
+                  // A click that opens a new tab leaves the drawer open.
+                  const plain = !(
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  );
+                  if (drawerOpen && plain) followedRef.current = row.id;
+                }}
                 icon={
                   flagged ? (
                     <Badge dot color="danger" overlap="square">
@@ -303,6 +334,7 @@ export function AppShell({
   collapsed: collapsedProp,
   onCollapsedChange,
   defaultCollapsed = false,
+  resizable = false,
 }: AppShellProps) {
   const { pathname, search: query } = useLocation();
   const [collapsed, setOwnCollapsed] = useControlled(
@@ -327,6 +359,8 @@ export function AppShell({
       undefined
     );
 
+  const Nav = resizable ? ResizableNav : AppFrame.Nav;
+
   return (
     <AppFrame navCollapsed={collapsed} onNavCollapsedChange={setCollapsed}>
       <AppFrame.Header>
@@ -337,7 +371,8 @@ export function AppShell({
             <Navbar.Item as={Link} to={home} className="app-shell-brand">
               {brand}
             </Navbar.Item>
-            <AppFrame.Burger ml="0" />
+            {/* One name, open or shut: aria-expanded says which. */}
+            <AppFrame.Burger ml="0" aria-label="Navigation" />
             <Flex alignItems="center" flexGrow="1" className="app-shell-search">
               {search}
             </Flex>
@@ -347,14 +382,14 @@ export function AppShell({
           </Navbar.Brand>
         </Navbar>
       </AppFrame.Header>
-      <AppFrame.Nav rail aria-label={navLabel}>
+      <Nav rail aria-label={navLabel}>
         {navContent ??
           (rows ? (
             <RowColumn rows={rows} label={rowsLabel} footer={navFooter} />
           ) : (
             <NavColumn nav={nav} current={current} footer={navFooter} />
           ))}
-      </AppFrame.Nav>
+      </Nav>
       {fill ? (
         // The page is the window less the header, so its own parts scroll
         // and the frame's document doesn't. No helper sets a height from
