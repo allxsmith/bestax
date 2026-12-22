@@ -192,7 +192,13 @@ function Stalled({ data, loading }: { data: Data; loading: boolean }) {
           <Skeleton variant="lines" lines={5} />
         </Block>
       ) : (
-        <Table isFullwidth isHoverable aria-label="Stalled deals" mb="0">
+        <Table
+          isFullwidth
+          isHoverable
+          isResponsive
+          aria-label="Stalled deals"
+          mb="0"
+        >
           <Table.Thead>
             <Table.Tr>
               <Table.Th pl="5">Deal</Table.Th>

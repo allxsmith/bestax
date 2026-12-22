@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Step form",
+  "description": "A form in steps: one step's fields at a time, a summary of what's wrong, an optional review of every answer, and a draft kept in the browser.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}
