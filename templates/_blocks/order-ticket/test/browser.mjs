@@ -162,14 +162,12 @@ const SCENARIOS = {
     );
   },
 
-  // The marks under the slider are words, so they stand out from the page as
-  // small text has to.
-  async 'the-slider-marks-can-be-read'({ page, expect }) {
+  // The words under the slider stand out from the page as small text has to.
+  async 'the-slider-ends-can-be-read'({ page, expect }) {
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme });
       const ratio = await page
-        .getByText('75%', { exact: true })
-        .last()
+        .getByText('All', { exact: true })
         .evaluate(mark => {
           const light = color => {
             const [r, g, b] = color
@@ -179,13 +177,22 @@ const SCENARIOS = {
               .map(c => (c <= 0.04 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
             return 0.2126 * r + 0.7152 * g + 0.0722 * b;
           };
+          // The first box out that paints a background. One drawn at part
+          // strength on the way would pale the words, whatever their color.
+          let under = mark;
+          const style = () => getComputedStyle(under);
+          const ground = () => style().backgroundColor;
+          while (under.parentElement && ground().startsWith('rgba')) {
+            if (style().opacity !== '1') return 0;
+            under = under.parentElement;
+          }
           const [a, b] = [
             light(getComputedStyle(mark).color),
-            light(getComputedStyle(mark.closest('.box')).backgroundColor),
+            light(ground()),
           ].sort((x, y) => y - x);
           return (a + 0.05) / (b + 0.05);
         });
-      expect(`the marks read in ${colorScheme}`, ratio >= 4.5, ratio);
+      expect(`the ends read in ${colorScheme}`, ratio >= 4.5, ratio);
     }
   },
 

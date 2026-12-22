@@ -3,13 +3,7 @@
 // ticket holds no market of its own: the caller keeps the amount and works
 // out the summary, so one ticket serves an exchange, a brokerage and a
 // prediction market.
-import {
-  useId,
-  useState,
-  type CSSProperties,
-  type FormEvent,
-  type ReactNode,
-} from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Block,
   Box,
@@ -100,12 +94,6 @@ export interface OrderTicketProps {
   /** After "Demo, no real money.": what the order really does. `false` hides it. */
   notice?: ReactNode | false;
 }
-
-// The slider writes its marks in Bulma's --bulma-text-light, which is close
-// to white in light mode. This is the color of the text beside them.
-const MARKS = {
-  '--bulma-slider-tick-label-color': 'var(--bulma-text-weak)',
-} as CSSProperties;
 
 const SIDES: readonly TicketSide[] = [
   { id: 'buy', label: 'Buy' },
@@ -276,25 +264,26 @@ export function OrderTicket({
             </Buttons>
           )}
           {share !== undefined && (
-            <Slider
-              ariaLabel="Share of the balance"
-              min={0}
-              max={100}
-              step={1}
-              size="small"
-              color="primary"
-              value={Math.min(100, Math.max(0, Math.round(share)))}
-              onChange={onShare}
-              style={MARKS}
-              getAriaValueText={value => `${value}%`}
-              marks={[
-                { value: 0, label: '0%' },
-                { value: 25, label: '25%' },
-                { value: 50, label: '50%' },
-                { value: 75, label: '75%' },
-                { value: 100, label: 'All' },
-              ]}
-            />
+            <Block mb="3">
+              <Slider
+                ariaLabel="Share of the balance"
+                min={0}
+                max={100}
+                step={1}
+                size="small"
+                color="primary"
+                value={Math.min(100, Math.max(0, Math.round(share)))}
+                onChange={onShare}
+                getAriaValueText={value => `${value}%`}
+                marks={[{ value: 25 }, { value: 50 }, { value: 75 }]}
+              />
+              {/* A slider draws a mark's own label at half strength, too pale
+                  to read, so the two ends are written here. */}
+              <Flex justifyContent="space-between" aria-hidden="true">
+                <Span textSize="7">0%</Span>
+                <Span textSize="7">All</Span>
+              </Flex>
+            </Block>
           )}
           {summary && summary.length > 0 && (
             <Box
