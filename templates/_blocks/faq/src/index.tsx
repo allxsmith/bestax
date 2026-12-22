@@ -35,7 +35,10 @@ export function Faq({
    * questions take the whole width, for a page that lays them out itself.
    */
   head?: ReactNode;
-  /** Under the head: who to ask about what the list doesn't answer. */
+  /**
+   * Who to ask about what the list doesn't answer: under the head, or under
+   * the questions when there is no head.
+   */
   aside?: ReactNode;
 }) {
   const [open, setOpen] = useState<number | null>(0);
@@ -66,7 +69,13 @@ export function Faq({
       ))}
     </Collapses>
   );
-  if (!head) return list;
+  if (!head)
+    return (
+      <>
+        {list}
+        {aside}
+      </>
+    );
   return (
     <Columns isDesktop gap="6">
       <Column size="5">
