@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useMergedRef } from '@allxsmith/bestax-bulma';
+import { useFieldsetDisabled, useMergedRef } from '@allxsmith/bestax-bulma';
 import {
   useController,
   useFormContext,
@@ -170,7 +170,13 @@ export function useFormField<
         "inside a <Form>, or pass it the form's `control`."
     );
   }
-  const { field, fieldState, formState } = useController(options);
+  // A control in a disabled `Fieldset` disables itself, and the form has to
+  // hear of it too, or a required field nobody can edit blocks the submit.
+  const inFieldset = useFieldsetDisabled(undefined) || undefined;
+  const { field, fieldState, formState } = useController({
+    ...options,
+    disabled: options.disabled ?? inFieldset,
+  });
   const { onChange, onBlur, ref, ...rest } = props ?? ({} as TProps);
   const mergedRef = useMergedRef<unknown>(field.ref, ref);
 
