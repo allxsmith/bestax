@@ -3,7 +3,13 @@ import { PageTitle } from './composites/PageTitle.tsx';
 import { DashFrame } from './blocks/dashboard-frame';
 import { DashBar, DashRows, Dashboard } from './blocks/dashboard-shell';
 import { HOSTS, type Host } from './data/hosts.ts';
-import { cpuBusy, firingIn, hostAt, mountPercent } from './data/metrics.ts';
+import {
+  alertRules,
+  cpuBusy,
+  firingIn,
+  hostAt,
+  mountPercent,
+} from './data/metrics.ts';
 import { ROWS } from './rows.ts';
 import { HostProvider, useHost } from './useHost.tsx';
 import { Cpu } from './rows/Cpu.tsx';
@@ -16,12 +22,15 @@ import { Processes } from './rows/Processes.tsx';
 /** A host as the Host variable lists it: the state it was in at a moment, and what it's at. */
 function hostOption(base: Host, at: number) {
   const host = hostAt(base, at);
-  const full = mountPercent(host.mounts[0]) >= 90;
+  const disk = alertRules(host, at).find(rule => rule.id === 'disk')?.state;
   const [status, note] =
     host.silentFor !== undefined
       ? (['danger', 'not reporting'] as const)
-      : full
-        ? (['danger', 'disk almost full'] as const)
+      : disk === 'firing' || disk === 'pending'
+        ? ([
+            disk === 'firing' ? 'danger' : 'warning',
+            'disk almost full',
+          ] as const)
         : cpuBusy(host)(at) > 60
           ? (['warning', 'busy'] as const)
           : (['success', `${host.cores} cores`] as const);
