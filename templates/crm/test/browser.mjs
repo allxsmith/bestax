@@ -206,7 +206,7 @@ const SCENARIOS = {
     await task.press('Space');
     await page.waitForTimeout(500);
     await page.reload();
-    await task.waitFor();
+    await task.waitFor({ state: 'attached' });
     expect('a checked task stays checked', await task.isChecked());
     await page.context().close();
   },
