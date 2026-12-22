@@ -7,7 +7,6 @@ import {
   Container,
   Icon,
   Input,
-  Notification,
   Paragraph,
   Section,
   Select,
@@ -145,9 +144,11 @@ const steps: FormStep<Answers>[] = [
     summary: ({ street }) => [['Street', street]],
     render: ({ answers, set, field }) => (
       <>
-        <Notification color="info" isLight>
-          {answers.shelf}, {answers.firstName}.
-        </Notification>
+        <Box hasShadow={false} bgColor="info" backgroundColorShade="soft">
+          <Paragraph textColor="info" colorShade="bold">
+            {answers.shelf}, {answers.firstName}.
+          </Paragraph>
+        </Box>
         <Input
           label="Street"
           {...field('street')}
@@ -228,12 +229,18 @@ export default function App() {
             return { reference: `TL-${answers.tool.toUpperCase()}-0042` };
           }}
           sent={({ reference }, answers) => (
-            <Notification color="success" isLight>
-              <Title as="h2" textSize="4">
+            <Box
+              hasShadow={false}
+              bgColor="success"
+              backgroundColorShade="soft"
+            >
+              <Title as="h2" textSize="4" textColor="success" colorShade="bold">
                 You are in, {answers.firstName}
               </Title>
-              <Paragraph>Your reference is {reference}.</Paragraph>
-            </Notification>
+              <Paragraph textColor="success" colorShade="bold">
+                Your reference is {reference}.
+              </Paragraph>
+            </Box>
           )}
           aside={(_, id) =>
             id === 'review' ? null : (
