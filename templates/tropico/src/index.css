@@ -210,16 +210,6 @@
   }
 }
 
-/*
- * The bowl holds still behind the form. Its `still` leaves out its own motion
- * rules, but the home page's moving bowls bring them to the page, and they
- * reach this one too (#2850), so its animations stop here.
- */
-.tropico-plate .bxs,
-.tropico-plate .bxs * {
-  animation: none !important;
-}
-
 /* The contact form's fields: a line under each, which turns orange on the one
    with focus. The original's show no focus at all. The message keeps its box. */
 .tropico-contact .input,
