@@ -104,6 +104,7 @@ export function Checkout() {
   const [conduct, setConduct] = useState(false);
   const [problems, setProblems] = useState<Problems>({ card: {} });
   const [outcome, setOutcome] = useState<'declined' | 'check' | null>(null);
+  const [tries, setTries] = useState(0);
   const summaryRef = useRef<HTMLDivElement>(null);
 
   const order = { tickets, workshops, code: applied };
@@ -145,6 +146,7 @@ export function Checkout() {
    */
   const pay = (confirmed: boolean) => {
     setOutcome(null);
+    setTries(tries + 1);
     const checked = checkTestCard(card);
     const next: Problems = {
       tickets: empty
@@ -482,6 +484,8 @@ export function Checkout() {
                 )}
                 {outcome && (
                   <Message
+                    // New each time, so a second refusal is read out too.
+                    key={tries}
                     color={outcome === 'declined' ? 'danger' : 'warning'}
                     title={
                       outcome === 'declined'

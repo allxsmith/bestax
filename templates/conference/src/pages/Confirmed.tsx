@@ -54,6 +54,10 @@ const held = (order: Order) => ({
   workshops: WORKSHOPS.filter(({ id }) => order.workshops.includes(id)),
 });
 
+/** Text as a calendar file wants it: RFC 5545 escapes these characters. */
+const text = (value: string) =>
+  value.replace(/[\\;,]/g, m => `\\${m}`).replace(/\n/g, '\\n');
+
 /** The days and workshops bought, as a calendar file any calendar app opens. */
 const calendar = (order: Order) => {
   const { tiers, workshops } = held(order);
@@ -62,7 +66,7 @@ const calendar = (order: Order) => {
     `UID:${order.id}-${id}@glasspier.example`,
     'DTSTAMP:20270101T000000Z',
     ...lines,
-    'LOCATION:Glasspier Hall\\, Pier 4\\, Quayside Road\\, Port Aldine',
+    `LOCATION:${text('Glasspier Hall, Pier 4, Quayside Road, Port Aldine')}`,
     'END:VEVENT',
   ];
   return [
@@ -73,7 +77,7 @@ const calendar = (order: Order) => {
       event(workshop.id, [
         `DTSTART:${workshop.utc[0]}`,
         `DTEND:${workshop.utc[1]}`,
-        `SUMMARY:${workshop.title}`,
+        `SUMMARY:${text(workshop.title)}`,
         `DESCRIPTION:A Glasspier workshop. Order ${order.id}.`,
       ])
     ),
