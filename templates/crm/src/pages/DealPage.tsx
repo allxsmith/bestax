@@ -220,27 +220,21 @@ export function DealPage() {
           >
             <ul role="list" aria-label={`People at ${company}`}>
               {people.map(p => (
-                <Flex
-                  as="li"
-                  key={p.id}
-                  alignItems="center"
-                  gap="3"
-                  px="5"
-                  py="3"
-                  className="ruled-row"
-                >
-                  <Avatar
-                    name={p.name}
-                    size={32}
-                    color={TEAM[p.owner].color}
-                    aria-hidden
-                  />
-                  <Block mb="0" flexGrow="1" className="shrinks">
-                    <Link to={`/app/contacts/${p.id}`}>{p.name}</Link>
-                    <Paragraph textSize="7">{p.role}</Paragraph>
-                  </Block>
-                  {p.part && <Tag isRounded>{p.part}</Tag>}
-                </Flex>
+                <li key={p.id} className="ruled-row">
+                  <Flex alignItems="center" gap="3" px="5" py="3">
+                    <Avatar
+                      name={p.name}
+                      size={32}
+                      color={TEAM[p.owner].color}
+                      aria-hidden
+                    />
+                    <Block mb="0" flexGrow="1" className="shrinks">
+                      <Link to={`/app/contacts/${p.id}`}>{p.name}</Link>
+                      <Paragraph textSize="7">{p.role}</Paragraph>
+                    </Block>
+                    {p.part && <Tag isRounded>{p.part}</Tag>}
+                  </Flex>
+                </li>
               ))}
             </ul>
           </SectionBox>

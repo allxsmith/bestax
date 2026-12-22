@@ -49,9 +49,9 @@ export function Trail({
         mb="4"
       >
         {SHOW.map(one => (
-          <SegmentedControl.Item key={one.value} value={one.value}>
+          <SegmentedControl.Segment key={one.value} value={one.value}>
             {one.label}
-          </SegmentedControl.Item>
+          </SegmentedControl.Segment>
         ))}
       </SegmentedControl>
       {DAYS.map(day => {

@@ -41,7 +41,7 @@ function CompanyCard({ company: c }: { company: Company }) {
       <Flex alignItems="center" gap="3" mb="4">
         <Avatar name={c.name} size={44} shape="rounded" aria-hidden />
         <Block mb="0" className="shrinks">
-          <Title as="h2" size="6" mb="1">
+          <Title as="h2" textSize="6" mb="1">
             <Link to={`/app/contacts?company=${c.id}`}>{c.name}</Link>
           </Title>
           <Paragraph textSize="7">

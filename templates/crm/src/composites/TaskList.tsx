@@ -37,62 +37,57 @@ function Row({
       ? `${task.due === TODAY ? '' : `${dueDay(task.due)}, `}${task.time}`
       : dueDay(task.due);
   return (
-    <Flex
-      as="li"
-      alignItems="center"
-      gap="3"
-      px="5"
-      py="3"
-      className="ruled-row"
-    >
-      <Checkbox
-        checked={Boolean(task.done)}
-        aria-label={task.title}
-        onChange={event => {
-          const done = event.target.checked;
-          void send(() => crmApi.checkTask(task.id, done));
-        }}
-      />
-      <Block mb="0" displayMobile="none">
-        <Avatar
-          icon={<Icon name={KIND[task.kind].icon} size="small" />}
-          color={KIND[task.kind].color}
-          size={30}
-          aria-hidden
+    <li className="ruled-row">
+      <Flex alignItems="center" gap="3" px="5" py="3">
+        <Checkbox
+          checked={Boolean(task.done)}
+          aria-label={task.title}
+          onChange={event => {
+            const done = event.target.checked;
+            void send(() => crmApi.checkTask(task.id, done));
+          }}
         />
-      </Block>
-      <Block mb="0" flexGrow="1" className="shrinks">
-        {task.done ? (
-          <Paragraph className="is-done">{task.title}</Paragraph>
-        ) : (
-          <Strong>{task.title}</Strong>
-        )}
-        {about && (
-          <Paragraph textSize="7">
-            {companyName(task.company)}
-            {deal && (
-              <>
-                {' · '}
-                <Link to={`/app/pipeline/${deal.id}`}>{deal.name}</Link>
-              </>
-            )}
-          </Paragraph>
-        )}
-      </Block>
-      <Span
-        textSize="7"
-        textAlign="right"
-        flexShrink="0"
-        textWeight={late ? 'semibold' : undefined}
-        textColor={late ? 'danger' : undefined}
-        colorShade={late ? 'bold' : undefined}
-      >
-        {late && <Span visibility="sr-only">Overdue, </Span>}
-        {when}
-      </Span>
-      {withOwner && <Owner id={task.owner} />}
-      {problem}
-    </Flex>
+        <Block mb="0" displayMobile="none">
+          <Avatar
+            icon={<Icon name={KIND[task.kind].icon} size="small" />}
+            color={KIND[task.kind].color}
+            size={30}
+            aria-hidden
+          />
+        </Block>
+        <Block mb="0" flexGrow="1" className="shrinks">
+          {task.done ? (
+            <Paragraph className="is-done">{task.title}</Paragraph>
+          ) : (
+            <Strong>{task.title}</Strong>
+          )}
+          {about && (
+            <Paragraph textSize="7">
+              {companyName(task.company)}
+              {deal && (
+                <>
+                  {' · '}
+                  <Link to={`/app/pipeline/${deal.id}`}>{deal.name}</Link>
+                </>
+              )}
+            </Paragraph>
+          )}
+        </Block>
+        <Span
+          textSize="7"
+          textAlign="right"
+          flexShrink="0"
+          textWeight={late ? 'semibold' : undefined}
+          textColor={late ? 'danger' : undefined}
+          colorShade={late ? 'bold' : undefined}
+        >
+          {late && <Span visibility="sr-only">Overdue, </Span>}
+          {when}
+        </Span>
+        {withOwner && <Owner id={task.owner} />}
+        {problem}
+      </Flex>
+    </li>
   );
 }
 

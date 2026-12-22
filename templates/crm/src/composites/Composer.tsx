@@ -77,7 +77,7 @@ export function Composer({ contact }: { contact: Contact }) {
   };
 
   return (
-    <Box as="section" aria-label="Log activity" mb="5">
+    <Box role="region" aria-label="Log activity" mb="5">
       <SegmentedControl
         aria-label="What to log"
         value={kind}
@@ -89,9 +89,9 @@ export function Composer({ contact }: { contact: Contact }) {
         mb="4"
       >
         {KINDS.map(one => (
-          <SegmentedControl.Item key={one} value={one}>
+          <SegmentedControl.Segment key={one} value={one}>
             {KIND[one].label}
-          </SegmentedControl.Item>
+          </SegmentedControl.Segment>
         ))}
       </SegmentedControl>
       <form onSubmit={submit} noValidate>

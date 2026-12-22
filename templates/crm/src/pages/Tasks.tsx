@@ -68,8 +68,12 @@ export function Tasks() {
               }
               mb="0"
             >
-              <SegmentedControl.Item value="mine">Mine</SegmentedControl.Item>
-              <SegmentedControl.Item value="team">Team</SegmentedControl.Item>
+              <SegmentedControl.Segment value="mine">
+                Mine
+              </SegmentedControl.Segment>
+              <SegmentedControl.Segment value="team">
+                Team
+              </SegmentedControl.Segment>
             </SegmentedControl>
             <Button color="primary" onClick={() => setAdding(true)}>
               <Icon name="plus" />

@@ -183,30 +183,36 @@ function YourDay({ onAdd }: { onAdd: () => void }) {
 function MeetingRow({ meeting: m }: { meeting: Meeting }) {
   const next = m.state === 'next';
   return (
-    <Box
-      as="li"
-      hasShadow={false}
-      p="3"
-      mb="3"
-      bgColor={next ? 'link' : 'background'}
-      backgroundColorShade={next ? 'soft' : undefined}
-    >
-      <Flex justifyContent="space-between" alignItems="baseline" gap="2" mb="1">
-        <Strong>
-          {m.from} to {m.to}
-        </Strong>
-        {next && (
-          <Tag color="link" isRounded>
-            Next
-          </Tag>
-        )}
-        {m.state === 'past' && <Span textSize="7">Done</Span>}
-      </Flex>
-      <Paragraph>{m.title}</Paragraph>
-      <Paragraph textSize="7">
-        <Icon name={m.icon} size="small" /> {m.where} · {m.who}
-      </Paragraph>
-    </Box>
+    <li>
+      <Box
+        hasShadow={false}
+        p="3"
+        mb="3"
+        bgColor={next ? 'link' : 'background'}
+        backgroundColorShade={next ? 'soft' : undefined}
+      >
+        <Flex
+          justifyContent="space-between"
+          alignItems="baseline"
+          gap="2"
+          mb="1"
+        >
+          <Strong>
+            {m.from} to {m.to}
+          </Strong>
+          {next && (
+            <Tag color="link" isRounded>
+              Next
+            </Tag>
+          )}
+          {m.state === 'past' && <Span textSize="7">Done</Span>}
+        </Flex>
+        <Paragraph>{m.title}</Paragraph>
+        <Paragraph textSize="7">
+          <Icon name={m.icon} size="small" /> {m.where} · {m.who}
+        </Paragraph>
+      </Box>
+    </li>
   );
 }
 
@@ -253,33 +259,27 @@ function GoingQuiet() {
     >
       <ul role="list" aria-label="Going quiet">
         {quiet.map(c => (
-          <Flex
-            as="li"
-            key={c.id}
-            alignItems="center"
-            gap="3"
-            px="5"
-            py="3"
-            className="ruled-row"
-          >
-            <Avatar name={c.name} size={32} color="warning" aria-hidden />
-            <Block mb="0" flexGrow="1" className="shrinks">
-              <Link to={`/app/contacts/${c.id}`}>{c.name}</Link>
-              <Paragraph textSize="7">
-                {companyName(c.company)} ·{' '}
-                <Span textColor="warning" colorShade="bold">
-                  {ago(c.last)}
-                </Span>
-              </Paragraph>
-            </Block>
-            <IconButton
-              as="a"
-              href={`mailto:${c.email}`}
-              icon="paper-plane"
-              aria-label={`Email ${c.name}`}
-              size="small"
-            />
-          </Flex>
+          <li key={c.id} className="ruled-row">
+            <Flex alignItems="center" gap="3" px="5" py="3">
+              <Avatar name={c.name} size={32} color="warning" aria-hidden />
+              <Block mb="0" flexGrow="1" className="shrinks">
+                <Link to={`/app/contacts/${c.id}`}>{c.name}</Link>
+                <Paragraph textSize="7">
+                  {companyName(c.company)} ·{' '}
+                  <Span textColor="warning" colorShade="bold">
+                    {ago(c.last)}
+                  </Span>
+                </Paragraph>
+              </Block>
+              <IconButton
+                as="a"
+                href={`mailto:${c.email}`}
+                icon="paper-plane"
+                aria-label={`Email ${c.name}`}
+                size="small"
+              />
+            </Flex>
+          </li>
         ))}
       </ul>
       {!quiet.length && (

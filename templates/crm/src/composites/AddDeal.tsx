@@ -1,6 +1,6 @@
 // Adding a deal, in a modal card. What's wrong shows beside each field and in
 // a line over the form, which takes focus so it's heard.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   Button,
   Buttons,
@@ -8,7 +8,6 @@ import {
   Columns,
   Input,
   Modal,
-  Notification,
   Select,
 } from '@allxsmith/bestax-bulma';
 import { errorMessage } from '../blocks/auth-kit';
@@ -23,6 +22,7 @@ import {
   type Stage,
 } from '../data/seed';
 import { addDays } from '../dates';
+import { ErrorNote } from './ErrorNote';
 import { useCrm } from './useCrm';
 
 interface Wrong {
@@ -48,7 +48,6 @@ export function AddDeal({
   const [wrong, setWrong] = useState<Wrong>({});
   const [failed, setFailed] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const alert = useRef<HTMLDivElement>(null);
   // The modal stays mounted while it's closed, so each opening starts a
   // fresh form, with no last entry and no last error.
   const [opening, setOpening] = useState(0);
@@ -64,9 +63,6 @@ export function AddDeal({
   const count = Object.keys(wrong).length;
   // Each try shows its own error, so each moves focus to it.
   const [tries, setTries] = useState(0);
-  useEffect(() => {
-    if (tries) alert.current?.focus();
-  }, [tries]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -134,19 +130,12 @@ export function AddDeal({
     >
       <form id="add-deal" key={opening} onSubmit={submit} noValidate>
         {(count > 0 || failed) && (
-          <Notification
-            color="danger"
-            isLight
-            role="alert"
-            tabIndex={-1}
-            ref={alert}
-            mb="5"
-          >
+          <ErrorNote tries={tries}>
             {failed ??
               (count === 1
                 ? 'One field needs a look before the deal can go on the board.'
                 : `${count} fields need a look before the deal can go on the board.`)}
-          </Notification>
+          </ErrorNote>
         )}
         <Input
           label="Company"
