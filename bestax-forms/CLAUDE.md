@@ -55,6 +55,11 @@ commits what `pnpm gen` rewrites there too.
   left out. A `schema` still checks the whole form with the value a disabled field holds. That's
   React Hook Form's behavior and it's kept: the TSDoc and the useForm page say to let the schema
   accept such a field.
+- **`Form` owns the `<form>`'s reset event.** A reset button gets the browser's reset and then
+  the form's, to its defaults. React Hook Form's `reset()` with no values resets the `<form>`
+  partway through its own work, and that event must not start a second form reset, which would
+  drop the options the call was given. `Form.tsx` says how the two are told apart, and the reset
+  tests in `Form.test.tsx` hold both.
 - **A new component here touches lists outside the package:** `SCSS_SOURCES` in
   `scripts/lib/api-sources.mjs` (an empty row), the homepage's Forms card in
   `docs/src/data/componentCategories.js`, and `UNRENDERED` in
