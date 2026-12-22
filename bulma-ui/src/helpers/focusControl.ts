@@ -1,4 +1,9 @@
-import { focusStopInside, holdsFocus, tookFocus } from './useFocusTrap';
+import {
+  focusStopInside,
+  holdsFocus,
+  isTabbableKind,
+  tookFocus,
+} from './useFocusTrap';
 
 /**
  * Moves focus to a form control through its ref, whatever element the ref holds, such as the first field with an error after a failed submit.
@@ -8,8 +13,8 @@ import { focusStopInside, holdsFocus, tookFocus } from './useFocusTrap';
  * around the parts that do: a `Combobox` given `data`, `Calendar` and
  * `ColorPicker`. The element around a group of choices, a `Checkboxes` or a
  * `Radios`, is the same shape. `focusControl` covers them all. It focuses
- * the element when it takes focus itself, and otherwise the first tab stop
- * inside it, which is where Tab would land coming into the control: the
+ * the element when it's one that takes focus (a form element, a link, or
+ * anything with a `tabindex`), and otherwise the first tab stop inside it, which is where Tab would land coming into the control: the
  * checked radio of a group, and the first one when none is checked. A
  * disabled, hidden or inert part is passed over, as Tab passes it.
  *
@@ -38,5 +43,15 @@ export function focusControl(element: HTMLElement | null | undefined): boolean {
   if (!element || element.getAttribute('aria-disabled') === 'true') {
     return false;
   }
-  return holdsFocus(element) || tookFocus(element) || focusStopInside(element);
+  if (holdsFocus(element)) return true;
+  // An element around the parts gets its turn after them: some browsers let
+  // a script focus one that scrolls, though it has no `tabindex`, and focus
+  // would stop on the box instead of the control in it.
+  const takesFocusItself =
+    isTabbableKind(element) || element.hasAttribute('tabindex');
+  return (
+    (takesFocusItself && tookFocus(element)) ||
+    focusStopInside(element) ||
+    (!takesFocusItself && tookFocus(element))
+  );
 }

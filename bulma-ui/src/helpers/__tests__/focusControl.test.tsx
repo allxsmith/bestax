@@ -146,6 +146,21 @@ describe('focusControl', () => {
     expect(document.body).toHaveFocus();
   });
 
+  test('focuses a part before an element around it that a script can focus', () => {
+    // A box that scrolls takes a script's focus in some browsers with no
+    // tabindex. jsdom has none of those, so the box here says it does.
+    render(
+      <div data-testid="box">
+        <button>Inside</button>
+      </div>
+    );
+    const box = screen.getByTestId('box');
+    const focusBox = vi.spyOn(box, 'focus');
+    expect(focusControl(box)).toBe(true);
+    expect(screen.getByRole('button')).toHaveFocus();
+    expect(focusBox).not.toHaveBeenCalled();
+  });
+
   test('never moves focus to the element around the parts', () => {
     render(<div data-testid="box">Nothing to focus</div>);
     expect(focusControl(screen.getByTestId('box'))).toBe(false);
