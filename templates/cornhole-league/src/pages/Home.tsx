@@ -211,13 +211,7 @@ export function Home() {
               Standings
             </Title>
           </Block>
-          <Link
-            as={RouterLink}
-            to="/standings"
-            textWeight="semibold"
-            textColor="primary"
-            colorShade="on-scheme"
-          >
+          <Link as={RouterLink} to="/standings" textWeight="semibold">
             <IconText>
               <span>Full standings</span>
               <Icon name="arrow-right" />
@@ -291,13 +285,7 @@ export function Home() {
               Who's throwing hot
             </Title>
           </Block>
-          <Link
-            as={RouterLink}
-            to="/leaders"
-            textWeight="semibold"
-            textColor="primary"
-            colorShade="on-scheme"
-          >
+          <Link as={RouterLink} to="/leaders" textWeight="semibold">
             <IconText>
               <span>All leaders</span>
               <Icon name="arrow-right" />

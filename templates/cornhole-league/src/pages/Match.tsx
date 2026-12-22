@@ -160,7 +160,7 @@ export function Match() {
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        <Tabs.Content>
+        <Tabs.Content className="clovermead-panels" pt="5">
           {match.games.map((_, k) => (
             <Tabs.Content.Item key={k} index={k}>
               {k === number - 1 && (

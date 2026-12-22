@@ -14,22 +14,23 @@
 }
 
 /*
- * The current tab in primary's shade for text. Bulma takes it from the link
- * color, which it sets on .tabs itself, so Theme can't move it there, and
- * this league keeps link's blue for the blue bags.
+ * Links, tabs and the breadcrumb in primary's shade for text. Bulma gives
+ * them the link color, which this league keeps for the blue bags. Its
+ * own rules set the variable for each color scheme, so this does too.
  */
-.tabs {
-  --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
-  --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
+:root,
+[data-theme] {
+  --bulma-link-text: var(--bulma-primary-on-scheme);
+  --bulma-link-text-hover: var(--bulma-primary-on-scheme);
+  --bulma-link-text-active: var(--bulma-text);
 }
 
 /*
- * The breadcrumb's links in the same shade, for the same reason, and the page
- * you are on in the text's own color.
+ * A game's panel lines up with the tabs over it: the panels drop the padding
+ * the Tabs give them, which a phone's tables need the room of.
  */
-.breadcrumb {
-  --bulma-breadcrumb-item-color: var(--bulma-primary-on-scheme);
-  --bulma-breadcrumb-item-active-color: var(--bulma-text);
+.clovermead-panels {
+  --bulma-tabs-content-padding: 0;
 }
 
 /*

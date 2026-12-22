@@ -195,7 +195,13 @@ export function AdminScores() {
         fullHeight
         style={{ border: `1px solid var(--bulma-${SIDE_COLOR[side]})` }}
       >
-        <Flex justifyContent="space-between" alignItems="center" gap="2" mb="3">
+        <Flex
+          justifyContent="space-between"
+          alignItems="center"
+          flexWrap="wrap"
+          gap="2"
+          mb="3"
+        >
           <Flex alignItems="center" gap="2">
             <Tag color={SIDE_COLOR[side]}>{SIDE_NAME[side]}</Tag>
             <TeamName team={TEAM[side]} isStrong />
@@ -318,7 +324,7 @@ export function AdminScores() {
             );
           })}
         </Tabs.List>
-        <Tabs.Content>
+        <Tabs.Content className="clovermead-panels" pt="5">
           {[0, 1, 2].map(k => (
             <Tabs.Content.Item key={k} index={k}>
               {k === shown && k !== current && run.games[k] && (

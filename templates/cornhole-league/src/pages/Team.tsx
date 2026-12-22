@@ -216,13 +216,7 @@ export function Team() {
               note="Newest first"
               icon="list-check"
               actions={
-                <Link
-                  as={RouterLink}
-                  to="/schedule"
-                  textSize="7"
-                  textColor="primary"
-                  colorShade="on-scheme"
-                >
+                <Link as={RouterLink} to="/schedule" textSize="7">
                   Full schedule
                 </Link>
               }
@@ -239,7 +233,6 @@ export function Team() {
                       alignItems="center"
                       justifyContent="space-between"
                       gap="3"
-                      flexWrap="wrap"
                     >
                       <Flex alignItems="center" gap="3">
                         <Tag isRounded>
