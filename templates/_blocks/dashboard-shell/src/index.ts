@@ -46,3 +46,4 @@ export {
   type Moments,
   type SignalOptions,
 } from './signal.ts';
+export { percentile, quickerThan, type Spread } from './spread.ts';

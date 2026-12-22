@@ -1,0 +1,46 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Service health",
+  "description": "A live dashboard for a set of services: requests, errors and p95 latency, a heat map of every request, the failures a release caused, and what calls what.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/developer-tools"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Service health"
+    }
+  ],
+  "blocks": [
+    "chart-panel",
+    "color-scheme",
+    "dashboard-frame",
+    "dashboard-panels",
+    "dashboard-shell",
+    "live-data"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "monitoring",
+    "services",
+    "latency",
+    "errors",
+    "observability",
+    "alerts",
+    "live-data"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22"
+}

@@ -1,0 +1,31 @@
+import { Outlet, createBrowserRouter, redirect } from 'react-router';
+import { Theme } from '@allxsmith/bestax-bulma';
+import { useColorMode } from './blocks/color-scheme';
+import { page } from './blocks/page-viewer';
+import { HealthDashboard } from './HealthDashboard.tsx';
+
+// The page sits in the color mode the header's switch sets, held by the
+// color-scheme block.
+function Root() {
+  const { mode } = useColorMode();
+  return (
+    <Theme isRoot colorMode={mode}>
+      <Outlet />
+    </Theme>
+  );
+}
+
+export const router = createBrowserRouter([
+  {
+    Component: Root,
+    children: [
+      {
+        path: '/',
+        Component: HealthDashboard,
+        ...page('Service health', 'App'),
+      },
+      // One page, so any other address goes to it.
+      { path: '*', loader: () => redirect('/') },
+    ],
+  },
+]);
