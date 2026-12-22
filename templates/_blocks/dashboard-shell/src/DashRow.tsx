@@ -223,7 +223,7 @@ export function DashRow({
         // panels are as wide while they're resized as they are after.
         <Flex
           pos="absolute"
-          pt="1"
+          pt="2"
           style={{ insetBlockStart: 0, insetInlineEnd: 0 }}
         >
           <IconButton
