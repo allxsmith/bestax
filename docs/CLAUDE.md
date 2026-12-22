@@ -136,8 +136,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   so it goes when the mistake does. A fence the test cannot parse fails too, marked or not,
   since no rule can read it. An example that is not code at all belongs in a `text` fence.
   A `jsx live` or `tsx live` fence is also type-checked against the builds of the library and
-  of each package in `EXTRA_PACKAGES` (the charts and the AI kit), and against Recharts for the
-  names the charts' `peerNames` take from it, in `pnpm test`
+  of each package in `EXTRA_PACKAGES` (the charts, the AI kit and the forms package), and against the
+  peers their `peerNames` take names from, in `pnpm test`
   (`scripts/docs-fence-types.test.mjs`, whose header says how a live fence is read), so a prop
   the component does not take fails even though the page renders. One that is wrong on purpose
   takes `notypecheck` in its info string (` ```tsx live notypecheck `), which also changes
@@ -162,7 +162,7 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   the fence becomes an `App.tsx` with exactly the imports it uses, its `/img/...` paths in
   strings and CSS `url()`s pointed at the site since a sandbox has no `static/img`, inside the
   create-bestax `vite-ts` template (StackBlitz; CodeSandbox gets a Create React App layout), installing the library release this build read or a later compatible one.
-  The packages beside the library that the live scope holds, the charts and the AI kit, are
+  The packages beside the library that the live scope holds, the charts, the AI kit and the forms package, are
   listed once, in `EXTRA_PACKAGES` in `src/theme/CodeBlock/sandbox/packages.mjs`, with the peers
   a sandbox installs with each. An example that uses one of their exports imports it from that
   package and installs the package and its peers too (`releaseRange` in `sandbox/projects.mjs`
@@ -306,8 +306,9 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
 `docs/guides/library/forms/index.md` is the guide to `@allxsmith/bestax-forms`, a sidebar category
 like the charts'. Its live examples are whole forms:
 
-- An example opens with `import { z } from 'zod';`, and with the import of each React Hook Form
-  hook it uses, from `react-hook-form`. bestax-forms re-exports none of them.
+- An example with a schema opens with `import { z } from 'zod';`, and with the import of each
+  React Hook Form hook it uses, from `react-hook-form`. bestax-forms re-exports none of them. Keep
+  each import on one line: the live editor and the type-check read imports a line at a time.
 - A live fence is one function, so the schema and any stand-in for a server sit inside it.
 - A button that doesn't submit takes `type="button"`.
 - A personal field takes its `autoComplete` token, and each form has an `aria-label` and says
