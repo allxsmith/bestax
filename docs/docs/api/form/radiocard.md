@@ -274,7 +274,7 @@ import { z } from 'zod';
 
 function Plans() {
   const schema = z.object({ plan: z.enum(['free', 'team'], 'Pick a plan') });
-  const form = useForm({ schema, defaultValues: { plan: '' } });
+  const form = useForm({ schema });
 
   return (
     <Form form={form} aria-label="Plans" onSubmit={() => {}}>

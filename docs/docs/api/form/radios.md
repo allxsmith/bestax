@@ -189,7 +189,7 @@ function Shipping() {
   const schema = z.object({
     speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),
   });
-  const form = useForm({ schema, defaultValues: { speed: '' } });
+  const form = useForm({ schema });
 
   return (
     <Form form={form} aria-label="Shipping" onSubmit={() => {}}>

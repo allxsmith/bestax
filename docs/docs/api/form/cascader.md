@@ -385,7 +385,7 @@ import { z } from 'zod';
 
 function Office() {
   const schema = z.object({ city: z.string('Pick a city') });
-  const form = useForm({ schema, defaultValues: { city: null } });
+  const form = useForm({ schema });
 
   return (
     <Form form={form} aria-label="Office" onSubmit={() => {}}>

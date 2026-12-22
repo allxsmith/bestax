@@ -513,7 +513,7 @@ import { z } from 'zod';
 
 function Move() {
   const schema = z.object({ folder: z.string('Pick a folder') });
-  const form = useForm({ schema, defaultValues: { folder: null } });
+  const form = useForm({ schema });
 
   return (
     <Form form={form} aria-label="Move" onSubmit={() => {}}>

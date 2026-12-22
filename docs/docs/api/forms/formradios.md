@@ -46,8 +46,8 @@ import { FormRadios } from '@allxsmith/bestax-forms';
 
 ### Basic Usage
 
-The field holds the picked radio's value. Give each radio a `value`, and no `name`. Start it from
-`''` for a group with nothing picked.
+The field holds the picked radio's value. Give each radio a `value`, and no `name`. Leave
+the field out of `defaultValues` for a group that starts with nothing picked.
 
 ```tsx live
 import { z } from 'zod';
@@ -56,7 +56,7 @@ function Shipping() {
   const schema = z.object({
     speed: z.enum(['standard', 'express'], 'Pick a shipping speed'),
   });
-  const form = useForm({ schema, defaultValues: { speed: '' } });
+  const form = useForm({ schema });
   const [picked, setPicked] = useState('');
 
   return (

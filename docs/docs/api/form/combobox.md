@@ -682,7 +682,7 @@ import { z } from 'zod';
 
 function Address() {
   const schema = z.object({ country: z.string('Pick a country') });
-  const form = useForm({ schema, defaultValues: { country: null } });
+  const form = useForm({ schema });
 
   return (
     <Form form={form} aria-label="Address" onSubmit={() => {}}>
