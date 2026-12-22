@@ -188,12 +188,13 @@ export function Board<T>({
   });
   if (landed.length) {
     setPending(pending.filter(one => !landed.includes(one)));
-    setSaid(
-      landed.map(({ id, name, to }) => ({
-        id,
-        text: `Moved ${name} to ${columns.find(c => c.id === to)?.title}`,
-      }))
-    );
+    // The last few stay, since a line that goes before it's read out is lost,
+    // and each is read once.
+    const news = landed.map(({ id, name, to }) => ({
+      id,
+      text: `Moved ${name} to ${columns.find(c => c.id === to)?.title}`,
+    }));
+    setSaid([...said, ...news].slice(-10));
   }
 
   // Focus leaves with a card that moves or goes. It follows a card that moved,

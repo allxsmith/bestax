@@ -7,13 +7,14 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document, getComputedStyle, requestAnimationFrame */
+/* global DataTransfer, document, DragEvent, getComputedStyle, requestAnimationFrame */
 
 export const SCENARIOS = [
   'columns',
   'menu',
   'drag',
   'folded',
+  'quick',
   'away',
   'rtl',
   'tablet',
@@ -242,6 +243,47 @@ export async function run({
           async () =>
             (await page.locator('.is-target, .is-dragged').count()) === 0
         )
+      );
+    },
+    async quick(page, record) {
+      const names = ['Bleed the front brake', 'True both wheels'];
+      // Two drops a moment apart, closer together than the board waits before
+      // it says anything.
+      await page.evaluate(async all => {
+        const pause = () => new Promise(done => setTimeout(done, 20));
+        const to = [...document.querySelectorAll('.board-column')].find(
+          column =>
+            column.querySelector('.board-title').textContent === 'On the stand'
+        );
+        for (const name of all) {
+          const card = [...document.querySelectorAll('.board-card')].find(one =>
+            one.textContent.includes(name)
+          );
+          const dataTransfer = new DataTransfer();
+          const send = (node, type) =>
+            node.dispatchEvent(
+              new DragEvent(type, {
+                bubbles: true,
+                cancelable: true,
+                dataTransfer,
+              })
+            );
+          send(card, 'dragstart');
+          await pause();
+          send(to, 'dragover');
+          send(to, 'drop');
+          await pause();
+        }
+      }, names);
+      record(
+        'two moves a moment apart are both said',
+        await until(async () => {
+          const words = await says(page);
+          return names.every(name =>
+            words.includes(`Moved ${name} to On the stand`)
+          );
+        }),
+        await says(page)
       );
     },
     async away(page, record) {
