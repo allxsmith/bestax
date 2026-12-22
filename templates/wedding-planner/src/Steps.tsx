@@ -41,8 +41,10 @@ function Steps() {
         const art = (
           <Column>
             {/* Decoration, as the original's illustrations were, so screen
-                readers pass over it. */}
+                readers pass over it. Inline, as they were, so it follows the
+                column's text, centered on a phone. */}
             <Block
+              display="inline-block"
               mb="0"
               className={step.wide ? 'step-art-wide' : 'step-art'}
               aria-hidden
