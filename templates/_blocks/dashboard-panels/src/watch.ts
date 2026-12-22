@@ -37,16 +37,17 @@ export function watch(
 ): Pick<AlertRule, 'state' | 'since' | 'value'> {
   const now = figure(at);
   const over = now > limit;
-  let minutes = 1;
-  while (minutes < LOOK_BACK && figure(at - minutes * MINUTE) > limit === over)
-    minutes += 1;
+  // The whole minutes it has been as it is now.
+  let held = 0;
+  while (held < LOOK_BACK && figure(at - (held + 1) * MINUTE) > limit === over)
+    held += 1;
   return {
-    state: !over ? 'ok' : minutes >= hold ? 'firing' : 'pending',
+    state: !over ? 'ok' : held >= hold ? 'firing' : 'pending',
     value: format(now),
     since:
-      minutes === LOOK_BACK
+      held === LOOK_BACK
         ? `over ${formatAge(LOOK_BACK)}`
-        : formatAge(minutes),
+        : formatAge(Math.max(1, held)),
   };
 }
 
