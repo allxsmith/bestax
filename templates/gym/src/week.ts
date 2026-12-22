@@ -109,6 +109,13 @@ export function stateOf(session: Session, now = new Date()) {
   return daysBetween(now, session.start) > AHEAD ? 'later' : 'open';
 }
 
+/** How many hours before a class its spot can last be given up. */
+export const GIVE_UP_HOURS = 2;
+
+/** Whether it is too late to give up a spot in a class. */
+export const isLate = (session: Session, now = new Date()) =>
+  session.start.getTime() - now.getTime() < GIVE_UP_HOURS * 36e5;
+
 /** The day a class more than a week away opens for booking. */
 export const opensOn = (session: Session) => addDays(session.start, -AHEAD);
 

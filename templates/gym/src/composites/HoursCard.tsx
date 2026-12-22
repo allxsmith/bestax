@@ -10,12 +10,14 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { formatTime } from '../blocks/booking-form';
 import { HOURS } from '../content';
+import { useNow } from '../useNow';
 import { hoursOn, isOpen } from '../week';
 import { ToneTag } from './ToneTag';
 
 /** The week's hours, today's line picked out, and whether the doors are open now. */
 export function HoursCard() {
-  const today = hoursOn(new Date());
+  const now = useNow();
+  const today = hoursOn(now);
   return (
     <Card mb="5">
       <Card.Content>
@@ -29,7 +31,7 @@ export function HoursCard() {
           <Title as="h2" textSize="5" textWeight="semibold" mb="0">
             Opening hours
           </Title>
-          {isOpen() ? (
+          {isOpen(now) ? (
             <ToneTag tone="success" icon="door-open" isRounded>
               Open now
             </ToneTag>

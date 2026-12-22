@@ -22,6 +22,7 @@ import {
 } from '../composites/WeekFilters';
 import { COACHES, SLOTS, TYPES, TYPE_KEYS } from '../content';
 import { countOf, useSpots } from '../spots';
+import { useNow } from '../useNow';
 import {
   AHEAD,
   allSessions,
@@ -44,7 +45,7 @@ type Slot = TimetableItem & { session: Session };
 export function Timetable() {
   const [params, setParams] = useSearchParams();
   const spots = useSpots();
-  const now = new Date();
+  const now = useNow();
   const today = dayKey(now);
 
   const asked = params.get('type');
@@ -55,12 +56,12 @@ export function Timetable() {
 
   const [hideFull, setHideFull] = useState(false);
   // A day asked for, or the open class's, else today.
-  const [day, setDay] = useState(() => {
-    const from = picked?.day ?? params.get('day');
-    return from && [0, 1].some(w => weekDays(w).some(d => dayKey(d) === from))
-      ? from
+  const [chosen, setDay] = useState(picked?.day ?? params.get('day'));
+  // Or today again, once a new week has left the chosen day behind.
+  const day =
+    chosen && [0, 1].some(w => weekDays(w, now).some(d => dayKey(d) === chosen))
+      ? chosen
       : today;
-  });
   const week = weekDays(0, now).some(one => dayKey(one) === day) ? 0 : 1;
   const days = weekDays(week, now);
 

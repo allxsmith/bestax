@@ -46,8 +46,10 @@ function useScrollToSection() {
   const type = useNavigationType();
   const lastRef = useRef(pathname);
   useEffect(() => {
-    // A plain link to a section, `#main`, is a POP too, on its own page.
-    const returning = type === 'POP' && lastRef.current !== pathname;
+    // A plain link to a section, `#main`, is a POP too, on its own page, but
+    // the router has no key for it.
+    const returning =
+      type === 'POP' && (lastRef.current !== pathname || key !== 'default');
     lastRef.current = pathname;
     if (!hash || returning) return;
     document.getElementById(hash.slice(1))?.scrollIntoView();

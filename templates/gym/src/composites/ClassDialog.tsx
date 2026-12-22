@@ -31,10 +31,18 @@ import {
   countOf,
   giveUpSpot,
   takeSpot,
+  useEmails,
   useFirstClass,
   useSpots,
 } from '../spots';
-import { allSessions, opensOn, shortDay, stateOf, type Session } from '../week';
+import {
+  allSessions,
+  isLate,
+  opensOn,
+  shortDay,
+  stateOf,
+  type Session,
+} from '../week';
 import { IconRow } from './IconRow';
 import { Intensity } from './Intensity';
 import { TypeTag } from './ToneTag';
@@ -147,6 +155,7 @@ export function ClassDialog({
   onPick: (session: Session) => void;
 }) {
   const spots = useSpots();
+  const emails = useEmails();
   const [who, setWho] = useState({ name: '', email: '' });
   // Whether this booking is the free first class. Until the visitor says, it
   // is when they came for one and haven't booked it.
@@ -211,7 +220,12 @@ export function ClassDialog({
       return;
     }
     // A place on a waitlist isn't a class yet, so it isn't the free one.
-    takeSpot(session.id, full ? 'waiting' : 'booked', isFirst && !full);
+    takeSpot(
+      session.id,
+      full ? 'waiting' : 'booked',
+      who.email,
+      isFirst && !full
+    );
     setSays(null);
     setFresh(session.id);
   };
@@ -298,25 +312,37 @@ export function ClassDialog({
                   : `You’re ${ordinal(countOf(session, spot).waiting)} on the waitlist`}
               </Strong>
               {spot === 'booked'
-                ? `${who.email ? `The details are on their way to ${who.email}. ` : ''}Arrive by ${early(session)}, ${session.meet}${firstClass === session.id ? `, and ${session.coach.short} will show you around. Your first class is free.` : '.'}`
-                : `We email you${who.email ? ` at ${who.email}` : ''} the moment a spot opens, up to two hours before.`}
+                ? `The details are on their way to ${emails[session.id]}. Arrive by ${early(session)}, ${session.meet}${firstClass === session.id ? `, and ${session.coach.short} will show you around. Your first class is free.` : '.'}`
+                : `We email you at ${emails[session.id]} the moment a spot opens, up to two hours before.`}
             </Message>
           </div>
           <Facts session={session} taken />
-          <Button
-            isOutlined
-            color="danger"
-            size="small"
-            onClick={() => {
-              giveUpSpot(session.id);
-              close();
-            }}
-          >
-            <Icon name="xmark" />
-            <span>
-              {spot === 'booked' ? 'Give up my spot' : 'Leave the waitlist'}
-            </span>
-          </Button>
+          {spot === 'booked' && isLate(session) ? (
+            <Paragraph textSize="7">
+              It’s too close to the class to give your spot up here. Call the
+              desk on {CLUB.phone} if you can’t come.
+            </Paragraph>
+          ) : (
+            <Button
+              isOutlined
+              color="danger"
+              size="small"
+              onClick={() => {
+                if (spot === 'booked' && isLate(session)) {
+                  // It got too late while the dialog was open: draw it again.
+                  setProblems({});
+                  return;
+                }
+                giveUpSpot(session.id);
+                close();
+              }}
+            >
+              <Icon name="xmark" />
+              <span>
+                {spot === 'booked' ? 'Give up my spot' : 'Leave the waitlist'}
+              </span>
+            </Button>
+          )}
         </>
       )}
       {session && !spot && (

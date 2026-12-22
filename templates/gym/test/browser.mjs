@@ -22,6 +22,7 @@ const SCENARIOS = [
   'menu',
   'dark',
   'spoken',
+  'clock',
   'lost',
   'widths',
 ];
@@ -669,6 +670,116 @@ export async function run({
           () => false,
           () => true
         )
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('clock')) {
+      const record = recorder('clock');
+      // A page left open, looked at again when it is `time`.
+      const later = async (page, time) => {
+        await page.clock.setFixedTime(time);
+        await page.evaluate(() =>
+          document.dispatchEvent(new window.Event('visibilitychange'))
+        );
+      };
+      let page = await open('');
+      await shows(page.getByRole('link', { name: /Boxing Basics, 5:30 PM/ }));
+      await later(page, new Date(2026, 11, 16, 17, 31));
+      record(
+        'a class that has begun leaves the home page',
+        await gone(page.getByRole('link', { name: /Boxing Basics, 5:30 PM/ }))
+      );
+      await page.close();
+
+      page = await open('visit');
+      const wasOpen = await shows(page.getByText('Open now'));
+      await later(page, new Date(2026, 11, 16, 22, 1));
+      record(
+        'the opening hours say when the doors close',
+        wasOpen && (await shows(page.getByText('Closed now')))
+      );
+      await page.close();
+
+      page = await open('timetable');
+      let dialog = page.getByRole('dialog');
+      const book = async (tile, email) => {
+        await tile.click();
+        await dialog.getByLabel('Name').fill('Sam Rivera');
+        await dialog.getByLabel('Email').fill(email);
+        await dialog.getByRole('button', { name: /Book my|Join the/ }).click();
+        await dialog.getByRole('button', { name: 'Done' }).click();
+        await dialog.waitFor({ state: 'hidden' });
+      };
+      const boxing = tiles(page).filter({ hasText: 'Boxing Basics' });
+      await book(boxing, 'one@example.com');
+      await book(
+        tiles(page).filter({ hasText: 'Full, 3 waiting' }),
+        'two@example.com'
+      );
+      await boxing.click();
+      record(
+        'each class keeps the address it was booked with',
+        await shows(dialog.getByText('on their way to one@example.com'))
+      );
+      await dialog.getByRole('button', { name: 'Done' }).click();
+      await dialog.waitFor({ state: 'hidden' });
+      await later(page, new Date(2026, 11, 16, 15, 31));
+      await boxing.click();
+      record(
+        'a spot cannot be given up in the last two hours',
+        (await shows(dialog.getByText('It’s too close to the class'))) &&
+          (await dialog
+            .getByRole('button', { name: 'Give up my spot' })
+            .count()) === 0
+      );
+      await page.close();
+
+      page = await open('timetable', 390);
+      await page.getByRole('button', { name: 'Tuesday, December 15' }).click();
+      await later(page, new Date(2026, 11, 21, 9, 0));
+      record(
+        'a day last week gives way to today',
+        await shows(
+          page.locator(
+            'button[aria-label="Monday, December 21"][aria-pressed="true"]'
+          )
+        )
+      );
+      await page.close();
+
+      // Back within a page, from the plain link in its breadcrumb.
+      page = await open('');
+      await page
+        .getByRole('link', { name: 'See class packs and day passes' })
+        .click();
+      await page.locator('#passes').waitFor();
+      await page.waitForFunction(() => window.scrollY > 0);
+      const away = await page.evaluate(() => {
+        const passes = document.getElementById('passes');
+        const place = Math.round(
+          window.scrollY + passes.getBoundingClientRect().top - 300
+        );
+        window.scrollTo(0, place);
+        return place;
+      });
+      await page.waitForFunction(to => window.scrollY === to, away);
+      await page.evaluate(() => {
+        window.location.hash = '#main';
+      });
+      await page.waitForFunction(to => window.scrollY < to, away);
+      await page.goBack();
+      record(
+        'Back within a page returns to where the visitor was',
+        await page
+          .waitForFunction(to => Math.abs(window.scrollY - to) <= 1, away, {
+            timeout: 5000,
+          })
+          .then(
+            () => true,
+            () => false
+          ),
+        `${away}`
       );
       await page.close();
     }

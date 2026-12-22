@@ -17,6 +17,7 @@ import {
 import { formatTime } from '../blocks/booking-form';
 import { IconTile } from '../blocks/marketing-kit';
 import { countOf, useSpots } from '../spots';
+import { useNow } from '../useNow';
 import { dayKey, upNext } from '../week';
 import { SpotsTag } from './SpotsTag';
 import { TypeTag } from './ToneTag';
@@ -24,7 +25,7 @@ import { TypeTag } from './ToneTag';
 /** The next classes on the timetable, in a Box over the hero's foot. */
 export function TodayBox() {
   const spots = useSpots();
-  const { day, word, sessions } = upNext();
+  const { day, word, sessions } = upNext(useNow());
   const title = day.toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
