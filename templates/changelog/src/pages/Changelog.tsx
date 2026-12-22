@@ -55,7 +55,7 @@ function Head() {
         <Columns isVCentered gap="6">
           <Column>
             <Eyebrow icon="clock-rotate-left">Changelog</Eyebrow>
-            <Title as="h1" textSize="1" textSizeMobile="2" mt="3">
+            <Title as="h1" textSize="1" textSizeMobile="2" mt="3" mb="3">
               What’s new in Pebblepath
             </Title>
             <SubTitle as="p" textSize="5">

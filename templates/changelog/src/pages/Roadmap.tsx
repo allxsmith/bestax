@@ -75,7 +75,7 @@ export function Roadmap() {
     <Section>
       <Container>
         <Eyebrow icon="map">Roadmap</Eyebrow>
-        <Title as="h1" textSize="2" textSizeMobile="3" mt="3">
+        <Title as="h1" textSize="2" textSizeMobile="3" mt="3" mb="3">
           What we’re working on
         </Title>
         <SubTitle as="p" textSize="5" mb="6">

@@ -1,6 +1,7 @@
 import {
   CodeBlock,
   Icon,
+  ListItem,
   Flex,
   Stack,
   Paragraph,
@@ -13,20 +14,22 @@ export function ChangeView({ change }: { change: Change }) {
   const { icon, color } = KINDS[change.kind];
   return (
     <>
-      {change.text && <Paragraph>{change.text}</Paragraph>}
+      {change.text && <Paragraph mb="4">{change.text}</Paragraph>}
       {change.points.length > 0 && (
         <Stack as="ul" gap="2" mb="4">
           {change.points.map(point => (
-            <Flex key={point} as="li" gap="2">
-              <Icon
-                name={icon}
-                size="small"
-                textColor={color}
-                colorShade="on-scheme"
-                mt="1"
-              />
-              <span>{point}</span>
-            </Flex>
+            <ListItem key={point}>
+              <Flex gap="2">
+                <Icon
+                  name={icon}
+                  size="small"
+                  textColor={color}
+                  colorShade="on-scheme"
+                  mt="1"
+                />
+                <span>{point}</span>
+              </Flex>
+            </ListItem>
           ))}
         </Stack>
       )}
