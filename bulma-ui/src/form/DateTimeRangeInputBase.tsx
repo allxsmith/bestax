@@ -267,6 +267,7 @@ export const DateTimeRangeInputBase = forwardRef<
     monthNames,
     nearbyMonthDays = true,
     monthsToShow = 1,
+    weekNumbers = false,
     hourFormat = '24',
     enableSeconds = false,
     incrementHours = 1,
@@ -918,6 +919,7 @@ export const DateTimeRangeInputBase = forwardRef<
             nearbyMonthDays={nearbyMonthDays}
             month={month}
             monthsToShow={monthCount}
+            weekNumbers={weekNumbers}
             onMonthChange={handleMonthChange}
             color={color}
             size={size}

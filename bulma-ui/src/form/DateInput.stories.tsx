@@ -45,9 +45,14 @@ const meta: Meta<typeof DateInput> = {
     },
     granularity: {
       control: 'select',
-      options: ['day', 'month', 'year'],
+      options: ['day', 'week', 'month', 'quarter', 'year'],
       description:
-        'What the calendar shows and what a selection means: a day, a month (the first of it) or a year (its first day).',
+        'What the calendar shows and what a selection means: a day, or a week, month, quarter or year, whose value is its first day.',
+    },
+    weekNumbers: {
+      control: 'boolean',
+      description:
+        'Add a column of week numbers before the days of the day grid.',
     },
     inline: { control: 'boolean' },
     disabled: { control: 'boolean' },
@@ -737,6 +742,92 @@ export const MonthPicker: Story = {
       description: {
         story:
           '`granularity="month"` opens on a grid of the year\'s months, and the header steps a year at a time. Picking a month commits its first day. `min` is today, so past months are disabled while this month stays selectable though part of it has passed.',
+      },
+    },
+  },
+};
+
+export const WeekPicker: Story = {
+  args: {
+    label: 'Sprint week',
+    granularity: 'week',
+    firstDayOfWeek: 1,
+    weekNumbers: true,
+    inline: true,
+    defaultValue: new Date(2026, 11, 14),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`granularity="week"` keeps the day grid and picks a whole week: the row answers hover and keyboard focus, and a click on any of its days commits the week\'s first day, by `firstDayOfWeek`. `weekNumbers` adds the week-number column, in ISO 8601 numbers when the week starts on Monday.',
+      },
+    },
+  },
+};
+
+export const WeekPickerField: Story = {
+  args: {
+    label: 'Sprint week',
+    granularity: 'week',
+    defaultValue: new Date(2026, 11, 13),
+    mobileNative: false,
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Behind a field, a week is written as its first day. Typing is free-form here: type a date and the picker takes the week holding it on Enter or as you leave the field.',
+      },
+    },
+  },
+};
+
+export const QuarterPicker: Story = {
+  args: {
+    label: 'Reporting quarter',
+    granularity: 'quarter',
+    defaultValue: new Date(2026, 6, 1),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`granularity="quarter"` opens on the year\'s four quarters, and the header steps a year at a time. Picking one commits its first day, and the field reads `2026-Q3`: type the year, then a digit from 1 to 4.',
+      },
+    },
+  },
+};
+
+export const InlineQuarterPicker: Story = {
+  args: {
+    label: 'Reporting quarter',
+    granularity: 'quarter',
+    inline: true,
+    defaultValue: new Date(2026, 6, 1),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Rendered inline, the quarter grid shows without a popover. Each quarter is named by the text it shows.',
+      },
+    },
+  },
+};
+
+export const WeekNumbers: Story = {
+  args: {
+    label: 'Delivery date',
+    weekNumbers: true,
+    inline: true,
+    defaultValue: new Date(2026, 11, 14),
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`weekNumbers` adds a column of week numbers to the day grid at any granularity. With the week starting on Sunday, as here, week 1 is the one holding 1 January.',
       },
     },
   },

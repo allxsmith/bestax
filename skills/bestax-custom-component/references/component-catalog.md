@@ -197,6 +197,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [Switch](https://bestax.io/docs/api/form/switch) — The `Switch` component provides a toggle switch for boolean on/off states.
 - [Taginput](https://bestax.io/docs/api/form/taginput) — The `Taginput` component provides a tag/chip input field for managing multiple tags.
 - [TextArea](https://bestax.io/docs/api/form/textarea) — The `TextArea` component provides a Bulma-styled multi-line text input, supporting color, size, hover/focus/loading states…
+- [TimeGrid](https://bestax.io/docs/api/form/datetime/timegrid) — The `TimeGrid` component renders a grid of time slots as buttons where one can be picked, the way a booking flow offers its free times.
 - [TimeInput](https://bestax.io/docs/api/form/datetime/timeinput) — The `TimeInput` component is a form input that opens a popover spinner for time-of-day selection.
 - [TimeRangeInput](https://bestax.io/docs/api/form/datetime/timerangeinput) — The `TimeRangeInput` component is a form input for a start and end time, turned on two sets of wheels in one popover or typed into two segmented inputs.
 - [TreeSelect](https://bestax.io/docs/api/form/treeselect) — The `TreeSelect` component is a form field whose options are a tree, such as categories, places or teams: it opens a panel holding a real `TreeView`…

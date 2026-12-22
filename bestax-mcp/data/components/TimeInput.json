@@ -780,6 +780,13 @@
               "required": false
             },
             {
+              "name": "chooseWeek",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a week.",
+              "required": false
+            },
+            {
               "name": "chooseMonth",
               "type": "string",
               "default": null,
@@ -787,10 +794,31 @@
               "required": false
             },
             {
+              "name": "chooseQuarter",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a quarter.",
+              "required": false
+            },
+            {
               "name": "chooseYear",
               "type": "string",
               "default": null,
               "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "week",
+              "type": "string",
+              "default": "'Week'",
+              "description": "Names the week-number column `weekNumbers` adds, and with its number each week in it: \"Week 51\".",
+              "required": false
+            },
+            {
+              "name": "quarter",
+              "type": "string",
+              "default": "'Q'",
+              "description": "What a quarter is written with before its number, \"Q3\": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token.",
               "required": false
             },
             {
@@ -1415,6 +1443,13 @@
               "required": false
             },
             {
+              "name": "chooseWeek",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a week.",
+              "required": false
+            },
+            {
               "name": "chooseMonth",
               "type": "string",
               "default": null,
@@ -1422,10 +1457,31 @@
               "required": false
             },
             {
+              "name": "chooseQuarter",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a quarter.",
+              "required": false
+            },
+            {
               "name": "chooseYear",
               "type": "string",
               "default": null,
               "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "week",
+              "type": "string",
+              "default": "'Week'",
+              "description": "Names the week-number column `weekNumbers` adds, and with its number each week in it: \"Week 51\".",
+              "required": false
+            },
+            {
+              "name": "quarter",
+              "type": "string",
+              "default": "'Q'",
+              "description": "What a quarter is written with before its number, \"Q3\": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token.",
               "required": false
             },
             {

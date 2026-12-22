@@ -311,6 +311,7 @@ function RangeFormDemo() {
 - Each end's wheels sit in a `role="group"` named by the visible heading above them, "Start time" or "End time", so two wheels named "hours" read as the start's and the end's.
 - Each wheel is the `role="spinbutton"` `TimeInput` has, with `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and `aria-valuetext`. A `readOnly` inline picker puts `aria-readonly="true"` on each and keeps them in the tab order, and a `disabled` one puts `aria-disabled="true"` on each and takes them out of it.
 - A wheel turned to a time its end can't take goes back to the value, so its `aria-valuetext` says the time the field holds. The end's wheels dim the times before the start, AM or PM included, as they dim what `unselectableTimes` blocks.
+- An empty end's wheels rest on the start's time, and an empty start's on midnight, and that end stays empty until one of its wheels turns: Enter, OK and Done keep the range as it is. To end the range at the start's time, turn a wheel away and back, or type the time.
 - In forced colors (Windows' contrast themes), the wheels draw their selection band and focus ring in the system's highlight colors, as `TimeInput`'s do, and while an input that can't be typed in, with `readOnly` or `editable={false}`, is focused, the field around the two inputs draws an outline in Bulma's focus style and width, painted in a system color.
 - On a right-to-left page the launcher sits at the end of the line and the clock icon at the start, and the start's wheels come first in the reading direction. Each set of wheels keeps `dir="ltr"`, so hours stay to the left of minutes.
 - Where the two sets of wheels don't fit side by side, as on a phone, they wrap to a column, start above end, so each keeps its width.
@@ -411,8 +412,12 @@ function RangeFormDemo() {
   - `prevYear`: `string` — Month grid header: steps back a year.
   - `nextYear`: `string` — Month grid header: steps forward a year.
   - `chooseDate`: `string`
+  - `chooseWeek`: `string` — Launcher and popover name when the picker selects a week.
   - `chooseMonth`: `string` — Launcher and popover name when the picker selects a month.
+  - `chooseQuarter`: `string` — Launcher and popover name when the picker selects a quarter.
   - `chooseYear`: `string` — Launcher, popover and year list name when the picker selects a year.
+  - `week`: `string` — Names the week-number column `weekNumbers` adds, and with its number each week in it: "Week 51". Default `'Week'`.
+  - `quarter`: `string` — What a quarter is written with before its number, "Q3": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token. Default `'Q'`.
   - `rangeStart`: `string` — Range picking: names the start of a range, in the calendar and the field.
   - `rangeEnd`: `string` — Range picking: names the end of a range, in the calendar and the field.
   - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.

@@ -24,11 +24,10 @@ import {
   DateFormatOption,
   defaultTimeFormat,
   formatTime,
-  fromIsoTime,
   hourCycleFromFormat,
   parseTime,
-  toIsoTime,
 } from './_pickerInternals/formatters';
+import { fromIsoTime, toIsoTime } from './_pickerInternals/isoTime';
 import {
   floorMin,
   isWithin,

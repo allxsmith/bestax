@@ -1,11 +1,18 @@
 import { numberFormatFor } from '../../helpers/localeFormat';
-import { FIRST_YEAR, makeDate } from './dateUtils';
+import {
+  addDays,
+  FIRST_YEAR,
+  makeDate,
+  startOfWeek,
+  weekOfYear,
+} from './dateUtils';
 import type { DateGranularity } from './pickerTypes';
 
 export type DateFormatOption = Intl.DateTimeFormatOptions | string;
 
 export const DEFAULT_DATE_FORMAT = 'YYYY-MM-DD';
 export const DEFAULT_MONTH_FORMAT = 'YYYY-MM';
+export const DEFAULT_QUARTER_FORMAT = 'YYYY-Q';
 export const DEFAULT_YEAR_FORMAT = 'YYYY';
 export const DEFAULT_TIME_FORMAT_24 = 'HH:mm';
 export const DEFAULT_TIME_FORMAT_12 = 'hh:mm A';
@@ -13,7 +20,7 @@ export const DEFAULT_DATETIME_FORMAT = 'YYYY-MM-DD HH:mm';
 
 const pad = (n: number, width = 2): string => String(n).padStart(width, '0');
 
-const TOKEN_RE = /YYYY|YY|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|A|a/g;
+const TOKEN_RE = /YYYY|YY|MM|M|DD|D|HH|H|hh|h|mm|m|ss|s|A|a|Q/g;
 
 function formatToken(d: Date, token: string): string {
   switch (token) {
@@ -63,8 +70,16 @@ function formatToken(d: Date, token: string): string {
   }
 }
 
-function formatTokenString(d: Date, fmt: string): string {
-  return fmt.replace(TOKEN_RE, t => formatToken(d, t));
+// `Q` is a token only for a quarter picker, which passes the letter its
+// quarters are written with: `'YYYY-Q'` then reads `2026-Q3`. Anywhere else
+// it stays the letter it has always been in a format.
+function formatTokenString(d: Date, fmt: string, quarter?: string): string {
+  return fmt.replace(TOKEN_RE, t => {
+    if (t !== 'Q') return formatToken(d, t);
+    return quarter === undefined
+      ? t
+      : `${quarter}${Math.floor(d.getMonth() / 3) + 1}`;
+  });
 }
 
 function formatWithIntl(
@@ -75,13 +90,18 @@ function formatWithIntl(
   return new Intl.DateTimeFormat(locale, options).format(d);
 }
 
+/**
+ * @param quarter the letter a quarter picker writes its quarters with, which
+ * makes `Q` in a token format the quarter, `Q3`, and not the letter.
+ */
 export function formatDate(
   d: Date,
   fmt: DateFormatOption | undefined,
-  locale?: string
+  locale?: string,
+  quarter?: string
 ): string {
   const f = fmt ?? DEFAULT_DATE_FORMAT;
-  if (typeof f === 'string') return formatTokenString(d, f);
+  if (typeof f === 'string') return formatTokenString(d, f, quarter);
   return formatWithIntl(d, f, locale);
 }
 
@@ -107,13 +127,20 @@ export function formatDateTime(
 
 /**
  * The value as a native input and a hidden form input carry it:
- * `YYYY-MM-DD`, `YYYY-MM` or `YYYY`, the shapes `<input type="date">` and
- * `<input type="month">` use. The year is padded to four digits, as those
+ * `YYYY-MM-DD`, `YYYY-Www`, `YYYY-MM` or `YYYY`, the shapes
+ * `<input type="date">`, `<input type="week">` and `<input type="month">`
+ * use. A week is the ISO 8601 week holding `d`, which starts on Monday, so
+ * only a picker whose week does carries one. HTML has no shape for a quarter,
+ * which is written as its day. The year is padded to four digits, as those
  * inputs require and as the `YYYY` token displays it. HTML has no such shape
  * for a year before 1, so a date then is empty, as those inputs would make it.
  */
 export function toIsoValue(d: Date, granularity: DateGranularity): string {
   if (d.getFullYear() < FIRST_YEAR) return '';
+  if (granularity === 'week') {
+    const { year, week } = weekOfYear(d, 1);
+    return year < FIRST_YEAR ? '' : `${pad(year, 4)}-W${pad(week)}`;
+  }
   const year = pad(d.getFullYear(), 4);
   if (granularity === 'year') return year;
   const month = `${year}-${pad(d.getMonth() + 1)}`;
@@ -121,13 +148,28 @@ export function toIsoValue(d: Date, granularity: DateGranularity): string {
 }
 
 /**
- * Read a native `type="date"` or `type="month"` value back into a Date. HTML
- * allows a year of four or more digits, as `toIsoValue` writes one past 9999.
+ * Read a native `type="date"`, `type="week"` or `type="month"` value back
+ * into a Date, a week as its Monday. HTML allows a year of four or more
+ * digits, as `toIsoValue` writes one past 9999.
  */
 export function fromIsoValue(
   s: string,
   granularity: DateGranularity
 ): Date | null {
+  if (granularity === 'week') {
+    const m = /^(\d{4,})-W(\d{2})$/.exec(s);
+    if (!m) return null;
+    // Week 1 is the one holding 4 January.
+    const monday = addDays(
+      startOfWeek(makeDate(Number(m[1]), 0, 4), 1),
+      (Number(m[2]) - 1) * 7
+    );
+    // A week the year doesn't have, such as week 53 of most years, or 0.
+    const read = weekOfYear(monday, 1);
+    return read.year === Number(m[1]) && read.week === Number(m[2])
+      ? monday
+      : null;
+  }
   if (granularity === 'month') {
     const m = /^(\d{4,})-(\d{2})$/.exec(s);
     return m ? makeDate(Number(m[1]), Number(m[2]) - 1) : null;
@@ -167,14 +209,17 @@ export function parseDate(
   s: string,
   fmt?: string,
   // locale arg accepted for symmetry; locale-aware parsing is not supported.
-  _locale?: string
+  _locale?: string,
+  // The quarters' letter, which makes `Q` their token, as in `formatDate`.
+  quarter?: string
 ): Date | null {
   if (!s) return null;
   const format = fmt ?? DEFAULT_DATE_FORMAT;
-  const parts = parseTokens(s, format);
+  const parts = parseTokens(s, format, quarter);
   if (!parts) return null;
   const year = parts.year ?? new Date().getFullYear();
-  const month = (parts.month ?? 1) - 1;
+  // A quarter with no month is its first month.
+  const month = (parts.month ?? ((parts.quarter ?? 1) - 1) * 3 + 1) - 1;
   const day = parts.day ?? 1;
   const hours = parts.hours ?? 0;
   const minutes = parts.minutes ?? 0;
@@ -202,35 +247,6 @@ export function defaultTimeFormat(
   return enableSeconds ? 'HH:mm:ss' : DEFAULT_TIME_FORMAT_24;
 }
 
-/** A time as a form and a native `<input type="time">` carry it. */
-export function toIsoTime(d: Date, withSeconds: boolean): string {
-  const hh = String(d.getHours()).padStart(2, '0');
-  const mm = String(d.getMinutes()).padStart(2, '0');
-  if (!withSeconds) return `${hh}:${mm}`;
-  const ss = String(d.getSeconds()).padStart(2, '0');
-  return `${hh}:${mm}:${ss}`;
-}
-
-/**
- * Reads a native `<input type="time">`'s value as that time on `day`, or
- * today without one.
- */
-export function fromIsoTime(s: string, day: Date = new Date()): Date | null {
-  // The HTML time value may carry fractional seconds (the spec allows them
-  // and some engines normalize to `:ss.sss`); accept and drop.
-  const m = /^(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/.exec(s);
-  if (!m) return null;
-  return new Date(
-    day.getFullYear(),
-    day.getMonth(),
-    day.getDate(),
-    Number(m[1]),
-    Number(m[2]),
-    m[3] ? Number(m[3]) : 0,
-    0
-  );
-}
-
 export function parseTime(s: string, fmt?: string): Date | null {
   if (!s) return null;
   const format = fmt ?? DEFAULT_TIME_FORMAT_24;
@@ -251,6 +267,7 @@ export function parseTime(s: string, fmt?: string): Date | null {
 interface ParsedParts {
   year?: number;
   month?: number;
+  quarter?: number;
   day?: number;
   hours?: number;
   minutes?: number;
@@ -262,7 +279,11 @@ function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function parseTokens(input: string, fmt: string): ParsedParts | null {
+function parseTokens(
+  input: string,
+  fmt: string,
+  quarter?: string
+): ParsedParts | null {
   const tokenOrder: string[] = [];
   let regex = '';
   let i = 0;
@@ -290,7 +311,8 @@ function parseTokens(input: string, fmt: string): ParsedParts | null {
       one === 'm' ||
       one === 's' ||
       one === 'A' ||
-      one === 'a'
+      one === 'a' ||
+      (quarter !== undefined && one === 'Q')
     )
       token = one;
 
@@ -324,6 +346,10 @@ function parseTokens(input: string, fmt: string): ParsedParts | null {
           break;
         case 'a':
           regex += '(am|pm)';
+          break;
+        case 'Q':
+          // Only a quarter picker's `Q` is a token, so the letter is set.
+          regex += `${escapeRegExp(String(quarter))}([1-4])`;
           break;
       }
       i += token.length;
@@ -373,6 +399,9 @@ function parseTokens(input: string, fmt: string): ParsedParts | null {
         break;
       case 'a':
         out.meridiem = v === 'am' ? 'am' : 'pm';
+        break;
+      case 'Q':
+        out.quarter = Number(v);
         break;
     }
   });

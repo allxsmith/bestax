@@ -12,6 +12,7 @@ import {
   useAppFrame,
   useControlled,
 } from '@allxsmith/bestax-bulma';
+import { ResizableNav } from './ResizableNav.tsx';
 
 /** A link in the nav column. */
 export interface NavItem {
@@ -95,6 +96,13 @@ export interface AppShellProps {
   onCollapsedChange?: (collapsed: boolean) => void;
   /** Whether the column starts collapsed to its rail, when the shell holds the state. */
   defaultCollapsed?: boolean;
+  /**
+   * Puts a handle on the nav column's edge that a drag or the arrow keys
+   * move, so a visitor sets the column's width, up to 30% of the window. The
+   * browser remembers it. The rail and the drawer on a phone keep their own
+   * widths.
+   */
+  resizable?: boolean;
 }
 
 function isCurrent(item: NavItem, pathname: string, search: string) {
@@ -186,6 +194,7 @@ export function AppShell({
   collapsed: collapsedProp,
   onCollapsedChange,
   defaultCollapsed = false,
+  resizable = false,
 }: AppShellProps) {
   const { pathname, search: query } = useLocation();
   const [collapsed, setOwnCollapsed] = useControlled(
@@ -210,6 +219,8 @@ export function AppShell({
       undefined
     );
 
+  const Nav = resizable ? ResizableNav : AppFrame.Nav;
+
   return (
     <AppFrame navCollapsed={collapsed} onNavCollapsedChange={setCollapsed}>
       <AppFrame.Header>
@@ -220,7 +231,8 @@ export function AppShell({
             <Navbar.Item as={Link} to={home} className="app-shell-brand">
               {brand}
             </Navbar.Item>
-            <AppFrame.Burger ml="0" />
+            {/* One name, open or shut: aria-expanded says which. */}
+            <AppFrame.Burger ml="0" aria-label="Navigation" />
             <Flex alignItems="center" flexGrow="1" className="app-shell-search">
               {search}
             </Flex>
@@ -230,11 +242,11 @@ export function AppShell({
           </Navbar.Brand>
         </Navbar>
       </AppFrame.Header>
-      <AppFrame.Nav rail aria-label={navLabel}>
+      <Nav rail aria-label={navLabel}>
         {navContent ?? (
           <NavColumn nav={nav} current={current} footer={navFooter} />
         )}
-      </AppFrame.Nav>
+      </Nav>
       {fill ? (
         // The page is the window less the header, so its own parts scroll
         // and the frame's document doesn't. No helper sets a height from

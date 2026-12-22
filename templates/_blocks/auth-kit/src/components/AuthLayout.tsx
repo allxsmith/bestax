@@ -274,7 +274,11 @@ export function AuthLayout({
                     {title}
                   </Title>
                   {intro && (
-                    <Paragraph textColor="grey" mb="5">
+                    <Paragraph
+                      textColor="grey"
+                      mb="5"
+                      style={{ overflowWrap: 'anywhere' }}
+                    >
                       {intro}
                     </Paragraph>
                   )}
@@ -304,7 +308,7 @@ export function BackLink({
 }) {
   return (
     <Link to={to}>
-      <Icon name="arrow-left" size="small" />
+      <Icon name="arrow-left" size="small" mr="2" />
       {children}
     </Link>
   );
@@ -393,11 +397,13 @@ export function Callout({
   );
 }
 
-// An account as a row: its initials, its name and its email.
+// An account as a row: its initials, its name and its email, beside the
+// middle of the initials when there is no name. A long name or email wraps
+// inside the row.
 export function AccountRow({ name, email }: { name?: string; email: string }) {
   return (
-    <Box p="3" mb="4">
-      <Media>
+    <Box p="3" mb="4" data-testid="account-row">
+      <Media display="flex" alignItems="center">
         <Media.Left>
           <Avatar
             name={name ?? email}
@@ -406,13 +412,20 @@ export function AccountRow({ name, email }: { name?: string; email: string }) {
             aria-hidden
           />
         </Media.Left>
-        <Media.Content>
+        <Media.Content style={{ overflowWrap: 'anywhere' }}>
           {name && <Paragraph textWeight="semibold">{name}</Paragraph>}
-          <Paragraph textColor="grey">{email}</Paragraph>
+          <Paragraph textColor="grey">{breakable(email)}</Paragraph>
         </Media.Content>
       </Media>
     </Box>
   );
+}
+
+// An address, with places a long one may wrap: after each dot and the @.
+export function breakable(address: string) {
+  return address
+    .split(/(?<=[.@])/)
+    .flatMap((part, index) => (index ? [<wbr key={index} />, part] : [part]));
 }
 
 // An action's error, said where the form is. role="alert" so a screen

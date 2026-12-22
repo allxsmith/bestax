@@ -205,7 +205,7 @@ describe.each(['', 'bestax-'])('with the class prefix "%s"', prefix => {
           c.render({ ...HELPERS, mobileNative: true, className: 'custom' })
         );
         expect(
-          container.querySelector('input[type="date"], input[type="time"]')container.querySelector(
+          container.querySelector(
             'input[type="date"], input[type="time"], input[type="datetime-local"]'
           )
         ).not.toBeNull();

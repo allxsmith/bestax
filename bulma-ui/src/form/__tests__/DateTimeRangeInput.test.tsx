@@ -489,6 +489,22 @@ describe('DateTimeRangeInput', () => {
       expect(screen.getByRole('dialog')).not.toHaveTextContent('June 2024');
     });
 
+    it('adds the week number column on request', () => {
+      const { container, rerender } = render(
+        <DateTimeRangeInput inline defaultValue={stay()} />
+      );
+      expect(container.querySelector('[role="rowheader"]')).toBeNull();
+      rerender(<DateTimeRangeInput inline weekNumbers defaultValue={stay()} />);
+      expect(container.querySelector('[role="rowheader"]')).toHaveAttribute(
+        'aria-label',
+        'Week 22'
+      );
+      // The prop goes to the calendar, not onto the root as an attribute.
+      expect(
+        container.querySelector('.datetimerangeinput')
+      ).not.toHaveAttribute('weeknumbers');
+    });
+
     it('re-clamps the focused day when the bounds change', () => {
       const { rerender } = render(
         <DateTimeRangeInput defaultValue={stay()} inline />

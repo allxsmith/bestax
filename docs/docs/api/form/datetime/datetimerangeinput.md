@@ -113,6 +113,8 @@ The popover stays open after the calendar's second pick, since the times are sti
 <DateTimeRangeInput label="Stay" monthsToShow={2} position="auto" />
 ```
 
+`weekNumbers` adds a column of week numbers before the days of each month, numbered as [`DateRangeInput`'s](./daterangeinput.md#week-numbers) are.
+
 ---
 
 ### Min and Max
@@ -309,6 +311,7 @@ function RangeFormDemo() {
 - `aria-invalid` and `aria-errormessage` go on both inputs, marking the range as a whole, while the other attributes you pass go on the group, so a screen reader hears an input is invalid when it takes focus. An `inline` picker has no input, and they stay on its group.
 - The popover is a `role="dialog"` named "Choose date and time range" (`labels.chooseDateTimeRange`). Opening it puts focus on the calendar's focused day, and closing it returns focus to the input you were last in.
 - The calendar is the `role="grid"` `DateRangeInput` has, and names the range's ends and the days between them the same way.
+- With `weekNumbers`, each week's row starts with a `role="rowheader"` named by the `week` label and its number, and the column has a `role="columnheader"` named by that label. The numbers aren't buttons and take no focus.
 - Each time button is named by its label and the time beside it, "Start time 15:00", and says with `aria-expanded` whether its wheels are open. While they are, `aria-controls` points at them, the calendar under them is inert, and they sit in a `role="group"` named "Start time" or "End time", so the wheel named "hours" reads as that end's.
 - Each wheel is the `role="spinbutton"` `TimeInput` has. A wheel turned to a time its end can't take goes back to the value, so its `aria-valuetext` says the time the range holds. On the start's day, the end's wheels dim the times before the start, as they dim what `unselectableTimes` blocks.
 - An empty end's wheels rest on the start's time and an empty start's on midnight, and that end stays empty until a wheel turns. The time button beside the wheels shows a dash until then.

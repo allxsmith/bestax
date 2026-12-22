@@ -85,27 +85,87 @@ export function floorMin(min?: Date): Date {
 }
 
 /**
- * First instant of the day, month or year containing `d`. Works by setters on
- * a copy rather than the `Date(y, m, d)` constructor, which reads years 0–99
- * as 1900–1999: segmented typing passes through such years on the way to a
- * four-digit one.
+ * The first day of the week containing `d`, at `d`'s time of day, where the
+ * week starts on `firstDayOfWeek`.
  */
-export function startOfPeriod(d: Date, granularity: DateGranularity): Date {
-  const r = new Date(d);
+export function startOfWeek(d: Date, firstDayOfWeek: DayOfWeek = 0): Date {
+  return addDays(d, -((d.getDay() - firstDayOfWeek + 7) % 7));
+}
+
+/**
+ * First instant of the day, week, month, quarter or year containing `d`. A
+ * week starts on `firstDayOfWeek`, which the other units ignore. Works by
+ * setters on a copy rather than the `Date(y, m, d)` constructor, which reads
+ * years 0–99 as 1900–1999: segmented typing passes through such years on the
+ * way to a four-digit one.
+ */
+export function startOfPeriod(
+  d: Date,
+  granularity: DateGranularity,
+  firstDayOfWeek: DayOfWeek = 0
+): Date {
+  const r =
+    granularity === 'week' ? startOfWeek(d, firstDayOfWeek) : new Date(d);
   if (granularity === 'year') r.setMonth(0, 1);
+  else if (granularity === 'quarter')
+    r.setMonth(r.getMonth() - (r.getMonth() % 3), 1);
   else if (granularity === 'month') r.setDate(1);
   r.setHours(0, 0, 0, 0);
   return r;
 }
 
-/** Last instant of the day, month or year containing `d`. */
-export function endOfPeriod(d: Date, granularity: DateGranularity): Date {
-  const r = new Date(d);
+/** Last instant of the day, week, month, quarter or year containing `d`. */
+export function endOfPeriod(
+  d: Date,
+  granularity: DateGranularity,
+  firstDayOfWeek: DayOfWeek = 0
+): Date {
+  const r =
+    granularity === 'week'
+      ? addDays(startOfWeek(d, firstDayOfWeek), 6)
+      : new Date(d);
   if (granularity === 'year') r.setMonth(11, 31);
-  // Day 0 of the next month is this month's last day.
+  // Day 0 of the month after is the last day of the month before it.
+  else if (granularity === 'quarter')
+    r.setMonth(r.getMonth() - (r.getMonth() % 3) + 3, 0);
   else if (granularity === 'month') r.setMonth(r.getMonth() + 1, 0);
   r.setHours(23, 59, 59, 999);
   return r;
+}
+
+/** A week's place in a numbering of weeks: the year it counts in, and its number there. */
+export interface WeekOfYear {
+  year: number;
+  week: number;
+}
+
+/**
+ * A calendar day as a count of days, which no clock change stretches or
+ * shrinks. Set by `setUTCFullYear`, so a year below 100 stays as given.
+ */
+function dayCount(d: Date): number {
+  const utc = new Date(0);
+  utc.setUTCFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+  return utc.getTime() / 86400000;
+}
+
+/**
+ * The number of the week containing `d`, and the year that week counts in,
+ * where the week starts on `firstDayOfWeek`. A week that starts on Monday is
+ * numbered as ISO 8601 numbers it: week 1 is the one holding 4 January, so
+ * the days around the new year can count in the year before or after their
+ * own. Any other week counts from the one holding 1 January, as calendars
+ * that start the week on Sunday or Saturday do.
+ */
+export function weekOfYear(d: Date, firstDayOfWeek: DayOfWeek = 0): WeekOfYear {
+  // How many of a week's days the new year needs for it to be week 1.
+  const minimalDays = firstDayOfWeek === 1 ? 4 : 1;
+  const start = startOfWeek(d, firstDayOfWeek);
+  // The week counts in the year its deciding day falls in: its Thursday in
+  // ISO's numbering, and elsewhere its last day.
+  const year = addDays(start, 7 - minimalDays).getFullYear();
+  const first = startOfWeek(makeDate(year, 0, minimalDays), firstDayOfWeek);
+  return { year, week: (dayCount(start) - dayCount(first)) / 7 + 1 };
 }
 
 /** The rules that make a single calendar day unselectable. */
@@ -129,23 +189,25 @@ export function isDayUnselectable(d: Date, c: DayConstraints): boolean {
 }
 
 /**
- * Whether every day of the month or year containing `d` is unselectable, so
- * the period as a whole can't be picked. Walks the period's days and stops at
- * the first selectable one. `min` and `max` count whole days here, so a `min`
- * of 3pm on a month's last day leaves that day, and so its month, selectable.
+ * Whether every day of the week, month, quarter or year containing `d` is
+ * unselectable, so the period as a whole can't be picked. Walks the period's
+ * days and stops at the first selectable one. `min` and `max` count whole
+ * days here, so a `min` of 3pm on a month's last day leaves that day, and so
+ * its month, selectable. A week starts on `firstDayOfWeek`.
  */
 export function isPeriodUnselectable(
   d: Date,
   granularity: DateGranularity,
-  c: DayConstraints
+  c: DayConstraints,
+  firstDayOfWeek: DayOfWeek = 0
 ): boolean {
   const days: DayConstraints = {
     ...c,
     min: c.min && startOfDay(c.min),
     max: c.max && endOfDay(c.max),
   };
-  const start = startOfPeriod(d, granularity);
-  const end = endOfPeriod(d, granularity).getTime();
+  const start = startOfPeriod(d, granularity, firstDayOfWeek);
+  const end = endOfPeriod(d, granularity, firstDayOfWeek).getTime();
   // A period wholly outside the bounds needs no walk.
   if (days.min && end < days.min.getTime()) return true;
   if (days.max && start.getTime() > days.max.getTime()) return true;
@@ -356,6 +418,27 @@ export function momentCount(d: Date, withSeconds: boolean): number {
 export function clampDate(d: Date, min?: Date, max?: Date): Date {
   const capped = max && isAfter(d, max) ? max : d;
   return new Date(min && isBefore(capped, min) ? min : capped);
+}
+
+/**
+ * Clamps a calendar's focused day to the days focus can reach: `min` to
+ * `max`, or in a week picker the whole weeks holding them, since any day of
+ * such a week picks it.
+ */
+export function clampFocus(
+  d: Date,
+  min: Date | undefined,
+  max: Date | undefined,
+  granularity: DateGranularity,
+  firstDayOfWeek: DayOfWeek = 0
+): Date {
+  const floor = floorMin(min);
+  if (granularity !== 'week') return clampDate(d, floor, max);
+  return clampDate(
+    d,
+    min ? startOfWeek(floor, firstDayOfWeek) : floor,
+    max && addDays(startOfWeek(max, firstDayOfWeek), 6)
+  );
 }
 
 /**
