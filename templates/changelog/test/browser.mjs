@@ -8,14 +8,14 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, window */
 
 const PAGES = [
   '/',
   '/?all=1',
   '/?kind=fixed&area=Integrations',
-  '/releases/4.12',
-  '/releases/4.10',
+  '/releases/4-12',
+  '/releases/4-10',
   '/roadmap',
   '/nowhere',
 ];
@@ -39,6 +39,12 @@ const focused = page =>
       document.activeElement.getAttribute('aria-label') ||
       document.activeElement.textContent.trim().slice(0, 80)
   );
+
+/** Waits for the address, and for the page to be drawn for it. */
+async function arrive(page, address) {
+  await page.waitForURL(address);
+  await page.waitForTimeout(250);
+}
 
 const releases = page => page.getByRole('heading', { level: 3 });
 
@@ -67,7 +73,7 @@ const SCENARIOS = {
     const page = await open(browser, url, '/');
     const first = await releases(page).count();
     await page.getByRole('button', { name: 'Show older updates' }).click();
-    await page.waitForURL('**/?all=1');
+    await arrive(page, '**/?all=1');
     const all = await releases(page).count();
     expect('older ones are added', all > first, { first, all });
     const land = await focused(page);
@@ -78,7 +84,7 @@ const SCENARIOS = {
     });
 
     await page.getByRole('radio', { name: 'Fixed' }).click();
-    await page.waitForURL('**kind=fixed**');
+    await arrive(page, '**kind=fixed**');
     const fixed = await releases(page).count();
     expect('a filter narrows them', fixed > 0 && fixed < all, fixed);
     expect('and keeps the keyboard', (await focused(page)) === 'Fixed');
@@ -86,15 +92,36 @@ const SCENARIOS = {
       .getByRole('link', { name: /^Read the release notes for/ })
       .last()
       .click();
-    await page.waitForURL('**/releases/**');
+    await arrive(page, '**/releases/**');
     await page.goBack();
-    await page.waitForURL('**kind=fixed**');
+    await arrive(page, '**kind=fixed**');
     expect(
       'and Back returns to it',
       (await releases(page).count()) === fixed &&
         (await page
           .getByRole('radio', { name: 'Fixed' })
           .getAttribute('aria-checked')) === 'true'
+    );
+    await page.close();
+  },
+
+  async 'back-returns-to-the-first-pages-place'({ browser, url, expect }) {
+    const page = await open(browser, url, '/', 1280, 600);
+    const link = page.locator('main a[href="/releases/4-12"]').first();
+    await link.scrollIntoViewIfNeeded();
+    const left = await page.evaluate(() => window.scrollY);
+    await link.click();
+    await arrive(page, '**/releases/4-12');
+    await page.locator('.on-this-page nav').getByRole('link').last().click();
+    await arrive(page, '**/releases/4-12#*');
+    await page.goBack();
+    await page.goBack();
+    await arrive(page, url);
+    const back = await page.evaluate(() => window.scrollY);
+    expect(
+      'after a jump to a heading in between',
+      left > 0 && Math.abs(back - left) < 5,
+      { back, left }
     );
     await page.close();
   },
@@ -138,14 +165,16 @@ const SCENARIOS = {
       locator.evaluate(node => node === document.activeElement);
     expect('an empty address takes the keyboard', await has(field));
     await field.fill('me@example.com');
-    for (const box of await dialog.getByRole('checkbox').all())
-      await box.setChecked(false);
+    // The boxes are drawn over the browser's own, so press them by keyboard.
+    const kinds = dialog.getByRole('checkbox');
+    for (const box of await kinds.all())
+      if (await box.isChecked()) await box.press('Space');
     await send.click();
     expect(
       'then the first kind does, with none picked',
-      await has(dialog.getByRole('checkbox').first())
+      await has(kinds.first())
     );
-    await dialog.getByRole('checkbox').first().check();
+    await kinds.first().press('Space');
     await send.click();
     await dialog.getByText('You’re subscribed').waitFor();
     expect('then the way out does', (await focused(page)) === 'Done');

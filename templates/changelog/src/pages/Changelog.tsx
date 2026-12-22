@@ -254,17 +254,17 @@ export function Changelog() {
                             </>
                           }
                           title={
-                            <Span
-                              textSize="4"
-                              textWeight="bold"
-                              tabIndex={-1}
-                              ref={
-                                release === RELEASES[FIRST]
-                                  ? landOnOlder
-                                  : undefined
-                              }
-                            >
-                              {release.title}
+                            <Span textSize="4" textWeight="bold">
+                              <span
+                                tabIndex={-1}
+                                ref={
+                                  release === RELEASES[FIRST]
+                                    ? landOnOlder
+                                    : undefined
+                                }
+                              >
+                                {release.title}
+                              </span>
                             </Span>
                           }
                         >

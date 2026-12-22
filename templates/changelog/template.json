@@ -29,7 +29,8 @@
     "site-footer",
     "marketing-kit",
     "doc-parts",
-    "chart-panel"
+    "chart-panel",
+    "scroll-memory"
   ],
   "scenes": ["stepping-stones"],
   "dependencies": {

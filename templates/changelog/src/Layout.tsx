@@ -1,4 +1,4 @@
-import { Outlet, ScrollRestoration } from 'react-router';
+import { Outlet } from 'react-router';
 import {
   Button,
   ConfigProvider,
@@ -9,6 +9,7 @@ import {
 import { prismHighlighter } from './blocks/code-highlight';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
 import { SiteFooter } from './blocks/site-footer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
 import { SubscribeProvider, useSubscribe } from './composites/Subscribe';
@@ -94,7 +95,7 @@ export function Layout() {
             ]}
             copyright="© 2026 Pebblepath, an invented product. Made by a small team in Brackenford."
           />
-          <ScrollRestoration />
+          <ScrollMemory />
         </SubscribeProvider>
       </ConfigProvider>
     </Theme>
