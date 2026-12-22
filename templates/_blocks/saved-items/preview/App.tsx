@@ -55,19 +55,21 @@ export default function App() {
             onNavigate={() => document.getElementById('saved')?.focus()}
           />
         </Flex>
-        {JOBS.map(job => (
-          <Box key={job}>
-            <Flex justifyContent="space-between" alignItems="center">
-              <Strong>{job}</Strong>
-              <SaveToggle
-                name={job}
-                icon="bookmark"
-                saved={saved.has(job)}
-                onToggle={() => saved.toggle(job)}
-              />
-            </Flex>
-          </Box>
-        ))}
+        <div id="jobs">
+          {JOBS.map(job => (
+            <Box key={job}>
+              <Flex justifyContent="space-between" alignItems="center">
+                <Strong>{job}</Strong>
+                <SaveToggle
+                  name={job}
+                  icon="bookmark"
+                  saved={saved.has(job)}
+                  onToggle={() => saved.toggle(job)}
+                />
+              </Flex>
+            </Box>
+          ))}
+        </div>
         <Paragraph id="saved" tabIndex={-1} role="status" mb="5">
           {saved.count} saved.{' '}
           <Button size="small" onClick={saved.clear}>
@@ -79,7 +81,7 @@ export default function App() {
         </Title>
         <SavedSearches
           searches={searches}
-          hrefFor={search => `#search-${search.id}`}
+          hrefFor={() => '#jobs'}
           onAlertsChange={(id, alerts) =>
             setSearches(all =>
               all.map(search =>

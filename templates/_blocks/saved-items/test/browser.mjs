@@ -7,6 +7,8 @@
  *   follow    a plain click on the count goes through the page's router, and
  *             one that asks for a new tab is left to the browser
  *   kept      what is saved is still saved after a reload, and Clear empties it
+ *   tabs      a save starts from what another tab just stored, and holds
+ *             when storage refuses it
  *   searches  a saved search's alerts switch is named for it and flips, and
  *             its remove button takes it off the list
  *   fits      nothing pans sideways from a phone to a desktop
@@ -16,7 +18,14 @@
  */
 /* global document, location */
 
-export const SCENARIOS = ['toggle', 'follow', 'kept', 'searches', 'fits'];
+export const SCENARIOS = [
+  'toggle',
+  'follow',
+  'kept',
+  'tabs',
+  'searches',
+  'fits',
+];
 
 export async function run({
   playwright,
@@ -145,6 +154,42 @@ export async function run({
       record(
         'and an emptied store stays empty, not back at its start',
         (await count(page)) === 'Saved jobs, 0',
+        (await count(page)) ?? ''
+      );
+      await page.close();
+    }
+    if (scenarios.includes('tabs')) {
+      const record = recorder('tabs');
+      const page = await open(1280);
+      const stored = () =>
+        page.evaluate(() => localStorage.getItem('saved-items-preview'));
+      // Written with no event, as another tab's change is until it arrives.
+      await page.evaluate(() =>
+        localStorage.setItem('saved-items-preview', '["Brand designer"]')
+      );
+      await save(page, 'UX researcher').click();
+      record(
+        'a save keeps what another tab saved a moment ago',
+        (await stored()) === '["Brand designer","UX researcher"]',
+        (await stored()) ?? ''
+      );
+      await page.evaluate(() => localStorage.removeItem('saved-items-preview'));
+      await save(page, 'Senior product designer').click();
+      record(
+        "and doesn't bring back what one cleared",
+        (await stored()) === '["Senior product designer"]',
+        (await stored()) ?? ''
+      );
+      await page.evaluate(() => {
+        Storage.prototype.setItem = () => {
+          throw new Error('full');
+        };
+      });
+      await save(page, 'Brand designer').click();
+      await save(page, 'UX researcher').click();
+      record(
+        'with storage full, each save stays on the page',
+        (await count(page)) === 'Saved jobs, 3',
         (await count(page)) ?? ''
       );
       await page.close();
