@@ -97,6 +97,7 @@ function makeColumns(narrow: boolean): DataTableColumn<PlayerLine>[] {
       align: 'right',
       sortable: true,
       sortDescFirst: true,
+      wide: true,
       accessor: line => line.fours,
     },
     {
