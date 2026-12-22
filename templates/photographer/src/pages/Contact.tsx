@@ -129,7 +129,9 @@ export function Contact() {
                   <IconTile name="location-dot" />
                   <Paragraph mb="0">
                     Studio
-                    <Strong display="block">Skerry Point, by appointment</Strong>
+                    <Strong display="block">
+                      Skerry Point, by appointment
+                    </Strong>
                   </Paragraph>
                 </Flex>
               </Block>

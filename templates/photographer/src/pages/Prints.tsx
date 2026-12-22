@@ -77,11 +77,13 @@ function PrintCard({ photo, left }: { photo: Photo; left: number }) {
           color="primary"
           value={size}
           onChange={setSize}
-          options={SIZES.map(each => ({
-            value: each.value,
-            label: each.label,
-          }))}
-        />
+        >
+          {SIZES.map(each => (
+            <SegmentedControl.Segment key={each.value} value={each.value}>
+              {each.label}
+            </SegmentedControl.Segment>
+          ))}
+        </SegmentedControl>
         <Span textSize="5" textWeight="semibold">
           ${price}
         </Span>
@@ -114,7 +116,7 @@ export function Prints() {
       />
       <Section>
         <Container>
-          <Columns isMultiline rowGap="6">
+          <Columns isMultiline gap="6">
             {PRINTS.map(({ photo, left }) => (
               <Column
                 key={photo.title}

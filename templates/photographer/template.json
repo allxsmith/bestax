@@ -36,7 +36,14 @@
     "@fortawesome/fontawesome-free": "^7.2.0",
     "react-router": "^8.5.4"
   },
-  "tags": ["portfolio", "photography", "gallery", "lightbox", "prints", "workshops"],
+  "tags": [
+    "portfolio",
+    "photography",
+    "gallery",
+    "lightbox",
+    "prints",
+    "workshops"
+  ],
   "origin": {
     "type": "original",
     "author": { "name": "Alex Smith", "url": "https://github.com/allxsmith" }

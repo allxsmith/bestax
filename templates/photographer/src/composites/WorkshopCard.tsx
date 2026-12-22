@@ -32,7 +32,12 @@ export function WorkshopCard({
     <Card overflow="hidden" mb="5">
       <Columns gap="0" mb="0">
         <Column sizeTablet="5">
-          <PhotoBox drawing={photo} label={photo.title} shape="filling" isSharp />
+          <PhotoBox
+            drawing={photo}
+            label={photo.title}
+            shape="filling"
+            isSharp
+          />
         </Column>
         <Column p="5">
           <Tags>

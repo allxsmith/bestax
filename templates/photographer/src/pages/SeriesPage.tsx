@@ -31,10 +31,7 @@ export function SeriesPage() {
   const next = SERIES[(SERIES.indexOf(series) + 1) % SERIES.length];
   return (
     <>
-      <PhotoHero
-        drawing={series.cover}
-        label={`The cover of ${series.name}`}
-      >
+      <PhotoHero drawing={series.cover} label={`The cover of ${series.name}`}>
         <Link as={RouterLink} to="/work" textColor="white">
           <Icon name="arrow-left" size="small" /> All work
         </Link>

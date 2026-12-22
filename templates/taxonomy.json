@@ -69,7 +69,8 @@
         {
           "id": "portfolio",
           "label": "Portfolio",
-          "description": "A grid of someone's work, with a page for each piece."
+          "description": "A grid of someone's work, with a page for each piece.",
+          "intro": "Someone's work, shown so a stranger can judge it in a minute: a grid of projects or pictures to narrow down, a page that tells each one's story, a few words about the person, and a form to reach them. Grid and Card lay the work out, and a Lightbox or a case study opens it up."
         },
         {
           "id": "cv",
@@ -679,7 +680,8 @@
         {
           "id": "photography",
           "label": "Photography",
-          "description": "Photographers and studios."
+          "description": "Photographers and studios.",
+          "intro": "Photographers and studios, whose pictures have to do the talking. The pages keep out of the way: a wall at each picture's own shape, a Lightbox to see one large, captions that say where and how, and a plain path to a print, a workshop or a commission."
         },
         {
           "id": "music",

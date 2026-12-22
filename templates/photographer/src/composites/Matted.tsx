@@ -12,7 +12,7 @@ export function Matted({
 }) {
   return (
     <Block
-      bgColor="scheme-main-ter"
+      className="print-wall"
       radius="normal"
       p={isLarge ? '6' : '5'}
       mb="0"

@@ -76,6 +76,11 @@
   background: linear-gradient(to top, hsl(0 0% 0% / 0.8), transparent 70%);
 }
 
+/* The wall behind a print, a shade off the page: no helper has it. */
+.print-wall {
+  background-color: var(--bulma-scheme-main-ter);
+}
+
 /* A print's white mat. The paper is white in both schemes. */
 .mat {
   background-color: #fff;
