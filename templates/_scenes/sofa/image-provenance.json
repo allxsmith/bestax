@@ -1,0 +1,155 @@
+{
+  "scene": "sofa",
+  "images": [
+    {
+      "path": "test/sofa.svg",
+      "sha256": "18626c8cd6c5fff18bebeaec3c11a290b26fd2fadfd88de846246a47b0159bae",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A three-seat sofa on tapered wooden legs, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-sofa-room.svg",
+      "sha256": "e4a8370885483b14b3a7220df386bd470896e983f95cd65ff3a600e3bbc60083",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A three-seat sofa in a living room, with a floor lamp, a side table with a plant, a window and a framed picture.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-sofa-dimensions.svg",
+      "sha256": "1908d3af510831cf5e6cc57cd83969a6338de6018603e2c3055e5b7ab35eb0ed",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A three-seat sofa from the front, with measuring lines along its width, its height and its seat height.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-loveseat-front.svg",
+      "sha256": "3df5ceaf07626f0bc339cb29da646912005db1d1f4ac5b6f27dcbb54489c0112",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A two-seat sofa on tapered wooden legs, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-loveseat-room.svg",
+      "sha256": "873627dd82752403ecfbaf56c7f017b8cb4d1d4e51cc6de5755899ed7b74c430",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A two-seat sofa in a living room, with a floor lamp, a side table with a plant, a window and a framed picture.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-loveseat-dimensions.svg",
+      "sha256": "6a563e5001bfccae7d3287d4688d422b6b2d6c5664d6703597bd15f4e3889d34",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A two-seat sofa from the front, with measuring lines along its width, its height and its seat height.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-corner-front.svg",
+      "sha256": "57b4f9eeb4ad2bf1306cb8a36cf347568807c839912015afde7a85faeb4ea89c",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A corner sofa with a chaise at one end, on tapered wooden legs, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-corner-room.svg",
+      "sha256": "0959516ed4a39649b2558a7598f61ffb3de344e412139078c84ff5ee7df117ee",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A corner sofa with a chaise in a living room, with a floor lamp, a side table with a plant, a window and a framed picture.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-corner-dimensions.svg",
+      "sha256": "40291fe7b8ea4aeef1ce0c6e883a6ea68b0e65e8dc31b08f904748f50f58c6b7",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A corner sofa with a chaise from the front, with measuring lines along its width, its height and its seat height.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-armchair-front.svg",
+      "sha256": "477dc05e726d7b0dd85df5d42890218ad55b4e9ec268231b29945b745b79e9aa",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "An armchair on tapered wooden legs, seen from the front.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-armchair-room.svg",
+      "sha256": "e609018c5396f5df91d4d998508a3bc4ba14341735672b317cd805b23b67193e",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "An armchair in a living room, with a floor lamp, a side table with a plant, a window and a framed picture.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-armchair-dimensions.svg",
+      "sha256": "6ecb5e6ed7c97fd771d2cac971027ff64d5d75d38fe1746e2304c8f5c08aee39",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "An armchair from the front, with measuring lines along its width, its height and its seat height.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-side.svg",
+      "sha256": "8aa75e6b8ed613421dcc2f5939f41d6d41f614288c6401157424510e457fe87d",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A sofa on tapered wooden legs, seen from the side.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-detail.svg",
+      "sha256": "1a62a549e85384c8cfe8b5fa39eb1e4fa0e69761eb2a2da418422f7d67791231",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The arm, the seat cushions and a front leg of a sofa, close up.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/sofa-fabric.svg",
+      "sha256": "a7158e6a386b76d2c4a1d1fd3d2633480320ca7bb03a973b17367c06cff0232e",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/sofa/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A swatch of upholstery fabric with a turned-up corner, beside a sample of the wood of the legs.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
