@@ -209,6 +209,20 @@ describe('the repo', () => {
     );
   });
 
+  it('checks an email for one @, never with the pattern that takes two', () => {
+    const loose = String.raw`\S+@\S+\.\S+`;
+    const found = git(REPO, 'ls-files', '-z', '--', 'templates')
+      .split('\0')
+      .filter(path => /\.[cm]?[jt]sx?$/.test(path))
+      .filter(path => readFileSync(join(REPO, path), 'utf8').includes(loose));
+    assert.deepEqual(
+      found,
+      [],
+      `${found.join(', ')}: ${loose} takes an address with two @ signs. ` +
+        String.raw`Use /^[^\s@]+@[^\s@]+\.[^\s@]+$/ instead.`
+    );
+  });
+
   it('ignores what a local install writes, in its root .gitignore', () => {
     // The root file, not a template's own, which ships to the mirror.
     for (const name of LOCAL_INSTALL_FILES) {
