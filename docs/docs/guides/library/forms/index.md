@@ -337,8 +337,9 @@ function TripForm() {
 
 After a submit, React Hook Form checks a field again when that field changes, and only that
 field. So lowering Adults wouldn't clear the error on Children by itself. `rules.deps` names the
-fields to check along with this one, and it's the one rule a form with a schema reads, which is what Adults and Email have here. Pass `control`
-beside `rules`, so TypeScript goes on reading the field names from the form.
+fields to check along with this one, and a form with a schema still reads it, which is what
+Adults and Email have here. Pass `control` beside `rules`, so TypeScript goes on reading the
+field names from the form.
 
 ---
 
