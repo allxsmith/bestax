@@ -140,10 +140,6 @@ function starting(player: string | null, saved: Registration[]): Form {
     jersey: child.group === 'u10' ? 'Youth medium' : 'Youth large',
     guardian: 'Sam Ellery',
     guardianPhone: '(555) 017-9902',
-    health:
-      child.id === 'iris'
-        ? 'Mild asthma; inhaler in the bag’s side pocket.'
-        : '',
     helps: [HELPS[0]],
   };
 }
@@ -583,6 +579,7 @@ function RegisterForm({
                     <TextArea
                       label="Health notes for the coaches"
                       rows={3}
+                      placeholder="Allergies or anything a coach should know"
                       value={form.health}
                       onChange={event => set('health', event.target.value)}
                       message="Seen only by the head coach and the team manager."

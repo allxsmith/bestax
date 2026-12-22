@@ -141,7 +141,7 @@ export function Home() {
               <Eyebrow icon="snowflake" onPrimary>
                 {SEASON} season · week {LEAGUE.round}
               </Eyebrow>
-              <Title as="h1" textSize="1" textColor="white" mt="4">
+              <Title as="h1" isSpaced textSize="1" textColor="white" mt="4">
                 Six towns. Five rinks. One valley of hockey.
               </Title>
               <SubTitle as="p" textSize="4" textColor="white">

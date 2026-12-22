@@ -8,6 +8,7 @@
  *                          tall, and a click takes the shot
  *   nothing-is-cut         team names are whole on the home page and in a
  *                          pool, and a roster fits a phone up to its points
+ *   the-news-has-drawings  each article shows a scene, on its card and page
  *   the-youngest-group     U10 shows no score, no table and no stats on any
  *                          of its pages, and says why
  *   players-are-children   a roster gives a first name, an initial and a
@@ -182,6 +183,27 @@ const SCENARIOS = {
       "a pool's record stays on one line",
       records.length > 0 && records.every(lines => lines === 1),
       { records }
+    );
+    await page.close();
+  },
+
+  async 'the-news-has-drawings'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await open(page, app, '/news');
+    const cards = await page.locator('main [role="article"]').count();
+    const drawn = await page
+      .locator('main [role="article"]:has(svg.bxs)')
+      .count();
+    expect('each article has a drawing', cards > 1 && drawn === cards, {
+      cards,
+      drawn,
+    });
+    await open(page, app, '/news/holiday-cup-schedule');
+    expect(
+      "so has an article's own page",
+      (await page.locator('main article > div svg.bxs').count()) === 1
     );
     await page.close();
   },
@@ -403,6 +425,10 @@ const SCENARIOS = {
     expect(
       'a plain Register link is for the child not signed up yet',
       (await page.getByLabel('First name').inputValue()) === 'Iris'
+    );
+    expect(
+      'and it holds no health note until a parent writes one',
+      (await page.getByLabel('Health notes').inputValue()) === ''
     );
     // The account menu opens inside the burger's.
     await page.setViewportSize({ width: 390, height: 844 });

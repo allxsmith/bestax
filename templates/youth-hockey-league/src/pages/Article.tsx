@@ -16,8 +16,8 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { Crumbs } from '../composites/Crumbs.tsx';
+import { NewsArt } from '../composites/NewsArt.tsx';
 import { CategoryTag, NewsCard } from '../composites/NewsCard.tsx';
-import { NightPanel } from '../composites/NightPanel.tsx';
 import { NEWS, articleOf } from '../data/content.ts';
 import { fullMonthDay } from '../data/dates.ts';
 import { NotFound } from './NotFound.tsx';
@@ -54,19 +54,7 @@ export function Article() {
                 </Block>
               </Flex>
               <Block radius="large" overflow="clipped">
-                <NightPanel py="6">
-                  <Flex justifyContent="center">
-                    <Icon
-                      name={article.icon}
-                      size="large"
-                      textSize="3"
-                      radius="rounded"
-                      bgColor="warning"
-                      textColor="warning"
-                      colorShade="invert"
-                    />
-                  </Flex>
-                </NightPanel>
+                <NewsArt scene={article.scene} />
               </Block>
               <Content size="medium">
                 {article.body.map(text => (

@@ -253,13 +253,18 @@ export const HOLIDAY_CUP = TOURNAMENTS[0];
 export type NewsCategory =
   'Rinks' | 'Tournaments' | 'League' | 'Coaching' | 'Community' | 'Games';
 
+/** A drawing an article can take, which `NewsArt` paints. */
+export type NewsScene =
+  'rink' | 'cup-rink' | 'clinic-rink' | 'desk' | 'snack-bar' | 'medal';
+
 export interface Article {
   slug: string;
   category: NewsCategory;
   title: string;
   summary: string;
   date: Date;
-  icon: string;
+  /** The drawing over it, one of `NewsArt`'s. */
+  scene: NewsScene;
   tone: Tone | 'grey';
   author: { name: string; role: string };
   body: string[];
@@ -282,7 +287,7 @@ export const NEWS: Article[] = [
     title: `${closed} closes this weekend for ice repair`,
     summary: `Saturday and Sunday games move to Silverpine, ${CLOSURE.sheet}, at the same times.`,
     date: day(-4),
-    icon: 'warehouse',
+    scene: 'rink',
     tone: 'danger',
     author: OFFICE,
     body: [
@@ -306,7 +311,7 @@ export const NEWS: Article[] = [
     title: 'The Holiday Cup schedule is out',
     summary: `Pools, game times and the snack bar sign-up for ${daySpan(cup.first, cup.last)}.`,
     date: day(-5),
-    icon: 'trophy',
+    scene: 'cup-rink',
     tone: 'warning',
     author: { name: 'Paula Brandvold', role: 'Tournament director' },
     body: [
@@ -335,7 +340,7 @@ export const NEWS: Article[] = [
     summary:
       'Forty dollars off every program for the first ten weeks, and a second-child discount.',
     date: day(-9),
-    icon: 'pen-to-square',
+    scene: 'desk',
     tone: 'info',
     author: OFFICE,
     body: [
@@ -359,7 +364,7 @@ export const NEWS: Article[] = [
     summary:
       'What to buy, what to borrow, and how to strap pads on in under five minutes.',
     date: day(-13),
-    icon: 'shield-halved',
+    scene: 'clinic-rink',
     tone: 'success',
     author: { name: 'Glen Abbott', role: 'Goalie coach' },
     body: [
@@ -381,7 +386,7 @@ export const NEWS: Article[] = [
     summary:
       'Three hundred cups of cocoa at the Harvest Cup, and not one complaint.',
     date: day(-17),
-    icon: 'mug-hot',
+    scene: 'snack-bar',
     tone: 'grey',
     author: OFFICE,
     body: [
@@ -402,7 +407,7 @@ export const NEWS: Article[] = [
     title: 'Harvest Cup: Herons take U12, Moose take U14',
     summary: 'Both finals were decided by two goals. U10 played its festival.',
     date: day(-19),
-    icon: 'flag-checkered',
+    scene: 'medal',
     tone: 'info',
     author: { name: 'Paula Brandvold', role: 'Tournament director' },
     body: [

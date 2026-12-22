@@ -65,7 +65,7 @@ Registration and the family's page sit behind the sign-in pages.
 
 ## Images
 
-The night scene on the home page and beside the sign-in pages comes from the bestax template
-library, drawn by code as a React component in `src/scenes/`, and the favicon is a hand-written
+The night scene on the home page and beside the sign-in pages and each article's drawing come from
+the bestax template library, drawn by code as React components in `src/scenes/`, and the favicon is a hand-written
 SVG. No photo or stock image was used, and no picture shows a child. `image-provenance.json`
 records each one.
