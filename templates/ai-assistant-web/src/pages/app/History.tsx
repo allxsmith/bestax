@@ -1,0 +1,466 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import {
+  Block,
+  Box,
+  Button,
+  Buttons,
+  Checkbox,
+  ContextMenu,
+  DateRangeInput,
+  Dialog,
+  Dropdown,
+  EmptyState,
+  Flex,
+  Icon,
+  Input,
+  Pagination,
+  Paragraph,
+  SegmentedControl,
+  Span,
+  Tag,
+  Toast,
+  TreeSelect,
+} from '@allxsmith/bestax-bulma';
+import { whenLabel } from '../../blocks/chat-sidebar';
+import { PROJECTS, type ProjectId } from '../../chat/seed.ts';
+import { snippetOf, useChats, wordsOf, type Chat } from '../../chat/store.tsx';
+import { DocPage, PageHead } from '../../composites/app/Page.tsx';
+
+type Filter = 'all' | 'pinned' | 'project' | 'archived';
+type Range = [Date | null, Date | null];
+
+const PER_PAGE = 8;
+const NO_PROJECT = 'none';
+
+/** Where a bulk move can send chats: out of every project, or into one. */
+const DESTINATIONS = [
+  { value: NO_PROJECT, label: 'No project' },
+  {
+    value: 'projects',
+    label: 'Projects',
+    children: PROJECTS.map(project => ({
+      value: project.id,
+      label: project.name,
+      icon: <Icon name={project.icon} size="small" />,
+    })),
+  },
+];
+
+const stamp = (chat: Chat) => chat.updatedAt ?? chat.createdAt;
+
+/** Whether a chat was last touched inside the range, either end left open. */
+function within(chat: Chat, [from, to]: Range) {
+  const time = stamp(chat);
+  if (from && time < from.getTime()) return false;
+  // The range's last day counts whole, to the start of the next date, which
+  // is 23 or 25 hours on when the clocks change.
+  if (to) {
+    const end = new Date(to);
+    end.setDate(end.getDate() + 1);
+    if (time >= end.getTime()) return false;
+  }
+  return true;
+}
+
+/**
+ * Every chat: a search over titles and what was said, a filter, a range of
+ * dates, and rows to pin, archive, move or delete, one at a time from a
+ * row's menu or several at once from the bar that selecting them opens.
+ */
+export function History() {
+  const store = useChats();
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [range, setRange] = useState<Range>([null, null]);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [page, setPage] = useState(1);
+  const [toast, setToast] = useState<{ key: number; text: string }>();
+  const [deleting, setDeleting] = useState<string[]>();
+
+  const say = (text: string) =>
+    setToast(shown => ({ key: (shown?.key ?? 0) + 1, text }));
+
+  const shown = useMemo(() => {
+    const words = query.trim().toLowerCase();
+    return store.chats
+      .filter(chat => {
+        const meta = chat.metadata ?? {};
+        if (filter === 'archived' ? !meta.archived : meta.archived)
+          return false;
+        if (filter === 'pinned' && !meta.pinned) return false;
+        if (filter === 'project' && !meta.projectId) return false;
+        if (!within(chat, range)) return false;
+        if (!words) return true;
+        return (
+          chat.title.toLowerCase().includes(words) ||
+          wordsOf(store.threadOf(chat.id)).toLowerCase().includes(words)
+        );
+      })
+      .sort((a, b) => stamp(b) - stamp(a));
+  }, [store, query, filter, range]);
+
+  const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
+  const current = Math.min(page, pages);
+  const rows = shown.slice((current - 1) * PER_PAGE, current * PER_PAGE);
+  // Only what the list still shows stays picked.
+  const chosen = picked.filter(id => shown.some(chat => chat.id === id));
+  const allOnPage = rows.length > 0 && rows.every(r => chosen.includes(r.id));
+
+  const toggle = (id: string) =>
+    setPicked(list =>
+      list.includes(id) ? list.filter(other => other !== id) : [...list, id]
+    );
+  const toggleAll = () =>
+    setPicked(
+      allOnPage
+        ? chosen.filter(id => !rows.some(row => row.id === id))
+        : [...new Set([...chosen, ...rows.map(row => row.id)])]
+    );
+  const count = (ids: string[]) =>
+    ids.length === 1 ? '1 chat' : `${ids.length} chats`;
+
+  const archive = (ids: string[], archived = true) => {
+    store.patch(ids, { archived });
+    setPicked([]);
+    say(`${count(ids)} ${archived ? 'archived' : 'put back'}`);
+  };
+  const move = (ids: string[], to: string | null) => {
+    if (!to || to === 'projects') return;
+    const project = PROJECTS.find(p => p.id === to);
+    store.patch(ids, { projectId: project?.id as ProjectId | undefined });
+    setPicked([]);
+    say(
+      project
+        ? `${count(ids)} moved to ${project.name}`
+        : `${count(ids)} moved out of projects`
+    );
+  };
+  const pin = (chat: Chat) => {
+    const pinned = !chat.metadata?.pinned;
+    store.patch([chat.id], { pinned });
+    say(pinned ? 'Pinned' : 'Unpinned');
+  };
+  const remove = () => {
+    if (!deleting) return;
+    store.remove(deleting);
+    say(`${count(deleting)} deleted`);
+    setPicked([]);
+    setDeleting(undefined);
+  };
+
+  /** A row's actions, for its options menu and its right-click menu alike. */
+  const actions = (chat: Chat) => [
+    {
+      label: chat.metadata?.pinned ? 'Unpin' : 'Pin',
+      run: () => pin(chat),
+    },
+    {
+      label: chat.metadata?.archived ? 'Put back' : 'Archive',
+      run: () => archive([chat.id], !chat.metadata?.archived),
+    },
+    { label: 'Delete', run: () => setDeleting([chat.id]) },
+  ];
+
+  const filtered =
+    query.trim() !== '' || filter !== 'all' || range[0] || range[1];
+
+  return (
+    <DocPage width="54rem">
+      <PageHead
+        title="Chats"
+        text={`${count(store.chats.map(chat => chat.id))} in all`}
+        actions={
+          <Button as={Link} to="/app" color="primary">
+            <Icon name="plus" />
+            <span>New chat</span>
+          </Button>
+        }
+      />
+
+      <Input
+        type="search"
+        aria-label="Search every chat"
+        placeholder="Search titles and what was said"
+        iconLeftName="magnifying-glass"
+        value={query}
+        onChange={event => {
+          setQuery(event.target.value);
+          setPage(1);
+        }}
+      />
+
+      <Flex
+        justifyContent="space-between"
+        alignItems="flex-end"
+        flexWrap="wrap"
+        gap="3"
+        mb="4"
+      >
+        <SegmentedControl
+          aria-label="Which chats"
+          size="small"
+          value={filter}
+          onChange={value => {
+            setFilter(value as Filter);
+            setPage(1);
+          }}
+        >
+          <SegmentedControl.Segment value="all">All</SegmentedControl.Segment>
+          <SegmentedControl.Segment value="pinned">
+            Pinned
+          </SegmentedControl.Segment>
+          <SegmentedControl.Segment value="project">
+            In a project
+          </SegmentedControl.Segment>
+          <SegmentedControl.Segment value="archived">
+            Archived
+          </SegmentedControl.Segment>
+        </SegmentedControl>
+        <DateRangeInput
+          aria-label="Last active between"
+          placeholder="Any date"
+          size="small"
+          value={range}
+          position="bottom-right"
+          onChange={next => {
+            setRange(next);
+            setPage(1);
+          }}
+        />
+      </Flex>
+
+      {chosen.length > 0 && (
+        <Box className="is-outlined" bgColor="scheme-main-bis" p="3" mb="3">
+          <Flex alignItems="center" flexWrap="wrap" gap="3">
+            <Paragraph textWeight="semibold" mb="0" aria-live="polite">
+              {chosen.length} selected
+            </Paragraph>
+            <TreeSelect
+              aria-label="Move to project"
+              placeholder="Move to project"
+              size="small"
+              data={DESTINATIONS}
+              defaultExpanded={['projects']}
+              value={null}
+              onChange={(to: string | null) => move(chosen, to)}
+            />
+            <Buttons mb="0" ml="auto">
+              <Button
+                size="small"
+                onClick={() => archive(chosen, filter !== 'archived')}
+              >
+                <Icon name="box-archive" size="small" />
+                <span>{filter === 'archived' ? 'Put back' : 'Archive'}</span>
+              </Button>
+              <Button
+                size="small"
+                color="danger"
+                isOutlined
+                onClick={() => setDeleting(chosen)}
+              >
+                <Icon name="trash" size="small" />
+                <span>Delete</span>
+              </Button>
+              <Button size="small" onClick={() => setPicked([])}>
+                Clear
+              </Button>
+            </Buttons>
+          </Flex>
+        </Box>
+      )}
+
+      {rows.length === 0 ? (
+        <Box className="is-outlined">
+          {filtered ? (
+            <EmptyState
+              icon="magnifying-glass"
+              title="No chats match"
+              description="Try fewer words, another filter or a wider range of dates."
+            >
+              <Button
+                onClick={() => {
+                  setQuery('');
+                  setFilter('all');
+                  setRange([null, null]);
+                }}
+              >
+                Clear the search
+              </Button>
+            </EmptyState>
+          ) : (
+            <EmptyState
+              icon="comments"
+              title="No chats yet"
+              description="Everything you ask Skimstone is kept here, to search and pick up again."
+            >
+              <Button as={Link} to="/app" color="primary">
+                Start a chat
+              </Button>
+            </EmptyState>
+          )}
+        </Box>
+      ) : (
+        <Box className="is-outlined" p="0" overflow="hidden">
+          <Flex
+            alignItems="center"
+            gap="3"
+            px="4"
+            py="2"
+            style={{ background: 'var(--bulma-scheme-main-bis)' }}
+          >
+            <Checkbox
+              checked={allOnPage}
+              indeterminate={
+                !allOnPage && rows.some(r => chosen.includes(r.id))
+              }
+              onChange={toggleAll}
+            >
+              <Span textSize="7" textColor="grey" ml="2">
+                Select this page
+              </Span>
+            </Checkbox>
+          </Flex>
+          {rows.map(chat => {
+            const project = PROJECTS.find(
+              p => p.id === chat.metadata?.projectId
+            );
+            const list = actions(chat);
+            return (
+              <ContextMenu
+                key={chat.id}
+                aria-label={`Actions for ${chat.title}`}
+                trigger={
+                  <Flex
+                    alignItems="flex-start"
+                    gap="3"
+                    px="4"
+                    py="3"
+                    style={{ borderTop: '1px solid var(--bulma-border-weak)' }}
+                  >
+                    <Checkbox
+                      aria-label={`Select ${chat.title}`}
+                      checked={chosen.includes(chat.id)}
+                      onChange={() => toggle(chat.id)}
+                    />
+                    <Block mb="0" style={{ flex: '1 1 0', minWidth: 0 }}>
+                      <Flex alignItems="center" gap="2">
+                        {chat.metadata?.pinned && (
+                          <Icon
+                            name="thumbtack"
+                            size="small"
+                            textColor="primary"
+                            ariaLabel="Pinned"
+                          />
+                        )}
+                        <Link
+                          to={`/app/chats/${chat.id}`}
+                          className="has-text-weight-semibold has-text-current is-clipped"
+                          style={{
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {chat.title}
+                        </Link>
+                      </Flex>
+                      <Paragraph
+                        textSize="7"
+                        textColor="grey"
+                        mb="1"
+                        overflow="hidden"
+                        style={{
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {snippetOf(store.threadOf(chat.id)) ||
+                          'Nothing said yet'}
+                      </Paragraph>
+                      <Flex alignItems="center" flexWrap="wrap" gap="2">
+                        {project && (
+                          <Tag color={project.color} isLight isRounded>
+                            <Icon name={project.icon} size="small" />
+                            <span>{project.name}</span>
+                          </Tag>
+                        )}
+                        {chat.metadata?.share && (
+                          <Tag isRounded>
+                            <Icon name="link" size="small" />
+                            <span>Shared</span>
+                          </Tag>
+                        )}
+                        <Span textSize="7" textColor="grey">
+                          {whenLabel(stamp(chat))}
+                        </Span>
+                      </Flex>
+                    </Block>
+                    <Dropdown
+                      right
+                      label={
+                        <Icon
+                          name="ellipsis"
+                          ariaLabel={`Options for ${chat.title}`}
+                        />
+                      }
+                    >
+                      {list.map(action => (
+                        <Dropdown.Item
+                          key={action.label}
+                          as="button"
+                          onClick={action.run}
+                        >
+                          {action.label}
+                        </Dropdown.Item>
+                      ))}
+                    </Dropdown>
+                  </Flex>
+                }
+              >
+                {list.map(action => (
+                  <ContextMenu.Item
+                    key={action.label}
+                    as="button"
+                    onClick={action.run}
+                  >
+                    {action.label}
+                  </ContextMenu.Item>
+                ))}
+              </ContextMenu>
+            );
+          })}
+        </Box>
+      )}
+
+      {pages > 1 && (
+        <Pagination
+          mt="4"
+          size="small"
+          align="centered"
+          total={pages}
+          current={current}
+          onPageChange={setPage}
+        />
+      )}
+
+      <Dialog
+        isOpen={deleting !== undefined}
+        type="danger"
+        title={`Delete ${count(deleting ?? [])}?`}
+        message="They go for good, with any link you shared to them. This can't be undone."
+        confirmText="Delete"
+        onConfirm={remove}
+        onCancel={() => setDeleting(undefined)}
+      />
+      {toast && (
+        <Toast
+          key={toast.key}
+          message={toast.text}
+          position="bottom-center"
+          duration={3000}
+          onClose={() => setToast(undefined)}
+        />
+      )}
+    </DocPage>
+  );
+}

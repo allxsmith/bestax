@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Front desk",
+  "description": "A hotel's front desk with a service bell and a guest book, room keys in pigeonholes and clocks behind it, pendant lamps above and a tall plant beside it.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Ring the bell",
+    "says": "The bell rings and the keys swing on their hooks"
+  }
+}

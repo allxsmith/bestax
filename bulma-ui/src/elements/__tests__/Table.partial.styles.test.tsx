@@ -1,10 +1,13 @@
-// `elements/_table.scss` adjusts stock Bulma's table twice. While a responsive
-// table overflows, its `.table-container` is a region you can tab to (#1839),
-// and the partial draws its keyboard focus ring in Bulma's focus color, style
-// and width, just inside the container. And in forced colors, which replaces
-// Bulma's fill for a selected row or cell, it outlines that row or cell in
-// Highlight (#1843). These read the compiled partial, not a browser: jsdom
-// evaluates neither `:focus-visible` nor a media query.
+// `elements/_table.scss` adjusts stock Bulma's table. It positions a
+// responsive table's `.table-container`, so an element placed absolutely in
+// the table, such as a visually hidden header, stays in its scroll box rather
+// than widen the page (#2852). While the table overflows, the container is a
+// region you can tab to (#1839), and the partial draws its keyboard focus ring
+// in Bulma's focus color, style and width, just inside the container. And in
+// forced colors, which replaces Bulma's fill for a selected row or cell, it
+// outlines that row or cell in Highlight (#1843). These read the compiled
+// partial, not a browser: jsdom evaluates neither `:focus-visible` nor a media
+// query.
 import * as sass from 'sass';
 import fs from 'fs';
 import path from 'path';
@@ -72,14 +75,18 @@ const split = (css: string) => {
   return { outside: outside + css.slice(from), forced };
 };
 
-describe('the responsive table container’s focus ring', () => {
+describe('what the partial writes outside forced colors', () => {
   it.each([
     ['no prefix', ''],
     ['a class prefix', 'bestax-'],
   ])(
-    'is Bulma’s focus outline, inside the container, on :focus-visible only, with %s',
+    'is the container’s position, then its focus ring on :focus-visible only, with %s',
     (_label, prefix) => {
       expect(blocksOf(split(compile(prefix)).outside)).toEqual([
+        {
+          selector: `.${prefix}table-container`,
+          declarations: { position: 'relative' },
+        },
         {
           selector: `.${prefix}table-container:focus-visible`,
           declarations: {
@@ -93,7 +100,27 @@ describe('the responsive table container’s focus ring', () => {
       ]);
     }
   );
+});
 
+describe('the responsive table container’s position', () => {
+  it.each([
+    ['bulma.css', ''],
+    ['versions/bulma-prefixed.css', 'bulma-'],
+  ])(
+    'meets no position of Bulma’s on the container in %s, so one class wins in either order',
+    (file, prefix) => {
+      const css = fs.readFileSync(path.join(BULMA, 'css', file), 'utf8');
+      const containerRules = blocksOf(css).filter(rule =>
+        rule.selector.includes(`.${prefix}table-container`)
+      );
+      expect(containerRules.length).toBeGreaterThan(0);
+      for (const rule of containerRules)
+        expect(rule.declarations).not.toHaveProperty('position');
+    }
+  );
+});
+
+describe('the responsive table container’s focus ring', () => {
   it.each([
     ['bulma.css', ''],
     ['versions/bulma-prefixed.css', 'bulma-'],
