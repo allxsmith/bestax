@@ -481,6 +481,7 @@ export function HeatGrid({
       unit={unit}
       domain={domain}
       hasLegend={legend}
+      xAxisProps={{ minTickGap: 24 }}
       chartProps={{ margin: roomFor(columns[columns.length - 1] ?? '') }}
       height={fullScreen ? 420 : height}
     />
