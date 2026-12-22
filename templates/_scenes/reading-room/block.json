@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Reading room",
+  "description": "A reading room at a tall arched window, with a lamp and an open book on a desk, shelves of bound volumes, and a city under stars beyond the glass.",
+  "scenes": ["scene-kit"]
+}

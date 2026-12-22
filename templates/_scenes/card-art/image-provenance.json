@@ -1,0 +1,15 @@
+{
+  "scene": "card-art",
+  "images": [
+    {
+      "path": "test/card-art.svg",
+      "sha256": "c758ca39bbde34d23e9100c5e18ab9c80927af3af02f1ccff7ff9a0e5849802f",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/card-art/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "The face of an invented payment card: a chip, a contactless mark, its issuer's name, a sparkle mark of its own and the words that say it is a demo.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

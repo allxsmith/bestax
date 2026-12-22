@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Reading nook",
+  "description": "An armchair under a floor lamp between an arched window and shelves of books, with an open book glowing on its cushion and a cup steaming on a side table.",
+  "scenes": ["scene-kit"]
+}
