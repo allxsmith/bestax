@@ -32,6 +32,7 @@ import {
 } from './_colorInternals/pickerState';
 import { EyeDropperButton } from './_colorInternals/EyeDropperButton';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import {
   isPopoverToggleKey,
   type PickerPosition,
@@ -53,6 +54,8 @@ import { useFieldLabelTarget, useFieldsetDisabled } from './FormContext';
  * @extraProp {string} [name] - Form field name. The field submits the text it shows, the value in `format`, or nothing when it's empty.
  * @extraProp {boolean} [required=false] - Marks the field required, so an empty one fails the form's constraint validation.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Forwarded to the text `<input>`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, the swatch and the popover.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, the swatch and the popover.
  */
 export interface ColorInputBaseProps
   extends
@@ -343,19 +346,19 @@ export const ColorInputBase = forwardRef<HTMLInputElement, ColorInputBaseProps>(
       }
     };
 
-    const handleFocus = (event: React.FocusEvent<HTMLInputElement>) => {
-      onFocus?.(event);
+    const handleFocus = () => {
       const returning = returningRef.current;
       returningRef.current = false;
       if (openOnFocus && canOpen && !returning) setOpen(true);
     };
 
-    const handleBlur = (event: React.FocusEvent<HTMLInputElement>) => {
-      // The typed color first, so `onChange` has it by the time a form
-      // validates on `onBlur`.
-      commit();
-      onBlur?.(event);
-    };
+    // The typed color is committed as focus leaves the field, which is before
+    // the control's `onBlur`: that one is on the element around the field, the
+    // swatch and the popover, and is called as focus leaves all three.
+    const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
+      portaledId: popoverId,
+      field: inputRef,
+    });
 
     const popupAttrs = {
       'aria-haspopup': 'dialog',
@@ -373,6 +376,7 @@ export const ColorInputBase = forwardRef<HTMLInputElement, ColorInputBaseProps>(
           className
         )}
         {...localeScope.rootAttrs}
+        {...focusWithin}
       >
         <input
           {...cleanRest}
@@ -393,7 +397,7 @@ export const ColorInputBase = forwardRef<HTMLInputElement, ColorInputBaseProps>(
           onChange={event => setDraft(event.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={handleFocus}
-          onBlur={handleBlur}
+          onBlur={commit}
         />
         {/* For the pointer: the launcher does the same from the keyboard. */}
         <button

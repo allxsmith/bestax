@@ -10,6 +10,7 @@ import React, {
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -79,6 +80,8 @@ const today = (): Date => startOfDay(new Date());
  * since Bulma's `.input` sets its own background. The text helpers go on the
  * root and on both `<input>`s too, which take no alignment or case from
  * around them. Inline they all go on the root.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: both inputs, the button and the popover, or the inline calendar.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: both inputs, the button and the popover, or the inline calendar.
  */
 export interface DateRangeInputBaseProps
   extends
@@ -556,6 +559,11 @@ export const DateRangeInputBase = forwardRef<
   // the launcher, is not focus arriving, so it opens nothing. Set as the
   // focus is captured on the way in, and cleared once the input has handled
   // it, so a click that follows still opens the popover.
+  // The two inputs, the button and the popover are one control, wherever the
+  // popover renders: the caller hears focus enter and leave the whole.
+  const focusWithin = useFocusWithin(onFocus, cleanRest.onBlur, {
+    portaledId: popoverId,
+  });
   const focusFromInsideRef = useRef(false);
   const handleFocusCapture = (e: React.FocusEvent<HTMLDivElement>) => {
     const from = e.relatedTarget as Node | null;
@@ -564,7 +572,7 @@ export const DateRangeInputBase = forwardRef<
   };
   const handleFocus = (e: React.FocusEvent<HTMLDivElement>) => {
     focusFromInsideRef.current = false;
-    onFocus?.(e);
+    focusWithin.onFocus(e);
   };
   const requestOpen = useCallback(
     (next: boolean) => {
@@ -788,7 +796,7 @@ export const DateRangeInputBase = forwardRef<
           textClasses,
           className
         )}
-        onFocus={onFocus}
+        {...focusWithin}
         onFocusCapture={onFocusCapture}
       >
         <div className={classNames(fieldClass, backgroundClasses)}>
@@ -871,7 +879,7 @@ export const DateRangeInputBase = forwardRef<
         ref={containerRef}
         role="group"
         className={classNames(containerClass, bulmaHelperClasses, className)}
-        onFocus={onFocus}
+        {...focusWithin}
         onFocusCapture={onFocusCapture}
       >
         {calendar}
@@ -928,6 +936,7 @@ export const DateRangeInputBase = forwardRef<
         className
       )}
       onFocus={handleFocus}
+      onBlur={focusWithin.onBlur}
       onFocusCapture={handleFocusCapture}
     >
       <div

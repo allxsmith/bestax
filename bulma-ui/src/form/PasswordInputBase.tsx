@@ -7,6 +7,7 @@ import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
 import { useLatestRef } from '../helpers/useLatestRef';
 import { useControlled } from '../helpers/useControlled';
 import { useMergedRef } from '../helpers/mergeRefs';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { InputBase, InputBaseProps } from './InputBase';
 import { useControlLoading } from './controlLoading';
 import { useFieldsetDisabled } from './FormContext';
@@ -57,6 +58,8 @@ export interface PasswordInputLabels {
  * @extraProp {string} [autoCapitalize="none"] - Off, so a phone's keyboard doesn't capitalize the first letter.
  * @extraProp {string} [value] - The password, controlled. React writes a controlled input's value into its `value` attribute, as it does on any input, so the password sits in the page's markup. Uncontrolled, read with `FormData`, the field never puts what's typed there.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the `<input>`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field and its show/hide button.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field and its show/hide button.
  */
 export interface PasswordInputBaseProps extends Omit<InputBaseProps, 'type'> {
   /**
@@ -177,8 +180,12 @@ export const PasswordInputBase = forwardRef<
   // background and text helpers go on the input, since Bulma's `.input` sets
   // its own background and font. `color` stays with the input, whose border
   // it colors.
-  const { backgroundClasses, textClasses, otherClasses, rest } =
-    useFieldHelperClasses(others);
+  const {
+    backgroundClasses,
+    textClasses,
+    otherClasses,
+    rest: { onFocus, onBlur, ...rest },
+  } = useFieldHelperClasses(others);
   const disabled = useFieldsetDisabled(disabledProp);
   // The toggle gives way to the loading spinner of a Control this sits in,
   // which takes its slot, and the field hides the password meanwhile, as
@@ -211,6 +218,11 @@ export const PasswordInputBase = forwardRef<
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const combinedRef = useMergedRef(inputRef, ref);
+  // The field and its toggle are one control: focus moving between the two
+  // isn't leaving it, and leaving from the toggle is.
+  const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
+    field: inputRef,
+  });
 
   // A toggle with focus that leaves while the input stays, as it does when a
   // Control starts loading, hands focus to the input rather than dropping it
@@ -286,6 +298,7 @@ export const PasswordInputBase = forwardRef<
     <div
       className={classNames(containerClass, otherClasses, className)}
       style={style}
+      {...focusWithin}
     >
       <InputBase
         ref={combinedRef}

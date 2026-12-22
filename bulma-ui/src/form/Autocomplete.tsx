@@ -22,6 +22,7 @@ import { splitControlState, useFieldMessage } from './useFieldMessage';
 import { useControlLoading } from './controlLoading';
 import { StatusRegion, spokenText } from '../helpers/statusRegion';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import { useLocaleMatcher } from '../helpers/localeFormat';
 
@@ -81,6 +82,8 @@ export interface AutocompleteLabels {
  * report the input's state and go on the input.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the input element.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its clear button and the list.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its clear button and the list.
  */
 export interface AutocompleteProps
   extends
@@ -298,6 +301,7 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     const { control: controlState, rest: wrapperProps } =
       splitControlState(props);
     const { bulmaHelperClasses, rest } = useBulmaClasses(wrapperProps);
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur);
     const matchText = useLocaleMatcher();
     const { classPrefix } = useConfig();
     const containerRef = useRef<HTMLDivElement>(null);
@@ -652,7 +656,12 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     }, []);
 
     const autocompleteElement = (
-      <div ref={containerRef} className={combinedClasses} {...rest}>
+      <div
+        ref={containerRef}
+        className={combinedClasses}
+        {...rest}
+        {...focusWithin}
+      >
         <div className={controlClasses}>
           <input
             ref={combinedRef}

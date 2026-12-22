@@ -14,6 +14,7 @@ import { PopupPortal } from '../helpers/portal';
 import { useIsHydrated } from '../helpers/useIsHydrated';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { flattenChildren } from '../helpers/flattenChildren';
 import { warnOnce } from '../helpers/devWarnings';
 import { useLocaleMatcher } from '../helpers/localeFormat';
@@ -356,6 +357,8 @@ export interface ComboboxPartsProps extends ComboboxBaseProps {
  * and the label itself, unless an outer `Field` already does.
  *
  * @extraProp {React.Ref<HTMLDivElement>} [ref] - Ref forwarded to the `div.combobox` around the field and the list.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, the list and, with `multiple`, the tags.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, the list and, with `multiple`, the tags.
  */
 export type ComboboxProps =
   ComboboxSingleDataProps | ComboboxMultipleDataProps | ComboboxPartsProps;
@@ -632,6 +635,13 @@ const ComboboxParts = forwardRef<HTMLDivElement, ComboboxPartsRootProps>(
       deferred: appendToBody && !inline,
     });
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
+    // The field, the list and what's under them are one control, so the
+    // caller's handlers go on the element around all of it.
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur);
+    const rootFocus =
+      below === undefined
+        ? focusWithin
+        : { onFocus: undefined, onBlur: undefined };
     const validSize = (validComboboxSizes as readonly string[]).includes(
       size as string
     )
@@ -740,6 +750,7 @@ const ComboboxParts = forwardRef<HTMLDivElement, ComboboxPartsRootProps>(
       <div
         className={classNames(rootClass, bulmaHelperClasses, className)}
         {...rest}
+        {...rootFocus}
         ref={rootRefs}
       >
         <ComboboxContext.Provider value={context}>
@@ -752,7 +763,7 @@ const ComboboxParts = forwardRef<HTMLDivElement, ComboboxPartsRootProps>(
       below === undefined ? (
         comboboxElement
       ) : (
-        <div>
+        <div {...focusWithin}>
           {comboboxElement}
           {/* Part of the Combobox, as the menu is: a press here keeps focus
               in the field and doesn't count as outside, so the list and the

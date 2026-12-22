@@ -17,6 +17,7 @@ import { useClassPrefix } from '../helpers/Config';
 import { warnIfUnnamed, warnOnce } from '../helpers/devWarnings';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { isEventInside } from '../helpers/shadowDom';
@@ -218,6 +219,8 @@ export interface SliderRangeProps extends SliderBaseProps {
  * @extraProp {boolean} [disabled=false] - Whether the slider is disabled.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the `<input>`, the low thumb's in range mode.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: both thumbs of a `range`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: both thumbs of a `range`.
  */
 export type SliderProps = SliderSingleProps | SliderRangeProps;
 
@@ -579,6 +582,11 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     const hover = hoverHandlers<HTMLInputElement>(setPointerOnLow, rest);
     const hoverHigh = hoverHandlers<HTMLInputElement>(setPointerOnHigh);
     const inputRef = useRef<HTMLInputElement>(null);
+    // A range's two thumbs are one control: the caller's handlers hear focus
+    // enter and leave the pair, from either thumb, as the low thumb's event.
+    const rangeFocus = useFocusWithin<HTMLElement>(rest.onFocus, rest.onBlur, {
+      field: inputRef,
+    });
     const inputHighRef = useRef<HTMLInputElement>(null);
     const outputRef = useRef<HTMLOutputElement>(null);
     const outputHighRef = useRef<HTMLOutputElement>(null);
@@ -1119,6 +1127,11 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
         className={combinedClasses}
         style={wrapperStyle}
         {...rearmTips}
+        onFocus={e => {
+          rearmTips.onFocus(e);
+          rangeFocus.onFocus(e);
+        }}
+        onBlur={rangeFocus.onBlur}
       >
         {/* Visible track background */}
         <div
@@ -1158,14 +1171,10 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           {...getAriaProps(currentRange[0])}
           {...thumbRest}
           {...hover}
-          onFocus={e => {
-            setFocusedLow(true);
-            thumbRest.onFocus?.(e);
-          }}
-          onBlur={e => {
-            setFocusedLow(false);
-            thumbRest.onBlur?.(e);
-          }}
+          // After the spread, in place of the caller's handlers, which are
+          // on the wrapper for both thumbs.
+          onFocus={() => setFocusedLow(true)}
+          onBlur={() => setFocusedLow(false)}
           id={controlId}
           aria-describedby={describedBy}
           {...(nameLow !== undefined ? { name: nameLow } : {})}

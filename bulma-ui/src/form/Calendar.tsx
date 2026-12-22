@@ -14,6 +14,7 @@ import {
 } from '../helpers/useBulmaClasses';
 import { warnOnce } from '../helpers/devWarnings';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { Calendar as CalendarGrid } from './_pickerInternals/Calendar';
 import type {
   CalendarDayState,
@@ -53,6 +54,8 @@ export type CalendarSelectionMode = 'single' | 'range';
  * @extraProp {React.Ref<HTMLDivElement>} [ref] - Forwarded to the root `<div>`.
  * @extraProp {string} [aria-label] - Names the Calendar, which makes its root a `role="group"`. Each month's grid keeps its own name, its month and year.
  * @extraProp {string} [aria-labelledby] - The ids of what names the Calendar, such as a heading above it, which makes its root a `role="group"`.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the header buttons and the days.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the header buttons and the days.
  */
 interface CalendarBaseProps
   extends
@@ -350,6 +353,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       backgroundColor: bgColor,
       ...props_,
     });
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur);
 
     // A LocaleProvider around it sets its default locale and, through that,
     // the day its week starts on, as it does for the pickers.
@@ -497,6 +501,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
         aria-labelledby={ariaLabelledBy}
         {...localeScope.rootAttrs}
         {...rest}
+        {...focusWithin}
         ref={ref}
         className={classNames(rootClass, bulmaHelperClasses, className)}
       >

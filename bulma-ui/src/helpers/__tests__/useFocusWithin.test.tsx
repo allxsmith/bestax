@@ -1,4 +1,5 @@
 import type React from 'react';
+import { useRef } from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { createPortal } from 'react-dom';
 import { useFocusWithin } from '../useFocusWithin';
@@ -125,5 +126,114 @@ describe('useFocusWithin', () => {
     const [first, second] = seen as Array<ReturnType<typeof useFocusWithin>>;
     expect(second.onFocus).toBe(first.onFocus);
     expect(second.onBlur).not.toBe(first.onBlur);
+  });
+});
+
+// A field with a button beside it and a popover that renders in the body.
+const Picker = ({
+  onFocus,
+  onBlur,
+  open = true,
+}: {
+  onFocus?: React.FocusEventHandler<HTMLElement>;
+  onBlur?: React.FocusEventHandler<HTMLElement>;
+  open?: boolean;
+}) => {
+  const field = useRef<HTMLInputElement>(null);
+  const handlers = useFocusWithin<HTMLElement>(onFocus, onBlur, {
+    portaledId: 'panel',
+    field,
+  });
+  return (
+    <>
+      <button>Before</button>
+      <div data-testid="picker" {...handlers}>
+        <input ref={field} aria-label="Field" defaultValue="typed" />
+        <button>Toggle</button>
+        {open &&
+          createPortal(
+            <div id="panel">
+              <button>Day</button>
+            </div>,
+            document.body
+          )}
+      </div>
+      <button>After</button>
+    </>
+  );
+};
+
+describe('useFocusWithin with a portaled part and a field', () => {
+  const fieldInput = () => screen.getByRole('textbox', { name: 'Field' });
+
+  test('counts the part named by portaledId as inside, wherever it renders', () => {
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    render(<Picker onFocus={onFocus} onBlur={onBlur} />);
+    act(() => fieldInput().focus());
+    focus('Day');
+    focus('Toggle');
+    focus('Day');
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onBlur).not.toHaveBeenCalled();
+    focus('After');
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    focus('Day');
+    expect(onFocus).toHaveBeenCalledTimes(2);
+  });
+
+  test('hands on the event as the field would have sent it', () => {
+    const seen: Array<[string, EventTarget, EventTarget, unknown]> = [];
+    const record = (event: React.FocusEvent<HTMLElement>) =>
+      seen.push([
+        event.type,
+        event.target,
+        event.currentTarget,
+        event.relatedTarget,
+      ]);
+    render(<Picker onFocus={record} onBlur={record} />);
+    focus('Toggle');
+    focus('Day');
+    focus('After');
+    const before = null;
+    const after = screen.getByRole('button', { name: 'After' });
+    expect(seen).toEqual([
+      ['focus', fieldInput(), fieldInput(), before],
+      ['blur', fieldInput(), fieldInput(), after],
+    ]);
+  });
+
+  test('lets a handler cancel the event it was handed', () => {
+    let prevented: boolean | undefined;
+    render(
+      <Picker
+        onBlur={event => {
+          event.preventDefault();
+          prevented = event.isDefaultPrevented();
+        }}
+      />
+    );
+    focus('Toggle');
+    focus('After');
+    expect(prevented).toBe(true);
+  });
+
+  test("doesn't call onFocus again when a part is removed under focus and the field takes it back", () => {
+    const onFocus = vi.fn();
+    const onBlur = vi.fn();
+    const { rerender } = render(<Picker onFocus={onFocus} onBlur={onBlur} />);
+    act(() => fieldInput().focus());
+    focus('Day');
+    // The popover closes: its content goes, and no blur is sent for it.
+    rerender(<Picker onFocus={onFocus} onBlur={onBlur} open={false} />);
+    expect(document.body).toHaveFocus();
+    act(() => fieldInput().focus());
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onBlur).not.toHaveBeenCalled();
+    focus('After');
+    expect(onBlur).toHaveBeenCalledTimes(1);
+    // Focus that names where it came from is an arrival.
+    act(() => fieldInput().focus());
+    expect(onFocus).toHaveBeenCalledTimes(2);
   });
 });
