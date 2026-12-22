@@ -63,7 +63,7 @@ export interface FormBindingProps<
    * out of the submitted values and its `rules` are skipped. A `schema`
    * still checks the whole form, so it has to accept the value a disabled
    * field holds. A disabled `Fieldset` around the control does the same,
-   * unless this is `false`.
+   * whatever this is: the browser disables the control either way.
    */
   disabled?: boolean;
 }
