@@ -5,6 +5,7 @@ import {
   Reveal,
   SubTitle,
   Title,
+  usePrefersReducedMotion,
 } from '@allxsmith/bestax-bulma';
 import SocialLinks from './SocialLinks.tsx';
 import ThemeToggle from './ThemeToggle.tsx';
@@ -29,9 +30,13 @@ const last = { transitionDelay: '900ms', transitionDuration: '500ms' };
  * its own so its color can fade with the scheme while the Block moves.
  */
 function Intro() {
+  // Reduced motion shows everything at once, so a timing here would only slow
+  // the change between light and dark.
+  const timing = usePrefersReducedMotion() ? undefined : last;
+
   return (
     <Reveal cascade cascadeInterval={100} duration={1000}>
-      <Block className="cv-toggle" style={last}>
+      <Block className="cv-toggle" style={timing}>
         <ThemeToggle />
       </Block>
       <Block mb="0" className="cv-name">
@@ -53,7 +58,7 @@ function Intro() {
           {text}
         </Paragraph>
       ))}
-      <Block className="cv-social" style={last}>
+      <Block className="cv-social" style={timing}>
         <SocialLinks />
       </Block>
     </Reveal>
