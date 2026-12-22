@@ -2,7 +2,7 @@
 // is no store behind it: a real one answers the same questions, so each
 // function here is a query to replace.
 import { pick, seeded } from '../blocks/live-data';
-import { signal, type Moments } from '../blocks/dashboard-shell';
+import { formatAge, signal, type Moments } from '../blocks/dashboard-shell';
 import {
   watch,
   type AlertRule,
@@ -35,8 +35,14 @@ export function hostAt(host: Host, at: number): HostThen {
   const last = OPENED - host.upDays * DAY;
   const startedAt =
     last - Math.max(0, Math.ceil((last - at) / RESTART_EVERY)) * RESTART_EVERY;
+  // Before it went quiet it was reporting like the others.
+  const silentFor =
+    host.silentFor === undefined
+      ? undefined
+      : Math.floor((at - OPENED) / MINUTE) + host.silentFor;
   return {
     ...host,
+    silentFor: silentFor && silentFor > 0 ? silentFor : undefined,
     startedAt,
     upDays: Math.floor((at - startedAt) / DAY),
     mounts: host.mounts.map(mount => ({
@@ -465,9 +471,9 @@ export function alertRules(
         id: 'reporting',
         row: 'host',
         name: `${host.id} stopped reporting`,
-        state: 'firing',
+        state: host.silentFor > 5 ? 'firing' : 'pending',
         summary: 'No figures for more than 5 minutes',
-        since: `${host.silentFor} min`,
+        since: formatAge(host.silentFor),
       },
     ];
   const root = host.mounts[0];
