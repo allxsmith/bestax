@@ -34,6 +34,10 @@ export interface FormTimeInputProps<
  * `form.setValue(name, null)` does it from code. An `inline` picker has no
  * input, so a failed submit can't move focus to it.
  *
+ * A failed submit focuses the first invalid field, and with `openOnFocus`,
+ * on by default, that opens the popover over the error's text. Pass
+ * `openOnFocus={false}` to keep the text in view.
+ *
  * @function
  * @param {FormTimeInputProps} props - Props for FormTimeInput.
  * @param {React.Ref<HTMLInputElement>} ref - Forwarded to the text or native `<input>`, along with the form's own ref. `null` with `inline`, which has none.

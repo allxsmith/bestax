@@ -19,6 +19,11 @@ const meta: Meta<typeof FormDateRangeInput> = {
     },
   },
   argTypes: {
+    openOnFocus: {
+      control: 'boolean',
+      description:
+        'Opens the popover on focus, which a failed submit gives it, over the error',
+    },
     name: {
       control: false,
       description: 'The field’s name in the form’s values',
@@ -81,6 +86,7 @@ function StayForm(props: { disabled?: boolean; stay?: [Date, Date] }) {
         control={form.control}
         label="Stay"
         message="Check-in is from three"
+        openOnFocus={false}
         disabled={props.disabled}
       />
       <FormSubmit>Book</FormSubmit>

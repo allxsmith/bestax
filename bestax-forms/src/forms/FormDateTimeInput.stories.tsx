@@ -19,6 +19,11 @@ const meta: Meta<typeof FormDateTimeInput> = {
     },
   },
   argTypes: {
+    openOnFocus: {
+      control: 'boolean',
+      description:
+        'Opens the popover on focus, which a failed submit gives it, over the error',
+    },
     name: {
       control: false,
       description: 'The field’s name in the form’s values',
@@ -75,6 +80,7 @@ function BookForm(props: { disabled?: boolean; starts?: Date }) {
         control={form.control}
         label="Starts"
         message="In your own time zone"
+        openOnFocus={false}
         disabled={props.disabled}
       />
       <FormSubmit>Save</FormSubmit>

@@ -19,6 +19,11 @@ const meta: Meta<typeof FormDateInput> = {
     },
   },
   argTypes: {
+    openOnFocus: {
+      control: 'boolean',
+      description:
+        'Opens the popover on focus, which a failed submit gives it, over the error',
+    },
     name: {
       control: false,
       description: 'The field’s name in the form’s values',
@@ -72,6 +77,7 @@ function BookForm(props: { disabled?: boolean; day?: Date }) {
         control={form.control}
         label="Day"
         message="We are closed on Mondays"
+        openOnFocus={false}
         disabled={props.disabled}
       />
       <FormSubmit>Book</FormSubmit>

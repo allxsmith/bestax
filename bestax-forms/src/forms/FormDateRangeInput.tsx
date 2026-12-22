@@ -37,6 +37,10 @@ export interface FormDateRangeInputProps<
  * `z.tuple([z.date('Pick a start'), z.date('Pick an end')])` does. An
  * `inline` range has no inputs, so a failed submit can't move focus to it.
  *
+ * A failed submit focuses the first invalid field, and with `openOnFocus`,
+ * on by default, that opens the popover over the error's text. Pass
+ * `openOnFocus={false}` to keep the text in view.
+ *
  * @function
  * @param {FormDateRangeInputProps} props - Props for FormDateRangeInput.
  * @param {React.Ref<HTMLInputElement>} ref - Forwarded to the start `<input>`, along with the form's own ref. `null` with `inline`, which has none.
