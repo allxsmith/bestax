@@ -68,7 +68,7 @@ function StayForm() {
         setSaved(values.stay.map(day => day.toLocaleDateString()).join(' to '))
       }
     >
-      <FormDateRangeInput name="stay" label="Stay" />
+      <FormDateRangeInput name="stay" label="Stay" openOnFocus={false} />
       <FormSubmit>Book</FormSubmit>
       <Paragraph mt="3" role="status">
         {saved && `Booked ${saved}.`}
@@ -77,6 +77,10 @@ function StayForm() {
   );
 }
 ```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
 
 The tuple takes three messages, and each has its moment. The last one is for a field with no pair at
 all, which is how this form starts. The first two are for a pair with one date missing, which a
@@ -145,7 +149,7 @@ With `control={form.control}`, `name` is held to the form's fields that hold a p
 - **`aria-invalid` is set on both inputs while the field, or either date, has an error.**
 - **A failed submit moves focus to the start input** when it's the first field with an error, even
   if it's the end that's missing. With `openOnFocus`, which is on by default, that opens the
-  popover.
+  popover over the message, so pass `openOnFocus={false}` to keep it in view.
 - **An `inline` range can't take focus from a failed submit,** since it has no input for the form's
   ref ([#2949](https://github.com/allxsmith/bestax/issues/2949)). The error still shows and still
   describes the range.

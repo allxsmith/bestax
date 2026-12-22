@@ -62,7 +62,7 @@ function EventForm() {
       aria-label="Event"
       onSubmit={values => setSaved(values.starts.toLocaleString())}
     >
-      <FormDateTimeInput name="starts" label="Starts" />
+      <FormDateTimeInput name="starts" label="Starts" openOnFocus={false} />
       <FormSubmit>Save</FormSubmit>
       <Paragraph mt="3" role="status">
         {saved && `Booked for ${saved}.`}
@@ -71,6 +71,10 @@ function EventForm() {
   );
 }
 ```
+
+`openOnFocus={false}` is there for the error. A failed submit focuses the first invalid field, and
+by default focus opens the popover, which covers the message under the input. With it off, the
+launcher opens the popover, and the message stays in view.
 
 In an empty field a picked day is at midnight until a time is picked too, so the form can hold a
 midnight the user didn't choose. If midnight isn't an answer you take, say so in the schema.
@@ -124,8 +128,8 @@ With `control={form.control}`, `name` is held to the form's date fields, as
   focus.
 - **`aria-invalid` is set on that input while the field has an error.**
 - **A failed submit moves focus to the input** when it's the first field with an error, and with
-  `openOnFocus`, which is on by default, that opens the popover. Set `openOnFocus={false}` to leave
-  the user in the field, where they can type.
+  `openOnFocus`, which is on by default, that opens the popover over the message. A screen reader
+  still reads the message, and `openOnFocus={false}` keeps it in view for everyone else.
 - **An `inline` picker can't take focus from a failed submit,** since it has no input for the form's
   ref ([#2949](https://github.com/allxsmith/bestax/issues/2949)). The error still shows and still
   describes the picker, so put it where a user sees it, or bind the picker with a popover.
