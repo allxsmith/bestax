@@ -6,7 +6,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { CellBar } from '../blocks/dashboard-panels';
 import { DashLine, DashPanel, DashRow } from '../blocks/dashboard-shell';
-import { callRows, formatRate, type CallRow } from '../data/health.ts';
+import {
+  formatMs,
+  callRows,
+  formatRate,
+  type CallRow,
+} from '../data/health.ts';
 import { rowProps, type RowId } from '../rows.ts';
 import { useHealth } from '../useHealth.tsx';
 
@@ -53,7 +58,7 @@ const COLUMNS: DataTableColumn<CallRow>[] = [
     align: 'right',
     sortable: true,
     sortDescFirst: true,
-    format: value => `${value} ms`,
+    format: value => `${formatMs(value as number)} ms`,
   },
 ];
 

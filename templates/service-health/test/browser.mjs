@@ -100,6 +100,11 @@ export async function run({
     async filters() {
       const record = recorder('filters');
       const page = await open();
+      record(
+        'a time over a thousand has its comma',
+        (await page.locator('#every-service').getByText('1,600 ms').count()) ===
+          1
+      );
       await choose(page, 'Service', 'search');
       await page.waitForURL(/service=search/);
       // By their state, since each trend has a table of its own.

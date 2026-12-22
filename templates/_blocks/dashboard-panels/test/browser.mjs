@@ -99,6 +99,18 @@ export async function run({
         mark.text < mark.edge,
         JSON.stringify(mark)
       );
+      record(
+        "and the alert line's label is at its other end",
+        await cpu.evaluate(node => {
+          const [text] = [...node.querySelectorAll('svg text')].filter(
+            ({ textContent }) => textContent === 'Alert at 80%'
+          );
+          const box = node
+            .querySelector('svg.recharts-surface')
+            .getBoundingClientRect();
+          return text.getBoundingClientRect().right < box.left + box.width / 2;
+        })
+      );
       const legend = cpu.getByRole('columnheader', { name: 'Mean' });
       record(
         'its legend table gives each series a row',

@@ -181,6 +181,7 @@ function Panels() {
               series={LINES.map(line => ({ ...line, stackId: 'cpu' }))}
               unit="%"
               threshold={{ value: 80, label: 'Alert at 80%' }}
+              domain={[0, 100]}
               marks={[{ time: times[20], label: 'Release 2.31 of the API' }]}
             />
           </DashPanel>

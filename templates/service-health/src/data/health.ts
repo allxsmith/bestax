@@ -108,6 +108,9 @@ export const requests = (shown: Shown) => {
   return (time: number) => sum(rates.map(rate => rate(time)));
 };
 
+/** A time in milliseconds, as `1,268`. */
+export const formatMs = (value: number) => value.toLocaleString('en-US');
+
 /** Requests a second in the unit that suits them: `3.5k` or `86`. */
 export const formatRate = (value: number) =>
   value >= 1000
@@ -330,12 +333,12 @@ export function alertRules(
       id: `${service.name}-slow`,
       row: 'services' as const,
       name: `${service.name} is slow`,
-      summary: `p95 over ${service.goal} ms for 2 hours`,
+      summary: `p95 over ${formatMs(service.goal)} ms for 2 hours`,
       ...watch(p95(shown, [service]), {
         limit: service.goal,
         hold: 120,
         at,
-        format: value => `${value} ms`,
+        format: value => `${formatMs(value)} ms`,
       }),
     },
   ]);

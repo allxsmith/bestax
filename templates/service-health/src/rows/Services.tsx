@@ -21,6 +21,7 @@ import {
   useMoments,
 } from '../blocks/dashboard-shell';
 import {
+  formatMs,
   BUCKETS,
   formatRate,
   latencyCells,
@@ -110,7 +111,7 @@ const COLUMNS: DataTableColumn<ServiceRow>[] = [
         textColor={row.p95 > row.goal ? 'danger' : undefined}
         colorShade={row.p95 > row.goal ? 'on-scheme' : undefined}
       >
-        {row.p95} ms
+        {formatMs(row.p95)} ms
       </Span>
     ),
   },
@@ -118,7 +119,7 @@ const COLUMNS: DataTableColumn<ServiceRow>[] = [
     id: 'goal',
     header: 'Goal',
     align: 'right',
-    format: value => `${value} ms`,
+    format: value => `${formatMs(value as number)} ms`,
   },
 ];
 

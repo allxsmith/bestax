@@ -262,6 +262,8 @@ export function TimeSeries({
           ),
         }));
   const last = String(data[data.length - 1]?.time ?? '');
+  const isLate = (time: string) =>
+    data.findIndex(row => row.time === time) > data.length * 0.6;
   const lines: ChartReferenceLine[] = [
     ...(threshold
       ? [
@@ -269,6 +271,10 @@ export function TimeSeries({
             y: threshold.value,
             label: threshold.label,
             color: threshold.tone ?? 'danger',
+            // Clear of a late mark, where the lines often jump.
+            labelPosition: marks.some(mark => isLate(mark.time))
+              ? ('insideTopLeft' as const)
+              : ('insideTopRight' as const),
           },
         ]
       : []),
@@ -277,10 +283,9 @@ export function TimeSeries({
       label: mark.label,
       color: 'info',
       // A late mark's label goes before its line, where there's room for it.
-      labelPosition:
-        data.findIndex(row => row.time === mark.time) > data.length * 0.6
-          ? ('insideTopRight' as const)
-          : ('insideTopLeft' as const),
+      labelPosition: isLate(mark.time)
+        ? ('insideTopRight' as const)
+        : ('insideTopLeft' as const),
     })),
   ];
   return (

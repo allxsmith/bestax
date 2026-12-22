@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { StatBody } from '../blocks/dashboard-panels';
 import { DashLine, DashPanel, DashRow } from '../blocks/dashboard-shell';
 import {
+  formatMs,
   AVAILABILITY_GOAL,
   availability,
   errorShare,
@@ -72,7 +73,7 @@ export function Signals({ id }: { id: RowId }) {
         </DashPanel>
         <DashPanel id="latency" title="p95 latency" compact>
           <StatBody
-            value={slowest(at)}
+            value={formatMs(slowest(at))}
             unit="ms"
             delta={`${signed(slowest(at) - slowest(at - HOUR))} ms`}
             note="on an hour ago"
