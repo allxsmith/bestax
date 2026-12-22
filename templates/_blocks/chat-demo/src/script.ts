@@ -496,3 +496,21 @@ export function openingMessages(
     storedReply('demo-first-reply', first.reply, now - 55_000),
   ];
 }
+
+/**
+ * How the last reply ended, in words for a screen reader. ChatThread says
+ * "Reply finished" however a reply ended, so an app hands it these as
+ * `labels.replyFinished`.
+ */
+export function replyEnded(messages: ChatMessage[]): string {
+  switch (messages.at(-1)?.status) {
+    case 'aborted':
+      return 'Reply stopped';
+    case 'error':
+      return 'Reply failed';
+    case 'awaiting-action':
+      return 'Waiting for your answer';
+    default:
+      return 'Reply finished';
+  }
+}
