@@ -165,6 +165,21 @@ export function Post() {
     setProblems(found);
     if (found.length > 0) return;
     setSending(true);
+    try {
+      await api.postJob({
+        to: form.email,
+        subject: `Your job is live: ${form.title}`,
+        text:
+          plan.cost > 0
+            ? `${form.title} is live on Rolestead on the ${plan.id} plan. An invoice for $${String(plan.cost)} follows. This is a demo, so no invoice is sent and no money moves.`
+            : `${form.title} is live on Rolestead for 30 days, at no cost.`,
+        link: '/post/done',
+      });
+    } catch {
+      setSending(false);
+      setProblems([{ field: 'send', message: "It didn't send. Try again." }]);
+      return;
+    }
     posted.set([
       {
         title: form.title,
@@ -173,15 +188,6 @@ export function Post() {
         closing: form.closing,
       },
     ]);
-    await api.postJob({
-      to: form.email,
-      subject: `Your job is live: ${form.title}`,
-      text:
-        plan.cost > 0
-          ? `${form.title} is live on Rolestead on the ${plan.id} plan. An invoice for $${String(plan.cost)} follows. This is a demo, so no invoice is sent and no money moves.`
-          : `${form.title} is live on Rolestead for 30 days, at no cost.`,
-      link: '/post/done',
-    });
     await navigate('/post/done');
   };
 
@@ -208,8 +214,8 @@ export function Post() {
                         onChange={event => set('title')(event.target.value)}
                         {...invalid('title')}
                       />
-                      <Columns>
-                        <Column>
+                      <Grid minCol={10} columnGap="3" mb="3">
+                        <Cell>
                           <Select
                             label="Category"
                             isFullwidth
@@ -222,8 +228,8 @@ export function Post() {
                               <option key={name}>{name}</option>
                             ))}
                           </Select>
-                        </Column>
-                        <Column>
+                        </Cell>
+                        <Cell>
                           <Select
                             label="Level"
                             isFullwidth
@@ -236,8 +242,8 @@ export function Post() {
                               <option key={level}>{level}</option>
                             ))}
                           </Select>
-                        </Column>
-                      </Columns>
+                        </Cell>
+                      </Grid>
                       <Strong display="block" mb="2" id="hours-label">
                         Hours
                       </Strong>
@@ -283,8 +289,8 @@ export function Post() {
                     </section>
                     <section>
                       <Numbered n={3}>Pay</Numbered>
-                      <Columns isMobile isMultiline>
-                        <Column sizeMobile="half">
+                      <Grid minCol={5} columnGap="3" mb="3">
+                        <Cell>
                           <Input
                             id="from"
                             label="From"
@@ -294,8 +300,8 @@ export function Post() {
                             onChange={event => set('from')(event.target.value)}
                             {...invalid('from')}
                           />
-                        </Column>
-                        <Column sizeMobile="half">
+                        </Cell>
+                        <Cell>
                           <Input
                             id="to"
                             label="To"
@@ -305,8 +311,8 @@ export function Post() {
                             onChange={event => set('to')(event.target.value)}
                             {...invalid('to')}
                           />
-                        </Column>
-                        <Column sizeMobile="full">
+                        </Cell>
+                        <Cell>
                           <Select
                             label="Per"
                             isFullwidth
@@ -316,8 +322,8 @@ export function Post() {
                             <option>Year</option>
                             <option>Hour</option>
                           </Select>
-                        </Column>
-                      </Columns>
+                        </Cell>
+                      </Grid>
                       <Box
                         mb="0"
                         p="3"
@@ -378,6 +384,7 @@ export function Post() {
                               value={option.id}
                               color="primary"
                               hasIndicator
+                              fullHeight
                               checked={form.plan === option.id}
                               onChange={() => set('plan')(option.id)}
                               title={option.id}
@@ -388,8 +395,8 @@ export function Post() {
                           </Cell>
                         ))}
                       </Grid>
-                      <Columns>
-                        <Column>
+                      <Grid minCol={10} columnGap="3" mb="3">
+                        <Cell>
                           <Input
                             id="email"
                             type="email"
@@ -399,8 +406,8 @@ export function Post() {
                             onChange={event => set('email')(event.target.value)}
                             {...invalid('email')}
                           />
-                        </Column>
-                        <Column>
+                        </Cell>
+                        <Cell>
                           <Input
                             id="closing"
                             type="date"
@@ -411,8 +418,8 @@ export function Post() {
                             }
                             {...invalid('closing')}
                           />
-                        </Column>
-                      </Columns>
+                        </Cell>
+                      </Grid>
                     </section>
                   </Stack>
                   <Divider />
@@ -427,7 +434,12 @@ export function Post() {
                         ? `We would invoice $${String(plan.cost)}. This is a demo: nothing is charged.`
                         : 'A standard post costs nothing.'}
                     </Paragraph>
-                    <Button type="submit" color="primary" isLoading={sending}>
+                    <Button
+                      id="send"
+                      type="submit"
+                      color="primary"
+                      isLoading={sending}
+                    >
                       <Icon name="paper-plane" />
                       <span>Post job</span>
                     </Button>

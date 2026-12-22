@@ -257,12 +257,18 @@ function Board() {
     ]);
     setAlertOpen(false);
     setSavedNote(`Saved “${name}”. It is on your Saved page.`);
-    await api.saveAlert({
-      to: address,
-      subject: `Your Rolestead alert: ${name}`,
-      text: `We will email you ${frequency === 'Weekly' ? 'on Mondays' : 'each day'} when there are new jobs for ${summary}.`,
-      link: '/saved',
-    });
+    // The search is kept either way, so a failed email costs only the email.
+    if (frequency === 'Never') return;
+    await api
+      .saveAlert({
+        to: address,
+        subject: `Your Rolestead alert: ${name}`,
+        text: `We will email you ${frequency === 'Weekly' ? 'on Mondays' : 'each day'} when there are new jobs for ${summary}.`,
+        link: '/saved',
+      })
+      .catch(() =>
+        setSavedNote(`Saved “${name}”, but the email about it didn't send.`)
+      );
   };
 
   const alertBox = (
@@ -281,7 +287,7 @@ function Board() {
           </Strong>
           One email a day when there is something new. Stop any time.
         </Paragraph>
-        <Button color="primary" onClick={openAlert}>
+        <Button onClick={openAlert}>
           <Icon name="bell" />
           <span>Turn on alerts</span>
         </Button>
@@ -385,10 +391,10 @@ function Board() {
                     <ResultsEmpty
                       title="No jobs match all of that"
                       description="Nothing on the board fits every filter this week. Clear them, or let us tell you when one comes up."
-                      onClear={filters.clearAll}
+                      onClear={() => setParams({})}
                       clearLabel="Clear search and filters"
                     >
-                      <Button color="primary" onClick={openAlert}>
+                      <Button onClick={openAlert}>
                         <Icon name="bell" />
                         <span>Alert me when one is posted</span>
                       </Button>

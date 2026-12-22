@@ -4,12 +4,14 @@ import {
   Box,
   Breadcrumb,
   Button,
+  Cell,
   Column,
   Columns,
   Container,
   Divider,
   Dropzone,
   Flex,
+  Grid,
   Icon,
   Input,
   Paragraph,
@@ -29,11 +31,12 @@ import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { api } from '../api';
 import { CompanyLogo } from '../composites/CompanyLogo';
 import { Facts } from '../composites/Facts';
+import { Missing } from '../composites/Missing';
 import { companyById, jobById, payText } from '../data/jobs';
 import { applications, useList } from '../stores';
 
 const STEPS = ['You', 'Résumé', 'Questions', 'Review'];
-const NEXT = ['Continue to résumé', 'Continue to questions', 'Review'];
+const NEXT = ['Next: résumé', 'Next: questions', 'Review'];
 const LETTER_MAX = 2000;
 
 /**
@@ -52,6 +55,8 @@ export function Apply() {
   const [step, setStep] = useState(0);
   const [problems, setProblems] = useState<FormProblem[]>([]);
   const [sending, setSending] = useState(false);
+  // Read once, as the page opens, so sending this one doesn't swap the form.
+  const [already] = useState(() => sent.some(each => each.job === id));
   const [form, setForm] = useState({
     first,
     last: rest.join(' '),
@@ -76,13 +81,28 @@ export function Apply() {
   }, [step]);
   if (!job || !company) {
     return (
-      <Section>
-        <Container>
-          <Paragraph>
-            That job is not on the board. <Link to="/jobs">Find jobs</Link>
-          </Paragraph>
-        </Container>
-      </Section>
+      <Missing
+        icon="briefcase"
+        title="That job is not on the board"
+        description="It may have closed. The search has everything that is open."
+      >
+        <Button as={Link} to="/jobs" color="primary">
+          Find jobs
+        </Button>
+      </Missing>
+    );
+  }
+  if (already) {
+    return (
+      <Missing
+        icon="paper-plane"
+        title="You already applied for this job"
+        description={`My applications shows where it stands with ${company.name}.`}
+      >
+        <Button as={Link} to="/applications" color="primary">
+          Go to My applications
+        </Button>
+      </Missing>
     );
   }
   const set = (field: keyof typeof form) => (value: string) =>
@@ -142,21 +162,19 @@ export function Apply() {
       return;
     }
     setSending(true);
-    applications.set([
-      {
-        job: job.id,
-        when: 'Today',
-        stage: 0,
-        weeksAgo: 0,
-      },
-      ...sent.filter(application => application.job !== job.id),
-    ]);
-    await api.apply({
-      to: form.email,
-      subject: `Your application to ${company.name}`,
-      text: `We sent your application for ${job.title} to ${company.name}. They usually reply within 6 days, and every step shows up in My applications.`,
-      link: '/applications',
-    });
+    try {
+      await api.apply({
+        to: form.email,
+        subject: `Your application to ${company.name}`,
+        text: `We sent your application for ${job.title} to ${company.name}. They usually reply within 6 days, and every step shows up in My applications.`,
+        link: '/applications',
+      });
+    } catch {
+      setSending(false);
+      setProblems([{ field: 'send', message: "It didn't send. Try again." }]);
+      return;
+    }
+    applications.set([{ job: job.id, sentAt: Date.now(), stage: 0 }, ...sent]);
     await navigate(`/jobs/${job.id}/applied`);
   };
   const back = () => {
@@ -201,8 +219,8 @@ export function Apply() {
                 <ErrorSummary problems={problems} />
                 {step === 0 && (
                   <>
-                    <Columns>
-                      <Column>
+                    <Grid minCol={10} columnGap="3" mb="3">
+                      <Cell>
                         <Input
                           id="first"
                           label="First name"
@@ -211,8 +229,8 @@ export function Apply() {
                           onChange={event => set('first')(event.target.value)}
                           {...invalid('first')}
                         />
-                      </Column>
-                      <Column>
+                      </Cell>
+                      <Cell>
                         <Input
                           id="last"
                           label="Last name"
@@ -221,8 +239,8 @@ export function Apply() {
                           onChange={event => set('last')(event.target.value)}
                           {...invalid('last')}
                         />
-                      </Column>
-                    </Columns>
+                      </Cell>
+                    </Grid>
                     <Input
                       id="email"
                       type="email"
@@ -289,8 +307,8 @@ export function Apply() {
                       onChange={event => set('letter')(event.target.value)}
                       message={`${String(form.letter.length)} of ${LETTER_MAX.toLocaleString('en-US')} characters`}
                     />
-                    <Columns>
-                      <Column>
+                    <Grid minCol={10} columnGap="3" mb="3">
+                      <Cell>
                         <Input
                           label="Portfolio link (optional)"
                           type="url"
@@ -301,16 +319,16 @@ export function Apply() {
                             set('portfolio')(event.target.value)
                           }
                         />
-                      </Column>
-                      <Column>
+                      </Cell>
+                      <Cell>
                         <Input
                           label="Earliest start date"
                           type="date"
                           value={form.start}
                           onChange={event => set('start')(event.target.value)}
                         />
-                      </Column>
-                    </Columns>
+                      </Cell>
+                    </Grid>
                   </>
                 )}
                 {step === 2 && (
@@ -360,7 +378,7 @@ export function Apply() {
                   </>
                 )}
                 <Divider />
-                <Flex justifyContent="space-between" gap="1">
+                <Flex justifyContent="space-between" flexWrap="wrap" gap="1">
                   {step > 0 ? (
                     <Button type="button" onClick={back}>
                       <Icon name="arrow-left" />
@@ -369,7 +387,12 @@ export function Apply() {
                   ) : (
                     <span />
                   )}
-                  <Button type="submit" color="primary" isLoading={sending}>
+                  <Button
+                    id="send"
+                    type="submit"
+                    color="primary"
+                    isLoading={sending}
+                  >
                     {step === 3 ? (
                       <>
                         <Icon name="paper-plane" />

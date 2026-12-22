@@ -30,7 +30,14 @@ import { PageHead } from '../composites/PageHead';
 import { PlainLink } from '../composites/PlainLink';
 import { SoftTag } from '../composites/SoftTag';
 import { companyById, jobById, type Tone } from '../data/jobs';
-import { STAGES, applications, useList, type Application } from '../stores';
+import {
+  STAGES,
+  applications,
+  sentOn,
+  useList,
+  weeksSince,
+  type Application,
+} from '../stores';
 
 const STATUS: [label: string, tone: Tone | undefined][] = [
   ['Sent', undefined],
@@ -62,7 +69,7 @@ function Row({ application }: { application: Application }) {
             <PlainLink to={`/jobs/${job.id}`}>{job.title}</PlainLink>
           </Title>
           <Span textColor="grey">
-            {company.name} · {job.where} · Applied {application.when}
+            {company.name} · {job.where} · Applied {sentOn(application)}
           </Span>
         </Flex>
         {tone && !application.closed ? (
@@ -142,7 +149,7 @@ export function Applications() {
   const at = (stage: number) => active.filter(a => a.stage === stage).length;
   const byWeek = WEEKS.map((week, index) => ({
     week,
-    sent: all.filter(a => a.weeksAgo === WEEKS.length - 1 - index).length,
+    sent: all.filter(a => weeksSince(a) === WEEKS.length - 1 - index).length,
   }));
   const figures: [icon: string, value: number, label: string, tone: Tone][] = [
     ['paper-plane', all.length, 'Applied', 'primary'],

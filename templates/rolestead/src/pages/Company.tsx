@@ -20,12 +20,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { AreaChart } from '@allxsmith/bestax-charts';
 import { ChartNote, ChartPanel } from '../blocks/chart-panel';
-import { ResultsEmpty } from '../blocks/results-bar';
 import { CitySkyline } from '../scenes/city-skyline';
 import { CompanyLogo, Tile } from '../composites/CompanyLogo';
 import { Facts } from '../composites/Facts';
 import { JobCard } from '../composites/JobCard';
 import { PlaceCard } from '../composites/PlaceCard';
+import { Missing } from '../composites/Missing';
 import { companyById, jobsAt } from '../data/jobs';
 
 const TABS = ['About', 'Jobs', 'Benefits'] as const;
@@ -38,19 +38,15 @@ export function CompanyPage() {
   const [following, setFollowing] = useState(false);
   if (!company) {
     return (
-      <Section>
-        <Container>
-          <ResultsEmpty
-            icon="building"
-            title="That company is not on the board"
-            description="The companies page lists everyone who is hiring."
-          >
-            <Button as={Link} to="/companies" color="primary">
-              See companies
-            </Button>
-          </ResultsEmpty>
-        </Container>
-      </Section>
+      <Missing
+        icon="building"
+        title="That company is not on the board"
+        description="The companies page lists everyone who is hiring."
+      >
+        <Button as={Link} to="/companies" color="primary">
+          See companies
+        </Button>
+      </Missing>
     );
   }
   const jobs = jobsAt(company.id);

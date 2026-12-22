@@ -107,9 +107,28 @@ const SCENARIOS = {
     await open(page, app, '/jobs?what=designer');
     const designers = await count.textContent();
     await page.locator('[role="search"] input').first().fill('baker');
-    await page.getByRole('search').getByRole('button').last().click();
+    await page
+      .locator('[role="search"] [type="submit"]:visible')
+      .first()
+      .click();
     await page.waitForURL(/what=baker/);
-    await page.goBack();
+    const clear = page.getByRole('button', {
+      name: 'Clear search and filters',
+    });
+    await page.locator('[role="search"] input').first().fill('zzz');
+    await page
+      .locator('[role="search"] [type="submit"]:visible')
+      .first()
+      .click();
+    await clear.click();
+    await page.getByText(all, { exact: true }).waitFor();
+    expect(
+      'clearing an empty search empties its box',
+      (await page.locator('[role="search"] input').first().inputValue()) === ''
+    );
+    // Back past the cleared search, the empty one and the baker's.
+    for (let step = 0; step < 3; step += 1) await page.goBack();
+
     await page.waitForURL(/what=designer/);
     const back = await page
       .getByText(designers, { exact: true })
@@ -157,6 +176,11 @@ const SCENARIOS = {
     await next.click();
     await page.waitForURL(/\/applied$/);
     expect('a sent application reaches its own page', true);
+    await open(page, app, `/jobs/${JOB}/apply`);
+    expect(
+      'a second application for the job is turned away',
+      await page.getByText('You already applied').first().isVisible()
+    );
     await open(page, app, '/applications');
     expect(
       'the application is on the list',
@@ -184,7 +208,8 @@ const SCENARIOS = {
       { said }
     );
     await page.locator('#title').fill('Glaze technician');
-    await page.locator('#closing').fill('2027-01-30');
+    const closing = new Date(Date.now() + 40 * 24 * 60 * 60 * 1000);
+    await page.locator('#closing').fill(closing.toISOString().slice(0, 10));
     await send.click();
     await page.waitForURL(/\/post\/done$/);
     expect(

@@ -24,13 +24,13 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
 import { ChartNote, ChartPanel } from '../blocks/chart-panel';
-import { ResultsEmpty } from '../blocks/results-bar';
 import { SaveToggle, useSaved } from '../blocks/saved-items';
 import { CompanyLogo, Tile } from '../composites/CompanyLogo';
 import { Facts } from '../composites/Facts';
 import { JobCard } from '../composites/JobCard';
 import { PlaceCard } from '../composites/PlaceCard';
 import { SoftTag } from '../composites/SoftTag';
+import { Missing } from '../composites/Missing';
 import {
   JOBS,
   PLACE_ICON,
@@ -135,19 +135,15 @@ export function JobPage() {
   const sent = useList(applications);
   if (!job || !company) {
     return (
-      <Section>
-        <Container>
-          <ResultsEmpty
-            icon="briefcase"
-            title="That job is not on the board"
-            description="It may have closed. The search has everything that is open."
-          >
-            <Button as={Link} to="/jobs" color="primary">
-              Find jobs
-            </Button>
-          </ResultsEmpty>
-        </Container>
-      </Section>
+      <Missing
+        icon="briefcase"
+        title="That job is not on the board"
+        description="It may have closed. The search has everything that is open."
+      >
+        <Button as={Link} to="/jobs" color="primary">
+          Find jobs
+        </Button>
+      </Missing>
     );
   }
   const words = describe(job, company);
@@ -168,6 +164,8 @@ export function JobPage() {
       <span>Apply now</span>
     </Button>
   );
+  // A job in another town than the company's office has no address to show.
+  const atOffice = job.place !== 'Remote' && job.where === company.town;
   const levels = payByLevel();
   return (
     <>
@@ -203,7 +201,7 @@ export function JobPage() {
                       {company.name}
                     </Strong>
                   </Link>{' '}
-                  · {job.place === 'Remote' ? job.where : company.street}
+                  · {atOffice ? company.street : job.where}
                 </Paragraph>
                 <Tags mb="3">
                   <SoftTag tone="success" size="medium" icon="money-bill-wave">
@@ -404,7 +402,7 @@ export function JobPage() {
                     <Icon name="arrow-right" />
                   </Button>
                 </Box>
-                {job.place !== 'Remote' && (
+                {atOffice && (
                   <PlaceCard company={company} title="Where you would work" />
                 )}
               </Stack>

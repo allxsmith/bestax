@@ -29,6 +29,8 @@ function createListStore<T>(
   fits: (entry: Partial<T>) => boolean
 ): ListStore<T> {
   let items: readonly T[] | undefined;
+  // Whether storage holds what `items` does.
+  let kept = true;
   const listeners = new Set<() => void>();
   const read = (): readonly T[] => {
     try {
@@ -54,13 +56,19 @@ function createListStore<T>(
       items = next;
       try {
         window.localStorage.setItem(key, JSON.stringify(next));
+        kept = true;
       } catch {
         // Kept for the page's life alone.
+        kept = false;
       }
       listeners.forEach(listener => listener());
     },
     subscribe: listener => {
-      if (listeners.size === 0) window.addEventListener('storage', follow);
+      if (listeners.size === 0) {
+        window.addEventListener('storage', follow);
+        // Another tab may have written while no page here was listening.
+        if (kept) items = undefined;
+      }
       listeners.add(listener);
       return () => {
         listeners.delete(listener);
@@ -120,14 +128,34 @@ export const STAGES = ['Applied', 'Read', 'Interview', 'Decision'] as const;
 
 export interface Application {
   job: string;
-  /** The day it was sent, such as "9 December". */
-  when: string;
+  /** When it was sent, as the visitor's own are kept. */
+  sentAt?: number;
+  /** The day a sample was sent, such as "9 December". */
+  when?: string;
   /** How far along `STAGES` it is. */
   stage: number;
-  /** How many weeks ago it was sent, for the chart of applications by week. */
-  weeksAgo: number;
+  /** How many weeks ago a sample was sent, for the chart by week. */
+  weeksAgo?: number;
   closed?: 'Not this time' | 'Withdrawn';
   next?: { title: string; text: string };
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/** The day an application was sent, in words. */
+export function sentOn({ sentAt, when = '' }: Application) {
+  if (sentAt === undefined) return when;
+  const date = new Date(sentAt);
+  return date.toDateString() === new Date().toDateString()
+    ? 'today'
+    : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+}
+
+/** How many whole weeks ago an application was sent. */
+export function weeksSince({ sentAt, weeksAgo = 0 }: Application) {
+  return sentAt === undefined
+    ? weeksAgo
+    : Math.floor((Date.now() - sentAt) / (7 * DAY));
 }
 
 export const applications = createListStore<Application>(
