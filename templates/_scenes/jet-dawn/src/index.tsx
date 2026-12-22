@@ -35,10 +35,10 @@ const H = 675;
 const JET = { x: 800, y: 192, climb: -14, scale: 0.66 };
 
 /** The sun, low on the right. */
-const SUN = { x: 900, y: 420, r: 46 };
+const SUN = { x: 900, y: 396, r: 46 };
 
 /** The gap in the clouds the runway shows through. */
-const GAP = { x: 330, y: 490, rx: 200, ry: 30 };
+const GAP = { x: 330, y: 490, rx: 230, ry: 32 };
 
 /** The contrail, from the airliner's tail back down across the frame. */
 const CONTRAIL = 'M736.5 209.9L735.5 206.1L52.6 359.5L61.4 394.5Z';
@@ -73,9 +73,14 @@ export function JetDawn(props: SceneProps) {
   const ids = useSceneIds('jet-dawn', props.idPrefix);
   const p = paletteFor(props, 'sunlit');
   const white = p.dark ? mix(p.pale, p.field[2], 0.35) : '#ffffff';
+  // On a light sky, where white would not show: the contrail and specks in the sun's color.
+  const lit = p.dark ? white : mix(p.warm, '#ffffff', 0.3);
   const cloud = mix(white, p.warm, p.dark ? 0.12 : 0.1);
   const under = mix(p.field[2], p.body[0], p.dark ? 0.25 : 0.3);
-  const ground = mix(p.ink, p.body[2], 0.35);
+  // The ground through the gap, in the clouds' own shade so it reads as haze.
+  const ground = p.dark
+    ? mix(p.ink, p.body[2], 0.35)
+    : mix(under, p.body[2], 0.55);
   const skin = p.dark ? mix(p.pale, p.body[0], 0.15) : '#ffffff';
 
   const far = bank(random(subSeed(seed, 1)), 430, 74, [50, 78]);
@@ -140,9 +145,9 @@ export function JetDawn(props: SceneProps) {
           from={[1, 0]}
           to={[0, 1]}
           stops={[
-            [0, white, p.dark ? 0.8 : 0.95],
-            [0.5, white, 0.4],
-            [1, white, 0],
+            [0, lit, 0.8],
+            [0.5, lit, 0.4],
+            [1, lit, 0],
           ]}
         />
         <Linear
@@ -156,8 +161,8 @@ export function JetDawn(props: SceneProps) {
         <Radial
           id={ids.id('gap')}
           stops={[
-            [0, ground, 0.95],
-            [0.7, ground, 0.8],
+            [0, ground, 0.92],
+            [0.7, ground, 0.7],
             [1, ground, 0],
           ]}
         />
@@ -188,7 +193,7 @@ export function JetDawn(props: SceneProps) {
           x={s.x}
           y={s.y}
           size={s.size}
-          color={p.dark ? p.pale : '#ffffff'}
+          color={p.dark ? p.pale : p.warm}
           className="bxs-twinkle"
           delay={n(i * 0.5)}
         />
@@ -216,7 +221,9 @@ export function JetDawn(props: SceneProps) {
             key={i}
             className="jet-dawn-run"
             style={{ animationDelay: `${n(i * 0.24)}s` }}
-            fill={i === 8 ? p.glow : mix(p.warm, '#ffffff', 0.35)}
+            fill={
+              i === 8 ? p.glow : mix(p.warm, '#ffffff', p.dark ? 0.35 : 0.7)
+            }
           >
             <circle cx={light.x} cy={light.near} r={light.r} />
             <circle cx={light.x} cy={light.far} r={light.r} />
@@ -227,7 +234,7 @@ export function JetDawn(props: SceneProps) {
       {/* The nearer clouds. */}
       <ellipse
         cx={SUN.x}
-        cy={SUN.y + 70}
+        cy={SUN.y + 94}
         rx={420}
         ry={110}
         fill={ids.url('sunlight')}
