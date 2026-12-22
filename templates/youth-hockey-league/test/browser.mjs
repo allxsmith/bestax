@@ -267,8 +267,9 @@ const SCENARIOS = {
     });
     await open(page, app, '/news');
     const cards = await page.locator('main [role="article"]').count();
+    // A drawing that holds still has a class of its own.
     const drawn = await page
-      .locator('main [role="article"]:has(svg.bxs)')
+      .locator('main [role="article"]:has(svg.bxs, svg.bxs-still)')
       .count();
     expect('each article has a drawing', cards > 1 && drawn === cards, {
       cards,
@@ -579,6 +580,40 @@ const SCENARIOS = {
     expect('a phone reaches the account menu', await out.isVisible());
     await measure(page, '/register with its menu open', 390, expect);
     await page.close();
+  },
+
+  // A phone gets the same field, where a birth date is typed and shown whole.
+  async 'a-phone-types-a-birth-date'({ browser, app, expect }) {
+    for (const width of [390, 320]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      });
+      const page = await context.newPage();
+      await signIn(page, app);
+      await open(page, app, '/register?player=new');
+      const born = page.getByLabel('Birth date');
+      await born.tap();
+      expect(
+        `no browser date field, ${width}`,
+        (await born.getAttribute('type')) === 'text'
+      );
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('05/14/2016');
+      await born.blur();
+      const [value, text, room] = await born.evaluate(input => [
+        input.value,
+        input.scrollWidth,
+        input.clientWidth,
+      ]);
+      expect(
+        `a birth date is typed and shown whole, ${width}`,
+        value === '05/14/2016' && text <= room,
+        { value, text, room }
+      );
+      await context.close();
+    }
   },
 };
 

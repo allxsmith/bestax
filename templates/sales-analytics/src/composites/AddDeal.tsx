@@ -24,8 +24,8 @@ const isoOf = (day: Date) =>
     String(day.getMonth() + 1).padStart(2, '0'),
     String(day.getDate()).padStart(2, '0'),
   ].join('-');
-// A day from what's typed, `01/15/2027` or `01152027`, or a phone's own field
-// holds, `2027-01-15`. Null when it's none of them, or no such day.
+// A day from what's typed: `01/15/2027`, `01152027` or `2027-01-15`. Null when
+// it's none of them, or no such day.
 const parseDay = (typed: string) => {
   // The year goes last, so one check covers both orders.
   const words = typed.trim().replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3/$1');
@@ -218,13 +218,11 @@ export function AddDeal({
             />
           </Column>
           <Column>
-            {/* The calendar's icon is on its button, so a phone's own date
-                field, which draws one there, doesn't show two. An Intl
-                format makes the field plain text, read whole as it's left,
-                so a leap day isn't checked before its year. The earliest day
-                holds for the calendar and lifts for typing, since the field
-                would put back the last day without a word. Adding the deal
-                checks it. */}
+            {/* A phone gets the same field as a laptop. An Intl format makes
+                it plain text, read whole as it's left, so a leap day isn't
+                checked before its year. The earliest day holds for the
+                calendar and lifts for typing, since the field would put back
+                the last day without a word. Adding the deal checks it. */}
             <DateInput
               label="Expected to close"
               ref={closeRef}
@@ -234,9 +232,10 @@ export function AddDeal({
               iconLeftName="handshake"
               triggerIconName="calendar-day"
               openOnFocus={false}
+              mobileNative={false}
               appendToBody
               min={typing ? undefined : EARLIEST}
-              onFocus={event => setTyping(event.target.type !== 'date')}
+              onFocus={() => setTyping(true)}
               onBlur={event => {
                 setTyping(false);
                 readClose(event.target.value);

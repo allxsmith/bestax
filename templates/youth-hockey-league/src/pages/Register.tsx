@@ -439,11 +439,10 @@ function RegisterForm({
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    {/* The calendar's icon is on its button, so a phone's
-                        own date field, which draws one there, doesn't show
-                        two. An Intl format makes the field plain text, read
-                        whole as it's left, so a leap day comes out right
-                        and half a date isn't one. */}
+                    {/* A phone gets the same field as a laptop. An Intl
+                        format makes it plain text, read whole as it's left,
+                        so a leap day comes out right and half a date isn't
+                        one. */}
                     <DateInput
                       label="Birth date"
                       format={DAY_FORMAT}
@@ -453,6 +452,7 @@ function RegisterForm({
                       iconLeftName="cake-candles"
                       triggerIconName="calendar-day"
                       openOnFocus={false}
+                      mobileNative={false}
                       required
                       value={parseDay(form.born)}
                       onChange={day => set('born', day ? toField(day) : '')}

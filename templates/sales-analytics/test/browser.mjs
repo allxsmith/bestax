@@ -549,41 +549,44 @@ const SCENARIOS = {
     await page.close();
   },
 
-  // A phone gets its own date picker, held to the same days, with the one
-  // calendar icon it draws itself.
-  async 'a-phone-picks-a-close-date-its-own-way'({ browser, app, expect }) {
-    const phone = {
-      newPage: async () => {
-        const context = await browser.newContext({
-          viewport: { width: 390, height: 844 },
-          hasTouch: true,
-          isMobile: true,
-        });
-        return context.newPage();
-      },
-    };
-    const page = await signedIn(phone, app, 390);
-    await page.goto(`${app}/app/deals`);
-    await page.getByRole('button', { name: 'Add a deal' }).first().click();
-    const native = page.locator('.modal input[type="date"]');
-    await native.waitFor();
-    const field = await native.evaluate(input => ({
-      value: input.value,
-      min: input.min,
-      required: input.required,
-      calendars: input
-        .closest('.field')
-        .querySelectorAll('i[class*="calendar"]').length,
-    }));
-    expect(
-      'its own field, with the same rules and no second calendar',
-      field.value === '2027-01-15' &&
-        field.min === '2026-12-16' &&
-        field.required &&
-        field.calendars === 0,
-      field
-    );
-    await page.context().close();
+  // A phone gets the same field, where a day is typed and shown whole.
+  async 'a-phone-types-a-close-date'({ browser, app, expect }) {
+    for (const width of [390, 320]) {
+      const phone = {
+        newPage: async () => {
+          const context = await browser.newContext({
+            viewport: { width, height: 844 },
+            hasTouch: true,
+            isMobile: true,
+          });
+          return context.newPage();
+        },
+      };
+      const page = await signedIn(phone, app, width);
+      await page.goto(`${app}/app/deals`);
+      await page.getByRole('button', { name: 'Add a deal' }).first().click();
+      const close = page.getByLabel('Expected to close');
+      await close.waitFor();
+      await close.fill('12/28/2027');
+      await page.getByLabel('Company').tap();
+      // Read now, since a phone's own field takes over a moment after the page
+      // is drawn.
+      expect(
+        `no browser date field, ${width}`,
+        (await close.getAttribute('type')) === 'text'
+      );
+      const [value, text, room] = await close.evaluate(input => [
+        input.value,
+        input.scrollWidth,
+        input.clientWidth,
+      ]);
+      expect(
+        `a day is typed and shown whole, ${width}`,
+        value === '12/28/2027' && text <= room,
+        { value, text, room }
+      );
+      await page.context().close();
+    }
   },
 };
 

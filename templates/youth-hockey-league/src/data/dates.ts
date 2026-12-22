@@ -135,8 +135,7 @@ export function parseDay(value: string): Date | null {
     : iso?.slice(1);
   if (!parts) return null;
   const [year, month, date] = parts.map(Number);
-  // Set apart, since new Date() reads the years 0 to 99 as 1900 to 1999, and
-  // a phone's own field passes through them as a year is typed.
+  // Set apart, since new Date() reads the years 0 to 99 as 1900 to 1999.
   const day = new Date(2000, 0, 1);
   day.setFullYear(year, month - 1, date);
   return day.getMonth() === month - 1 && day.getDate() === date ? day : null;
