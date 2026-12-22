@@ -1,6 +1,10 @@
 import { useCallback } from 'react';
 import type React from 'react';
-import { focusControl, useMergedRef } from '@allxsmith/bestax-bulma';
+import {
+  focusControl,
+  useFieldsetDisabled,
+  useMergedRef,
+} from '@allxsmith/bestax-bulma';
 import {
   useController,
   useFormContext,
@@ -139,13 +143,16 @@ const TAKES_FOCUS = 'input, select, textarea, button, [tabindex]';
  * field through. Combobox, Checkboxes and Radios hand their ref the element
  * around what takes focus, whose own `focus()` does nothing, so the form
  * gets an object that focuses the control inside it. Any other ref goes to
- * the form as it is, with the native validation methods an input has.
+ * the form as it is, with the native validation methods an input has. A
+ * custom element (its name has a dash) can have those too, so it's left be.
  */
 function useFocusingRef(formRef: (instance: unknown) => void) {
   return useCallback(
     (instance: unknown) =>
       formRef(
-        instance instanceof HTMLElement && !instance.matches(TAKES_FOCUS)
+        instance instanceof HTMLElement &&
+          !instance.localName.includes('-') &&
+          !instance.matches(TAKES_FOCUS)
           ? { focus: () => focusControl(instance) }
           : instance
       ),
@@ -195,7 +202,13 @@ export function useFormField<
         "inside a <Form>, or pass it the form's `control`."
     );
   }
-  const { field, fieldState, formState } = useController(options);
+  // A control in a disabled `Fieldset` disables itself, and the form has to
+  // hear of it too, or a required field nobody can edit blocks the submit.
+  const inFieldset = useFieldsetDisabled(undefined) || undefined;
+  const { field, fieldState, formState } = useController({
+    ...options,
+    disabled: options.disabled ?? inFieldset,
+  });
   const { onChange, onBlur, ref, ...rest } = props ?? ({} as TProps);
   // Only the form's ref is wrapped: the caller's gets the element.
   const mergedRef = useMergedRef<unknown>(useFocusingRef(field.ref), ref);

@@ -163,6 +163,7 @@ const SUMMARISED_AS_FORM_CONTROLS = [
   'TagInput',
   'TextArea',
   'TextAreaBase',
+  'TimeGrid',
   'TimeInput',
   'TimeInputBase',
   'TreeSelect',

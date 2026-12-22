@@ -6,11 +6,8 @@ import {
   type TreeSelectSingleProps,
 } from '@allxsmith/bestax-bulma';
 import type { FieldValues } from 'react-hook-form';
-import {
-  useBoundControl,
-  type BoundControl,
-  type FormBindingProps,
-} from '../internal/bound';
+import type { BoundControl, FormBindingProps } from '../internal/bound';
+import { useBoundDialogSelect } from '../internal/boundDialogSelect';
 import type { FormFieldName } from './useFormField';
 
 /**
@@ -29,7 +26,13 @@ export interface FormTreeSelectSingleProps<
     Omit<
       TreeSelectSingleProps,
       'name' | 'value' | 'defaultValue' | 'disabled'
-    > {}
+    > {
+  /**
+   * Called with the picked item's value, or `null` when it's cleared, before
+   * the form gets it. A form reset doesn't call it.
+   */
+  onChange?: ((value: string | null) => void) | undefined;
+}
 
 /**
  * Props for a FormTreeSelect with a box on every item: the same props, over
@@ -46,7 +49,13 @@ export interface FormTreeSelectCheckboxProps<
     Omit<
       TreeSelectCheckboxProps,
       'name' | 'value' | 'defaultValue' | 'disabled'
-    > {}
+    > {
+  /**
+   * Called with the new list, shaped by `checkedStrategy`, before the form
+   * gets it. A form reset doesn't call it.
+   */
+  onChange?: ((value: string[]) => void) | undefined;
+}
 
 /** Props for the FormTreeSelect component, in any of its selection modes. */
 export type FormTreeSelectProps<
@@ -67,6 +76,9 @@ export type FormTreeSelectProps<
  * empty one from `null` rather than `""`, which `TreeSelect` takes for an
  * item's value.
  *
+ * Opening the panel moves focus into it, which `TreeSelect` reports as a
+ * blur, so the field is marked touched then (#2918).
+ *
  * @function
  * @param {FormTreeSelectProps} props - Props for FormTreeSelect.
  * @param {React.Ref<HTMLInputElement>} ref - Forwarded to the field, the read-only `<input role="combobox">`, along with the form's own ref.
@@ -85,7 +97,7 @@ export const FormTreeSelect = forwardRef(function FormTreeSelect(
   ref: React.ForwardedRef<HTMLInputElement>
 ) {
   const { selectionMode = 'single' } = props;
-  const field = useBoundControl(
+  const field = useBoundDialogSelect(
     props,
     ref,
     selectionMode === 'single' ? null : []

@@ -67,6 +67,9 @@ export type FormComboboxProps<TFieldValues extends FieldValues = FieldValues> =
  * so an error doesn't redraw the field. It shows as the message, in Bulma's
  * danger color.
  *
+ * With `multiple`, moving focus from the text to a tag's remove button is
+ * reported as a blur, so the field is marked touched then (#2918).
+ *
  * @function
  * @param {FormComboboxProps} props - Props for FormCombobox.
  * @param {React.Ref<HTMLDivElement>} ref - Forwarded to the `div.combobox` around the field and the list, along with the form's own ref.
@@ -90,8 +93,15 @@ export const FormCombobox = forwardRef(function FormCombobox(
     ref,
     props.multiple ? [] : null
   );
+  // Combobox takes `""` for a pick, so typing and deleting would clear it to
+  // `null`, and `required` would read the field as filled.
+  const value = field.value === '' ? null : field.value;
   // `field` is a union's props with `multiple` no longer tied to the value.
-  return <Combobox {...(field as ComboboxSingleDataProps)} />;
+  return (
+    <Combobox
+      {...({ ...field, value } as unknown as ComboboxSingleDataProps)}
+    />
+  );
 }) as BoundControl<
   string[] | null | undefined,
   ComboboxMultipleDataProps,

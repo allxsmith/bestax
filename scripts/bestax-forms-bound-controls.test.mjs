@@ -35,6 +35,7 @@ const NOT_BOUND_YET = [
   'DateRangeInput',
   'TimeInput',
   'DateTimeInput',
+  'TimeGrid',
 ];
 
 /** Modules of the folder that get no bound component, each with its reason. */

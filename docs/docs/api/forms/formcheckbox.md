@@ -26,6 +26,9 @@ It comes from `@allxsmith/bestax-forms`, and it's a [`Checkbox`](../form/checkbo
 wiring done. It takes every prop `Checkbox` takes except `checked` and `defaultChecked`, which the
 form holds now, plus a `message`, and `name` says which field of the form it is.
 
+Reset it with the form's `reset()`. A `<button type="reset">` changes what the browser shows and not
+what the form holds, so the two can differ.
+
 ---
 
 ## Import
@@ -118,7 +121,9 @@ native post sends for a checked box, and the form never reads it.
 
 - **The error is the box's description.** It's tied to the `<input>` with `aria-describedby`, after
   any ids of yours, so a screen reader reads it after the box's name and state.
-- **`aria-invalid` is set on the `<input>` while the field has an error,** and the box turns red.
+- **`aria-invalid` is set on the `<input>` while the field has an error.** The danger color shows on
+  the box's focus ring and on its fill when it's checked, so on an unchecked box you've left, the
+  message is what shows the error.
 - **A failed submit moves focus to the box** when it's the first field with an error.
 - Everything on the [`Checkbox` page](../form/checkbox.md#accessibility) applies.
 

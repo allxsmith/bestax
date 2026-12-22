@@ -26,6 +26,9 @@ It comes from `@allxsmith/bestax-forms`, and it's a [`CheckboxCard`](../form/che
 the wiring done. It takes every prop `CheckboxCard` takes except `checked` and `defaultChecked`,
 which the form holds now, plus a `message`, and `name` says which field of the form it is.
 
+Reset it with the form's `reset()`. A `<button type="reset">` changes what the browser shows and not
+what the form holds, so the two can differ.
+
 ---
 
 ## Import
@@ -97,7 +100,8 @@ what a native post sends for a checked card, and the form never reads it.
 - **The error is read after the card's own description,** not in place of it. Both are tied to the
   `<input>` with `aria-describedby`. An `aria-describedby` of yours takes the description's place,
   as it does on `CheckboxCard`, and the error still comes after it.
-- **`aria-invalid` is set on the `<input>` while the field has an error,** and the card turns red.
+- **`aria-invalid` is set on the `<input>` while the field has an error.** The danger color shows on
+  a checked card, so on an unchecked one the message is what shows the error.
 - **A failed submit moves focus to the card** when it's the first field with an error.
 - Everything on the [`CheckboxCard` page](../form/checkboxcard.md#accessibility) applies.
 

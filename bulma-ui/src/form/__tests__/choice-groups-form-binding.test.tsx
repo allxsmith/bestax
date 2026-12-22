@@ -234,7 +234,8 @@ describe.each(groups)(
             </Group>
           </label>
         );
-        focus(choice('Alpha'));
+        // The outer label names every choice, so they're found by role alone.
+        focus(screen.getAllByRole(choiceRole)[0]);
         expect(fireEvent.mouseDown(label('Between'))).toBe(true);
       });
 

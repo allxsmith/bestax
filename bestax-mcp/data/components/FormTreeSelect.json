@@ -14,7 +14,7 @@
       "code": "import { z } from 'zod';\n\nfunction Backup() {\n  const schema = z.object({\n    folders: z.array(z.string()).min(1, 'Pick at least one folder'),\n  });\n  const form = useForm({ schema, defaultValues: { folders: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Backup\" onSubmit={() => {}}>\n      <FormTreeSelect\n        name=\"folders\"\n        label=\"Back up\"\n        selectionMode=\"checkbox\"\n        checkedStrategy=\"parent\"\n        data={[\n          {\n            value: 'docs',\n            label: 'Documents',\n            children: [\n              { value: 'invoices', label: 'Invoices' },\n              { value: 'taxes', label: 'Taxes' },\n            ],\n          },\n          { value: 'photos', label: 'Photos' },\n        ]}\n      />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- **The error is the field's description,** tied to it with `aria-describedby`, so a screen reader\n  reads it after the label.\n- **`aria-invalid` is set on the field while there is an error,** and its border turns red.\n- **A failed submit moves focus to the field** when it's the first one with an error. The panel stays\n  closed.\n- Everything on the [`TreeSelect` page](https://bestax.io/docs/api/form/treeselect#accessibility) applies.",
+  "accessibility": "- **The error is the field's description,** tied to it with `aria-describedby`, so a screen reader\n  reads it after the label.\n- **`aria-invalid` is set on the field while there is an error,** and its border turns red.\n- **A failed submit moves focus to the field** when it's the first one with an error. The panel stays\n  closed.\n- **Opening the panel counts as a blur today,** since focus moves into it and `TreeSelect` reports\n  that. With `mode: 'onBlur'` or `'onTouched'`, an empty required field shows its error while the\n  user is still picking, and the pick clears it.\n- Everything on the [`TreeSelect` page](https://bestax.io/docs/api/form/treeselect#accessibility) applies.",
   "related": [
     "Form",
     "FormCascader",
@@ -24,7 +24,7 @@
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formtreeselect--default",
-  "summary": "The `FormTreeSelect` component is a `TreeSelect` bound to a field of a form: the form holds the picked item's value, or an array of the checked ones, and the field's error shows as its own `color` and `message`. With `selectionMode=\"single\"`, the default, the field holds a string, or `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. In the checkbox modes it holds an array, which `checkedStrategy` shapes, and which is empty with nothing checked. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `TreeSelect` takes for an item's value.",
+  "summary": "The `FormTreeSelect` component is a `TreeSelect` bound to a field of a form: the form holds the picked item's value, or an array of the checked ones, and the field's error shows as its own `color` and `message`. With `selectionMode=\"single\"`, the default, the field holds a string, or `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. In the checkbox modes it holds an array, which `checkedStrategy` shapes, and which is empty with nothing checked. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `TreeSelect` takes for an item's value. Opening the panel moves focus into it, which `TreeSelect` reports as a blur, so the field is marked touched then (#2918).",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormTreeSelect } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormTreeSelect.tsx",
@@ -32,9 +32,18 @@
   "parts": [
     {
       "path": "FormTreeSelect",
-      "summary": "The `FormTreeSelect` component is a `TreeSelect` bound to a field of a form: the form holds the picked item's value, or an array of the checked ones, and the field's error shows as its own `color` and `message`. With `selectionMode=\"single\"`, the default, the field holds a string, or `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. In the checkbox modes it holds an array, which `checkedStrategy` shapes, and which is empty with nothing checked. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `TreeSelect` takes for an item's value.",
+      "summary": "The `FormTreeSelect` component is a `TreeSelect` bound to a field of a form: the form holds the picked item's value, or an array of the checked ones, and the field's error shows as its own `color` and `message`. With `selectionMode=\"single\"`, the default, the field holds a string, or `null` once it's cleared, so a field that can be cleared is nullable in the schema (`z.string().nullable()`). A user can only clear it with `clearable`. In the checkbox modes it holds an array, which `checkedStrategy` shapes, and which is empty with nothing checked. A field the form holds as `undefined` or `null` shows as nothing picked. Start an empty one from `null` rather than `\"\"`, which `TreeSelect` takes for an item's value. Opening the panel moves focus into it, which `TreeSelect` reports as a blur, so the field is marked touched then (#2918).",
       "component": null,
       "props": [
+        {
+          "name": "onChange",
+          "type": "(value: string | null) => void | (value: string[]) => void",
+          "default": null,
+          "description": "Called with the picked item's value, or `null` when it's cleared, before the form gets it. A form reset doesn't call it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
         {
           "name": "name",
           "type": "FieldPath<TFieldValues>",
@@ -94,15 +103,6 @@
           "type": "'single' | 'checkbox' | 'checkbox-independent'",
           "default": "'single'",
           "description": "`'single'`: one item, picked with Enter, Space or a click on its row. `'checkbox'`: any number, with a box on every item. A check reaches every enabled item under it, and a parent with some of them checked is mixed. `'checkbox-independent'`: any number, each box checking its own item, so a parent means the parent alone (Mantine's and Ant Design's `checkStrictly`). The checkbox modes show the value as tags. In every mode, a Space typed during a type-ahead search joins it instead when an item starts with what's been typed and a space.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "onChange",
-          "type": "(value: string | null) => void | (value: string[]) => void",
-          "default": null,
-          "description": "Called with the new value: in `'single'` the picked item's value, or `null` when it's cleared, and in the checkbox modes the new list, after a check, an uncheck, a tag's button or the clear button, each shaped by `checkedStrategy`. A reset of the field's form calls it too, with `defaultValue` as it was given, or with `null` or `[]` when you hold the value, for you to set.",
           "required": false,
           "inherited": true,
           "deprecated": false

@@ -14,7 +14,7 @@
       "code": "import { z } from 'zod';\n\nfunction Newsletter() {\n  const schema = z.object({ weekly: z.boolean() });\n  const form = useForm({ schema, defaultValues: { weekly: true } });\n\n  return (\n    <Form form={form} aria-label=\"Newsletter\" onSubmit={() => {}}>\n      <Field>\n        <FormCheckbox name=\"weekly\" message=\"One email, on Fridays\">\n          Send me the weekly digest\n        </FormCheckbox>\n      </Field>\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- **The error is the box's description.** It's tied to the `<input>` with `aria-describedby`, after\n  any ids of yours, so a screen reader reads it after the box's name and state.\n- **`aria-invalid` is set on the `<input>` while the field has an error,** and the box turns red.\n- **A failed submit moves focus to the box** when it's the first field with an error.\n- Everything on the [`Checkbox` page](https://bestax.io/docs/api/form/checkbox#accessibility) applies.",
+  "accessibility": "- **The error is the box's description.** It's tied to the `<input>` with `aria-describedby`, after\n  any ids of yours, so a screen reader reads it after the box's name and state.\n- **`aria-invalid` is set on the `<input>` while the field has an error.** The danger color shows on\n  the box's focus ring and on its fill when it's checked, so on an unchecked box you've left, the\n  message is what shows the error.\n- **A failed submit moves focus to the box** when it's the first field with an error.\n- Everything on the [`Checkbox` page](https://bestax.io/docs/api/form/checkbox#accessibility) applies.",
   "related": [
     "Checkbox",
     "Form",
@@ -24,7 +24,7 @@
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formcheckbox--default",
-  "summary": "The `FormCheckbox` component is a `Checkbox` bound to a field of a form: the form holds `true` or `false`, and the field's error shows under the box and is announced with it. The field holds a boolean, and `undefined` or `null` shows as unchecked. For a box that has to be checked, have the schema say so (`z.boolean().refine(agreed => agreed, 'Accept the terms')`). For several boxes that fill one array, use `FormCheckboxes`. It renders what `Checkbox` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Checkbox`'s own: what a native post sends for a checked box, which the form never reads.",
+  "summary": "The `FormCheckbox` component is a `Checkbox` bound to a field of a form: the form holds `true` or `false`, and the field's error shows under the box and is announced with it. The field holds a boolean, and `undefined` or `null` shows as unchecked. For a box that has to be checked, have the schema say so (`z.boolean().refine(agreed => agreed, 'Accept the terms')`). For several boxes that fill one array, use `FormCheckboxes`. It renders what `Checkbox` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Checkbox`'s own: what a native post sends for a checked box, which the form never reads. Reset it with the form's `reset()`. A `<button type=\"reset\">` changes what the browser shows and not what the form holds, so the two can differ.",
   "package": "@allxsmith/bestax-forms",
   "import": "import { FormCheckbox } from '@allxsmith/bestax-forms';",
   "sourceFile": "bestax-forms/src/forms/FormCheckbox.tsx",
@@ -32,7 +32,7 @@
   "parts": [
     {
       "path": "FormCheckbox",
-      "summary": "The `FormCheckbox` component is a `Checkbox` bound to a field of a form: the form holds `true` or `false`, and the field's error shows under the box and is announced with it. The field holds a boolean, and `undefined` or `null` shows as unchecked. For a box that has to be checked, have the schema say so (`z.boolean().refine(agreed => agreed, 'Accept the terms')`). For several boxes that fill one array, use `FormCheckboxes`. It renders what `Checkbox` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Checkbox`'s own: what a native post sends for a checked box, which the form never reads.",
+      "summary": "The `FormCheckbox` component is a `Checkbox` bound to a field of a form: the form holds `true` or `false`, and the field's error shows under the box and is announced with it. The field holds a boolean, and `undefined` or `null` shows as unchecked. For a box that has to be checked, have the schema say so (`z.boolean().refine(agreed => agreed, 'Accept the terms')`). For several boxes that fill one array, use `FormCheckboxes`. It renders what `Checkbox` does, with the help text or the error after it and no `Field` around the two, so put it in a `Field` where you'd put the control in one. `value` is still `Checkbox`'s own: what a native post sends for a checked box, which the form never reads. Reset it with the form's `reset()`. A `<button type=\"reset\">` changes what the browser shows and not what the form holds, so the two can differ.",
       "component": null,
       "props": [
         {

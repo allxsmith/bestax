@@ -221,6 +221,7 @@
         "Switch",
         "Taginput",
         "TextArea",
+        "TimeGrid",
         "TimeInput",
         "TreeSelect"
       ]
@@ -472,8 +473,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Calendar } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 30,
-      "exampleCount": 12
+      "propCount": 31,
+      "exampleCount": 13
     },
     {
       "name": "CandlestickChart",
@@ -880,8 +881,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 53,
-      "exampleCount": 43
+      "propCount": 54,
+      "exampleCount": 47
     },
     {
       "name": "DateRangeInput",
@@ -892,8 +893,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 60,
-      "exampleCount": 11
+      "propCount": 61,
+      "exampleCount": 12
     },
     {
       "name": "DateTimeInput",
@@ -904,8 +905,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateTimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 62,
-      "exampleCount": 41
+      "propCount": 63,
+      "exampleCount": 42
     },
     {
       "name": "Delete",
@@ -2312,6 +2313,18 @@
       "exampleCount": 12
     },
     {
+      "name": "TimeGrid",
+      "kind": "component",
+      "category": "form",
+      "purpose": "The `TimeGrid` component renders a grid of time slots as buttons where one can be picked, the way a booking flow offers its free times.",
+      "slug": "form/datetime/timegrid",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { TimeGrid, getTimeSlots } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 33,
+      "exampleCount": 10
+    },
+    {
       "name": "TimeInput",
       "kind": "component",
       "category": "form",
@@ -2609,7 +2622,7 @@
       "import": "import { useForm } from '@allxsmith/bestax-forms';",
       "compound": false,
       "propCount": 0,
-      "exampleCount": 6
+      "exampleCount": 7
     },
     {
       "name": "useFormField",
@@ -4419,6 +4432,15 @@
     "--bulma-thinking-mark-size-small": ["ThinkingMark"],
     "--bulma-thinking-mark-squish-amount": ["ThinkingMark"],
     "--bulma-thinking-mark-turn-angle": ["ThinkingMark"],
+    "--bulma-time-grid-columns": ["TimeGrid"],
+    "--bulma-time-grid-columns-desktop": ["TimeGrid"],
+    "--bulma-time-grid-columns-fullhd": ["TimeGrid"],
+    "--bulma-time-grid-columns-in-view": ["TimeGrid"],
+    "--bulma-time-grid-columns-mobile": ["TimeGrid"],
+    "--bulma-time-grid-columns-tablet": ["TimeGrid"],
+    "--bulma-time-grid-columns-widescreen": ["TimeGrid"],
+    "--bulma-time-grid-gap": ["TimeGrid"],
+    "--bulma-time-grid-slot-min-width": ["TimeGrid"],
     "--bulma-timeinput-footer-padding": ["TimeInput", "DateTimeInput"],
     "--bulma-timeinput-separator-color": ["TimeInput", "DateTimeInput"],
     "--bulma-timeinput-separator-size": ["TimeInput", "DateTimeInput"],
@@ -5276,6 +5298,11 @@
       "component": "Dialog",
       "purpose": "For showing dialogs from anywhere in your app, use the programmatic API.",
       "section": "Programmatic API"
+    },
+    "getTimeSlots": {
+      "component": "TimeGrid",
+      "purpose": "`data` is the list of slots, in the order you write them, as `'HH:mm'` strings or `Date`s.",
+      "section": "Your Own Slots"
     },
     "mergeRefs": {
       "component": "useMergedRef",

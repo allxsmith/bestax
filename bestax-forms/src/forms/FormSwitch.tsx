@@ -38,6 +38,9 @@ export interface FormSwitchProps<
  * control in one. `value` is still `Switch`'s own: what a native post
  * sends for a switch that's on, which the form never reads.
  *
+ * Reset it with the form's `reset()`. A `<button type="reset">` changes what
+ * the browser shows and not what the form holds, so the two can differ.
+ *
  * @function
  * @param {FormSwitchProps} props - Props for FormSwitch.
  * @param {React.Ref<HTMLInputElement>} ref - Forwarded to the `<input>`, along with the form's own ref.

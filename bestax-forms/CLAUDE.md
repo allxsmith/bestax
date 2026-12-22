@@ -31,6 +31,44 @@ and carries every page in `docs/docs/api/forms/` into bestax-mcp's index, the sk
 ESLint plugin's metadata, each under this package's name, so a change to a page or its TSDoc
 commits what `pnpm gen` rewrites there too.
 
+## Bound controls
+
+A bound control is a bestax-bulma form control tied to a field: `FormInput` is `Input`.
+
+- `src/internal/bound.ts` holds what they share: `FormBindingProps` (the props the form adds, with
+  the TSDoc every props table shows), the `BoundControl` type a component is cast to so its `name`
+  is checked against the form's values, and `useBoundControl`, which calls `useFormField` and
+  shows a field held as `undefined` or `null` as the control's empty value. `useBoundControl` is
+  internal. The two types are exported, since they're in the components' signatures.
+- A bound control is a props interface that extends `FormBindingProps` and an `Omit` of the
+  control's props, written with literal keys because the API docs generator reads the heritage
+  clause, and a `forwardRef` that spreads `useBoundControl(props, ref, <empty value>)` onto the
+  control. Copy `src/forms/FormInput.tsx`. `FormAutocomplete.tsx` is the shape for a control whose
+  value arrives on another handler.
+- A single checkbox-like control, which has no `message` of its own, goes through
+  `useBoundCheckbox` (`src/internal/boundCheckbox.tsx`). It passes `checked` and renders the
+  message tied to the input. TreeSelect and Cascader go through `useBoundDialogSelect`, which
+  drops the empty value they report after a form reset. For a control with no `color`
+  (`Checkboxes`, `Radios`, `Combobox`), take `color` off the bound props: it would read one as the
+  text color helper.
+- A control's ref can hold the element around what takes focus. `useFormField` focuses inside it
+  for the form with bestax-bulma's `focusControl`, so a bound control does nothing for that.
+- No cases by `type`, and no coercion. Turning a string into a number, trimming, or reading an
+  empty string as no value is the schema's job, and the page says so.
+- `src/forms/__tests__/boundControl.tsx` is the shared suite. A control's test file calls
+  `describeBoundControl` with a case that says how to render it, change it and find its parts, then
+  adds tests for what's its own. `boundTypes.test.tsx` holds the type checks.
+- `scripts/bestax-forms-bound-controls.test.mjs` fails while a bestax-bulma form control has no
+  bound component and isn't in its `NOT_BOUND_YET` or `NEVER_BOUND` list. Binding a control takes
+  it out of `NOT_BOUND_YET`.
+- Besides the artifacts below, a new bound control gets a line in `SCSS_SOURCES`
+  (`scripts/lib/api-sources.mjs`), an entry in the `UNRENDERED` list of
+  `scripts/helper-props-placement.test.mjs`, and a "With bestax-forms" section on its control's
+  bestax-bulma API page.
+- A live docs example that uses `z` starts with `import { z } from 'zod';`.
+- A `schema` validates a disabled field with the value it holds, so a disabled story or example
+  needs a default its schema accepts.
+
 ## Rules
 
 - **React Hook Form is the form library, and it's a peer.** The package wraps it and hides none of
@@ -50,6 +88,15 @@ commits what `pnpm gen` rewrites there too.
   `aria-invalid`, `message` and `messageColor`. `useFormField` is the one place that maps a field's
   state to them, and every bound control is written with it, so a change to how an error shows is
   made there once.
+- **A disabled field is React Hook Form's to handle.** `useFormField` tells the form when a
+  disabled `Fieldset` disables the control, so the field's `rules` are skipped and its value is
+  left out. A `schema` still checks the whole form with the value a disabled field holds. That's
+  React Hook Form's behavior and it's kept: the TSDoc and the useForm page say to let the schema
+  accept such a field.
+- **A new component here touches lists outside the package:** `SCSS_SOURCES` in
+  `scripts/lib/api-sources.mjs` (an empty row), the homepage's Forms card in
+  `docs/src/data/componentCategories.js`, and `UNRENDERED` in
+  `scripts/helper-props-placement.test.mjs` when it can't render without a form.
 - **A name two packages export breaks the API docs generator,** which finds a page by its title
   alone. bestax-bulma exports `FormFieldProps` (its controls' label and message props), so
   FormField's props are `FormFieldComponentProps`. Check bulma-ui's barrel before naming an export.
@@ -70,6 +117,8 @@ commits what `pnpm gen` rewrites there too.
   this package and aliases `@allxsmith/bestax-bulma` to bulma-ui's source). The same story checks
   apply: `tags: ['autodocs']`, a `description` on every argType, no inline `style={{}}`, and every
   story passes axe.
+- Give a story's `<Form>` an `aria-label` no field's label equals. A play test's
+  `getByLabelText` matches the form too, and fails on "Found multiple elements".
 
 ## Releases
 

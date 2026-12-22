@@ -38,6 +38,10 @@
       "code": "function MonthAndYear() {\n  return (\n    <Columns>\n      <Column isNarrow>\n        <Calendar aria-label=\"Pick a month\" granularity=\"month\" />\n      </Column>\n      <Column isNarrow>\n        <Calendar aria-label=\"Pick a year\" granularity=\"year\" />\n      </Column>\n    </Columns>\n  );\n}"
     },
     {
+      "title": "Weeks and Quarters",
+      "code": "<Columns>\n  <Column isNarrow>\n    <Calendar\n      aria-label=\"Pick a week\"\n      granularity=\"week\"\n      firstDayOfWeek={1}\n      weekNumbers\n    />\n  </Column>\n  <Column isNarrow>\n    <Calendar aria-label=\"Pick a quarter\" granularity=\"quarter\" />\n  </Column>\n</Columns>"
+    },
+    {
       "title": "Min, Max and Disabled Days",
       "code": "function Weekdays() {\n  const today = new Date();\n  const inSixWeeks = new Date(\n    today.getFullYear(),\n    today.getMonth(),\n    today.getDate() + 42\n  );\n  return (\n    <Calendar\n      aria-label=\"Pick a weekday\"\n      min={today}\n      max={inSixWeeks}\n      shouldDisableDate={date => date.getDay() % 6 === 0}\n    />\n  );\n}"
     },
@@ -54,7 +58,7 @@
       "code": "<Calendar\n  aria-label=\"Choisir un jour\"\n  locale=\"fr-FR\"\n  firstDayOfWeek={1}\n  labels={{ prevMonth: 'Mois précédent', nextMonth: 'Mois suivant' }}\n/>"
     }
   ],
-  "accessibility": "- The root is a `<div>`. An `aria-label` or `aria-labelledby` on it names the Calendar and makes it a `role=\"group\"`, and so does a labeled `Field` around it, whose label names it when you give it no name of your own.\n- Each month is a `role=\"grid\"` named by its month and year, its weeks `role=\"row\"`s and the days on show `button`s with `role=\"gridcell\"`. Picked days are `aria-selected`, and today has `aria-current=\"date\"`.\n- A day the grid leaves blank, a nearby month's day with `nearbyMonthDays` off or one whose month is on show beside it, draws nothing. A week left with no day on show keeps its place, so the grid keeps its height and months side by side line up, and is hidden from assistive technology rather than read as an empty row. A blank day is still a cell of its week, an empty one with no name, so the days after it keep their weekday's column.\n- In forced colors (Windows' contrast themes), the fill that marks a picked day, month or year, a range's band, and the year the header's year list is on, is replaced, so bestax's styles draw each of those cells, and every day of a picked range, in the system's highlight colors there, or in the system's color for a disabled control when it's disabled. What `dayTemplate` draws in them takes the same colors, unless it sets its own. While a range's end is still being picked, only its start is filled, and the day it would end on keeps its dashed edge.\n- In forced colors, a disabled day, month or year, and a disabled month or arrow button in the header, draws in the system's color for a disabled control, at full strength rather than faded.\n- Each day is named by its full date in the Calendar's locale, such as \"Friday, November 20, 2026\", which `getDayLabel` gets as its `label`. The weekday row is hidden from assistive technology, since every day's name carries its weekday, so moving down a week reads the whole date rather than \"27\". On a server-rendered page the full names arrive once the page hydrates, and until then a day is named by its number and what `dayTemplate` draws.\n- What `dayTemplate` draws isn't read, since a day's name is its date: pair it with `getDayLabel`. On a day it draws text for, start the name with the day's number and that text, in the words the day shows.\n- A range's ends are described as \"Start date\" and \"End date\", the day a pending range would end on as \"Choose as end date\", and a polite live region states the range in words as it's picked, as on `DateRangeInput`.\n- `readOnly` puts `aria-readonly=\"true\"` on the grids and keeps the tab stop and the keys. `disabled` puts `aria-disabled=\"true\"` on them and disables every button.\n- `loading` puts `aria-busy=\"true\"` on the grids and keeps the grid and its focus where they were.\n- A roving `tabindex` keeps one day focusable in the whole Calendar, whatever `monthsToShow` is. When the focused day is disabled, the tab stop moves to the nearest enabled day of the months on show.\n- Closing the year list, with a pick or `Escape`, puts focus back on the grid's tab stop.\n- On a right-to-left page the previous-month chevron points right.",
+  "accessibility": "- The root is a `<div>`. An `aria-label` or `aria-labelledby` on it names the Calendar and makes it a `role=\"group\"`, and so does a labeled `Field` around it, whose label names it when you give it no name of your own.\n- Each month is a `role=\"grid\"` named by its month and year, its weeks `role=\"row\"`s and the days on show `button`s with `role=\"gridcell\"`. Picked days are `aria-selected`, and today has `aria-current=\"date\"`.\n- A day the grid leaves blank, a nearby month's day with `nearbyMonthDays` off or one whose month is on show beside it, draws nothing. A week left with no day on show keeps its place, so the grid keeps its height and months side by side line up, and is hidden from assistive technology rather than read as an empty row. A blank day is still a cell of its week, an empty one with no name, so the days after it keep their weekday's column.\n- In forced colors (Windows' contrast themes), the fill that marks a picked day, month or year, a range's band, and the year the header's year list is on, is replaced, so bestax's styles draw each of those cells, and every day of a picked range, in the system's highlight colors there, or in the system's color for a disabled control when it's disabled. What `dayTemplate` draws in them takes the same colors, unless it sets its own. While a range's end is still being picked, only its start is filled, and the day it would end on keeps its dashed edge.\n- At `granularity=\"week\"` the grid stays a grid of days. Every day of the picked week is `aria-selected`, so the grid is `aria-multiselectable`, and a day is `aria-disabled` only when no day of its week can be picked. The week's row takes the hover fill and, around the focused day's own ring, the focus ring, where the browser supports `:has()`.\n- The quarter grid is a `role=\"grid\"` with one `role=\"row\"`, named by the year in its header. Each quarter is named by the text it shows (\"Q3\"), whose letter comes from the `quarter` label.\n- With `weekNumbers`, each week's row starts with a `role=\"rowheader\"` named by the `week` label and its number (\"Week 51\"). The numbers aren't buttons and take no focus, and a week with no day on show has no number. The column's header sits in the weekday row, which is hidden here, so the week's own name carries the word.\n- In forced colors, a disabled day, month or year, and a disabled month or arrow button in the header, draws in the system's color for a disabled control, at full strength rather than faded.\n- Each day is named by its full date in the Calendar's locale, such as \"Friday, November 20, 2026\", which `getDayLabel` gets as its `label`. The weekday row is hidden from assistive technology, since every day's name carries its weekday, so moving down a week reads the whole date rather than \"27\". On a server-rendered page the full names arrive once the page hydrates, and until then a day is named by its number and what `dayTemplate` draws.\n- What `dayTemplate` draws isn't read, since a day's name is its date: pair it with `getDayLabel`. On a day it draws text for, start the name with the day's number and that text, in the words the day shows.\n- A range's ends are described as \"Start date\" and \"End date\", the day a pending range would end on as \"Choose as end date\", and a polite live region states the range in words as it's picked, as on `DateRangeInput`.\n- `readOnly` puts `aria-readonly=\"true\"` on the grids and keeps the tab stop and the keys. `disabled` puts `aria-disabled=\"true\"` on them and disables every button.\n- `loading` puts `aria-busy=\"true\"` on the grids and keeps the grid and its focus where they were.\n- A roving `tabindex` keeps one day focusable in the whole Calendar, whatever `monthsToShow` is. When the focused day is disabled, the tab stop moves to the nearest enabled day of the months on show.\n- Closing the year list, with a pick or `Escape`, puts focus back on the grid's tab stop.\n- On a right-to-left page the previous-month chevron points right.",
   "related": ["DateInput", "DateRangeInput", "Fieldset", "focusControl"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-calendar",
   "summary": "The `Calendar` component shows months on the page, not behind an input, where a click picks a day or a range and each day can show what's on it. It's the grid the date pickers draw, with no `Field`, label or hidden input: a form that posts a date uses `DateInput inline` instead.",
@@ -106,9 +110,9 @@
         },
         {
           "name": "granularity",
-          "type": "'day' | 'month' | 'year'",
+          "type": "'day' | 'week' | 'month' | 'quarter' | 'year'",
           "default": "'day'",
-          "description": "`'month'` shows a year's months and `'year'` the year list, and a pick is the first day of that month or year, as on `DateInput`. Only a Calendar that picks one day takes it.",
+          "description": "`'week'` keeps the day grid, where a pick takes the whole week and every day of the picked week is selected, `'month'` shows a year's months, `'quarter'` its four quarters and `'year'` the year list. A pick is the first day of that period, as on `DateInput`: for a week, the day it starts on by `firstDayOfWeek`. A week can be picked while any day in it can, so a day that is disabled on its own still picks its week. Only a Calendar that picks one day takes it.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -117,7 +121,7 @@
           "name": "month",
           "type": "Date",
           "default": null,
-          "description": "The month on show when you hold the state: any day in it, read as the month. With `monthsToShow`, the first of the months. Changing it from inside only calls `onMonthChange`, and nothing moves until you pass the new month. At `granularity=\"month\"` it's read as its year, the year the month grid shows, and at `\"year\"` it's the year the list opens on.",
+          "description": "The month on show when you hold the state: any day in it, read as the month. With `monthsToShow`, the first of the months. Changing it from inside only calls `onMonthChange`, and nothing moves until you pass the new month. At `granularity=\"month\"` or `\"quarter\"` it's read as its year, the year the month or quarter grid shows, and at `\"year\"` it's the year the list opens on.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -135,7 +139,7 @@
           "name": "onMonthChange",
           "type": "(month: Date) => void",
           "default": null,
-          "description": "Called with the first day of the new month on show, whenever a move takes focus past the months on show: the header's buttons, a key (an arrow, PageUp or PageDown, Home or End) crossing a month's edge, a click on a nearby month's day, or a pick in the year list. Load that month's data from here. At `granularity=\"month\"` it's called as the year on show changes, with 1 January of that year, and at `\"year\"` it isn't called, since the list shows every year.",
+          "description": "Called with the first day of the new month on show, whenever a move takes focus past the months on show: the header's buttons, a key (an arrow, PageUp or PageDown, Home or End) crossing a month's edge, a click on a nearby month's day, or a pick in the year list. Load that month's data from here. At `granularity=\"month\"` or `\"quarter\"` it's called as the year on show changes, with 1 January of that year, and at `\"year\"` it isn't called, since the list shows every year.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -144,7 +148,7 @@
           "name": "monthsToShow",
           "type": "number",
           "default": "1",
-          "description": "How many months show side by side, over the day grid. They wrap to a column where the width runs out, one previous and next pair moves them all by this many, and the arrow keys cross from one month into the next. The month grid and the year list show one panel whatever it is.",
+          "description": "How many months show side by side, over the day grid. They wrap to a column where the width runs out, one previous and next pair moves them all by this many, and the arrow keys cross from one month into the next. The month and quarter grids and the year list show one panel whatever it is.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -280,6 +284,15 @@
           "type": "boolean",
           "default": "true",
           "description": "Shows the dimmed days of the months before and after, to fill each week.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "weekNumbers",
+          "type": "boolean",
+          "default": "false",
+          "description": "Adds a column of week numbers before the days of each month on show. A week that starts on Monday is numbered as ISO 8601 numbers it, where week 1 is the one holding 4 January, so the first days of January can fall in week 52 or 53. With any other `firstDayOfWeek`, week 1 is the one holding 1 January. The numbers aren't buttons: at `granularity=\"week\"` a week is picked by any of its days.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -455,6 +468,13 @@
               "required": false
             },
             {
+              "name": "chooseWeek",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a week.",
+              "required": false
+            },
+            {
               "name": "chooseMonth",
               "type": "string",
               "default": null,
@@ -462,10 +482,31 @@
               "required": false
             },
             {
+              "name": "chooseQuarter",
+              "type": "string",
+              "default": null,
+              "description": "Launcher and popover name when the picker selects a quarter.",
+              "required": false
+            },
+            {
               "name": "chooseYear",
               "type": "string",
               "default": null,
               "description": "Launcher, popover and year list name when the picker selects a year.",
+              "required": false
+            },
+            {
+              "name": "week",
+              "type": "string",
+              "default": "'Week'",
+              "description": "Names the week-number column `weekNumbers` adds, and with its number each week in it: \"Week 51\".",
+              "required": false
+            },
+            {
+              "name": "quarter",
+              "type": "string",
+              "default": "'Q'",
+              "description": "What a quarter is written with before its number, \"Q3\": in the quarter grid's cells, where it is the cell's accessible name too, and in a quarter picker's field, for the `Q` format token.",
               "required": false
             },
             {

@@ -26,6 +26,9 @@ It comes from `@allxsmith/bestax-forms`, and it's a [`Switch`](../form/switch.md
 wiring done. It takes every prop `Switch` takes except `checked` and `defaultChecked`, which the
 form holds now, plus a `message`, and `name` says which field of the form it is.
 
+Reset it with the form's `reset()`. A `<button type="reset">` changes what the browser shows and not
+what the form holds, so the two can differ.
+
 ---
 
 ## Import
@@ -124,7 +127,9 @@ native post sends for a switch that's on, and the form never reads it.
 
 - **The error is the switch's description.** It's tied to the `<input>` with `aria-describedby`,
   after any ids of yours, so a screen reader reads it after the switch's name and state.
-- **`aria-invalid` is set on the `<input>` while the field has an error,** and the switch turns red.
+- **`aria-invalid` is set on the `<input>` while the field has an error.** The danger color shows on
+  the switch's focus ring and on its track when it's on, so on a switch that's off and that you've
+  left, the message is what shows the error.
 - **A failed submit moves focus to the switch** when it's the first field with an error.
 - Everything on the [`Switch` page](../form/switch.md#accessibility) applies.
 

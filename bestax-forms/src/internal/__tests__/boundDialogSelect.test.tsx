@@ -1,0 +1,121 @@
+import React, { StrictMode } from 'react';
+import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { FieldValues, UseFormReturn } from 'react-hook-form';
+import { Form, FormCascader, FormTreeSelect, useForm } from '../../index';
+
+const data = [
+  { value: 'photos', label: 'Photos' },
+  { value: 'music', label: 'Music' },
+];
+
+type Slot = {
+  onChange: (value: unknown) => void;
+  ref: React.Ref<HTMLInputElement>;
+};
+const controls: [string, unknown, unknown, (slot: Slot) => React.ReactNode][] =
+  [
+    [
+      'FormTreeSelect',
+      'photos',
+      'music',
+      slot => (
+        <FormTreeSelect name="folder" label="Folder" data={data} {...slot} />
+      ),
+    ],
+    [
+      'FormTreeSelect with checkboxes',
+      ['photos'],
+      ['photos', 'music'],
+      slot => (
+        <FormTreeSelect
+          name="folder"
+          label="Folder"
+          data={data}
+          selectionMode="checkbox"
+          {...slot}
+        />
+      ),
+    ],
+    [
+      'FormCascader',
+      'photos',
+      'music',
+      slot => (
+        <FormCascader name="folder" label="Folder" data={data} {...slot} />
+      ),
+    ],
+  ];
+
+/** Past the task in which the control answers a reset. */
+const settle = () => act(() => new Promise(done => setTimeout(done, 20)));
+
+describe.each(controls)('%s and a form reset', (_name, held, next, control) => {
+  const setup = () => {
+    const onChange = vi.fn();
+    const ref = React.createRef<HTMLInputElement>();
+    let form!: UseFormReturn<FieldValues>;
+    function Demo() {
+      form = useForm<FieldValues>({
+        defaultValues: { note: '', folder: held },
+      });
+      return (
+        <>
+          <Form form={form} onSubmit={() => {}}>
+            {/* A native field: React Hook Form's reset() then resets the <form>. */}
+            <input aria-label="Note" {...form.register('note')} />
+            {control({ onChange, ref })}
+            <button type="reset">Reset</button>
+          </Form>
+          <form aria-label="Other">
+            <button type="reset">Reset the other</button>
+          </form>
+        </>
+      );
+    }
+    render(
+      <StrictMode>
+        <Demo />
+      </StrictMode>
+    );
+    return { form: () => form, onChange, ref };
+  };
+
+  it("keeps the default that the form's reset() puts back", async () => {
+    const { form, onChange, ref } = setup();
+    act(() => form().reset());
+    await settle();
+    expect(form().getValues('folder')).toEqual(held);
+    expect(form().formState.isDirty).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(ref.current).toBe(screen.getByRole('combobox', { name: 'Folder' }));
+  });
+
+  it('keeps the default when a reset button calls reset() too', async () => {
+    const { form, onChange } = setup();
+    act(() => {
+      // What the button's onClick does, then what the browser does.
+      form().reset();
+      screen
+        .getByRole<HTMLButtonElement>('button', { name: 'Reset' })
+        .form!.reset();
+    });
+    await settle();
+    expect(form().getValues('folder')).toEqual(held);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('keeps its value through a reset button, and takes the next pick', async () => {
+    const user = userEvent.setup();
+    const { form, onChange } = setup();
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    await settle();
+    expect(form().getValues('folder')).toEqual(held);
+
+    await user.click(screen.getByRole('button', { name: 'Reset the other' }));
+    await user.click(screen.getByRole('combobox', { name: 'Folder' }));
+    await user.click(screen.getByText('Music'));
+    expect(form().getValues('folder')).toEqual(next);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+});

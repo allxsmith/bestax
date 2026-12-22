@@ -138,9 +138,10 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `Rate`                                                  | Star rating; `max`, `precision` (half/quarter), custom icons, `disabled`.  |
 | `Taginput`                                              | Tag/chip input; suggestions, confirm keys, closable tags.                  |
 | `ColorInput` (+ `ColorInputBase`) / `ColorPicker`       | A color as a CSS string, HSL by default: a field with a popover / a panel. |
-| `DateInput` / `TimeInput` / `DateTimeInput` (+ `*Base`) | Date / time / datetime pickers; month or year via `granularity`.           |
+| `DateInput` / `TimeInput` / `DateTimeInput` (+ `*Base`) | Date / time / datetime pickers; week to year via `granularity`.            |
 | `DateRangeInput` (+ `*Base`)                            | Start and end date: `[Date \| null, Date \| null]`, one calendar.          |
 | `Calendar`                                              | Months on the page that pick a day or a range, with content in each day.   |
+| `TimeGrid` (+ `getTimeSlots`)                           | A grid of time slots where one is picked, for a booking flow's free times. |
 
 (`NumberInput` and `TagInput` also exist as deprecated aliases of `Numberinput`/`Taginput` —
 same components; prefer the lowercase-second-word spellings.)

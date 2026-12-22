@@ -1,11 +1,8 @@
 import React, { forwardRef } from 'react';
 import { Cascader, type CascaderProps } from '@allxsmith/bestax-bulma';
 import type { FieldValues } from 'react-hook-form';
-import {
-  useBoundControl,
-  type BoundControl,
-  type FormBindingProps,
-} from '../internal/bound';
+import type { BoundControl, FormBindingProps } from '../internal/bound';
+import { useBoundDialogSelect } from '../internal/boundDialogSelect';
 import type { FormFieldName } from './useFormField';
 
 /**
@@ -21,7 +18,13 @@ export interface FormCascaderProps<
 >
   extends
     FormBindingProps<TFieldValues, TName, TTransformedValues>,
-    Omit<CascaderProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {}
+    Omit<CascaderProps, 'name' | 'value' | 'defaultValue' | 'disabled'> {
+  /**
+   * Called with the picked node's value, or `null` when it's cleared, before
+   * the form gets it. The field shows its path. A form reset doesn't call it.
+   */
+  onChange?: ((value: string | null) => void) | undefined;
+}
 
 /**
  * The `FormCascader` component is a `Cascader` bound to a field of a form: the form holds the picked item's value, and the field's error shows as its own `color` and `message`.
@@ -32,6 +35,9 @@ export interface FormCascaderProps<
  * with `clearable`. A field the form holds as `undefined` or `null` shows as
  * nothing picked. Start an empty one from `null` rather than `""`, which
  * `Cascader` takes for an item's value.
+ *
+ * Opening the panel moves focus into it, which `Cascader` reports as a
+ * blur, so the field is marked touched then (#2918).
  *
  * @function
  * @param {FormCascaderProps} props - Props for FormCascader.
@@ -50,5 +56,5 @@ export const FormCascader = forwardRef(function FormCascader(
   props: FormCascaderProps,
   ref: React.ForwardedRef<HTMLInputElement>
 ) {
-  return <Cascader {...useBoundControl(props, ref, null)} />;
+  return <Cascader {...useBoundDialogSelect(props, ref, null)} />;
 }) as BoundControl<string | null | undefined, CascaderProps, HTMLInputElement>;
