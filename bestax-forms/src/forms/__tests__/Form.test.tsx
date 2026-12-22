@@ -1,4 +1,5 @@
 import React, { createRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   act,
   fireEvent,
@@ -16,6 +17,7 @@ import {
 import { useFormContext, type UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
 import { Form, type FormProps } from '../Form';
+import { FormSubmit } from '../FormSubmit';
 import { FormField } from '../FormField';
 import { useForm } from '../useForm';
 
@@ -289,6 +291,16 @@ describe('Form, on a reset', () => {
     );
   }
 
+  // The form's reset runs in a task after the browser's.
+  const settle = () =>
+    act(async () => {
+      await new Promise(resolve => setTimeout(resolve));
+    });
+  const startOver = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    await settle();
+  };
+
   const change = async () => {
     const user = userEvent.setup();
     await user.clear(screen.getByLabelText('Note'));
@@ -313,7 +325,7 @@ describe('Form, on a reset', () => {
       gift: true,
       size: 'l',
     });
-    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    await startOver();
     expectDefaults();
     // An input with no default in the form is cleared by the browser's reset.
     expect(screen.getByLabelText('Plain')).toHaveValue('');
@@ -325,7 +337,7 @@ describe('Form, on a reset', () => {
   it('keeps a select on its default when nothing had changed', async () => {
     // The browser's own reset would put it on its first option.
     render(<OrderForm />);
-    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    await startOver();
     expectDefaults();
   });
 
@@ -334,6 +346,7 @@ describe('Form, on a reset', () => {
     await change();
     await act(async () => {
       order.reset();
+      await new Promise(resolve => setTimeout(resolve));
     });
     expectDefaults();
     act(() => order.reset({ note: 'New', gift: true, size: 's' }));
@@ -341,7 +354,7 @@ describe('Form, on a reset', () => {
     expect(screen.getByLabelText('Gift wrap')).toBeChecked();
     expect(screen.getByLabelText('Size')).toHaveValue('s');
     // Those are the defaults a reset button goes back to from then on.
-    await userEvent.click(screen.getByRole('button', { name: 'Start over' }));
+    await startOver();
     expect(order.getValues()).toMatchObject({
       note: 'New',
       gift: true,
@@ -357,8 +370,8 @@ describe('Form, on a reset', () => {
       event.preventDefault();
     });
     render(<OrderForm onReset={onReset} />);
-    const user = await change();
-    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    await change();
+    await startOver();
     expect(onReset).toHaveBeenCalledTimes(1);
     // It ran before anything was reset, and nothing was.
     expect(seen).toEqual([true]);
@@ -368,16 +381,17 @@ describe('Form, on a reset', () => {
 
   it('keeps what a reset from code is told to keep', async () => {
     render(<OrderForm />);
-    const user = await change();
+    await change();
     act(() => order.setError('note', { message: 'Too short' }));
     await act(async () => {
       order.reset(undefined, { keepErrors: true, keepTouched: true });
+      await new Promise(resolve => setTimeout(resolve));
     });
     expectDefaults();
     expect(order.getFieldState('note').error?.message).toBe('Too short');
     expect(order.getFieldState('note').isTouched).toBe(true);
     // A reset button after it clears them.
-    await user.click(screen.getByRole('button', { name: 'Start over' }));
+    await startOver();
     expect(order.getFieldState('note').error).toBeUndefined();
     expect(order.getFieldState('note').isTouched).toBe(false);
   });
@@ -390,6 +404,7 @@ describe('Form, on a reset', () => {
     await change();
     await act(async () => {
       order.reset();
+      await new Promise(resolve => setTimeout(resolve));
     });
     expect(onReset).toHaveBeenCalledTimes(1);
     expectDefaults();
@@ -410,6 +425,7 @@ describe('Form, on a reset', () => {
       await edit();
       await act(async () => {
         order.reset();
+        await new Promise(resolve => setTimeout(resolve));
       });
       expect(native).not.toHaveBeenCalled();
       expect(onReset).not.toHaveBeenCalled();
@@ -417,7 +433,7 @@ describe('Form, on a reset', () => {
 
       // Nothing waits on an event that never came.
       await edit();
-      await user.click(screen.getByRole('button', { name: 'Start over' }));
+      await startOver();
       expect(onReset).toHaveBeenCalledTimes(1);
       expectDefaults();
     } finally {
@@ -431,6 +447,7 @@ describe('Form, on a reset', () => {
     await act(async () => {
       order.reset({ note: 'New', gift: true, size: 's' });
       document.querySelector('form')!.reset();
+      await new Promise(resolve => setTimeout(resolve));
     });
     expect(order.getValues()).toMatchObject({
       note: 'New',
@@ -445,25 +462,147 @@ describe('Form, on a reset', () => {
     const native = vi.spyOn(HTMLFormElement.prototype, 'reset');
     try {
       render(<OrderForm onReset={onReset} />);
-      const user = await change();
-      await user.click(screen.getByRole('button', { name: 'Start over' }));
-      // The `Form` resets the `<form>` once, and that reset's own event
-      // starts nothing: the caller hears of one reset.
+      await change();
+      await startOver();
+      // The browser's reset is the button's own, and the form's reset
+      // doesn't reset the `<form>` again: the caller hears of one reset.
       expect(onReset).toHaveBeenCalledTimes(1);
-      expect(native).toHaveBeenCalledTimes(1);
+      expect(native).not.toHaveBeenCalled();
       expectDefaults();
 
       await change();
-      // With no values, React Hook Form resets the `<form>` itself. The
-      // `Form` takes that event as it takes a reset button's, once.
+      // With no values and a registered input, React Hook Form resets the
+      // `<form>` itself, once, and the `Form` adds no reset of its own.
       await act(async () => {
         order.reset();
+        await new Promise(resolve => setTimeout(resolve));
       });
-      expect(native).toHaveBeenCalledTimes(3);
+      expect(native).toHaveBeenCalledTimes(1);
       expect(onReset).toHaveBeenCalledTimes(2);
       expectDefaults();
     } finally {
       native.mockRestore();
     }
+  });
+});
+
+describe('Form, with another form in a portal inside it', () => {
+  type Page = { title: string };
+  const savePage = vi.fn();
+  const pageReset = vi.fn();
+  const pageInvalid = vi.fn();
+  let page!: UseFormReturn<Page>;
+  const expose = (form: UseFormReturn<Page>) => {
+    page = form;
+  };
+  beforeEach(() => {
+    savePage.mockClear();
+    pageReset.mockClear();
+    pageInvalid.mockClear();
+  });
+
+  function PageForm({ children }: { children: React.ReactNode }) {
+    const form = useForm<Page>({ defaultValues: { title: '' } });
+    expose(form);
+    return (
+      <Form
+        form={form}
+        id="page-form"
+        onSubmit={values => savePage(values)}
+        onInvalid={pageInvalid}
+        onReset={pageReset}
+      >
+        <FormField
+          name="title"
+          control={form.control}
+          rules={{ required: 'Give it a title' }}
+          render={({ field }) => <Input label="Title" {...field} />}
+        />
+        {createPortal(children, document.body)}
+        <button type="submit">Save page</button>
+      </Form>
+    );
+  }
+
+  it("leaves a plain form's submit and reset to that form", async () => {
+    const user = userEvent.setup();
+    const addTag = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(
+      <PageForm>
+        <form aria-label="Tag" onSubmit={addTag}>
+          <input aria-label="Tag name" defaultValue="" />
+          <button type="submit">Add tag</button>
+          <button type="reset">Clear tag</button>
+        </form>
+      </PageForm>
+    );
+    await user.type(screen.getByLabelText('Title'), 'Draft');
+    await user.type(screen.getByLabelText('Tag name'), 'news');
+
+    await user.click(screen.getByRole('button', { name: 'Add tag' }));
+    expect(addTag).toHaveBeenCalledTimes(1);
+    // The page wasn't submitted, or even validated.
+    expect(savePage).not.toHaveBeenCalled();
+    expect(pageInvalid).not.toHaveBeenCalled();
+    expect(page.formState.submitCount).toBe(0);
+
+    await user.click(screen.getByRole('button', { name: 'Clear tag' }));
+    // The tag's own reset went through, and the page kept what was typed.
+    expect(screen.getByLabelText('Tag name')).toHaveValue('');
+    expect(pageReset).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Title')).toHaveValue('Draft');
+    expect(page.getValues('title')).toBe('Draft');
+  });
+
+  it("submits only the inner Form when a Form is in another's portal", async () => {
+    const user = userEvent.setup();
+    const addTag = vi.fn();
+    function TagForm() {
+      const form = useForm({ defaultValues: { tag: '' } });
+      return (
+        <Form form={form} aria-label="Tag" onSubmit={values => addTag(values)}>
+          <FormField
+            name="tag"
+            render={({ field }) => <Input label="Tag name" {...field} />}
+          />
+          <button type="submit">Add tag</button>
+          <button type="reset">Clear tag</button>
+        </Form>
+      );
+    }
+    render(
+      <PageForm>
+        <TagForm />
+      </PageForm>
+    );
+    await user.type(screen.getByLabelText('Title'), 'Draft');
+    await user.type(screen.getByLabelText('Tag name'), 'news');
+    await user.click(screen.getByRole('button', { name: 'Add tag' }));
+    expect(addTag).toHaveBeenCalledWith({ tag: 'news' });
+    expect(savePage).not.toHaveBeenCalled();
+    expect(pageInvalid).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'Clear tag' }));
+    expect(screen.getByLabelText('Tag name')).toHaveValue('');
+    expect(pageReset).not.toHaveBeenCalled();
+    expect(page.getValues('title')).toBe('Draft');
+
+    // The page's own submit still works.
+    await user.click(screen.getByRole('button', { name: 'Save page' }));
+    expect(savePage).toHaveBeenCalledWith({ title: 'Draft' });
+  });
+
+  it('submits its own form from a FormSubmit in a portal, by the form attribute', async () => {
+    const user = userEvent.setup();
+    render(
+      <PageForm>
+        <FormSubmit form="page-form">Save from the footer</FormSubmit>
+      </PageForm>
+    );
+    await user.type(screen.getByLabelText('Title'), 'Draft');
+    await user.click(
+      screen.getByRole('button', { name: 'Save from the footer' })
+    );
+    expect(savePage).toHaveBeenCalledWith({ title: 'Draft' });
   });
 });

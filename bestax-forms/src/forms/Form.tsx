@@ -1,4 +1,4 @@
-import React, { forwardRef, useRef } from 'react';
+import React, { forwardRef } from 'react';
 import {
   classNames,
   mergeBulmaStyles,
@@ -48,6 +48,10 @@ export interface FormProps<
    * it surfaces as an unhandled rejection, as it does with React Hook
    * Form's `handleSubmit`, and `formState.isSubmitSuccessful` stays false.
    * Catch what you expect inside it, and show it with `form.setError`.
+   *
+   * Only this `<form>`'s own submit counts. A form in a `Modal` written
+   * inside this one is a form of its own: React sends its submit up
+   * through the portal, and the `Form` leaves it alone.
    */
   onSubmit: SubmitHandler<TTransformedValues>;
   /**
@@ -75,6 +79,9 @@ export interface FormProps<
    * would put a checkbox, a radio or a select back to what it first showed
    * while the form kept its value, so a box could look empty and still
    * submit `true`.
+   *
+   * It hears this `<form>`'s own reset only, not the reset of a form in a
+   * `Modal` written inside this one.
    *
    * `preventDefault()` cancels a reset button's reset only. A
    * `form.reset()` from code resets the values whatever this does, and
@@ -134,26 +141,36 @@ export const Form = forwardRef(function Form<
     backgroundColor: bgColor,
     ...props,
   });
-  const resettingRef = useRef(false);
+  // React sends an event up through a portal, so a form in a `Modal`
+  // written inside this one sends its submit and its reset here. They're
+  // that form's, not this one's.
+  const isOwn = (event: React.FormEvent<HTMLFormElement>) =>
+    event.target === event.currentTarget;
+  const submit = form.handleSubmit(onSubmit, onInvalid);
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    if (!isOwn(event)) return undefined;
+    return submit(event);
+  };
   const handleReset = (event: React.FormEvent<HTMLFormElement>) => {
-    // The `<form>`'s own reset, asked for just below.
-    if (resettingRef.current) return;
+    if (!isOwn(event)) return;
     onReset?.(event);
     if (event.defaultPrevented) return;
-    event.preventDefault();
-    // The browser's reset, for an input the form doesn't hold.
-    resettingRef.current = true;
-    try {
-      event.currentTarget.reset();
-    } finally {
-      resettingRef.current = false;
-    }
-    // Then the form's, unless this event is the form's own: with a
+    // The browser's reset is this event's default action: it runs once
+    // every handler has returned, and clears an input the form doesn't
+    // hold. The form's own comes after it, in a task. A microtask is too
+    // early: after a real click it runs before the default action, and the
+    // browser's reset would then put a select back on its first option
+    // over the value the form had just set. Cancelling the event and
+    // calling `reset()` here doesn't work either, since a browser ignores
+    // a `reset()` made while the form is resetting. jsdom has neither
+    // rule, so check a change here in a browser.
+    //
+    // The form's own reset is skipped when this event is its doing: with a
     // registered input in the form, React Hook Form's `reset()` with no
     // values resets the `<form>` partway through, and carries on with the
-    // options it was called with. It tells its
-    // subscribers the values before this turn ends, and a reset button
-    // tells them nothing, so that is what sets the two apart.
+    // options it was called with. It tells its subscribers the values
+    // before the task runs, and a reset button tells them nothing, so that
+    // is what sets the two apart.
     let isFormsOwn = false;
     const unsubscribe = form.subscribe({
       formState: { values: true },
@@ -161,7 +178,7 @@ export const Form = forwardRef(function Form<
         isFormsOwn = true;
       },
     });
-    queueMicrotask(() => {
+    setTimeout(() => {
       unsubscribe();
       // Given the values, React Hook Form doesn't reset the `<form>` again.
       if (!isFormsOwn) {
@@ -179,7 +196,7 @@ export const Form = forwardRef(function Form<
         className={classNames(bulmaHelperClasses, className) || undefined}
         style={mergeBulmaStyles(bulmaHelperStyles, style)}
         {...rest}
-        onSubmit={form.handleSubmit(onSubmit, onInvalid)}
+        onSubmit={handleSubmit}
         onReset={handleReset}
       >
         {children}
