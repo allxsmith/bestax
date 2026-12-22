@@ -18,6 +18,7 @@ const RELEASE_SCOPES = [
   'eslint-plugin',
   'bestax-charts',
   'bestax-ai',
+  'bestax-forms',
 ];
 
 export default {
