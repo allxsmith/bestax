@@ -13141,6 +13141,7 @@
     "dialog": "Dialog",
     "dropzone": "Dropzone",
     "empty-state": "EmptyState",
+    "event-calendar": "EventCalendar",
     "fieldset": "Fieldset",
     "float-button": "FloatButton",
     "float-buttons": "FloatButtons",

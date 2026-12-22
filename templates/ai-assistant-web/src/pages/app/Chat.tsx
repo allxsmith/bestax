@@ -48,7 +48,8 @@ function Conversation({ chat }: { chat: Chat }) {
   const busy = status === 'submitted' || status === 'streaming';
   // A failed reply says so in the thread; anything else that failed, such
   // as a file that couldn't be read, says so over the composer.
-  const lastFailed = messages[messages.length - 1]?.status === 'error';
+  const lastStatus = messages[messages.length - 1]?.status;
+  const lastFailed = lastStatus === 'error';
   const modelId = store.modelOf(chat.id);
   const capped = store.capped(modelId);
 
@@ -58,6 +59,9 @@ function Conversation({ chat }: { chat: Chat }) {
     chat.metadata?.queued ?? null
   );
   const sentRef = useRef<number[]>([]);
+  // Takes the focus when the button that had it goes: a starting point's
+  // page, or "Write it again" while the reply is written.
+  const threadRef = useRef<HTMLDivElement>(null);
   const { count, takeFirst, settle, patch } = store;
   const deliver = useCallback(
     (message: { text: string; files: File[] }) => {
@@ -101,6 +105,7 @@ function Conversation({ chat }: { chat: Chat }) {
     const timer = setTimeout(() => {
       const first = takeFirst(chat.id);
       if (first) {
+        threadRef.current?.focus({ preventScroll: true });
         count(modelId);
         void send(first);
       }
@@ -124,11 +129,22 @@ function Conversation({ chat }: { chat: Chat }) {
   return (
     <Flex flexDirection="column" flexGrow="1" style={{ minHeight: 0 }}>
       <ChatThread
+        ref={threadRef}
+        tabIndex={-1}
         isStreaming={busy}
         autoScroll
         keepQuestionInView
         pt="5"
         aria-label={`Chat: ${chat.title}`}
+        // What a screen reader hears as a reply ends: a stopped or a failed
+        // one didn't finish.
+        labels={
+          lastStatus === 'aborted'
+            ? { replyFinished: 'Reply stopped' }
+            : lastFailed
+              ? { replyFinished: 'Reply failed partway' }
+              : undefined
+        }
         // The reading size Settings holds, as a percent of the page's.
         style={{
           ...COLUMN,
@@ -153,15 +169,20 @@ function Conversation({ chat }: { chat: Chat }) {
               message.id !== messages.at(-1)?.id
                 ? undefined
                 : () => {
+                    threadRef.current?.focus({ preventScroll: true });
                     count(modelId);
                     void regenerate(message.id);
                   }
             }
             takes={getBranches(message.id)}
             onTake={index => switchBranch(message.id, index)}
-            // A message that waits goes first, so nothing jumps its place.
+            // A message that waits goes first, so nothing jumps its place,
+            // and a reply already carried on from isn't offered again.
             onContinue={
-              busy || capped || queued !== null
+              busy ||
+              capped ||
+              queued !== null ||
+              message.id !== messages.at(-1)?.id
                 ? undefined
                 : () =>
                     deliver({

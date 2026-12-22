@@ -11,6 +11,8 @@ import {
   Span,
   Strong,
 } from '@allxsmith/bestax-bulma';
+import { hasSeat, usePaid } from '../account/plans.ts';
+import { useSession } from '../blocks/auth-kit';
 import { MODELS, REFILLS_AT, modelById } from '../chat/seed.ts';
 import { useChats } from '../chat/store.tsx';
 
@@ -28,6 +30,11 @@ export function CapNotice({
 }) {
   const store = useChats();
   const model = modelById(modelId);
+  const { plan } = usePaid();
+  const session = useSession();
+  // Someone whose team pays has no bigger plan to choose.
+  const canUpgrade = plan !== 'pro' && !hasSeat(session);
+  const cap = store.capOf(modelId);
   // Current first, then whichever other model still has messages.
   const other = [modelById('current'), ...MODELS].find(
     option => option.id !== modelId && !store.capped(option.id)
@@ -50,21 +57,29 @@ export function CapNotice({
         />
         <Flex flexDirection="column" flexGrow="1" style={{ minWidth: 0 }}>
           <Strong>
-            You’ve used your {model.cap} {model.name} messages
+            {cap > 0
+              ? `You’ve used your ${cap} ${model.name} messages`
+              : `${model.name} comes with ${model.plan}`}
           </Strong>
           <Paragraph textSize="7" mt="1" mb="2">
-            They refill at {REFILLS_AT}.{' '}
-            {other ? `Carry on with ${other.name} now, or get` : 'Get'} 5× more
-            on Pro.
+            {cap > 0 && `They refill at ${REFILLS_AT}. `}
+            {other && `Carry on with ${other.name} now`}
+            {!canUpgrade
+              ? other && '.'
+              : `${other ? ', or get' : 'Get'} ${
+                  plan === 'plus' ? '5× more on Pro' : 'more on Plus'
+                }.`}
           </Paragraph>
-          <Progress
-            color="warning"
-            size="small"
-            value={model.cap}
-            max={model.cap}
-            aria-label={`${model.name} messages used`}
-            mb="3"
-          />
+          {cap > 0 && (
+            <Progress
+              color="warning"
+              size="small"
+              value={cap}
+              max={cap}
+              aria-label={`${model.name} messages used`}
+              mb="3"
+            />
+          )}
           <Buttons mb="0">
             {other && (
               <Button
@@ -76,10 +91,16 @@ export function CapNotice({
                 <span>Switch to {other.name}</span>
               </Button>
             )}
-            <Button as={Link} to="/pricing" size="small">
-              <Icon name="bolt" />
-              <span>See Pro</span>
-            </Button>
+            {canUpgrade && (
+              <Button
+                as={Link}
+                to={`/plan?plan=${plan === 'plus' ? 'pro' : 'plus'}`}
+                size="small"
+              >
+                <Icon name="bolt" />
+                <span>See {plan === 'plus' ? 'Pro' : 'Plus'}</span>
+              </Button>
+            )}
           </Buttons>
         </Flex>
       </Flex>
