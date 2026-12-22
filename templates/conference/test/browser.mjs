@@ -155,7 +155,7 @@ export async function run({
       );
       record(
         'and not the days it does not cover',
-        (await page.getByText('08:30 both days').count()) === 0
+        (await page.getByText('8:30 AM both days').count()) === 0
       );
       const [file] = await Promise.all([
         page.waitForEvent('download'),
@@ -172,6 +172,22 @@ export async function run({
     if (scenarios.includes('schedule')) {
       const record = recorder('schedule');
       const page = await open('schedule');
+      // A time that outgrows its column runs under the talk beside it.
+      const room = await page.locator('.timetable-time').evaluateAll(cells =>
+        cells.map(cell => {
+          const words = document.createRange();
+          words.selectNodeContents(cell);
+          return (
+            cell.getBoundingClientRect().right -
+            words.getBoundingClientRect().right
+          );
+        })
+      );
+      record(
+        'the times fit their column',
+        room.length > 5 && Math.min(...room) >= 6,
+        `${Math.min(...room)}px to spare`
+      );
       // Some talks start out saved, so pick one that isn't.
       const save = page
         .getByRole('button', { name: /^Save “/, pressed: false })

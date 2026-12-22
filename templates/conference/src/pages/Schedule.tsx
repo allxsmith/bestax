@@ -28,6 +28,7 @@ import {
   STREAMS,
   TALKS,
   TRACKS,
+  clock,
   type DayId,
   type Talk,
   type TrackId,
@@ -168,7 +169,7 @@ export function Schedule() {
         <Timetable<Slot>
           label={`${DAYS[day].date}, by room`}
           columns={ROOMS}
-          rows={times.map(time => ({ id: time, label: time }))}
+          rows={times.map(time => ({ id: time, label: clock(time) }))}
           items={items}
           spans={spans}
           listUpTo="tablet"

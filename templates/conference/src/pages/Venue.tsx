@@ -68,10 +68,10 @@ export function Venue() {
                 labels={{ copy: 'Copy address', copied: 'Address copied' }}
               />
               <DescriptionList hasDividers mt="5">
-                <DescriptionList.Item label="Doors" value="08:30 both days" />
+                <DescriptionList.Item label="Doors" value="8:30 AM both days" />
                 <DescriptionList.Item
                   label="Workshops"
-                  value="Wednesday, from 09:00"
+                  value="Wednesday, from 9:00 AM"
                 />
                 <DescriptionList.Item
                   label="Cloakroom"

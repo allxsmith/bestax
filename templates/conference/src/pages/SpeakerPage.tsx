@@ -19,7 +19,14 @@ import {
 import { Band } from '../blocks/marketing-kit';
 import { PageHead } from '../composites/PageHead';
 import { ToneTag, TrackTag } from '../composites/ToneTag';
-import { DAYS, SPEAKERS, TALKS, roomLabel, speaker } from '../content';
+import {
+  DAYS,
+  SPEAKERS,
+  TALKS,
+  clockRange,
+  roomLabel,
+  speaker,
+} from '../content';
 import { toggleSaved, useSaved } from '../saved';
 import { NotFound } from './NotFound';
 
@@ -110,7 +117,8 @@ export function SpeakerPage() {
                     <TrackTag track={talk.track} />
                     <Span textSize="7" textColor="grey">
                       {DAYS.find(day => day.id === talk.day)?.date} ·{' '}
-                      {talk.time}–{talk.ends} · {roomLabel(talk.room)}
+                      {clockRange(talk.time, talk.ends)} ·{' '}
+                      {roomLabel(talk.room)}
                     </Span>
                   </Flex>
                   <Title

@@ -32,8 +32,8 @@ import { speakerPerson } from '../people';
 const KEYNOTES = SPEAKERS.filter(person => person.track === 'keynote');
 const REST = SPEAKERS.filter(person => person.track !== 'keynote');
 const SLOTS: Record<string, string> = {
-  'amara-okafor': 'Opening keynote · Thu 09:30',
-  'oskar-lund': 'Closing keynote · Fri 16:40',
+  'amara-okafor': 'Opening keynote · Thu 9:30 AM',
+  'oskar-lund': 'Closing keynote · Fri 4:40 PM',
 };
 
 export function Speakers() {

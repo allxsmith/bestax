@@ -46,6 +46,7 @@ import {
   TRACKS,
   TRACK_BLURBS,
   VENUE_POINTS,
+  clock,
   roomLabel,
   speaker,
   talkById,
@@ -215,7 +216,7 @@ export function Home() {
               icon="calendar-days"
               eyebrow="Schedule"
               title="A taste of day one"
-              text="Three stages from 09:30 to 17:30, workshops the day before, and a harbor social on the deck on Thursday night."
+              text="Three stages from 9:30 AM to 5:30 PM, workshops the day before, and a harbor social on the deck on Thursday night."
               align="left"
             />
             <Button as={RouterLink} to="/schedule" color="primary">
@@ -230,7 +231,13 @@ export function Home() {
                 if (!talk) return null;
                 return (
                   <Flex key={id} gap="4" p="4" alignItems="flex-start">
-                    <Strong>{talk.time}</Strong>
+                    <Strong
+                      flexShrink="0"
+                      textAlign="right"
+                      style={{ width: '4.5rem' }}
+                    >
+                      {clock(talk.time)}
+                    </Strong>
                     <Block flexGrow="1" mb="0">
                       <Link
                         as={RouterLink}

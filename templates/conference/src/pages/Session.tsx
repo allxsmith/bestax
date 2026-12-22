@@ -24,7 +24,14 @@ import { Band } from '../blocks/marketing-kit';
 import { IconPoints } from '../composites/IconPoints';
 import { PageHead } from '../composites/PageHead';
 import { ToneTag, TrackTag } from '../composites/ToneTag';
-import { DAYS, TALKS, roomLabel, speakerByName, talkById } from '../content';
+import {
+  DAYS,
+  TALKS,
+  clockRange,
+  roomLabel,
+  speakerByName,
+  talkById,
+} from '../content';
 import { toggleSaved, useSaved } from '../saved';
 import { NotFound } from './NotFound';
 
@@ -79,7 +86,7 @@ export function Session() {
             {(
               [
                 ['calendar-days', day?.date],
-                ['clock', `${talk.time}–${talk.ends}`],
+                ['clock', clockRange(talk.time, talk.ends)],
                 ['location-dot', roomLabel(talk.room)],
                 ['closed-captioning', 'Live captions'],
               ] as const

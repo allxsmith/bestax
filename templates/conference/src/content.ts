@@ -294,7 +294,7 @@ export interface Talk {
   id: string;
   title: string;
   day: DayId;
-  /** When it starts, `10:30`, which is also its row in the timetable. */
+  /** When it starts, `10:30` on a 24-hour clock, which is also its row in the timetable. */
   time: string;
   ends: string;
   room: string;
@@ -718,7 +718,7 @@ export const BREAKS: Record<
     { row: '12:20', label: 'Lunch on the deck', icon: 'utensils' },
     {
       row: '17:30',
-      label: 'Goodbyes, and the last ferry at 18:10',
+      label: 'Goodbyes, and the last ferry at 6:10 PM',
       icon: 'ship',
     },
   ],
@@ -861,8 +861,8 @@ export const WORKSHOPS: Workshop[] = [
     title: 'Accessible components from scratch',
     who: 'Priya Natarajan',
     track: 'a11y',
-    time: '09:30–12:30',
-    starts: 'Wed 09:30',
+    time: '9:30 AM–12:30 PM',
+    starts: 'Wed 9:30 AM',
     utc: ['20270616T083000Z', '20270616T113000Z'],
     left: 9,
     level: 'Beginner',
@@ -872,8 +872,8 @@ export const WORKSHOPS: Workshop[] = [
     title: 'Design tokens in a real codebase',
     who: 'Tomás Reyes',
     track: 'design',
-    time: '09:30–12:30',
-    starts: 'Wed 09:30',
+    time: '9:30 AM–12:30 PM',
+    starts: 'Wed 9:30 AM',
     utc: ['20270616T083000Z', '20270616T113000Z'],
     left: 3,
     level: 'Intermediate',
@@ -883,8 +883,8 @@ export const WORKSHOPS: Workshop[] = [
     title: 'Profiling on a slow phone',
     who: 'Rafael Costa',
     track: 'perf',
-    time: '13:30–16:30',
-    starts: 'Wed 13:30',
+    time: '1:30–4:30 PM',
+    starts: 'Wed 1:30 PM',
     utc: ['20270616T123000Z', '20270616T153000Z'],
     left: 17,
     level: 'Intermediate',
@@ -894,8 +894,8 @@ export const WORKSHOPS: Workshop[] = [
     title: 'Forms with no JavaScript first',
     who: 'Mei-Lin Zhou',
     track: 'build',
-    time: '13:30–16:30',
-    starts: 'Wed 13:30',
+    time: '1:30–4:30 PM',
+    starts: 'Wed 1:30 PM',
     utc: ['20270616T123000Z', '20270616T153000Z'],
     left: 0,
     level: 'Beginner',
@@ -1124,6 +1124,20 @@ export const CONDUCT: Array<{
     text: 'Two people from the conduct team read every report within the hour during the event. We may warn someone, remove them without a refund, or bar them from future events, and we’ll tell you what we did.',
   },
 ];
+
+/** A time off the 24-hour clock, as people read it: `13:30` is `1:30 PM`. */
+export const clock = (time: string) => {
+  const [hour, minute] = time.split(':');
+  return `${Number(hour) % 12 || 12}:${minute} ${Number(hour) < 12 ? 'AM' : 'PM'}`;
+};
+
+/** From one time to another, with AM or PM once where they share it. */
+export const clockRange = (from: string, to: string) => {
+  const [start, end] = [clock(from), clock(to)];
+  return start.slice(-2) === end.slice(-2)
+    ? `${start.slice(0, -3)}–${end}`
+    : `${start}–${end}`;
+};
 
 export const money = (amount: number) =>
   amount.toLocaleString('en-US', {

@@ -43,7 +43,7 @@ const NEXT: Array<[icon: string, title: string, text: string, to: string]> = [
   [
     'id-badge',
     'Collect your badge',
-    'From 08:30 at the pier gate. Bring the code above, on paper or a phone.',
+    'From 8:30 AM at the pier gate. Bring the code above, on paper or a phone.',
     '/venue',
   ],
 ];
@@ -82,7 +82,7 @@ const calendar = (order: Order) => {
           'DTSTART;VALUE=DATE:20270617',
           'DTEND;VALUE=DATE:20270619',
           'SUMMARY:Glasspier 2027',
-          `DESCRIPTION:Order ${order.id}. Doors open at 08:30 both days.`,
+          `DESCRIPTION:Order ${order.id}. Doors open at 8:30 AM both days.`,
         ])
       : []),
     'END:VCALENDAR',
@@ -203,7 +203,7 @@ export function Confirmed() {
                     {tiers.length > 0 && (
                       <>
                         <Fact label="When" value="June 17–18, 2027" />
-                        <Fact label="Doors" value="08:30 both days" />
+                        <Fact label="Doors" value="8:30 AM both days" />
                       </>
                     )}
                     <Fact label="Where" value="Glasspier Hall, Pier 4" />
