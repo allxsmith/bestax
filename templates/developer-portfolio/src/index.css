@@ -46,3 +46,41 @@
   --bulma-breadcrumb-item-active-color: var(--bulma-white);
   --bulma-breadcrumb-item-separator-color: var(--bulma-primary-90);
 }
+
+/*
+ * The band's dark color, laid over the scene where words sit: a strip behind
+ * the navbar, and the side or the middle that holds the title. An inner page's
+ * words take the full width until the desktop, so there the scene waits.
+ */
+.night-fade {
+  --night: var(--bulma-primary-05);
+  --behind-navbar: linear-gradient(
+    to bottom,
+    var(--night) 3.5rem,
+    transparent 7rem
+  );
+}
+
+.night-fade.is-start {
+  background: var(--night);
+}
+
+.night-fade.is-middle {
+  background:
+    var(--behind-navbar),
+    radial-gradient(ellipse 70% 42% at 50% 40%, var(--night) 65%, transparent);
+}
+
+@media screen and (min-width: 1024px) {
+  .night-fade.is-start {
+    background:
+      var(--behind-navbar),
+      linear-gradient(to right, var(--night) 64%, transparent 90%);
+  }
+
+  .night-fade.is-middle {
+    background:
+      var(--behind-navbar),
+      radial-gradient(ellipse 52% 42% at 50% 40%, var(--night) 65%, transparent);
+  }
+}

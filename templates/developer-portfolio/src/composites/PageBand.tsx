@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import {
+  Block,
   Button,
   Column,
   Columns,
@@ -20,7 +21,9 @@ import { Brand } from './Brand';
 /**
  * The night band every page opens with: the navbar over the ops-sky scene.
  * The scene shows from a tablet up. On a phone the band is plain, so nothing
- * is drawn behind words on a small screen.
+ * is drawn behind words on a small screen. Elsewhere it fades into the band's
+ * dark color behind the navbar and the words: at the left on an inner page,
+ * in the middle on the home page.
  */
 export function NightBand({
   size,
@@ -53,7 +56,16 @@ export function NightBand({
           }
         />
       }
-      backdrop={<OpsSky fit="cover" still />}
+      backdrop={
+        <>
+          <OpsSky fit="cover" still />
+          <Block
+            overlay
+            mb="0"
+            className={`night-fade is-${size ? 'middle' : 'start'}`}
+          />
+        </>
+      }
     >
       {children}
     </BackdropHero>

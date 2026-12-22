@@ -13,7 +13,14 @@ import { KINDS, LANGUAGES, short, usesLine, type Project } from '../content';
 import { ProjectPreview } from './ProjectPreview';
 
 /** A project: what it looks like, what it does, its figures and the way in. */
-export function ProjectCard({ project }: { project: Project }) {
+export function ProjectCard({
+  project,
+  headingLevel = 'h3',
+}: {
+  project: Project;
+  /** `h2` where the cards sit straight under the page's title. */
+  headingLevel?: 'h2' | 'h3';
+}) {
   const to = `/projects/${project.slug}`;
   return (
     <WorkCard
@@ -26,6 +33,7 @@ export function ProjectCard({ project }: { project: Project }) {
       }
     >
       <WorkTitle
+        as={headingLevel}
         to={to}
         className="is-family-monospace"
         tag={

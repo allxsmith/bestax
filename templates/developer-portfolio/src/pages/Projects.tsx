@@ -114,7 +114,7 @@ export function Projects() {
               items={filters.results}
               itemKey={project => project.slug}
             >
-              {project => <ProjectCard project={project} />}
+              {project => <ProjectCard project={project} headingLevel="h2" />}
             </WorkGrid>
           ) : (
             <Box>
