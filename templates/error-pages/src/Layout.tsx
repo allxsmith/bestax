@@ -60,17 +60,7 @@ export function Layout() {
   usePageTitle();
   useScrollToSection();
   return (
-    <Theme
-      isRoot
-      colorMode={mode}
-      // Text in these colors sits on their soft shades, in the tags, so it's
-      // a step stronger than bestax's own, in the scheme that needs it.
-      bulmaVars={{
-        '--bulma-primary-on-scheme-l': { light: '31%', dark: '66%' },
-        '--bulma-link-on-scheme-l': { light: '53%', dark: '73%' },
-        '--bulma-danger-on-scheme-l': { light: '36%', dark: '70%' },
-      }}
-    >
+    <Theme isRoot colorMode={mode}>
       <Outlet />
       <SubscribeModal />
       <ScrollRestoration getKey={placeOf} />

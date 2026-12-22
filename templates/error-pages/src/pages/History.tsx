@@ -177,7 +177,7 @@ export function History() {
                         bgColor="success"
                         backgroundColorShade="soft"
                         textColor="success"
-                        colorShade="on-scheme"
+                        colorShade="bold"
                       />
                       <span>
                         {system === 'all'

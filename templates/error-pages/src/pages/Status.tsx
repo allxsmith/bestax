@@ -73,7 +73,7 @@ function IncidentCard() {
             textSize="5"
             textWeight="semibold"
             textColor="warning"
-            colorShade="on-scheme"
+            colorShade="bold"
             mb="1"
           >
             <IconText
@@ -85,7 +85,7 @@ function IncidentCard() {
               {INCIDENT.title}
             </IconText>
           </Title>
-          <Paragraph textSize="7" textColor="warning" colorShade="on-scheme">
+          <Paragraph textSize="7" textColor="warning" colorShade="bold">
             Started {INCIDENT.started} · affects Webhook delivery in EU West
           </Paragraph>
         </Block>
@@ -133,7 +133,7 @@ function MaintenanceCard() {
           bgColor="link"
           backgroundColorShade="soft"
           textColor="link"
-          colorShade="on-scheme"
+          colorShade="bold"
         />
         <Block mb="0" flexGrow="1" style={{ flexBasis: '16rem' }}>
           <Flex alignItems="center" flexWrap="wrap" gap="1" mb="1">

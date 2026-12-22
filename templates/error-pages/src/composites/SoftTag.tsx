@@ -21,9 +21,9 @@ export function SoftTag({
         size="small"
         mr="1"
         textColor={color}
-        colorShade="on-scheme"
+        colorShade="bold"
       />
-      <Span textColor={color} colorShade="on-scheme">
+      <Span textColor={color} colorShade="bold">
         {children}
       </Span>
     </Tag>

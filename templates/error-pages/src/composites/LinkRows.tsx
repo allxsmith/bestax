@@ -32,7 +32,7 @@ export function LinkRows({ rows, label }: { rows: LinkRow[]; label: string }) {
                 bgColor="primary"
                 backgroundColorShade="soft"
                 textColor="primary"
-                colorShade="on-scheme"
+                colorShade="bold"
               />
               <Span flexGrow="1">
                 <Strong display="block">{row.title}</Strong>
