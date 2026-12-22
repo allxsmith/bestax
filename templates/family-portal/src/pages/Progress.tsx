@@ -58,11 +58,11 @@ function SubjectReport({
 }) {
   const narrow = useNarrow();
   return (
-    <Box as="section" aria-label={r.subject} p="0" mb="5">
+    <Box role="region" aria-label={r.subject} p="0" mb="5">
       <Flex alignItems="center" flexWrap="wrap" gap="3" px="5" py="4">
         <SubjectTile subject={r.subject} />
         <Block mb="0" flexGrow="1">
-          <Title as="h2" size="6" mb="1">
+          <Title as="h2" textSize="6" mb="1">
             {r.subject}
           </Title>
           <Paragraph textSize="7">{teacher}</Paragraph>

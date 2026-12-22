@@ -11,7 +11,6 @@ import {
   DescriptionList,
   Icon,
   Input,
-  Notification,
   Paragraph,
   Radio,
   Radios,
@@ -22,6 +21,7 @@ import { SectionBox } from '../blocks/section-box';
 import { portalApi } from '../api';
 import { KIDS, type Slip } from '../data/seed';
 import { shortDay } from '../dates';
+import { ErrorNote } from '../composites/ErrorNote';
 import { usePortal } from '../composites/usePortal';
 import { useSend } from '../composites/useSend';
 
@@ -36,7 +36,7 @@ const TRIP: [string, string][] = [
 type Wrong = Partial<Record<'going' | 'phone' | 'name', string>>;
 
 function Signed({ slip }: { slip: Slip }) {
-  const heading = useRef<HTMLHeadingElement>(null);
+  const heading = useRef<HTMLDivElement>(null);
   useEffect(() => heading.current?.focus(), []);
   return (
     <Box p="6" mx="auto">
@@ -46,11 +46,13 @@ function Signed({ slip }: { slip: Slip }) {
         textColor="success"
         colorShade="on-scheme"
       />
-      <Title as="h1" textSize="4" ref={heading} tabIndex={-1}>
-        {slip.going
-          ? 'Signed. Ollie’s going to the Science Center.'
-          : 'Signed. Ollie will stay at school that day.'}
-      </Title>
+      <div ref={heading} tabIndex={-1}>
+        <Title as="h1" textSize="4">
+          {slip.going
+            ? 'Signed. Ollie’s going to the Science Center.'
+            : 'Signed. Ollie will stay at school that day.'}
+        </Title>
+      </div>
       <Paragraph mb="5">
         {KIDS.ollie.teacher} will see it in the morning, and there’s a copy
         under Forms.
@@ -83,10 +85,6 @@ function SlipForm() {
   const [busy, setBusy] = useState(false);
   // Each try shows its own error, so each moves focus to it.
   const [tries, setTries] = useState(0);
-  const alert = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (tries) alert.current?.focus();
-  }, [tries]);
   const count = Object.keys(wrong).length;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -130,18 +128,11 @@ function SlipForm() {
         For {KIDS.ollie.full}. Sign by Friday, December 18.
       </Paragraph>
       {count > 0 && (
-        <Notification
-          color="danger"
-          isLight
-          role="alert"
-          tabIndex={-1}
-          ref={alert}
-          mb="5"
-        >
+        <ErrorNote tries={tries}>
           {count === 1
             ? 'One answer needs a look before you can sign.'
             : `${count} answers need a look before you can sign.`}
-        </Notification>
+        </ErrorNote>
       )}
       <form onSubmit={submit} noValidate>
         <Radios

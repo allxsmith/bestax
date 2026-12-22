@@ -40,7 +40,7 @@ function NavFoot() {
   const [send, problem] = useSend();
   const [busy, setBusy] = useState(false);
   return (
-    <Box hasShadow={false} bgColor="background" p="3" mt="5" mb="0">
+    <Box hasShadow={false} bgColor="scheme-main-bis" p="3" mt="5" mb="0">
       <Flex alignItems="center" gap="1" mb="2">
         <Icon name="school" />
         <Strong>Main office</Strong>

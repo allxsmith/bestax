@@ -47,74 +47,72 @@ const sent = (m: Message) =>
 function ThreadRow({ thread: t, open }: { thread: Thread; open: boolean }) {
   const last = t.messages.at(-1)!;
   return (
-    <Flex
-      as="li"
-      gap="3"
-      px="4"
-      py="3"
-      className="ruled-row"
-      bgColor={open ? 'link' : undefined}
-      backgroundColorShade={open ? 'soft' : undefined}
-    >
-      <Face thread={t} />
-      <Block mb="0" flexGrow="1" className="shrinks">
-        <Flex justifyContent="space-between" gap="2">
-          <Span textWeight={t.unread ? 'bold' : undefined}>{t.with}</Span>
-          <Span textSize="7" flexShrink="0">
-            {last.day === TODAY ? last.time : shortDay(last.day)}
-          </Span>
-        </Flex>
-        <Link
-          to={`/app/messages/${t.id}`}
-          aria-current={open ? 'page' : undefined}
-        >
-          {t.subject}
-        </Link>
-        {t.unread && (
-          <Paragraph textSize="7" textColor="link" colorShade="bold">
-            Unread
-          </Paragraph>
-        )}
-      </Block>
-    </Flex>
+    <li className="ruled-row">
+      <Flex
+        gap="3"
+        px="4"
+        py="3"
+
+        bgColor={open ? 'link' : undefined}
+        backgroundColorShade={open ? 'soft' : undefined}
+      >
+        <Face thread={t} />
+        <Block mb="0" flexGrow="1" className="shrinks">
+          <Flex justifyContent="space-between" gap="2">
+            <Span textWeight={t.unread ? 'bold' : undefined}>{t.with}</Span>
+            <Span textSize="7" flexShrink="0">
+              {last.day === TODAY ? last.time : shortDay(last.day)}
+            </Span>
+          </Flex>
+          <Link
+            to={`/app/messages/${t.id}`}
+            aria-current={open ? 'page' : undefined}
+          >
+            {t.subject}
+          </Link>
+          {t.unread && (
+            <Paragraph textSize="7" textColor="link" colorShade="bold">
+              Unread
+            </Paragraph>
+          )}
+        </Block>
+      </Flex>
+    </li>
   );
 }
 
 function Bubble({ thread, message: m }: { thread: Thread; message: Message }) {
   const mine = m.from === 'me';
   return (
-    <Flex
-      as="li"
-      justifyContent={mine ? 'flex-end' : 'flex-start'}
-      gap="3"
-      mb="4"
-    >
-      {!mine && <Face thread={thread} size={32} />}
-      <Box
-        hasShadow={false}
-        p="4"
-        mb="0"
-        className="shrinks"
-        bgColor={mine ? 'link' : 'background'}
-        backgroundColorShade={mine ? 'soft' : undefined}
-      >
-        <Paragraph textSize="7" mb="1">
-          <Strong>{mine ? 'You' : m.from}</Strong> · {sent(m)}
-        </Paragraph>
-        <Content mb="0">
-          {m.text.map(line => (
-            <p key={line}>{line}</p>
-          ))}
-          {m.list && (
-            <ul>
-              {m.list.map(line => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          )}
-        </Content>
-      </Box>
-    </Flex>
+    <li>
+      <Flex justifyContent={mine ? 'flex-end' : 'flex-start'} gap="3" mb="4">
+        {!mine && <Face thread={thread} size={32} />}
+        <Box
+          hasShadow={false}
+          p="4"
+          mb="0"
+          className="shrinks"
+          bgColor={mine ? 'link' : 'background'}
+          backgroundColorShade={mine ? 'soft' : undefined}
+        >
+          <Paragraph textSize="7" mb="1">
+            <Strong>{mine ? 'You' : m.from}</Strong> · {sent(m)}
+          </Paragraph>
+          <Content mb="0">
+            {m.text.map(line => (
+              <p key={line}>{line}</p>
+            ))}
+            {m.list && (
+              <ul>
+                {m.list.map(line => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+          </Content>
+        </Box>
+      </Flex>
+    </li>
   );
 }
 
@@ -143,11 +141,11 @@ function Conversation({ thread: t }: { thread: Thread }) {
     }
   };
   return (
-    <Box as="section" aria-label={t.subject}>
+    <Box role="region" aria-label={t.subject}>
       <Flex alignItems="center" flexWrap="wrap" gap="3" mb="5">
         <Face thread={t} size={40} />
         <Block mb="0" flexGrow="1" className="shrinks">
-          <Title as="h2" size="5" mb="1">
+          <Title as="h2" textSize="5" mb="1">
             {t.subject}
           </Title>
           <Paragraph>

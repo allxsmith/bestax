@@ -74,31 +74,26 @@ export function Forms() {
           {SIGN_UPS.map(one => {
             const on = signUps.includes(one.id);
             return (
-              <Flex
-                as="li"
-                key={one.id}
-                alignItems="center"
-                flexWrap="wrap"
-                gap="3"
-                px="5"
-                py="3"
-                className="ruled-row"
-              >
-                <Tile icon={one.icon} tone={one.tone} />
-                <Block mb="0" flexGrow="1" className="shrinks">
-                  <Strong>{one.title}</Strong>
-                  <Paragraph textSize="7">
-                    {one.text}. {on ? 'You’re signed up.' : `${one.by}.`}
-                  </Paragraph>
-                </Block>
-                <Button
-                  size="small"
-                  aria-label={`${on ? 'Cancel' : 'Sign up'}: ${one.title}`}
-                  onClick={() => void send(() => portalApi.signUp(one.id, !on))}
-                >
-                  {on ? 'Cancel' : 'Sign up'}
-                </Button>
-              </Flex>
+              <li key={one.id} className="ruled-row">
+                <Flex alignItems="center" flexWrap="wrap" gap="3" px="5" py="3">
+                  <Tile icon={one.icon} tone={one.tone} />
+                  <Block mb="0" flexGrow="1" className="shrinks">
+                    <Strong>{one.title}</Strong>
+                    <Paragraph textSize="7">
+                      {one.text}. {on ? 'You’re signed up.' : `${one.by}.`}
+                    </Paragraph>
+                  </Block>
+                  <Button
+                    size="small"
+                    aria-label={`${on ? 'Cancel' : 'Sign up'}: ${one.title}`}
+                    onClick={() =>
+                      void send(() => portalApi.signUp(one.id, !on))
+                    }
+                  >
+                    {on ? 'Cancel' : 'Sign up'}
+                  </Button>
+                </Flex>
+              </li>
             );
           })}
         </ul>
@@ -111,27 +106,21 @@ export function Forms() {
       >
         <ul role="list" aria-label="Signed">
           {signed.map(form => (
-            <Flex
-              as="li"
-              key={form.id}
-              alignItems="center"
-              gap="3"
-              px="5"
-              py="3"
-              className="ruled-row"
-            >
-              <Block mb="0" flexGrow="1" className="shrinks">
-                <Strong>{form.title}</Strong>
-                <Paragraph textSize="7">Signed {shortDay(form.on)}</Paragraph>
-              </Block>
-              <KidTag kid={form.kid} />
-              <IconButton
-                icon="download"
-                size="small"
-                aria-label={`Download ${form.title}`}
-                onClick={() => save(form)}
-              />
-            </Flex>
+            <li key={form.id} className="ruled-row">
+              <Flex alignItems="center" gap="3" px="5" py="3">
+                <Block mb="0" flexGrow="1" className="shrinks">
+                  <Strong>{form.title}</Strong>
+                  <Paragraph textSize="7">Signed {shortDay(form.on)}</Paragraph>
+                </Block>
+                <KidTag kid={form.kid} />
+                <IconButton
+                  icon="download"
+                  size="small"
+                  aria-label={`Download ${form.title}`}
+                  onClick={() => save(form)}
+                />
+              </Flex>
+            </li>
           ))}
         </ul>
       </SectionBox>

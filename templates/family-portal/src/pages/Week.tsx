@@ -99,9 +99,9 @@ export function Week() {
             onChange={value => setDay(value as DayId)}
           >
             {DAYS.map(({ id, date }) => (
-              <SegmentedControl.Item key={id} value={id}>
+              <SegmentedControl.Segment key={id} value={id}>
                 {say(date, { weekday: 'short' })}
-              </SegmentedControl.Item>
+              </SegmentedControl.Segment>
             ))}
           </SegmentedControl>
         </Block>

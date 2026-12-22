@@ -201,8 +201,10 @@ export function Homework() {
             )
           }
         >
-          <SegmentedControl.Item value="board">Board</SegmentedControl.Item>
-          <SegmentedControl.Item value="list">List</SegmentedControl.Item>
+          <SegmentedControl.Segment value="board">
+            Board
+          </SegmentedControl.Segment>
+          <SegmentedControl.Segment value="list">List</SegmentedControl.Segment>
         </SegmentedControl>
         <Select
           aria-label="Subject"

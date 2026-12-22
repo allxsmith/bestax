@@ -58,11 +58,11 @@ function ChildCard({ kid }: { kid: Kid }) {
     : 0;
   const away = absences.filter(a => a.kids.includes(kid));
   return (
-    <Box p="5" mb="0" flexGrow="1" as="section" aria-label={child.name}>
+    <Box p="5" mb="0" flexGrow="1" role="region" aria-label={child.name}>
       <Flex alignItems="center" flexWrap="wrap" gap="3" mb="4">
         <KidAvatar kid={kid} size={44} />
         <Block mb="0" flexGrow="1">
-          <Title as="h2" size="5" mb="1">
+          <Title as="h2" textSize="5" mb="1">
             {child.name}
           </Title>
           <Paragraph textSize="7">
@@ -74,7 +74,7 @@ function ChildCard({ kid }: { kid: Kid }) {
         </SoftTag>
       </Flex>
       {now?.subject && (
-        <Box hasShadow={false} bgColor="background" p="4" mb="4">
+        <Box hasShadow={false} bgColor="scheme-main-bis" p="4" mb="4">
           <Flex alignItems="center" gap="3">
             <SubjectTile subject={now.subject} icon={now.icon} size={40} />
             <Block mb="0" flexGrow="1">

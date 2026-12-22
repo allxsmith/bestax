@@ -122,12 +122,12 @@ export function ChildSwitch({
         mb="0"
       >
         {KID_IDS.map(id => (
-          <SegmentedControl.Item key={id} value={id}>
+          <SegmentedControl.Segment key={id} value={id}>
             <Flex as="span" alignItems="center" gap="2">
               <KidAvatar kid={id} size={22} />
               {KIDS[id].name}
             </Flex>
-          </SegmentedControl.Item>
+          </SegmentedControl.Segment>
         ))}
       </SegmentedControl>
     </Block>
