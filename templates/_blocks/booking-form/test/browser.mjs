@@ -5,7 +5,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, getComputedStyle */
 
 /** Pick a reason, the second day the Calendar allows, and its first open time. */
 async function pickVisit(page) {
@@ -300,6 +300,85 @@ const SCENARIOS = {
       status.includes('Booked: A haircut') && status.includes('for Jordan'),
       status
     );
+  },
+
+  // The Calendar sits inside its step card at a phone's width and up: every
+  // day, Saturday's column included, and both month arrows, with the card
+  // inside the window.
+  async 'the-calendar-fits-its-card'({ page, expect }) {
+    for (const width of [320, 360, 390, 769, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      const fit = await page.evaluate(() => {
+        const calendar = document
+          .querySelector('[role="grid"]')
+          .closest('.calendar');
+        const box = el => el.getBoundingClientRect();
+        const buttons = [...calendar.querySelectorAll('button')].map(box);
+        return {
+          window: document.documentElement.clientWidth,
+          left: Math.min(...buttons.map(b => b.left)),
+          right: Math.max(...buttons.map(b => b.right)),
+          calendar: [box(calendar).left, box(calendar).right],
+          card: [
+            box(calendar.closest('.card')).left,
+            box(calendar.closest('.card')).right,
+          ],
+        };
+      });
+      expect(
+        `its days and arrows are inside it, ${width}`,
+        fit.left >= fit.calendar[0] - 0.5 && fit.right <= fit.calendar[1] + 0.5,
+        fit
+      );
+      expect(
+        `it is inside its card, ${width}`,
+        fit.calendar[0] >= fit.card[0] - 0.5 &&
+          fit.calendar[1] <= fit.card[1] + 0.5,
+        fit
+      );
+      expect(
+        `its card is inside the window, ${width}`,
+        fit.card[0] >= -0.5 && fit.card[1] <= fit.window + 0.5,
+        fit
+      );
+    }
+  },
+
+  // Each choice of who to see reads whole in its field, the first and a long
+  // name included, on a phone and in the half-width field from the desktop
+  // up.
+  async 'every-choice-of-who-reads-whole'({ page, expect }) {
+    for (const width of [320, 360, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      const field = await page
+        .getByLabel('Who would you like to see?')
+        .evaluate(select => {
+          const style = getComputedStyle(select);
+          const text = document.createElement('canvas').getContext('2d');
+          const fallback = text.font;
+          // From the longhands: the shorthand reads empty while some of
+          // the font's other longhands are set.
+          text.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+          return {
+            measured: text.font !== fallback,
+            room:
+              select.clientWidth -
+              parseFloat(style.paddingLeft) -
+              parseFloat(style.paddingRight),
+            options: [...select.options].map(option => ({
+              text: option.text,
+              width: text.measureText(option.text).width,
+            })),
+          };
+        });
+      expect(`measured in the field's font, ${width}`, field.measured);
+      for (const option of field.options)
+        expect(
+          `"${option.text}" fits its field, ${width}`,
+          option.width <= field.room,
+          { option, room: field.room }
+        );
+    }
   },
 };
 
