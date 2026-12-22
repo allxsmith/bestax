@@ -202,11 +202,23 @@ export async function run({
           .getAttribute('aria-valuenow'),
         up: await page.locator('#uptime').innerText(),
       });
+      // What the Host variable says of the host whose disk is filling.
+      const listed = async () => {
+        const button = page.getByRole('button', { name: /^Host: web-03/ });
+        await button.click();
+        const text = await page
+          .getByRole('menuitem', { name: /web-03/ })
+          .innerText();
+        await page.keyboard.press('Escape');
+        return text.replace(/\s+/g, ' ');
+      };
       const today = await disk();
+      const listedToday = await listed();
       await page.getByRole('button', { name: / – \w+ \d+, / }).click();
       await page.getByRole('button', { name: 'Last 7 days' }).click();
       await page.getByRole('button', { name: 'Step back one range' }).click();
       const weekAgo = await disk();
+      const listedThen = await listed();
       record(
         'a week ago the disk was emptier and the host had been up less long',
         Number(weekAgo.full) < 85 &&
@@ -214,6 +226,12 @@ export async function run({
           weekAgo.up !== today.up &&
           weekAgo.up.split('Up since')[1] === today.up.split('Up since')[1],
         `${weekAgo.full}% ${weekAgo.up} / ${today.full}%`.replace(/\s+/g, ' ')
+      );
+      record(
+        'and the list of hosts says so too',
+        listedToday.includes('almost full') &&
+          !listedThen.includes('almost full'),
+        `${listedThen} / ${listedToday}`
       );
       await page.context().close();
     },

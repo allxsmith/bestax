@@ -2,8 +2,8 @@
 import { PageTitle } from './composites/PageTitle.tsx';
 import { DashFrame } from './blocks/dashboard-frame';
 import { DashBar, DashRows, Dashboard } from './blocks/dashboard-shell';
-import { HOSTS } from './data/hosts.ts';
-import { firingIn, mountPercent } from './data/metrics.ts';
+import { HOSTS, type Host } from './data/hosts.ts';
+import { firingIn, hostAt, mountPercent } from './data/metrics.ts';
 import { ROWS } from './rows.ts';
 import { HostProvider, useHost } from './useHost.tsx';
 import { Cpu } from './rows/Cpu.tsx';
@@ -13,8 +13,9 @@ import { Network } from './rows/Network.tsx';
 import { Overview } from './rows/Overview.tsx';
 import { Processes } from './rows/Processes.tsx';
 
-/** Each host as the Host variable lists it: its state, and what it's at. */
-const HOST_OPTIONS = HOSTS.map(host => {
+/** A host as the Host variable lists it: the state it was in at a moment, and what it's at. */
+function hostOption(base: Host, at: number) {
+  const host = hostAt(base, at);
   const full = mountPercent(host.mounts[0]) >= 90;
   const [status, note] =
     host.silentFor !== undefined
@@ -24,11 +25,11 @@ const HOST_OPTIONS = HOSTS.map(host => {
         : host.cpu > 60
           ? (['warning', 'busy'] as const)
           : (['success', `${host.cores} cores`] as const);
-  return { value: host.id, status, note, environment: host.environment };
-});
+  return { value: host.id, status, note };
+}
 
 function Page() {
-  const { host, rules, mount, card, set } = useHost();
+  const { host, rules, mount, card, set, at } = useHost();
   return (
     <DashFrame
       name="Signalmere"
@@ -80,9 +81,9 @@ function Page() {
             label: 'Host',
             value: host.id,
             onChange: next => set({ host: next }),
-            options: HOST_OPTIONS.filter(
-              option => option.environment === host.environment
-            ),
+            options: HOSTS.filter(
+              other => other.environment === host.environment
+            ).map(other => hostOption(other, at)),
           },
           {
             id: 'disk',
