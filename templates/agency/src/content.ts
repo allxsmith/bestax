@@ -488,9 +488,17 @@ export interface Brief {
   name: string;
   email: string;
   company: string;
+  website: string;
   needs: string[];
   budget: string;
   start: string;
+  /** In the visitor's own words, or empty. */
+  launch: string;
+  about: string;
+  /** The names of the files attached. */
+  files: string[];
+  /** Whether to send the studio's quarterly letter. */
+  letter: boolean;
 }
 
 /** The brief the sent page shows to a visitor who opens it directly. */
@@ -498,7 +506,12 @@ export const SAMPLE_BRIEF: Brief = {
   name: 'Ada Brennan',
   email: 'ada@tallyho.example',
   company: 'Tallyho Kitchens',
+  website: '',
   needs: ['Brand identity', 'Product design'],
   budget: '$25k to $75k',
   start: 'In the next three months',
+  launch: '',
+  about: 'Six restaurants and a meal-kit service that need to look like one.',
+  files: [],
+  letter: false,
 };

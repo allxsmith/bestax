@@ -5,15 +5,21 @@ import { SchemeToggle, useColorMode } from './blocks/color-scheme';
 import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
-import { NAV, STUDIO } from './content';
+import { NAV, PROJECTS, STUDIO } from './content';
 
-/** The browser tab takes the deepest page's title. */
+/** The browser tab takes the project's name on its page, and elsewhere the deepest page's title. */
 function usePageTitle() {
   const matches = useMatches();
-  const title = matches
+  const { pathname, params } = matches[matches.length - 1];
+  const project = PROJECTS.find(item => item.slug === params.slug);
+  const handle = matches
     .map(match => (match.handle as { title?: string } | undefined)?.title)
     .filter(Boolean)
     .pop();
+  // An address with a project's name that no project has is the 404 page.
+  const title = pathname.startsWith('/work/')
+    ? (project?.client ?? 'Page not found')
+    : handle;
   useEffect(() => {
     document.title = title ? `${title} - ${STUDIO.name}` : STUDIO.name;
   }, [title]);

@@ -184,17 +184,22 @@ function BriefForm() {
       );
       return;
     }
-    // A real site would send the brief to its server here; the template
+    // A real site would send the brief and `files` to its server here; the template
     // shows the next page with the brief it was handed.
     const brief: Brief = {
       name: draft.name.trim(),
       email: draft.email.trim(),
       company: draft.company.trim(),
+      website: draft.website.trim(),
       needs: draft.needs,
       budget: BUDGETS.find(budget => budget.value === draft.budget)!.label,
       start: draft.start,
+      launch: draft.launch,
+      about: draft.about.trim(),
+      files: files.map(file => file.name),
+      letter: draft.letter,
     };
-    navigate('/contact/sent', { state: { brief } });
+    navigate('/contact/sent', { state: { brief, sentAt: Date.now() } });
   };
   const wrong = Object.keys(problems) as (keyof Problems)[];
   return (

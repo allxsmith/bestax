@@ -8,7 +8,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, window */
 
 const PHONE = 390;
 const DESKTOP = 1280;
@@ -167,10 +167,54 @@ const SCENARIOS = {
     expect('the next page greets the sender', text.includes('Thanks, Ada'));
     expect(
       'and shows what was sent',
-      text.includes('Brand identity') && text.includes('$25k to $75k'),
+      text.includes('Brand identity') &&
+        text.includes('$25k to $75k') &&
+        text.includes('Six restaurants and a meal-kit service.'),
       text
     );
+    // The same page on a phone, for an address with nowhere to break.
+    await page.setViewportSize({ width: PHONE, height: 900 });
+    await page.evaluate(() => {
+      const { state } = window.history;
+      state.usr.brief.email =
+        'alexandra.montgomery-the-second@riverside-consulting.example';
+      state.usr.sentAt = new Date(2026, 11, 14, 12).getTime();
+      window.history.replaceState(state, '');
+    });
+    await page.reload();
+    await page.getByText('riverside-consulting.example').waitFor();
+    const widths = await page.evaluate(() => ({
+      scroll: document.documentElement.scrollWidth,
+      client: document.documentElement.clientWidth,
+    }));
+    expect(
+      "a long address doesn't pan the page",
+      widths.scroll <= widths.client,
+      widths
+    );
+    expect(
+      'the reply is due two working days from the sending',
+      (await page.locator('main').innerText()).includes(
+        'Wednesday 16 December'
+      ) ||
+        (await page.locator('main').innerText()).includes(
+          'Wednesday, 16 December'
+        )
+    );
     await page.close();
+  },
+
+  async 'the-tab-names-the-page'({ browser, url, expect }) {
+    for (const [path, title] of [
+      ['/work', 'Work'],
+      ['/work/juniper', 'Juniper Commons'],
+      ['/work/nope', 'Page not found'],
+    ]) {
+      const page = await open(browser, url, path, DESKTOP);
+      const now = await page.title();
+      expect(`${path} is ${title}`, now.startsWith(`${title} - `), now);
+      await page.close();
+    }
   },
 };
 

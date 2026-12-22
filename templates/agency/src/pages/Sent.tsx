@@ -9,6 +9,7 @@ import {
   DescriptionList,
   Icon,
   Section,
+  Span,
   Strong,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -54,8 +55,13 @@ const NEXT = [
  * always has something to show.
  */
 export function Sent() {
-  const brief =
-    (useLocation().state as { brief?: Brief } | null)?.brief ?? SAMPLE_BRIEF;
+  const state = useLocation().state as {
+    brief?: Brief;
+    sentAt?: number;
+  } | null;
+  const brief = state?.brief ?? SAMPLE_BRIEF;
+  // Counted from the sending, so a reload days later promises the same day.
+  const by = replyBy(state?.sentAt ? new Date(state.sentAt) : new Date());
   const first = brief.name.split(' ')[0];
   return (
     <Section>
@@ -80,9 +86,13 @@ export function Sent() {
                 </SectionTitle>
               </Box>
               <Lead mt="3">
-                We’ll reply to {brief.email} by{' '}
-                <Strong>{replyBy(new Date())}</Strong>. A copy of what you sent
-                is on its way to you now.
+                We’ll reply to{' '}
+                {/* A long address breaks, which no helper sets. */}
+                <Span style={{ overflowWrap: 'anywhere' }}>
+                  {brief.email}
+                </Span>{' '}
+                by <Strong>{by}</Strong>. A copy of what you sent is on its way
+                to you now.
               </Lead>
             </Box>
             <Columns mt="5">
@@ -104,6 +114,30 @@ export function Sent() {
                     />
                     <DescriptionList.Item label="Budget" value={brief.budget} />
                     <DescriptionList.Item label="Start" value={brief.start} />
+                    {brief.launch && (
+                      <DescriptionList.Item
+                        label="Launch"
+                        value={brief.launch}
+                      />
+                    )}
+                    <DescriptionList.Item
+                      label="About"
+                      value={
+                        <span style={{ overflowWrap: 'anywhere' }}>
+                          {brief.about}
+                        </span>
+                      }
+                    />
+                    {brief.files.length > 0 && (
+                      <DescriptionList.Item
+                        label={brief.files.length === 1 ? 'File' : 'Files'}
+                        value={
+                          <span style={{ overflowWrap: 'anywhere' }}>
+                            {brief.files.join(', ')}
+                          </span>
+                        }
+                      />
+                    )}
                   </DescriptionList>
                 </Box>
               </Column>
