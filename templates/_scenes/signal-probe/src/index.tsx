@@ -41,6 +41,9 @@ const PROBE = { x: 600, y: 300, tilt: -16 };
 /** The world below: a circle so wide only its top shows. */
 const WORLD = { x: 600, y: 1560, r: 1010 };
 
+/** How far the world's air reaches above its edge, thinning to nothing. */
+const AIR = 70;
+
 /** The top of the probe's mast, in its own units, where its signal leaves. */
 const MAST: readonly [number, number] = [0, -92];
 
@@ -155,11 +158,8 @@ export function SignalProbe(props: SceneProps) {
         />
         <Radial
           id={ids.id('air')}
-          cy={1}
-          r={1}
           stops={[
-            [0.86, p.glow, 0],
-            [0.97, p.glow, p.dark ? 0.32 : 0.22],
+            [WORLD.r / (WORLD.r + AIR), p.glow, p.dark ? 0.42 : 0.3],
             [1, p.glow, 0],
           ]}
         />
@@ -194,7 +194,14 @@ export function SignalProbe(props: SceneProps) {
             [1, mix(metal, p.body[1], 0.5)],
           ]}
         />
-        <Glow id={ids.id('glow')} blur={4} />
+        <Radial
+          id={ids.id('lamp')}
+          stops={[
+            [0, p.warm, 0.8],
+            [0.4, p.warm, 0.35],
+            [1, p.warm, 0],
+          ]}
+        />
         <Glow id={ids.id('soft')} blur={2} strength={1.2} />
       </defs>
 
@@ -230,7 +237,7 @@ export function SignalProbe(props: SceneProps) {
       <circle
         cx={WORLD.x}
         cy={WORLD.y}
-        r={WORLD.r + 60}
+        r={WORLD.r + AIR}
         fill={ids.url('air')}
       />
       <circle
@@ -250,7 +257,7 @@ export function SignalProbe(props: SceneProps) {
             cx={s.x}
             cy={s.y}
             r={s.r}
-            opacity={n(0.5 + s.tint * 0.5)}
+            fillOpacity={n(0.5 + s.tint * 0.5)}
           />
         ))}
       </g>
@@ -289,7 +296,7 @@ export function SignalProbe(props: SceneProps) {
                 style={{ animationDelay: `${n(i * 0.45)}s` }}
                 d={wave(r)}
                 strokeWidth={n(4 - i * 0.6)}
-                opacity={n(0.95 - i * 0.25)}
+                strokeOpacity={n(0.95 - i * 0.25)}
               />
             ))}
           </g>
@@ -309,14 +316,10 @@ export function SignalProbe(props: SceneProps) {
             fill={ids.url('dish')}
             {...rim(p.glow, 1.5, 0.7)}
           />
-          <circle
-            className="signal-probe-blink"
-            cx={MAST[0]}
-            cy={MAST[1]}
-            r={6}
-            fill={p.warm}
-            filter={ids.url('glow')}
-          />
+          <g className="signal-probe-blink">
+            <circle cx={MAST[0]} cy={MAST[1]} r={18} fill={ids.url('lamp')} />
+            <circle cx={MAST[0]} cy={MAST[1]} r={6} fill={p.warm} />
+          </g>
 
           {/* Its hull: a rounded body, a gauge of signal with two bars left, and a nozzle. */}
           <path d="M-20 38H20L28 56H-28Z" fill={mix(metal, p.body[2], 0.6)} />
