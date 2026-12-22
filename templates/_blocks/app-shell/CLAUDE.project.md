@@ -40,3 +40,8 @@ column is a drawer.
   composer. `aside` puts an `AppFrame.Aside`, or a component that renders one, beside it.
 - The fold is the shell's own unless you pass `collapsed` with `onCollapsedChange`, as an app
   that folds the column to make room for a side panel does.
+- `resizable` puts a handle on the column's edge, which a drag moves, and the arrow keys, Home and
+  End once it has focus. A double click puts the width back, and Enter, or a drag most of the way
+  in, folds the column. The column takes at most 30% of the window, worked out again as the window's
+  size changes, and the browser remembers the width a visitor picks. The rail and the drawer keep
+  their own widths. It's off unless you ask for it, and `ResizableNav.tsx` holds the limits.

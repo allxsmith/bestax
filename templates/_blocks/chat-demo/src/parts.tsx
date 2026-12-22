@@ -44,8 +44,9 @@ export function fileIcon(name: string): string {
 }
 
 /**
- * Starter prompts: small rounded outlined Buttons in a row, or, for an empty
- * chat, a grid of Buttons each with its icon on a soft tile and its hint.
+ * Starter prompts: a label over small rounded outlined Buttons that wrap,
+ * each row starting at the label's edge, or, for an empty chat, a grid of
+ * Buttons each with its icon on a soft tile and its hint.
  */
 export function Suggestions({
   prompts,
@@ -103,12 +104,13 @@ export function Suggestions({
       </Columns>
     );
   }
+  // The label on a line of its own, so the chips start at one edge however
+  // many rows they wrap onto.
   return (
     <Span
       display="flex"
-      flexWrap="wrap"
-      alignItems="center"
-      gap={2}
+      flexDirection="column"
+      rowGap={1}
       role="group"
       aria-label={label}
     >
@@ -120,20 +122,22 @@ export function Suggestions({
       >
         {label}
       </Span>
-      {prompts.map((prompt, index) => (
-        <Button
-          key={`${index}-${prompt.prompt}`}
-          size="small"
-          isRounded
-          isOutlined
-          color="primary"
-          isDisabled={disabled}
-          onClick={() => onPick(prompt.prompt)}
-        >
-          <Icon name={prompt.icon} />
-          <span>{prompt.prompt}</span>
-        </Button>
-      ))}
+      <Span display="flex" flexWrap="wrap" gap={2}>
+        {prompts.map((prompt, index) => (
+          <Button
+            key={`${index}-${prompt.prompt}`}
+            size="small"
+            isRounded
+            isOutlined
+            color="primary"
+            isDisabled={disabled}
+            onClick={() => onPick(prompt.prompt)}
+          >
+            <Icon name={prompt.icon} />
+            <span>{prompt.prompt}</span>
+          </Button>
+        ))}
+      </Span>
     </Span>
   );
 }
@@ -181,8 +185,10 @@ export function ReplyActions({
   const rate = (value: 'good' | 'bad') =>
     setRating(current => (current === value ? null : value));
   return (
+    // Icon buttons only, so they share a row in a reply as narrow as a
+    // phone's.
     <Buttons mb="0" mt="2">
-      <CopyButton value={text} size="small" />
+      <CopyButton value={text} size="small" showLabel={false} />
       <IconButton
         icon={<Icon name="thumbs-up" />}
         aria-label="Good answer"
