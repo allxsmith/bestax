@@ -26,17 +26,6 @@ const FORMS = join(REPO, 'bestax-forms', 'src');
  * one removes its line, and the suite fails on a line left behind.
  */
 const NOT_BOUND_YET = [
-  // Choice
-  'Checkbox',
-  'Checkboxes',
-  'CheckboxCard',
-  'Radios',
-  'RadioCard',
-  'Switch',
-  'Select',
-  'Combobox',
-  'TreeSelect',
-  'Cascader',
   // Numbers
   'Numberinput',
   'Slider',
@@ -57,6 +46,8 @@ const NOT_BOUND_YET = [
 /** Modules of the folder that get no bound component, each with its reason. */
 const NEVER_BOUND = {
   Radio: 'one radio holds no field: a group is bound through Radios',
+  RadioCard:
+    'one option of a group, as Radio is: FormRadios takes it as a child',
   Calendar: 'it takes no `name`; bind one with FormField',
   Field: 'layout around a control, not a control',
   Control: 'layout around a control, not a control',
