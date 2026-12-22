@@ -20,6 +20,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { pickCode } from '../blocks/doc-parts';
 import { BackdropHero } from '../blocks/hero';
 import { IconTile } from '../blocks/marketing-kit';
 import { SearchButton } from '../blocks/site-search';
@@ -220,7 +221,11 @@ export function Home() {
                     code={language.command}
                     mb="3"
                   />
-                  <Link as={RouterLink} to="/guides/install">
+                  <Link
+                    as={RouterLink}
+                    to="/guides/install"
+                    onClick={() => pickCode(language.name)}
+                  >
                     {language.name} guide
                   </Link>
                 </Box>

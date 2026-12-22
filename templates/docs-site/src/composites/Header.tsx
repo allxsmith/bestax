@@ -63,7 +63,7 @@ export function Header() {
         >
           <Brand />
         </Navbar.Item>
-        <Navbar.Item as="div" ml="auto" visibilityDesktop="hidden">
+        <Navbar.Item as="div" ml="auto" px="1" visibilityDesktop="hidden">
           <SearchButton compact label="Search docs" />
         </Navbar.Item>
         <AppFrame.Burger ml="0" visibilityDesktop="hidden" />

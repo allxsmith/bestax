@@ -119,7 +119,11 @@ function wordsOf(piece: Piece): string {
       return plain(
         piece.fields.map(field => `${field.name}: ${field.text}`).join(' ')
       );
-    default:
+    case 'code':
+      return `${piece.title ?? ''} ${piece.code}`;
+    case 'tabs':
+      return piece.samples.map(sample => sample.code).join(' ');
+    case 'chart':
       return '';
   }
 }
@@ -132,36 +136,6 @@ const ICONS: Record<string, string> = {
   CLI: 'terminal',
   Guides: 'file-lines',
 };
-
-/** What the search looks through: each page, then each part of a page. */
-export const ENTRIES: SearchEntry[] = [
-  ...DOCS.map(doc => ({
-    to: doc.to,
-    title: doc.title,
-    group: groupOf(doc.to),
-    text: plain(doc.summary),
-    keywords: doc.keywords,
-    icon: ICONS[groupOf(doc.to)],
-  })),
-  ...DOCS.flatMap(doc =>
-    doc.parts.map(part => ({
-      to: `${doc.to}#${part.id}`,
-      title: part.title,
-      group: groupOf(doc.to),
-      body: part.pieces.map(wordsOf).filter(Boolean).join(' '),
-      icon: 'hashtag',
-      hint: doc.label ?? doc.title,
-    }))
-  ),
-];
-
-/** Each wait in seconds, by strategy, from a base of two seconds. */
-export const WAITS = [1, 2, 3, 4, 5, 6, 7].map(retry => ({
-  retry: `Retry ${retry}`,
-  fixed: 2,
-  linear: 2 * retry,
-  exponential: 2 ** retry,
-}));
 
 export const RELEASES = [
   {
@@ -206,6 +180,69 @@ export const RELEASES = [
     changes: ['Its tables can’t be moved to v3. Move to v2 first.'],
   },
 ];
+
+/** What the search looks through: each page, then each part of a page. */
+export const ENTRIES: SearchEntry[] = [
+  ...DOCS.map(doc => ({
+    to: doc.to,
+    title: doc.title,
+    group: groupOf(doc.to),
+    text: plain(doc.summary),
+    keywords: doc.keywords,
+    icon: ICONS[groupOf(doc.to)],
+  })),
+  ...DOCS.flatMap(doc =>
+    doc.parts.map(part => ({
+      to: `${doc.to}#${part.id}`,
+      title: part.title,
+      group: groupOf(doc.to),
+      body: part.pieces.map(wordsOf).join(' ').replace(/\s+/g, ' ').trim(),
+      icon: 'hashtag',
+      hint: doc.label ?? doc.title,
+    }))
+  ),
+  {
+    to: '/releases',
+    title: 'Release notes',
+    group: 'Releases',
+    text: 'What changed in each version, and how long we look after it.',
+    keywords: ['changelog', 'versions'],
+    icon: 'tag',
+  },
+  ...RELEASES.map(release => ({
+    to: `/releases#${release.id}`,
+    title: release.version,
+    group: 'Releases',
+    text: `${release.date}. ${release.note}.`,
+    body: plain(release.changes.join(' ')),
+    icon: 'hashtag',
+    hint: 'Release notes',
+  })),
+  {
+    to: '/help',
+    title: 'Get help',
+    group: 'Help',
+    text: 'Search first, or write to us.',
+    keywords: ['support', 'contact', 'email'],
+    icon: 'circle-question',
+  },
+  {
+    to: '/help#status',
+    title: 'Service status',
+    group: 'Help',
+    text: 'The hosted dashboard’s uptime by month.',
+    icon: 'hashtag',
+    hint: 'Get help',
+  },
+];
+
+/** Each wait in seconds, by strategy, from a base of two seconds. */
+export const WAITS = [1, 2, 3, 4, 5, 6, 7].map(retry => ({
+  retry: `Retry ${retry}`,
+  fixed: 2,
+  linear: 2 * retry,
+  exponential: 2 ** retry,
+}));
 
 /** The hosted dashboard's uptime, by month, in percent. */
 export const UPTIME = [

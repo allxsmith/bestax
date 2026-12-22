@@ -28,7 +28,11 @@ function read(): string | null {
   return picked;
 }
 
-function pick(label: string) {
+/**
+ * Picks a language in every CodeTabs that has it, by its tab's words. For a
+ * link to a page's Python, say, from somewhere with no tabs.
+ */
+export function pickCode(label: string) {
   picked = label;
   try {
     localStorage.setItem(KEY, label);
@@ -67,7 +71,7 @@ export function CodeTabs({
       <Tabs
         size="small"
         value={at}
-        onChange={index => pick(samples[index].label)}
+        onChange={index => pickCode(samples[index].label)}
       >
         <Tabs.List>
           {samples.map((sample, index) => (

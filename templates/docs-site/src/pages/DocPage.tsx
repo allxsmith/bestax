@@ -28,7 +28,8 @@ function OpenSidebar({ trail }: { trail: string[] }) {
       size="small"
       mb="4"
       visibilityDesktop="hidden"
-      aria-haspopup="dialog"
+      aria-expanded={frame?.navOpen}
+      aria-controls={frame?.navId}
       onClick={() => frame?.setNavOpen(true)}
     >
       <Icon name="bars-staggered" />
