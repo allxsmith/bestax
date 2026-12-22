@@ -66,6 +66,10 @@ const SCENARIOS = {
     await next(page).click();
     await at(page, 'Tide tables');
     expect('arriving at its page opens it', (await open()) === 'true');
+    await folder(page).click();
+    await next(page).click();
+    await at(page, 'Storm surge');
+    expect('and so does the next of its pages', (await open()) === 'true');
   },
 
   async 'the-order-gives-the-pages-around'({ page, expect }) {
