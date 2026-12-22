@@ -610,13 +610,15 @@ button.#{iv.$class-prefix}event-calendar-event {
 
   // A block shows the lines of its text that fit whole, never part of one:
   // its content is as tall as the block rounded down to a line. Where a
-  // browser can't round a length, it's one line, cut with an ellipsis.
+  // browser can't round a length, it's one line, cut with an ellipsis. It
+  // keeps a line however short the block, which the block cuts where it
+  // ends: text made larger than the slot allows for is still there to read.
   > .#{iv.$class-prefix}event-calendar-event-content {
     flex: 0 1 auto;
     min-block-size: 0;
 
-    @supports (max-block-size: #{'round(down, 100%, 1lh)'}) {
-      max-block-size: #{'round(down, 100%, 1lh)'};
+    @supports (max-block-size: #{'max(1lh, round(down, 100%, 1lh))'}) {
+      max-block-size: #{'max(1lh, round(down, 100%, 1lh))'};
       overflow-wrap: anywhere;
       white-space: normal;
     }

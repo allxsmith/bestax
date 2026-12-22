@@ -278,10 +278,11 @@ describe.each([
     // It wraps only where its height can be held to whole lines.
     expect(wrapping).toHaveLength(1);
     expect(wrapping[0].within).toEqual([
-      '@supports (max-block-size: round(down, 100%, 1lh))',
+      '@supports (max-block-size: max(1lh, round(down, 100%, 1lh)))',
     ]);
     expect(compile(prefix)).toContain(
-      'max-block-size: round(down, 100%, 1lh);'
+      // Never less than a line, so a block too short for one still shows it.
+      'max-block-size: max(1lh, round(down, 100%, 1lh));'
     );
     // Elsewhere it keeps the one line, and the ellipsis, every event has.
     expect(
