@@ -289,6 +289,15 @@ export interface TimeRangeInputBaseProps
   id?: React.HTMLAttributes<HTMLElement>['id'];
 }
 
+/** The time of day `time` has, on the date `day` has, or today's. */
+const onDateOf = (day: Date | null, time: Date): Date =>
+  setTimeOfDay(day ?? new Date(), {
+    hours: time.getHours(),
+    minutes: time.getMinutes(),
+    seconds: time.getSeconds(),
+    milliseconds: 0,
+  });
+
 /**
  * Raw TimeRangeInput: the two inputs and the popover's wheels without
  * Field/Control wrapping. Use `TimeRangeInput` for the convenience wrapper.
@@ -618,8 +627,8 @@ export const TimeRangeInputBase = forwardRef<
             seconds: parts.seconds ?? 0,
             milliseconds: 0,
           });
-      // The wheels ask `unselectableTimes` about a time on today's date, and
-      // the time lands on the end's own, where the answer may differ.
+      // The wheels skip a blocked time themselves. This holds for a turn
+      // they let through all the same.
       if (!isWithin(next, lowerBound, max) || isBlockedTime(next)) return;
       commit(next);
     },
@@ -633,14 +642,23 @@ export const TimeRangeInputBase = forwardRef<
     (parts: TimeWheelsValue) => turnWheels(end, start, commitEnd, parts),
     [turnWheels, end, start, commitEnd]
   );
-  // The end wheels skip what the end can't be. They ask about a time on
-  // today's date, so the answer is by time of day.
+  // The wheels skip and dim what an end can't be. They ask about a time on
+  // today's date, and a turn lands on the end's own: the date it has, the
+  // start's for an empty end, or today. So each set of wheels asks about its
+  // time on that date, which is the answer the commit above goes by.
+  const startWheelBlocked = useMemo(
+    () =>
+      unselectableTimes
+        ? (d: Date) => isBlockedTime(onDateOf(start, d))
+        : undefined,
+    [unselectableTimes, start, isBlockedTime]
+  );
   const endWheelBlocked = useMemo(
     () =>
       unselectableTimes || (start && !allowOvernight)
-        ? isBlockedEnd
+        ? (d: Date) => isBlockedEnd(onDateOf(end ?? start, d))
         : undefined,
-    [unselectableTimes, start, allowOvernight, isBlockedEnd]
+    [unselectableTimes, start, end, allowOvernight, isBlockedEnd]
   );
 
   const tryParse = useCallback(
@@ -914,7 +932,7 @@ export const TimeRangeInputBase = forwardRef<
             {...wheelsProps}
             value={wheelsValue(start)}
             onChange={handleStartWheels}
-            unselectableTimes={unselectableTimes}
+            unselectableTimes={startWheelBlocked}
             id={startWheelsId}
           />
         </div>
