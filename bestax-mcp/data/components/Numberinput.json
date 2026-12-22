@@ -120,7 +120,7 @@
           "name": "allowEmpty",
           "type": "boolean",
           "default": "false",
-          "description": "Lets the field be emptied. With `true`, a cleared field stays empty, `onChange` is called with `null` for it, and `value` and `defaultValue` take `null` for an empty field too. Hold `null`, not `undefined`, for an empty `value`: `undefined` hands the value back to the Numberinput. Without it, Enter or leaving a cleared field puts the last value back and `onChange` only ever gets a number. An empty field has no number to hold to `min` and `max`, and a step from it starts at 0.",
+          "description": "Lets the field be emptied. With `true`, a cleared field stays empty, `onChange` is called with `null` for it, and `value` and `defaultValue` take `null` for an empty field too. Hold the `null` it reports in a `value` you control, and not the old number, which goes straight back in the field. A `value` that goes back to `undefined` after you gave one is an empty field as well, where an `undefined` from the start leaves the value to the Numberinput. Without it, Enter or leaving a cleared field puts the last value back and `onChange` only ever gets a number. An empty field has no number to hold to `min` and `max`, and a step from it starts at 0.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -282,7 +282,7 @@
           "name": "onChange",
           "type": "(value: number) => void | (value: number | null) => void",
           "default": null,
-          "description": "Called with the new value, within `min` and `max`. While the field is edited it isn't called for a number typed outside them, such as the `2` of `25` when `min` is 10: Enter or leaving the field clamps that number and calls it, and a step toward `min` and `max` calls it with the nearer one, while a step away from them does nothing. It isn't called either while the field is empty or holds text that isn't a number yet, such as a lone `-`: Enter or leaving the field puts the last value back, and a step starts from the last value. With `allowEmpty`, a cleared field stays empty and it's called with `null`.",
+          "description": "Called with the new value, within `min` and `max`. While the field is edited it isn't called for a number typed outside them, such as the `2` of `25` when `min` is 10: Enter or leaving the field clamps that number and calls it, and a step toward `min` and `max` calls it with the nearer one, while a step away from them does nothing. It isn't called either while the field is empty or holds text that isn't a number yet, such as a lone `-`: Enter or leaving the field puts the last value back, and a step starts from the last value. With `allowEmpty` that changes for an empty field: it stays empty, and this is called with `null`.",
           "required": false,
           "inherited": true,
           "deprecated": false
