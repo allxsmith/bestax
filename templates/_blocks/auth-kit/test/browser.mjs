@@ -880,8 +880,8 @@ async function methodKeepsScroll(scenario, { browser, app, record }) {
   await page.goto(`${app}/sign-in/two-factor`);
   const tab = page.getByRole('tab', { name: 'Recovery code' });
   await tab.waitFor();
-  await page.evaluate(() => scrollTo(0, 100));
-  const top = () => page.evaluate(() => Math.round(scrollY));
+  await page.evaluate(() => window.scrollTo(0, 100));
+  const top = () => page.evaluate(() => Math.round(window.scrollY));
   const before = await top();
   await tab.click();
   await waitForPath(page, u => u.searchParams.get('method') === 'recovery');
@@ -890,7 +890,7 @@ async function methodKeepsScroll(scenario, { browser, app, record }) {
   await page.evaluate(
     () =>
       new Promise(done =>
-        requestAnimationFrame(() => requestAnimationFrame(done))
+        window.requestAnimationFrame(() => window.requestAnimationFrame(done))
       )
   );
   const after = await top();
