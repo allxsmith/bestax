@@ -29,9 +29,12 @@ export function ChartPanel({
 }: ChartPanelProps) {
   return (
     <SectionBox {...box}>
+      {/* The figure keeps its numbers whole, which Bulma's titles break
+          anywhere, and its label goes under it where the row has no room
+          for both. No helper sets word-break, so it's a style. */}
       {figure !== undefined && (
-        <Flex alignItems="baseline" gap="2" mb="2">
-          <Title as="p" size="3" mb="0">
+        <Flex alignItems="baseline" flexWrap="wrap" gap="2" mb="2">
+          <Title as="p" size="3" mb="0" style={{ wordBreak: 'normal' }}>
             {figure}
           </Title>
           {figureLabel && (

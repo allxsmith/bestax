@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-170 documented components. Generated from the API docs — every exported
+171 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -160,6 +160,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [Composer](https://bestax.io/docs/api/ai/composer) — The `Composer` component is the box where someone writes a message to a model and sends it, with the files they attach.
 - [FileCard](https://bestax.io/docs/api/ai/filecard) — The `FileCard` component shows a file in a chat, with its name, kind and size, as an attachment in the composer or in a sent message.
 - [Markdown](https://bestax.io/docs/api/ai/markdown) — The `Markdown` component renders markdown, such as a model's reply, as it streams in.
+- [ThinkingMark](https://bestax.io/docs/api/ai/thinkingmark) — The `ThinkingMark` component animates your logo while the assistant thinks…
 - [useChat](https://bestax.io/docs/api/ai/usechat) — `useChat` holds a chat with a model through your own server route: the messages and their branches, the reply as it streams in…
 - [useConvos](https://bestax.io/docs/api/ai/useconvos) — `useConvos` holds the list of conversations for a chat app's sidebar: the conversations, which one is open, and creating, renaming, pinning and removing them.
 

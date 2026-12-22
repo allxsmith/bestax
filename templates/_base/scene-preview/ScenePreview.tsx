@@ -1,15 +1,17 @@
 /**
  * A scene on its own, for the project a scene with no preview of its own
- * runs in: three of its seeds on a light page and on a dark one. A mascot
- * sits in the button a template puts it in, so a press plays its trick.
- * The reader writes the App.tsx that renders it, naming the scene.
+ * runs in: three of its seeds on a light page and on a dark one, for each
+ * kind of a scene with kinds. A mascot sits in the button a template puts it
+ * in, so a press plays its trick. The reader writes the App.tsx that renders
+ * it, naming the scene and its kinds.
  *
  * At `#card` (CARD_PAGE in scripts/lib/templates.mjs) it is the scene alone
- * instead, at its first seed with no words, across the window in the color
- * scheme the browser asks for: the picture the gallery's Blocks page shows
- * for it.
+ * instead, at its first seed and its default kind with no words, across the
+ * window in the color scheme the browser asks for: the picture the gallery's
+ * Blocks page shows for it.
  */
 import {
+  Fragment,
   useEffect,
   useState,
   type ComponentType,
@@ -61,24 +63,28 @@ interface ButtonProps {
   children: ReactNode;
 }
 
-export interface ScenePreviewProps {
+export interface ScenePreviewProps<K extends string> {
   /** The scene's title, from its block.json. */
   title: string;
-  /** The scene, drawn once per seed. */
+  /** The scene, drawn once per seed, and once per seed of each kind. */
   scene: ComponentType<{
     seed?: number;
+    kind?: K;
     fit?: 'contain' | 'cover';
     style?: CSSProperties;
   }>;
+  /** A scene's kinds, from its block.json, the default first. */
+  kinds?: K[];
   /** A mascot's words and the button that plays its trick. */
   mascot?: { label: string; says: string; button: ComponentType<ButtonProps> };
 }
 
-export function ScenePreview({
+export function ScenePreview<K extends string>({
   title,
   scene: Scene,
+  kinds,
   mascot,
-}: ScenePreviewProps) {
+}: ScenePreviewProps<K>) {
   const card = useCard();
   if (card) {
     // A mascot stands whole on the page, inside the section's padding. Any
@@ -92,26 +98,37 @@ export function ScenePreview({
       <Scene seed={1} fit="cover" style={BACKDROP_BOX} />
     );
   }
+  // A scene with kinds shows its seeds for each kind, the default first.
+  const rows: (K | undefined)[] = kinds ?? [undefined];
   return (['light', 'dark'] as const).map(theme => (
     <div key={theme} data-theme={theme}>
       <Section bgColor="scheme-main" style={SCHEME_TEXT}>
         <Title size="4">
           {title} on a {theme} page
         </Title>
-        <Columns>
-          {SEEDS.map(seed => (
-            <Column key={seed}>
-              {mascot ? (
-                <mascot.button label={mascot.label} says={mascot.says}>
-                  <Scene seed={seed} />
-                </mascot.button>
-              ) : (
-                <Scene seed={seed} />
-              )}
-              <Paragraph textAlign="centered">Seed {seed}</Paragraph>
-            </Column>
-          ))}
-        </Columns>
+        {rows.map(kind => (
+          <Fragment key={kind ?? ''}>
+            {kind === undefined ? null : (
+              <Title as="h2" size="5">
+                Kind {kind}
+              </Title>
+            )}
+            <Columns>
+              {SEEDS.map(seed => (
+                <Column key={seed}>
+                  {mascot ? (
+                    <mascot.button label={mascot.label} says={mascot.says}>
+                      <Scene seed={seed} kind={kind} />
+                    </mascot.button>
+                  ) : (
+                    <Scene seed={seed} kind={kind} />
+                  )}
+                  <Paragraph textAlign="centered">Seed {seed}</Paragraph>
+                </Column>
+              ))}
+            </Columns>
+          </Fragment>
+        ))}
       </Section>
     </div>
   ));
