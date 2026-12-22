@@ -171,6 +171,7 @@ export function SendLink({
   const id = useId();
   const [email, setEmail] = useState('');
   const [problem, setProblem] = useState('');
+  const [tries, setTries] = useState(0);
   const [sentTo, setSentTo] = useState('');
   const [status, setStatus] = useState<'open' | 'sending' | 'sent'>('open');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -185,6 +186,7 @@ export function SendLink({
   const send = async (event: FormEvent) => {
     event.preventDefault();
     if (status === 'sending') return;
+    setTries(tries + 1);
     const address = email.trim();
     if (!isEmail(address)) {
       setProblem('Enter a whole email address, like june@example.com.');
@@ -264,8 +266,10 @@ export function SendLink({
               </Button>
             </Field.Control>
           </Field>
+          {/* New each time, so the same words are read again. */}
           {problem && (
             <Paragraph
+              key={tries}
               id={`${id}-problem`}
               role="alert"
               textSize="7"
