@@ -73,7 +73,7 @@ function Rooms() {
       <Hero id="rooms">
         <Hero.Body>
           <Container>
-            <Columns className="rooms">
+            <Columns className="hotel-rooms">
               {rooms.map(room => (
                 <Column key={room.name}>
                   <Image as="figure" size="3by2">
@@ -95,8 +95,7 @@ function Rooms() {
                       extra bed €50).
                     </p>
                     <Button
-                      color="primary"
-                      className="room-details"
+                      className="hotel-details"
                       aria-haspopup="dialog"
                       onClick={() => setDetailsOpen(true)}
                     >

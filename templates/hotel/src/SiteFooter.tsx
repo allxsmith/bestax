@@ -5,8 +5,12 @@ import {
   Columns,
   Container,
   Content,
+  Control,
+  Field,
   Hero,
   Icon,
+  InputBase,
+  Link,
   Paragraph,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -32,40 +36,39 @@ function handleSubscribe(event: FormEvent<HTMLFormElement>) {
 /** The newsletter, the social links and the address, then the credit. */
 function SiteFooter() {
   return (
-    <Hero as="footer">
+    <Hero as="footer" className="hotel-footer">
       <Hero.Body>
         <Container>
           <Columns>
             <Column size="4">
               <Content>
-                <Title size="6" className="footer_title">
+                <Title size="6" textColor="white">
                   NEWSLETTER
                 </Title>
                 <p>We love to share new offers and exclusive promotions</p>
-                <div className="newsletter">
-                  <form
-                    action="#"
-                    method="POST"
-                    className="newsletter-form"
-                    onSubmit={handleSubscribe}
-                  >
-                    <input
-                      type="email"
-                      name="email"
-                      placeholder="Enter your email address"
-                      aria-label="Email address"
-                    />
-                    <button type="submit" aria-label="Subscribe">
-                      <i className="fa fa-paper-plane" aria-hidden="true" />
-                    </button>
-                  </form>
-                </div>
+                <form action="#" method="POST" onSubmit={handleSubscribe}>
+                  <Field hasAddons className="hotel-newsletter">
+                    <Control isExpanded>
+                      <InputBase
+                        type="email"
+                        name="email"
+                        placeholder="Enter your email address"
+                        aria-label="Email address"
+                      />
+                    </Control>
+                    <Control>
+                      <Button type="submit" aria-label="Subscribe">
+                        <Icon name="paper-plane" />
+                      </Button>
+                    </Control>
+                  </Field>
+                </form>
               </Content>
             </Column>
             <Column size="4" textAlign="centered">
               <Content>
                 <div>
-                  <Title size="6" className="footer_title">
+                  <Title size="6" textColor="white">
                     SOCIAL MEDIA
                   </Title>
                   <p>Follow the Bulma Hotels on social media</p>
@@ -91,7 +94,7 @@ function SiteFooter() {
             </Column>
             <Column size="4">
               <Content>
-                <Title size="6" className="footer_title">
+                <Title size="6" textColor="white">
                   ADDRESS
                 </Title>
                 <Paragraph m="0">Reach the destination safely</Paragraph>
@@ -101,7 +104,7 @@ function SiteFooter() {
                 <div>
                   <i className="fa fa-phone-flip" aria-hidden="true" /> &nbsp;{' '}
                   <span>Phone Number</span> &nbsp;{' '}
-                  <a href="tel:+302109999999">+210 9999999</a>
+                  <Link href="tel:+302109999999">+210 9999999</Link>
                 </div>
               </Content>
             </Column>
@@ -110,21 +113,14 @@ function SiteFooter() {
       </Hero.Body>
       <Hero.Foot>
         <Container textAlign="centered">
-          <p className="footer-text">
+          <Paragraph>
             &copy; 2020 - Bulma Hotel. All rights reserved. <br />
-            <a
-              href="https://github.com/aldi?utm_source=Github"
-              style={{ color: 'white' }}
-            >
+            <Link href="https://github.com/aldi?utm_source=Github">
               Designed with{' '}
-              <i
-                className="fa fa-heart fa-fw"
-                style={{ fontSize: '10px', color: 'red' }}
-                aria-hidden="true"
-              />{' '}
+              <i className="fa fa-heart fa-fw hotel-heart" aria-hidden="true" />{' '}
               by aldi
-            </a>
-          </p>
+            </Link>
+          </Paragraph>
         </Container>
       </Hero.Foot>
     </Hero>

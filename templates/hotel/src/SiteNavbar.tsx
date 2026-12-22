@@ -14,7 +14,7 @@ const links = [
  * brand shows call, mail and Facebook icons, and the burger opens the menu,
  * which the original's js/scripts.js toggled. The brand is the hotel's name
  * in text, where the original shows Bulma's logo. Over the welcome's dusk
- * scene its text is light: `.main_hero` in index.css says where.
+ * scene its text is light: `.hotel-welcome` in index.css says where.
  */
 function SiteNavbar() {
   const [open, setOpen] = useState(false);
@@ -23,7 +23,7 @@ function SiteNavbar() {
     <Navbar>
       <Navbar.Brand>
         <Navbar.Item href="https://aldi.github.io/awesome-bulma-templates">
-          <span className="wordmark">
+          <span className="hotel-wordmark">
             Bulma <span>Hotel</span>
           </span>
         </Navbar.Item>

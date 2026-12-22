@@ -1,4 +1,4 @@
-import { Column, Columns, Content, Modal } from '@allxsmith/bestax-bulma';
+import { Column, Columns, Content, Link, Modal } from '@allxsmith/bestax-bulma';
 
 const facilities = [
   [
@@ -41,7 +41,7 @@ function RoomDetailsModal({ active, onClose }: RoomDetailsModalProps) {
         <Content>
           <Columns>
             <Column>
-              <span className="wordmark wordmark-large">
+              <span className="hotel-wordmark is-large">
                 Bulma <span>Hotel</span>
               </span>
             </Column>
@@ -49,16 +49,12 @@ function RoomDetailsModal({ active, onClose }: RoomDetailsModalProps) {
               <div>
                 <i className="fa fa-phone-flip" aria-hidden="true" /> &nbsp;{' '}
                 <span>Phone Number</span> &nbsp;{' '}
-                <a style={{ color: 'black' }} href="tel:+30 2109999999">
-                  +30 2109999999
-                </a>
+                <Link href="tel:+30 2109999999">+30 2109999999</Link>
               </div>
               <div>
                 <i className="fa fa-phone-flip" aria-hidden="true" /> &nbsp;{' '}
                 <span>Reservation</span> &nbsp;{' '}
-                <a style={{ color: 'black' }} href="tel:+30 2109999997">
-                  +30 2109999997
-                </a>
+                <Link href="tel:+30 2109999997">+30 2109999997</Link>
               </div>
             </Column>
           </Columns>

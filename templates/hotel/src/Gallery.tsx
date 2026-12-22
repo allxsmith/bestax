@@ -61,7 +61,7 @@ const photos: {
  * the original's bulma-carousel was set up (`slidesToShow: 3`,
  * `slidesToScroll: 1`, `infinite`). bulma-carousel's default breakpoints show
  * one card on a phone; `Carousel`'s nearest is its mobile variant, below
- * Bulma's tablet breakpoint. `hotel-gallery` in index.css draws the arrows
+ * Bulma's tablet breakpoint. `hotel-carousel` in index.css draws the arrows
  * as bulma-carousel did: white circles at the edges with a caret in each.
  */
 function Gallery() {
@@ -70,13 +70,11 @@ function Gallery() {
       <Hero.Body p="0">
         <Container overflow="clipped">
           <Content>
-            <Title size="4" className="main_title">
-              Hotel Gallery
-            </Title>
+            <Title size="4">Hotel Gallery</Title>
           </Content>
           <Section p="0">
             <Carousel
-              className="hotel-gallery"
+              className="hotel-carousel"
               iconPrev="caret-left"
               iconNext="caret-right"
               itemsToShow={3}
@@ -98,8 +96,8 @@ function Gallery() {
                       </Image>
                     </Card.Image>
                     <Card.Content>
-                      <div className="item__title">Mon titre {index + 1}</div>
-                      <div className="item__description">
+                      <div>Mon titre {index + 1}</div>
+                      <div>
                         Ici une petite description pour tester le slider
                       </div>
                     </Card.Content>
