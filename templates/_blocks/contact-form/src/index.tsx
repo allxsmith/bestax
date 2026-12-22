@@ -358,6 +358,7 @@ export function ContactForm({
           onChange={pickTopic}
           message={problems.topic}
           messageColor="danger"
+          aria-invalid={problems.topic ? true : undefined}
         >
           {topic.options.map(option => (
             <RadioCard
@@ -393,6 +394,7 @@ export function ContactForm({
         <SegmentedControl
           aria-labelledby={`${id}-topic-label`}
           aria-describedby={problems.topic ? `${id}-topic-problem` : undefined}
+          aria-invalid={problems.topic ? true : undefined}
           color="primary"
           value={values.topic || null}
           onChange={pickTopic}
