@@ -114,9 +114,39 @@ export async function run({
           left.words.right <= middle.left &&
           middle.right <= right.words.left &&
           right.words.right <= right.mark.left &&
-          left.align === 'left' &&
-          right.align === 'right',
+          left.align === 'start' &&
+          right.align === 'end',
         `${left.align} / ${right.align}`
+      );
+      // Right to left, the whole head turns over: the marks stay outside, and
+      // a name starts at the side its mark is on.
+      const turned = await desktop.evaluate(() => {
+        document.documentElement.dir = 'rtl';
+        const head = document.querySelector('.league-scoreboard-head');
+        const found = ['is-home', 'is-away'].map(name => {
+          const box = head.querySelector(`.${name}`);
+          const mark = box
+            .querySelector('.league-mark')
+            .getBoundingClientRect();
+          const words = box
+            .querySelector('.league-scoreboard-words')
+            .getBoundingClientRect();
+          return {
+            markFirst: mark.left >= words.right,
+            markLast: mark.right <= words.left,
+            align: getComputedStyle(box).textAlign,
+          };
+        });
+        document.documentElement.dir = '';
+        return found;
+      });
+      record(
+        'and turns over right to left, words and all',
+        turned[0].markFirst &&
+          turned[1].markLast &&
+          turned[0].align === 'start' &&
+          turned[1].align === 'end',
+        JSON.stringify(turned)
       );
       const facts = await match
         .getByRole('list')
