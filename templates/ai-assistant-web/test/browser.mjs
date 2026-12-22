@@ -8,7 +8,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, requestAnimationFrame, window */
 
 const SIZES = [
   { width: 1280, height: 800 },
@@ -664,6 +664,82 @@ const SCENARIOS = {
     await box.press('Enter');
     await page.waitForURL(`${app}/app`);
     expect('Enter asks', true);
+    await page.close();
+  },
+
+  // A page opened at a section scrolls to it. Going back to that page returns
+  // to where the visitor had scrolled since, from another public page and
+  // from the app, which has a layout of its own.
+  async 'back-returns-to-place'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    // Each address opens as in a new tab, with no scroll place kept.
+    await page.addInitScript(() => sessionStorage.clear());
+    const settled = (test, wanted) =>
+      page.waitForFunction(test, wanted, { timeout: 5000 }).then(
+        () => true,
+        () => false
+      );
+    const atSection = id =>
+      settled(
+        id =>
+          window.scrollY > 0 &&
+          Math.abs(document.getElementById(id)?.getBoundingClientRect().top) <
+            200,
+        id
+      );
+    for (const [to, there] of [
+      ['/pricing', 'a public page'],
+      ['/app', 'the app'],
+    ]) {
+      await page.goto('about:blank');
+      await page.goto(`${app}/features#models`);
+      expect(
+        `the address opens at its section, ${there}`,
+        await atSection('models')
+      );
+      await page.evaluate(() => window.scrollTo(0, 150));
+      await settled(() => window.scrollY === 150);
+      // Clicked in the page, since the mouse would scroll to the link first.
+      await page
+        .locator(`a[href="${to}"]`)
+        .first()
+        .evaluate(link => link.click());
+      await page.waitForURL(`${app}${to}`);
+      await page.locator('#models').waitFor({ state: 'detached' });
+      await page.goBack();
+      await page.locator('#models').waitFor();
+      // Two frames, so a scroll the page makes once it's drawn has happened.
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+      await settled(() => Math.abs(window.scrollY - 150) <= 1);
+      const at = await page.evaluate(() => window.scrollY);
+      expect(`Back from ${there} returns to it`, Math.abs(at - 150) <= 1, at);
+    }
+
+    // Followed in the page, a link to a section still goes there, and so
+    // does the current page's own breadcrumb, a plain link.
+    await page.goto(app);
+    await page
+      .locator('a[href="/features#models"]')
+      .first()
+      .evaluate(link => link.click());
+    expect('a link to a section goes to it', await atSection('models'));
+    await page.goto(`${app}/legal`);
+    const crumb = page.locator('a[href="#document"]');
+    await crumb.waitFor();
+    const doc = () =>
+      Math.abs(document.getElementById('document').getBoundingClientRect().top);
+    await crumb.evaluate(link => link.click());
+    const first = await settled(() => window.location.hash === '#document');
+    expect(
+      'the breadcrumb goes to the document',
+      first && (await page.evaluate(doc)) < 200,
+      await page.evaluate(doc)
+    );
     await page.close();
   },
 };

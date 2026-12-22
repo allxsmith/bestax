@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet } from 'react-router';
+import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
 import { ConfigProvider, Theme } from '@allxsmith/bestax-bulma';
 import {
   PageTitle,
@@ -80,6 +80,9 @@ function Themed() {
           </VisitProvider>
         </ChatStoreProvider>
       </ConfigProvider>
+      {/* Here and not in a layout, since it forgets where each page was
+          scrolled to when it leaves the page. */}
+      <ScrollRestoration />
     </Theme>
   );
 }
