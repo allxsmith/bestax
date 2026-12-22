@@ -1288,7 +1288,7 @@ export const categories = [
       ],
       [
         'Week picker',
-        0,
+        '~DateInput',
         'WeekPicker',
         0,
         '~DateCalendar (week picker demo)',
@@ -1297,7 +1297,17 @@ export const categories = [
         0,
         '~DatePicker',
       ],
-      ['Quarter picker', 0, 'QuarterPicker', 0, 0, 0, 0, 0, '~DatePicker'],
+      [
+        'Quarter picker',
+        '~DateInput',
+        'QuarterPicker',
+        0,
+        0,
+        0,
+        0,
+        0,
+        '~DatePicker',
+      ],
       [
         'Event calendar / scheduler',
         0,

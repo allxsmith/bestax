@@ -255,6 +255,27 @@ separate picker. The value is still a `Date`: the first day of the month, or 1 J
 year. The default `format` becomes `'YYYY-MM'` or `'YYYY'`, and `min` / `max` /
 `shouldDisableDate` judge whole periods (a month is selectable while any day in it is).
 
+The same prop picks a week or a quarter: `granularity="week"` keeps the day grid and a click on
+any day picks its whole week, and `granularity="quarter"` shows the year's four quarters. The
+value is the first day of the week (by `firstDayOfWeek`) or of the quarter. A quarter's field
+reads `2026-Q3` (the `Q` format token), and a week's shows its first day and takes a typed date
+as free text. `weekNumbers` adds a week-number column to the day grid, on `DateInput`,
+`DateRangeInput`, `DateTimeInput` and `Calendar`: ISO 8601 numbers when the week starts on
+Monday, else counted from the week holding 1 January. Don't build either from a `Select` of
+weeks or quarters.
+
+```tsx
+<DateInput
+  label="Sprint week"
+  granularity="week"
+  firstDayOfWeek={1}
+  weekNumbers
+  value={week}
+  onChange={setWeek}
+/>
+<DateInput label="Reporting quarter" granularity="quarter" value={quarter} onChange={setQuarter} />
+```
+
 ```tsx
 <DateInput
   label="Card expiry"
@@ -295,7 +316,7 @@ For months on the page that say something about each day (free slots, fares, hol
 agenda), use `Calendar` rather than an `inline` picker with content drawn over it. It's the
 pickers' grid with no `Field`, label or hidden input, so a form that posts a date still uses
 `DateInput inline`. A click picks: `selectionMode` is `'single'` (`Date | null`, as on
-`DateInput`, with `granularity` for a month or a year) or `'range'` (`[start, end]`, as on
+`DateInput`, with `granularity` for a week, a month, a quarter or a year) or `'range'` (`[start, end]`, as on
 `DateRangeInput`, reported once both ends are picked). `readOnly` reads days without picking
 them and `disabled` stops both. `dayTemplate(date, state)` draws short content under a day's
 number, and because a day's name is its full date, which a screen reader reads instead, pair it
