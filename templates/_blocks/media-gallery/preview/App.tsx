@@ -1,0 +1,83 @@
+import { useState } from 'react';
+import {
+  Button,
+  Buttons,
+  ColorSwatch,
+  Column,
+  Columns,
+  Container,
+  Section,
+  Tag,
+  Title,
+} from '@allxsmith/bestax-bulma';
+import { MediaGallery, type MediaItem } from './blocks/media-gallery';
+import { Jug, labelOf, type View } from './Pictures';
+
+const GLAZES = [
+  { name: 'Moss', color: '#5f7a52' },
+  { name: 'Clay', color: '#b8623f' },
+  { name: 'Ink', color: '#33415c' },
+];
+
+const VIEWS: View[] = ['whole', 'handle', 'cups', 'rim'];
+
+const pictures = (glaze: string): MediaItem[] =>
+  VIEWS.map(view => ({
+    alt: labelOf(view),
+    picture: <Jug glaze={glaze} view={view} />,
+    caption: labelOf(view),
+  }));
+
+// The block on its own, with an invented potter's jug: its thumbnails under
+// the picture and beside it, and a glaze to pick, which redraws every
+// picture, the viewer's too.
+export default function App() {
+  const [glaze, setGlaze] = useState(GLAZES[0]);
+  return (
+    <Section>
+      <Container>
+        <Title as="h1" textSize="3" textWeight="bold">
+          The Harrow jug
+        </Title>
+        <Buttons mb="5" aria-label="Glaze">
+          {GLAZES.map(each => (
+            <Button
+              key={each.name}
+              isRounded
+              aria-pressed={each.name === glaze.name}
+              color={each.name === glaze.name ? 'primary' : undefined}
+              isOutlined={each.name === glaze.name}
+              onClick={() => setGlaze(each)}
+            >
+              <ColorSwatch
+                color={each.color}
+                size="small"
+                isRounded
+                aria-hidden
+                mr="2"
+              />
+              {each.name}
+            </Button>
+          ))}
+        </Buttons>
+        <Columns gap="6">
+          <Column>
+            <MediaGallery items={pictures(glaze.color)} count />
+          </Column>
+          <Column>
+            <MediaGallery
+              thumbs="side"
+              ariaLabel="The jug, once more"
+              items={pictures(glaze.color)}
+              badge={
+                <Tag color="primary" isLight isRounded>
+                  New
+                </Tag>
+              }
+            />
+          </Column>
+        </Columns>
+      </Container>
+    </Section>
+  );
+}

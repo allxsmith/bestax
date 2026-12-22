@@ -1,0 +1,214 @@
+/**
+ * The media gallery in a real browser, against a build of its preview (an
+ * invented potter's jug), by docs/scripts/part-browser-test.mjs
+ * (`browser-test block:media-gallery`): a thumbnail turns the Carousel to its
+ * picture, the viewer opens on the picture on show and draws a picture with
+ * no address as a file that loads, in the color picked, a phone trades the
+ * side column for the Carousel's dots, and the page never scrolls sideways.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, getComputedStyle */
+
+const WIDTHS = [320, 390, 768, 1280];
+
+/** The preview at this width, laid out. */
+async function open(browser, url, width) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  await page.goto(url);
+  await page.getByRole('heading', { name: 'The Harrow jug' }).waitFor();
+  return page;
+}
+
+/** The first gallery: its thumbnails under the picture. */
+const below = page => page.locator('.media-gallery.is-below');
+
+/** The label of the slide a gallery's Carousel shows. */
+const shown = gallery =>
+  gallery
+    .locator('.carousel-item:not([aria-hidden="true"]) svg')
+    .getAttribute('aria-label');
+
+/** The viewer's image once it has loaded: where it's from and its width. */
+async function viewerImage(page) {
+  const image = page.getByRole('dialog').locator('img').first();
+  await image.waitFor();
+  await page.waitForFunction(() => {
+    const img = document.querySelector('[role="dialog"] img');
+    return img && img.complete && img.naturalWidth > 0;
+  });
+  return image.evaluate(async img => ({
+    scheme: img.src.split(':')[0],
+    width: img.naturalWidth,
+    file: await (await fetch(img.src)).text(),
+    alt: img.alt,
+  }));
+}
+
+const SCENARIOS = {
+  async 'the-page-keeps-its-width'({ browser, url, expect }) {
+    for (const width of WIDTHS) {
+      const page = await open(browser, url, width);
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(
+        `the page is no wider than the window at ${width}`,
+        scrollWidth <= clientWidth,
+        { scrollWidth, clientWidth }
+      );
+      await page.close();
+    }
+  },
+
+  // A thumbnail is a button named for its picture; pressing it shows that
+  // picture, marks the thumbnail as the one on show, and moves the count.
+  async 'a-thumbnail-picks-its-picture'({ browser, url, expect }) {
+    const page = await open(browser, url, 1280);
+    const gallery = below(page);
+    const thumb = gallery.getByRole('button', {
+      name: 'The two cups beside the jug',
+    });
+    expect(
+      'the gallery opens on its first picture',
+      (await shown(gallery)) === 'A glazed jug on a shelf, with two cups',
+      await shown(gallery)
+    );
+    await thumb.click();
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector('.media-gallery.is-below .media-gallery-count')
+          ?.textContent.trim() === '3 / 4'
+    );
+    expect(
+      'the Carousel shows the picture the thumbnail names',
+      (await shown(gallery)) === 'The two cups beside the jug',
+      await shown(gallery)
+    );
+    expect(
+      'that thumbnail is the current one, and the only one',
+      (await thumb.getAttribute('aria-current')) === 'true' &&
+        (await gallery.locator('[aria-current="true"]').count()) === 1
+    );
+    await page.close();
+  },
+
+  // The viewer opens on the picture on show. The preview's pictures have no
+  // address, so each is drawn to a file in memory, which has to load as an
+  // image and hold the glaze picked on the page.
+  async 'the-viewer-shows-a-drawn-picture'({ browser, url, expect }) {
+    const page = await open(browser, url, 1280);
+    const gallery = below(page);
+    await page.getByRole('button', { name: 'Clay' }).click();
+    await gallery
+      .getByRole('button', { name: "The jug's handle, close up" })
+      .click();
+    await gallery.getByRole('button', { name: 'Open full screen' }).click();
+    const image = await viewerImage(page);
+    expect(
+      'the viewer shows a file kept in memory',
+      image.scheme === 'blob',
+      image.scheme
+    );
+    expect(
+      'the file loads as an image with pixels to zoom into',
+      image.width >= 1600,
+      image.width
+    );
+    expect(
+      'the viewer opens on the picture on show',
+      image.alt === "The jug's handle, close up",
+      image.alt
+    );
+    expect(
+      'the file is drawn in the glaze picked',
+      image.file.includes('#b8623f') && !image.file.includes('#5f7a52')
+    );
+    expect(
+      'the file stands alone as an SVG',
+      image.file.startsWith('<svg') &&
+        image.file.includes('xmlns="http://www.w3.org/2000/svg"')
+    );
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    expect(
+      'the gallery stays on the picture the viewer moved to',
+      (await shown(gallery)) === 'The two cups beside the jug',
+      await shown(gallery)
+    );
+    await page.close();
+  },
+
+  // Beside the picture from a tablet up, the thumbnails are a column and
+  // the Carousel draws no dots; on a phone the column goes and the dots
+  // show.
+  async 'a-phone-trades-the-column-for-dots'({ browser, url, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await open(browser, url, width);
+      const seen = await page.evaluate(() => {
+        const side = document.querySelector('.media-gallery.is-side');
+        const visible = el =>
+          Boolean(el) && getComputedStyle(el).display !== 'none';
+        const thumbs = side.querySelector('.media-gallery-thumbs');
+        const stage = side.querySelector('.media-gallery-stage');
+        return {
+          thumbs: visible(thumbs),
+          dots: visible(side.querySelector('.carousel-indicator')),
+          beside:
+            thumbs.getBoundingClientRect().right <=
+            stage.getBoundingClientRect().left,
+        };
+      });
+      expect(
+        width < 769
+          ? 'a phone shows the dots and no column'
+          : 'a desktop shows the column, beside the picture, and no dots',
+        width < 769
+          ? seen.dots && !seen.thumbs
+          : seen.thumbs && seen.beside && !seen.dots,
+        seen
+      );
+      await page.close();
+    }
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`media-gallery: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ browser, url, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}
