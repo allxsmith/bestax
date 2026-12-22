@@ -74,6 +74,11 @@ export interface FormFieldComponentProps<
    * the error takes the place of a help `message` of yours and the help
    * comes back once the error is gone. `fieldState` and `formState` are
    * React Hook Form's.
+   *
+   * A control with no `color` prop of its own, `Checkboxes` or `Radios`
+   * for example, reads `color` as the text color helper, so the error
+   * turns its options' text red. Take `color` out of `field` before the
+   * spread to keep the text as it is. The message is red either way.
    */
   render: (
     props: UseFormFieldReturn<TFieldValues, TName, FormFieldCallerProps>
