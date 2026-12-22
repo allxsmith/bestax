@@ -116,13 +116,14 @@ export async function run({
         shown.classList.add('is-selected');
         const edge = dir => {
           document.documentElement.dir = dir;
-          return document.defaultView.getComputedStyle(shown).boxShadow;
+          const bar = document.defaultView.getComputedStyle(shown, '::before');
+          return `${bar.left} ${bar.right}`;
         };
         return { ltr: edge('ltr'), rtl: edge('rtl') };
       });
       record(
         'the selected line is marked where the line starts, either way it reads',
-        / 3px 0px/.test(edges.ltr) && / -3px 0px/.test(edges.rtl),
+        /^0px /.test(edges.ltr) && / 0px$/.test(edges.rtl),
         `${edges.ltr} / ${edges.rtl}`
       );
     },
