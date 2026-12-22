@@ -50,13 +50,7 @@ export function Brand({ compact }: { compact?: boolean }) {
     <Flex alignItems="center" gap="3">
       <BoardMark size={compact ? 36 : 40} />
       <span>
-        <Title
-          as="p"
-          textSize="5"
-          textWeight="semibold"
-          display="block"
-          mb="0"
-        >
+        <Title as="p" textSize="5" textWeight="semibold" display="block" mb="0">
           {LEAGUE.name}
         </Title>
         <Span

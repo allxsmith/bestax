@@ -49,9 +49,7 @@ const linkPlayer = (entry: LeaderboardEntry, name: React.ReactNode) => (
 /** Four leaderboards, over the season or its last four weeks, and the league's bags as a chart. */
 export function Leaders() {
   const [range, setRange] = useState<Range>('season');
-  const lines = playerLines(range).filter(
-    line => line.frames >= ENOUGH[range]
-  );
+  const lines = playerLines(range).filter(line => line.frames >= ENOUGH[range]);
   const rolling = TEAMS.map(team => ({ team, run: winsInARow(team) }))
     .filter(row => row.run > 0)
     .sort((a, b) => b.run - a.run)

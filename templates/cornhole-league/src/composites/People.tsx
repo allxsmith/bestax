@@ -34,7 +34,11 @@ export function TeamTags({ team }: { team: Team }) {
     <>
       <Tag isRounded>{team.division} Division</Tag>
       {seed && (
-        <Tag isRounded color={seed.endsWith('1') ? 'warning' : undefined} isLight>
+        <Tag
+          isRounded
+          color={seed.endsWith('1') ? 'warning' : undefined}
+          isLight
+        >
           <Icon name={seed.endsWith('1') ? 'crown' : 'sitemap'} size="small" />
           <span>Seed {seed}</span>
         </Tag>

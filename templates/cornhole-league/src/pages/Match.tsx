@@ -165,111 +165,131 @@ export function Match() {
           {match.games.map((_, k) => (
             <Tabs.Content.Item key={k} index={k}>
               {k === number - 1 && (
-      <Grid isFixed fixedCols={1} fixedColsDesktop={2} gap={5}>
-        <Cell>
-          <SectionBox
-            title={`Game ${number}, frame by frame`}
-            note={`${frames.length} frames · partners throw from opposite ends`}
-            icon="list-ol"
-            flush
-          >
-            <FrameTable label={`Game ${number} frames`} frames={frames} />
-            <Block px="5" py="4">
-              <BagLegend />
-            </Block>
-          </SectionBox>
-        </Cell>
-        <Cell>
-          <Grid isFixed fixedCols={1} gap={5}>
-            <Cell>
-              <ChartPanel
-                title="Race to 21"
-                note="The score after each frame"
-                icon="chart-line"
-              >
-                <LineChart
-                  label={`Game ${number}: the score after each frame`}
-                  description={`${home.name}, throwing red, against ${away.name}, throwing blue. The game ends when a team has 21 or more at the end of a frame.`}
-                  data={race}
-                  dataKey="frame"
-                  series={[
-                    { name: home.id, label: home.name, color: 'danger' },
-                    {
-                      name: away.id,
-                      label: away.name,
-                      color: 'link',
-                      strokeDasharray: '6 3',
-                    },
-                  ]}
-                  curveType="stepAfter"
-                  referenceLines={[{ y: 21, label: '21', color: 'grey' }]}
-                  xAxisLabel="Frame"
-                  yAxisProps={{ domain: [0, 28], ticks: [0, 7, 14, 21, 28] }}
-                  height={260}
-                  showTable
-                />
-              </ChartPanel>
-            </Cell>
-            <Cell>
-              <SectionBox title="Throwers, whole match" icon="people-group" flush>
-                <Table
-                  isFullwidth
-                  isNarrow
-                  aria-label="Throwers, whole match"
-                  mb="0"
-                >
-                  <Thead>
-                    <Tr>
-                      <Th pl="5">Player</Th>
-                      <Th textAlign="right">
-                        <abbr title="Frames thrown">Fr</abbr>
-                      </Th>
-                      <Th textAlign="right">In</Th>
-                      <Th textAlign="right">On</Th>
-                      <Th textAlign="right">
-                        <abbr title="Four-baggers">4B</abbr>
-                      </Th>
-                      <Th textAlign="right" pr="5">
-                        <abbr title="Points per frame">PPF</abbr>
-                      </Th>
-                    </Tr>
-                  </Thead>
-                  <Tbody>
-                    {throwers.map(({ player, team, line }) => (
-                      <Tr key={player.id}>
-                        <Th scope="row" pl="5" textWeight="normal">
-                          <PlayerLink player={player} />
-                          <TeamName team={team} size="small" isMuted />
-                        </Th>
-                        <Td isVcentered textAlign="right">
-                          {line.frames}
-                        </Td>
-                        <Td isVcentered textAlign="right">
-                          {line.holes}
-                        </Td>
-                        <Td isVcentered textAlign="right">
-                          {line.boards}
-                        </Td>
-                        <Td isVcentered textAlign="right">
-                          {line.fours}
-                        </Td>
-                        <Td
-                          isVcentered
-                          textAlign="right"
-                          pr="5"
-                          textWeight="semibold"
+                <Grid isFixed fixedCols={1} fixedColsDesktop={2} gap={5}>
+                  <Cell>
+                    <SectionBox
+                      title={`Game ${number}, frame by frame`}
+                      note={`${frames.length} frames · partners throw from opposite ends`}
+                      icon="list-ol"
+                      flush
+                    >
+                      <FrameTable
+                        label={`Game ${number} frames`}
+                        frames={frames}
+                      />
+                      <Block px="5" py="4">
+                        <BagLegend />
+                      </Block>
+                    </SectionBox>
+                  </Cell>
+                  <Cell>
+                    <Grid isFixed fixedCols={1} gap={5}>
+                      <Cell>
+                        <ChartPanel
+                          title="Race to 21"
+                          note="The score after each frame"
+                          icon="chart-line"
                         >
-                          {line.ppf.toFixed(1)}
-                        </Td>
-                      </Tr>
-                    ))}
-                  </Tbody>
-                </Table>
-              </SectionBox>
-            </Cell>
-          </Grid>
-        </Cell>
-      </Grid>
+                          <LineChart
+                            label={`Game ${number}: the score after each frame`}
+                            description={`${home.name}, throwing red, against ${away.name}, throwing blue. The game ends when a team has 21 or more at the end of a frame.`}
+                            data={race}
+                            dataKey="frame"
+                            series={[
+                              {
+                                name: home.id,
+                                label: home.name,
+                                color: 'danger',
+                              },
+                              {
+                                name: away.id,
+                                label: away.name,
+                                color: 'link',
+                                strokeDasharray: '6 3',
+                              },
+                            ]}
+                            curveType="stepAfter"
+                            referenceLines={[
+                              { y: 21, label: '21', color: 'grey' },
+                            ]}
+                            xAxisLabel="Frame"
+                            yAxisProps={{
+                              domain: [0, 28],
+                              ticks: [0, 7, 14, 21, 28],
+                            }}
+                            height={260}
+                            showTable
+                          />
+                        </ChartPanel>
+                      </Cell>
+                      <Cell>
+                        <SectionBox
+                          title="Throwers, whole match"
+                          icon="people-group"
+                          flush
+                        >
+                          <Table
+                            isFullwidth
+                            isNarrow
+                            aria-label="Throwers, whole match"
+                            mb="0"
+                          >
+                            <Thead>
+                              <Tr>
+                                <Th pl="5">Player</Th>
+                                <Th textAlign="right">
+                                  <abbr title="Frames thrown">Fr</abbr>
+                                </Th>
+                                <Th textAlign="right">In</Th>
+                                <Th textAlign="right">On</Th>
+                                <Th textAlign="right">
+                                  <abbr title="Four-baggers">4B</abbr>
+                                </Th>
+                                <Th textAlign="right" pr="5">
+                                  <abbr title="Points per frame">PPF</abbr>
+                                </Th>
+                              </Tr>
+                            </Thead>
+                            <Tbody>
+                              {throwers.map(({ player, team, line }) => (
+                                <Tr key={player.id}>
+                                  <Th scope="row" pl="5" textWeight="normal">
+                                    <PlayerLink player={player} />
+                                    <TeamName
+                                      team={team}
+                                      size="small"
+                                      isMuted
+                                    />
+                                  </Th>
+                                  <Td isVcentered textAlign="right">
+                                    {line.frames}
+                                  </Td>
+                                  <Td isVcentered textAlign="right">
+                                    {line.holes}
+                                  </Td>
+                                  <Td isVcentered textAlign="right">
+                                    {line.boards}
+                                  </Td>
+                                  <Td isVcentered textAlign="right">
+                                    {line.fours}
+                                  </Td>
+                                  <Td
+                                    isVcentered
+                                    textAlign="right"
+                                    pr="5"
+                                    textWeight="semibold"
+                                  >
+                                    {line.ppf.toFixed(1)}
+                                  </Td>
+                                </Tr>
+                              ))}
+                            </Tbody>
+                          </Table>
+                        </SectionBox>
+                      </Cell>
+                    </Grid>
+                  </Cell>
+                </Grid>
               )}
             </Tabs.Content.Item>
           ))}

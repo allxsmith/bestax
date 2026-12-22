@@ -160,26 +160,25 @@ export function Rules() {
               <Court />
               <p>
                 Two boards face each other, 27 feet apart from front edge to
-                front edge. Each board is two feet wide and four feet long,
-                with a six-inch hole near the far end. You throw from beside
-                one board at the other.
+                front edge. Each board is two feet wide and four feet long, with
+                a six-inch hole near the far end. You throw from beside one
+                board at the other.
               </p>
             </Rule>
             <Rule id="throwing" title="Throwing">
               <p>
                 A team is two players, one at each end. In a frame the two
-                players at one end take turns until each has thrown four
-                bags, then the players at the other end throw them back. Stay
-                behind the front edge of your board when you let go. A bag
-                that touches the ground before the board is out, even if it
-                bounces on.
+                players at one end take turns until each has thrown four bags,
+                then the players at the other end throw them back. Stay behind
+                the front edge of your board when you let go. A bag that touches
+                the ground before the board is out, even if it bounces on.
               </p>
             </Rule>
             <Rule id="scoring" title="Scoring">
               <p>
-                A bag in the hole is worth 3. A bag that ends the frame on
-                the board is worth 1. Add up each side, and only the
-                difference scores, to the side with more.
+                A bag in the hole is worth 3. A bag that ends the frame on the
+                board is worth 1. Add up each side, and only the difference
+                scores, to the side with more.
               </p>
               <Box shadow="shadowless" bgColor="scheme-main-bis">
                 <Title as="h3" textSize="6" mb="3">
@@ -203,32 +202,33 @@ export function Rules() {
             <Rule id="winning" title="Winning a game">
               <p>
                 The first team to 21 or more at the end of a frame wins the
-                game. You can go past 21, and you never have to hit it
-                exactly. A match is the best of three games.
+                game. You can go past 21, and you never have to hit it exactly.
+                A match is the best of three games.
               </p>
             </Rule>
             <Rule id="league-nights" title="League nights">
               <ul>
-                <li>First bags at 7:00 PM. Be at your boards ten minutes early.</li>
                 <li>
-                  Each team plays one match a night, and the schedule says
-                  which boards.
+                  First bags at 7:00 PM. Be at your boards ten minutes early.
+                </li>
+                <li>
+                  Each team plays one match a night, and the schedule says which
+                  boards.
                 </li>
                 <li>
                   The league admin enters each frame as it is thrown, and both
                   captains check the score before a game is finished.
                 </li>
                 <li>
-                  A team more than fifteen minutes late forfeits its first
-                  game.
+                  A team more than fifteen minutes late forfeits its first game.
                 </li>
               </ul>
             </Rule>
             <Rule id="playing-fair" title="Playing fair">
               <p>
-                Call your own fouls, keep quiet while the other side throws,
-                and shake hands at the end. It is a Thursday night with
-                friends, and the standings will survive.
+                Call your own fouls, keep quiet while the other side throws, and
+                shake hands at the end. It is a Thursday night with friends, and
+                the standings will survive.
               </p>
             </Rule>
           </Column>

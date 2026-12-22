@@ -23,7 +23,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { TeamName } from '../blocks/league-kit';
 import { SectionBox } from '../blocks/section-box';
-import { BagDots, SIDE_COLOR, SIDE_NAME, type BagSide } from '../composites/Bags';
+import {
+  BagDots,
+  SIDE_COLOR,
+  SIDE_NAME,
+  type BagSide,
+} from '../composites/Bags';
 import { FramePoints, FrameTable } from '../composites/FrameTable';
 import { Page } from '../composites/Page';
 import { PageHead } from '../composites/PageHead';
@@ -69,7 +74,8 @@ export function AdminScores() {
   const [editing, setEditing] = useState<number | null>(null);
   const frames = run.games[current];
   const next = editing ?? frames.length + 1;
-  const thrower = (side: BagSide, n: number) => TEAM[side].players[(n - 1) % 2].id;
+  const thrower = (side: BagSide, n: number) =>
+    TEAM[side].players[(n - 1) % 2].id;
   const blank = (n: number): Bags => ({
     red: { holes: 0, boards: 0, thrower: thrower('red', n) },
     blue: { holes: 0, boards: 0, thrower: thrower('blue', n) },
@@ -110,7 +116,9 @@ export function AdminScores() {
       blueOn: bags.blue.boards,
       ...result,
     };
-    const list = frames.map(({ n: _n, redTotal: _r, blueTotal: _b, ...rest }) => rest);
+    const list = frames.map(
+      ({ n: _n, redTotal: _r, blueTotal: _b, ...rest }) => rest
+    );
     if (editing) list[editing - 1] = frame;
     else list.push(frame);
     const scored = rescore(list);
@@ -242,7 +250,10 @@ export function AdminScores() {
   return (
     <Page>
       <PageHead
-        crumbs={[{ label: 'Tonight', to: '/schedule' }, { label: 'Semifinal 1' }]}
+        crumbs={[
+          { label: 'Tonight', to: '/schedule' },
+          { label: 'Semifinal 1' },
+        ]}
         eyebrow="Live · boards 1 & 2"
         icon="tower-broadcast"
         title={`${TEAM.red.name} vs ${TEAM.blue.name}`}
@@ -335,7 +346,8 @@ export function AdminScores() {
                   {gamesWon('red') > gamesWon('blue')
                     ? TEAM.red.name
                     : TEAM.blue.name}{' '}
-                  go through to the final, {Math.max(gamesWon('red'), gamesWon('blue'))}–
+                  go through to the final,{' '}
+                  {Math.max(gamesWon('red'), gamesWon('blue'))}–
                   {Math.min(gamesWon('red'), gamesWon('blue'))} in games. Start
                   over to run it again.
                 </Paragraph>
@@ -459,7 +471,13 @@ export function AdminScores() {
                       label={`Game ${current + 1} frames so far`}
                       frames={frames}
                     />
-                    <Flex gap="2" flexWrap="wrap" px="5" py="4" alignItems="center">
+                    <Flex
+                      gap="2"
+                      flexWrap="wrap"
+                      px="5"
+                      py="4"
+                      alignItems="center"
+                    >
                       <Span textSize="7" textColor="grey">
                         Fix frame
                       </Span>

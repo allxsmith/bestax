@@ -121,7 +121,12 @@ export const gameWinner = (frames: readonly Frame[]) =>
   last(frames).redTotal > last(frames).blueTotal ? 'red' : 'blue';
 
 /** A game thrown from `seed` on, until one comes out with the winner asked for. */
-function gameWonBy(seed: number, winner: 'red' | 'blue', red: Pair, blue: Pair) {
+function gameWonBy(
+  seed: number,
+  winner: 'red' | 'blue',
+  red: Pair,
+  blue: Pair
+) {
   for (let tries = 0; ; tries++) {
     const frames = playGame(seed + tries, red, blue);
     const end = last(frames);
@@ -297,9 +302,7 @@ function playSeason(): Match[] {
           [winner, loser].includes(home.id) &&
           [winner, loser].includes(away.id)
       );
-      const homeWins = upset
-        ? upset[0] === home.id
-        : rank(home) < rank(away);
+      const homeWins = upset ? upset[0] === home.id : rank(home) < rank(away);
       const id = `week-${week}-${home.id}-${away.id}`;
       const snowed = id === 'week-10-board-meeting-kernel-panic';
       matches.push(

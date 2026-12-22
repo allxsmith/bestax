@@ -111,7 +111,11 @@ export function createAppRouter() {
               Component: SignUpDone,
               ...page('Signed up', 'Public'),
             },
-            { path: 'rules', Component: Rules, ...page('League rules', 'Public') },
+            {
+              path: 'rules',
+              Component: Rules,
+              ...page('League rules', 'Public'),
+            },
             {
               path: 'admin',
               middleware: [requireSignedIn],

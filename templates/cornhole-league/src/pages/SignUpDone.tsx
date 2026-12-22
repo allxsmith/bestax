@@ -17,7 +17,7 @@ import { saveFile } from '../blocks/file-save';
 import { IconTile } from '../blocks/marketing-kit';
 import { Page } from '../composites/Page';
 import { calendarFile } from '../data/calendar';
-import { SPRING_FIRST_NIGHT, longDate, monthDay } from '../data/dates';
+import { SPRING_FIRST_NIGHT, addDays, longDate, monthDay } from '../data/dates';
 import { VENUES } from '../data/league';
 import { signUps } from '../data/store';
 
@@ -34,7 +34,11 @@ export function SignUpDone() {
   const entry = saved[saved.length - 1] ?? SAMPLE;
   const thursday = entry.night === 'thursday';
   const venue = thursday ? VENUES.grange : VENUES.commons;
-  const first = monthDay(SPRING_FIRST_NIGHT);
+  // The Sunday league starts the Sunday after the Thursday one.
+  const opening = thursday
+    ? SPRING_FIRST_NIGHT
+    : addDays(SPRING_FIRST_NIGHT, 3);
+  const first = monthDay(opening);
   const steps = [
     {
       icon: 'calendar-days',
@@ -101,12 +105,12 @@ export function SignUpDone() {
                 'clovermead-first-night.ics',
                 calendarFile({
                   id: 'spring-first-night',
-                  title: 'Clovermead Cornhole, first league night',
-                  date: SPRING_FIRST_NIGHT,
-                  from: '190000',
-                  to: '210000',
+                  title: `Clovermead Cornhole, first ${thursday ? 'league night' : 'Sunday'}`,
+                  date: opening,
+                  from: thursday ? '190000' : '140000',
+                  to: thursday ? '210000' : '160000',
                   place: `${venue.name}, ${venue.address}`,
-                  notes: `First bags at 7:00 PM on ${longDate(SPRING_FIRST_NIGHT)}. Bring $60 for the season.`,
+                  notes: `First bags at ${thursday ? '7:00' : '2:00'} PM on ${longDate(opening)}. Bring $60 for the season.`,
                 }),
                 'text/calendar'
               )

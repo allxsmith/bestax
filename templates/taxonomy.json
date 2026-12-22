@@ -933,9 +933,7 @@
           "label": "bestax-charts",
           "description": "Draws charts with @allxsmith/bestax-charts.",
           "from": {
-            "categories": [
-              "charts"
-            ]
+            "categories": ["charts"]
           }
         },
         {
@@ -943,9 +941,7 @@
           "label": "bestax-ai",
           "description": "Builds an AI chat with @allxsmith/bestax-ai.",
           "from": {
-            "categories": [
-              "ai"
-            ]
+            "categories": ["ai"]
           }
         },
         {
@@ -953,9 +949,7 @@
           "label": "Forms",
           "description": "Has forms people fill in.",
           "from": {
-            "categories": [
-              "form"
-            ]
+            "categories": ["form"]
           }
         },
         {
@@ -963,9 +957,7 @@
           "label": "Carousel",
           "description": "Shows pictures or cards in a carousel.",
           "from": {
-            "components": [
-              "Carousel"
-            ]
+            "components": ["Carousel"]
           }
         },
         {
@@ -973,11 +965,7 @@
           "label": "Modal",
           "description": "Opens content in a modal or a dialog.",
           "from": {
-            "components": [
-              "Modal",
-              "Dialog",
-              "Lightbox"
-            ]
+            "components": ["Modal", "Dialog", "Lightbox"]
           }
         },
         {
@@ -985,9 +973,7 @@
           "label": "Data table",
           "description": "Shows records in a table to sort, filter or page through.",
           "from": {
-            "components": [
-              "DataTable"
-            ]
+            "components": ["DataTable"]
           }
         },
         {
@@ -995,12 +981,8 @@
           "label": "Map",
           "description": "Shows a map.",
           "from": {
-            "components": [
-              "ChoroplethChart"
-            ],
-            "embeds": [
-              "google.com/maps"
-            ]
+            "components": ["ChoroplethChart"],
+            "embeds": ["google.com/maps"]
           }
         }
       ]

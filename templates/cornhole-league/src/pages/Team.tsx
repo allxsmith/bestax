@@ -170,7 +170,11 @@ export function Team() {
                             </Block>
                           </Flex>
                           <Block mb="0" textAlign="right">
-                            <Span display="block" textSize="4" textWeight="bold">
+                            <Span
+                              display="block"
+                              textSize="4"
+                              textWeight="bold"
+                            >
                               {stats.ppf.toFixed(1)}
                             </Span>
                             <Span display="block" textSize="7" textColor="grey">
@@ -239,7 +243,11 @@ export function Team() {
                         />
                       </Flex>
                       <Flex alignItems="center" gap="3">
-                        <Span textSize="7" textColor="grey" displayMobile="none">
+                        <Span
+                          textSize="7"
+                          textColor="grey"
+                          displayMobile="none"
+                        >
                           {gameScores(match, team)}
                         </Span>
                         <Link

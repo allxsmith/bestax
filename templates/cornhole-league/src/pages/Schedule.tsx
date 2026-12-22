@@ -21,12 +21,7 @@ import {
   nearDay,
   weekNight,
 } from '../data/dates';
-import {
-  TEAMS,
-  VENUES,
-  placeholderTeam,
-  type VenueId,
-} from '../data/league';
+import { TEAMS, VENUES, placeholderTeam, type VenueId } from '../data/league';
 import {
   QUARTERFINAL_MATCHES,
   SEASON_MATCHES,
@@ -112,8 +107,7 @@ export function Schedule() {
     .map(day => ({
       ...day,
       fixtures: day.fixtures.filter(
-        fixture =>
-          !team || fixture.home.id === team || fixture.away.id === team
+        fixture => !team || fixture.home.id === team || fixture.away.id === team
       ),
     }))
     .filter(day => day.fixtures.length > 0);

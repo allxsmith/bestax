@@ -165,7 +165,12 @@ export function Home() {
                     gap="2"
                     mb="3"
                   >
-                    <TeamName team={team} sub={team.detail} isStrong isClipped />
+                    <TeamName
+                      team={team}
+                      sub={team.detail}
+                      isStrong
+                      isClipped
+                    />
                     <Tag isRounded>{seedOf(team)}</Tag>
                   </Flex>
                 ))}
@@ -243,7 +248,11 @@ export function Home() {
       <StatsBand
         label="The season in numbers"
         figures={[
-          { icon: 'people-group', value: '12 teams', label: 'in two divisions' },
+          {
+            icon: 'people-group',
+            value: '12 teams',
+            label: 'in two divisions',
+          },
           {
             icon: 'bullseye',
             value: `${TOTALS.frames.toLocaleString('en-US')} frames`,

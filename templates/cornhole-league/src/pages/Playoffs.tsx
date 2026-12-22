@@ -100,11 +100,7 @@ export function Playoffs() {
               <Icon name="calendar-plus" />
               <span>Add to calendar</span>
             </Button>
-            <Button
-              as={RouterLink}
-              to="/playoffs#where"
-              color="primary"
-            >
+            <Button as={RouterLink} to="/playoffs#where" color="primary">
               <Icon name="location-dot" />
               <span>Directions</span>
             </Button>

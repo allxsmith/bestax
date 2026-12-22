@@ -30,9 +30,20 @@ import {
 import { SectionBox } from '../blocks/section-box';
 import { Page } from '../composites/Page';
 import { PageHead } from '../composites/PageHead';
-import { NEXT_SEASON, SPRING_FIRST_NIGHT, longDate, monthDay } from '../data/dates';
+import {
+  NEXT_SEASON,
+  SPRING_FIRST_NIGHT,
+  addDays,
+  longDate,
+  monthDay,
+} from '../data/dates';
 import { TEAMS, VENUES } from '../data/league';
-import { SPOTS, signUps, type Night, type SignUp as Entry } from '../data/store';
+import {
+  SPOTS,
+  signUps,
+  type Night,
+  type SignUp as Entry,
+} from '../data/store';
 
 const SHIRTS = ['Small', 'Medium', 'Large', 'XL', '2XL'];
 
@@ -84,7 +95,14 @@ const SAMPLE: Entry = {
   partnerShirt: 'Large',
 };
 
-type Field = 'team' | 'captain' | 'captainEmail' | 'partner' | 'partnerEmail' | 'phone' | 'rules';
+type Field =
+  | 'team'
+  | 'captain'
+  | 'captainEmail'
+  | 'partner'
+  | 'partnerEmail'
+  | 'phone'
+  | 'rules';
 
 type Problems = Partial<Record<Field, { short: string; message: string }>>;
 
@@ -263,7 +281,11 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 </Grid>
               </Radios>
               <Block mt="4" mb="0">
-                <Paragraph textWeight="semibold" mb="2" id={`${id}-played-label`}>
+                <Paragraph
+                  textWeight="semibold"
+                  mb="2"
+                  id={`${id}-played-label`}
+                >
                   How much have you played?
                 </Paragraph>
                 <SegmentedControl
@@ -359,7 +381,7 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
               <Grid isFixed fixedCols={1} fixedColsTablet={2} gap={4} mb="4">
                 <Cell>
                   <Select
-                    label={`${first(entry.captain, "The captain")}'s shirt`}
+                    label={`${first(entry.captain, 'The captain')}'s shirt`}
                     iconLeftName="shirt"
                     isFullwidth
                     value={entry.captainShirt}
@@ -372,7 +394,7 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 </Cell>
                 <Cell>
                   <Select
-                    label={`${first(entry.partner, "Your partner")}'s shirt`}
+                    label={`${first(entry.partner, 'Your partner')}'s shirt`}
                     iconLeftName="shirt"
                     isFullwidth
                     value={entry.partnerShirt}
@@ -440,7 +462,7 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 value={
                   entry.night === 'thursday'
                     ? longDate(SPRING_FIRST_NIGHT)
-                    : 'The Sunday after'
+                    : longDate(addDays(SPRING_FIRST_NIGHT, 3))
                 }
               />
               <DescriptionList.Item
@@ -469,7 +491,11 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 : 'Every spot is taken. Sign up to join the waitlist.'}
             </Paragraph>
           </Box>
-          <Box bgColor="primary" backgroundColorShade="soft" shadow="shadowless">
+          <Box
+            bgColor="primary"
+            backgroundColorShade="soft"
+            shadow="shadowless"
+          >
             <Title as="h2" textSize="6" mb="3">
               Included
             </Title>
@@ -480,7 +506,11 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 ['trophy', 'A shot at the playoff night'],
               ].map(([icon, label]) => (
                 <IconText key={label}>
-                  <Icon name={icon} textColor="primary" colorShade="on-scheme" />
+                  <Icon
+                    name={icon}
+                    textColor="primary"
+                    colorShade="on-scheme"
+                  />
                   <span>{label}</span>
                 </IconText>
               ))}

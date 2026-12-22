@@ -76,7 +76,13 @@ export function Teams() {
           description="Try a shorter search, or look in both divisions."
         />
       ) : (
-        <Grid isFixed fixedCols={1} fixedColsTablet={2} fixedColsDesktop={3} gap={5}>
+        <Grid
+          isFixed
+          fixedCols={1}
+          fixedColsTablet={2}
+          fixedColsDesktop={3}
+          gap={5}
+        >
           {teams.map(team => {
             const line = lineOf(team);
             return (
@@ -112,7 +118,11 @@ export function Teams() {
                         <Span display="block" textSize="7" textColor="grey">
                           {label}
                         </Span>
-                        <Span display="block" textSize="5" textWeight="semibold">
+                        <Span
+                          display="block"
+                          textSize="5"
+                          textWeight="semibold"
+                        >
                           {value}
                         </Span>
                       </Cell>

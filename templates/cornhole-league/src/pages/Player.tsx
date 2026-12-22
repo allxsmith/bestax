@@ -163,7 +163,7 @@ export function Player() {
           >
             <LineChart
               label={`${player.name}: points per frame by week`}
-              description={`${first}'s points per frame in each of the ten weeks, beside ${other ? `${other.name}'s` : "the average over every thrower in the league"}.`}
+              description={`${first}'s points per frame in each of the ten weeks, beside ${other ? `${other.name}'s` : 'the average over every thrower in the league'}.`}
               data={weeks.map((week, k) => ({
                 week: week.week,
                 ppf: week.ppf,
