@@ -58,11 +58,7 @@
   --bulma-link-text: var(--bulma-primary-on-scheme);
 }
 
-/* The page a breadcrumb ends on, and a figure's label, in the text color. */
+/* The page a breadcrumb ends on, in the text color. */
 .breadcrumb {
   --bulma-breadcrumb-item-active-color: var(--bulma-text);
-}
-
-.stat {
-  --bulma-stat-label-color: var(--bulma-text);
 }
