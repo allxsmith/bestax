@@ -1146,7 +1146,7 @@
       "import": "import { FormDateRangeInput } from '@allxsmith/bestax-forms';",
       "compound": false,
       "propCount": 62,
-      "exampleCount": 2
+      "exampleCount": 3
     },
     {
       "name": "FormDateTimeInput",
