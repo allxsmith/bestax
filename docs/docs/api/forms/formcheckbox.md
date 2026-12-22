@@ -26,6 +26,9 @@ It comes from `@allxsmith/bestax-forms`, and it's a [`Checkbox`](../form/checkbo
 wiring done. It takes every prop `Checkbox` takes except `checked` and `defaultChecked`, which the
 form holds now, plus a `message`, and `name` says which field of the form it is.
 
+Reset it with the form's `reset()`. A `<button type="reset">` changes what the browser shows and not
+what the form holds, so the two can differ.
+
 ---
 
 ## Import
