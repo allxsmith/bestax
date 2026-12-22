@@ -219,8 +219,13 @@ export function DashPanel({
             <Span visibility={compact ? 'sr-only' : undefined}>Pending</Span>
           </Tag>
         )}
+        {/* On the page before it has anything to say, since a screen reader
+            can miss a region that arrives with its text. */}
+        <Span visibility="sr-only" role="status">
+          {copied ? `Link to ${title} copied` : ''}
+        </Span>
         {copied && (
-          <Tag color="success" isLight isRounded role="status">
+          <Tag color="success" isLight isRounded aria-hidden="true">
             Link copied
           </Tag>
         )}
