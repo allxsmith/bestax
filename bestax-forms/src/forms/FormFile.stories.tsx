@@ -69,8 +69,8 @@ const schema = z.object({
   cv: z.array(z.file()).min(1, 'Attach your CV'),
 });
 
-function ApplyForm(props: { disabled?: boolean }) {
-  const form = useForm({ schema, defaultValues: { cv: [] } });
+function ApplyForm(props: { disabled?: boolean; cv?: File[] }) {
+  const form = useForm({ schema, defaultValues: { cv: props.cv ?? [] } });
   return (
     <Form form={form} aria-label="Apply" onSubmit={() => {}}>
       <FormFile
@@ -127,7 +127,7 @@ export const Reset: Story = {
   },
 };
 
-/** `disabled` disables the input and leaves the field out of the submitted values. */
+/** `disabled` disables the input and leaves the field out of the submitted values. The schema still checks it, so the form holds a file. */
 export const Disabled: Story = {
-  render: () => <ApplyForm disabled />,
+  render: () => <ApplyForm disabled cv={[new File(['cv'], 'ada.pdf')]} />,
 };

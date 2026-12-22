@@ -131,5 +131,7 @@ export const Reset: Story = {
 
 /** `disabled` disables the zone and leaves the field out of the submitted values. */
 export const Disabled: Story = {
-  render: () => <ListingForm disabled photos={[photo('front.png')]} />,
+  render: () => (
+    <ListingForm disabled photos={[photo('front.png'), photo('garden.png')]} />
+  ),
 };
