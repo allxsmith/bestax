@@ -693,30 +693,35 @@ function PanelBody({
               <Icon name="cube" />
               {file && <Strong>{fileName(file.path)}</Strong>}
             </Span>
-            <SegmentedControl
-              aria-label={labels.previewWidth}
-              size="small"
-              color="primary"
-              value={narrow ? 'narrow' : 'wide'}
-              onChange={value => setNarrow(value === 'narrow')}
-              displayMobile="none"
-            >
-              <SegmentedControl.Segment value="wide">
-                <Icon name="desktop" />
-                <span>{labels.wide}</span>
-              </SegmentedControl.Segment>
-              <SegmentedControl.Segment value="narrow">
-                <Icon name="mobile-screen" />
-                <span>{labels.narrow}</span>
-              </SegmentedControl.Segment>
-            </SegmentedControl>
-            <IconButton
-              icon={<Icon name="rotate-right" />}
-              aria-label={labels.reload}
-              color="ghost"
-              textColor="grey"
-              onClick={() => setReloads(n => n + 1)}
-            />
+            {/* Only with something to size or reload. */}
+            {Preview && (
+              <>
+                <SegmentedControl
+                  aria-label={labels.previewWidth}
+                  size="small"
+                  color="primary"
+                  value={narrow ? 'narrow' : 'wide'}
+                  onChange={value => setNarrow(value === 'narrow')}
+                  displayMobile="none"
+                >
+                  <SegmentedControl.Segment value="wide">
+                    <Icon name="desktop" />
+                    <span>{labels.wide}</span>
+                  </SegmentedControl.Segment>
+                  <SegmentedControl.Segment value="narrow">
+                    <Icon name="mobile-screen" />
+                    <span>{labels.narrow}</span>
+                  </SegmentedControl.Segment>
+                </SegmentedControl>
+                <IconButton
+                  icon={<Icon name="rotate-right" />}
+                  aria-label={labels.reload}
+                  color="ghost"
+                  textColor="grey"
+                  onClick={() => setReloads(n => n + 1)}
+                />
+              </>
+            )}
           </Flex>
           <ScrollArea
             orientation="vertical"

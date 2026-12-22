@@ -392,6 +392,17 @@ export async function run({
         'a file with no registered component previews nothing',
         await panel.getByText('Nothing to preview').isVisible()
       );
+      const controls = async () => [
+        await panel.getByRole('radio', { name: 'Narrow' }).count(),
+        await panel.getByRole('button', { name: 'Reload the preview' }).count(),
+      ];
+      const without = await controls();
+      record(
+        'preview',
+        'with nothing to preview, there is no width to pick and no Reload',
+        without.every(count => count === 0),
+        without.join()
+      );
       await panel.getByRole('tab', { name: /Code/ }).click();
       await panel.getByRole('button', { name: /groupByDay\.ts/ }).click();
       await page
@@ -402,6 +413,13 @@ export async function run({
         'preview',
         "a file's registered component shows in the preview",
         await panel.getByText('18 of 20 seats used').isVisible()
+      );
+      const shown = await controls();
+      record(
+        'preview',
+        'with a preview, both are there',
+        shown.every(count => count === 1),
+        shown.join()
       );
       await panel.getByRole('tab', { name: /Code/ }).click();
       await panel.getByRole('button', { name: /SeatsCard\.tsx/ }).click();
