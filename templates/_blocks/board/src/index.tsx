@@ -92,6 +92,8 @@ interface Move {
   to: string;
   /** How many cards the column held when the move was asked for. */
   held: number;
+  /** What the page's promise said, when it gave one. */
+  answer?: 'waiting' | 'yes';
 }
 
 interface Said {
@@ -136,21 +138,34 @@ export function Board<T>({
     if (!onMove) return;
     const key = getId(item);
     movesRef.current += 1;
-    const asked = {
-      id: String(movesRef.current),
-      key,
-      name: getName(item),
-      to: to.id,
-      held: countOf(to),
-    };
-    setPending(now => [...now.filter(one => one.key !== key), asked]);
-    const forget = () => setPending(now => now.filter(one => one !== asked));
+    const id = String(movesRef.current);
+    const held = countOf(to);
+    const forget = () => setPending(now => now.filter(one => one.id !== id));
     const answer = onMove(item, to.id);
-    if (answer === false) forget();
-    else if (answer instanceof Promise)
+    const waits = answer instanceof Promise;
+    setPending(now => [
+      ...now.filter(one => one.key !== key),
+      ...(answer === false
+        ? []
+        : [
+            {
+              id,
+              key,
+              name: getName(item),
+              to: to.id,
+              held,
+              answer: waits ? ('waiting' as const) : undefined,
+            },
+          ]),
+    ]);
+    if (waits)
       answer.then(
         ok => {
           if (ok === false) forget();
+          else
+            setPending(now =>
+              now.map(one => (one.id === id ? { ...one, answer: 'yes' } : one))
+            );
         },
         (error: unknown) => {
           forget();
@@ -159,15 +174,17 @@ export function Board<T>({
       );
   };
 
-  // A move is done once the page's columns show it, now or after a save, and
-  // then it's said aloud. A column that shows only some of its cards may keep
-  // the card out of sight, so one that left the board while that column's
-  // count went up has moved too.
-  const landed = pending.filter(({ key, to, held }) => {
+  // A move is done once the page's columns show it, and its promise, if it
+  // gave one, hasn't said no. Then it's said aloud. A column that shows only
+  // some of its cards may keep the card out of sight, so one that left the
+  // board has moved too, once the promise says so or, with no promise, once
+  // that column's count goes up.
+  const landed = pending.filter(({ key, to, held, answer }) => {
     const column = columns.find(c => c.id === to);
-    if (!column) return false;
+    if (!column || answer === 'waiting') return false;
     const on = columns.find(c => c.items.some(one => getId(one) === key));
-    return on ? on === column : countOf(column) > held;
+    if (on) return on === column;
+    return answer === 'yes' || countOf(column) > held;
   });
   if (landed.length) {
     setPending(pending.filter(one => !landed.includes(one)));
