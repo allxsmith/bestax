@@ -148,6 +148,7 @@ export function Album() {
           price={vinyl.price}
           unit="record"
           held="We’ll write the week it ships."
+          asksEmail
           onClose={() => setBuying(false)}
         />
       )}

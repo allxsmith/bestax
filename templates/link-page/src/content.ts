@@ -104,8 +104,19 @@ export function toDate(day: string) {
 export const part = (day: string, options: Intl.DateTimeFormatOptions) =>
   toDate(day).toLocaleDateString('en-US', options);
 
-const soldOut = SHOWS.filter(show => show.left === 'none').length;
-export const tourLine = `${SHOWS.length} shows from ${part(SHOWS[0].day, {
-  month: 'long',
-  day: 'numeric',
-})}, ${soldOut} sold out`;
+/** The shows still to come, today's included. */
+export const upcoming = () => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return SHOWS.filter(show => toDate(show.day) >= today);
+};
+
+/** The tour in a line: "12 shows from March 20, 3 sold out". */
+export const tourLine = () => {
+  const shows = upcoming();
+  if (!shows.length) return 'No dates right now';
+  const from = part(shows[0].day, { month: 'long', day: 'numeric' });
+  const soldOut = shows.filter(show => show.left === 'none').length;
+  const line = `${shows.length} ${shows.length === 1 ? 'show' : 'shows'} from ${from}`;
+  return soldOut ? `${line}, ${soldOut} sold out` : line;
+};

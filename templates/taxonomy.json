@@ -676,6 +676,7 @@
       "id": "creative",
       "label": "Creative and media",
       "description": "Making and sharing pictures, sound, film and words.",
+      "intro": "People who make things to look at, listen to or read, and need a page that shows the work before it explains it. Pictures and scenes lead, the words stay short, and the way to buy, book or write is always in view.",
       "children": [
         {
           "id": "photography",

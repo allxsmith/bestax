@@ -17,11 +17,20 @@ const DESKTOP = 1280;
 const PAGES = ['/', '/paper-moons', '/tour', '/booking', '/nowhere'];
 
 /** A page of the site at this width, laid out. */
-async function open(browser, url, path, width, colorScheme = 'light') {
+async function open(
+  browser,
+  url,
+  path,
+  width,
+  colorScheme = 'light',
+  now = '2027-01-15T12:00:00'
+) {
   const page = await browser.newPage({
     viewport: { width, height: 900 },
     colorScheme,
   });
+  // The tour leaves out the shows already played, so the day is held still.
+  await page.clock.setFixedTime(new Date(now));
   await page.goto(new URL(path, url).href);
   await page.locator('main h1').first().waitFor();
   await page.evaluate(() => document.fonts.ready);
@@ -147,6 +156,112 @@ const SCENARIOS = {
     await page.getByText('Tell us your name.').first().waitFor();
     expect('press does not', (await town.count()) === 0);
     await page.close();
+  },
+
+  async 'joining-the-list-keeps-the-keyboard-s-place'({
+    browser,
+    url,
+    expect,
+  }) {
+    const page = await open(browser, url, '/', DESKTOP);
+    const field = page.getByRole('textbox', { name: 'Email' }).last();
+    await field.fill('ruth');
+    await field.blur();
+    await field.evaluate(node => node.form.requestSubmit());
+    await page.getByText('Add an address like you@example.com.').waitFor();
+    expect(
+      'a bad address takes the focus back',
+      await field.evaluate(node => node === document.activeElement)
+    );
+    await field.fill('ruth@example.com');
+    await field.press('Enter');
+    await page.getByText(/lands in your inbox/).waitFor();
+    expect(
+      'the thank-you takes the focus',
+      await page.evaluate(
+        () =>
+          document.activeElement?.closest('[role="status"]') !== null &&
+          document.activeElement !== document.body
+      )
+    );
+    await page.close();
+  },
+
+  async 'the-next-show-is-one-still-to-come'({ browser, url, expect }) {
+    for (const [now, city, shows] of [
+      ['2027-03-22T12:00:00', 'Brackwater', 10],
+      ['2027-05-01T12:00:00', null, 0],
+    ]) {
+      const page = await open(browser, url, '/', DESKTOP, 'light', now);
+      expect(
+        `on ${now.slice(0, 10)} the home page offers ${city ?? 'no show'}`,
+        (await page.getByText('Next show').count()) === (city ? 1 : 0) &&
+          (!city || (await page.getByText(city).count()) === 1)
+      );
+      await page.goto(new URL('/tour', url).href);
+      await page
+        .getByText(city ? `${shows} nights` : 'No dates right now')
+        .waitFor();
+      await page.close();
+    }
+  },
+
+  async 'enter-holds-and-the-vinyl-asks-where-to-write'({
+    browser,
+    url,
+    expect,
+  }) {
+    const page = await open(browser, url, '/paper-moons', DESKTOP);
+    await page.getByRole('button', { name: 'Hold one' }).click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('spinbutton').fill('1.5');
+    const name = dialog.getByRole('textbox', { name: 'Name' });
+    await name.fill('Ruth Adebayo');
+    await name.press('Enter');
+    await dialog.getByText('Add an address like you@example.com.').waitFor();
+    const email = dialog.getByRole('textbox', { name: 'Email' });
+    expect(
+      'the field with the problem takes the focus',
+      await email.evaluate(node => node === document.activeElement)
+    );
+    await email.fill('ruth@example.com');
+    await email.press('Enter');
+    await dialog.getByText(/Held: 2 records for Ruth Adebayo/).waitFor();
+    await page.close();
+  },
+
+  async 'every-look-can-be-read'({ browser, url, expect }) {
+    for (const scheme of ['light', 'dark']) {
+      const page = await open(browser, url, '/', DESKTOP, scheme);
+      for (const look of ['Midnight', 'Ember', 'Aurora', 'Dusk']) {
+        await page.getByText(look, { exact: true }).click();
+        const ratio = await page.evaluate(() => {
+          // The primary as text, against the page, as the browser resolves both.
+          const probe = document
+            .querySelector('main')
+            .appendChild(document.createElement('p'));
+          const resolved = color => {
+            probe.style.color = color;
+            const [r, g, b] = getComputedStyle(probe)
+              .color.match(/[\d.]+/g)
+              .map(Number);
+            const part = c =>
+              (c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            return 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b);
+          };
+          const text = resolved(
+            'hsl(var(--bulma-primary-h) var(--bulma-primary-s) var(--bulma-primary-on-scheme-l))'
+          );
+          const back = resolved('var(--bulma-scheme-main)');
+          probe.remove();
+          return (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05);
+        });
+        expect(`${look} reads at 4.5:1 or more, ${scheme}`, ratio >= 4.5, {
+          ratio,
+        });
+      }
+      await page.close();
+    }
   },
 };
 

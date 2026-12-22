@@ -14,6 +14,12 @@ interface Look {
   swatch: string;
   /** The primary color, or none for bestax's own blue. */
   theme: Pick<ThemeProps, 'primaryH' | 'primaryS' | 'primaryL'>;
+  /**
+   * How light the color is as text, in each scheme, so it can be read on the
+   * page and on the soft tiles. Left out, it's the one worked out for bestax's
+   * blue, which another hue needs its own of.
+   */
+  asText?: { light: string; dark: string };
 }
 
 export const LOOKS = {
@@ -28,18 +34,21 @@ export const LOOKS = {
     palette: 'ember',
     swatch: 'hsl(19 73% 42%)',
     theme: { primaryH: '19', primaryS: '73%', primaryL: '42%' },
+    asText: { light: '38%', dark: '62%' },
   },
   aurora: {
     label: 'Aurora',
     palette: 'aurora',
     swatch: 'hsl(159 70% 29%)',
     theme: { primaryH: '159', primaryS: '70%', primaryL: '29%' },
+    asText: { light: '28%', dark: '50%' },
   },
   dusk: {
     label: 'Dusk',
     palette: 'dusk',
     swatch: 'hsl(338 49% 46%)',
     theme: { primaryH: '338', primaryS: '49%', primaryL: '46%' },
+    asText: { light: '44%', dark: '64%' },
   },
 } as const satisfies Record<string, Look>;
 
@@ -84,5 +93,6 @@ export function useLook() {
     read,
     () => 'midnight' as const
   );
-  return { name, ...LOOKS[name] };
+  const look: Look = LOOKS[name];
+  return { name, ...look };
 }

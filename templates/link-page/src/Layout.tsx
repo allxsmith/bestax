@@ -21,12 +21,17 @@ import { useLook } from './themes';
 
 /** Every page: the look's sky, one narrow column, and the looks at its foot. */
 export function Layout() {
-  const { mode } = useColorMode();
-  const { theme } = useLook();
+  const { mode, scheme } = useColorMode();
+  const { theme, asText } = useLook();
   const { pathname } = useLocation();
   const isHome = pathname === '/';
   return (
-    <Theme isRoot colorMode={mode} {...theme}>
+    <Theme
+      isRoot
+      colorMode={mode}
+      {...theme}
+      bulmaVars={asText && { '--bulma-primary-on-scheme-l': asText[scheme] }}
+    >
       <Backdrop />
       {/* Not a Section: a header or footer inside one is not the page's own. */}
       <Block px="5" py="5" mb="0">

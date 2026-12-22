@@ -15,10 +15,11 @@ import {
 import { DateTile } from '../composites/DateTile';
 import { TicketDialog } from '../composites/TicketDialog';
 import { useTitle } from '../composites/useTitle';
-import { PAST, SHOWS, type Show } from '../content';
+import { PAST, upcoming, type Show } from '../content';
 
 export function Tour() {
   useTitle('Spring tour');
+  const shows = upcoming();
   const [buying, setBuying] = useState<Show | null>(null);
   const [isPastOpen, setPastOpen] = useState(false);
   return (
@@ -37,10 +38,12 @@ export function Tour() {
           Spring 2027
         </Title>
         <SubTitle as="p" textSize="5">
-          {SHOWS.length} nights, small rooms, and the whole album live.
+          {shows.length
+            ? `${shows.length} ${shows.length === 1 ? 'night' : 'nights'}, small rooms, and the whole album live.`
+            : 'No dates right now. The band’s letter has the next ones first.'}
         </SubTitle>
       </Flex>
-      {SHOWS.map(show => (
+      {shows.map(show => (
         <Box key={show.day} p="3" mb="3">
           <Flex alignItems="center" gap="3">
             <DateTile day={show.day} />

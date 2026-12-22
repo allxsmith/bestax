@@ -7,7 +7,7 @@
   "style": ["playful"],
   "scheme": "both",
   "layout": ["card-grid"],
-  "level": "standard",
+  "level": "complete",
   "pages": [
     { "path": "/", "title": "The links" },
     { "path": "/paper-moons", "title": "Album" },

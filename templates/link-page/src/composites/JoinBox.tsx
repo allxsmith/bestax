@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   Block,
   Box,
@@ -8,6 +8,7 @@ import {
   Paragraph,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { focusOnArrival } from './focusOnArrival';
 
 /**
  * The band's letter. Nothing is sent: hand the address to your own mailing
@@ -15,6 +16,7 @@ import {
  */
 export function JoinBox() {
   const [email, setEmail] = useState('');
+  const fieldRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState('');
   const [joined, setJoined] = useState(false);
 
@@ -22,6 +24,7 @@ export function JoinBox() {
     event.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setProblem('Add an address like you@example.com.');
+      fieldRef.current?.focus();
       return;
     }
     setJoined(true);
@@ -34,11 +37,13 @@ export function JoinBox() {
       </Title>
       <div role="status">
         {joined && (
-          <Paragraph>
-            <Icon name="circle-check" textColor="success" /> The next song lands
-            in your inbox a week before anywhere else. We write about once a
-            month.
-          </Paragraph>
+          <div ref={focusOnArrival} tabIndex={-1}>
+            <Paragraph>
+              <Icon name="circle-check" textColor="success" /> The next song
+              lands in your inbox a week before anywhere else. We write about
+              once a month.
+            </Paragraph>
+          </div>
         )}
       </div>
       {!joined && (
@@ -47,6 +52,7 @@ export function JoinBox() {
             A letter about once a month, with new songs a week early.
           </Paragraph>
           <Input
+            ref={fieldRef}
             label="Email"
             type="email"
             autoComplete="email"
