@@ -1,0 +1,58 @@
+/*
+ * What no helper prop gives the countdown's tiles. The classes are
+ * unprefixed, as in the stylesheet every template loads.
+ */
+
+/* Equal shares of the row, however wide each figure is. Each tile is a
+   container, so its figure can size itself to the tile. */
+.countdown-tile {
+  flex: 1 1 0;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+/* The three looks. Bulma has a helper for the fill, and none for a border
+   or for the box's shadow outside a Box. */
+.countdown-tile.is-muted {
+  background-color: var(--bulma-scheme-main-ter);
+}
+
+.countdown-tile.is-raised {
+  background-color: var(--bulma-scheme-main);
+  box-shadow: var(--bulma-shadow);
+}
+
+.countdown-tile.is-flat {
+  border: 1px solid var(--bulma-border-weak);
+}
+
+/* A figure keeps its digits one width, so the row holds still as they
+   change, and gives way to a narrow tile: at just under half the
+   tile's width, three digits stay inside it, as four large tiles in a
+   phone's card need for a count of days in the hundreds. */
+.countdown-figure {
+  font-size: min(1.75rem, 48cqi);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--bulma-text-strong);
+}
+
+.countdown-figure.is-large {
+  font-size: min(2.5rem, 48cqi);
+}
+
+/* The heading and the figures take the strong text color, as a title does. */
+.countdown-label {
+  color: var(--bulma-text-strong);
+}
+
+/* A word wider than its tile breaks rather than spilling out of it. Four
+   tiles in a phone's card want short words, "min" for "minutes". */
+.countdown-unit {
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.countdown-unit.is-caps {
+  letter-spacing: 0.04em;
+}

@@ -237,6 +237,9 @@ export const SCSS_SOURCES = {
   EmptyState: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/components/_emptystate.scss' },
   ],
+  EventCalendar: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/components/_eventcalendar.scss' },
+  ],
   Field: [{ pkg: 'bulma', path: 'sass/form/tools.scss' }],
   Fieldset: [{ pkg: 'repo', path: 'bulma-ui/src/scss/form/_fieldset.scss' }],
   Figure: [],

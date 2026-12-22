@@ -6,6 +6,7 @@ import {
   LabelList,
   type FunnelProps,
 } from 'recharts';
+import { useSteadyAnimation } from '../internal/animation';
 import { ChartFrame, chartSize } from '../internal/ChartFrame';
 import { chartTokens } from '../internal/colors';
 import {
@@ -136,6 +137,16 @@ export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(
     const room = (side: 'left' | 'right') =>
       showLabels && labelsPosition === side ? LABEL_ROOM : MARGIN;
 
+    const animation = useSteadyAnimation(entries, [
+      isReversed,
+      labelsPosition,
+      showLabels,
+      width,
+      height,
+      funnelProps,
+      chartProps,
+    ]);
+
     return (
       <ChartFrame
         ref={ref}
@@ -166,6 +177,7 @@ export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(
               reversed={isReversed}
               stroke={chartTokens.stroke}
               {...funnelProps}
+              {...animation.animate('stages', funnelProps)}
             >
               {shown.map(slice => (
                 <Cell key={slice.name} fill={slice.fill} />
@@ -184,6 +196,7 @@ export const FunnelChart = forwardRef<HTMLElement, FunnelChartProps>(
               ) : null}
             </Funnel>
             {tooltip}
+            {animation.watch}
             {children}
           </RechartsFunnelChart>
         )}

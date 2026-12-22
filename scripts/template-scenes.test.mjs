@@ -12,6 +12,7 @@ import { spawnSync } from 'node:child_process';
 import {
   appendFileSync,
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -45,7 +46,6 @@ import {
   componentName,
   drawReference,
   drawScene,
-  isKit,
   loadScene,
   method,
   paletteWords,
@@ -61,7 +61,7 @@ import {
   sourceProblems,
   stalePictures,
 } from './lib/template-scenes.mjs';
-import { scenePictures } from './lib/templates.mjs';
+import { isKit, scenePictures } from './lib/templates.mjs';
 import { mix, shade } from '../templates/_scenes/scene-kit/src/color.ts';
 import { kindOf } from '../templates/_scenes/scene-kit/src/frame.tsx';
 import { cos, n, sin } from '../templates/_scenes/scene-kit/src/numbers.ts';
@@ -262,6 +262,14 @@ function holdsPicture(root, parts, name, { path, depicts, kind, props }) {
       await draw({ label: 'Our clinic' }),
       /^<svg [^>]*aria-label="Our clinic"/
     );
+    // No label given is the default, not decoration.
+    assert.equal(await draw({ label: undefined }), await draw());
+  });
+
+  it('is hidden from screen readers when its label is empty, as decoration', async () => {
+    const tag = /^<svg [^>]*>/.exec(await draw({ label: '' }))[0];
+    assert.match(tag, /\saria-hidden="true"/);
+    assert.doesNotMatch(tag, /\s(?:role|aria-label)=/);
   });
 
   it('describes what it shows in words true in every palette', () => {
@@ -414,10 +422,15 @@ describe('the scene library', () => {
     assert.ok(PARTS.has('scene-kit'));
     assert.ok(SCENES.length > 0);
     for (const name of SCENES) {
-      assert.deepEqual(
-        readScene(REPO, name, PARTS).scenes,
-        ['scene-kit'],
+      const drawnWith = readScene(REPO, name, PARTS).scenes;
+      assert.ok(
+        drawnWith.includes('scene-kit'),
         `${name} draws with the kit, so its block.json names it`
+      );
+      assert.deepEqual(
+        drawnWith.filter(part => SCENES.includes(part)),
+        [],
+        `${name} names only kits, not another picture`
       );
     }
   });
@@ -426,7 +439,57 @@ describe('the scene library', () => {
     assert.deepEqual(sourceProblems(REPO), []);
   });
 
+  // The gallery's picture of a scene is its preview at `#card`, which the
+  // preview the reader writes answers. One written by hand has to as well.
+  it('has previews that show one picture at #card', () => {
+    for (const name of SCENES) {
+      const path = join(REPO, SCENES_DIR, name, 'preview/App.tsx');
+      if (!existsSync(path)) continue;
+      assert.match(
+        readFileSync(path, 'utf8'),
+        /['"]#card['"]/,
+        `${name}'s preview shows the scene alone at #card`
+      );
+    }
+  });
+
   for (const name of SCENES) holdsScene(REPO, PARTS, name);
+});
+
+describe('a wild place drawn mirrored', () => {
+  const place = props =>
+    renderScene(REPO, 'wild-places', {
+      kind: 'sea-stacks',
+      palette: 'night',
+      ...props,
+    });
+
+  it('reverses the whole picture, and only when asked', async () => {
+    const flip = 'transform="translate(1200 0) scale(-1 1)"';
+    assert.ok((await place({ mirrored: true })).includes(flip));
+    assert.ok(!(await place()).includes(flip));
+    assert.equal(await place({ mirrored: false }), await place());
+  });
+
+  it('leaves the moon its own face', async () => {
+    // The disc, then the marks on it, as offsets from its middle.
+    const marks = svg => {
+      const [, x, rest] =
+        /<circle cx="([\d.]+)" cy="[\d.]+" r="\d+" fill="#[^"]+"><\/circle><g fill="[^"]+" fill-opacity="0.14">(.*?)<\/g>/.exec(
+          svg
+        );
+      return [...rest.matchAll(/cx="([\d.]+)"/g)].map(([, cx]) =>
+        Math.round(cx - x)
+      );
+    };
+    const plain = marks(await place());
+    assert.equal(plain.length, 3);
+    // Turned back inside the reversed drawing, they read as they did.
+    assert.deepEqual(
+      marks(await place({ mirrored: true })).map(dx => -dx),
+      plain
+    );
+  });
 });
 
 describe("a book cover's lettering", () => {
@@ -1113,5 +1176,96 @@ describe('the medal, held still', () => {
       still,
       /bxs-twinkle|animation-delay|class="medal-(?:sway|disc|glint|burst)"/
     );
+  });
+});
+
+describe('the card, whatever is on it', () => {
+  // A star beside the digits reads as a dot, and one on a letter as a flaw.
+  // Every star is a small circle or a small sparkle, drawn from the seed.
+  const stars = markup => [
+    ...[...markup.matchAll(/<circle cx="([\d.]+)" cy="([\d.]+)" r="([\d.]+)"/g)]
+      .map(([, x, y, r]) => [Number(x), Number(y), Number(r)])
+      .filter(([, , r]) => r < 5),
+    ...[
+      ...markup.matchAll(
+        /<path transform="translate\(([\d.]+) ([\d.]+)\)" d="M0 -([\d.]+)Q/g
+      ),
+    ]
+      .map(([, x, y, r]) => [Number(x), Number(y), Number(r)])
+      .filter(([, , r]) => r < 5),
+  ];
+  // The print as the card sets it, from 8 left of it and to its end at about
+  // the width of its letters, with the chip and the contactless mark.
+  const printed = markup => [
+    ...[
+      ...markup.matchAll(
+        /<text x="26" y="(\d+)"[^>]*font-size="([\d.]+)"[^>]*>([^<]+)</g
+      ),
+    ].map(([, y, size, words]) => ({
+      right: 26 + words.length * Number(size) * 0.62,
+      top: Number(y) - Number(size),
+      bottom: Number(y) + 4,
+    })),
+    ...(/x="26" y="78"/.test(markup)
+      ? [{ right: 106, top: 76, bottom: 112 }]
+      : []),
+  ];
+
+  it('says which design it is where the design is all that differs', async () => {
+    const names = await Promise.all(
+      ['night', 'fern'].map(async design => {
+        const markup = await renderScene(REPO, 'card-art', { design });
+        return markup.match(/aria-label="([^"]+)"/)?.[1];
+      })
+    );
+    assert.deepEqual(names, [
+      'Demo Bank Everyday card, Night sky design, ending 0001',
+      'Demo Bank Everyday card, Fern design, ending 0001',
+    ]);
+  });
+
+  it('keeps its stars off the print and the chip', async () => {
+    const states = [
+      {},
+      { virtual: true },
+      { frozen: true },
+      { virtual: true, number: '0000 0000 0000 0002' },
+      { issuer: 'Thistlebrook and Daughters', holder: 'IMANI CASTELLANOS' },
+    ];
+    const designs = [
+      'night',
+      'dawn',
+      'fern',
+      'glacier',
+      'graphite',
+      'aurora',
+      'grove',
+    ];
+    for (const state of states) {
+      // A star's place comes from the seed and the print, not the design, so
+      // each design takes its turn rather than every seed.
+      for (let seed = 1; seed <= designs.length; seed++) {
+        const design = designs[seed - 1];
+        const markup = await renderScene(REPO, 'card-art', {
+          design,
+          seed,
+          ...state,
+        });
+        const found = stars(markup);
+        const boxes = printed(markup);
+        assert.ok(found.length >= 8, 'the card still has stars');
+        assert.ok(boxes.length >= 4, 'the print was found');
+        for (const [x, y, r] of found) {
+          const on = boxes.find(
+            ({ right, top, bottom }) =>
+              x - r < right && y + r > top && y - r < bottom
+          );
+          assert.ok(
+            !on,
+            `${design}, seed ${seed}, ${JSON.stringify(state)}: a star at ${x}, ${y} is on the print`
+          );
+        }
+      }
+    }
   });
 });
