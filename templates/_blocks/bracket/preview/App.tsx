@@ -58,7 +58,7 @@ const PLAYOFFS: BracketRound[] = [
   {
     id: 'quarterfinals',
     name: 'Quarterfinals',
-    when: 'Monday, December 14 · Grange Hall',
+    when: 'Monday, December 14, 7:00 PM · Clovermead Grange Hall',
     matches: [
       {
         id: 'qf1',

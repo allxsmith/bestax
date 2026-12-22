@@ -70,7 +70,7 @@ export async function run({
         'a round says when it is played',
         await quarters
           .first()
-          .getByText('Monday, December 14 · Grange Hall')
+          .getByText('Monday, December 14, 7:00 PM · Clovermead Grange Hall')
           .isVisible()
       );
       const first = quarters.first().getByRole('listitem').first();
