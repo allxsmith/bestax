@@ -32,10 +32,12 @@
 
 /* Bulma's ring takes the size of the tab's small text and most of its color
    is let through, which is hard to see on a tab this slim. This one goes all
-   the way round, so the tab stands off the edge while it has focus. */
+   the way round, so the tab stands off the edge while it has focus. It has a
+   light band and a dark one, since a page may put anything behind the tab. */
 .button.icon-button.page-viewer-tab:focus-visible {
   margin-right: 4px;
   border-radius: 8px;
   outline: 2px solid var(--bulma-text-strong);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--bulma-scheme-main);
 }
