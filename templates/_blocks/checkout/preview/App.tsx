@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   Block,
   Button,
+  Checkbox,
   Column,
   Columns,
   Container,
@@ -23,6 +24,7 @@ import {
   CheckoutSubmit,
   CheckoutSummary,
   CheckoutSummaryBar,
+  EMPTY_ADDRESS,
   OrderFacts,
   OrderLines,
   OrderProgress,
@@ -31,6 +33,7 @@ import {
   orderFacts,
   orderSummaryRows,
   useCheckout,
+  type Address,
   type CheckoutOptions,
   type Order,
 } from './blocks/checkout';
@@ -38,12 +41,36 @@ import { formatMoney, type CartLine } from './blocks/store-kit';
 import { cart, fillCart, orders } from './shop';
 import { Tin } from './Tin';
 
+// An account's saved addresses, one of them with a gap.
+const SAVED: Record<string, Address> = {
+  Home: {
+    firstName: 'Wren',
+    lastName: 'Adair',
+    street: '12 Fuller Lane',
+    city: 'Juniper Flats',
+    region: 'OR',
+    postal: '97488',
+    phone: '(555) 014-2290',
+  },
+  Studio: {
+    firstName: 'Wren',
+    lastName: 'Adair',
+    street: '3 Kiln Row',
+    city: 'Juniper Flats',
+    region: 'OR',
+    postal: '97488',
+    phone: '',
+  },
+};
+const ELSEWHERE = 'Somewhere else';
+
 const PROMOS: Record<string, number> = { TEATIME: 10 };
 const SPOTS = ['By the front door', 'With a neighbor', 'In the porch'];
 
 // What the address asks the preview to show: `?covered` pays the whole order
-// with something else, and `?known` has an account's address arrive late,
-// or with `?known=part` one with no phone and a state the form doesn't list.
+// with something else, `?known` has an account's address arrive late,
+// `?known=part` one with no phone and a state the form doesn't list, and
+// `?saved` offers an account's saved addresses.
 const asked = new URLSearchParams(window.location.search);
 
 const picture = (line: CartLine) => (
@@ -52,6 +79,8 @@ const picture = (line: CartLine) => (
 
 function Form({ onPlaced }: { onPlaced: (order: Order) => void }) {
   const [spot, setSpot] = useState('');
+  const [wrap, setWrap] = useState(false);
+  const [saved, setSaved] = useState(ELSEWHERE);
   const [initial, setInitial] = useState<CheckoutOptions['initial']>();
   useEffect(() => {
     if (!asked.has('known')) return;
@@ -93,6 +122,9 @@ function Form({ onPlaced }: { onPlaced: (order: Order) => void }) {
     ],
     promos: PROMOS,
     tax: ({ subtotal, discount }) => (subtotal - discount) * 0.08,
+    extras: wrap
+      ? [{ id: 'gift-wrap', label: 'Gift wrap', amount: 500 }]
+      : undefined,
     credit: asked.has('covered') ? 100000 : 0,
     initial,
     data: { spot },
@@ -132,7 +164,28 @@ function Form({ onPlaced }: { onPlaced: (order: Order) => void }) {
               checkout={checkout}
               letter="Send me the monthly letter from the tasting room"
             />
-            <CheckoutAddress checkout={checkout} />
+            <CheckoutAddress
+              key={saved}
+              checkout={checkout}
+              hideFields={saved !== ELSEWHERE}
+              before={
+                asked.has('saved') && (
+                  <Select
+                    label="Deliver to"
+                    value={saved}
+                    onChange={event => {
+                      const { value } = event.target;
+                      setSaved(value);
+                      checkout.setAddress(SAVED[value] ?? EMPTY_ADDRESS);
+                    }}
+                  >
+                    {[...Object.keys(SAVED), ELSEWHERE].map(each => (
+                      <option key={each}>{each}</option>
+                    ))}
+                  </Select>
+                )
+              }
+            />
             <CheckoutShipping checkout={checkout} />
             <CheckoutSection n={4} title="Where to leave it">
               <Select
@@ -154,6 +207,13 @@ function Form({ onPlaced }: { onPlaced: (order: Order) => void }) {
                   <option key={each}>{each}</option>
                 ))}
               </Select>
+              <Checkbox
+                checked={wrap}
+                onChange={event => setWrap(event.target.checked)}
+              >
+                {' '}
+                Gift wrap it, $5
+              </Checkbox>
             </CheckoutSection>
             <CheckoutPayment checkout={checkout} n={5} />
             <CheckoutSubmit checkout={checkout} />
