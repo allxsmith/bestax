@@ -92,8 +92,8 @@ const SCENARIOS = {
     }
   },
 
-  // Today, 7 days and 30 days on one row, with the export button inside
-  // the card.
+  // Today, 7 days and 30 days on one row, inside the card with the export
+  // button.
   async 'periods-share-a-row'({ browser, url, expect }) {
     for (const width of PHONES) {
       const { page, close } = await open(browser, url, '/', width);
@@ -109,6 +109,11 @@ const SCENARIOS = {
             Math.round(button.getBoundingClientRect().top)
           ),
           inner,
+          periods: Math.max(
+            ...[...group.querySelectorAll('button')].map(
+              button => button.getBoundingClientRect().right
+            )
+          ),
           export: document
             .querySelector('button[aria-label="Export as CSV"]')
             ?.getBoundingClientRect().right,
@@ -117,6 +122,11 @@ const SCENARIOS = {
       expect(
         `the three periods share a row, ${width}`,
         row?.tops.length === 3 && row.tops.every(top => top === row.tops[0]),
+        row
+      );
+      expect(
+        `the three periods stay inside the preview, ${width}`,
+        row !== null && row.periods <= row.inner + 1,
         row
       );
       expect(
