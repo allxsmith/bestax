@@ -4,14 +4,14 @@ import {
   Column,
   Columns,
   Icon,
+  Paragraph,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { Band, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { CompareTable, PricingPlans, type Plan } from '../blocks/pricing';
-import { Faq } from '../blocks/faq';
+import { AskUs, Faq } from '../blocks/faq';
 import { CallToAction } from '../blocks/call-to-action';
-import { AskUsAside } from '../composites/AskUsAside';
 import {
   BILLING_QUESTIONS,
   COMPARE,
@@ -106,7 +106,13 @@ export function Pricing() {
               align="left"
             />
           }
-          aside={<AskUsAside />}
+          aside={
+            <AskUs icon="comments" title="Still curious?" email={PRODUCT.email}>
+              <Paragraph>
+                Ask the demo, or write to us. A person answers within a day.
+              </Paragraph>
+            </AskUs>
+          }
         />
       </Band>
 
