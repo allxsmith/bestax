@@ -510,7 +510,7 @@ export const STORIES: Story[] = [
     art: { scene: 'ops-sky', seed: 3 },
     body: [
       {
-        p: 'When I started, the window looked onto a car park. Then a crane, for two years. Then a tower, floor by floor, until the afternoon it took the sun.',
+        p: 'When I started, the window looked onto a parking lot. Then a crane, for two years. Then a tower, floor by floor, until the afternoon it took the sun.',
       },
       {
         p: 'I never learned what the tower was for. I knew its cleaners by their shifts, and they, I suppose, knew mine.',
