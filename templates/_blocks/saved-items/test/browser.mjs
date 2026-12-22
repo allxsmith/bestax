@@ -161,11 +161,21 @@ export async function run({
       );
       await alerts.dispatchEvent('click');
       record('it flips', await alerts.isChecked());
+      // Held down, Enter repeats once focus has moved to the next button.
       await page
         .getByRole('button', { name: 'Remove the search Remote research' })
-        .click();
+        .focus();
+      for (let down = 0; down < 3; down += 1) {
+        await page.keyboard.down('Enter');
+        await page.waitForTimeout(100);
+      }
+      await page.keyboard.up('Enter');
       const left = await page.getByRole('checkbox').count();
-      record('remove takes the search off', left === 1, `${left}`);
+      record(
+        'Enter held on remove takes one search off',
+        left === 1,
+        `${left}`
+      );
       const focused = () =>
         page.evaluate(() => {
           const node = document.activeElement;
