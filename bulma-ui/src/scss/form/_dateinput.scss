@@ -110,8 +110,9 @@ $calendar-radius: cv.getVar('radius') !default;
 }
 
 // A rule of its own, so a browser without `:has()` still applies the one
-// above.
-.#{iv.$class-prefix}picker-popover:has(> .#{iv.$class-prefix}calendar-months) {
+// above. The months may sit inside a panel in the popover, as
+// DateTimeRangeInput's do, so it asks for them at any depth.
+.#{iv.$class-prefix}picker-popover:has(.#{iv.$class-prefix}calendar-months) {
   @include cv.register-vars(
     (
       'calendar-months-gap': #{$calendar-months-gap},

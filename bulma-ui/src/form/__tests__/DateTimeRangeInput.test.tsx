@@ -851,6 +851,22 @@ describe('DateTimeRangeInput', () => {
       expect(lastRange(onChange)).toEqual([on(10, 15, 1, 10), null]);
     });
 
+    it('leave the calendar on the page it was turned to', () => {
+      render(<DateTimeRangeInput defaultValue={stay()} />);
+      open();
+      act(() => {
+        fireEvent.click(screen.getByRole('button', { name: 'Next month' }));
+      });
+      expect(screen.getByText('July 2024')).toBeInTheDocument();
+      // A wheel changes a time and no day, so there is nothing to turn back
+      // to June for.
+      turn(openWheels('Start time')[0], 'ArrowUp');
+      expect(screen.getByText('July 2024')).toBeInTheDocument();
+      turn(openWheels('End time')[0], 'ArrowUp');
+      expect(screen.getByText('July 2024')).toBeInTheDocument();
+      expect(screen.queryByText('June 2024')).not.toBeInTheDocument();
+    });
+
     it('refuse a turn past min or max', () => {
       const onChange = vi.fn();
       render(

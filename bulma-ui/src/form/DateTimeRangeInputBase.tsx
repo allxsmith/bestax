@@ -539,15 +539,23 @@ export const DateTimeRangeInputBase = forwardRef<
   useEffect(() => {
     if (!open) forgetHeldEnd();
   }, [open, forgetHeldEnd]);
+  // The wheels change an end's time and leave the calendar where it is: its
+  // focused day and the months it shows, which the user may have turned to
+  // another page. A typed or natively picked end can land on any day, so
+  // those bring the calendar to it.
+  const setStartTo = useCallback(
+    (next: Date | null) => commitRange([next, endFor(next)]),
+    [endFor, commitRange]
+  );
   const commitStart = useCallback(
     (next: Date | null) => {
-      commitRange([next, endFor(next)]);
+      setStartTo(next);
       if (next) {
         setFocusedDate(next);
         showTypedDay(next, 'first');
       }
     },
-    [endFor, commitRange, showTypedDay]
+    [setStartTo, showTypedDay]
   );
   // Every digit typed into the start commits, so a start passes through
   // values on its way to the one being typed. A value that would cost the
@@ -557,16 +565,22 @@ export const DateTimeRangeInputBase = forwardRef<
     (d: Date) => !!end && !closesRange(d, end),
     [end, closesRange]
   );
-  const commitEnd = useCallback(
+  const setEndTo = useCallback(
     (next: Date | null) => {
       forgetHeldEnd();
       commitRange([start, next]);
+    },
+    [start, commitRange, forgetHeldEnd]
+  );
+  const commitEnd = useCallback(
+    (next: Date | null) => {
+      setEndTo(next);
       if (next) {
         setFocusedDate(next);
         showTypedDay(next, 'last');
       }
     },
-    [start, commitRange, forgetHeldEnd, showTypedDay]
+    [setEndTo, showTypedDay]
   );
 
   // The calendar picks the range's days. Each takes the whole time of day
@@ -633,13 +647,13 @@ export const DateTimeRangeInputBase = forwardRef<
   );
   const handleStartWheels = useCallback(
     (parts: TimeWheelsValue) =>
-      turnWheels(start, focusedDate, commitStart, parts),
-    [turnWheels, start, focusedDate, commitStart]
+      turnWheels(start, focusedDate, setStartTo, parts),
+    [turnWheels, start, focusedDate, setStartTo]
   );
   const handleEndWheels = useCallback(
     (parts: TimeWheelsValue) =>
-      turnWheels(end, start ?? focusedDate, commitEnd, parts),
-    [turnWheels, end, start, focusedDate, commitEnd]
+      turnWheels(end, start ?? focusedDate, setEndTo, parts),
+    [turnWheels, end, start, focusedDate, setEndTo]
   );
   // The end's wheels skip the times that would put it before the start,
   // which only a time on the start's own day can. They ask about a time on

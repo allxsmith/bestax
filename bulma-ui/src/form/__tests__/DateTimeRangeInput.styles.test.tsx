@@ -1,7 +1,7 @@
 // A class on an element proves nothing about the stylesheet, so these compile
 // the real SCSS and read what it gives the field, with a class prefix and
 // without.
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { ConfigProvider } from '../../helpers/Config';
 import { compileSource } from '../../__tests__/css-cascade';
@@ -103,5 +103,34 @@ describe.each([
       expect(selector.startsWith(`.${prefix}datetimerangeinput `)).toBe(true);
     }
     expect(selectors.length).toBeGreaterThan(0);
+  });
+
+  // The months sit inside the panel here, not straight under the popover as
+  // DateRangeInput's do, and the popover's own rules have to find them there.
+  it('gives several months in the popover their width and their gap', () => {
+    inject(
+      compileSource(
+        `@use 'bulma/sass/utilities/initial-variables' with ($class-prefix: '${prefix}');
+         @use 'form/picker-popover';
+         @use 'form/dateinput';`
+      )
+    );
+    render(
+      <ConfigProvider classPrefix={prefix}>
+        <DateTimeRangeInput
+          label="Stay"
+          mobileNative={false}
+          monthsToShow={2}
+          appendToBody
+        />
+      </ConfigProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: /choose/i }));
+    const popover = screen.getByRole('dialog');
+    expect(popover.querySelector(`.${prefix}calendar-months`)).not.toBeNull();
+    expect(style(popover).width).toBe('max-content');
+    expect(style(popover).getPropertyValue('--bulma-calendar-months-gap')).toBe(
+      'var(--bulma-block-spacing)'
+    );
   });
 });

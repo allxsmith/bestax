@@ -89,7 +89,9 @@ $picker-trigger-disabled-opacity: 0.5 !default;
   }
   // Several months take their own width rather than the field's, so they
   // sit side by side, up to the window's width, where they wrap to a column.
-  &:has(> .#{iv.$class-prefix}calendar-months) {
+  // They are the popover's own child in DateRangeInput and sit inside a
+  // panel in DateTimeRangeInput, so this asks for them at any depth.
+  &:has(.#{iv.$class-prefix}calendar-months) {
     width: max-content;
     max-width: cv.getVar('picker-popover-months-max-width');
   }
