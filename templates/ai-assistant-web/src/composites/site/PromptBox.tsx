@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Box,
@@ -10,6 +10,7 @@ import {
   TextArea,
 } from '@allxsmith/bestax-bulma';
 import { useChats } from '../../chat/store.tsx';
+import { useSettings } from '../../settings.tsx';
 import { PROMPTS } from '../../site/content.ts';
 import { ModelPicker } from '../ModelPicker.tsx';
 
@@ -27,6 +28,7 @@ export function PromptBox() {
   // The model picked here, or the one the app is on while none is.
   const { modelId } = useChats();
   const [picked, setPicked] = useState<string | null>(null);
+  const { settings } = useSettings();
   const navigate = useNavigate();
   // Kept for the visit, since a signed-out visitor goes by the sign-in
   // page first and a link's state doesn't make that trip.
@@ -36,9 +38,22 @@ export function PromptBox() {
     else sessionStorage.removeItem(DRAFT_MODEL_KEY);
     navigate('/app');
   };
-  const submit = (event: FormEvent) => {
+  const submit = (event: FormEvent | KeyboardEvent) => {
     event.preventDefault();
     open(draft);
+  };
+  // The same keys as the app's own message box, as Settings has them.
+  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    const sends =
+      event.key === 'Enter' &&
+      !event.shiftKey &&
+      !event.altKey &&
+      // Enter that ends a word typed with an input method isn't a send.
+      // Safari reports it late, by its key code.
+      !event.nativeEvent.isComposing &&
+      event.keyCode !== 229 &&
+      (settings.sendWithEnter || event.ctrlKey || event.metaKey);
+    if (sends && draft.trim()) submit(event);
   };
   return (
     <>
@@ -51,6 +66,7 @@ export function PromptBox() {
             hasFixedSize
             value={draft}
             onChange={event => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
             style={{ border: 0, boxShadow: 'none', background: 'transparent' }}
           />
           <Flex alignItems="center" justifyContent="space-between" mt="2">
