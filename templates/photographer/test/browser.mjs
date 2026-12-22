@@ -78,7 +78,9 @@ const SCENARIOS = {
     const page = await open(browser, url, '/work', DESKTOP);
     const wall = page.locator('.photo-button');
     const all = await wall.count();
-    await page.getByRole('button', { name: /^Coastlines/ }).click();
+    const pick = page.getByRole('button', { name: /^Coastlines/ });
+    await pick.click();
+    await pick.and(page.locator('[aria-pressed="true"]')).waitFor();
     const some = await wall.count();
     expect('a series leaves fewer', some > 0 && some < all, { all, some });
     expect('and is in the address', page.url().endsWith('?series=coastlines'));

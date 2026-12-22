@@ -34,6 +34,8 @@ export interface Drawing {
   place: Place;
   palette: PaletteName;
   seed: number;
+  /** Drawn left to right the other way, so two of one kind differ. */
+  mirrored?: boolean;
 }
 
 export type Shape = 'landscape' | 'portrait' | 'square';
@@ -134,6 +136,7 @@ export const PHOTOS: Photo[] = [
     place: 'aurora-ridge',
     palette: 'night',
     seed: 6,
+    mirrored: true,
     shape: 'portrait',
     made: '14mm, f/2, 6s, ISO 2500',
   },
@@ -145,6 +148,7 @@ export const PHOTOS: Photo[] = [
     place: 'sea-stacks',
     palette: 'day',
     seed: 3,
+    mirrored: true,
     shape: 'landscape',
     made: '24mm, f/11, 1/125s, ISO 100',
   },
@@ -189,6 +193,7 @@ export const PHOTOS: Photo[] = [
     place: 'mountain-lake',
     palette: 'dusk',
     seed: 7,
+    mirrored: true,
     shape: 'landscape',
     made: '16mm, f/8, 4s, ISO 100',
   },

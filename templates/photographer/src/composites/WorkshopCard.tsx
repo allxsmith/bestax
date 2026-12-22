@@ -29,17 +29,12 @@ export function WorkshopCard({
   const isFull = booked >= of;
   const action = isFull ? 'Join the waiting list' : 'Book a place';
   return (
-    <Card overflow="hidden" mb="5">
-      <Columns gap="0" mb="0">
+    <Card mb="5">
+      <Columns gap="5">
         <Column sizeTablet="5">
-          <PhotoBox
-            drawing={photo}
-            label={photo.title}
-            shape="filling"
-            isSharp
-          />
+          <PhotoBox drawing={photo} label={photo.title} shape="filling" />
         </Column>
-        <Column p="5">
+        <Column>
           <Tags>
             <Tag color="primary">
               <Icon name="calendar" size="small" />

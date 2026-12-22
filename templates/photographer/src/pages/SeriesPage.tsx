@@ -90,6 +90,7 @@ export function SeriesPage() {
               key={series.slug}
               photos={photosIn(series.slug)}
               label={series.name}
+              isWide={photosIn(series.slug).length % 3 === 0}
             />
           </Block>
           <PhotoLink
@@ -106,7 +107,7 @@ export function SeriesPage() {
               textColor="white"
               mb="0"
             >
-              {next.name} <Icon name="arrow-right" size="small" />
+              {next.name} <Icon name="arrow-right" size="small" ml="2" />
             </Title>
           </PhotoLink>
         </Container>

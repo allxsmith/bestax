@@ -9,7 +9,7 @@ import type { Drawing, Shape } from '../content';
  * address in PhotoWall.
  */
 export function PhotoArt({
-  drawing: { place, palette, seed },
+  drawing: { place, palette, seed, mirrored },
   label,
 }: {
   drawing: Drawing;
@@ -20,7 +20,7 @@ export function PhotoArt({
   return place === 'city' ? (
     <CitySkyline {...shared} />
   ) : (
-    <WildPlaces kind={place} {...shared} />
+    <WildPlaces kind={place} mirrored={mirrored} {...shared} />
   );
 }
 

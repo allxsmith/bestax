@@ -34,10 +34,17 @@
   aspect-ratio: 3 / 1;
 }
 
-/* Fills the picture's side of a card, however tall the words beside it are. */
+/* Over a card's words on a phone, and beside them, as tall as they are, from a tablet up. */
 .photo.is-filling {
-  height: 100%;
-  min-height: 14rem;
+  aspect-ratio: 3 / 2;
+}
+
+@media screen and (min-width: 769px) {
+  .photo.is-filling {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 14rem;
+  }
 }
 
 /* The wall: photographs of different heights, packed into columns. */
@@ -74,6 +81,13 @@
 /* A dark foot over a photograph, so the words on it can be read. */
 .scrim {
   background: linear-gradient(to top, hsl(0 0% 0% / 0.8), transparent 70%);
+}
+
+/* On a hero, the navbar's strip is darkened too. */
+.scrim.is-hero {
+  background:
+    linear-gradient(to bottom, hsl(0 0% 0% / 0.6), transparent 7rem),
+    linear-gradient(to top, hsl(0 0% 0% / 0.8), transparent 70%);
 }
 
 /* The wall behind a print, a shade off the page: no helper has it. */

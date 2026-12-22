@@ -140,7 +140,11 @@ export function Prints() {
           aside={
             <Paragraph>
               Anything else,{' '}
-              <Link as={RouterLink} to="/contact?topic=print">
+              <Link
+                as={RouterLink}
+                to="/contact?topic=print"
+                textTransform="underlined"
+              >
                 write to me
               </Link>{' '}
               and I’ll answer the same week.
