@@ -552,7 +552,7 @@ export function touchedTemplates(paths, slugs, partsOf = () => null) {
 
 /** A gray panel for each frame that opens another site. */
 export const OUTSIDE_FRAME_STYLE =
-  'iframe[src^="http"] { background: #e5e3df; }';
+  'iframe:is([src^="http"], [src^="//"]) { background: #e5e3df; }';
 
 /**
  * Has `page`, a page of `origin`, open an empty page in each frame that would
