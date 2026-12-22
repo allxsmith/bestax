@@ -141,8 +141,9 @@ export function downloadCalendarFile(
   );
 }
 
-/** Whether `value` reads as an email address: a name, an @ and a domain with a dot. */
-export const isEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value);
+/** Whether `value` reads as an email address: a name, one @ and a domain with a dot. */
+export const isEmail = (value: string) =>
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
 /** Whether `value` has the seven digits or more a phone number we can text needs. */
 export const isPhone = (value: string) => value.replace(/\D/g, '').length >= 7;
