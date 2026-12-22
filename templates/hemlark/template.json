@@ -18,7 +18,9 @@
     { "path": "/order/HL-23960", "title": "Order" },
     { "path": "/saved", "title": "Saved" },
     { "path": "/account/orders", "title": "Orders" },
+    { "path": "/track", "title": "Track an order" },
     { "path": "/help", "title": "Help" },
+    { "path": "/about", "title": "About" },
     { "path": "/sign-in", "title": "Sign in" },
     { "path": "/sign-up", "title": "Sign up" },
     { "path": "/account/security", "title": "Security" }

@@ -11,6 +11,7 @@ import {
 import { useColorMode } from './blocks/color-scheme';
 import { page } from './blocks/page-viewer';
 import { CheckoutLayout, Layout } from './Layout.tsx';
+import { About } from './pages/About.tsx';
 import { Bag } from './pages/Bag.tsx';
 import { CheckoutPage } from './pages/Checkout.tsx';
 import { Help } from './pages/Help.tsx';
@@ -21,6 +22,7 @@ import { Orders } from './pages/Orders.tsx';
 import { ProductPage } from './pages/Product.tsx';
 import { Saved } from './pages/Saved.tsx';
 import { Shop } from './pages/Shop.tsx';
+import { Track } from './pages/Track.tsx';
 
 // Every page sits in the color mode the footer's switch sets, held by the
 // color-scheme block.
@@ -68,7 +70,13 @@ export function createAppRouter() {
               ...page('Order', 'Public'),
             },
             { path: 'saved', Component: Saved, ...page('Saved', 'Public') },
+            {
+              path: 'track',
+              Component: Track,
+              ...page('Track an order', 'Public'),
+            },
             { path: 'help', Component: Help, ...page('Help', 'Public') },
+            { path: 'about', Component: About, ...page('About', 'Public') },
             {
               middleware: [requireSignedIn],
               // Who may open the pages under it, for the page viewer's locks.

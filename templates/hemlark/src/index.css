@@ -65,6 +65,12 @@
   width: 2.5rem;
 }
 
+/* The piece whose costs the About page counts, beside its name. */
+.cost-picture {
+  flex: none;
+  width: 8rem;
+}
+
 /* Small pictures in a row, as an order lists its pieces. */
 .order-pictures > * {
   border-radius: var(--bulma-radius);

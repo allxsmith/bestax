@@ -21,6 +21,7 @@ export function Footer() {
         {
           title: 'Help',
           items: [
+            { label: 'Track an order', to: '/track' },
             { label: 'Shipping', to: '/help?topic=Shipping' },
             { label: 'Returns', to: '/help?topic=Returns' },
             { label: 'Sizing', to: '/help?topic=Sizing' },
@@ -29,8 +30,9 @@ export function Footer() {
           ],
         },
         {
-          title: 'Account',
+          title: 'Hemlark',
           items: [
+            { label: 'About us', to: '/about' },
             { label: 'Orders', to: '/account/orders' },
             { label: 'Saved pieces', to: '/saved' },
             { label: 'Security', to: '/account/security' },

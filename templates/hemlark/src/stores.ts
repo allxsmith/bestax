@@ -78,6 +78,14 @@ const orders = createMockOrders({
 
 export const findOrder = orders.order;
 
+/** The order with this number, if it was placed with this email. */
+export function orderFor(id: string, email: string): Order | undefined {
+  const order = findOrder(id.trim().toUpperCase());
+  return order?.email.toLowerCase() === email.trim().toLowerCase()
+    ? order
+    : undefined;
+}
+
 /** The orders a signed-in shopper sees: the ones under their email address. */
 export const ordersOf = (email: string): Order[] =>
   orders
