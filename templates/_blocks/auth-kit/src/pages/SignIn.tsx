@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import {
   Form,
   Link,
   redirect,
   useActionData,
+  useLoaderData,
   useNavigation,
   useSearchParams,
   type ActionFunctionArgs,
@@ -14,10 +16,12 @@ import {
   Icon,
   Input,
   PasswordInput,
+  Span,
+  Strong,
 } from '@allxsmith/bestax-bulma';
 import { authApi, needsSecondFactor } from '../api/auth.ts';
 import { ApiError } from '../api/client.ts';
-import { demoApi } from '../api/demo.ts';
+import { demoApi, type DemoAccount } from '../api/demo.ts';
 import {
   AuthLayout,
   Callout,
@@ -43,6 +47,17 @@ import { AccountLocked } from './Lockout.tsx';
 function keepNextOf(request: Request) {
   const next = new URL(request.url).searchParams.get('next');
   return next ? `?next=${encodeURIComponent(next)}` : '';
+}
+
+// The demo account the page offers: the first whose seeded password still
+// signs in with nothing more to do, so one without two-factor on. A real backend
+// has no demo accounts, and the page then offers none.
+export async function signInLoader() {
+  const accounts = await demoApi.accounts().catch(() => null);
+  const demo = accounts?.find(
+    account => account.password && !account.hasTwoFactor
+  );
+  return { demo: demo ?? null };
 }
 
 export async function signInAction({ request }: ActionFunctionArgs) {
@@ -82,7 +97,52 @@ export async function signInAction({ request }: ActionFunctionArgs) {
   return redirect(safeNext(new URL(request.url).searchParams.get('next')));
 }
 
+// What to sign in with, said where the visitor is about to type it, and a
+// button that types it for them.
+function DemoAccountNotice({
+  demo,
+  fills,
+  onUse,
+}: {
+  demo: DemoAccount;
+  // How many times the button has filled the form.
+  fills: number;
+  onUse: () => void;
+}) {
+  return (
+    <Callout
+      icon="flask"
+      tone="info"
+      title="Try the demo"
+      mb="4"
+      data-testid="demo-account"
+    >
+      Sign in with <Strong>{demo.email}</Strong> and the password{' '}
+      <Strong>{demo.password}</Strong>.{' '}
+      <Button
+        type="button"
+        size="small"
+        ml="1"
+        onClick={onUse}
+        data-testid="use-demo-account"
+      >
+        Fill it in
+      </Button>
+      {/* Said to a screen reader each time the button fills the form: a
+          new element each time, so a second press is announced too. */}
+      <Span role="status" visibility="sr-only">
+        {fills > 0 && <Span key={fills}>Filled in. Press Sign in.</Span>}
+      </Span>
+    </Callout>
+  );
+}
+
 export function SignIn() {
+  const { demo } = useLoaderData<typeof signInLoader>();
+  // How many times the demo account's button has filled the form. Each
+  // press starts the fields again with it, over whatever was typed.
+  const [fills, setFills] = useState(0);
+  const filled = fills && demo ? demo : undefined;
   const result = useActionData<typeof signInAction>();
   const navigation = useNavigation();
   const intent =
@@ -135,17 +195,31 @@ export function SignIn() {
           safe. Sign in to pick up where you left off.
         </Callout>
       )}
+      {demo && (
+        <DemoAccountNotice
+          demo={demo}
+          fills={fills}
+          onUse={() => setFills(fills + 1)}
+        />
+      )}
       <Form method="post">
+        {/* The fields keep their own state, so the password is never put
+            in the markup as typed. Filling in the demo account starts
+            them again with its email and password. */}
         <Input
+          key={`email-${fills}`}
           label="Email"
           name="email"
           type="email"
           iconLeftName="envelope"
           autoComplete="username webauthn"
+          defaultValue={filled?.email}
           required
           data-testid="email"
         />
         <PasswordInput
+          key={`password-${fills}`}
+          defaultValue={filled?.password}
           label="Password"
           name="password"
           iconLeftName="lock"
