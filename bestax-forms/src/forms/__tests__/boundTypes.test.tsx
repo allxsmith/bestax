@@ -98,8 +98,6 @@ describe("a bound control's types", () => {
           <FormAutocomplete name="seats" control={control} data={[]} />
 
           <FormColorInput name="nickname" control={control} format="hex" />
-          {/* @ts-expect-error: `seats` holds a number, not a string */}
-          <FormColorInput name="seats" control={control} />
           <FormColorPicker name="middle" control={control} swatches="bulma" />
           {/* @ts-expect-error: ColorPicker takes no `color` */}
           <FormColorPicker name="middle" control={control} color="danger" />
@@ -143,6 +141,8 @@ describe("a bound control's types", () => {
       const { control } = useForm({ schema, defaultValues: defaults });
       return (
         <>
+          {/* @ts-expect-error: `seats` holds a number, not a string */}
+          <FormColorInput name="seats" control={control} />
           {/* @ts-expect-error: `email` holds a string, not tags */}
           <FormTaginput name="email" control={control} />
           {/* @ts-expect-error: `email` holds a string, not files */}
