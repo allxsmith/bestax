@@ -272,6 +272,24 @@
           "required": false,
           "inherited": false,
           "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: every part of the picker.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: every part of the picker.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
