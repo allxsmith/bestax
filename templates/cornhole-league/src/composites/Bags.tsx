@@ -25,7 +25,7 @@ export function BagDots({
   const off = Math.max(0, 4 - holes - boards);
   const color = SIDE_COLOR[side];
   return (
-    <Flex display="inline-flex" alignItems="center" gap="1">
+    <Flex display="inline-flex" alignItems="center">
       <Span visibility="sr-only">
         {holes} in, {boards} on, {off} off
       </Span>
@@ -34,6 +34,7 @@ export function BagDots({
           key={`in-${k}`}
           name="circle"
           size="small"
+          textSize="7"
           textColor={color}
           aria-hidden
         />
@@ -43,6 +44,7 @@ export function BagDots({
           key={`on-${k}`}
           name="square"
           size="small"
+          textSize="7"
           textColor={color}
           colorShade="70"
           aria-hidden
@@ -54,6 +56,7 @@ export function BagDots({
           name="circle"
           variant="regular"
           size="small"
+          textSize="7"
           textColor="grey-light"
           aria-hidden
         />
