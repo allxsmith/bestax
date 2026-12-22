@@ -15,7 +15,13 @@ import {
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 
-export { ChoiceGrid, FreezeSwitch, ResetButton, useChange } from './changes';
+export {
+  ChoiceGrid,
+  FreezeSwitch,
+  ResetButton,
+  useChange,
+  useSavedChoice,
+} from './changes';
 export { dollars, ending, money, shortDay, typedAmount } from './money';
 export { demoStore, type DemoStore } from './store';
 
