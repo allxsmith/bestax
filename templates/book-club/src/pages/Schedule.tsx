@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
   Box,
@@ -67,13 +67,7 @@ const saveOne = (meeting: Meeting) =>
   );
 
 /** A meeting's row in the timeline: its calendar leaf beside a box of what it's for. */
-function Row({
-  meeting,
-  children,
-}: {
-  meeting: Meeting;
-  children: React.ReactNode;
-}) {
+function Row({ meeting, children }: { meeting: Meeting; children: ReactNode }) {
   return (
     <Flex gap="4" alignItems="flex-start" mt="2">
       <DateTile date={meeting.date} />
@@ -305,7 +299,7 @@ function Aside() {
           Where we meet
         </Title>
         <Flex flexDirection="column" gap="3" textSize="7">
-          <IconText alignItems="flex-start">
+          <IconText>
             <Icon name="location-dot" textColor="grey" />
             <span>
               <Strong>{CLUB.venue}</Strong>
@@ -315,17 +309,17 @@ function Aside() {
               {CLUB.address}
             </span>
           </IconText>
-          <IconText alignItems="flex-start">
+          <IconText>
             <Icon name="universal-access" textColor="grey" />
             <span>
               Step-free entrance, elevator to the second floor, hearing loop
             </span>
           </IconText>
-          <IconText alignItems="flex-start">
+          <IconText>
             <Icon name="square-parking" textColor="grey" />
             <span>Free parking behind the library after 6 PM</span>
           </IconText>
-          <IconText alignItems="flex-start">
+          <IconText>
             <Icon name="bus" textColor="grey" />
             <span>Routes 4 and 12 stop outside</span>
           </IconText>

@@ -55,7 +55,7 @@ The club's content, its books, members, meetings and notes, is in `src/content.t
 
 The favicon is a hand-written SVG drawn for this template, and `image-provenance.json` records
 it. The book covers are the `book-cover` scene, drawn in code with each book's own title, author
-and colors, and the picture in the hero and beside the sign-in form is the `paper-desk` scene.
+and colors, and the picture in the hero and beside the sign-in form is the `reading-nook` scene.
 The charts are drawn by bestax-charts from the data, and the icons are Font Awesome's free set.
 
 ## License

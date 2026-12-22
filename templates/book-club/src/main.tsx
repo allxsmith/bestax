@@ -3,7 +3,7 @@ import '@fontsource-variable/literata';
 import './index.css';
 import { Icon } from '@allxsmith/bestax-bulma';
 import { configureAuth, startApp } from './blocks/auth-kit';
-import { PaperDesk } from './scenes/paper-desk';
+import { ReadingNook } from './scenes/reading-nook';
 import { createAppRouter } from './App.tsx';
 import { CLUB } from './content.ts';
 
@@ -15,7 +15,7 @@ configureAuth({
   appName: CLUB.full,
   signedInPath: '/',
   tagline: 'Sign in to vote, RSVP and read the members’ notes.',
-  art: <PaperDesk palette="night" />,
+  art: <ReadingNook palette="night" />,
   artFit: 'cover',
   brand: { icon: <Icon name="book-open" /> },
 });

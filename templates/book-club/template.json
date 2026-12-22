@@ -36,7 +36,7 @@
     "file-save",
     "site-footer"
   ],
-  "scenes": ["book-cover", "paper-desk"],
+  "scenes": ["book-cover", "reading-nook"],
   "dependencies": {
     "@fontsource-variable/literata": "^5.3.1"
   },

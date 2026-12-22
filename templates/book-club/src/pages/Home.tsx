@@ -24,7 +24,7 @@ import { CallToAction } from '../blocks/call-to-action';
 import { SplitHero } from '../blocks/hero';
 import { Band, Eyebrow, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { Steps } from '../blocks/steps';
-import { PaperDesk } from '../scenes/paper-desk';
+import { ReadingNook } from '../scenes/reading-nook';
 import { useMember } from '../club';
 import { saveMeetings } from '../composites/calendar';
 import { Cover } from '../composites/Cover';
@@ -96,7 +96,7 @@ function Hero() {
       }
       art={
         <Block radius="large" overflow="hidden">
-          <PaperDesk palette="night" />
+          <ReadingNook palette="night" />
         </Block>
       }
     />

@@ -251,7 +251,7 @@ function Aside() {
               'Books that lose stay on the list for next time.',
             ],
           ].map(([icon, text]) => (
-            <IconText key={text} alignItems="flex-start">
+            <IconText key={text}>
               <Icon name={icon} textColor="primary" colorShade="on-scheme" />
               <span>{text}</span>
             </IconText>
