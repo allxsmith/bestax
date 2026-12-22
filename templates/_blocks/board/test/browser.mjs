@@ -7,7 +7,7 @@
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, requestAnimationFrame */
 
 export const SCENARIOS = [
   'columns',
@@ -287,6 +287,18 @@ export async function run({
       );
       await menuOf(page, name).click();
       record('and its menu isn’t cut off', await until(() => menuShows(page)));
+      record(
+        'and opens in from that corner',
+        await menuOf(page, name).evaluate(button => {
+          const menu = button
+            .closest('.dropdown')
+            .querySelector('.dropdown-menu');
+          return (
+            menu.getBoundingClientRect().left >=
+            button.getBoundingClientRect().left - 1
+          );
+        })
+      );
     },
     async folded(page, record) {
       const name = 'Replace the drivetrain';
