@@ -267,6 +267,32 @@ describe.each([
     ).toBe('2em');
   });
 
+  it('shows a block the lines of its text that fit whole, and one line where a length can\u2019t be rounded', () => {
+    const selector = `${p('event-calendar-event')}${p('is-event-block')} > ${p('event-calendar-event-content')}`;
+    const rules = allRulesOf(compile(prefix)).filter(
+      ({ rule }) => rule.selectorText === selector
+    );
+    const wrapping = rules.filter(
+      ({ rule }) => rule.style.getPropertyValue('white-space') === 'normal'
+    );
+    // It wraps only where its height can be held to whole lines.
+    expect(wrapping).toHaveLength(1);
+    expect(wrapping[0].within).toEqual([
+      '@supports (max-block-size: round(down, 100%, 1lh))',
+    ]);
+    expect(compile(prefix)).toContain(
+      'max-block-size: round(down, 100%, 1lh);'
+    );
+    // Elsewhere it keeps the one line, and the ellipsis, every event has.
+    expect(
+      declarations(compile(prefix), p('event-calendar-event-content'))
+    ).toMatchObject({
+      overflow: 'hidden',
+      'text-overflow': 'ellipsis',
+      'white-space': 'nowrap',
+    });
+  });
+
   it('lets only the events take the pointer over the slots', () => {
     const css = compile(prefix);
     expect(

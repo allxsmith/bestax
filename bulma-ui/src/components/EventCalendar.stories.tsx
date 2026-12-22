@@ -265,12 +265,20 @@ export const WorkingHours: Story = {
   },
 };
 
-/** `color` sets the events with none of their own, today's mark and the focus ring. */
+/** `color` sets the events with none of their own, today's mark and the focus ring. Here it's `link`, and unset it's Bulma's primary. */
 export const Colors: Story = {
   args: {
     color: 'link',
     events: [
-      { id: 1, title: 'No color', start: at(13), end: at(14), allDay: true },
+      // With no color of its own it takes the calendar's, `link` here. With
+      // no `color` on the calendar either, it's Bulma's primary.
+      {
+        id: 1,
+        title: 'No color of its own',
+        start: at(13),
+        end: at(14),
+        allDay: true,
+      },
       ...(
         ['primary', 'link', 'info', 'success', 'warning', 'danger'] as const
       ).map((color, i) => ({

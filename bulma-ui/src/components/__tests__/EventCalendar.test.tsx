@@ -1785,6 +1785,14 @@ describe('EventCalendar', () => {
       const block = container.querySelector('.is-event-block')!;
       expect(block.tagName).toBe('BUTTON');
       expect(block).toHaveTextContent(/^Standup\s+09:00 – 09:30$/);
+      // The space before the time is outside it, so the title's line can
+      // end there and the time, which never breaks, goes to the next.
+      expect(
+        block.querySelector('.event-calendar-event-time')
+      ).toHaveTextContent(/^09:00 – 09:30$/);
+      expect(
+        block.querySelector('.event-calendar-event-time')!.textContent
+      ).toBe('09:00 – 09:30');
       expect(block.firstElementChild).not.toHaveAttribute('aria-hidden');
       expect(
         within(container).getAllByRole('gridcell', { name: '09:00' })

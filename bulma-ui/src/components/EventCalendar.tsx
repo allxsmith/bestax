@@ -308,7 +308,11 @@ export interface EventCalendarProps<
    * the event's button, so return phrasing content with nothing in it to
    * click or focus. An event on several weeks or days is drawn in pieces,
    * and this is called for each. Say what it draws in `getEventLabel` too,
-   * since the event's accessible name replaces its content.
+   * since the event's accessible name replaces its content. A bar and a
+   * chip show one line of it, cut with an ellipsis. A block on the time grid
+   * shows the lines that fit whole, counted in the event's own line height,
+   * so anything taller than a line of its text (an image, larger text) can
+   * still be cut part way: keep to text at the size it's given.
    */
   eventTemplate?: (
     event: TEvent,
@@ -770,7 +774,12 @@ export const EventCalendar = forwardRef(function EventCalendarRender<
         ) : null}
         <span className={cx('event-calendar-event-title')}>{event.title}</span>
         {layout === 'block' ? (
-          <span className={cx('event-calendar-event-time')}> {time}</span>
+          // The space is outside the time, which never breaks, so a line can
+          // end after the title.
+          <>
+            {' '}
+            <span className={cx('event-calendar-event-time')}>{time}</span>
+          </>
         ) : null}
       </>
     );
