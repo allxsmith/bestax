@@ -93,6 +93,7 @@ export function Calls({ id }: { id: RowId }) {
         >
           <Block mb="0" textSize="7">
             <DataTable
+              aria-label="What calls what"
               columns={COLUMNS}
               data={rows}
               getRowId={row => row.id}

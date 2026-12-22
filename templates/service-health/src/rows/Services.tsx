@@ -160,6 +160,7 @@ export function Services({ id }: { id: RowId }) {
         >
           <Block mb="0" textSize="7">
             <DataTable
+              aria-label="Every service"
               columns={COLUMNS}
               data={rows}
               getRowId={row => row.name}
