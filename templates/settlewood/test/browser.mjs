@@ -376,6 +376,29 @@ const SCENARIOS = {
     );
     await page.context().close();
   },
+  async 'an-emptied-drawer-stays-shut'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await addSofa(page);
+    const other = await page.context().newPage();
+    await other.goto(url);
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Remove/ })
+      .click();
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    await addSofa(other);
+    await page
+      .getByRole('link', { name: 'Cart, 1 item' })
+      .first()
+      .waitFor({ state: 'attached' });
+    // Long enough for a drawer that was going to open to be open.
+    await page.waitForTimeout(500);
+    expect(
+      'a sofa added in another tab does not open it',
+      !(await page.getByRole('dialog').isVisible())
+    );
+    await page.context().close();
+  },
   async 'a-swatch-shows-its-focus'({ browser, url, expect }) {
     const page = await open(browser, url, '/swatches');
     const card = page.locator('.swatch-card').first();

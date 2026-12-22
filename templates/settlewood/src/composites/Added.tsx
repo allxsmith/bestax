@@ -1,4 +1,4 @@
-import { useRef, type MouseEvent } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { useHref, useLinkClickHandler } from 'react-router';
 import { Block, Notification, Paragraph } from '@allxsmith/bestax-bulma';
 import { CartDrawer, CartItems, CartSuggestion } from '../blocks/cart';
@@ -19,6 +19,11 @@ export function Added({
   const { config } = useShop();
   const linesRef = useRef<HTMLDivElement>(null);
   const { lines, subtotal, count } = useCart(cart);
+  // An empty cart closes it, so a line another tab adds doesn't open it again.
+  const emptied = open && count === 0;
+  useEffect(() => {
+    if (emptied) onClose();
+  }, [emptied, onClose]);
   const cartHref = useHref('/cart');
   const checkoutHref = useHref('/checkout');
   const toCart = useLinkClickHandler<HTMLAnchorElement>('/cart');
