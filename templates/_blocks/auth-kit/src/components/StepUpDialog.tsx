@@ -15,7 +15,9 @@ import { FormError, OrDivider } from './AuthLayout.tsx';
 // Confirm it's you: a passkey first, then an app code or the password,
 // whichever the account has. Its forms post the way picked, with the change
 // it was opened for, to the page's own action (or `action`), which runs the
-// check and then the change: withStepUp does both.
+// check and then the change: withStepUp does both. Its forms leave the page
+// behind scrolled where it was, in an app with React Router's
+// ScrollRestoration.
 export function StepUpDialog({
   methods,
   retry,
@@ -116,7 +118,7 @@ export function StepUpDialog({
     >
       <FormError error={error} />
       {methods.passkey && (
-        <Form method="post" action={action}>
+        <Form method="post" action={action} preventScrollReset>
           {carry}
           <input type="hidden" name="method" value="passkey" />
           <Button
@@ -134,7 +136,7 @@ export function StepUpDialog({
       )}
       {methods.passkey && typed && <OrDivider>Or</OrDivider>}
       {typed && (
-        <Form method="post" id={id} action={action}>
+        <Form method="post" id={id} action={action} preventScrollReset>
           {carry}
           <input
             type="hidden"
