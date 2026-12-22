@@ -139,13 +139,16 @@ const TAKES_FOCUS = 'input, select, textarea, button, [tabindex]';
  * field through. Combobox, Checkboxes and Radios hand their ref the element
  * around what takes focus, whose own `focus()` does nothing, so the form
  * gets an object that focuses the control inside it. Any other ref goes to
- * the form as it is, with the native validation methods an input has.
+ * the form as it is, with the native validation methods an input has. A
+ * custom element (its name has a dash) can have those too, so it's left be.
  */
 function useFocusingRef(formRef: (instance: unknown) => void) {
   return useCallback(
     (instance: unknown) =>
       formRef(
-        instance instanceof HTMLElement && !instance.matches(TAKES_FOCUS)
+        instance instanceof HTMLElement &&
+          !instance.localName.includes('-') &&
+          !instance.matches(TAKES_FOCUS)
           ? { focus: () => focusControl(instance) }
           : instance
       ),

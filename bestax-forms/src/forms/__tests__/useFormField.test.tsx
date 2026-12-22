@@ -167,6 +167,40 @@ describe('useFormField, through a bound control', () => {
     expect(group).toContainElement(document.activeElement as HTMLElement);
   });
 
+  it('hands the form a custom element itself, with the methods it has', async () => {
+    const user = userEvent.setup();
+    const reported: string[] = [];
+    const give = (element: HTMLElement | null) => {
+      if (!element) return;
+      Object.assign(element, {
+        setCustomValidity: (message: string) => reported.push(message),
+        reportValidity: () => false,
+      });
+    };
+    function Custom() {
+      const { field } = useFormField(
+        { name: 'custom', rules: { validate: () => 'Not yet' } },
+        { ref: give }
+      );
+      return React.createElement('my-input', { ref: field.ref });
+    }
+    function Probe() {
+      const form = useForm({
+        defaultValues: { custom: '' },
+        shouldUseNativeValidation: true,
+      });
+      return (
+        <Form form={form} onSubmit={() => {}}>
+          <Custom />
+          <button type="submit">Save</button>
+        </Form>
+      );
+    }
+    render(<Probe />);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(reported).toContain('Not yet');
+  });
+
   it('takes the control prop outside a Form', async () => {
     function Outside() {
       const form = useForm({ schema, defaultValues: { email: '', seats: 0 } });
