@@ -186,7 +186,7 @@ export function ResultsEmpty({
       {(onClear || children) && (
         <Flex justifyContent="center" flexWrap="wrap" gap="1">
           {onClear && (
-            <Button type="button" color="primary" isLight onClick={onClear}>
+            <Button type="button" color="primary" onClick={onClear}>
               <Icon name="xmark" />
               <Span>{clearLabel}</Span>
             </Button>
