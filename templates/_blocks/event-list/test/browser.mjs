@@ -132,6 +132,15 @@ export async function run({
           await alert.evaluate(node => node === document.activeElement)
         );
       }
+      const box = await dialog.getByRole('alert').locator('.box').boundingBox();
+      const label = await dialog
+        .getByText('Your name', { exact: true })
+        .boundingBox();
+      record(
+        'what’s wrong keeps clear of the first field',
+        label.y - (box.y + box.height) >= 8,
+        `${label.y - (box.y + box.height)}px`
+      );
       const name = dialog.getByRole('textbox', { name: 'Your name' });
       await name.fill('Offline');
       await send.click();

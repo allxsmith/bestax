@@ -194,6 +194,7 @@ export function SignUpDialog({
                 display="flex"
                 gap="2"
                 p="4"
+                mb="4"
               >
                 <Icon
                   name="circle-exclamation"
