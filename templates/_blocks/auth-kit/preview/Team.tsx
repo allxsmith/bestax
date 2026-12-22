@@ -126,7 +126,7 @@ export function Team() {
                         />
                       </Media.Left>
                       <Media.Content>
-                        <Group gap="2" alignItems="center">
+                        <Group gap="2" rowGap="0" alignItems="center">
                           <Paragraph textWeight="semibold">
                             {member.name}
                           </Paragraph>

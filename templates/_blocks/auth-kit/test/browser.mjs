@@ -882,6 +882,27 @@ async function teamOnAPhone(scenario, { browser, app, record }) {
     broken.length === 0,
     broken.join(', ')
   );
+  // "You" sits beside the name, or right under it where it doesn't fit.
+  const loose = [];
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const you = table.getByText('You', { exact: true });
+    const tag = await you.boundingBox();
+    const name = await you.locator('xpath=preceding-sibling::p').boundingBox();
+    const [has, needs] = await table.evaluate(el => {
+      const box = el.closest('.table-container');
+      return [box.clientWidth, box.scrollWidth];
+    });
+    const gap = Math.round(tag.y - (name.y + name.height));
+    if (gap > 2 || needs > has)
+      loose.push(`${width}: ${gap}px apart, ${needs}px in ${has}px`);
+  }
+  record(
+    scenario,
+    "the team table's You tag keeps close to its name on a phone",
+    loose.length === 0,
+    loose.join('; ')
+  );
   await page.setViewportSize({ width: 375, height: 800 });
   await page.getByRole('button', { name: 'Invite someone' }).first().click();
   const dialog = page.getByRole('dialog');
