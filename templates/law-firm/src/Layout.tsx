@@ -72,7 +72,6 @@ export function Layout() {
       <NoticeBar
         lead="Demo site."
         short="An invented firm, and not legal advice."
-        link={{ label: 'About this template', href: 'https://bestax.io' }}
       >
         {FIRM.name} and everyone on this site are invented, and nothing here is
         legal advice.
