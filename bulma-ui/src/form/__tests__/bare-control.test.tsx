@@ -10,6 +10,7 @@ import { DateInput } from '../DateInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
 import { MultiDateInput } from '../MultiDateInput';
+import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
 import { Checkboxes } from '../Checkboxes';
 import { Checkbox } from '../Checkbox';
@@ -123,6 +124,11 @@ const wrappers: Wrapper[] = [
     name: 'MultiDateInput',
     render: p => <MultiDateInput {...p} />,
     root: '.multidateinput',
+  },
+  {
+    name: 'TimeGrid',
+    render: p => <TimeGrid data={['09:00']} {...p} />,
+    root: '.time-grid',
   },
   {
     name: 'Checkboxes',

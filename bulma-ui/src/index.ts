@@ -155,6 +155,12 @@ export { TimeInputBase } from './form/TimeInputBase';
 export type { TimeInputBaseProps } from './form/TimeInputBase';
 export { TimeInput } from './form/TimeInput';
 export type { TimeInputProps } from './form/TimeInput';
+export { TimeGrid, getTimeSlots } from './form/TimeGrid';
+export type {
+  TimeGridProps,
+  TimeSlot,
+  TimeSlotsOptions,
+} from './form/TimeGrid';
 export { DateTimeInputBase } from './form/DateTimeInputBase';
 export type { DateTimeInputBaseProps } from './form/DateTimeInputBase';
 export { DateTimeInput } from './form/DateTimeInput';

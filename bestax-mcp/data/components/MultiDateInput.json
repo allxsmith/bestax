@@ -114,7 +114,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Earliest date that can be picked. One before year 1, or none, counts as the start of year 1.",
+          "description": "Earliest date that can be picked, whatever its time of day, so `new Date()` allows today. One before year 1, or none, counts as the start of year 1.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -942,7 +942,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Earliest date that can be picked. One before year 1, or none, counts as the start of year 1.",
+          "description": "Earliest date that can be picked, whatever its time of day, so `new Date()` allows today. One before year 1, or none, counts as the start of year 1.",
           "required": false,
           "inherited": false,
           "deprecated": false
