@@ -1,0 +1,15 @@
+{
+  "scene": "creek-grove",
+  "images": [
+    {
+      "path": "test/creek-grove.svg",
+      "sha256": "a55435adc99df3f43724d71340e559873d8a0cb5724ae96505bf1ca3eb9b1d7f",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/creek-grove/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A creek bending between banks planted with young trees in guards, under a footbridge and past stepping stones and reeds, with a spade, a watering can and birds.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}
