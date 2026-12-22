@@ -117,7 +117,10 @@ export function Match() {
           </Tag>
         }
         facts={[
-          { icon: 'calendar', text: `${longDate(match.date)}, ${match.time}` },
+          {
+            icon: 'calendar',
+            text: match.note ?? `${longDate(match.date)}, ${match.time}`,
+          },
           { icon: 'location-dot', text: VENUES[match.venue].name },
           { icon: 'table-cells-large', text: match.boards },
           { icon: 'flag-checkered', text: 'Best of three, games to 21' },

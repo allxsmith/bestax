@@ -20,6 +20,7 @@ import {
   Radios,
   SegmentedControl,
   Select,
+  Span,
   Strong,
   Title,
   UnorderedList,
@@ -29,7 +30,7 @@ import { Page } from '../composites/Page';
 import { PageHead } from '../composites/PageHead';
 import {
   NEXT_SEASON,
-  SPRING_FIRST_NIGHT,
+  NEXT_FIRST_NIGHT,
   addDays,
   longDate,
   monthDay,
@@ -208,7 +209,7 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
         eyebrow={`${NEXT_SEASON} · sign-ups open`}
         icon="seedling"
         title="Sign up a team"
-        text={`Ten league nights from ${monthDay(SPRING_FIRST_NIGHT)}, then playoff night. Bring a partner; we bring the boards and the bags.`}
+        text={`Ten league nights from ${monthDay(NEXT_FIRST_NIGHT)}, then playoff night. Bring a partner; we bring the boards and the bags.`}
       />
       <Columns gap="6">
         <Column>
@@ -415,8 +416,10 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                   }
                 >
                   We've read the{' '}
-                  <Link as={RouterLink} to="/rules">
+                  {/* In a tab of its own, so the form keeps what's typed. */}
+                  <Link as={RouterLink} to="/rules" target="_blank">
                     league rules
+                    <Span visibility="sr-only"> (opens in a new tab)</Span>
                   </Link>{' '}
                   and agree to play by them.
                 </Checkbox>
@@ -464,8 +467,8 @@ function SignUpForm({ start, checked }: { start: Entry; checked: boolean }) {
                 label="First night"
                 value={
                   entry.night === 'thursday'
-                    ? longDate(SPRING_FIRST_NIGHT)
-                    : longDate(addDays(SPRING_FIRST_NIGHT, 3))
+                    ? longDate(NEXT_FIRST_NIGHT)
+                    : longDate(addDays(NEXT_FIRST_NIGHT, 3))
                 }
               />
               <DescriptionList.Item

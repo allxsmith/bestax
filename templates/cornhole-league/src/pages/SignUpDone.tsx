@@ -17,9 +17,15 @@ import { saveFile } from '../blocks/file-save';
 import { IconTile } from '../blocks/marketing-kit';
 import { Page } from '../composites/Page';
 import { calendarFile } from '../data/calendar';
-import { SPRING_FIRST_NIGHT, addDays, longDate, monthDay } from '../data/dates';
+import {
+  NEXT_FIRST_NIGHT,
+  addDays,
+  longDate,
+  monthDay,
+  monthName,
+} from '../data/dates';
 import { VENUES } from '../data/league';
-import { signUps } from '../data/store';
+import { SPOTS, signUps } from '../data/store';
 
 /** What the page shows when it's opened with no sign-up saved in this browser. */
 const SAMPLE = {
@@ -33,23 +39,33 @@ export function SignUpDone() {
   const saved = signUps.use();
   const entry = saved[saved.length - 1] ?? SAMPLE;
   const thursday = entry.night === 'thursday';
+  const spots = SPOTS[entry.night];
+  const waiting =
+    spots.taken + saved.filter(one => one.night === entry.night).length >
+    spots.of;
   const venue = thursday ? VENUES.grange : VENUES.commons;
   // The Sunday league starts the Sunday after the Thursday one.
-  const opening = thursday
-    ? SPRING_FIRST_NIGHT
-    : addDays(SPRING_FIRST_NIGHT, 3);
+  const opening = thursday ? NEXT_FIRST_NIGHT : addDays(NEXT_FIRST_NIGHT, 3);
   const first = monthDay(opening);
   const steps = [
     {
       icon: 'calendar-days',
-      title: 'The schedule comes out in February',
-      text: 'You will get it by email, and it goes up on the Schedule page.',
+      title: `The schedule comes out in ${monthName(addDays(NEXT_FIRST_NIGHT, -14))}`,
+      text: waiting
+        ? 'If a team drops out before then, the spot goes down the waitlist.'
+        : 'You will get it by email, and it goes up on the Schedule page.',
     },
-    {
-      icon: 'money-bill',
-      title: 'Pay $60 on the first night',
-      text: `At the ${venue.short}, before the first throw.`,
-    },
+    waiting
+      ? {
+          icon: 'envelope',
+          title: 'We write if a spot opens',
+          text: 'There is nothing to pay while you wait.',
+        }
+      : {
+          icon: 'money-bill',
+          title: 'Pay $60 on the first night',
+          text: `At the ${venue.short}, before the first throw.`,
+        },
     {
       icon: 'bullseye',
       title: 'Practice your airmail',
@@ -72,12 +88,13 @@ export function SignUpDone() {
             aria-hidden
           />
           <Title as="h1" textSize="2" textSizeMobile="3" mt="4">
-            {entry.team}, you're in!
+            {entry.team}, {waiting ? "you're on the waitlist" : "you're in!"}
           </Title>
           <SubTitle as="p" textSize="5" mt="3">
-            We sent a copy to {entry.captainEmail}. Your spot in the{' '}
-            {thursday ? 'Thursday league' : 'Sunday league'} is held until the
-            first night.
+            We sent a copy to {entry.captainEmail}.{' '}
+            {waiting ? 'Every spot in the' : 'Your spot in the'}{' '}
+            {thursday ? 'Thursday league' : 'Sunday league'}{' '}
+            {waiting ? 'is taken for now.' : 'is held until the first night.'}
           </SubTitle>
         </Column>
       </Columns>
@@ -104,7 +121,7 @@ export function SignUpDone() {
               saveFile(
                 'clovermead-first-night.ics',
                 calendarFile({
-                  id: 'spring-first-night',
+                  id: 'first-night',
                   title: `Clovermead Cornhole, first ${thursday ? 'league night' : 'Sunday'}`,
                   date: opening,
                   from: thursday ? '190000' : '140000',

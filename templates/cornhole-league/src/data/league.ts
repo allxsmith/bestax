@@ -118,7 +118,7 @@ export const TEAMS: Team[] = [
       ['Priya Natarajan', 0.37, 0.36],
       ['Owen Castellano', 0.3, 0.39],
     ],
-    'Two surveyors who measure everything twice and slide every bag. Last spring’s champions.'
+    'Two surveyors who measure everything twice and slide every bag. Last season’s champions.'
   ),
   team(
     'woodchucks',
@@ -166,7 +166,7 @@ export const TEAMS: Team[] = [
       ['Hank Oduya', 0.18, 0.36],
       ['Celia Brandt', 0.16, 0.35],
     ],
-    'New this fall, and the first to the Grange Hall every Thursday to practice.'
+    'New this season, and the first to the Grange Hall every Thursday to practice.'
   ),
   team(
     'board-meeting',
@@ -190,7 +190,7 @@ export const TEAMS: Team[] = [
       ['Wes Tamura', 0.36, 0.34],
       ['Ivy Calder', 0.29, 0.4],
     ],
-    'Wes blocks and Ivy pushes them through. Finalists two springs ago.'
+    'Wes blocks and Ivy pushes them through. Finalists three seasons ago.'
   ),
   team(
     'corn-fed',

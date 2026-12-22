@@ -3,6 +3,7 @@ import {
   Block,
   Box,
   Button,
+  Buttons,
   Cell,
   Checkbox,
   Column,
@@ -58,7 +59,27 @@ const rescore = (frames: Omit<Frame, 'redTotal' | 'blueTotal' | 'n'>[]) => {
   });
 };
 
+/** The frames that count: none after the one a side reaches 21 in. */
+const untilWon = (frames: Frame[]) => {
+  const end = frames.findIndex((_, k) => isOver(frames.slice(0, k + 1)));
+  return end < 0 ? frames : frames.slice(0, end + 1);
+};
+
+/** A game entered as its final score alone: one line with a winner and no points of its own. */
+const isScoreOnly = (frames: readonly Frame[]) =>
+  frames.length === 1 && frames[0].side !== null && frames[0].pts === 0;
+
 type Bags = Record<BagSide, { holes: number; boards: number; thrower: string }>;
+
+/** What a game entered as its final score alone shows where its frames would be. */
+function ScoreAlone({ frames }: { frames: readonly Frame[] }) {
+  const { red, blue } = totals(frames);
+  return (
+    <Paragraph>
+      {TEAM.red.name} {red}, {TEAM.blue.name} {blue}. Nobody tracked its frames.
+    </Paragraph>
+  );
+}
 
 /**
  * The admin's score entry for the first semifinal, as a practice run saved
@@ -72,6 +93,8 @@ export function AdminScores() {
   const [shown, setShown] = useState(current);
   const [mode, setMode] = useState<'frames' | 'scores'>('frames');
   const [editing, setEditing] = useState<number | null>(null);
+  /** How many frames a fix took off, for having come after the game was won. */
+  const [cut, setCut] = useState(0);
   const frames = run.games[current];
   const next = editing ?? frames.length + 1;
   const thrower = (side: BagSide, n: number) =>
@@ -106,6 +129,13 @@ export function AdminScores() {
   const replaceCurrent = (list: Frame[]) =>
     save(run.games.map((game, k) => (k === current ? list : game)));
 
+  /** An empty form for a new frame, with no fix under way. */
+  const startFrame = (n: number) => {
+    setEditing(null);
+    setCut(0);
+    setBags(blank(n));
+  };
+
   const saveFrame = () => {
     const frame = {
       red: bags.red.thrower,
@@ -121,19 +151,19 @@ export function AdminScores() {
     );
     if (editing) list[editing - 1] = frame;
     else list.push(frame);
-    const scored = rescore(list);
+    const scored = untilWon(rescore(list));
     replaceCurrent(scored);
-    setEditing(null);
-    setBags(blank(scored.length + 1));
+    startFrame(scored.length + 1);
+    setCut(list.length - scored.length);
   };
   const undo = () => {
-    const scored = frames.slice(0, -1);
-    replaceCurrent(scored);
-    setEditing(null);
-    setBags(blank(scored.length + 1));
+    replaceCurrent(frames.slice(0, -1));
+    startFrame(frames.length);
   };
   const edit = (n: number) => {
     const frame = frames[n - 1];
+    setMode('frames');
+    setCut(0);
     setEditing(n);
     setBags({
       red: { holes: frame.redIn, boards: frame.redOn, thrower: frame.red },
@@ -148,7 +178,7 @@ export function AdminScores() {
     }
     save([...run.games, []]);
     setShown(run.games.length);
-    setBags(blank(1));
+    startFrame(1);
   };
   const saveScores = () => {
     // A game entered as its score alone is one line, with no bags to show.
@@ -172,6 +202,16 @@ export function AdminScores() {
         blueTotal: finals.blue,
       }))
     );
+    startFrame(2);
+  };
+  const changeScore = () => {
+    setFinals(totals(frames));
+    setMode('scores');
+  };
+  const clearScore = () => {
+    replaceCurrent([]);
+    startFrame(1);
+    setMode('frames');
   };
   const scoresOk =
     (finals.red >= 21 || finals.blue >= 21) && finals.red !== finals.blue;
@@ -286,8 +326,7 @@ export function AdminScores() {
               onClick={() => {
                 practiceRun.reset();
                 setShown(1);
-                setEditing(null);
-                setBags(blank(practiceRun.get().games[1].length + 1));
+                startFrame(practiceRun.get().games[1].length + 1);
               }}
             >
               <Icon name="rotate" />
@@ -330,14 +369,24 @@ export function AdminScores() {
               {k === shown && k !== current && run.games[k] && (
                 <SectionBox
                   title={`Game ${k + 1}, as it was entered`}
-                  note={`${run.games[k].length} frames`}
+                  note={
+                    isScoreOnly(run.games[k])
+                      ? 'Final score'
+                      : `${run.games[k].length} frames`
+                  }
                   icon="circle-check"
                   flush
                 >
-                  <FrameTable
-                    label={`Game ${k + 1} frames`}
-                    frames={run.games[k]}
-                  />
+                  {isScoreOnly(run.games[k]) ? (
+                    <Block px="5" pb="5">
+                      <ScoreAlone frames={run.games[k]} />
+                    </Block>
+                  ) : (
+                    <FrameTable
+                      label={`Game ${k + 1} frames`}
+                      frames={run.games[k]}
+                    />
+                  )}
                 </SectionBox>
               )}
             </Tabs.Content.Item>
@@ -369,8 +418,10 @@ export function AdminScores() {
               >
                 {over && !editing ? (
                   <Paragraph>
-                    Game {current + 1} has reached 21. Fix a frame below, or
-                    have both captains check the score and finish the game.
+                    Game {current + 1} has reached 21.{' '}
+                    {isScoreOnly(frames) ? 'Change its score' : 'Fix a frame'}{' '}
+                    below, or have both captains check the score and finish the
+                    game.
                   </Paragraph>
                 ) : (
                   <>
@@ -400,12 +451,7 @@ export function AdminScores() {
                       </Flex>
                       <Flex gap="2">
                         {editing ? (
-                          <Button
-                            onClick={() => {
-                              setEditing(null);
-                              setBags(blank(frames.length + 1));
-                            }}
-                          >
+                          <Button onClick={() => startFrame(frames.length + 1)}>
                             Cancel
                           </Button>
                         ) : (
@@ -463,11 +509,38 @@ export function AdminScores() {
             {!run.done && (
               <SectionBox
                 title="Frames so far"
-                note="Use the pencil to fix a frame"
+                note={
+                  isScoreOnly(frames)
+                    ? 'Entered as a final score'
+                    : 'Use the pencil to fix a frame'
+                }
                 icon="list-ol"
                 flush
               >
-                {frames.length === 0 ? (
+                {cut > 0 && (
+                  <Block px="5" pb="4" mb="0" role="status">
+                    <Paragraph>
+                      The fix ends the game at frame {frames.length}, so{' '}
+                      {cut === 1 ? 'the frame' : `the ${cut} frames`} after it{' '}
+                      {cut === 1 ? 'is' : 'are'} gone.
+                    </Paragraph>
+                  </Block>
+                )}
+                {isScoreOnly(frames) ? (
+                  <Block px="5" pb="5">
+                    <ScoreAlone frames={frames} />
+                    <Buttons mt="4" mb="0">
+                      <Button size="small" onClick={changeScore}>
+                        <Icon name="pen" />
+                        <span>Change the score</span>
+                      </Button>
+                      <Button size="small" onClick={clearScore}>
+                        <Icon name="list-ol" />
+                        <span>Enter its frames instead</span>
+                      </Button>
+                    </Buttons>
+                  </Block>
+                ) : frames.length === 0 ? (
                   <Block px="5" pb="5">
                     <Paragraph textColor="grey">
                       No frames yet. Save the first one above.

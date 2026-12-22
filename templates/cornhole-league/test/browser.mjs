@@ -284,6 +284,66 @@ const SCENARIOS = {
       "a game that isn't over can't be finished",
       await page.getByRole('button', { name: 'Finish game 2' }).isDisabled()
     );
+    // A fix that gives a side 21 early ends the game there.
+    const fix = n => more(`Fix frame ${n}`).click();
+    const four = async side => {
+      const less = more(`One fewer ${side} bag on the board`);
+      while (await less.isEnabled()) await less.click();
+      const add = more(`One more ${side} bag in the hole`);
+      while (await add.isEnabled()) await add.click();
+    };
+    const none = async side => {
+      for (const where of ['in the hole', 'on the board']) {
+        const less = more(`One fewer ${side} bag ${where}`);
+        while (await less.isEnabled()) await less.click();
+      }
+    };
+    for (const n of [1, 2]) {
+      await fix(n);
+      await none('red');
+      await four('blue');
+      await more('Save frame').click();
+    }
+    expect(
+      'a fix that wins the game takes off the frames after it',
+      (await rows()) === 2 &&
+        (await page.getByText('The fix ends the game at frame 2').count()) ===
+          1,
+      { rows: await rows() }
+    );
+    // Finishing with a fix under way starts the next game clean.
+    await fix(1);
+    for (const captain of await page.getByRole('checkbox').all())
+      await captain.press('Space');
+    await more('Finish game 2').click();
+    const third = page.getByRole('table', { name: 'Game 3 frames so far' });
+    expect(
+      'the next game starts clean, with no fix open',
+      (await page.getByText('Fixing frame').count()) === 0 &&
+        (await third.count()) === 0
+    );
+    await more('Save frame').click();
+    await page.reload();
+    await third.waitFor();
+    expect(
+      'its first frame is its first, and lasts a reload',
+      (await third.locator('tbody tr').count()) === 1
+    );
+    await more('Start over').click();
+    // A final score alone shows as a score, never as a frame.
+    await page.getByText('Game scores only').click();
+    await more('Save the score').click();
+    expect(
+      'a final score alone shows no frames, and nothing to fix',
+      (await page.getByText('Nobody tracked its frames').count()) === 1 &&
+        (await table.count()) === 0 &&
+        (await page.getByRole('button', { name: /^Fix frame/ }).count()) === 0
+    );
+    await more('Enter its frames instead').click();
+    await more('Save frame').click();
+    await page.reload();
+    await table.waitFor();
+    expect('its frames can be entered instead', (await rows()) === 1);
     await page.close();
   },
 };

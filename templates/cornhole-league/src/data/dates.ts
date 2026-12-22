@@ -27,30 +27,49 @@ export const weekNight = (week: number) =>
 /** The Sunday a snowed-off week 10 match was made up on. */
 export const MAKE_UP_DAY = addDays(QUARTERFINALS, -1);
 
-const firstThursdayOfMarch = (year: number) => {
-  const first = new Date(year, 2, 1);
+const firstThursday = (year: number, month: number) => {
+  const first = new Date(year, month, 1);
   return addDays(first, (4 - first.getDay() + 7) % 7);
 };
 
-/** Next season's first night: the first Thursday of the next March that is still a month away. */
-export const SPRING_FIRST_NIGHT = (() => {
-  const soonest = addDays(PLAYOFF_NIGHT, 30);
-  const thisYear = firstThursdayOfMarch(soonest.getFullYear());
-  return thisYear >= soonest
-    ? thisYear
-    : firstThursdayOfMarch(soonest.getFullYear() + 1);
+type Half = 'Spring' | 'Fall';
+
+// The league plays two seasons a year. The one ending is the spring season
+// from March to August and the fall one the rest of the year, and a January
+// or February playoff night still belongs to the fall before it.
+const HALF: Half =
+  PLAYOFF_NIGHT.getMonth() >= 2 && PLAYOFF_NIGHT.getMonth() <= 7
+    ? 'Spring'
+    : 'Fall';
+const YEAR =
+  PLAYOFF_NIGHT.getFullYear() - (PLAYOFF_NIGHT.getMonth() < 2 ? 1 : 0);
+
+/** The season that is ending: "Fall 2026". */
+export const SEASON = `${HALF} ${YEAR}`;
+
+const NEXT_HALF: Half = HALF === 'Fall' ? 'Spring' : 'Fall';
+const NEXT_YEAR = HALF === 'Fall' ? YEAR + 1 : YEAR;
+
+/** The season sign-ups are open for: "Spring 2027". */
+export const NEXT_SEASON = `${NEXT_HALF} ${NEXT_YEAR}`;
+
+/** The same two seasons in a sentence: "thrown this fall", "sign up for spring". */
+export const THIS_HALF = HALF.toLowerCase();
+export const COMING_HALF = NEXT_HALF.toLowerCase();
+
+/** Next season's first night: the first Thursday of March or September, and never sooner than two weeks after playoff night. */
+export const NEXT_FIRST_NIGHT = (() => {
+  const soonest = addDays(PLAYOFF_NIGHT, 14);
+  const usual = firstThursday(NEXT_YEAR, NEXT_HALF === 'Spring' ? 2 : 8);
+  return usual >= soonest ? usual : soonest;
 })();
 
-const SPRING_YEAR = SPRING_FIRST_NIGHT.getFullYear();
-
-export const SEASON = `Fall ${SPRING_YEAR - 1}`;
-export const NEXT_SEASON = `Spring ${SPRING_YEAR}`;
-
-/** The seasons before this one, newest first. */
-export const pastSeason = (back: number) =>
-  back % 2 === 1
-    ? `Spring ${SPRING_YEAR - (back + 1) / 2}`
-    : `Fall ${SPRING_YEAR - 1 - back / 2}`;
+/** The seasons before this one, newest first: 1 is the last one. */
+export const pastSeason = (back: number) => {
+  // Seasons counted as halves of a year, the spring one first.
+  const half = YEAR * 2 + (HALF === 'Fall' ? 1 : 0) - back;
+  return `${half % 2 === 0 ? 'Spring' : 'Fall'} ${Math.floor(half / 2)}`;
+};
 
 const write = (date: Date, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat('en-US', options).format(date);
@@ -66,6 +85,9 @@ export const shortDate = (date: Date) =>
 /** "December 10" */
 export const monthDay = (date: Date) =>
   write(date, { month: 'long', day: 'numeric' });
+
+/** "February" */
+export const monthName = (date: Date) => write(date, { month: 'long' });
 
 /** "Thursday" */
 export const weekday = (date: Date) => write(date, { weekday: 'long' });

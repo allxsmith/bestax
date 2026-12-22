@@ -26,10 +26,12 @@ import { HeroArt } from '../composites/HeroArt';
 import { PlayerLink } from '../composites/People';
 import { linkScore, toFixture } from '../composites/fixture';
 import {
+  COMING_HALF,
   NEXT_SEASON,
   PLAYOFF_NIGHT,
   SEASON,
-  SPRING_FIRST_NIGHT,
+  THIS_HALF,
+  NEXT_FIRST_NIGHT,
   evening,
   longDate,
   monthDay,
@@ -52,7 +54,8 @@ const top = <K extends 'ppf' | 'inPct' | 'fours'>(key: K) =>
 
 /** The home page: what's on next, where the table stands, last week's scores and who is throwing well. */
 export function Home() {
-  const taken = SPOTS.thursday.taken + signUps.use().length;
+  const saved = signUps.use().filter(entry => entry.night === 'thursday');
+  const taken = SPOTS.thursday.taken + saved.length;
   const left = Math.max(0, SPOTS.thursday.of - taken);
   const lastNight = SEASON_MATCHES.filter(match => match.week === 10);
   const hot = [
@@ -93,7 +96,7 @@ export function Home() {
           <>
             <Button as={RouterLink} to="/join" color="primary" size="medium">
               <Icon name="clipboard-list" />
-              <span>Sign up for spring</span>
+              <span>Sign up for {COMING_HALF}</span>
             </Button>
             <Button as={RouterLink} to="/playoffs" size="medium">
               <Icon name="sitemap" />
@@ -111,8 +114,8 @@ export function Home() {
             <Span textSize="7" textColor="grey">
               12 teams, 24 throwers.{' '}
               {left > 0
-                ? `${left} of ${SPOTS.thursday.of} spots left for spring.`
-                : 'Spring is full, with a waitlist.'}
+                ? `${left} of ${SPOTS.thursday.of} spots left for ${COMING_HALF}.`
+                : `${NEXT_SEASON} is full, with a waitlist.`}
             </Span>
           </Flex>
         }
@@ -256,7 +259,7 @@ export function Home() {
           {
             icon: 'bullseye',
             value: `${TOTALS.frames.toLocaleString('en-US')} frames`,
-            label: 'thrown this fall',
+            label: `thrown this ${THIS_HALF}`,
           },
           {
             icon: 'fire',
@@ -331,8 +334,8 @@ export function Home() {
             <span>{NEXT_SEASON}</span>
           </Tag>
         }
-        title="Sign-ups for spring are open"
-        text={`Ten Thursdays from ${monthDay(SPRING_FIRST_NIGHT)}, $60 a team, boards and bags on us. ${
+        title={`Sign-ups for ${COMING_HALF} are open`}
+        text={`Ten Thursdays from ${monthDay(NEXT_FIRST_NIGHT)}, $60 a team, boards and bags on us. ${
           left > 0
             ? `${left} of ${SPOTS.thursday.of} spots left.`
             : 'Every spot is taken, and the waitlist is open.'
