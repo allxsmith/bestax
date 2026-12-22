@@ -3,7 +3,7 @@
   "images": [
     {
       "path": "test/moon-record.svg",
-      "sha256": "9d35972fe1ef4fdbddf0ceb493a847b2f17e7f92679ae795754768c29a773200",
+      "sha256": "6df021a5874da952459f3c3ad817542310e09b538e0afe73b9ad8e98d114c311",
       "origin": "original",
       "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",

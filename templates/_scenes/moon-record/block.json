@@ -2,5 +2,9 @@
   "$schema": "../../block.schema.json",
   "title": "Moon record",
   "description": "A record turning under a crescent moon, a tonearm resting on it, with a long-tailed moth circling it over moonflowers.",
-  "scenes": ["scene-kit"]
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Spin the record",
+    "says": "The record spins and throws off dust"
+  }
 }

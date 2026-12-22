@@ -5,8 +5,9 @@
  * above it to the left, trailing dust round the record's edge. Moonflowers
  * open in the lower corners. It is square and holds a few large shapes, so
  * it reads at the size of a thumbnail, where its grooves and dust drop away.
- * The label turns, the moth beats its wings and the dust twinkles. The seed
- * scatters the stars and the dust and turns the flowers.
+ * The label turns, the moth beats its wings and the dust twinkles. Its trick,
+ * in a SceneButton, spins the record up and throws dust off its edge. The
+ * seed scatters the stars and the dust and turns the flowers.
  */
 import {
   Field,
@@ -43,6 +44,11 @@ const MOTION = [
   '.bxs-moon-record .moon-record-beat{transform-origin:0 0;',
   'animation:moon-record-beat 1.8s ease-in-out infinite}',
   '@keyframes moon-record-beat{0%,100%{transform:scaleX(1)}50%{transform:scaleX(.7)}}',
+  `.bxs-moon-record .moon-record-spin,.bxs-moon-record .moon-record-burst{transform-box:view-box;transform-origin:${DISC.x}px ${DISC.y}px}`,
+  '[data-trick] .bxs-moon-record .moon-record-spin{animation:moon-record-spin 1.4s cubic-bezier(.3,0,.2,1)}',
+  '@keyframes moon-record-spin{0%{transform:rotate(0deg)}100%{transform:rotate(1080deg)}}',
+  '[data-trick] .bxs-moon-record .moon-record-burst{animation:moon-record-burst 1.4s ease-out}',
+  '@keyframes moon-record-burst{0%{opacity:0;transform:rotate(-30deg) scale(.86)}35%{opacity:1}100%{opacity:0;transform:rotate(24deg) scale(1.06)}}',
 ].join('');
 
 /** One side of the moth, its body along x = 0 and its head up. */
@@ -385,29 +391,31 @@ export function MoonRecord(props: SceneProps) {
       </g>
 
       {/* Its label: the moon again, over two hills. */}
-      <g className="moon-record-turn">
-        <circle cx={DISC.x} cy={DISC.y} r={92} fill={ids.url('label')} />
-        <circle
-          cx={DISC.x}
-          cy={DISC.y}
-          r={84}
-          fill="none"
-          stroke={p.ink}
-          strokeOpacity={0.35}
-          strokeWidth={2}
-        />
-        <g transform={`translate(${DISC.x} ${DISC.y})`} fill={p.ink}>
-          <g transform="translate(0 -46)">
-            <path d={crescent(22)} fillOpacity={0.75} />
+      <g className="moon-record-spin">
+        <g className="moon-record-turn">
+          <circle cx={DISC.x} cy={DISC.y} r={92} fill={ids.url('label')} />
+          <circle
+            cx={DISC.x}
+            cy={DISC.y}
+            r={84}
+            fill="none"
+            stroke={p.ink}
+            strokeOpacity={0.35}
+            strokeWidth={2}
+          />
+          <g transform={`translate(${DISC.x} ${DISC.y})`} fill={p.ink}>
+            <g transform="translate(0 -46)">
+              <path d={crescent(22)} fillOpacity={0.75} />
+            </g>
+            <path
+              d="M-75 30Q-38 8 -4 32T75 30A81 81 0 0 1 -75 30Z"
+              fillOpacity={0.55}
+            />
+            <path
+              d="M-62 52Q-20 34 14 54T62 52A81 81 0 0 1 -62 52Z"
+              fillOpacity={0.5}
+            />
           </g>
-          <path
-            d="M-75 30Q-38 8 -4 32T75 30A81 81 0 0 1 -75 30Z"
-            fillOpacity={0.55}
-          />
-          <path
-            d="M-62 52Q-20 34 14 54T62 52A81 81 0 0 1 -62 52Z"
-            fillOpacity={0.5}
-          />
         </g>
       </g>
       <circle
@@ -473,6 +481,19 @@ export function MoonRecord(props: SceneProps) {
           />
           <rect x={-32} y={13} width={10} height={9} rx={2} fill={metal} />
         </g>
+      </g>
+
+      {/* The dust the trick throws off the record's edge. */}
+      <g className="moon-record-burst" opacity={0}>
+        {Array.from({ length: 30 }, (_, i) => {
+          const [x, y] = polar(DISC.x, DISC.y, [276, 292, 284][i % 3], i * 12);
+          const color = i % 3 ? p.glow : sky.warm;
+          return i % 5 ? (
+            <circle key={i} cx={n(x)} cy={n(y)} r={3 + (i % 2)} fill={color} />
+          ) : (
+            <Sparkle key={i} x={n(x)} y={n(y)} size={17} color={color} />
+          );
+        })}
       </g>
 
       {/* The dust, then the moth that sheds it. */}
