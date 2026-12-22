@@ -804,6 +804,11 @@ which is what you want after a save: the form then holds what was saved, and `fo
 To fill a form with values that arrive later, such as a profile being loaded, call
 `form.reset(profile)` when they arrive, or pass them as React Hook Form's `values` option.
 
+A `<button type="reset">` in the form goes back to the defaults too, the ones `useForm` was given
+or the last ones `form.reset(values)` set. To reset to other values from that button, prevent the
+event in the `Form`'s `onReset` and call `form.reset(values)` there. The
+[`Form` page](../../../api/forms/form.md#resetting) has the rest.
+
 ---
 
 ## When Plain React Is Enough
