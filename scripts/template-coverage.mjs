@@ -31,6 +31,9 @@
  * - a manifest's `skips` gives a reason for leaving out something that is no
  *   component of the library, or a component the template uses, so a reason
  *   can't outlive its component;
+ * - EXCEPTIONS, the components no template is expected to use, names one a
+ *   template does use, or something that is no component of the library, or
+ *   gives no reason;
  * - a Uses rule in templates/taxonomy.json would never match
  *   (usesRuleProblems);
  * - the reader cannot read every template, since the share of the ones it
@@ -66,6 +69,18 @@ const REPO = join(import.meta.dirname, '..');
 
 /** The components the gallery has used, which it must keep using. */
 export const BASELINE = join(REPO, 'scripts', 'template-coverage.json');
+
+/**
+ * The components no template is expected to use, each with the reason. For
+ * one that belongs on no page a template would have, never for one that is
+ * waiting for its template: the report lists those as unused.
+ */
+export const EXCEPTIONS = {
+  Portal:
+    "It is for building an overlay of your own. The templates' overlays are " +
+    "the library's, such as Modal and Popover, which portal through their " +
+    'own props.',
+};
 
 /** The share of the library a flagship template uses at least, in percent. */
 export const FLAGSHIP_TARGET = 90;
@@ -159,10 +174,16 @@ export function coverageReport(templates, index) {
 
 /**
  * Every problem the check fails on (see the header), from a `report`
- * (coverageReport), the `baseline`'s component names, the `index`, and the
- * Uses facet's `rules`.
+ * (coverageReport), the `baseline`'s component names, the `index`, the Uses
+ * facet's `rules`, and the `exceptions`, shaped as EXCEPTIONS is.
  */
-export function coverageProblems(report, baseline, index, rules) {
+export function coverageProblems(
+  report,
+  baseline,
+  index,
+  rules,
+  exceptions = {}
+) {
   const at = relative(REPO, BASELINE);
   const components = new Set(
     index.pages.filter(page => page.kind === 'component').map(p => p.name)
@@ -191,6 +212,20 @@ export function coverageProblems(report, baseline, index, rules) {
           'in a template again, or, to drop it on purpose, take it out of ' +
           'that file and say why in the PR'
       );
+    }
+  }
+  for (const [name, reason] of Object.entries(exceptions)) {
+    const listing = `EXCEPTIONS in scripts/template-coverage.mjs lists ${name}`;
+    if (!library.has(name)) {
+      problems.push(
+        `${listing}, which is no component of ${LIBRARY.name}; name one as ` +
+          'its API page is titled'
+      );
+    } else if (used.has(name)) {
+      problems.push(`${listing}, which a template uses; take it out`);
+    }
+    if (typeof reason !== 'string' || reason.trim() === '') {
+      problems.push(`${listing} with no reason; say why in a sentence`);
     }
   }
   const total = report.library.length;
@@ -235,7 +270,11 @@ export function coverageProblems(report, baseline, index, rules) {
  */
 export async function checkCoverage(
   root = REPO,
-  { baseline = BASELINE, index = readComponentIndex() } = {}
+  {
+    baseline = BASELINE,
+    index = readComponentIndex(),
+    exceptions = EXCEPTIONS,
+  } = {}
 ) {
   const gallery = await galleryUsage(root, { index });
   if (gallery.problems.length) return [UNREAD];
@@ -243,7 +282,8 @@ export async function checkCoverage(
     coverageReport(gallery.templates, index),
     readBaseline(baseline),
     index,
-    gallery.rules
+    gallery.rules,
+    exceptions
   );
 }
 
@@ -284,8 +324,13 @@ function customLine(key, pieces) {
   return list(pieces);
 }
 
-/** The report as Markdown. */
-export function renderReport(report) {
+/**
+ * The report as Markdown, with the `exceptions` no template uses apart from
+ * the components still waiting for a template.
+ */
+export function renderReport(report, exceptions = EXCEPTIONS) {
+  const { unused } = report.gallery;
+  const excepted = unused.filter(name => Object.hasOwn(exceptions, name));
   const total = report.library.length;
   const lines = [
     '# Template coverage',
@@ -303,7 +348,11 @@ export function renderReport(report) {
     '',
     '## Components no template uses',
     '',
-    list(report.gallery.unused),
+    list(unused.filter(name => !excepted.includes(name))),
+    '',
+    '## Components no template is expected to use',
+    '',
+    list(excepted.map(name => `${name} (${exceptions[name]})`)),
   ];
   for (const row of report.templates) {
     const skipped = Object.entries(row.skips).map(

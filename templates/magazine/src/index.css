@@ -1,0 +1,54 @@
+/*
+ * The rules the components can't set. Each takes its values from Bulma's
+ * own variables, so it follows the color scheme.
+ */
+
+/*
+ * The family helper's second family is Newsreader, the serif the
+ * magazine's titles and stories are set in: each asks for it with
+ * `fontFamily="secondary"`. bestax.css fixes the helper's font when it is
+ * built, so the helper is pointed at the serif here.
+ */
+.is-family-secondary {
+  font-family:
+    'Newsreader Variable', Georgia, 'Times New Roman', serif !important;
+}
+
+/*
+ * The current section and the current page in primary's shade for text.
+ * Bulma takes both from the link color, on .tabs and .pagination
+ * themselves, so Theme can't move them there, and the magazine has one
+ * accent.
+ */
+.tabs {
+  --bulma-tabs-link-active-color: var(--bulma-primary-on-scheme);
+  --bulma-tabs-link-active-border-bottom-color: var(--bulma-primary-on-scheme);
+}
+
+.pagination {
+  --bulma-pagination-selected-item-h: var(--bulma-primary-h);
+  --bulma-pagination-selected-item-s: var(--bulma-primary-s);
+  --bulma-pagination-selected-item-l: var(--bulma-primary-l);
+}
+
+/*
+ * On the narrowest phones the masthead has no room for the wordmark and all
+ * three buttons. The footer has the color scheme too, so its button goes. No
+ * helper hides something below a width this small.
+ */
+@media (max-width: 374px) {
+  .masthead-scheme {
+    display: none;
+  }
+}
+
+/*
+ * A word the search matched, in a story's title or its line: the warning
+ * color's soft shade under the text's own color, in both schemes. A bare
+ * <mark> takes the browser's yellow, which glares on a dark page.
+ */
+mark {
+  border-radius: var(--bulma-radius-small);
+  background-color: var(--bulma-warning-soft);
+  color: inherit;
+}
