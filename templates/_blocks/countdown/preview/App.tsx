@@ -20,6 +20,12 @@ const BACK = fromToday({ hours: 0, minutes: 38 });
 const SOON = fromToday({ minutes: 1.5 });
 // A clock that stands still, for a picture that never changes.
 const HELD = Date.UTC(2027, 0, 4, 9, 0);
+// It counts its own reads on the window, for the browser test.
+const heldNow = () => {
+  const page = window as { heldReads?: number };
+  page.heldReads = (page.heldReads ?? 0) + 1;
+  return HELD;
+};
 // The width a card has on a 390px phone, where four large tiles must fit.
 const PHONE_CARD = { maxWidth: 300 };
 // Five milliseconds past a whole minute, as a date worked out from today's
@@ -55,7 +61,7 @@ export default function App() {
               <Countdown to={DOORS} boxed caps={false} label="Doors open in" />
             </Block>
           </Sample>
-          <Sample title="Large, raised, in the code family">
+          <Sample title="Raised, in the code family, shrunk to fit a narrow card">
             <Box data-sample="wave" style={PHONE_CARD}>
               <Countdown
                 to={WAVE}
@@ -109,7 +115,7 @@ export default function App() {
           </Sample>
           <Sample title="Large, on a clock that stands still">
             <Block data-sample="held">
-              <Countdown to={HELD_TO} now={() => HELD} size="large" />
+              <Countdown to={HELD_TO} now={heldNow} size="large" />
             </Block>
           </Sample>
         </Grid>

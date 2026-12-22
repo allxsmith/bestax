@@ -51,7 +51,10 @@ export interface CountdownProps {
   labels?: Partial<Record<CountdownUnit, string>>;
   /** Writes the words under the figures in capitals. `false` leaves them as given. */
   caps?: boolean;
-  /** `large` for a hero's figures, at Bulma's size 2. */
+  /**
+   * `large` for a hero's figures, at Bulma's size 2 where the tiles have the
+   * room. At either size the figures shrink to fit a narrow tile.
+   */
   size?: 'normal' | 'large';
   /**
    * How a tile is drawn: `muted` on a soft fill, `raised` with a box's
