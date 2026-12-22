@@ -240,7 +240,8 @@ export function Addresses() {
                   </Strong>
                   {index === 0 && (
                     <SoftTag color="primary" isRounded>
-                      <Icon name="check" size="small" /> Default
+                      <Icon name="check" size="small" />
+                      Default
                     </SoftTag>
                   )}
                 </Flex>

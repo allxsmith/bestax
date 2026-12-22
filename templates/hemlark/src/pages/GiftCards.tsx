@@ -253,6 +253,7 @@ export function GiftCards() {
             />
             <DateInput
               label="Send it on"
+              format="MM/DD/YYYY"
               iconLeftName="calendar-day"
               min={today}
               {...wrong('on')}
