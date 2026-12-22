@@ -3,7 +3,13 @@
 // ticket holds no market of its own: the caller keeps the amount and works
 // out the summary, so one ticket serves an exchange, a brokerage and a
 // prediction market.
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useId,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import {
   Block,
   Box,
@@ -95,6 +101,12 @@ export interface OrderTicketProps {
   notice?: ReactNode | false;
 }
 
+// The slider writes its marks in Bulma's --bulma-text-light, which is close
+// to white in light mode. This is the color of the text beside them.
+const MARKS = {
+  '--bulma-slider-tick-label-color': 'var(--bulma-text-weak)',
+} as CSSProperties;
+
 const SIDES: readonly TicketSide[] = [
   { id: 'buy', label: 'Buy' },
   { id: 'sell', label: 'Sell' },
@@ -146,41 +158,43 @@ export function OrderTicket({
 
   return (
     <Box p="0" mb="0">
-      <Flex
-        alignItems="center"
-        justifyContent="space-between"
-        flexWrap="wrap"
-        gap="3"
-        px="5"
-        pt="4"
-      >
-        {/* The sides are one choice of a few, so a segmented control, which
-            reads as a radio group, rather than tabs with no panels. */}
-        <SegmentedControl
-          aria-label="Side"
-          value={sides.some(({ id: sideId }) => sideId === side) ? side : null}
-          onChange={onSide}
-        >
-          {sides.map(({ id: sideId, label: name }) => (
-            <SegmentedControl.Segment key={sideId} value={sideId}>
-              {name}
-            </SegmentedControl.Segment>
-          ))}
-        </SegmentedControl>
-        {types && types.length > 0 && (
-          <Select
-            aria-label="Order type"
-            size="small"
-            value={type ?? types[0]}
-            onChange={event => onType?.(event.target.value)}
-          >
-            {types.map(name => (
-              <option key={name}>{name}</option>
-            ))}
-          </Select>
-        )}
-      </Flex>
       <form aria-label={label} noValidate onSubmit={place}>
+        <Flex
+          alignItems="center"
+          justifyContent="space-between"
+          flexWrap="wrap"
+          gap="3"
+          px="5"
+          pt="4"
+        >
+          {/* The sides are one choice of a few, so a segmented control, which
+            reads as a radio group, rather than tabs with no panels. */}
+          <SegmentedControl
+            aria-label="Side"
+            value={
+              sides.some(({ id: sideId }) => sideId === side) ? side : null
+            }
+            onChange={onSide}
+          >
+            {sides.map(({ id: sideId, label: name }) => (
+              <SegmentedControl.Segment key={sideId} value={sideId}>
+                {name}
+              </SegmentedControl.Segment>
+            ))}
+          </SegmentedControl>
+          {types && types.length > 0 && (
+            <Select
+              aria-label="Order type"
+              size="small"
+              value={type ?? types[0]}
+              onChange={event => onType?.(event.target.value)}
+            >
+              {types.map(name => (
+                <option key={name}>{name}</option>
+              ))}
+            </Select>
+          )}
+        </Flex>
         <Box p="5" mb="0" hasShadow={false} bgColor="inherit">
           {children}
           <Field
@@ -271,6 +285,7 @@ export function OrderTicket({
               color="primary"
               value={Math.min(100, Math.max(0, Math.round(share)))}
               onChange={onShare}
+              style={MARKS}
               getAriaValueText={value => `${value}%`}
               marks={[
                 { value: 0, label: '0%' },
@@ -289,7 +304,7 @@ export function OrderTicket({
               mt="4"
               mb="0"
             >
-              <DescriptionList>
+              <DescriptionList orientation="horizontal">
                 {summary.map(({ label: name, value, strong }, index) => (
                   <DescriptionList.Item
                     key={index}
