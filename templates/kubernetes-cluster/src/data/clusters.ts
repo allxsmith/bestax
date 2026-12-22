@@ -1,5 +1,5 @@
 // The invented clusters the dashboard watches: their nodes, what's deployed
-// on them and the volumes that holds. cluster.ts turns these into figures.
+// on them and the volumes that hold their data. cluster.ts turns these into figures.
 
 export interface NodeSpec {
   name: string;

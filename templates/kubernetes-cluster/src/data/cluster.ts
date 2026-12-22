@@ -338,7 +338,8 @@ export function alertRules(
               limit: 3,
               hold: 10,
               at,
-              format: value => `${value} restarts`,
+              format: value =>
+                `${value} ${value === 1 ? 'restart' : 'restarts'}`,
             }),
           },
         ]

@@ -11,7 +11,10 @@ const LOOK_BACK = 180;
 export interface WatchOptions {
   /** The rule is broken while the figure is over this. */
   limit: number;
-  /** How many minutes it has to stay broken before it fires. Until then it's pending. */
+  /**
+   * How many minutes it has to stay broken before it fires, up to three
+   * hours. Until then it's pending.
+   */
   hold: number;
   /** The moment to judge it at, in milliseconds. */
   at: number;
