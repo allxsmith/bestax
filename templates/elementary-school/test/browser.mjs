@@ -258,11 +258,20 @@ const SCENARIOS = {
     const before = await week.innerText();
     const move = page
       .getByRole('button', { name: /^The week (before|after)$/ })
-      .and(page.locator(':enabled'))
+      .and(page.locator('[aria-disabled="false"]'))
       .first();
-    await move.click();
+    const name = await move.getAttribute('aria-label');
+    await move.press('Enter');
     const after = await week.innerText();
     expect('the arrows move the week', before !== after, { before, after });
+    await page.keyboard.press('Enter');
+    expect(
+      'an arrow at the last week keeps its focus and stays there',
+      (await week.innerText()) === after &&
+        (await page.evaluate(() =>
+          document.activeElement.getAttribute('aria-label')
+        )) === name
+    );
     const main = page.getByRole('main');
     const lunch = await main.innerText();
     await page.getByText('Breakfast', { exact: true }).click();

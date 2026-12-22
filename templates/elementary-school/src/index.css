@@ -50,3 +50,9 @@
 main p a:not(.button) {
   text-decoration: underline;
 }
+
+/* The lunch menu's arrow at its first or last week, faded as a disabled button is. */
+.week-arrows [aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: var(--bulma-button-disabled-opacity);
+}

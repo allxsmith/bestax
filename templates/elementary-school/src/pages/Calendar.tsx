@@ -5,7 +5,7 @@ import { Band } from '../blocks/marketing-kit';
 import { MonthCalendar } from '../blocks/month-calendar';
 import { saveEvents } from '../composites/files';
 import { PageHead } from '../composites/PageHead';
-import { AHEAD, asItem, EVENTS, KINDS, TODAY } from '../content';
+import { AHEAD, asItem, EVENTS, KINDS, sayDay, TODAY } from '../content';
 
 export function Calendar() {
   const [kinds, setKinds] = useState(Object.keys(KINDS));
@@ -53,7 +53,7 @@ export function Calendar() {
             actions={item => (
               <IconButton
                 color="ghost"
-                aria-label={`Add ${item.title} to your calendar`}
+                aria-label={`Add ${item.title}, ${sayDay(item.date!)}, to your calendar`}
                 icon={<Icon name="calendar-plus" />}
                 onClick={() =>
                   saveEvents(

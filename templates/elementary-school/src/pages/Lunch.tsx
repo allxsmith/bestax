@@ -152,12 +152,13 @@ export function Lunch() {
               <span>Breakfast</span>
             </SegmentedControl.Segment>
           </SegmentedControl>
-          <Flex alignItems="center" gap="2">
+          {/* A spent arrow stays enabled to the browser, so it keeps focus. */}
+          <Flex alignItems="center" gap="2" className="week-arrows">
             <IconButton
               aria-label="The week before"
               icon={<Icon name="chevron-left" />}
-              disabled={at === 0}
-              onClick={() => setAt(at - 1)}
+              aria-disabled={at === 0}
+              onClick={() => setAt(Math.max(at - 1, 0))}
             />
             <Title as="h2" textSize="5" mb="0">
               Week of {sayDay(week[0].date)}
@@ -165,8 +166,8 @@ export function Lunch() {
             <IconButton
               aria-label="The week after"
               icon={<Icon name="chevron-right" />}
-              disabled={at === WEEKS.length - 1}
-              onClick={() => setAt(at + 1)}
+              aria-disabled={at === WEEKS.length - 1}
+              onClick={() => setAt(Math.min(at + 1, WEEKS.length - 1))}
             />
           </Flex>
         </Flex>

@@ -30,7 +30,9 @@ const sayCount = ({ id }: { id: string }) =>
  */
 export function News() {
   const [params, setParams] = useSearchParams();
-  const category = params.get('category');
+  // A category the site lacks shows all the news.
+  const wanted = params.get('category');
+  const category = Object.keys(CATEGORIES).find(name => name === wanted);
   const asked = params.get('q') ?? '';
   const navigation = useNavigationType();
   // What's typed is held here, since the address catches up a moment later and
