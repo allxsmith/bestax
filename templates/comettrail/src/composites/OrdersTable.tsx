@@ -45,17 +45,25 @@ export function OrdersTable({
   /** Adds each order's day, type and status. */
   history?: boolean;
 }) {
-  const { busy, error, run } = useChange();
+  const { error, run } = useChange();
+  const cancellingRef = useRef(new Set<string>());
   const [said, setSaid] = useState('');
   const boxRef = useRef<HTMLDivElement>(null);
-  const cancel = async ({ id, side, amount, symbol }: Order) => {
+  const cancel = async (
+    { id, side, amount, symbol }: Order,
+    button: HTMLElement
+  ) => {
     // Left enabled while it saves, so the focus stays on it.
-    if (busy) return;
+    if (cancellingRef.current.has(id)) return;
+    cancellingRef.current.add(id);
     setSaid('');
-    if (!(await run(() => exchangeApi.cancel(id)))) return;
+    const done = await run(() => exchangeApi.cancel(id));
+    cancellingRef.current.delete(id);
+    if (!done) return;
     setSaid(`Cancelled the order to ${side} ${writeCoins(amount)} ${symbol}.`);
-    // Its button is gone, so the focus goes to the orders that are left.
-    boxRef.current?.focus();
+    // Its button goes, so the focus it had goes to the orders that are left.
+    const at = document.activeElement;
+    if (at === button || at === document.body) boxRef.current?.focus();
   };
   return (
     <div ref={boxRef} role="group" aria-label={label} tabIndex={-1}>
@@ -170,7 +178,9 @@ export function OrdersTable({
                         icon="xmark"
                         size="small"
                         aria-label={`Cancel the order to ${order.side} ${writeCoins(order.amount)} ${order.symbol}`}
-                        onClick={() => void cancel(order)}
+                        onClick={event =>
+                          void cancel(order, event.currentTarget)
+                        }
                       />
                     )}
                   </Td>

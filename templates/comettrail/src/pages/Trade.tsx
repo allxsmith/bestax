@@ -18,7 +18,13 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { Heatmap } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
-import { Callout, Figure, typedAmount, useChange } from '../blocks/fintech-kit';
+import {
+  Callout,
+  Figure,
+  typedAmount,
+  useChange,
+  useSavedChoice,
+} from '../blocks/fintech-kit';
 import { useLive } from '../blocks/live-data';
 import {
   Change,
@@ -162,61 +168,75 @@ function Header({ coin, account }: { coin: Coin; account: ExchangeState }) {
   const navigate = useNavigate();
   const quote = useQuote(coin);
   const { spread } = useBook(coin);
-  const { busy, error, run } = useChange();
-  const watched = account.watched.includes(coin.symbol);
   return (
-    <>
-      <Flex alignItems="center" flexWrap="wrap" columnGap="6" rowGap="3" mb="5">
-        <Flex alignItems="center" gap="3">
-          <CoinMark coin={coin} size={40} />
-          <Block mb="0">
-            <Title as="h1" textSize="4" mb="0">
-              {coin.symbol} / DDLR
-            </Title>
-            <Paragraph textSize="7" textColor="grey">
-              {coin.name}
-            </Paragraph>
-          </Block>
-        </Flex>
-        <Select
-          aria-label="Coin"
-          value={coin.symbol}
-          onChange={event => navigate(`/app/trade/${event.target.value}`)}
-        >
-          {COINS.map(({ symbol, name }) => (
-            <option key={symbol} value={symbol}>
-              {name}
-            </option>
-          ))}
-        </Select>
-        <Figure label="Price" value={formatPrice(coin, quote.price)} size="4" />
-        <Figure label="Today" value={<Change value={quote.change} />} />
-        <Figure label="24h high" value={formatPrice(coin, quote.high)} />
-        <Figure label="24h low" value={formatPrice(coin, quote.low)} />
-        <Figure
-          label="24h volume"
-          value={`${quote.volume.toLocaleString('en-US')} ${coin.symbol}`}
-        />
-        <Figure label="Spread" value={formatPrice(coin, spread)} />
-        <IconButton
-          icon={watched ? 'fas fa-star' : 'far fa-star'}
-          color={watched ? 'warning' : undefined}
-          aria-label={`Watch ${coin.name}`}
-          aria-pressed={watched}
-          onClick={() => {
-            if (!busy) void run(() => exchangeApi.watch(coin.symbol, !watched));
-          }}
-        />
+    <Flex alignItems="center" flexWrap="wrap" columnGap="6" rowGap="3" mb="5">
+      <Flex alignItems="center" gap="3">
+        <CoinMark coin={coin} size={40} />
+        <Block mb="0">
+          <Title as="h1" textSize="4" mb="0">
+            {coin.symbol} / DDLR
+          </Title>
+          <Paragraph textSize="7" textColor="grey">
+            {coin.name}
+          </Paragraph>
+        </Block>
       </Flex>
+      <Select
+        aria-label="Coin"
+        value={coin.symbol}
+        onChange={event => navigate(`/app/trade/${event.target.value}`)}
+      >
+        {COINS.map(({ symbol, name }) => (
+          <option key={symbol} value={symbol}>
+            {name}
+          </option>
+        ))}
+      </Select>
+      <Figure label="Price" value={formatPrice(coin, quote.price)} size="4" />
+      <Figure label="Today" value={<Change value={quote.change} />} />
+      <Figure label="24h high" value={formatPrice(coin, quote.high)} />
+      <Figure label="24h low" value={formatPrice(coin, quote.low)} />
+      <Figure
+        label="24h volume"
+        value={`${quote.volume.toLocaleString('en-US')} ${coin.symbol}`}
+      />
+      <Figure label="Spread" value={formatPrice(coin, spread)} />
+      <Watch
+        key={coin.symbol}
+        coin={coin}
+        saved={account.watched.includes(coin.symbol)}
+      />
+    </Flex>
+  );
+}
+
+/** The star that puts a coin on the watchlist, for one coin at a time. */
+function Watch({ coin, saved }: { coin: Coin; saved: boolean }) {
+  const {
+    value: watched,
+    choose: watch,
+    error,
+  } = useSavedChoice(saved, on => exchangeApi.watch(coin.symbol, on));
+  return (
+    <Block mb="0">
+      <IconButton
+        icon={watched ? 'fas fa-star' : 'far fa-star'}
+        color={watched ? 'warning' : undefined}
+        aria-label={`Watch ${coin.name}`}
+        aria-pressed={watched}
+        onClick={() => void watch(!watched)}
+      />
       {error && (
-        <Callout
-          color="danger"
-          icon="circle-exclamation"
-          title={error}
+        <Paragraph
           role="alert"
-        />
+          textSize="7"
+          textColor="danger"
+          colorShade="on-scheme"
+        >
+          {error}
+        </Paragraph>
       )}
-    </>
+    </Block>
   );
 }
 

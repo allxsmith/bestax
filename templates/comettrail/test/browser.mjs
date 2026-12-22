@@ -249,6 +249,90 @@ const SCENARIOS = {
     expect('and the mock refuses one as well', status === 400);
   },
 
+  // A second press made while the first saves counts.
+  async 'quick-presses-on-watch-all-count'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    const star = page.getByRole('button', { name: 'Watch Brightmoth' });
+    const before = await star.getAttribute('aria-pressed');
+    await star.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1500);
+    expect(
+      'two presses leave the watchlist as it was',
+      (await star.getAttribute('aria-pressed')) === before &&
+        (await account(page)).watched.includes('BMTH') === (before === 'true')
+    );
+  },
+
+  async 'two-orders-cancel-at-once'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/orders');
+    const cancels = page.getByRole('button', { name: /^Cancel the order/ });
+    const waiting = await cancels.elementHandles();
+    await waiting[0].press('Enter');
+    await waiting[1].focus();
+    await page.getByText(/^Cancelled the order/).waitFor();
+    expect(
+      'a cancel leaves the focus on the order it moved to',
+      await waiting[1].evaluate(button => button === document.activeElement)
+    );
+    await page.getByRole('button', { name: 'Reset the data' }).click();
+    await cancels.nth(1).waitFor();
+    for (const cancel of await cancels.elementHandles())
+      await cancel.press('Enter');
+    expect(
+      'every order cancelled while another saves is cancelled',
+      waiting.length > 1 &&
+        (await settles(async () =>
+          (await account(page)).orders.every(({ status }) => status !== 'open')
+        ))
+    );
+  },
+
+  // What filled and what the card paid back went at prices its day had.
+  async 'the-orders-match-the-charts'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const { orders } = await account(page);
+    const { rate, cashback } = await page.evaluate(async () =>
+      (await fetch('/api/exchange/card')).json()
+    );
+    const paid = cashback.map(({ spent, coins, ...rest }) => {
+      // The least and the most a coin can have cost, as the coins are rounded.
+      const back = (spent * rate) / 100;
+      const half = 0.5 / 10 ** String(coins).split('.')[1].length;
+      return {
+        ...rest,
+        least: back / (coins + half),
+        most: back / (coins - half),
+      };
+    });
+    const filled = orders
+      .filter(({ status }) => status === 'filled')
+      .map(({ price, ...rest }) => ({ ...rest, least: price, most: price }));
+    const off = [];
+    for (const { symbol, when, least, most } of [...filled, ...paid]) {
+      await open(page, app, `/app/trade/${symbol}`);
+      await page.getByRole('radio', { name: '1D', exact: true }).click();
+      const day = page
+        .getByRole('table', { name: /price in Demo Dollars/ })
+        .getByRole('row', { name: new RegExp(`^${when} `) });
+      await day.waitFor({ state: 'attached' });
+      const [high, low] = await day.evaluate(({ cells }) =>
+        [2, 3].map(at => Number(cells[at].textContent.replace(/,/g, '')))
+      );
+      if (most < low || least > high)
+        off.push({ symbol, when, least, most, low, high });
+    }
+    expect(
+      'every price is one its day had',
+      filled.length > 1 && !off.length,
+      off
+    );
+    await page.close();
+  },
+
   async 'the-clock-pauses'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/markets');
