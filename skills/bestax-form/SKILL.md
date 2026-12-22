@@ -139,6 +139,10 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `MultiDateInput` (+ `*Base`)                            | Several dates, `Date[]`, one calendar; caps with `maxSelected`.            |
 | `Calendar`                                              | Months on the page: pick a day, several or a range; content in each day.   |
 
+The date pickers and `Calendar` take `presets`, a `{ label, value }[]` of buttons beside the calendar
+("Today", "Last 7 days"). `value` has the picker's own value type. Pass a function for one that moves
+with the clock (`value: () => new Date()`), so it's right when it's clicked.
+
 (`NumberInput` and `TagInput` also exist as deprecated aliases of `Numberinput`/`Taginput` —
 same components; prefer the lowercase-second-word spellings.)
 

@@ -731,6 +731,14 @@ built from `useDataTable`'s props looks the same with no `.data-table` around it
 `--bulma-dateinput-header-padding`, `--bulma-dateinput-min-width`,
 `--bulma-dateinput-nav-button-size`
 
+The list of `presets` beside a picker's calendar, or a `Calendar`'s, sits outside `.dateinput`, so
+it declares its own on `.dateinput-with-presets`, which holds both:
+
+`--bulma-dateinput-preset-color`, `--bulma-dateinput-preset-disabled-color`,
+`--bulma-dateinput-preset-focus-ring-color`, `--bulma-dateinput-preset-hover-bg`,
+`--bulma-dateinput-preset-padding`, `--bulma-dateinput-preset-radius`,
+`--bulma-dateinput-presets-gap`
+
 `MultiDateInput` registers no variables of its own: its calendar is this one, and its field is
 Bulma's `.input`.
 
