@@ -582,6 +582,52 @@ const SCENARIOS = {
     await press(page, 'Revoke the invitation to someone@example.com').click();
     await lands('revoking one moves to the next', '[data-revoke]');
 
+    // A new account is an owner too, so everyone else's role has a menu:
+    // enough rows for the last one's neighbor not to be the first.
+    await page.evaluate(async () => {
+      const email = 'nia@example.com';
+      const post = async (path, body) => {
+        const answer = await fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+        if (!answer.ok) throw new Error(`${path} answered ${answer.status}`);
+      };
+      await post('/api/sign-up', { name: 'Nia Test', email, terms: true });
+      const sent = await fetch(`/api/demo/outbox?to=${email}`);
+      const { messages } = await sent.json();
+      await post('/api/sign-up/verify', { code: messages[0].code });
+      await post('/api/sign-up/password', {
+        password: 'correct horse battery staple',
+      });
+    });
+    await page.goto(`${app}/app/settings/team`);
+    await page.getByText('Nia Test (you)').waitFor();
+    await page
+      .getByRole('columnheader', { name: 'Name' })
+      .getByRole('button')
+      .click();
+    const roles = page.locator('[data-role-menu]');
+    const names = await roles.evaluateAll(all =>
+      all.map(each => each.getAttribute('aria-label'))
+    );
+    expect('three people have a role menu', names.length === 3, names);
+    await roles.last().click();
+    await page
+      .locator(PANEL)
+      .getByRole('button', { name: 'Remove from the team' })
+      .click();
+    await page
+      .getByRole('alertdialog')
+      .or(page.getByRole('dialog'))
+      .getByRole('button', { name: 'Remove' })
+      .click();
+    await lands(
+      'removing the last person moves to the one before',
+      `[aria-label="${names.at(-2)}"]`
+    );
+
     await page.goto(`${app}/app/chats/slides`);
     await press(page, 'Switch to Current').click();
     await lands('switching models moves to the composer', 'textarea');

@@ -141,6 +141,20 @@ export function SettingsTeam() {
     );
     setInvites(list => list.filter(each => each.email !== gone));
   };
+  const remove = (person: User) => {
+    // The table can be sorted, so what is next comes from the page.
+    const order = [
+      ...document.querySelectorAll<HTMLElement>('[data-role-menu]'),
+    ].map(menu => menu.dataset.roleMenu ?? '');
+    const at = order.indexOf(person.id);
+    const near = [...order.slice(at + 1), ...order.slice(0, at).reverse()];
+    keepFocus(
+      ...near.map(id => `[data-role-menu="${CSS.escape(id)}"]`),
+      '#invite-email'
+    );
+    setRemoved(list => [...list, person.id]);
+    setNote(`${person.name} was removed`);
+  };
   const change = async (person: User, next: Role) => {
     if (person.role === next) return;
     try {
@@ -291,7 +305,7 @@ export function SettingsTeam() {
                       <Button
                         size="small"
                         aria-label={`${row.name}: ${ROLE_NAMES[row.role]}`}
-                        data-role-menu
+                        data-role-menu={row.id}
                       >
                         <span>{ROLE_NAMES[row.role]}</span>
                         <Icon name="chevron-down" size="small" />
@@ -474,9 +488,7 @@ export function SettingsTeam() {
         confirmText="Remove"
         onCancel={() => setLeaving(undefined)}
         onConfirm={() => {
-          if (leaving) setRemoved(list => [...list, leaving.id]);
-          keepFocus('[data-role-menu]', '#invite-email');
-          setNote(`${leaving?.name} was removed`);
+          if (leaving) remove(leaving);
           setLeaving(undefined);
         }}
       />
