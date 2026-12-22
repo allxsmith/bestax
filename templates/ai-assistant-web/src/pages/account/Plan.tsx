@@ -77,6 +77,8 @@ export function Plan() {
           </SegmentedControl>
           <IconText
             iconProps={{ name: 'gift' }}
+            flexWrap="nowrap"
+            display="inline-flex"
             textColor="success"
             colorShade="on-scheme"
             textSize="7"
@@ -130,6 +132,8 @@ export function Plan() {
                     <IconText
                       key={point}
                       iconProps={{ name: 'check', size: 'small' }}
+                      flexWrap="nowrap"
+                      display="inline-flex"
                       textSize="7"
                       textColor="grey"
                     >

@@ -169,8 +169,12 @@ function MemoryArt() {
 function ProjectArt() {
   return (
     <Box mb="0">
-      <IconText mb="3">
-        <Icon name="folder-open" textColor="success" />
+      <IconText
+        mb="3"
+        iconProps={{ name: 'folder-open', textColor: 'success' }}
+        display="inline-flex"
+        flexWrap="nowrap"
+      >
         <Strong>Garden plans</Strong>
       </IconText>
       <Box hasShadow={false} bgColor="scheme-main-bis" p="3" mb="3">

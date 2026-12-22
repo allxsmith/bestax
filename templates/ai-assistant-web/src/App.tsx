@@ -16,6 +16,7 @@ import { ChatLayout } from './ChatLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { PROJECTS, seedChats } from './chat/seed.ts';
 import { ChatStoreProvider } from './chat/store.tsx';
+import { AccountPages } from './composites/app/Page.tsx';
 import { Shared } from './pages/Shared.tsx';
 import { Checkout } from './pages/account/Checkout.tsx';
 import { CheckoutDone } from './pages/account/CheckoutDone.tsx';
@@ -259,7 +260,7 @@ export function createAppRouter() {
             },
             // The account's own pages: security, passkeys and two-step
             // sign-in, from the auth kit, inside the app's frame.
-            ...accountRoutes,
+            { Component: AccountPages, children: accountRoutes },
           ],
         },
         ...errorRoutes,

@@ -10,7 +10,6 @@ import {
   CopyButton,
   Flex,
   Icon,
-  Kbd,
   Media,
   Paragraph,
   Pre,
@@ -62,7 +61,7 @@ export function Developers() {
             <Icon name="key" />
             <span>Get an API key</span>
           </Button>
-          <Button as={Link} to="/help">
+          <Button as={Link} to="/help?topic=api#answers">
             <Icon name="book" />
             <span>Read the docs</span>
           </Button>
@@ -101,10 +100,6 @@ export function Developers() {
               </Pre>
               <CopyButton value={API_INSTALL} showLabel={false} />
             </Flex>
-            <Paragraph textSize="7" textColor="grey">
-              In the docs, press <Kbd>/</Kbd> to search and <Kbd>G</Kbd> then{' '}
-              <Kbd>K</Kbd> to open your keys.
-            </Paragraph>
           </Column>
           <Column style={{ minWidth: 0 }}>
             <Tabs boxed aria-label="Language">

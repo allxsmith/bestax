@@ -204,10 +204,12 @@ export function useFormField<
   }
   // A control in a disabled `Fieldset` disables itself, and the form has to
   // hear of it too, or a required field nobody can edit blocks the submit.
+  // The Fieldset wins over the field's own `disabled={false}`, as a native
+  // `<fieldset disabled>` does over its controls.
   const inFieldset = useFieldsetDisabled(undefined) || undefined;
   const { field, fieldState, formState } = useController({
     ...options,
-    disabled: options.disabled ?? inFieldset,
+    disabled: inFieldset || options.disabled,
   });
   const { onChange, onBlur, ref, ...rest } = props ?? ({} as TProps);
   // Only the form's ref is wrapped: the caller's gets the element.
