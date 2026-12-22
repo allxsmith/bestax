@@ -133,7 +133,9 @@ function Budget() {
       />
       <Buttons>
         <FormSubmit>Save</FormSubmit>
-        <Button onClick={() => form.setValue('budget', null)}>No limit</Button>
+        <Button type="button" onClick={() => form.setValue('budget', null)}>
+          No limit
+        </Button>
       </Buttons>
     </Form>
   );
