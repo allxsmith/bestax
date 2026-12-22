@@ -83,7 +83,7 @@ export async function run({
         (await rows
           .nth(2)
           .getByRole('button', {
-            name: 'Join the waitlist: Dye pots and wool, 1:00 to 4:00',
+            name: 'Join the waitlist: Dye pots and wool, Saturday, January 16, 1:00 to 4:00',
           })
           .count()) === 1
       );
@@ -104,7 +104,9 @@ export async function run({
     },
     async signup(page, record) {
       await page
-        .getByRole('button', { name: 'Sign up: Door, 9:30 to 11:30' })
+        .getByRole('button', {
+          name: 'Sign up: Door, Thursday, December 17, 9:30 to 11:30',
+        })
         .click();
       const dialog = page.getByRole('dialog', { name: 'Sign up' });
       record(
@@ -124,7 +126,15 @@ export async function run({
           await alert.evaluate(node => node === document.activeElement)
         );
       }
-      await dialog.getByRole('textbox', { name: 'Your name' }).fill('Wren');
+      const name = dialog.getByRole('textbox', { name: 'Your name' });
+      await name.fill('Offline');
+      await send.click();
+      await dialog.getByText('That didn’t go through').waitFor();
+      record(
+        'a send that fails says so, and can be sent again',
+        await send.isEnabled()
+      );
+      await name.fill('Wren');
       await page.keyboard.press('Enter');
       const thanks = page.getByRole('dialog', { name: /on the list/ });
       await thanks.waitFor();
@@ -142,13 +152,22 @@ export async function run({
       );
     },
     async phone(page, record) {
-      const wide = await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth -
-          document.documentElement.clientWidth
-      );
-      record('nothing pans sideways', wide <= 0, `${wide}px`);
       const row = list(page, 'Coming up').getByRole('listitem').nth(1);
+      for (const width of [320, 360, 390]) {
+        await page.setViewportSize({ width, height: 900 });
+        const wide = await page.evaluate(
+          () =>
+            document.documentElement.scrollWidth -
+            document.documentElement.clientWidth
+        );
+        record(`nothing pans sideways at ${width}px`, wide <= 0, `${wide}px`);
+        const tile = await row.locator('.event-list-tile').boundingBox();
+        const beside = await row.locator('.event-list-words').boundingBox();
+        record(
+          `the title stays beside its date at ${width}px`,
+          beside.x >= tile.x + tile.width
+        );
+      }
       const words = await row.locator('.event-list-words').boundingBox();
       const spots = await row.locator('.event-list-end').boundingBox();
       record(

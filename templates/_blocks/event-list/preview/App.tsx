@@ -147,7 +147,10 @@ export default function App() {
         event={event}
         onClose={() => setEvent(undefined)}
         submit={{ label: 'Sign me up', icon: 'hand' }}
-        onSubmit={() => {
+        onSubmit={async () => {
+          setError(false);
+          // The browser test's stand-in for a request that never arrives.
+          if (name === 'Offline') throw new Error('No connection');
           setError(!name.trim());
           setSent(Boolean(name.trim()));
         }}

@@ -28,7 +28,12 @@ export interface SignUpDialogProps {
   /** The form's fields, which the page holds and checks. */
   children?: ReactNode;
   submit?: { label: string; icon?: string };
-  /** Called when the form is sent. Set `error` for one that can't be, or `sent` once it is. */
+  /**
+   * Called when the form is sent. Set `error` for one that can't be, or
+   * `sent` once it is. If the promise rejects, the dialog says it didn't go
+   * through. A visitor can close the dialog, and open another event's, while
+   * this one is still on its way.
+   */
   onSubmit: () => void | Promise<void>;
   /** Over the fields, when something needs a look. */
   error?: { title: string; text?: ReactNode };
@@ -53,7 +58,24 @@ export function SignUpDialog({
 }: SignUpDialogProps) {
   const formId = useId();
   const { locale } = useLocale();
-  const [busy, setBusy] = useState(false);
+  // Which event's sign-up is on its way, and which one's failed. The dialog
+  // can move to another event before either settles.
+  const [sending, setSending] = useState<string>();
+  const [failed, setFailed] = useState<string>();
+  const busy = event !== undefined && sending === event.id;
+  const problem =
+    error ??
+    (event && failed === event.id
+      ? {
+          title: 'That didn’t go through',
+          text: 'You’re not on the list yet. Try again in a moment.',
+        }
+      : undefined);
+  const shownId = useRef<string>(undefined);
+  useEffect(() => {
+    shownId.current = event?.id;
+    setFailed(undefined);
+  }, [event?.id]);
   const [tries, setTries] = useState(0);
   const problemRef = useRef<HTMLDivElement>(null);
   const thanksRef = useRef<HTMLDivElement>(null);
@@ -70,14 +92,17 @@ export function SignUpDialog({
   const send = async (e: FormEvent) => {
     e.preventDefault();
     // Enter in a field sends the form as the button does, while it's still sending too.
-    if (busy) return;
-    setBusy(true);
+    if (busy || !event) return;
+    const { id } = event;
+    setSending(id);
+    setFailed(undefined);
     try {
       await onSubmit();
-    } finally {
-      setBusy(false);
-      setTries(n => n + 1);
+    } catch {
+      if (shownId.current === id) setFailed(id);
     }
+    setSending(now => (now === id ? undefined : now));
+    if (shownId.current === id) setTries(n => n + 1);
   };
 
   return (
@@ -157,7 +182,7 @@ export function SignUpDialog({
         </div>
       ) : (
         <form id={formId} noValidate onSubmit={send}>
-          {error && (
+          {problem && (
             <div ref={problemRef} tabIndex={-1} role="alert">
               <Box
                 shadow="shadowless"
@@ -174,11 +199,11 @@ export function SignUpDialog({
                 />
                 <div>
                   <Strong textColor="danger" colorShade="on-scheme">
-                    {error.title}
+                    {problem.title}
                   </Strong>
-                  {error.text && (
+                  {problem.text && (
                     <Paragraph textColor="danger" colorShade="on-scheme">
-                      {error.text}
+                      {problem.text}
                     </Paragraph>
                   )}
                 </div>

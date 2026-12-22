@@ -21,7 +21,7 @@ import { Link } from 'react-router';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import './event-list.css';
 import { DateTile, type EventColor, type EventItem } from './DateTile';
-import { say } from './dates';
+import { say, sayDays } from './dates';
 
 export { DateTile, type EventColor, type EventItem } from './DateTile';
 export { SignUpDialog, type SignUpDialogProps } from './SignUpDialog';
@@ -122,8 +122,16 @@ function WhenAndWhere({ event }: { event: EventItem }) {
 const isFull = ({ spots }: EventItem) =>
   spots !== undefined && spots.taken >= spots.cap;
 
-/** How many spots are left, over a bar of the ones taken. */
-function Spots({ event, waitlist }: { event: EventItem; waitlist: boolean }) {
+/** How many spots are left, over a bar of the ones taken. `which` names the bar's event. */
+function Spots({
+  event,
+  which,
+  waitlist,
+}: {
+  event: EventItem;
+  which: string;
+  waitlist: boolean;
+}) {
   if (!event.spots) return null;
   const { taken, cap } = event.spots;
   const left = Math.max(cap - taken, 0);
@@ -147,7 +155,7 @@ function Spots({ event, waitlist }: { event: EventItem; waitlist: boolean }) {
         max={cap}
         size="small"
         color={left > 0 ? 'primary' : waitlist ? 'danger' : 'success'}
-        aria-label={`Spots taken: ${event.title}`}
+        aria-label={`Spots taken: ${which}`}
       />
     </Block>
   );
@@ -163,17 +171,29 @@ function End({
   signUp?: EventSignUp;
   actions?: EventListProps['actions'];
 }) {
+  const { locale } = useLocale();
   const full = isFull(event);
   const takes =
     signUp && (signUp.for ? signUp.for(event) : event.spots !== undefined);
   const button = full ? signUp?.whenFull : signUp;
   const own = actions?.(event);
   if (!event.spots && !takes && !own) return null;
-  // Several events can share a title, as shifts do, so the time tells them apart.
-  const which = [event.title, event.time].filter(Boolean).join(', ');
+  // Shifts share a title, and so does an event that repeats, so the day and
+  // the time tell them apart.
+  const which = [
+    event.title,
+    event.date && sayDays(event.date, event.end, locale),
+    event.time,
+  ]
+    .filter(Boolean)
+    .join(', ');
   return (
     <div className="event-list-end">
-      <Spots event={event} waitlist={signUp?.whenFull !== undefined} />
+      <Spots
+        event={event}
+        which={which}
+        waitlist={signUp?.whenFull !== undefined}
+      />
       {takes &&
         (button ? (
           <Button
@@ -406,14 +426,14 @@ export function EventList({
       </Title>
     );
     return boxed && layout === 'lines' ? (
-      <Box key={group.heading} p="0">
+      <Box key={`${group.heading}-${k}`} p="0">
         <Block px="5" pt="4" pb="2" mb="0">
           {heading}
         </Block>
         {draw(group.items, named, under)}
       </Box>
     ) : (
-      <Block key={group.heading} mb="6">
+      <Block key={`${group.heading}-${k}`} mb="6">
         <Block mb="4">{heading}</Block>
         {draw(group.items, named, under)}
       </Block>

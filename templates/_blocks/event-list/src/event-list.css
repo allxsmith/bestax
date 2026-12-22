@@ -35,6 +35,14 @@
   padding-block: 0.5rem;
 }
 
+/* Bulma's least width for a card, which a narrow phone can't always give. */
+.event-list.grid {
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(100%, var(--bulma-grid-column-min)), 1fr)
+  );
+}
+
 /* A tile with no color of its own. A kind's color, from the helpers, goes
    over it. */
 .event-list-tile {
@@ -50,7 +58,7 @@
 }
 
 .event-list-words {
-  flex: 1 1 14rem;
+  flex: 1 1 9rem;
   min-width: 0;
   overflow-wrap: anywhere;
 }
