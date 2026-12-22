@@ -84,7 +84,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disables the control. As in React Hook Form, a disabled field's value is `undefined` in the submitted values.",
+          "description": "Disables the control. As in React Hook Form, a disabled field isn't validated and its value is `undefined` in the submitted values. A disabled `Fieldset` around the control does the same, unless this is `false`.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -138,7 +138,7 @@
           "name": "onBlur",
           "type": "React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement>",
           "default": null,
-          "description": "Fires when focus leaves the group as a whole, once, and not as it moves from one radio to the next, as an arrow key moves it. The event's `target` is the radio that lost focus.",
+          "description": "Fires when focus leaves the group as a whole, once, and not as it moves from one radio to the next, as an arrow key moves it. The event's `target` is the radio that lost focus. While this or `onFocus` is set, the group cancels the mouse press on a radio's label, which would otherwise take focus off the group before the click puts it on that radio, so a click from one radio to the next fires neither. A drag can't start a text selection on a label then.",
           "required": false,
           "inherited": true,
           "deprecated": false
