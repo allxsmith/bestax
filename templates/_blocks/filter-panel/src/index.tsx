@@ -3,7 +3,7 @@
 // them. Below a desktop the column becomes a sheet a Filters button opens,
 // and the bar keeps its first choices and folds the rest behind More
 // filters. `./filters` holds what the filters mean; this file draws them.
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   Block,
   Button,
@@ -89,13 +89,13 @@ function Choices({
         );
   const folded = facet.options.length - shown.length;
   return (
-    <Stack gap="2">
+    <Stack gap="1">
       {shown.map(option => (
         <Flex
           key={option.value}
           justifyContent="space-between"
           alignItems="center"
-          gap="3"
+          gap="1.5"
         >
           {facet.kind === 'checks' ? (
             <Checkbox
@@ -170,7 +170,7 @@ export function FacetControl({
     case 'cards': {
       const ticked = value as string[];
       return (
-        <Grid isFixed fixedCols={2} gap="2">
+        <Grid isFixed fixedCols={2} gap="1">
           {facet.options.map(option => (
             <CheckboxCard
               key={option.value}
@@ -424,23 +424,60 @@ export function ActiveFilters({
   onClear,
 }: ActiveFiltersProps) {
   const active = activeFilters(facets, values);
-  if (active.length === 0) return null;
+  const listRef = useRef<HTMLUListElement>(null);
+  const emptyRef = useRef<HTMLDivElement>(null);
+  // Which button was pressed, until the page has taken its filter off. The
+  // button goes with its tag, so focus moves to the one that takes its
+  // place, or to a line that says none are left.
+  const pressedRef = useRef<number | null>(null);
+  const [emptied, setEmptied] = useState(false);
+  const count = active.length;
+  useEffect(() => {
+    const pressed = pressedRef.current;
+    if (pressed === null) return;
+    pressedRef.current = null;
+    const buttons = listRef.current?.querySelectorAll('button') ?? [];
+    const next = buttons[Math.min(pressed, buttons.length - 1)];
+    (next ?? emptyRef.current)?.focus();
+  }, [count]);
+  const press = (index: number) => {
+    pressedRef.current = index;
+    setEmptied(true);
+  };
+  if (count === 0) {
+    return emptied ? (
+      <Flex ref={emptyRef} tabIndex={-1} visibility="sr-only">
+        No filters set
+      </Flex>
+    ) : null;
+  }
   return (
     <Flex
+      ref={listRef}
       as="ul"
       alignItems="center"
       flexWrap="wrap"
-      gap="2"
+      gap="1"
       aria-label="Filters set"
     >
-      {active.map(filter => (
+      {active.map((filter, index) => (
         <li key={filter.key}>
-          <Tag color="primary" isLight isRounded size="medium">
-            {filter.label}
+          <Tag
+            isRounded
+            size="medium"
+            backgroundColor="primary"
+            backgroundColorShade="soft"
+          >
+            <Span textColor="primary" colorShade="on-scheme">
+              {filter.label}
+            </Span>
             <Delete
               size="small"
               aria-label={`Remove ${filter.label}`}
-              onClick={() => onChange(filter.without)}
+              onClick={() => {
+                press(index);
+                onChange(filter.without);
+              }}
             />
           </Tag>
         </li>
@@ -450,7 +487,11 @@ export function ActiveFilters({
           type="button"
           color="ghost"
           size="small"
-          onClick={onClear ?? (() => onChange({}))}
+          onClick={() => {
+            press(count);
+            if (onClear) onClear();
+            else onChange({});
+          }}
         >
           {clearLabel}
         </Button>
@@ -474,7 +515,11 @@ function BarFacet({
       ariaLabel={facet.title}
       position="bottom-left"
       trigger={
-        <Button type="button" color={set ? 'primary' : undefined} isLight={set}>
+        <Button
+          type="button"
+          color={set ? 'primary' : undefined}
+          isOutlined={set}
+        >
           <Span>
             {set
               ? labels.length > 1
@@ -659,7 +704,7 @@ export function FilterPanel({
         </IconText>
       }
       modalCardFoot={
-        <Flex justifyContent="space-between" gap="2" flexGrow="1">
+        <Flex justifyContent="space-between" gap="1" flexGrow="1">
           <Button
             type="button"
             color="text"
@@ -714,7 +759,7 @@ export function FilterPanel({
         aria-label={title}
         alignItems="center"
         flexWrap="wrap"
-        gap="2"
+        gap="1"
       >
         {start}
         {inBar.map(facet =>
@@ -746,7 +791,7 @@ export function FilterPanel({
           <Flex
             alignItems="center"
             flexWrap="wrap"
-            gap="2"
+            gap="1"
             ml="auto"
             className="filter-panel-end"
           >
@@ -778,7 +823,7 @@ export function FilterPanel({
         aria-label={title}
       >
         <Flex justifyContent="space-between" alignItems="center" mb="4">
-          <Flex alignItems="center" gap="2">
+          <Flex alignItems="center" gap="1">
             <Icon name="sliders" />
             <Title as="h2" textSize="5" mb="0">
               {title}
