@@ -187,7 +187,8 @@
         {
           "id": "jobs",
           "label": "Jobs",
-          "description": "Openings to search and filter, each with a page and a way to apply."
+          "description": "Openings to search and filter, each with a page and a way to apply.",
+          "intro": "Job openings that people search, narrow down and apply to. The search leads, each result shows the pay and the place before anyone opens it, and a job's page keeps Apply in reach. Checkboxes and a Slider do the filtering, and Steps take an applicant through the form."
         },
         {
           "id": "directory",
@@ -413,6 +414,7 @@
       "id": "business",
       "label": "Business services",
       "description": "Firms that sell their expertise to businesses and people.",
+      "intro": "Firms that sell what they know: advice, legal work, books, campaigns, hiring. A visitor wants to know what the firm does, who it has done it for and how to start, so services come as Cards, proof sits beside them, and a contact form is never far away.",
       "children": [
         {
           "id": "consulting",
@@ -437,7 +439,8 @@
         {
           "id": "recruiting",
           "label": "Recruiting",
-          "description": "Hiring and staffing."
+          "description": "Hiring and staffing.",
+          "intro": "Hiring and staffing, with two readers at once: people looking for work and the companies looking for them. Each needs a way in from the first page, search for one and Post a job for the other, and plain Tags for the pay, the place and the kind of job."
         },
         {
           "id": "insurance",
