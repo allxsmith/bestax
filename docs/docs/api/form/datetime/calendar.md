@@ -470,7 +470,7 @@ The month grid and the year list take the keys of [`DateInput`'s](./dateinput.md
   - `isDisabled`: `boolean` — **Required.** It can't be picked: the Calendar is `disabled`, or the day is outside `min` and `max`, or ruled out by `shouldDisableDate` or `unselectableDates`.
   - `isOutsideMonth`: `boolean` — **Required.** It belongs to the month before or after, shown because of `nearbyMonthDays`.
 - `DateRangeValue`: `[Date | null, Date | null]` — A range of days, start first. Either end may be `null` while the range is half filled, and `[null, null]` is empty. A picker whose `granularity` is a week, month, quarter or year gives each end as the first day of its period, the end's too, so the range runs on to the end of that last period.
-- `PickerLabels`: Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
+- `PickerLabels`: Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping. Its fields:
   - `prevMonth`: `string`
   - `nextMonth`: `string`
   - `prevYear`: `string` — Month grid header: steps back a year.
@@ -499,6 +499,9 @@ The month grid and the year list take the keys of [`DateInput`'s](./dateinput.md
   - `decreaseSeconds`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `toggleAmPm`: `string` — **Deprecated.** Rendered nowhere: no picker reads it. It goes in the next major.
   - `chooseTime`: `string`
+  - `timeRangeStart`: `string` — Time range picking: names the start input and the start's wheels.
+  - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
+  - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
   - `now`: `string`
   - `today`: `string`
