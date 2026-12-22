@@ -58,7 +58,7 @@ function WorkCard({ work: w }: { work: Work }) {
   const steps = w.steps?.filter(s => s.done).length ?? 0;
   return (
     <>
-      <Flex alignItems="flex-start" gap="3" mb="2">
+      <Flex alignItems="flex-start" gap="2" mb="2">
         <SubjectTile subject={w.subject} icon={w.icon} size={28} />
         <Block mb="0" className="shrinks">
           <Paragraph textSize="7">{w.subject}</Paragraph>
@@ -185,7 +185,7 @@ export function Homework() {
         description={`What ${child.name} has to do, what’s started, and what came back marked.`}
         actions={<ChildSwitch kid={kid} onChange={setKid} />}
       />
-      <Flex flexWrap="wrap" alignItems="center" gap="2" mb="5">
+      <Flex flexWrap="wrap" alignItems="center" gap="1" mb="5">
         <SegmentedControl
           aria-label="Show the homework as"
           mb="0"

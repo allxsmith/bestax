@@ -18,5 +18,15 @@
 
 .shrinks {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+}
+
+/* A link among other words, underlined, so it doesn't rest on color alone. */
+main p a:not(.button) {
+  text-decoration: underline;
+}
+
+/* A white check on primary, which is too dark for the stock black one. */
+.checkbox {
+  --bulma-checkbox-check-color: var(--bulma-white);
 }

@@ -49,7 +49,7 @@ function ThreadRow({ thread: t, open }: { thread: Thread; open: boolean }) {
   return (
     <li className="ruled-row">
       <Flex
-        gap="3"
+        gap="2"
         px="4"
         py="3"
 
@@ -58,7 +58,7 @@ function ThreadRow({ thread: t, open }: { thread: Thread; open: boolean }) {
       >
         <Face thread={t} />
         <Block mb="0" flexGrow="1" className="shrinks">
-          <Flex justifyContent="space-between" gap="2">
+          <Flex justifyContent="space-between" gap="1">
             <Span textWeight={t.unread ? 'bold' : undefined}>{t.with}</Span>
             <Span textSize="7" flexShrink="0">
               {last.day === TODAY ? last.time : shortDay(last.day)}
@@ -85,7 +85,7 @@ function Bubble({ thread, message: m }: { thread: Thread; message: Message }) {
   const mine = m.from === 'me';
   return (
     <li>
-      <Flex justifyContent={mine ? 'flex-end' : 'flex-start'} gap="3" mb="4">
+      <Flex justifyContent={mine ? 'flex-end' : 'flex-start'} gap="2" mb="4">
         {!mine && <Face thread={thread} size={32} />}
         <Box
           hasShadow={false}
@@ -142,7 +142,7 @@ function Conversation({ thread: t }: { thread: Thread }) {
   };
   return (
     <Box role="region" aria-label={t.subject}>
-      <Flex alignItems="center" flexWrap="wrap" gap="3" mb="5">
+      <Flex alignItems="center" flexWrap="wrap" gap="2" mb="5">
         <Face thread={t} size={40} />
         <Block mb="0" flexGrow="1" className="shrinks">
           <Title as="h2" textSize="5" mb="1">
@@ -154,11 +154,11 @@ function Conversation({ thread: t }: { thread: Thread }) {
         </Block>
         {t.kid && <KidTag kid={t.kid} />}
       </Flex>
-      <ol role="list" aria-label="Messages">
+      <ul role="list" aria-label="Messages">
         {t.messages.map((m, k) => (
           <Bubble key={k} thread={t} message={m} />
         ))}
-      </ol>
+      </ul>
       <form onSubmit={submit} noValidate>
         <TextArea
           ref={box}

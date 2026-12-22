@@ -59,7 +59,7 @@ function SubjectReport({
   const narrow = useNarrow();
   return (
     <Box role="region" aria-label={r.subject} p="0" mb="5">
-      <Flex alignItems="center" flexWrap="wrap" gap="3" px="5" py="4">
+      <Flex alignItems="center" flexWrap="wrap" gap="2" px="5" py="4">
         <SubjectTile subject={r.subject} />
         <Block mb="0" flexGrow="1">
           <Title as="h2" textSize="6" mb="1">
@@ -142,7 +142,7 @@ export function Progress() {
           </>
         }
       />
-      <Flex alignItems="center" flexWrap="wrap" gap="2" mb="5">
+      <Flex alignItems="center" flexWrap="wrap" gap="1" mb="5">
         <Span mr="2">Marks run from Beginning up to Exceeds:</Span>
         {(Object.keys(MARKS) as Mark[]).reverse().map(mark => (
           <MarkTag key={mark} mark={mark} />

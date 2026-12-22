@@ -83,7 +83,7 @@ export function Week() {
         description={`${child.name}’s week in ${child.grade.toLowerCase()}, with ${child.teacher} in ${child.room}. School runs 8:20 to 2:50, and to 1:20 on Wednesdays.`}
         actions={<ChildSwitch kid={kid} onChange={setKid} />}
       />
-      <Flex flexWrap="wrap" gap="2" mb="4">
+      <Flex flexWrap="wrap" gap="1" mb="4">
         {Object.entries(SUBJECT).map(([name, { tone, icon }]) => (
           <SoftTag key={name} tone={tone} icon={icon}>
             {name}

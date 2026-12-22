@@ -137,9 +137,9 @@ export function Assignment() {
           alignItems="flex-start"
           justifyContent="space-between"
           flexWrap="wrap"
-          gap="4"
+          gap="3"
         >
-          <Flex alignItems="flex-start" gap="4" className="shrinks">
+          <Flex alignItems="flex-start" gap="3" className="shrinks">
             <SubjectTile subject={w.subject} icon={w.icon} size={52} />
             <Block mb="0" className="shrinks">
               <Title as="h1" textSize="4" mb="1">

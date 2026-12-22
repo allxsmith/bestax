@@ -73,6 +73,8 @@ const SCENARIOS = {
             over: root.scrollWidth - root.clientWidth,
             // A table wider than the box it scrolls in has columns off its edge.
             cut: [...document.querySelectorAll('main table')]
+              // A chart's own table is there for screen readers, out of sight.
+              .filter(t => !t.closest('.is-sr-only'))
               .map(t => t.scrollWidth - t.parentElement.clientWidth)
               .filter(by => by > 1),
           };

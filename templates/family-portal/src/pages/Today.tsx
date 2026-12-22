@@ -59,7 +59,7 @@ function ChildCard({ kid }: { kid: Kid }) {
   const away = absences.filter(a => a.kids.includes(kid));
   return (
     <Box p="5" mb="0" flexGrow="1" role="region" aria-label={child.name}>
-      <Flex alignItems="center" flexWrap="wrap" gap="3" mb="4">
+      <Flex alignItems="center" flexWrap="wrap" gap="2" mb="4">
         <KidAvatar kid={kid} size={44} />
         <Block mb="0" flexGrow="1">
           <Title as="h2" textSize="5" mb="1">
@@ -75,7 +75,7 @@ function ChildCard({ kid }: { kid: Kid }) {
       </Flex>
       {now?.subject && (
         <Box hasShadow={false} bgColor="scheme-main-bis" p="4" mb="4">
-          <Flex alignItems="center" gap="3">
+          <Flex alignItems="center" gap="2">
             <SubjectTile subject={now.subject} icon={now.icon} size={40} />
             <Block mb="0" flexGrow="1">
               <Paragraph textSize="7">Now, until {clock(now.until)}</Paragraph>
@@ -99,7 +99,7 @@ function ChildCard({ kid }: { kid: Kid }) {
           {clock('1:20')} today.
         </Paragraph>
       )}
-      <Flex flexWrap="wrap" gap="2" mb="4">
+      <Flex flexWrap="wrap" gap="1" mb="4">
         {lessons.map(
           l =>
             l.subject && (
@@ -252,7 +252,7 @@ export function Today() {
           p="4"
           mb="5"
         >
-          <Flex alignItems="center" flexWrap="wrap" gap="3">
+          <Flex alignItems="center" flexWrap="wrap" gap="2">
             <Icon
               name="file-signature"
               size="medium"

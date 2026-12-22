@@ -45,7 +45,7 @@ export function Forms() {
             You’re all caught up. New slips show here and on Today.
           </Paragraph>
         ) : (
-          <Flex alignItems="center" flexWrap="wrap" gap="3">
+          <Flex alignItems="center" flexWrap="wrap" gap="2">
             <Tile icon="bus" tone="warning" size={44} />
             <Block mb="0" flexGrow="1" className="shrinks">
               <Strong>Grade 4 trip: Kitefield Science Center</Strong>
@@ -75,7 +75,7 @@ export function Forms() {
             const on = signUps.includes(one.id);
             return (
               <li key={one.id} className="ruled-row">
-                <Flex alignItems="center" flexWrap="wrap" gap="3" px="5" py="3">
+                <Flex alignItems="center" flexWrap="wrap" gap="2" px="5" py="3">
                   <Tile icon={one.icon} tone={one.tone} />
                   <Block mb="0" flexGrow="1" className="shrinks">
                     <Strong>{one.title}</Strong>
@@ -107,7 +107,7 @@ export function Forms() {
         <ul role="list" aria-label="Signed">
           {signed.map(form => (
             <li key={form.id} className="ruled-row">
-              <Flex alignItems="center" gap="3" px="5" py="3">
+              <Flex alignItems="center" gap="2" px="5" py="3">
                 <Block mb="0" flexGrow="1" className="shrinks">
                   <Strong>{form.title}</Strong>
                   <Paragraph textSize="7">Signed {shortDay(form.on)}</Paragraph>
