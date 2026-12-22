@@ -195,6 +195,25 @@ export async function run({
         await link.waitFor({ state: 'hidden' });
         record('phone', 'Escape closes the drawer', true);
         await page.close();
+
+        // A long title in the header ends where the header does, and the
+        // page doesn't pan sideways.
+        const fill = await browser.newPage({
+          viewport: { width: 390, height: 844 },
+        });
+        await fill.goto(`${app}/fill`);
+        await fill.locator('header').first().waitFor();
+        const widths = await fill.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ]);
+        record(
+          'phone',
+          "a long title in the header doesn't widen the page",
+          widths[0] <= widths[1],
+          `scroll ${widths[0]}, client ${widths[1]}`
+        );
+        await fill.close();
       });
     if (scenarios.includes('fill'))
       await guarded('fill', async () => {
