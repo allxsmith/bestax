@@ -185,6 +185,23 @@ overrides:
   # The selector stops matching once Storybook asks for 0.9.1 or later itself.
   # Capped below 0.10, the next minor to vet.
   '@joshwooding/vite-plugin-react-docgen-typescript@<0.9.1': '>=0.9.1 <0.10'
+  # bestax:review 2027-02-13 — quarterly sweep; still load-bearing:
+  # @docusaurus/plugin-content-blog pins cheerio 1.0.0-rc.12 exactly, and that
+  # cheerio and its tree adapter ask for parse5 ^7, which has no patched release.
+  # Force patched parse5 under cheerio (the blog's RSS and Atom feeds, built with
+  # the docs site) for GHSA-wp8c-jm64-5g84 (a crash on two low surrogates in a
+  # row), fixed only in 8.1.1. Crossing the major holds because the two call only
+  # parse, parseFragment, serializeOuter and html.DOCUMENT_MODE, which 8 keeps.
+  # parse5 8 is ESM only and cheerio requires it from CommonJS, so the docs build
+  # needs a Node that can require an ES module: 22.12 or later on the 22 line.
+  # Scoped to these two parents rather than to parse5@7: a parent that drives the
+  # tokenizer's private fields, as hast-util-raw 9.1 does, loses text on 8 without
+  # an error. hast-util-raw asks for 8 itself since 9.2, so it needs no entry.
+  # Capped at 8.x so 9 is vetted separately. 8.1.1 is past the cooldown. Drop both
+  # once Docusaurus moves to a cheerio that asks for a patched parse5.
+  'cheerio>parse5': '>=8.1.1 <9'
+  # bestax:review 2027-02-13 — quarterly sweep; same advisory, cheerio's adapter
+  'parse5-htmlparser2-tree-adapter@7>parse5': '>=8.1.1 <9'
 
 # --- Audit exceptions ---
 
