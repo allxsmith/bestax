@@ -96,7 +96,10 @@ const SCENARIOS = {
     const before = await account(page);
     await amount(page).fill('100');
     await submit(page, 'Buy').click();
-    await page.getByText(/^Bought/).waitFor();
+    await page
+      .getByText(/^Bought/)
+      .first()
+      .waitFor();
     const after = await account(page);
     const spent = before.cash - after.cash;
     expect('a hundred dollars go', spent > 99 && spent <= 100, spent);
@@ -123,7 +126,10 @@ const SCENARIOS = {
     const { trades } = await account(page);
     await amount(page).fill('999999');
     await submit(page, 'Buy').click();
-    await page.getByText(/^The most you can buy is/).waitFor();
+    await page
+      .getByText(/^The most you can buy is/)
+      .first()
+      .waitFor();
     expect(
       'no trade is made',
       (await account(page)).trades.length === trades.length
@@ -142,6 +148,43 @@ const SCENARIOS = {
       return answer.status;
     });
     expect('and the mock refuses one as well', status === 400, status);
+  },
+
+  // A screen reader hears a refusal each time Enter is pressed, and an order
+  // placed, through a status line that is there before it says anything.
+  async 'the-ticket-says-what-happened'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks/HRWG');
+    // The lines written into a status region that was already in the page.
+    await page.evaluate(() => {
+      const heard = (window.heard = []);
+      const there = new Set(document.querySelectorAll('[role="status"]'));
+      new window.MutationObserver(changes => {
+        for (const { target, addedNodes } of changes)
+          if (there.has(target))
+            for (const node of addedNodes) heard.push(node.textContent);
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const times = async words =>
+      (await page.evaluate(() => window.heard)).filter(line =>
+        line.startsWith(words)
+      ).length;
+    await amount(page).press('Enter');
+    expect(
+      'a refused order is read out',
+      await settles(async () => (await times('Enter an amount')) === 1)
+    );
+    await amount(page).press('Enter');
+    expect(
+      'and again when Enter is pressed again',
+      await settles(async () => (await times('Enter an amount')) === 2)
+    );
+    await amount(page).fill('10');
+    await amount(page).press('Enter');
+    expect(
+      'and so is a trade that fills',
+      await settles(async () => (await times('Bought')) === 1)
+    );
   },
 
   async 'a-trade-under-a-cent-is-refused'({ browser, app, expect }) {

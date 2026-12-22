@@ -17,6 +17,7 @@ import {
   Paragraph,
   SegmentedControl,
   Span,
+  StatusRegion,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { AreaChart, Heatmap } from '@allxsmith/bestax-charts';
@@ -226,6 +227,8 @@ function Price({ stock }: { stock: Stock }) {
 const down = (value: number, scale: number) =>
   Math.floor(value * scale + 1e-6) / scale;
 
+const lineText = ({ text }: { text: string }) => text;
+
 function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
   const { price } = useQuote(stock);
   const { error, run } = useChange();
@@ -236,6 +239,10 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
   const [isMost, setIsMost] = useState(false);
   const [checked, setChecked] = useState(false);
   const [said, setSaid] = useState('');
+  const [spoken, setSpoken] = useState<{ id: string; text: string }[]>([]);
+  // A new id each time, so the same words are read out again.
+  const say = (text: string) =>
+    setSpoken(([last]) => [{ id: `${Number(last?.id ?? 0) + 1}`, text }]);
   const inDollars = unit === 'dollars';
   const holds = account.holdings[stock.symbol]?.shares ?? 0;
   // The most shares the order can be, to the four decimals they're kept to.
@@ -319,16 +326,19 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
         onSubmit={async () => {
           setChecked(true);
           setSaid('');
-          if (problem) return;
+          if (problem) {
+            say(problem);
+            return;
+          }
           const made = await run(() =>
             brokerApi.trade({ symbol: stock.symbol, side, shares, price })
           );
           // The ticket says so in its own words when a promise rejects.
           if (!made) throw new Error('not traded');
           change('');
-          setSaid(
-            `${side === 'buy' ? 'Bought' : 'Sold'} ${writeShares(shares)} ${stock.symbol} at $${formatPrice(stock, price)}.`
-          );
+          const words = `${side === 'buy' ? 'Bought' : 'Sold'} ${writeShares(shares)} ${stock.symbol} at $${formatPrice(stock, price)}.`;
+          setSaid(words);
+          say(words);
         }}
         notice="The company is invented, and nothing is bought."
       >
@@ -353,9 +363,10 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
           </SegmentedControl.Segment>
         </SegmentedControl>
       </OrderTicket>
+      <StatusRegion items={spoken} describe={lineText} />
       {said && (
         <Block mt="4">
-          <Callout color="success" icon="check" title={said} role="status" />
+          <Callout color="success" icon="check" title={said} />
         </Block>
       )}
     </>
