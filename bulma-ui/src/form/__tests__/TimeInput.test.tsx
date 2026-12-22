@@ -626,6 +626,59 @@ describe('TimeInput', () => {
     expect(arg.getHours()).toBe(13);
   });
 
+  it('unselectableTimes skip-ahead stays on the minute step', () => {
+    const handler = vi.fn();
+    const { getByRole, getAllByRole } = render(
+      <TimeInput
+        defaultValue={at(10, 0)}
+        incrementMinutes={15}
+        unselectableTimes={d => d.getMinutes() === 15}
+        onChange={handler}
+      />
+    );
+    fireEvent.click(getByRole('combobox'));
+    fireEvent.keyDown(getAllByRole('spinbutton')[1], { key: 'ArrowUp' });
+    const arg: Date = handler.mock.calls[0][0];
+    expect(arg.getMinutes()).toBe(30);
+  });
+
+  it('unselectableTimes skip-ahead stays on the hour and second steps', () => {
+    const handler = vi.fn();
+    const { getByRole, getAllByRole } = render(
+      <TimeInput
+        defaultValue={at(10, 0)}
+        hourFormat="12"
+        enableSeconds
+        incrementHours={2}
+        incrementSeconds={20}
+        unselectableTimes={d => d.getHours() === 12 || d.getSeconds() === 20}
+        onChange={handler}
+      />
+    );
+    fireEvent.click(getByRole('combobox'));
+    // The 12-hour wheel steps 1, 3, 5, 7, 9, 11. Its 11 in the morning is
+    // free, so stepping from a 10 the wheel doesn't hold lands there.
+    fireEvent.keyDown(getAllByRole('spinbutton')[2], { key: 'ArrowUp' });
+    expect(handler.mock.calls[0][0].getSeconds()).toBe(40);
+  });
+
+  it('sends a wheel back when its turn lands on a time it cannot take', () => {
+    const handler = vi.fn();
+    const { getByRole, getAllByRole } = render(
+      <TimeInput
+        defaultValue={at(17, 0)}
+        hourFormat="12"
+        unselectableTimes={d => d.getHours() < 12}
+        onChange={handler}
+      />
+    );
+    fireEvent.click(getByRole('combobox'));
+    const ampm = getAllByRole('spinbutton')[2];
+    fireEvent.keyDown(ampm, { key: 'ArrowDown' });
+    expect(handler).not.toHaveBeenCalled();
+    expect(ampm).toHaveAttribute('aria-valuetext', 'PM');
+  });
+
   it('parse callback is invoked on blur', () => {
     const parse = vi.fn(() => at(8, 15));
     const handler = vi.fn();

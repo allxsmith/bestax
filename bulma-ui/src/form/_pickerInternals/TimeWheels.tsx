@@ -84,25 +84,25 @@ export interface TimeWheelsProps {
   onCommit?: () => void;
 }
 
-const wrap = (n: number, max: number): number => ((n % max) + max) % max;
-
 /**
- * Walk forward (or backward) from `start` in `step` steps until `test` returns
- * true or we've cycled all `max` candidates. Used to skip past unselectable
- * values without freezing the wheel.
+ * The first of `values` that passes `test`, walking from `from` in `dir` and
+ * round the end. Used to skip past unselectable values without freezing the
+ * wheel, and it walks the wheel's own values so a skip with an increment
+ * still lands on a step. `from` itself when none passes.
  */
 function nextValid(
-  start: number,
-  step: number,
-  max: number,
+  values: number[],
+  from: number,
+  dir: 1 | -1,
   test: (n: number) => boolean
 ): number {
-  let candidate = wrap(start, max);
-  for (let i = 0; i < max; i++) {
+  const count = values.length;
+  const at = values.indexOf(from);
+  for (let i = 0; i < count; i++) {
+    const candidate = values[(((at + dir * i) % count) + count) % count];
     if (test(candidate)) return candidate;
-    candidate = wrap(candidate + step, max);
   }
-  return start;
+  return from;
 }
 
 interface WheelHandle {
@@ -392,7 +392,7 @@ const WheelInner = <T,>(
   // incoming index — the echo case — and only cancel + apply an actual
   // jump when the parent has moved us somewhere we don't already round
   // to.
-  useEffect(() => {
+  const syncToIndex = useCallback(() => {
     const prev = positionRef.current;
     const wrappedRoundPrev = ((Math.round(prev) % N) + N) % N;
     if (wrappedRoundPrev === index) return;
@@ -414,6 +414,19 @@ const WheelInner = <T,>(
     });
     isSyncingRef.current = false;
   }, [index, N, wrap, cancelRaf]);
+  useEffect(() => {
+    syncToIndex();
+  }, [syncToIndex]);
+  // A wheel at rest shows `index`. A turn that committed nothing, or one the
+  // parent answered with another value at the same index, leaves the wheel
+  // where it was turned to while `index` stays put, so nothing above runs.
+  // This runs after every render and sends the wheel back once no drag,
+  // fling or snap is moving it. A turn the parent takes renders with the new
+  // `index` in the same pass, so it finds nothing to do.
+  useEffect(() => {
+    if (dragStateRef.current.captured || rafIdRef.current !== null) return;
+    syncToIndex();
+  });
 
   const moveBy = useCallback(
     (delta: number) => {
@@ -897,6 +910,18 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
   const hourDisabledFor = unselectableTimes ? isHourDisabled : undefined;
   const minuteDisabledFor = unselectableTimes ? isMinuteDisabled : undefined;
   const secondDisabledFor = unselectableTimes ? isSecondDisabled : undefined;
+  // The other half of the day is blocked when the same time in it is.
+  const isAmpmDisabled = useCallback(
+    (half: string) =>
+      (half === 'PM') !== isPm &&
+      !isTimeAllowed(
+        (value.hours + 12) % 24,
+        value.minutes,
+        value.seconds ?? 0
+      ),
+    [isPm, isTimeAllowed, value.hours, value.minutes, value.seconds]
+  );
+  const ampmDisabledFor = unselectableTimes ? isAmpmDisabled : undefined;
 
   const commit = useCallback(
     (next: Partial<TimeWheelsValue>) => {
@@ -942,6 +967,19 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
     return out;
   }, [incrementSeconds]);
 
+  // The hours a skip may land on: the wheel's own, in both halves of the day
+  // on a 12-hour wheel, since a skip past a blocked hour can cross noon.
+  const skipHours = useMemo<number[]>(
+    () =>
+      hourFormat === '12'
+        ? [
+            ...hourValues.map(h => h % 12),
+            ...hourValues.map(h => (h % 12) + 12),
+          ].sort((a, b) => a - b)
+        : hourValues,
+    [hourFormat, hourValues]
+  );
+
   // Map current value → wheel index.
   const displayedHours =
     hourFormat === '12'
@@ -974,6 +1012,11 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
   const focusNextOf = (r: React.RefObject<WheelHandle | null>) => () =>
     focusAt(indexOf(r) + 1);
 
+  // The way a wheel turned to get from one of its indexes to another, the
+  // short way round, which is the way a skip goes on.
+  const turnDir = (from: number, to: number, count: number): 1 | -1 =>
+    (to - from + count) % count <= count / 2 ? 1 : -1;
+
   // Hour change — translate displayed value back into 24h.
   const onHourIndex = (next: number) => {
     const display =
@@ -984,8 +1027,11 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
       next24 = isPm ? baseHour + 12 : baseHour;
     }
     // Skip past any blocked hour using nextValid.
-    const allowed = nextValid(next24, next24 >= value.hours ? 1 : -1, 24, h =>
-      isTimeAllowed(h, value.minutes, value.seconds ?? 0)
+    const allowed = nextValid(
+      skipHours,
+      next24,
+      turnDir(hourIndex, next, hourValues.length),
+      h => isTimeAllowed(h, value.minutes, value.seconds ?? 0)
     );
     commit({ hours: allowed });
   };
@@ -993,8 +1039,11 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
   const onMinuteIndex = (next: number) => {
     const m =
       minuteValues[Math.max(0, Math.min(minuteValues.length - 1, next))];
-    const allowed = nextValid(m, m >= value.minutes ? 1 : -1, 60, mm =>
-      isTimeAllowed(value.hours, mm, value.seconds ?? 0)
+    const allowed = nextValid(
+      minuteValues,
+      m,
+      turnDir(minuteIndex, next, minuteValues.length),
+      mm => isTimeAllowed(value.hours, mm, value.seconds ?? 0)
     );
     commit({ minutes: allowed });
   };
@@ -1002,8 +1051,11 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
   const onSecondIndex = (next: number) => {
     const s =
       secondValues[Math.max(0, Math.min(secondValues.length - 1, next))];
-    const allowed = nextValid(s, s >= (value.seconds ?? 0) ? 1 : -1, 60, ss =>
-      isTimeAllowed(value.hours, value.minutes, ss)
+    const allowed = nextValid(
+      secondValues,
+      s,
+      turnDir(secondIndex, next, secondValues.length),
+      ss => isTimeAllowed(value.hours, value.minutes, ss)
     );
     commit({ seconds: allowed });
   };
@@ -1150,6 +1202,7 @@ export const TimeWheels: React.FC<TimeWheelsProps> = ({
             onCommit={onCommit}
             onFocusPrev={focusPrevOf(ampmRef)}
             onFocusNext={focusNextOf(ampmRef)}
+            disabledFor={ampmDisabledFor}
             audioTick={audioTick}
           />
         )}
