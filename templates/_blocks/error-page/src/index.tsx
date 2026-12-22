@@ -99,12 +99,16 @@ export function ErrorPage({
                     <Icon
                       name={icon}
                       size="small"
-                      mr="1"
+                      mr="2"
                       textColor={color}
                       colorShade={color && 'on-scheme'}
                     />
                   )}
-                  <Span textColor={color} colorShade={color && 'on-scheme'}>
+                  <Span
+                    textWeight="semibold"
+                    textColor={color}
+                    colorShade={color && 'on-scheme'}
+                  >
                     {code}
                   </Span>
                 </Tag>
