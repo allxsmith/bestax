@@ -90,6 +90,14 @@
     linear-gradient(to top, hsl(0 0% 0% / 0.8), transparent 70%);
 }
 
+/* And over a pale picture, the side the words sit on. */
+.scrim.is-hero.is-pale {
+  background:
+    linear-gradient(to bottom, hsl(0 0% 0% / 0.6), transparent 7rem),
+    linear-gradient(to right, hsl(0 0% 0% / 0.6) 28%, transparent 68%),
+    linear-gradient(to top, hsl(0 0% 0% / 0.8), transparent 70%);
+}
+
 /* The wall behind a print, a shade off the page: no helper has it. */
 .print-wall {
   background-color: var(--bulma-scheme-main-ter);
@@ -99,4 +107,18 @@
 .mat {
   background-color: #fff;
   box-shadow: 0 1rem 2rem -0.75rem hsl(0 0% 0% / 0.4);
+}
+
+/*
+ * The footer's last column holds an email address, so it gets more of the row
+ * than the lists beside it, and an icon stays on its line's first row.
+ */
+.footer .icon-text {
+  flex-wrap: nowrap;
+}
+
+@media screen and (min-width: 1024px) {
+  .footer .column:last-child {
+    flex-grow: 1.8;
+  }
 }

@@ -26,7 +26,7 @@ import { NotFound } from './NotFound';
 export function SeriesPage() {
   const { slug } = useParams();
   const series = seriesAt(slug);
-  useTitle(series?.name);
+  useTitle(series ? series.name : 'Page not found');
   if (!series) return <NotFound />;
   const next = SERIES[(SERIES.indexOf(series) + 1) % SERIES.length];
   return (

@@ -13,6 +13,7 @@ import {
 import { ContactForm } from '../blocks/contact-form';
 import { IconTile } from '../blocks/marketing-kit';
 import { PhotoBox } from '../composites/PhotoArt';
+import { useFormStart } from '../composites/useFormStart';
 import { useTitle } from '../composites/useTitle';
 import { PageHead } from '../composites/Words';
 import { SITE, photoCalled } from '../content';
@@ -50,6 +51,10 @@ export function Contact() {
   const [params] = useSearchParams();
   const topic = params.get('topic') ?? 'print';
   const about = params.get('about');
+  const form = useFormStart(`${topic}-${about}`, {
+    topic,
+    message: about ? `I’d like to ask about ${about}.` : '',
+  });
   return (
     <>
       <PageHead
@@ -62,50 +67,52 @@ export function Contact() {
           <Columns isDesktop gap="6">
             <Column sizeDesktop="7">
               {/* Nothing is sent: hand the values to your own server in `onSend`. */}
-              <ContactForm
-                key={`${topic}-${about}`}
-                topic={{
-                  label: 'What can I help with?',
-                  style: 'cards',
-                  required: true,
-                  options: TOPICS,
-                }}
-                initial={{
-                  topic,
-                  message: about ? `I’d like to ask about ${about}.` : '',
-                }}
-                fields={[
-                  {
-                    name: 'date',
-                    label: 'When would you like it?',
-                    kind: 'date',
-                    icon: 'calendar',
-                    required: ['commission'],
-                    notPast: true,
-                  },
-                ]}
-                labels={{ message: 'Your message' }}
-                wording={{
-                  name: 'Tell me your name.',
-                  email: 'I need somewhere to reply.',
-                  date: 'Commissions need a date, even a rough one.',
-                  message: 'A sentence or two is plenty.',
-                }}
-                optIn="Add me to Letters from the field, a few emails a year"
-                submit={{ label: 'Send', icon: 'paper-plane' }}
-                onSend={() => new Promise(done => setTimeout(done, 700))}
-                sent={{
-                  title: ({ name }) =>
-                    `Thank you, ${name.trim().split(/\s+/)[0]}.`,
-                  text: ({ email }) =>
-                    `Your note is with me. I’ll write back to ${email} within two days.`,
-                  action: {
-                    label: 'Back to the work',
-                    icon: 'arrow-left',
-                    to: '/work',
-                  },
-                }}
-              />
+              <div onInput={form.onInput}>
+                <ContactForm
+                  key={form.key}
+                  topic={{
+                    label: 'What can I help with?',
+                    style: 'cards',
+                    required: true,
+                    options: TOPICS,
+                  }}
+                  initial={form.start}
+                  fields={[
+                    {
+                      name: 'date',
+                      label: 'When would you like it?',
+                      kind: 'date',
+                      icon: 'calendar',
+                      required: ['commission'],
+                      notPast: true,
+                    },
+                  ]}
+                  labels={{ message: 'Your message' }}
+                  wording={{
+                    name: 'Tell me your name.',
+                    email: 'I need somewhere to reply.',
+                    date: 'Commissions need a date, even a rough one.',
+                    message: 'A sentence or two is plenty.',
+                  }}
+                  optIn="Add me to Letters from the field, a few emails a year"
+                  submit={{ label: 'Send', icon: 'paper-plane' }}
+                  onSend={async () => {
+                    await new Promise(done => setTimeout(done, 700));
+                    form.onSent();
+                  }}
+                  sent={{
+                    title: ({ name }) =>
+                      `Thank you, ${name.trim().split(/\s+/)[0]}.`,
+                    text: ({ email }) =>
+                      `Your note is with me. I’ll write back to ${email} within two days.`,
+                    action: {
+                      label: 'Back to the work',
+                      icon: 'arrow-left',
+                      to: '/work',
+                    },
+                  }}
+                />
+              </div>
             </Column>
             <Column>
               <PhotoBox

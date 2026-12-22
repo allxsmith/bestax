@@ -47,7 +47,7 @@ export function Layout() {
             ],
           },
         ]}
-        copyright="© 2026 Ines Halloran, an invented photographer. Every picture here is drawn by code."
+        copyright="© 2026 Ines Halloran, an invented photographer. Every picture here is an illustration made for this template."
       />
       <ScrollRestoration />
     </Theme>

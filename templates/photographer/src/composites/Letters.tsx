@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
   Block,
   Button,
@@ -10,6 +10,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { Band } from '../blocks/marketing-kit';
+import { focusOnArrival } from './focusOnArrival';
 
 /**
  * Letters from the field, over the footer of every page. Nothing is sent:
@@ -17,6 +18,7 @@ import { Band } from '../blocks/marketing-kit';
  */
 export function Letters() {
   const [email, setEmail] = useState('');
+  const fieldRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState('');
   const [joined, setJoined] = useState('');
 
@@ -24,6 +26,7 @@ export function Letters() {
     event.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setProblem('Add an address like you@example.com.');
+      fieldRef.current?.focus();
       return;
     }
     setJoined(email.trim());
@@ -50,15 +53,18 @@ export function Letters() {
         <Column>
           <div role="status">
             {joined && (
-              <Paragraph>
-                <Icon name="circle-check" textColor="success" /> Thank you. The
-                next letter goes to {joined}.
-              </Paragraph>
+              <div ref={focusOnArrival} tabIndex={-1}>
+                <Paragraph>
+                  <Icon name="circle-check" textColor="success" /> Thank you.
+                  The next letter goes to {joined}.
+                </Paragraph>
+              </div>
             )}
           </div>
           {!joined && (
             <form noValidate onSubmit={join}>
               <Input
+                ref={fieldRef}
                 label="Email"
                 type="email"
                 autoComplete="email"

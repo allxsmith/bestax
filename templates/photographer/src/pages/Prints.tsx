@@ -129,7 +129,8 @@ export function Prints() {
           </Columns>
         </Container>
       </Section>
-      <Band aria-label="How a print is made">
+      <Band aria-labelledby="made">
+        <Head id="made" over="By hand" title="How a print is made" />
         <FeatureGrid features={PAPER} />
       </Band>
       <Band tone="muted" aria-labelledby="questions">
