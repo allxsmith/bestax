@@ -10,7 +10,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, getComputedStyle, navigator */
+/* global document, getComputedStyle */
 
 const PHONES = [320, 360, 375, 390, 414, 768];
 
