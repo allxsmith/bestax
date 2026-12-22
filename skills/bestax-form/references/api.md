@@ -298,6 +298,14 @@ rename them). `label` names the whole field as a group; the two inputs are named
 `labels.rangeStart` / `labels.rangeEnd`. `monthsToShow={2}` shows two months side by side, in
 the popover and `inline`, for ranges that often cross a month's end, such as stays.
 
+For a range of weeks, months, quarters or years (a report period, a contract term), set the
+same `granularity` as on `DateInput`. Each end is the first day of its period, **and so is the
+end's**: June to August 2026 is `[1 June, 1 August]`, not 31 August. So filter with
+`d >= start && d < firstDayAfter(end)`, where for months that day is
+`new Date(end.getFullYear(), end.getMonth() + 1, 1)`, and never with `d <= end`. The hidden
+inputs submit `YYYY-MM` at `"month"`, `YYYY` at `"year"`, and the first day at `"week"` and
+`"quarter"`.
+
 ```tsx
 const [stay, setStay] = useState<DateRangeValue>([null, null]);
 
@@ -341,8 +349,8 @@ For months on the page that say something about each day (free slots, fares, hol
 agenda), use `Calendar` rather than an `inline` picker with content drawn over it. It's the
 pickers' grid with no `Field`, label or hidden input, so a form that posts a date still uses
 `DateInput inline`. A click picks: `selectionMode` is `'single'` (`Date | null`, as on
-`DateInput`, with `granularity` for a week, a month, a quarter or a year) or `'range'` (`[start, end]`, as on
-`DateRangeInput`, reported once both ends are picked). `readOnly` reads days without picking
+`DateInput`) or `'range'` (`[start, end]`, as on `DateRangeInput`, reported once both ends are
+picked), and either takes `granularity` for weeks, months, quarters or years. `readOnly` reads days without picking
 them and `disabled` stops both. `dayTemplate(date, state)` draws short content under a day's
 number, and because a day's name is its full date, which a screen reader reads instead, pair it
 with `getDayLabel(date, label, shownNumber)` to say the same thing: `shownNumber` (the day's

@@ -13,6 +13,7 @@ import { useControlled } from '../helpers/useControlled';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
+  DateGranularity,
   DateRangeValue,
   DayOfWeek,
   PickerLabels,
@@ -20,25 +21,34 @@ import {
   mergeLabels,
 } from './_pickerInternals/pickerTypes';
 import {
-  DEFAULT_DATE_FORMAT,
   DateFormatOption,
-  formatDate,
   fromIsoValue,
   parseDate,
   toIsoValue,
 } from './_pickerInternals/formatters';
 import {
+  DEFAULT_FORMATS,
+  SKIPPED_SEGMENTS,
+  toFormValue,
+  useNativeInputType,
+  usePeriodFormat,
+  usePeriodStart,
+} from './_pickerInternals/granularity';
+import {
   canCloseRange,
   clampDate,
+  clampFocus,
+  endOfPeriod,
   fitPage,
   floorMin,
-  isSameDay,
+  isDayUnselectable,
+  isPeriodUnselectable,
   isWithin,
   monthFromIndex,
   monthIndex,
   pageHolding,
   pageMonthCount,
-  startOfDay,
+  startOfPeriod,
 } from './_pickerInternals/dateUtils';
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
@@ -60,12 +70,6 @@ import { Icon } from '../elements/Icon';
 export type { DateRangeValue };
 
 const EMPTY_RANGE: DateRangeValue = [null, null];
-
-/** A range's end as the form and the native inputs carry it. */
-const isoDay = (d: Date | null): string => (d ? toIsoValue(d, 'day') : '');
-
-/** Today at local midnight, where typing into an empty end starts. */
-const today = (): Date => startOfDay(new Date());
 
 /**
  * Props for the raw DateRangeInput base. Use the higher-level
@@ -90,7 +94,8 @@ export interface DateRangeInputBaseProps
     Omit<BulmaClassesProps, 'color'> {
   /**
    * Controlled range, start first. Either end may be `null`, and
-   * `[null, null]` is empty.
+   * `[null, null]` is empty. With `granularity`, an end anywhere in a week,
+   * month, quarter or year reads as that period.
    */
   value?: DateRangeValue | undefined;
   /** Initial range for uncontrolled usage. */
@@ -100,7 +105,8 @@ export interface DateRangeInputBaseProps
    * end at a time, so a range half typed arrives as `[start, null]`. The
    * calendar commits only a finished range: its first pick marks the start
    * inside the calendar and its second commits both ends in one call. The
-   * range stays ordered, so the end is never before the start.
+   * range stays ordered, so the end is never before the start. With
+   * `granularity`, each end is the first day of its period, the end's too.
    */
   onChange?: ((range: DateRangeValue) => void) | undefined;
   /** Fired when the popover opens. */
@@ -129,8 +135,34 @@ export interface DateRangeInputBaseProps
   /** Placeholder text, shown in both inputs while they are empty. */
   placeholder?: string | undefined;
   /**
+   * What each end of the range is: a day, a `'week'`, a `'month'`, a
+   * `'quarter'` or a `'year'`, picked on the grid `DateInput` shows for it.
+   * **Each end of the value is the first day of its period, at local
+   * midnight, and that goes for the end too.** June to August 2026 is
+   * `[new Date(2026, 5, 1), new Date(2026, 7, 1)]`, so the end is 1 August,
+   * the first day of the last month, not 31 August, the range's last day. To
+   * filter by the range, take everything before the period after the end. A
+   * range can start and end in one period, and its two ends are then the same
+   * day. A week starts on `firstDayOfWeek`.
+   * `min`, `max`, `shouldDisableDate` and `unselectableDates` judge whole
+   * periods: one can be an end while any day in it can, so a `min` of 15 June
+   * still allows June, whose first day is earlier than that `min`, and only a
+   * period with every day disabled stands in a range's way.
+   * The default `format` follows the granularity, as `DateInput`'s does, and
+   * typing skips any finer part of a custom one. A week is written as its
+   * first day, and its inputs take a typed date as free text, read on Enter
+   * or as the input is left, as the week holding that date. `monthsToShow`,
+   * `weekNumbers` and the other day-grid props work at `'day'` and `'week'`,
+   * and the other grids show one panel.
+   * @defaultValue 'day'
+   */
+  granularity?: DateGranularity;
+  /**
    * Token format string or `Intl.DateTimeFormat` options, used by both
-   * inputs.
+   * inputs. Defaults to `'YYYY-MM-DD'`, or to `'YYYY-MM'` / `'YYYY-Q'` /
+   * `'YYYY'` when `granularity` is `'month'` / `'quarter'` / `'year'`. At
+   * `'quarter'` the `Q` token writes the quarter with its letter, `Q3`, the
+   * `quarter` label, and at any other granularity `Q` is the letter.
    * @defaultValue 'YYYY-MM-DD'
    */
   format?: DateFormatOption;
@@ -168,7 +200,12 @@ export interface DateRangeInputBaseProps
    * Use two native `<input type="date">`s on coarse-pointer, small-viewport
    * devices (`'auto'`), always (`true`) or never (`false`). The end input's
    * `min` follows the start, and a change goes through the same rules as
-   * typing.
+   * typing. At `granularity="month"` they're `<input type="month">`s, and at
+   * `"week"`, when the week starts on Monday, `<input type="week">`s, where
+   * the browser implements them. Elsewhere, and at `"quarter"` and `"year"`,
+   * which HTML has no input for, the picker renders its own calendar. Desktop
+   * Safari accepts the month type but draws no month control, so forcing
+   * `true` there shows two plain text boxes.
    */
   mobileNative?: boolean | 'auto';
   /** Allow segmented keyboard typing in both inputs. `false` makes the field picker-only. */
@@ -231,7 +268,8 @@ export interface DateRangeInputBaseProps
    * can't be such days. Off, a pick in the calendar past a disabled day
    * starts a new range there, typing refuses an end past one, and a start
    * typed with one before the end clears the end. Finding one walks the days
-   * between, so off, a span too long to walk is refused as well.
+   * between, so off, a span too long to walk is refused as well. At a
+   * coarser `granularity` it's the periods with every day disabled that count.
    */
   allowDisabledInRange?: boolean;
   /**
@@ -280,7 +318,8 @@ export interface DateRangeInputBaseProps
    * month into the next. They start with the range's start as the first
    * month, or an end with no start as the last, and a start typed into the
    * field that isn't on show brings in months with it as the first, an end
-   * with it as the last. `min` and `max` win: the months stay inside them
+   * with it as the last. The month, quarter and year grids show one panel
+   * whatever it is. `min` and `max` win: the months stay inside them
    * where they leave room for all of them.
    * The popover takes the months' width rather than the field's, up to the
    * window's width less 2rem, so from a field far from the window's left edge
@@ -310,8 +349,10 @@ export interface DateRangeInputBaseProps
   labels?: PickerLabels;
   /**
    * Form field name. Two hidden inputs submit the range as `YYYY-MM-DD`,
-   * named `name[start]` and `name[end]`, in every mode. The visible inputs
-   * carry no name.
+   * named `name[start]` and `name[end]`, in every mode. At
+   * `granularity="month"` they submit `YYYY-MM` and at `"year"` `YYYY`, as an
+   * inline `DateInput` does, and a week or a quarter submits its first day.
+   * The visible inputs carry no name.
    */
   name?: string | undefined;
   /** Name of the hidden input carrying the start, in place of `name[start]`. */
@@ -358,6 +399,7 @@ export const DateRangeInputBase = forwardRef<
     disabled: disabledProp,
     readOnly,
     placeholder,
+    granularity = 'day',
     format,
     parse,
     locale: localeProp,
@@ -413,48 +455,79 @@ export const DateRangeInputBase = forwardRef<
   const triggerIcon = triggerIconProp ?? !controlLoading;
 
   const t = mergeLabels(labels);
-  const resolvedFormat = format ?? DEFAULT_DATE_FORMAT;
+  const isDayGranularity = granularity === 'day';
+  const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
+  const { formatValue, quarterLetter } = usePeriodFormat(
+    granularity,
+    t.quarter
+  );
+  // The first day of the period `d` falls in, at midnight.
+  const unitOf = useCallback(
+    (d: Date) => startOfPeriod(d, granularity, firstDayOfWeek),
+    [granularity, firstDayOfWeek]
+  );
 
   const [range, setOwnRange] = useControlled<DateRangeValue>(
     controlledValue,
     defaultValue ?? EMPTY_RANGE
   );
-  const [start, end] = range;
+  // Each end is its period's first day, wherever in it the caller's date
+  // falls, so the field, a form and a commit agree on it.
+  const start = usePeriodStart(range[0], granularity, firstDayOfWeek);
+  const end = usePeriodStart(range[1], granularity, firstDayOfWeek);
 
   // Nothing before year 1 is in range, as in HTML's date inputs.
   const lowerBound = useMemo(() => floorMin(min), [min]);
+  // The bounds widened to the periods holding them, so the week, month,
+  // quarter or year of `min` stays in reach.
+  const periodMin = useMemo(
+    () => (min && !isDayGranularity ? unitOf(lowerBound) : lowerBound),
+    [min, isDayGranularity, unitOf, lowerBound]
+  );
+  const periodMax = useMemo(
+    () =>
+      max && !isDayGranularity
+        ? endOfPeriod(max, granularity, firstDayOfWeek)
+        : max,
+    [max, isDayGranularity, granularity, firstDayOfWeek]
+  );
 
+  // The caller's own date, so a week that began in the month before opens on
+  // the month the caller named.
   const [focusedDate, setFocusedDate] = useState<Date>(() =>
-    clampDate(start ?? end ?? new Date(), lowerBound, max)
+    clampDate(range[0] ?? range[1] ?? new Date(), lowerBound, max)
   );
   // Re-clamp the focused day if the bounds change after mount, so the
   // calendar never shows a month outside them.
   useEffect(() => {
-    setFocusedDate(prev => clampDate(prev, lowerBound, max));
-  }, [lowerBound, max]);
+    setFocusedDate(prev =>
+      clampFocus(prev, min, max, granularity, firstDayOfWeek)
+    );
+  }, [min, max, granularity, firstDayOfWeek]);
 
   // With several months the picker holds the first month on show, as
   // `Calendar` does. A move the calendar makes brings its page through
   // `onMonthChange`. The page stays inside the bounds and the count as they
   // change, and holds the focused day, brought in the way the calendar's keys
   // bring it when focus moves off the page some other way.
-  const monthCount = pageMonthCount(monthsToShow);
+  const showsDays = isDayGranularity || granularity === 'week';
+  const monthCount = showsDays ? pageMonthCount(monthsToShow) : 1;
   // It starts with the range's start as the first month, or with an end
   // that has no start as the last, so the range runs from or up to it.
   const [pageStart, setPageStart] = useState(() =>
     fitPage(
       monthIndex(focusedDate) - (!start && end ? monthCount - 1 : 0),
       monthCount,
-      lowerBound,
-      max
+      periodMin,
+      periodMax
     )
   );
   const shownPage = pageHolding(
     focusedDate,
-    fitPage(pageStart, monthCount, lowerBound, max),
+    fitPage(pageStart, monthCount, periodMin, periodMax),
     monthCount,
-    lowerBound,
-    max
+    periodMin,
+    periodMax
   );
   if (monthCount > 1 && shownPage !== pageStart) setPageStart(shownPage);
   const handleMonthChange = useCallback(
@@ -470,31 +543,31 @@ export const DateRangeInputBase = forwardRef<
       setPageStart(page =>
         pageHolding(
           d,
-          fitPage(page, monthCount, lowerBound, max),
+          fitPage(page, monthCount, periodMin, periodMax),
           monthCount,
-          lowerBound,
-          max,
+          periodMin,
+          periodMax,
           place
         )
       );
     },
-    [monthCount, lowerBound, max]
+    [monthCount, periodMin, periodMax]
   );
 
   const [open, setOpenState] = useState(false);
   const [startText, setStartText] = useState(() =>
-    start ? formatDate(start, resolvedFormat, locale) : ''
+    start ? formatValue(start, resolvedFormat, locale) : ''
   );
   const [endText, setEndText] = useState(() =>
-    end ? formatDate(end, resolvedFormat, locale) : ''
+    end ? formatValue(end, resolvedFormat, locale) : ''
   );
   // Each input shows its end of the range as it changes from outside.
   useEffect(() => {
-    setStartText(start ? formatDate(start, resolvedFormat, locale) : '');
-  }, [start, resolvedFormat, locale]);
+    setStartText(start ? formatValue(start, resolvedFormat, locale) : '');
+  }, [start, formatValue, resolvedFormat, locale]);
   useEffect(() => {
-    setEndText(end ? formatDate(end, resolvedFormat, locale) : '');
-  }, [end, resolvedFormat, locale]);
+    setEndText(end ? formatValue(end, resolvedFormat, locale) : '');
+  }, [end, formatValue, resolvedFormat, locale]);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const reactId = useId();
@@ -528,7 +601,8 @@ export const DateRangeInputBase = forwardRef<
   const { shouldUseNative } = useNativeMobilePicker({
     force: mobileNative === 'auto' ? undefined : mobileNative,
   });
-  const useNative = !inline && shouldUseNative;
+  const nativeType = useNativeInputType(granularity, firstDayOfWeek);
+  const useNative = !inline && shouldUseNative && !!nativeType;
 
   // The root borrows DateInput's container class, which places the launcher
   // and sizes a Control's icons around the field.
@@ -592,39 +666,86 @@ export const DateRangeInputBase = forwardRef<
     () => ({ shouldDisableDate, unselectableDates }),
     [shouldDisableDate, unselectableDates]
   );
-  // A day the calendar disables: shouldDisableDate or unselectableDates.
-  // Typing and the native inputs check the bounds alongside it.
+  // Whether the range can close from `from` to `to`, by the calendar's rule.
+  const canClose = useCallback(
+    (from: Date, to: Date) =>
+      canCloseRange(
+        from,
+        to,
+        constraints,
+        allowDisabledInRange,
+        granularity,
+        firstDayOfWeek
+      ),
+    [constraints, allowDisabledInRange, granularity, firstDayOfWeek]
+  );
+  // A day the calendar disables: shouldDisableDate or unselectableDates, or
+  // a period with no day in reach. Typing and the native inputs check the
+  // bounds alongside it.
   const isBlockedDay = useCallback(
     (d: Date) =>
-      !!shouldDisableDate?.(d) ||
-      !!unselectableDates?.some(u => isSameDay(u, d)),
-    [shouldDisableDate, unselectableDates]
+      isDayGranularity
+        ? isDayUnselectable(d, constraints)
+        : isPeriodUnselectable(
+            d,
+            granularity,
+            { min, max, ...constraints },
+            firstDayOfWeek
+          ),
+    [isDayGranularity, granularity, firstDayOfWeek, min, max, constraints]
   );
   // An end the range can take: it is not disabled, and it closes a range
   // from the start, which it can't when it comes first or, unless allowed,
   // reaches over a disabled day.
   const isBlockedEnd = useCallback(
-    (d: Date) =>
-      isBlockedDay(d) ||
-      (!!start && !canCloseRange(start, d, constraints, allowDisabledInRange)),
-    [isBlockedDay, start, constraints, allowDisabledInRange]
+    (d: Date) => isBlockedDay(d) || (!!start && !canClose(start, d)),
+    [isBlockedDay, start, canClose]
+  );
+
+  // What a typed or parsed date commits: the first day of its period. A day
+  // commits as given, with whatever time of day a custom `parse` gave it.
+  const toUnit = useCallback(
+    (d: Date) => (isDayGranularity ? d : unitOf(d)),
+    [isDayGranularity, unitOf]
+  );
+  // A date typed into the period an end already holds commits nothing, as on
+  // `DateInput`, and the input goes back to the end's own text.
+  const holds = useCallback(
+    (current: Date | null, next: Date | null) =>
+      !isDayGranularity &&
+      !!current &&
+      !!next &&
+      unitOf(next).getTime() === current.getTime(),
+    [isDayGranularity, unitOf]
   );
 
   // A new start keeps the end only while the two still make a range, so a
   // start moved past the end, or over a disabled day before it, clears it.
   const commitStart = useCallback(
     (next: Date | null) => {
-      const keepsEnd =
-        !next ||
-        !end ||
-        canCloseRange(next, end, constraints, allowDisabledInRange);
-      commitRange([next, keepsEnd ? end : null]);
+      if (start && holds(start, next)) {
+        setStartText(formatValue(start, resolvedFormat, locale));
+        return;
+      }
+      const keepsEnd = !next || !end || canClose(next, end);
+      commitRange([next && toUnit(next), keepsEnd ? end : null]);
       if (next) {
         setFocusedDate(next);
         showTypedDay(next, 'first');
       }
     },
-    [end, constraints, allowDisabledInRange, commitRange, showTypedDay]
+    [
+      start,
+      holds,
+      formatValue,
+      resolvedFormat,
+      locale,
+      end,
+      canClose,
+      toUnit,
+      commitRange,
+      showTypedDay,
+    ]
   );
   // Every digit typed into the start commits, so a start passes through
   // values on its way to the one being typed. The first digits of a year make
@@ -632,28 +753,43 @@ export const DateRangeInputBase = forwardRef<
   // lie between. Such a value waits for the segment's next digit rather than
   // clearing an end the finished start may keep.
   const startCostsEnd = useCallback(
-    (d: Date) =>
-      !!end && !canCloseRange(d, end, constraints, allowDisabledInRange),
-    [end, constraints, allowDisabledInRange]
+    (d: Date) => !!end && !canClose(d, end),
+    [end, canClose]
   );
   const commitEnd = useCallback(
     (next: Date | null) => {
-      commitRange([start, next]);
+      if (end && holds(end, next)) {
+        setEndText(formatValue(end, resolvedFormat, locale));
+        return;
+      }
+      commitRange([start, next && toUnit(next)]);
       if (next) {
         setFocusedDate(next);
         showTypedDay(next, 'last');
       }
     },
-    [start, commitRange, showTypedDay]
+    [
+      start,
+      end,
+      holds,
+      formatValue,
+      resolvedFormat,
+      locale,
+      toUnit,
+      commitRange,
+      showTypedDay,
+    ]
   );
 
   const handleRangeSelect = useCallback(
     (from: Date, to: Date) => {
       commitRange([from, to]);
-      setFocusedDate(to);
+      // A period's first day can fall in the month before the day picked, so
+      // focus already in that period stays and the grid doesn't turn.
+      setFocusedDate(prev => (holds(to, prev) ? prev : to));
       if (closeOnSelect) setOpen(false);
     },
-    [commitRange, closeOnSelect, setOpen]
+    [commitRange, holds, closeOnSelect, setOpen]
   );
 
   const tryParse = useCallback(
@@ -663,25 +799,33 @@ export const DateRangeInputBase = forwardRef<
       const fmt = typeof format === 'string' ? format : undefined;
       return parse
         ? parse(trimmed)
-        : parseDate(trimmed, fmt ?? DEFAULT_DATE_FORMAT, locale);
+        : parseDate(
+            trimmed,
+            fmt ?? DEFAULT_FORMATS[granularity],
+            locale,
+            quarterLetter
+          );
     },
-    [parse, format, locale]
+    [parse, format, locale, granularity, quarterLetter]
   );
 
   // Typing into an empty end starts from the start, so only what differs
-  // needs typing; an empty start starts from today.
+  // needs typing; an empty start starts from today, or its period.
+  const makeStartBase = useCallback(() => unitOf(new Date()), [unitOf]);
   const makeEndBase = useCallback(
-    () => (start ? startOfDay(start) : today()),
-    [start]
+    () => unitOf(start ?? new Date()),
+    [start, unitOf]
   );
 
   const shared = {
     format: resolvedFormat,
-    formatFn: formatDate,
+    skipKinds: SKIPPED_SEGMENTS[granularity],
+    quarter: quarterLetter,
+    formatFn: formatValue,
     tryParse,
     locale,
-    min: lowerBound,
-    max,
+    min: periodMin,
+    max: periodMax,
     disabled,
     readOnly,
     editable,
@@ -700,7 +844,7 @@ export const DateRangeInputBase = forwardRef<
     commitValue: commitStart,
     text: startText,
     setText: setStartText,
-    makeBaseDate: today,
+    makeBaseDate: makeStartBase,
     isBlocked: isBlockedDay,
     isUnfinishedBlocked: startCostsEnd,
     inputRef: startRef,
@@ -733,11 +877,16 @@ export const DateRangeInputBase = forwardRef<
           type="hidden"
           name={startField}
           form={form}
-          value={isoDay(start)}
+          value={toFormValue(start, granularity)}
         />
       )}
       {endField && (
-        <input type="hidden" name={endField} form={form} value={isoDay(end)} />
+        <input
+          type="hidden"
+          name={endField}
+          form={form}
+          value={toFormValue(end, granularity)}
+        />
       )}
     </>
   );
@@ -748,22 +897,28 @@ export const DateRangeInputBase = forwardRef<
     </span>
   );
 
-  // Native mobile path: two <input type="date">s, held to the same rules as
-  // typing. A change the rules refuse leaves the input showing the range.
+  // Native mobile path: two <input type="date">s, or the month's or week's
+  // own input, held to the same rules as typing. A change the rules refuse
+  // leaves the input showing the range.
   if (useNative) {
     const nativeChange =
       (commit: (d: Date | null) => void, isBlocked: (d: Date) => boolean) =>
       (e: React.ChangeEvent<HTMLInputElement>) => {
-        // An empty value is the end cleared. A date input gives nothing else
-        // that doesn't read as a date.
-        const parsed = fromIsoValue(e.target.value, 'day');
-        if (!parsed) commit(null);
-        else if (isWithin(parsed, lowerBound, max) && !isBlocked(parsed)) {
+        // Only an empty value is the end cleared. Desktop Safari draws a
+        // month input as a text box, whose text can be anything.
+        const parsed = fromIsoValue(e.target.value, granularity);
+        if (!e.target.value) commit(null);
+        else if (
+          parsed &&
+          isWithin(parsed, periodMin, periodMax) &&
+          !isBlocked(parsed)
+        ) {
           commit(parsed);
         }
       };
-    const minIso = min ? isoDay(lowerBound) : undefined;
-    const maxIso = max ? isoDay(max) : undefined;
+    const iso = (d: Date | null) => (d ? toIsoValue(d, granularity) : '');
+    const minIso = min ? iso(lowerBound) : undefined;
+    const maxIso = max ? iso(max) : undefined;
     return (
       <div
         aria-labelledby={ariaLabelledBy}
@@ -783,12 +938,12 @@ export const DateRangeInputBase = forwardRef<
         <div className={classNames(fieldClass, backgroundClasses)}>
           <input
             ref={combinedRef}
-            type="date"
+            type={nativeType}
             id={id}
             aria-label={t.rangeStart}
             {...controlState}
             className={classNames(inputClass, textClasses)}
-            value={isoDay(start)}
+            value={iso(start)}
             onChange={nativeChange(commitStart, isBlockedDay)}
             min={minIso}
             max={maxIso}
@@ -799,14 +954,14 @@ export const DateRangeInputBase = forwardRef<
           {separator}
           <input
             ref={endRef}
-            type="date"
+            type={nativeType}
             id={id ? `${id}-end` : undefined}
             aria-label={t.rangeEnd}
             {...controlState}
             className={classNames(inputClass, textClasses)}
-            value={isoDay(end)}
+            value={iso(end)}
             onChange={nativeChange(commitEnd, isBlockedEnd)}
-            min={start ? isoDay(start) : minIso}
+            min={start ? iso(start) : minIso}
             max={maxIso}
             disabled={disabled}
             readOnly={readOnly}
@@ -820,6 +975,9 @@ export const DateRangeInputBase = forwardRef<
 
   const calendar = (
     <Calendar
+      // A new granularity starts the calendar over on its own view.
+      key={granularity}
+      granularity={granularity}
       range={range}
       onRangeSelect={handleRangeSelect}
       allowDisabledInRange={allowDisabledInRange}
