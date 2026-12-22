@@ -14,7 +14,7 @@ import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { Apply } from './pages/Apply.tsx';
 import { ApplyForm } from './pages/ApplyForm.tsx';
-import { Autopay, autopayLoader } from './pages/Autopay.tsx';
+import { Autopay, autopayAction, autopayLoader } from './pages/Autopay.tsx';
 import { CardPage } from './pages/CardPage.tsx';
 import { Cards, cardsAction, cardsLoader } from './pages/Cards.tsx';
 import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
@@ -44,23 +44,23 @@ export function createAppRouter() {
         {
           Component: SiteLayout,
           children: [
-            { index: true, Component: Home, ...page('Home', 'Site') },
+            { index: true, Component: Home, ...page('Home', 'Public') },
             {
               path: 'card',
               Component: CardPage,
-              ...page('The Everyday card', 'Site'),
+              ...page('The Everyday card', 'Public'),
             },
             {
               path: 'apply',
               Component: Apply,
-              ...page('Apply for a card', 'Apply'),
+              ...page('Apply for a card', 'Public'),
             },
           ],
         },
         {
           path: 'apply/form',
           Component: ApplyForm,
-          ...page('Your application', 'Apply'),
+          ...page('Your application', 'Public'),
         },
         ...authRoutes,
         {
@@ -75,32 +75,33 @@ export function createAppRouter() {
               index: true,
               Component: Dashboard,
               loader: dashboardLoader,
-              ...page('Home', 'Bank'),
+              ...page('Home', 'App'),
             },
             {
               path: 'cards',
               Component: Cards,
               loader: cardsLoader,
               action: cardsAction,
-              ...page('Cards', 'Bank'),
+              ...page('Cards', 'App'),
             },
             {
               path: 'cards/autopay',
               Component: Autopay,
               loader: autopayLoader,
-              ...page('Autopay', 'Bank'),
+              action: autopayAction,
+              ...page('Autopay', 'App'),
             },
             {
               path: 'rewards',
               Component: Rewards,
               loader: rewardsLoader,
-              ...page('Rewards', 'Bank'),
+              ...page('Rewards', 'App'),
             },
             {
               path: 'statements',
               Component: Statements,
               loader: statementsLoader,
-              ...page('Statements', 'Bank'),
+              ...page('Statements', 'App'),
             },
             ...accountRoutes,
           ],

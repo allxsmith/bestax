@@ -79,16 +79,16 @@ export function CardPage() {
       <Section>
         <Container>
           <Breadcrumb aria-label="Breadcrumb" mb="4">
-            <Breadcrumb.Item>
+            <li>
               <Link to="/#cards">Cards</Link>
-            </Breadcrumb.Item>
-            <Breadcrumb.Item active>
+            </li>
+            <li className="is-active">
               <Link to="/card" aria-current="page">
                 Everyday card
               </Link>
-            </Breadcrumb.Item>
+            </li>
           </Breadcrumb>
-          <Columns isVcentered>
+          <Columns isVCentered>
             <Column sizeDesktop="6">
               <Flex gap="2" mb="3" flexWrap="wrap">
                 <SoftTag icon="coins">Cash back</SoftTag>
@@ -205,63 +205,66 @@ export function CardPage() {
           title="Which card fits"
         />
         <Box p="0" mb="0">
-          <Table.Container>
-            <Table isFullwidth mb="0">
-              <Thead>
-                <Tr>
-                  <Td />
-                  {LINEUP.map(card => (
-                    <Th key={card.id} scope="col" p="4">
-                      {/* A small card over each column's name, at a fixed
+          <Table
+            isResponsive
+            aria-label="The cards compared"
+            isFullwidth
+            mb="0"
+          >
+            <Thead>
+              <Tr>
+                <Td />
+                {LINEUP.map(card => (
+                  <Th key={card.id} scope="col" p="4">
+                    {/* A small card over each column's name, at a fixed
                           width no helper gives. */}
-                      <Block mb="2" style={{ width: '6rem' }}>
-                        <CardFace
-                          design={card.design}
-                          product={card.name}
-                          still
-                          label=""
-                          aria-hidden="true"
-                        />
-                      </Block>
-                      {card.name}
-                    </Th>
-                  ))}
-                </Tr>
-              </Thead>
-              <Tbody>
-                {ROWS.map(([label, cell]) => (
-                  <Tr key={label}>
-                    <Th scope="row" p="4">
-                      <Span textWeight="normal" textColor="grey">
-                        {label}
-                      </Span>
-                    </Th>
-                    {LINEUP.map(card => (
-                      <Td key={card.id} p="4">
-                        {cell(card)}
-                      </Td>
-                    ))}
-                  </Tr>
+                    <Block mb="2" style={{ width: '6rem' }}>
+                      <CardFace
+                        design={card.design}
+                        product={card.name}
+                        still
+                        label=""
+                        aria-hidden="true"
+                      />
+                    </Block>
+                    {card.name}
+                  </Th>
                 ))}
-                <Tr>
-                  <Td />
+              </Tr>
+            </Thead>
+            <Tbody>
+              {ROWS.map(([label, cell]) => (
+                <Tr key={label}>
+                  <Th scope="row" p="4">
+                    <Span textWeight="normal" textColor="grey">
+                      {label}
+                    </Span>
+                  </Th>
                   {LINEUP.map(card => (
                     <Td key={card.id} p="4">
-                      <Button
-                        as={Link}
-                        to="/apply"
-                        size="small"
-                        color={card.popular ? 'primary' : undefined}
-                        aria-label={`Apply for the ${card.name}`}
-                      >
-                        Apply
-                      </Button>
+                      {cell(card)}
                     </Td>
                   ))}
                 </Tr>
-              </Tbody>
-            </Table>
-          </Table.Container>
+              ))}
+              <Tr>
+                <Td />
+                {LINEUP.map(card => (
+                  <Td key={card.id} p="4">
+                    <Button
+                      as={Link}
+                      to="/apply"
+                      size="small"
+                      color={card.popular ? 'primary' : undefined}
+                      aria-label={`Apply for the ${card.name}`}
+                    >
+                      Apply
+                    </Button>
+                  </Td>
+                ))}
+              </Tr>
+            </Tbody>
+          </Table>
         </Box>
         <Paragraph textSize="7" textColor="grey" mt="3">
           The demo&apos;s application is for the Everyday card, whichever you

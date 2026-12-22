@@ -1,0 +1,70 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Thistlebrook",
+  "description": "An invented bank and its credit cards: a public site, a card application in steps with a mock decision, and a banking app with card controls, rewards, statements and autopay. A demo, with no real money.",
+  "kind": "dashboard/finance",
+  "industries": ["finance/banking", "finance/fintech"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["top-navbar", "sidebar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/card", "title": "The Everyday card" },
+    { "path": "/apply", "title": "Apply for a card" },
+    { "path": "/apply/form", "title": "The application" },
+    { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/sign-up", "title": "Sign up" },
+    { "path": "/app", "title": "The bank's home" },
+    { "path": "/app/cards", "title": "Cards" },
+    { "path": "/app/cards/autopay", "title": "Autopay" },
+    { "path": "/app/rewards", "title": "Rewards" },
+    { "path": "/app/statements", "title": "Statements" },
+    { "path": "/app/account/security", "title": "Security" }
+  ],
+  "card": "/app",
+  "blocks": [
+    "app-shell",
+    "auth-kit",
+    "call-to-action",
+    "chart-panel",
+    "color-scheme",
+    "faq",
+    "feature-grid",
+    "file-save",
+    "fintech-kit",
+    "hero",
+    "kpi-tile",
+    "marketing-kit",
+    "section-box",
+    "site-footer",
+    "site-navbar",
+    "stats-band",
+    "step-form",
+    "test-card-field"
+  ],
+  "scenes": ["card-art", "shine-card"],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "bank",
+    "credit-card",
+    "card-controls",
+    "application-form",
+    "rewards",
+    "statements",
+    "autopay",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}

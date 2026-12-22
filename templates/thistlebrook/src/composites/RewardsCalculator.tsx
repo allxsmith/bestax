@@ -54,7 +54,7 @@ export function RewardsCalculator() {
           { value: 4000, label: '$4,000' },
         ]}
       />
-      <Columns isVcentered mt="4" mb="0">
+      <Columns isVCentered mt="4" mb="0">
         <Column isNarrow>
           <Paragraph textSize="7" textColor="grey">
             You&apos;d earn about

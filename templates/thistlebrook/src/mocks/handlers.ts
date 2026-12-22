@@ -391,7 +391,7 @@ export const bankHandlers = [
   // A debit card for autopay. Only the demo's own test numbers get this far:
   // the field refuses any other digit, and this checks again, as a server
   // must. Nothing but the last four digits is kept.
-  http.post('/api/bank/autopay/debit-card', async ({ request }) => {
+  http.post('/api/bank/autopay/debit-card', async ({ request, cookies }) => {
     const asked = await body<{ number: string; expiry: string; code: string }>(
       request
     );
@@ -408,6 +408,11 @@ export const bankHandlers = [
     }
     if (card.outcome === 'declined') {
       return fail(402, "That card's bank declined it. Try another test card.");
+    }
+    // This one's bank wants to know it's the owner before it says yes.
+    if (card.outcome === 'check') {
+      const asking = await requireFreshCheck(cookies);
+      if ('refused' in asking) return asking.refused;
     }
     const state = await store().update(data => ({
       ...data,
