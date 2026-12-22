@@ -387,15 +387,15 @@ function RegisterForm({
                   data-testid="error-summary"
                 >
                   <IconText
+                    display="inline-flex"
+                    flexWrap="nowrap"
                     textColor="danger"
                     colorShade="bold"
                     textWeight="semibold"
+                    iconProps={{ name: 'circle-exclamation' }}
                   >
-                    <Icon name="circle-exclamation" />
-                    <span>
-                      {COUNTS[found.length]} to fix before we can save this
-                      registration
-                    </span>
+                    {COUNTS[found.length]} to fix before we can save this
+                    registration
                   </IconText>
                   <Content mt="2">
                     <ul>

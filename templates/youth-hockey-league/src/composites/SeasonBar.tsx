@@ -40,14 +40,18 @@ export function SeasonBar({ group }: { group: GroupId }) {
           flexWrap="wrap"
           gap="3"
         >
-          <IconText visibilityMobile="hidden">
-            <Icon name="snowflake" textColor="primary" colorShade="on-scheme" />
-            <span>
-              <Strong>{SEASON} season</Strong>{' '}
-              <Span textColor="grey">
-                · week {LEAGUE.round} of {LEAGUE.rounds}
-              </Span>
-            </span>
+          <IconText
+            visibilityMobile="hidden"
+            iconProps={{
+              name: 'snowflake',
+              textColor: 'primary',
+              colorShade: 'on-scheme',
+            }}
+          >
+            <Strong>{SEASON} season</Strong>{' '}
+            <Span textColor="grey">
+              · week {LEAGUE.round} of {LEAGUE.rounds}
+            </Span>
           </IconText>
           <Flex alignItems="center" gap="2">
             <Span id="season-bar-group" textSize="7" textWeight="medium">
@@ -75,8 +79,13 @@ export function SeasonBar({ group }: { group: GroupId }) {
             to={`/tournaments/${HOLIDAY_CUP.id}`}
             displayTouch="none"
           >
-            <IconText textSize="7" textWeight="medium">
-              <Icon name="trophy" />
+            <IconText
+              display="inline-flex"
+              flexWrap="nowrap"
+              textSize="7"
+              textWeight="medium"
+              iconProps={{ name: 'trophy' }}
+            >
               <span>
                 Holiday Cup, {daySpan(HOLIDAY_CUP.first, HOLIDAY_CUP.last)}
               </span>

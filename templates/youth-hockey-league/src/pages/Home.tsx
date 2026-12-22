@@ -96,9 +96,14 @@ function ResultCard({ game }: { game: Game }) {
         </Flex>
       ))}
       <Flex justifyContent="space-between" alignItems="center" mt="3">
-        <IconText textSize="7" textColor="grey">
-          <Icon name="location-dot" />
-          <span>{rinkOf(game.rink).name}</span>
+        <IconText
+          display="inline-flex"
+          flexWrap="nowrap"
+          textSize="7"
+          textColor="grey"
+          iconProps={{ name: 'location-dot' }}
+        >
+          {rinkOf(game.rink).name}
         </IconText>
         <Link to={`/results/${game.group}/${game.id}`}>
           <Span textSize="7" textWeight="medium">
@@ -325,13 +330,16 @@ export function Home() {
                 <Columns isMultiline mt="3" mb="3">
                   {HOLIDAY_CUP.facts!.map(([icon, text]) => (
                     <Column key={text} sizeTablet="half" py="2">
-                      <IconText>
-                        <Icon
-                          name={icon}
-                          textColor="primary"
-                          colorShade="on-scheme"
-                        />
-                        <span>{text}</span>
+                      <IconText
+                        display="inline-flex"
+                        flexWrap="nowrap"
+                        iconProps={{
+                          name: icon,
+                          textColor: 'primary',
+                          colorShade: 'on-scheme',
+                        }}
+                      >
+                        {text}
                       </IconText>
                     </Column>
                   ))}

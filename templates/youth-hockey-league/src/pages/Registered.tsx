@@ -105,9 +105,13 @@ export function Registered() {
                         {s + 1}
                       </Tag>
                       <Block mb="0">
-                        <IconText textWeight="semibold">
-                          <Icon name={icon} textColor="grey" />
-                          <span>{title}</span>
+                        <IconText
+                          display="inline-flex"
+                          flexWrap="nowrap"
+                          textWeight="semibold"
+                          iconProps={{ name: icon, textColor: 'grey' }}
+                        >
+                          {title}
                         </IconText>
                         <Paragraph textSize="7">{text}</Paragraph>
                       </Block>

@@ -142,14 +142,23 @@ export function Teams() {
                       />
                     </Level>
                     <Block p="5" mb="0">
-                      <IconText mb="2">
-                        <Icon name="clipboard-user" textColor="grey" />
-                        <span>
-                          Head coach <Strong>{town.coaches[id]}</Strong>
-                        </span>
+                      <IconText
+                        display="inline-flex"
+                        flexWrap="nowrap"
+                        mb="2"
+                        iconProps={{
+                          name: 'clipboard-user',
+                          textColor: 'grey',
+                        }}
+                      >
+                        Head coach <Strong>{town.coaches[id]}</Strong>
                       </IconText>
-                      <IconText mb="4">
-                        <Icon name="location-dot" textColor="grey" />
+                      <IconText
+                        display="inline-flex"
+                        flexWrap="nowrap"
+                        mb="4"
+                        iconProps={{ name: 'location-dot', textColor: 'grey' }}
+                      >
                         <Link to={`/rinks#${town.rink}`}>{homeOf(town)}</Link>
                       </IconText>
                       <Paragraph textWeight="medium">

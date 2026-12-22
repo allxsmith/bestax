@@ -220,13 +220,16 @@ export function Tournament() {
             <Columns isMultiline>
               {cup.facts.map(([icon, text]) => (
                 <Column key={text} sizeTablet="half" sizeDesktop="one-quarter">
-                  <IconText>
-                    <Icon
-                      name={icon}
-                      textColor="primary"
-                      colorShade="on-scheme"
-                    />
-                    <span>{text}</span>
+                  <IconText
+                    display="inline-flex"
+                    flexWrap="nowrap"
+                    iconProps={{
+                      name: icon,
+                      textColor: 'primary',
+                      colorShade: 'on-scheme',
+                    }}
+                  >
+                    {text}
                   </IconText>
                 </Column>
               ))}

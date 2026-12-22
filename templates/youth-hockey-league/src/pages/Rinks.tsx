@@ -11,7 +11,6 @@ import {
   IconText,
   Paragraph,
   Section,
-  Span,
   Tag,
   Tags,
   Title,
@@ -90,9 +89,13 @@ export function Rinks() {
                     py="2"
                     mb="4"
                   >
-                    <IconText textWeight="medium">
-                      <Icon name="location-dot" textColor="grey" />
-                      <span>{rink.address}</span>
+                    <IconText
+                      display="inline-flex"
+                      flexWrap="nowrap"
+                      textWeight="medium"
+                      iconProps={{ name: 'location-dot', textColor: 'grey' }}
+                    >
+                      {rink.address}
                     </IconText>
                     <CopyButton
                       value={rink.address}
@@ -119,18 +122,24 @@ export function Rinks() {
                   <Paragraph mb="4">{rink.parking}</Paragraph>
                   {count ? (
                     <Link to={`/schedule/${group}`}>
-                      <IconText textWeight="medium">
-                        <Icon name="calendar-days" />
-                        <span>
-                          {count} {count === 1 ? 'game' : 'games'} here this
-                          weekend
-                        </span>
+                      <IconText
+                        display="inline-flex"
+                        flexWrap="nowrap"
+                        textWeight="medium"
+                        iconProps={{ name: 'calendar-days' }}
+                      >
+                        {count} {count === 1 ? 'game' : 'games'} here this
+                        weekend
                       </IconText>
                     </Link>
                   ) : (
-                    <IconText textColor="grey">
-                      <Icon name="calendar-days" />
-                      <Span>No games here this weekend</Span>
+                    <IconText
+                      display="inline-flex"
+                      flexWrap="nowrap"
+                      textColor="grey"
+                      iconProps={{ name: 'calendar-days' }}
+                    >
+                      No games here this weekend
                     </IconText>
                   )}
                 </Box>

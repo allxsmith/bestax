@@ -13,6 +13,8 @@
  *                          of its pages, and says why
  *   players-are-children   a roster gives a first name, an initial and a
  *                          number, and no page shows a photo
+ *   the-schedule-saves-as-a-calendar
+ *                          the calendar file has the games, its text escaped
  *   the-group-follows      a U10 schedule leads with games to play, and the
  *                          navbar keeps to the page's age group
  *   the-numbers-agree      a game's score on the results page is its sheet's,
@@ -384,6 +386,25 @@ const SCENARIOS = {
           ).length
       );
     expect('no link on a phone is empty', nameless === 0, { nameless });
+    await page.close();
+  },
+
+  async 'the-schedule-saves-as-a-calendar'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/schedule/u12');
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Add to calendar' }).click();
+    const chunks = [];
+    for await (const chunk of await (await download).createReadStream())
+      chunks.push(chunk);
+    const words = chunks
+      .join('')
+      .split('\r\n')
+      .filter(line => /^(SUMMARY|LOCATION):/.test(line));
+    expect('it has the games', words.length > 1, words.length);
+    // A comma or a semicolon in a text field has a backslash before it.
+    const loose = words.filter(line => /(^|[^\\])[;,]/.test(line));
+    expect('and its text is escaped', loose.length === 0, loose.slice(0, 2));
     await page.close();
   },
 

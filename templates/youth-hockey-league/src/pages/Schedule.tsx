@@ -40,6 +40,10 @@ function stamp(game: Game, minutes = 0) {
   return `${start.getFullYear()}${two(start.getMonth() + 1)}${two(start.getDate())}T${two(start.getHours())}${two(start.getMinutes())}00`;
 }
 
+/** Words as a calendar file holds them, with what would end or split them escaped. */
+const text = (words: string) =>
+  words.replace(/[\\;,]/g, mark => `\\${mark}`).replace(/\r?\n/g, '\\n');
+
 /** The games as an iCalendar file, an event for each. */
 function calendar(games: Game[]) {
   return [
@@ -52,8 +56,8 @@ function calendar(games: Game[]) {
       `DTSTAMP:${stamp(game)}`,
       `DTSTART:${stamp(game)}`,
       `DTEND:${stamp(game, 75)}`,
-      `SUMMARY:${groupOf(game.group).label}: ${teamOf(game.group, game.away).name} at ${teamOf(game.group, game.home).name}`,
-      `LOCATION:${rinkOf(game.rink).name}\\, ${rinkOf(game.rink).address.replace(',', '\\,')}`,
+      `SUMMARY:${text(`${groupOf(game.group).label}: ${teamOf(game.group, game.away).name} at ${teamOf(game.group, game.home).name}`)}`,
+      `LOCATION:${text(`${rinkOf(game.rink).name}, ${rinkOf(game.rink).address}`)}`,
       'END:VEVENT',
     ]),
     'END:VCALENDAR',

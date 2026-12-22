@@ -100,14 +100,17 @@ export function Tournaments() {
                     </Title>
                     <State tournament={tournament} />
                   </Flex>
-                  <IconText textSize="7" textColor="grey">
-                    <Icon name="location-dot" />
-                    <span>
-                      {one
-                        ? fullMonthDay(tournament.first)
-                        : daySpan(tournament.first, tournament.last)}{' '}
-                      · {tournament.where}
-                    </span>
+                  <IconText
+                    display="inline-flex"
+                    flexWrap="nowrap"
+                    textSize="7"
+                    textColor="grey"
+                    iconProps={{ name: 'location-dot' }}
+                  >
+                    {one
+                      ? fullMonthDay(tournament.first)
+                      : daySpan(tournament.first, tournament.last)}{' '}
+                    · {tournament.where}
                   </IconText>
                   <Paragraph mt="2" mb="2">
                     {tournament.text}
