@@ -41,6 +41,8 @@ const NOT_BOUND_YET = [
   'Numberinput',
   'Slider',
   'Rate',
+  // Dates and times
+  'TimeGrid',
   // The rest
   'ColorInput',
   'ColorPicker',
