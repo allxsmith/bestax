@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Link, useLocation, useParams, useSearchParams } from 'react-router';
+import {
+  Link,
+  useLocation,
+  useNavigationType,
+  useParams,
+  useSearchParams,
+} from 'react-router';
 import {
   Avatar,
   Block,
@@ -139,13 +145,18 @@ function Conversation({ thread: t }: { thread: Thread }) {
   const [missing, setMissing] = useState(false);
   const [replies, setReplies] = useState<{ id: string }[]>([]);
   const box = useRef<HTMLTextAreaElement>(null);
+  // Once the message is on the page, so a screen reader reads it with the field.
+  const [misses, setMisses] = useState(0);
+  useEffect(() => {
+    if (misses) box.current?.focus();
+  }, [misses]);
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (busy) return;
     const text = box.current?.value.trim() ?? '';
     if (!text) {
       setMissing(true);
-      box.current?.focus();
+      setMisses(n => n + 1);
       return;
     }
     setMissing(false);
@@ -218,8 +229,10 @@ export function Messages() {
     if (unread) void portalApi.read(unread).then(() => refresh());
   }, [unread, refresh]);
   const reading = Boolean(narrow && id && open);
-  // A message just written opens here, with this in the page's state.
-  const isNew = (useLocation().state as { sent?: boolean } | null)?.sent;
+  // A message just written opens here, with this in the page's state. The
+  // state outlives a reload and a step back, which say nothing.
+  const state = useLocation().state as { sent?: boolean } | null;
+  const isNew = useNavigationType() === 'PUSH' && state?.sent;
   return (
     <>
       <PageHeader

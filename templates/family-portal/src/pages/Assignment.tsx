@@ -34,12 +34,19 @@ function HandIn({ work, notes }: { work: Work; notes?: string[] }) {
   const [busy, setBusy] = useState(false);
   const [send, problem] = useSend();
   const picker = useRef<HTMLInputElement>(null);
+  // Once the message is on the page, so a screen reader reads it with the field.
+  const [misses, setMisses] = useState(0);
+  useEffect(() => {
+    if (misses) picker.current?.focus();
+  }, [misses]);
   // The button goes once the notes are in, so focus moves to what says so.
-  const [sent, setSent] = useState(false);
+  const sending = useRef(false);
   const receipt = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (sent && notes) receipt.current?.focus();
-  }, [sent, notes]);
+    if (!sending.current || !notes) return;
+    sending.current = false;
+    receipt.current?.focus();
+  }, [notes]);
   if (notes)
     return (
       <SectionBox icon="circle-check" title="Research notes" mb="5">
@@ -94,15 +101,16 @@ function HandIn({ work, notes }: { work: Work; notes?: string[] }) {
           onClick={async () => {
             if (!files.length) {
               setMissing(true);
-              picker.current?.focus();
+              setMisses(n => n + 1);
               return;
             }
             setBusy(true);
+            sending.current = true;
             const done = await send(() =>
               portalApi.handIn(files.map(file => file.name))
             );
             setBusy(false);
-            setSent(done);
+            if (!done) sending.current = false;
           }}
         >
           <Icon name="paper-plane" />

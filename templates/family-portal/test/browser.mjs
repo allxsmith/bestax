@@ -23,6 +23,23 @@ const PAGES = [
   '/app/forms/science-center',
 ];
 
+/** What a field's description says at the moment it takes focus. */
+const readAtFocus = field =>
+  field.evaluate(node => {
+    node.blur();
+    node.addEventListener(
+      'focus',
+      () => {
+        const ids = node.getAttribute('aria-describedby') ?? '';
+        node.dataset.read = ids
+          .split(' ')
+          .map(id => document.getElementById(id)?.textContent)
+          .join(' ');
+      },
+      { once: true }
+    );
+  });
+
 /** What a download holds, as text. */
 async function textOf(file) {
   let text = '';
@@ -177,6 +194,16 @@ const SCENARIOS = {
           () => false
         )
     );
+    await page.reload();
+    await page.getByRole('region', { name: 'Concert shoes' }).waitFor();
+    await page.waitForTimeout(1000);
+    expect(
+      'and a reload does not say it again',
+      (await page
+        .getByRole('status')
+        .filter({ hasText: 'Message sent.' })
+        .count()) === 0
+    );
     await page.context().close();
   },
 
@@ -229,6 +256,7 @@ const SCENARIOS = {
     const page = await signedIn(browser, app, 1280);
     await open(page, app, '/app/homework/diorama');
     const button = page.getByRole('button', { name: 'Hand in the notes' });
+    await readAtFocus(page.locator('input[type=file]'));
     await button.click();
     expect(
       'handing in nothing asks for a file',
@@ -240,6 +268,10 @@ const SCENARIOS = {
         .locator('input[type=file]')
         .evaluate(node => node === document.activeElement)
     );
+    const read = await page
+      .locator('input[type=file]')
+      .getAttribute('data-read');
+    expect('which says so as it takes it', /Add a file/.test(read), read);
     await page.locator('input[type=file]').setInputFiles({
       name: 'arctic-fox-notes.pdf',
       mimeType: 'application/pdf',
@@ -262,6 +294,18 @@ const SCENARIOS = {
           () => true,
           () => false
         )
+    );
+    const step = page
+      .getByRole('list', { name: 'To check off at home' })
+      .getByRole('checkbox')
+      .last();
+    await step.focus();
+    await page.keyboard.press('Space');
+    await step.and(page.locator(':checked')).waitFor({ state: 'attached' });
+    await page.waitForTimeout(300);
+    expect(
+      'and stays on a step ticked off after that',
+      await step.evaluate(node => node === document.activeElement)
     );
     await page.getByRole('button', { name: /^Ask Ms/ }).click();
     const form = page.getByRole('dialog');
