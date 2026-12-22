@@ -11,6 +11,7 @@ import {
   Paragraph,
   Span,
 } from '@allxsmith/bestax-bulma';
+import { useSay } from './useSay';
 
 /**
  * Puts something aside under a name: tickets at the door, or a record.
@@ -46,6 +47,7 @@ export function HoldDialog({
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const [held, setHeld] = useState(false);
+  const [say, said] = useSay();
   const several = `${count} ${unit}${count === 1 ? '' : 's'}`;
 
   const hold = (event: FormEvent) => {
@@ -58,6 +60,8 @@ export function HoldDialog({
           : 'Add an address like you@example.com.',
     };
     setProblem(found);
+    if (found.name || found.email)
+      say([found.name, found.email].filter(Boolean).join(' '));
     if (found.name) return nameRef.current?.focus();
     if (found.email) return emailRef.current?.focus();
     setHeld(true);
@@ -79,6 +83,7 @@ export function HoldDialog({
         </Button>
       ) : (
         <form noValidate onSubmit={hold}>
+          {said}
           <Paragraph mb="4">{line}</Paragraph>
           <Input
             ref={nameRef}

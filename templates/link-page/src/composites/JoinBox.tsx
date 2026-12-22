@@ -9,6 +9,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { focusOnArrival } from './focusOnArrival';
+import { useSay } from './useSay';
 
 /**
  * The band's letter. Nothing is sent: hand the address to your own mailing
@@ -18,12 +19,15 @@ export function JoinBox() {
   const [email, setEmail] = useState('');
   const fieldRef = useRef<HTMLInputElement>(null);
   const [problem, setProblem] = useState('');
+  const [say, said] = useSay();
   const [joined, setJoined] = useState(false);
 
   const join = (event: FormEvent) => {
     event.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setProblem('Add an address like you@example.com.');
+      const wrong = 'Add an address like you@example.com.';
+      setProblem(wrong);
+      say(wrong);
       fieldRef.current?.focus();
       return;
     }
@@ -48,6 +52,7 @@ export function JoinBox() {
       </div>
       {!joined && (
         <form noValidate onSubmit={join}>
+          {said}
           <Paragraph mb="4">
             A letter about once a month, with new songs a week early.
           </Paragraph>

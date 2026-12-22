@@ -168,7 +168,10 @@ const SCENARIOS = {
     await field.fill('ruth');
     await field.blur();
     await field.evaluate(node => node.form.requestSubmit());
-    await page.getByText('Add an address like you@example.com.').waitFor();
+    await page
+      .getByText('Add an address like you@example.com.')
+      .first()
+      .waitFor();
     expect(
       'a bad address takes the focus back',
       await field.evaluate(node => node === document.activeElement)
@@ -218,7 +221,10 @@ const SCENARIOS = {
     const name = dialog.getByRole('textbox', { name: 'Name' });
     await name.fill('Ruth Adebayo');
     await name.press('Enter');
-    await dialog.getByText('Add an address like you@example.com.').waitFor();
+    await dialog
+      .getByText('Add an address like you@example.com.')
+      .first()
+      .waitFor();
     const email = dialog.getByRole('textbox', { name: 'Email' });
     expect(
       'the field with the problem takes the focus',
@@ -262,6 +268,31 @@ const SCENARIOS = {
       }
       await page.close();
     }
+  },
+
+  // Sent with Enter, the field has the focus already, so a screen reader hears
+  // why only if the page says it, and says it again the second time.
+  async 'a-refused-form-says-why'({ browser, url, expect }) {
+    const page = await open(browser, url, '/', DESKTOP);
+    const field = page.getByRole('textbox', { name: 'Email' });
+    await field.fill('ruth');
+    const said = page
+      .getByRole('status')
+      .getByText('Add an address like you@example.com.')
+      .first();
+    for (const time of ['first', 'second']) {
+      await field.press('Enter');
+      const heard = await said
+        .waitFor({ state: 'attached', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        );
+      expect(`it says why the ${time} time`, heard);
+      // What was said clears itself, so the second time is a new line.
+      if (heard) await said.waitFor({ state: 'detached' });
+    }
+    await page.close();
   },
 };
 
