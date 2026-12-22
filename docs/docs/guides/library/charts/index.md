@@ -241,14 +241,15 @@ prefers reduced motion. Recharts hides a series' value labels while the series a
 A page with live data often renders its charts when nothing in them has changed. `AreaChart`,
 `BarChart`, `CandlestickChart`, `ComposedChart`, `FunnelChart`, `LineChart`, `PieChart`,
 `RadarChart` and `RadialBarChart` compare the values they get rather than the array that holds
-them, so once a chart has settled, a render with equal values leaves it and its labels alone. A
-render during an animation can start it again.
+them, so once a chart has settled, a render with equal values leaves it and its labels alone.
 
 Keep the rows to plain objects, holding values such as numbers, strings and dates. A row that is a
 class instance, or holds one or a function, only matches itself, so a new one animates the chart
 again.
 
-To turn a chart's animation off, pass Recharts' `isAnimationActive` to its series:
+A render during an animation can start it again, and the labels wait for it to end. A chart that
+redraws faster than its animation runs should turn the animation off, or its labels may never
+show. Pass Recharts' `isAnimationActive` to its series:
 
 ```tsx
 <FunnelChart
