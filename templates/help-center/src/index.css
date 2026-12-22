@@ -1,0 +1,14 @@
+/*
+ * What no component or helper sets, from Bulma's own variables, so it
+ * follows the color scheme.
+ */
+
+/* The words of an article stop at a length that is easy to read. */
+.help-article {
+  max-width: 46rem;
+}
+
+/* A list of answers: a line under each. */
+.answer-row {
+  border-bottom: 1px solid var(--bulma-border-weak);
+}

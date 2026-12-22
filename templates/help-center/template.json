@@ -1,0 +1,69 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Help center",
+  "description": "An airline's help center: topics, articles with the answer first, a search with results by topic, today's flights, and a contact form with a case number.",
+  "kind": "docs/help-center",
+  "industries": ["travel/airlines"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["top-navbar", "full-bleed-hero"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/topics/baggage",
+      "title": "A topic"
+    },
+    {
+      "path": "/articles/carry-on-size",
+      "title": "An article"
+    },
+    {
+      "path": "/search",
+      "title": "Search"
+    },
+    {
+      "path": "/flights",
+      "title": "Flight status"
+    },
+    {
+      "path": "/contact",
+      "title": "Contact us"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "site-navbar",
+    "site-footer",
+    "marketing-kit",
+    "docs-sidebar",
+    "doc-parts",
+    "site-search",
+    "chart-panel"
+  ],
+  "scenes": ["jet-dawn"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "help-center",
+    "support",
+    "faq",
+    "airline",
+    "search",
+    "contact-form"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}
