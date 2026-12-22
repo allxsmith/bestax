@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   Box,
   Button,
@@ -49,9 +49,24 @@ export default function App() {
   const [problems, setProblems] = useState<CardProblems>({});
   const [said, setSaid] = useState<readonly [string, string]>();
 
+  // The first field with a problem takes the focus once a check's messages
+  // are drawn, so a screen reader says what went wrong and a keyboard is
+  // already where the fix goes. The field's ids are its `id` and the name
+  // of each part.
+  const checkedRef = useRef(false);
+  useEffect(() => {
+    if (!checkedRef.current) return;
+    checkedRef.current = false;
+    const first = (['number', 'expiry', 'code'] as const).find(
+      part => problems[part]
+    );
+    if (first) document.getElementById(`card-${first}`)?.focus();
+  }, [problems]);
+
   const add = (event: FormEvent) => {
     event.preventDefault();
     const checked = checkTestCard(card, cards);
+    checkedRef.current = true;
     setProblems(checked.problems);
     setSaid(
       checked.card

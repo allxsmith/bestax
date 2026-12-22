@@ -3,9 +3,9 @@
  * Draw the ported templates' images from their scenes.
  *
  * Every image in a ported template's `templates/<slug>/` is drawn by code
- * (a template made for the gallery draws from the scene library instead,
- * which `portedSlugs` says): `scenes/<slug>.mjs`
- * here lists the template's images, each with the path it is written to, one
+ * (a template made for the gallery, or a port whose art has moved there,
+ * draws from the scene library instead, which `portedSlugs` says):
+ * `scenes/<slug>.mjs` here lists the template's images, each with the path it is written to, one
  * plain sentence on what it shows, and a `draw()` that builds the scene with
  * the voxel renderer (`voxel.mjs`, the block library in `blocks.mjs`, the
  * flat layers in `backdrop.mjs`) and returns the SVG. Nothing reads an image,
@@ -57,20 +57,33 @@ export function method(slug) {
 }
 
 /**
- * The templates whose images a scene module here draws: the ported ones. A
- * template made for the gallery rather than ported draws its pictures from
- * the scene library (templates/_scenes), which
- * scripts/template-scenes.test.mjs holds, so it has no module here. A
- * template whose manifest the reader couldn't read stays on the list, so its
- * images are still held to a module while the reader names its problem.
+ * The templates whose images a scene module here draws: the ported ones whose
+ * manifest names no scene from the library. A template made for the gallery
+ * rather than ported draws its pictures from the scene library
+ * (templates/_scenes), which scripts/template-scenes.test.mjs holds, and so
+ * does a port once its art moves there and its manifest names a scene it
+ * draws (#2727), so neither has a module here. Naming only a kit, which draws
+ * nothing, keeps a port on the list. A template whose manifest the reader
+ * couldn't read stays on the list, so its images are still held to a module
+ * while the reader names its problem.
  */
 export function portedSlugs(root = REPO) {
   const tracked = trackedTemplates(root);
-  const origin = new Map(
-    readTemplates(root, { tracked }).templates.map(t => [t.slug, t.origin.type])
-  );
+  const { templates, shared } = readTemplates(root, { tracked });
+  const read = new Map(templates.map(t => [t.slug, t]));
+  // A scene draws a picture unless its manifest marks it internal, as the
+  // kit's does. A name the reader has no part for draws nothing here, so a
+  // misspelled scene keeps its port on the list while the reader names it.
+  const draws = name => {
+    const part = shared.parts.get(`scene:${name}`);
+    return Boolean(part) && !part.internal;
+  };
   return templatePaths(tracked)
-    .slugs.filter(slug => (origin.get(slug) ?? 'ported') === 'ported')
+    .slugs.filter(slug => {
+      const template = read.get(slug);
+      if (!template) return true;
+      return template.origin.type === 'ported' && !template.scenes.some(draws);
+    })
     .sort();
 }
 

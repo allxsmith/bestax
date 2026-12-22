@@ -5,7 +5,7 @@
 //
 // Built from bestax-bulma. Icons are Font Awesome's, and none is a card
 // network's mark.
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   Box,
   Column,
@@ -21,8 +21,11 @@ import {
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import {
   TEST_CARDS,
+  caretAfter,
   formatCardNumber,
-  formatExpiry,
+  editExpiry,
+  editNumber,
+  pastedNumber,
   takeDigits,
   type CardProblems,
   type CardValue,
@@ -60,13 +63,28 @@ export function TestCardField({
   notice = true,
   id: given,
 }: TestCardFieldProps) {
-  const own = useId();
-  const id = given ?? own;
+  const ownId = useId();
+  const id = given ?? ownId;
   // A refused digit never reaches `value`, so the field keeps the fact here:
-  // how many in a row, none once a digit is taken.
-  const [refusals, setRefusals] = useState(0);
+  // how many in a row, and the state of the form they were refused in. A
+  // refusal is said until the next edit is taken, the field is left, or the
+  // page changes the number or checks the form, whichever is first.
+  const checked = `${value.number}|${problems.number ?? ''}|${problems.expiry ?? ''}|${problems.code ?? ''}`;
+  const [refusal, setRefusal] = useState({ count: 0, checked });
+  const refusals = refusal.checked === checked ? refusal.count : 0;
   const refused = refusals > 0;
+  const refuse = (cut: boolean) =>
+    setRefusal({ count: cut ? refusals + 1 : 0, checked });
   const numberProblem = refused ? REFUSED : problems.number;
+
+  // Where the number's caret belongs once the edit in hand is drawn.
+  const caretRef = useRef<{ input: HTMLInputElement; at: number }>(undefined);
+  useLayoutEffect(() => {
+    const place = caretRef.current;
+    caretRef.current = undefined;
+    if (place && document.activeElement === place.input)
+      place.input.setSelectionRange(place.at, place.at);
+  });
 
   const problem = (text?: string) => ({
     message: text,
@@ -119,9 +137,53 @@ export function TestCardField({
         onChange={event => {
           // A refused edit leaves the number as it was, so a slip inside a
           // number already typed doesn't cost the rest of it.
-          const { digits, refused: cut } = takeDigits(event.target.value);
-          setRefusals(count => (cut ? count + 1 : 0));
+          const input = event.target;
+          const typed = input.value;
+          const { inputType } = event.nativeEvent as InputEvent;
+          const edit = editNumber(typed, value.number, inputType);
+          const cut = edit.refused;
+          const all = typed.replace(/\D/g, '');
+          let digits = edit.digits;
+          // The digits before the caret, as the browser left it.
+          let ahead = typed
+            .slice(0, input.selectionStart ?? typed.length)
+            .replace(/\D/g, '').length;
+          if (inputType?.startsWith('delete') && all === value.number) {
+            // Only a group's space was deleted, which the spacing puts
+            // back: Delete takes the digit after it, and Backspace the
+            // digit before it, so neither key stops at a space.
+            const at = inputType.endsWith('Forward') ? ahead : ahead - 1;
+            if (at >= 0 && at < all.length) {
+              digits = takeDigits(all.slice(0, at) + all.slice(at + 1)).digits;
+              ahead = at;
+            }
+          } else if (cut || (digits === value.number && all.length > 16)) {
+            // Digits typed at the caret and not taken: it stays before them.
+            ahead -= Math.max(0, all.length - value.number.length);
+          }
+          // The number is spaced again as it's drawn, which sends the caret
+          // to the end. It goes back after the digits it stood after.
+          const kept = cut ? value.number : digits;
+          caretRef.current = {
+            input,
+            at: caretAfter(Math.min(kept.length, Math.max(0, ahead))),
+          };
+          refuse(cut);
           if (!cut) onChange({ ...value, number: digits });
+        }}
+        onPaste={event => {
+          // A whole test number pasted in takes the field's place, wherever
+          // the caret is and whatever the field held.
+          const whole = pastedNumber(event.clipboardData.getData('text'));
+          if (!whole) return;
+          event.preventDefault();
+          refuse(false);
+          onChange({ ...value, number: whole });
+        }}
+        onBlur={() => refuse(false)}
+        onKeyDown={event => {
+          // Enter sends the form, and the check that follows speaks for it.
+          if (event.key === 'Enter') refuse(false);
         }}
         {...problem(numberProblem)}
       />
@@ -142,18 +204,12 @@ export function TestCardField({
             placeholder="MM / YY"
             required
             value={value.expiry}
-            onChange={event => {
-              // Deleting back over the " / " takes the month's last digit.
-              const typed = event.target.value;
-              const shorter = typed.length < value.expiry.length;
+            onChange={event =>
               onChange({
                 ...value,
-                expiry:
-                  shorter && /^\d{2} \/?$/.test(typed)
-                    ? typed.slice(0, 1)
-                    : formatExpiry(typed),
-              });
-            }}
+                expiry: editExpiry(event.target.value, value.expiry),
+              })
+            }
             {...problem(problems.expiry)}
           />
         </Column>
