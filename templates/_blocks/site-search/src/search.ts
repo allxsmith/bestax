@@ -23,13 +23,17 @@ export interface SearchHit {
   text?: string;
 }
 
-/** The words of a query, lowercased, each of which a hit has to have. */
+/** Lowercased, with a curly apostrophe as the straight one a keyboard types. */
+const fold = (words: string): string =>
+  words.toLowerCase().replace(/[‘’]/g, "'");
+
+/** The words of a query, folded, each of which a hit has to have. */
 export const termsOf = (query: string): string[] =>
-  query.toLowerCase().split(/\s+/).filter(Boolean);
+  fold(query).split(/\s+/).filter(Boolean);
 
 /** The words around the first match of any term, cut at spaces. */
 function around(words: string, terms: string[]): string | undefined {
-  const lower = words.toLowerCase();
+  const lower = fold(words);
   const found = terms.map(term => lower.indexOf(term)).filter(at => at >= 0);
   if (!found.length) return undefined;
   const at = Math.min(...found);
@@ -44,12 +48,12 @@ function around(words: string, terms: string[]): string | undefined {
 
 /** How well one word matches, lower first, or -1 where it doesn't. */
 function rankOf(entry: SearchEntry, term: string): number {
-  const title = entry.title.toLowerCase();
+  const title = fold(entry.title);
   if (title.startsWith(term)) return 0;
   if (title.includes(term)) return 1;
-  if (entry.keywords?.some(word => word.toLowerCase().includes(term))) return 2;
-  if (entry.text?.toLowerCase().includes(term)) return 3;
-  if (entry.body?.toLowerCase().includes(term)) return 4;
+  if (entry.keywords?.some(word => fold(word).includes(term))) return 2;
+  if (fold(entry.text ?? '').includes(term)) return 3;
+  if (fold(entry.body ?? '').includes(term)) return 4;
   return -1;
 }
 
@@ -69,14 +73,14 @@ export function searchEntries(
     .flatMap(entry => {
       const ranks = terms.map(term => rankOf(entry, term));
       if (ranks.includes(-1)) return [];
-      // The words around the match only where nothing shorter has it.
-      const deep = ranks.includes(4) && entry.body;
+      // The words around a match only where nothing shorter has it.
+      const deep = terms.filter((_, at) => ranks[at] === 4);
       return [
         {
           rank: ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length,
           hit: {
             entry,
-            text: (deep && around(deep, terms)) || entry.text,
+            text: around(entry.body ?? '', deep) ?? entry.text,
           },
         },
       ];

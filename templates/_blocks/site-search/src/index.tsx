@@ -11,10 +11,11 @@ import {
   createContext,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import {
   Button,
   Buttons,
@@ -56,7 +57,9 @@ export function Marked({ text, query }: { text: string; query: string }) {
   // The longest first, so "retry" wins over "re" where both start.
   const words = terms
     .sort((a, b) => b.length - a.length)
-    .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    .map(term => term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    // A term has straight apostrophes, and the words may have curly ones.
+    .map(word => word.replace(/'/g, "['‘’]"));
   return (
     <>
       {text.split(new RegExp(`(${words.join('|')})`, 'gi')).map((part, at) =>
@@ -195,6 +198,14 @@ export function SiteSearch({
   const navigate = useNavigate();
   const [isOpen, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Any way to another page closes it: a result, a link in `help`, Back.
+  const { key } = useLocation();
+  const [openedAt, setOpenedAt] = useState(key);
+  if (key !== openedAt) {
+    setOpenedAt(key);
+    setOpen(false);
+  }
   const typed = query.trim();
   const hits = useMemo(
     () =>
@@ -229,7 +240,7 @@ export function SiteSearch({
         onQueryChange={setQuery}
         onSelect={to => void navigate(to)}
       >
-        <Command.Input placeholder={placeholder} size="medium" />
+        <Command.Input ref={inputRef} placeholder={placeholder} size="medium" />
         {hits.length > 0 && (
           <Results hits={hits} query={typed} suggested={suggestedLabel} />
         )}
@@ -253,7 +264,11 @@ export function SiteSearch({
                         key={each}
                         size="small"
                         isRounded
-                        onClick={() => setQuery(each)}
+                        onClick={() => {
+                          setQuery(each);
+                          // This button goes once there are results.
+                          inputRef.current?.focus();
+                        }}
                       >
                         {each}
                       </Button>

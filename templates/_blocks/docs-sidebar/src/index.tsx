@@ -37,6 +37,9 @@ const isFolder = (item: DocPage | DocFolder): item is DocFolder =>
 /** An address without the slash a host may leave at its end. */
 const clean = (path: string) => path.replace(/(.)\/+$/, '$1');
 
+/** Whether a page is the one at an address. */
+const isAt = (page: DocPage, path: string) => clean(page.to) === clean(path);
+
 /** Every page, in the order the sidebar lists them. */
 export function docPages(sections: DocSection[]): DocPage[] {
   return sections.flatMap(section =>
@@ -50,7 +53,7 @@ export function pagesAround(
   path: string
 ): { previous?: DocPage; next?: DocPage } {
   const pages = docPages(sections);
-  const at = pages.findIndex(page => page.to === clean(path));
+  const at = pages.findIndex(page => isAt(page, path));
   if (at < 0) return {};
   return { previous: pages[at - 1], next: pages[at + 1] };
 }
@@ -59,8 +62,8 @@ export function pagesAround(
 export function trailTo(sections: DocSection[], path: string): string[] {
   for (const section of sections) {
     for (const item of section.items) {
-      const page = (isFolder(item) ? item.pages : [item]).find(
-        ({ to }) => to === clean(path)
+      const page = (isFolder(item) ? item.pages : [item]).find(page =>
+        isAt(page, path)
       );
       if (page) {
         return isFolder(item)
@@ -74,7 +77,7 @@ export function trailTo(sections: DocSection[], path: string): string[] {
 
 function PageLink({ page, current }: { page: DocPage; current: string }) {
   return (
-    <Menu.Item as={Link} to={page.to} active={page.to === current}>
+    <Menu.Item as={Link} to={page.to} active={isAt(page, current)}>
       {page.label}
       {page.tag && <> {page.tag}</>}
     </Menu.Item>
@@ -83,16 +86,16 @@ function PageLink({ page, current }: { page: DocPage; current: string }) {
 
 /**
  * A folder opens when the reader arrives at one of its pages, from the
- * sidebar or from anywhere else, and stays as they leave it after that.
+ * sidebar or from anywhere else, and stays as they leave it until the next.
  */
 function Folder({ folder, current }: { folder: DocFolder; current: string }) {
   const id = useId();
-  const holds = folder.pages.some(page => page.to === current);
-  const [held, setHeld] = useState(holds);
-  const [open, setOpen] = useState(holds);
-  if (holds !== held) {
-    setHeld(holds);
-    if (holds) setOpen(true);
+  const page = folder.pages.find(each => isAt(each, current))?.to;
+  const [held, setHeld] = useState(page);
+  const [open, setOpen] = useState(page !== undefined);
+  if (page !== held) {
+    setHeld(page);
+    if (page !== undefined) setOpen(true);
   }
   return (
     <Menu.Item
@@ -127,7 +130,7 @@ export function DocsSidebar({
   /** For a column on `scheme-main-bis`, the shade the items then take too. */
   onMuted?: boolean;
 }) {
-  const current = clean(useLocation().pathname);
+  const current = useLocation().pathname;
   return (
     <Menu className={classNames('docs-sidebar', { 'is-on-muted': onMuted })}>
       {sections.map(section => (
