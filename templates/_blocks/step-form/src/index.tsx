@@ -27,6 +27,7 @@ import {
   Link,
   Media,
   Paragraph,
+  Span,
   Steps,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -432,6 +433,12 @@ export function StepFormSteps<A extends object, R = void>({
       onStepClick={at => context.goTo(walked[at].id)}
       items={walked.map((step, at) => ({
         label: step.label,
+        // The number in the color's shade that reads on the page, light or dark.
+        icon: !result && at === index && (
+          <Span textColor={color} colorShade="on-scheme">
+            {at + 1}
+          </Span>
+        ),
         completedIcon: <Icon name="check" size="small" />,
         clickable: !result && at <= reached && at !== index,
       }))}
