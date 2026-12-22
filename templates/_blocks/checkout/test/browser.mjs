@@ -6,7 +6,8 @@
  * through with another, once however often the button is pressed, its
  * receipt lands in the page viewer's inbox, the sums follow the shipping
  * pick and a promo code, an account that loads late fills only what wasn't
- * typed, an order covered another way asks for no card, no card number is
+ * typed, an order covered another way asks for no card, another tab that
+ * changes the cart or resets the demo is heeded, no card number is
  * ever kept, and the page never scrolls sideways.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
@@ -414,6 +415,105 @@ const SCENARIOS = {
     expect(
       'and the next receipt still counts as new',
       (await inbox(page))[0].id > first.id
+    );
+    await page.context().close();
+  },
+
+  // A visitor may come back to a cart saved before its lines had `addedAt`.
+  async 'a-cart-saved-without-addedAt'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await page.evaluate(() => {
+      const key = 'checkout-preview-cart';
+      const held = JSON.parse(localStorage.getItem(key));
+      for (const line of held.lines) delete line.addedAt;
+      localStorage.setItem(key, JSON.stringify(held));
+    });
+    await page.reload();
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(
+      'its lines are in the summary',
+      (await summary(page).getByText('Harbor Smoke').count()) === 1 &&
+        (await summary(page).getByText('Meadow Green').count()) === 1
+    );
+    await fill(page);
+    await place(page).click();
+    await page.getByRole('heading', { name: 'Thank you, Wren' }).waitFor();
+    const left = await page.evaluate(
+      () => JSON.parse(localStorage.getItem('checkout-preview-cart')).lines
+    );
+    expect('and leave the cart once ordered', left.length === 0, left);
+    await page.context().close();
+  },
+
+  async 'another-tab-while-the-order-is-sent'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    // Long enough for another tab to load and act before the store answers.
+    const slow = () => {
+      const real = window.setTimeout;
+      window.setTimeout = (act, wait, ...rest) =>
+        real(act, wait === 700 ? 5000 : wait, ...rest);
+    };
+    const thanks = page.getByRole('heading', { name: 'Thank you, Wren' });
+    const inCart = () =>
+      page.evaluate(() =>
+        JSON.parse(localStorage.getItem('checkout-preview-cart'))
+          .lines.map(line => `${line.id} ${line.quantity}`)
+          .join()
+      );
+    const kept = () =>
+      page.evaluate(() =>
+        JSON.parse(localStorage.getItem('checkout-preview-orders') ?? '[]').map(
+          order => order.id
+        )
+      );
+    await page.addInitScript(slow);
+    await page.reload();
+    const other = await page.context().newPage();
+
+    await fill(page);
+    await place(page).click();
+    await other.goto(`${url}?refill`);
+    await other.getByRole('heading', { level: 1 }).waitFor();
+    expect('the order is still being sent', !(await thanks.isVisible()));
+    await thanks.waitFor();
+    expect(
+      'what was taken out and added again stays in the cart',
+      (await inCart()) === 'smoke 1,meadow 2',
+      await inCart()
+    );
+    const [old] = await kept();
+
+    // The cart may be empty here, so the preview fills it first.
+    await page.goto(`${url}?refill`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    await fill(page);
+    await place(page).click();
+    await other.evaluate(() =>
+      window.fetch('/api/demo/reset', { method: 'POST' })
+    );
+    expect('the reset comes before the answer', !(await thanks.isVisible()));
+    const told = problems(page).getByText(/The demo was reset/);
+    await thanks.or(told).waitFor();
+    expect('an order from before a reset is refused', await told.isVisible());
+    expect(
+      'and leaves no order and no receipt',
+      (await kept()).length === 0 && (await inbox(page)).length === 0
+    );
+
+    // A reset with nothing being sent, then the next order.
+    await page.evaluate(() =>
+      window.fetch('/api/demo/reset', { method: 'POST' })
+    );
+    await page.goto(`${url}?refill`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    await fill(page);
+    await place(page).click();
+    await thanks.waitFor();
+    const [next] = await kept();
+    expect(
+      'a number from before the reset is not given out again',
+      next !== old && /^TK-\d+$/.test(next),
+      { old, next }
     );
     await page.context().close();
   },

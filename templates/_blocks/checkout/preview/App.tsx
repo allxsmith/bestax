@@ -69,9 +69,14 @@ const SPOTS = ['By the front door', 'With a neighbor', 'In the porch'];
 
 // What the address asks the preview to show: `?covered` pays the whole order
 // with something else, `?known` has an account's address arrive late,
-// `?known=part` one with no phone and a state the form doesn't list, and
-// `?saved` offers an account's saved addresses.
+// `?known=part` one with no phone and a state the form doesn't list,
+// `?saved` offers an account's saved addresses, and `?refill` takes
+// everything out of the cart and adds it again.
 const asked = new URLSearchParams(window.location.search);
+if (asked.has('refill')) {
+  cart.clear();
+  fillCart();
+}
 
 const picture = (line: CartLine) => (
   <Tin color={line.data?.color ?? '#7a4a2b'} label={`A tin of ${line.name}`} />

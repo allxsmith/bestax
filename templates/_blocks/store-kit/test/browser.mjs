@@ -55,6 +55,39 @@ const SCENARIOS = {
     );
   },
 
+  // A visitor may come back to a cart saved before its lines had `addedAt`.
+  async 'a-cart-saved-without-addedAt-still-works'({ context, url, expect }) {
+    const page = await context.newPage();
+    await page.goto(url);
+    await add(page).click();
+    await add(page).click();
+    const line = () =>
+      page.evaluate(key => JSON.parse(localStorage.getItem(key)).lines[0], KEY);
+    expect(
+      'a new line says when it was added',
+      Number.isInteger((await line()).addedAt),
+      await line()
+    );
+    await page.evaluate(key => {
+      const held = JSON.parse(localStorage.getItem(key));
+      for (const each of held.lines) delete each.addedAt;
+      localStorage.setItem(key, JSON.stringify(held));
+    }, KEY);
+    await page.reload();
+    expect(
+      'the older cart loads whole',
+      (await count(page)).startsWith('2 notebooks'),
+      await count(page)
+    );
+    await add(page).click();
+    expect(
+      'and takes one more, still as the line it was',
+      (await count(page)).startsWith('3 notebooks') &&
+        !('addedAt' in (await line())),
+      await line()
+    );
+  },
+
   async 'a-second-tab-follows-the-first'({ context, url, expect }) {
     const first = await context.newPage();
     await first.goto(url);
