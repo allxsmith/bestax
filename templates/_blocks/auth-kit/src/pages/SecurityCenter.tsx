@@ -16,10 +16,7 @@ import {
   useSubmit,
   type ActionFunctionArgs,
 } from 'react-router';
-import {
-  startRegistration,
-  WebAuthnAbortService,
-} from '@simplewebauthn/browser';
+import { WebAuthnAbortService } from '@simplewebauthn/browser';
 import {
   Button,
   Card,
@@ -55,7 +52,7 @@ import { DemoInbox } from '../components/DemoInbox.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { StepUpDialog } from '../components/StepUpDialog.tsx';
 import { errorMessage } from '../errors.ts';
-import { promptUnlessLeft, syncPasskeys } from '../passkeys.ts';
+import { makePasskey, syncPasskeys } from '../passkeys.ts';
 import {
   confirmItsYou,
   needsStepUp,
@@ -95,9 +92,7 @@ async function perform(fields: Fields, signal: AbortSignal) {
       if (addingCancelled)
         throw new Error('The passkey request was cancelled.');
       // Leaving the page closes the browser's prompt, as Cancel does.
-      const response = await promptUnlessLeft(signal, () =>
-        startRegistration({ optionsJSON: options })
-      );
+      const response = await makePasskey(options, signal);
       const { passkey, passkeys } = await accountApi.addPasskey(response);
       syncPasskeys(passkeys);
       return { added: passkey };

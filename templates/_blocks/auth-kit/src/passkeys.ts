@@ -7,6 +7,7 @@ import {
   startRegistration,
   WebAuthnAbortService,
   type AuthenticationResponseJSON,
+  type PublicKeyCredentialCreationOptionsJSON,
 } from '@simplewebauthn/browser';
 import { ApiError } from './api/client.ts';
 import { authApi, type PasskeyState } from './api/auth.ts';
@@ -57,9 +58,12 @@ function forgetPasskey(rpID: string, credentialID: string) {
 // `signal`. It listens only while the prompt is open: closing ends whichever
 // passkey request the page has, and before that it may be autofill's, which
 // waits in the background on purpose.
-export async function promptUnlessLeft<T>(
+async function promptUnlessLeft<T>(
   signal: AbortSignal | undefined,
-  prompt: () => Promise<T>
+  prompt: () => Promise<T>,
+  // Told of an answer that comes after they left: a password manager may
+  // draw a prompt of its own, which stays open.
+  tooLate?: (response: T) => void
 ) {
   const stopIfLeft = () => {
     if (signal?.aborted) throw new Error('The passkey request was canceled.');
@@ -69,6 +73,7 @@ export async function promptUnlessLeft<T>(
   signal?.addEventListener('abort', closePrompt);
   try {
     const response = await prompt();
+    if (signal?.aborted) tooLate?.(response);
     stopIfLeft();
     return response;
   } finally {
@@ -76,13 +81,24 @@ export async function promptUnlessLeft<T>(
   }
 }
 
-// `signal` is the action's request's, here and in signInWithPasskey, so
-// leaving the page counts as Cancel.
+// Asks the browser to make a passkey, for the API to add. `signal` is the
+// action's request's, here and below, so leaving the page counts as Cancel.
+// One made too late never reaches the API, so the browser is told to stop
+// offering it.
+export function makePasskey(
+  options: PublicKeyCredentialCreationOptionsJSON,
+  signal?: AbortSignal
+) {
+  return promptUnlessLeft(
+    signal,
+    () => startRegistration({ optionsJSON: options }),
+    ({ id }) => forgetPasskey(options.rp.id ?? location.hostname, id)
+  );
+}
+
 export async function signUpWithPasskey(signal?: AbortSignal) {
   const { options } = await authApi.signUpPasskeyOptions();
-  const response = await promptUnlessLeft(signal, () =>
-    startRegistration({ optionsJSON: options })
-  );
+  const response = await makePasskey(options, signal);
   const result = await authApi.finishSignUpWithPasskey(response);
   syncPasskeys(result.passkeys);
   return result;

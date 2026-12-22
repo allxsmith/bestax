@@ -1010,6 +1010,48 @@ async function leavingPasskeyPrompts(scenario, { browser, app, record }) {
     signUp.asked === 1 && signUp.open === 0 && sent === 0,
     `${JSON.stringify(signUp)}, ${sent} passkeys sent`
   );
+
+  // A password manager's own prompt ignores the page's signal, and can be
+  // answered after the visitor left. The passkey it made has no account.
+  await start();
+  await visit('/sign-up/finish');
+  await holdAnswer(page, '/api/sign-up/passkey');
+  await page.evaluate(() => {
+    const make = navigator.credentials.create.bind(navigator.credentials);
+    window.asked = false;
+    const answered = new Promise(resolve => (window.answer = resolve));
+    navigator.credentials.create = async ({ publicKey }) => {
+      window.asked = true;
+      await answered;
+      const made = await make({ publicKey });
+      window.madeId = made.id;
+      return made;
+    };
+    window.forgotten = [];
+    window.PublicKeyCredential.signalUnknownCredential = async told => {
+      window.forgotten.push(told.credentialId);
+    };
+  });
+  await page.getByTestId('sign-up-passkey').click();
+  await page.waitForFunction(() => window.asked);
+  await back();
+  await cdp.send('WebAuthn.setAutomaticPresenceSimulation', {
+    authenticatorId,
+    enabled: true,
+  });
+  await page.evaluate(() => window.answer());
+  await page.waitForFunction(() => window.madeId);
+  await page.waitForTimeout(500);
+  const stray = await page.evaluate(() =>
+    window.forgotten.includes(window.madeId)
+  );
+  const strays = await requestsTo(page, '/api/sign-up/passkey');
+  record(
+    scenario,
+    'a passkey made after leaving sign-up is one the browser is told to forget',
+    stray && strays === 0,
+    `forgotten ${stray}, ${strays} passkeys sent`
+  );
   await context.close();
 }
 
