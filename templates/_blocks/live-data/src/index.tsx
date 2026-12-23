@@ -4,9 +4,12 @@
 // move it on from there.
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -107,6 +110,8 @@ interface LiveState {
   tick: number;
   paused: boolean;
   setPaused: (paused: boolean) => void;
+  /** Goes back to what the Live switch was left at, unless the page has paused or started the clock first. */
+  restore: () => void;
   /** Ticks the clock once, now, paused or not: a Refresh button's click. */
   advance: () => void;
 }
@@ -115,13 +120,15 @@ const LiveContext = createContext<LiveState>({
   tick: 0,
   paused: true,
   setPaused: () => {},
+  restore: () => {},
   advance: () => {},
 });
 
 /**
  * The clock every live number on the page ticks to. It stops while it's
  * paused and while the tab is hidden, so a page in the background does no
- * work. It starts the way the visitor last left the Live switch.
+ * work. On a page with a `LiveToggle`, it starts the way the visitor last left
+ * that switch.
  */
 export function LiveProvider({
   every = 3000,
@@ -135,7 +142,18 @@ export function LiveProvider({
   children: ReactNode;
 }) {
   const [tick, setTick] = useState(0);
-  const [paused, setPaused] = useState(() => readPaused() ?? defaultPaused);
+  const [paused, setPausedState] = useState(defaultPaused);
+  const settledRef = useRef(false);
+  const setPaused = useCallback((next: boolean) => {
+    settledRef.current = true;
+    setPausedState(next);
+  }, []);
+  const restore = useCallback(() => {
+    if (settledRef.current) return;
+    settledRef.current = true;
+    const saved = readPaused();
+    if (saved !== undefined) setPausedState(saved);
+  }, []);
   useEffect(() => {
     if (paused) return;
     const id = window.setInterval(() => {
@@ -144,8 +162,14 @@ export function LiveProvider({
     return () => window.clearInterval(id);
   }, [every, paused]);
   const value = useMemo(
-    () => ({ tick, paused, setPaused, advance: () => setTick(t => t + 1) }),
-    [tick, paused]
+    () => ({
+      tick,
+      paused,
+      setPaused,
+      restore,
+      advance: () => setTick(t => t + 1),
+    }),
+    [tick, paused, setPaused, restore]
   );
   return <LiveContext.Provider value={value}>{children}</LiveContext.Provider>;
 }
@@ -208,7 +232,11 @@ export function useLiveValue<T>(
  * `setPaused`, isn't kept.
  */
 export function LiveToggle({ label = 'Live' }: { label?: string }) {
-  const { paused, setPaused } = useLive();
+  const { paused, setPaused, restore } = useLive();
+  // The switch brings its own choice back, rather than the clock, so a page
+  // without one is never left paused with no way to start it: another app may
+  // have been at this address before. Before the paint, so nothing flickers.
+  useLayoutEffect(restore, [restore]);
   return (
     <ToggleButton
       size="small"
