@@ -10,6 +10,7 @@ import {
   requireSignedIn,
 } from './blocks/auth-kit';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { portalApi } from './api.ts';
 import { AppLayout } from './AppLayout.tsx';
 import { PORTAL_ROUTE } from './composites/usePortal.ts';
@@ -30,6 +31,7 @@ function Root() {
   return (
     <Theme isRoot colorMode={mode}>
       <PageTitle />
+      <ScrollMemory />
       <Outlet />
     </Theme>
   );

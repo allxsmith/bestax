@@ -202,7 +202,7 @@ export function Homework() {
                 else now.delete('view');
                 return now;
               },
-              { replace: true }
+              { replace: true, preventScrollReset: true }
             )
           }
         >

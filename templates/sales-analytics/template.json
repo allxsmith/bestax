@@ -63,6 +63,7 @@
     "leaderboard",
     "live-data",
     "period-bar",
+    "scroll-memory",
     "section-box"
   ],
   "scenes": ["city-skyline"],
