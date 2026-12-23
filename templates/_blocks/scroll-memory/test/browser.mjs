@@ -279,6 +279,17 @@ const scenarios = {
     await follow('Chat');
     check('and a link opens it at its end', await thread(), end);
     await page.close();
+
+    const prefixed = await visit('/chat?prefix');
+    await prefixed.inside('thread', 250);
+    await prefixed.follow('Guide');
+    await prefixed.back();
+    check(
+      'and Back does under a class prefix',
+      await prefixed.inside('thread'),
+      250
+    );
+    await prefixed.page.close();
   },
 };
 
