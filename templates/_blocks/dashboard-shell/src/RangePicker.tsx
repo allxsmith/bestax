@@ -246,6 +246,7 @@ function RangeForm({ onDone }: { onDone: () => void }) {
             key={presses}
             textSize="7"
             textColor="danger"
+            colorShade="on-scheme"
             mb="3"
             role="alert"
           >
