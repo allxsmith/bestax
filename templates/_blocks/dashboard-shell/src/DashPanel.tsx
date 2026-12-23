@@ -71,6 +71,8 @@ export interface DashPanelProps {
   /**
    * What sits in the heading before the tools, such as a count or a filter's
    * name. A small tile on a phone has hardly room for one beside its title.
+   * It is drawn afresh when the window crosses a phone's width, so keep any
+   * state it needs outside it.
    */
   extra?: ReactNode;
   /** The figures behind it, for the Data tab and the CSV. */

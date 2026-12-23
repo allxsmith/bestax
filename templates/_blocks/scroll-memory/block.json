@@ -4,6 +4,7 @@
   "description": "Back and Forward return to where each page was left, and a link to a section goes to it each time it's followed.",
   "internal": true,
   "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.88.0",
     "react-router": "^8.5.4"
   }
 }

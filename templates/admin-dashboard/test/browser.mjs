@@ -223,6 +223,32 @@ const SCENARIOS = {
     }
   },
 
+  // The browser's own check stops most of these in the form, so they go
+  // straight to the mock API, which a real server would stand in for.
+  async 'a-customer-needs-a-real-email'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    const add = email =>
+      page.evaluate(async email => {
+        const sent = await fetch('/api/customers', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name: 'Quillmoor Pottery',
+            owner: 'Ada',
+            email,
+          }),
+        });
+        return sent.status;
+      }, email);
+    for (const email of ['ada@quillmoor@example.com', 'ada@', 'ada']) {
+      const status = await add(email);
+      expect(`${email} is refused`, status === 400, status);
+    }
+    const status = await add('ada@quillmoor.example');
+    expect('a real one is taken', status >= 200 && status < 300, status);
+    await page.close();
+  },
+
   // The settings form's Cancel starts no further left than the fields, and
   // an alert's title takes two lines at most.
   async 'settings-line-up'({ browser, app, expect }) {

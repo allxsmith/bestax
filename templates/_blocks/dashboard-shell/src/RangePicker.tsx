@@ -51,6 +51,32 @@ const fromPicker = (day: Date, clock: Date) =>
     clock.getMinutes()
   );
 
+// The days are written like the rest of the dashboard's.
+const DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+};
+const MONTHS = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ');
+
+// A day from what's typed: `Dec 5, 2026`, the way the field writes it,
+// `12/05/2026` or `2026-12-05`. Null when it's none of them, or no such day.
+const parseDay = (typed: string) => {
+  const text = typed.trim().toLowerCase();
+  const words = /^([a-z]{3})[a-z]*\.?\s*(\d{1,2}),?\s+(\d{4})$/.exec(text);
+  const slashes = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+  const dashes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  const [year, month, date] = words
+    ? [Number(words[3]), MONTHS.indexOf(words[1]) + 1, Number(words[2])]
+    : slashes
+      ? [Number(slashes[3]), Number(slashes[1]), Number(slashes[2])]
+      : (dashes?.slice(1).map(Number) ?? [0, 0, 0]);
+  const day = new Date(year, month - 1, date);
+  return month > 0 && day.getMonth() === month - 1 && day.getDate() === date
+    ? day
+    : null;
+};
+
 // A Field's `labelSize` sizes only a label beside its control, so these take
 // their size from the text helper.
 const SMALL_LABEL = { className: 'is-size-7' };
@@ -76,9 +102,27 @@ function RangeForm({ onDone }: { onDone: () => void }) {
   // "in the future" depends on the time of the press.
   const [problem, setProblem] = useState<string | null>(null);
   const [presses, setPresses] = useState(0);
+  // What was typed for a day, when the field can't take it: it puts back the
+  // day it had, so the line under it says why, and the next Apply stops there.
+  const [refused, setRefused] = useState<{
+    end: 0 | 1;
+    why: string;
+  } | null>(null);
+  const readDay = (end: 0 | 1, text: string) => {
+    const typed = text.trim();
+    const day = parseDay(typed);
+    if (typed && !day) setRefused({ end, why: `“${typed}” isn't a day` });
+    else if (day && day > today)
+      setRefused({ end, why: `${typed} hasn't come yet` });
+    else if (day && end === 1 && first && day < first)
+      setRefused({ end, why: `${typed} comes before the start` });
+    // Leaving the other day doesn't settle this one.
+    else setRefused(last => (last?.end === end ? null : last));
+  };
   const apply = () => {
-    const found =
-      fromTime === null || toTime === null
+    const found = refused
+      ? `${refused.why}. Check the days, then apply again.`
+      : fromTime === null || toTime === null
         ? 'Pick both days and both times.'
         : toTime <= fromTime
           ? 'The range has to end after it starts.'
@@ -86,6 +130,7 @@ function RangeForm({ onDone }: { onDone: () => void }) {
             ? "The range can't end in the future."
             : null;
     setProblem(found);
+    setRefused(null);
     setPresses(count => count + 1);
     if (found || fromTime === null || toTime === null) return;
     setWindow({
@@ -133,11 +178,40 @@ function RangeForm({ onDone }: { onDone: () => void }) {
         {/* The picker sits inside the bar's own Field, which would take the
             pickers' labels, so each gets a Field of its own. */}
         <Field label="Days" labelProps={SMALL_LABEL}>
+          {/* The calendar opens from its button, since one that opened with
+              the field would take the focus from anyone typing. A phone gets
+              the same fields: its own write the day and time another way. */}
           <DateRangeInput
             value={days}
-            onChange={setDays}
+            onChange={next => {
+              setDays(next);
+              if (
+                refused &&
+                next[refused.end]?.getTime() !== days[refused.end]?.getTime()
+              )
+                setRefused(null);
+            }}
+            onBlur={event => {
+              // The start comes first, and the calendar's button isn't one.
+              const { target, currentTarget } = event;
+              if (target instanceof HTMLInputElement)
+                readDay(
+                  target === currentTarget.querySelector('input') ? 0 : 1,
+                  target.value
+                );
+            }}
             max={today}
-            format={{ month: 'short', day: 'numeric', year: 'numeric' }}
+            format={DAY_FORMAT}
+            locale="en-US"
+            parse={parseDay}
+            openOnFocus={false}
+            mobileNative={false}
+            iconLeftName=""
+            triggerIconName="calendar-day"
+            // Always a line here, so one that comes as the field is left
+            // doesn't move the button being pressed.
+            message={refused?.why ?? 'Like Dec 5, 2026 or 12/05/2026'}
+            messageColor={refused ? 'danger' : undefined}
             controlSize="small"
             size="small"
           />
@@ -147,6 +221,8 @@ function RangeForm({ onDone }: { onDone: () => void }) {
             <TimeInput
               value={start}
               onChange={setStart}
+              mobileNative={false}
+              iconLeftName=""
               controlSize="small"
               size="small"
             />
@@ -155,6 +231,8 @@ function RangeForm({ onDone }: { onDone: () => void }) {
             <TimeInput
               value={end}
               onChange={setEnd}
+              mobileNative={false}
+              iconLeftName=""
               controlSize="small"
               size="small"
             />
@@ -170,6 +248,7 @@ function RangeForm({ onDone }: { onDone: () => void }) {
             key={presses}
             textSize="7"
             textColor="danger"
+            colorShade="on-scheme"
             mb="3"
             role="alert"
           >

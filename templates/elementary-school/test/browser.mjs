@@ -220,6 +220,13 @@ const SCENARIOS = {
     await send.click();
     await page.getByText('That email needs a name').waitFor();
     expect('a half-written email is caught', true);
+    const email = page.getByRole('textbox', { name: 'Email' });
+    await email.fill('sam@okafor@example.com');
+    await send.click();
+    expect(
+      'so is an email with two @ signs',
+      (await email.getAttribute('aria-invalid')) === 'true'
+    );
     await page
       .getByRole('textbox', { name: 'Email' })
       .fill('sam.rivera@example.com');

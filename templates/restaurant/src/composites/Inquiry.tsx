@@ -21,7 +21,13 @@ import {
   TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { formatDay, isEmail, problemProps } from '../blocks/booking-form';
+import {
+  DAY_FORMAT,
+  formatDay,
+  isEmail,
+  parseDay,
+  problemProps,
+} from '../blocks/booking-form';
 import { SET_MENUS, SPACES } from '../content';
 
 export interface Inquiry {
@@ -99,6 +105,19 @@ export function InquiryForm({
     setInquiry(current => ({ ...current, [key]: value }));
     setProblems(current => ({ ...current, [key]: undefined }));
   };
+  // The day as focus leaves its text. The field drops text that isn't a date,
+  // so the line under it says what to type.
+  const readDate = (typed: string) => {
+    const day = parseDay(typed);
+    const same = day?.getTime() === inquiry.date?.getTime();
+    if (same && (day || !typed.trim())) return;
+    set('date', day);
+    if (!day && typed.trim())
+      setProblems(current => ({
+        ...current,
+        date: 'Enter the day as MM/DD/YYYY',
+      }));
+  };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const full = { ...inquiry, menu };
@@ -149,16 +168,31 @@ export function InquiryForm({
             <Column sizeTablet="half">
               {/* The same field and calendar on a phone as on a laptop: the
                   native date input a phone gets otherwise adds the
-                  browser's own calendar icon beside this one. */}
+                  browser's own calendar icon beside this one. An Intl
+                  format makes the field plain text, read whole as it's
+                  left, so half a date isn't one. The calendar opens from
+                  its button, since one that opened with the field would take
+                  the focus from anyone typing. */}
               <DateInput
                 label="Date"
-                iconLeftName="calendar-day"
+                format={DAY_FORMAT}
+                locale="en-US"
+                placeholder="MM/DD/YYYY"
+                parse={parseDay}
+                iconLeftName="champagne-glasses"
+                triggerIconName="calendar-day"
+                openOnFocus={false}
                 mobileNative={false}
                 min={firstDay()}
                 required
                 value={inquiry.date}
                 onChange={date => set('date', date)}
+                onBlur={event => readDate(event.target.value)}
                 {...problemProps(`${id}-date`, problems.date)}
+                // Always a line here: one that came as the field is left
+                // would move the button out from under the click that left it.
+                message={problems.date ?? 'As MM/DD/YYYY'}
+                messageColor={problems.date ? 'danger' : undefined}
               />
             </Column>
             <Column sizeTablet="half">

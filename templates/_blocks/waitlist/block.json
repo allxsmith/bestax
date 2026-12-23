@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Waitlist",
+  "description": "The parts of a waitlist: a form that takes an email and says when it's already in line, and a card with an invite link and how far each friend moves you up.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

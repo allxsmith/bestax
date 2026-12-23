@@ -14,6 +14,7 @@ import {
   Tour,
 } from '@allxsmith/bestax-bulma';
 import { useSession } from '../../blocks/auth-kit';
+import { useScrollPlace } from '../../blocks/scroll-memory';
 import { PERSON, STARTERS, type ProjectId } from '../../chat/seed.ts';
 import { useChats } from '../../chat/store.tsx';
 import { Mark } from '../../composites/Brand.tsx';
@@ -60,6 +61,7 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
   }, [setModelId]);
   const capped = store.capped(store.modelId);
   const keepFocus = useKeepFocus();
+  const place = useScrollPlace();
   const [touring, setTouring] = useState(false);
   const first = (session?.user.name ?? PERSON.name).split(' ')[0];
   const start = (text: string, files: File[] = []) => {
@@ -68,6 +70,7 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
   };
   return (
     <Flex
+      ref={place}
       flexDirection="column"
       flexGrow="1"
       py="5"
