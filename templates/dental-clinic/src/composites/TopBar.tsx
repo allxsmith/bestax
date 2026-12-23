@@ -1,7 +1,6 @@
 import {
   Block,
   Container,
-  Icon,
   IconText,
   Level,
   Link,
@@ -24,27 +23,34 @@ export function TopBar() {
       <Container>
         <Level isMobile>
           <Level.Left>
-            <IconText>
-              <Icon name="clock" />
-              <span>
-                {today
-                  ? `Open today, ${clockTime(today.open)} to ${clockTime(today.close)}`
-                  : 'Closed today'}
-              </span>
+            <IconText
+              iconProps={{ name: 'clock' }}
+              display="inline-flex"
+              flexWrap="nowrap"
+            >
+              {today
+                ? `Open today, ${clockTime(today.open)} to ${clockTime(today.close)}`
+                : 'Closed today'}
             </IconText>
           </Level.Left>
           <Level.Right>
             <Level.Item>
-              <IconText>
-                <Icon name="location-dot" />
-                <span>{PRACTICE.address}</span>
+              <IconText
+                iconProps={{ name: 'location-dot' }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
+                {PRACTICE.address}
               </IconText>
             </Level.Item>
             <Level.Item>
               <Link href={PRACTICE.phoneHref} textColor="white">
-                <IconText>
-                  <Icon name="phone" />
-                  <span>{PRACTICE.phone}</span>
+                <IconText
+                  iconProps={{ name: 'phone' }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                >
+                  {PRACTICE.phone}
                 </IconText>
               </Link>
             </Level.Item>
