@@ -25,7 +25,11 @@ import { TallCard } from '../composites/Cards';
 import { PageIntro } from '../composites/PageIntro';
 import { ToneTile } from '../composites/Tones';
 import { MILESTONES, ORG, REPORTS, TREES_BY_YEAR, YEARS } from '../content';
-import type { Year } from '../types';
+import type { Spending, Year } from '../types';
+
+/** A group's share of each dollar, the sum the ring draws it at. */
+const shareOf = ({ parts }: Spending) =>
+  parts.reduce((sum, part) => sum + part.share, 0);
 
 /** A year's figures as a spreadsheet's rows. */
 function yearCsv(year: Year) {
@@ -34,10 +38,10 @@ function yearCsv(year: Year) {
   return [
     ['What', 'Figure'],
     ...figures.map(({ label, value }) => [label, value]),
-    ...spending.flatMap(({ label, share, parts }) => [
-      [`Spent: ${label}`, `${share}%`],
-      ...parts.map(part => [
-        `Spent: ${label}, ${part.label}`,
+    ...spending.flatMap(group => [
+      [`Spent: ${group.label}`, `${shareOf(group)}%`],
+      ...group.parts.map(part => [
+        `Spent: ${group.label}, ${part.label}`,
         `${part.share}%`,
       ]),
     ]),
@@ -141,7 +145,7 @@ export function Impact() {
               icon="sack-dollar"
               title="Where each dollar goes"
               note={`Of $${spent} million spent in ${year}`}
-              figure={`${spending[0].share}¢`}
+              figure={`${shareOf(spending[0])}¢`}
               figureLabel="for trees, the creek and schools"
             >
               <SunburstChart
@@ -158,14 +162,14 @@ export function Impact() {
                 height={260}
               />
               <ul role="list">
-                {spending.map(({ label, share, color, parts }) => (
-                  <li key={label}>
+                {spending.map(group => (
+                  <li key={group.label}>
                     <Flex gap="1" mt="3">
                       {/* A background, since a text color is lighter than
                           the ring's in dark mode. */}
                       <Block
                         aria-hidden
-                        bgColor={color}
+                        bgColor={group.color}
                         radius="small"
                         alignSelf="flex-start"
                         flexShrink="0"
@@ -175,14 +179,14 @@ export function Impact() {
                         mb="0"
                       />
                       <Block flexGrow="1" mb="0">
-                        {label}
+                        {group.label}
                         <Paragraph textSize="7">
-                          {parts
+                          {group.parts
                             .map(part => `${part.label} ${part.share}%`)
                             .join(', ')}
                         </Paragraph>
                       </Block>
-                      <Strong>{share}%</Strong>
+                      <Strong>{shareOf(group)}%</Strong>
                     </Flex>
                   </li>
                 ))}

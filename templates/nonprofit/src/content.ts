@@ -479,7 +479,6 @@ export const REPORTS: Record<Year, YearReport> = {
     spending: [
       {
         label: 'Programs',
-        share: 84,
         color: 'success',
         parts: [
           { label: 'Trees', share: 47 },
@@ -489,7 +488,6 @@ export const REPORTS: Record<Year, YearReport> = {
       },
       {
         label: 'Raising the next dollar',
-        share: 9,
         color: 'primary',
         parts: [
           { label: 'Letters and events', share: 6 },
@@ -498,7 +496,6 @@ export const REPORTS: Record<Year, YearReport> = {
       },
       {
         label: 'Running the office',
-        share: 7,
         color: 'warning',
         parts: [
           { label: 'Rent and insurance', share: 4 },
@@ -544,7 +541,6 @@ export const REPORTS: Record<Year, YearReport> = {
     spending: [
       {
         label: 'Programs',
-        share: 83,
         color: 'success',
         parts: [
           { label: 'Trees', share: 49 },
@@ -554,7 +550,6 @@ export const REPORTS: Record<Year, YearReport> = {
       },
       {
         label: 'Raising the next dollar',
-        share: 10,
         color: 'primary',
         parts: [
           { label: 'Letters and events', share: 7 },
@@ -563,7 +558,6 @@ export const REPORTS: Record<Year, YearReport> = {
       },
       {
         label: 'Running the office',
-        share: 7,
         color: 'warning',
         parts: [
           { label: 'Rent and insurance', share: 4 },

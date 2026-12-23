@@ -41,9 +41,8 @@ export type Year = '2025' | '2026';
 /** What a share of each dollar went to, and what that was made up of. */
 export interface Spending {
   label: string;
-  share: number;
   color: Tone;
-  /** Adds up to `share`. */
+  /** What the group's own share is the sum of. */
   parts: { label: string; share: number }[];
 }
 
