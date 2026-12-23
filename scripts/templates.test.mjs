@@ -23,6 +23,7 @@ import {
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import { afterEach, describe, it } from 'vitest';
 import {
   BASE_DIR,
@@ -107,6 +108,84 @@ const SOURCES = {
   ].join('\n'),
   'src/index.css': '',
 };
+
+const AUTH_KIT = 'block:auth-kit';
+const AUTH_KIT_SHOWCASE = 'auth-kit-showcase';
+
+/** The kit's pages a template may list, and what each shows of its own. */
+const SHOWS_THE_TEMPLATE = {
+  'sign-in': "the template's art, brand and tagline beside the form",
+  'sign-up': "the template's art, brand and tagline beside the form",
+  'account/security': "the template's app frame around the account pages",
+};
+
+/** The kit's pages its showcase leaves out, and what each needs to open. */
+const NEEDS_A_FLOW = {
+  'sign-up/verify': 'a sign-up under way',
+  'sign-up/finish': 'a sign-up whose email is verified',
+  'sign-in/two-factor': 'a sign-in waiting for its second factor',
+  'sign-in/link/confirm': 'the link an email carries',
+  'sso/authorize': 'a single sign-on under way',
+  'sso/callback': 'a single sign-on under way',
+  'reset-password': 'the link an email carries',
+  'sign-in/unlock': 'the link an email carries',
+  'email/undo': 'the link an email carries',
+  invitation: 'the link an email carries',
+  'invitation/joined': 'an invitation just accepted',
+  'account-recovery/cancel': 'the link an email carries',
+};
+
+/**
+ * Every page the auth kit brings, read from the routes in its routes.tsx
+ * that `page()` gives a title: `{ list, path, title }`, `list` the array of
+ * routes it is in.
+ */
+function authKitPages() {
+  const file = join(REPO, partDir(AUTH_KIT), 'src/routes.tsx');
+  const pages = [];
+  const visit = (node, list) => {
+    if (ts.isObjectLiteralExpression(node)) {
+      const path = node.properties.find(
+        property => property.name?.getText() === 'path'
+      )?.initializer.text;
+      const [title] = node.properties
+        .filter(ts.isSpreadAssignment)
+        .map(({ expression }) => expression)
+        .filter(call => call.expression?.getText() === 'page')
+        .map(call => call.arguments[0].text);
+      if (path && title) pages.push({ list, path, title });
+    }
+    ts.forEachChild(node, child => visit(child, list));
+  };
+  const source = ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true
+  );
+  for (const statement of source.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const { name, initializer } of statement.declarationList
+      .declarations) {
+      if (/^(auth|account|error)Routes$/.test(name.getText())) {
+        visit(initializer, name.getText());
+      }
+    }
+  }
+  return pages;
+}
+
+/**
+ * Whether a template's `listed` page is the kit's `page`. The account pages
+ * go wherever a template mounts them, and the kit's `*` answers any address
+ * nothing else does, so its title says which page it is.
+ */
+const isKitPage = (listed, { list, path, title }) =>
+  path === '*'
+    ? listed.title === title
+    : list === 'accountRoutes'
+      ? listed.path.endsWith(`/${path}`)
+      : listed.path === `/${path}`;
 
 const roots = [];
 afterEach(() => {
@@ -279,6 +358,50 @@ describe('the repo', () => {
       [],
       'the signed-in demo person is Casey Miller, and anyone else takes ' +
         'another plain name, as templates/CLAUDE.md says'
+    );
+  });
+
+  it("lists the auth kit's own pages in its showcase, and elsewhere only the ones a template makes its own", () => {
+    const kit = authKitPages();
+    for (const list of ['authRoutes', 'accountRoutes', 'errorRoutes']) {
+      assert.ok(
+        kit.some(page => page.list === list),
+        `no page read from ${list} in the kit's routes.tsx`
+      );
+    }
+    const paths = kit.map(page => page.path);
+    for (const path of Object.keys({ ...SHOWS_THE_TEMPLATE, ...NEEDS_A_FLOW }))
+      assert.ok(paths.includes(path), `the kit has no page at ${path}`);
+
+    const { templates } = readTemplates(REPO);
+    const showcase = templates.find(t => t.slug === AUTH_KIT_SHOWCASE);
+    assert.deepEqual(
+      kit
+        .filter(page => !showcase.pages.some(listed => isKitPage(listed, page)))
+        .map(page => page.path)
+        .sort(),
+      Object.keys(NEEDS_A_FLOW).sort(),
+      `${AUTH_KIT_SHOWCASE} lists every page of the kit but the ones ` +
+        'NEEDS_A_FLOW names, as templates/CLAUDE.md says'
+    );
+    assert.deepEqual(
+      templates
+        .filter(t => t !== showcase && t.parts.includes(AUTH_KIT))
+        .flatMap(t =>
+          t.pages
+            .filter(listed =>
+              kit.some(
+                page =>
+                  !Object.hasOwn(SHOWS_THE_TEMPLATE, page.path) &&
+                  isKitPage(listed, page)
+              )
+            )
+            .map(listed => `${t.slug} ${listed.path}`)
+        ),
+      [],
+      "these are the kit's own pages, which its showcase lists: leave them " +
+        "out of the template's pages, as templates/CLAUDE.md says, or name " +
+        'one the template makes its own in SHOWS_THE_TEMPLATE'
     );
   });
 
