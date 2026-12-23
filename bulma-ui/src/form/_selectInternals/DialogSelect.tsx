@@ -8,6 +8,7 @@ import {
   type BulmaClassesProps,
 } from '../../helpers/useBulmaClasses';
 import { useLatestRef } from '../../helpers/useLatestRef';
+import { useFocusWithin } from '../../helpers/useFocusWithin';
 import { Delete } from '../../elements/Delete';
 import { Icon } from '../../elements/Icon';
 import { Control } from '../Control';
@@ -228,6 +229,17 @@ export function DialogSelect({
   const { control: controlState, rest: rootProps } = splitControlState(props);
   const { bulmaHelperClasses, rest } = useBulmaClasses(rootProps);
   const rootRef = useRef<HTMLDivElement>(null);
+  // The trigger and its panel are one control, wherever the panel renders.
+  const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur, {
+    portaledId: panelId,
+    target: inputRef,
+    currentTarget: rootRef,
+  });
+  // With tags under the field, the handlers go on the element around both.
+  const rootFocus =
+    below === undefined
+      ? focusWithin
+      : { onFocus: undefined, onBlur: undefined };
 
   // The field's name, which the panel takes too unless it's given its own.
   const fieldName: PanelName = ariaLabel
@@ -368,6 +380,7 @@ export function DialogSelect({
     <div
       {...localeScope.rootAttrs}
       {...rest}
+      {...rootFocus}
       ref={rootRef}
       className={classNames(rootClasses, bulmaHelperClasses, className)}
     >
@@ -442,7 +455,7 @@ export function DialogSelect({
     below === undefined ? (
       root
     ) : (
-      <div>
+      <div {...focusWithin}>
         {root}
         {below}
       </div>

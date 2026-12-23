@@ -454,6 +454,24 @@
           "deprecated": false
         },
         {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its clear button and the list.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its clear button and the list.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "onChange",
           "type": "React.FormEventHandler<HTMLDivElement>",
           "default": null,

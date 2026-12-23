@@ -434,6 +434,20 @@ describe('ColorInput', () => {
       expect(field()).toHaveValue('#0080ff');
     });
 
+    it('commits typed text before it calls onBlur, as a native input does', () => {
+      const calls: string[] = [];
+      setup({
+        format: 'hex',
+        openOnFocus: false,
+        onChange: color => calls.push(`change ${color}`),
+        onBlur: () => calls.push('blur'),
+      });
+      act(() => field().focus());
+      fireEvent.change(field(), { target: { value: 'rgb(0, 128, 255)' } });
+      act(() => field().blur());
+      expect(calls).toEqual(['change #0080ff', 'blur']);
+    });
+
     it('previews a readable draft in the swatch', () => {
       const { container } = setup();
       fireEvent.change(field(), { target: { value: 'navy' } });
