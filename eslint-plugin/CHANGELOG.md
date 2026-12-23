@@ -1,3 +1,10 @@
+# [1.5.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.4.1...@allxsmith/eslint-plugin-bestax@1.5.0) (2026-12-23)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on the forms package's elements ([fba04a9](https://github.com/allxsmith/bestax/commit/fba04a9095f3b3a3faeeec010fadd5de0c9e03e4))
+
 ## [1.4.1](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.4.0...@allxsmith/eslint-plugin-bestax@1.4.1) (2026-12-21)
 
 
