@@ -84,6 +84,7 @@ export interface AutocompleteLabels {
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the input element.
  * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its clear button and the list.
  * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its clear button and the list.
+ * @extraProp {React.FormEventHandler<HTMLDivElement>} [onChange] - React's `change` event for the input as it bubbles to the wrapper `<div>`, so it fires on each keystroke, on typing only, and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.
  */
 export interface AutocompleteProps
   extends
@@ -107,6 +108,12 @@ export interface AutocompleteProps
   data: AutocompleteItem[] | string[];
   /** The current input value (controlled). */
   value?: string | undefined;
+  /**
+   * The text the input starts with when it isn't controlled. A number or an
+   * array is turned into text the way an `<input>` does it. `value` wins when
+   * both are given.
+   */
+  defaultValue?: string | number | readonly string[] | undefined;
   /**
    * Does nothing: Autocomplete doesn't read it.
    *
@@ -236,6 +243,7 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     {
       data = [],
       value: controlledValue,
+      defaultValue,
       placeholder,
       field = 'label',
       clearable = false,
@@ -310,7 +318,10 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     });
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    const [internalValue, setInternalValue] = useState('');
+    // A `null` from untyped code starts empty, as it does on an input.
+    const [internalValue, setInternalValue] = useState(() =>
+      defaultValue == null ? '' : String(defaultValue)
+    );
     const [isActive, setIsActive] = useState(false);
     // Whether the user has typed since the list opened, since only typing
     // gets the `empty` content announced. Closing the list resets it (during

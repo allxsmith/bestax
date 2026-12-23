@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Scoreboard",
+  "description": "A game's head: the two teams round a big score, a row of facts such as its date and venue, and the line score in a table.",
+  "blocks": ["league-kit"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

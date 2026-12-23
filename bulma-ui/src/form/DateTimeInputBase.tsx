@@ -138,8 +138,9 @@ export interface DateTimeInputBaseProps
   /**
    * Fired when either the date or time portion changes. Picking a day keeps
    * the value's whole time of day, down to seconds and milliseconds the field
-   * doesn't show, and `min` and `max` judge the picked day at that time. An
-   * empty field's day is picked at midnight.
+   * doesn't show, and an empty field's day is picked at midnight. Where that
+   * is earlier than `min` on the day `min` falls on, the pick takes `min`'s
+   * own time instead. One later than `max` isn't picked.
    */
   onChange?: ((d: Date | null) => void) | undefined;
   /** Fired when the popover opens. */
@@ -147,10 +148,11 @@ export interface DateTimeInputBaseProps
   /** Fired when the popover closes. */
   onClose?: () => void;
   /**
-   * Lower bound for the combined date-time. A `min` before year 1 is raised
-   * to midnight on 1 January of year 1, where the range starts without one
-   * too: HTML's datetime-local input holds no earlier year, so the calendar,
-   * the time wheels and typing stop there.
+   * Lower bound for the combined date-time. The calendar allows the day it
+   * falls on, from its time on. A `min` before year 1 is raised to midnight
+   * on 1 January of year 1, where the range starts without one too: HTML's
+   * datetime-local input holds no earlier year, so the calendar, the time
+   * wheels and typing stop there.
    */
   min?: Date | undefined;
   /** Upper bound for the combined date-time. */
@@ -644,17 +646,21 @@ export const DateTimeInputBase = forwardRef<
   );
 
   // A picked day takes the value's whole time of day, seconds and all, or
-  // midnight in an empty field. The day handed over by the keyboard is the
-  // calendar's focused date, which can carry the time of the clock it
-  // started from, so none of its time is kept.
+  // midnight in an empty field, moved up to `min` where that comes before it
+  // on the day `min` falls on, which the calendar leaves enabled. The day
+  // handed over by the keyboard is the calendar's focused date, which can
+  // carry the time of the clock it started from, so none of its time is kept.
   const handleDateSelect = useCallback(
     (d: Date) => {
-      const merged = setTimeOfDay(d, {
-        hours: value?.getHours() ?? 0,
-        minutes: value?.getMinutes() ?? 0,
-        seconds: value?.getSeconds() ?? 0,
-        milliseconds: value?.getMilliseconds() ?? 0,
-      });
+      const merged = clampDate(
+        setTimeOfDay(d, {
+          hours: value?.getHours() ?? 0,
+          minutes: value?.getMinutes() ?? 0,
+          seconds: value?.getSeconds() ?? 0,
+          milliseconds: value?.getMilliseconds() ?? 0,
+        }),
+        lowerBound
+      );
       if (!isWithin(merged, lowerBound, max)) return;
       commitValue(merged);
       setFocusedDate(d);

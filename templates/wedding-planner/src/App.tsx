@@ -1,3 +1,4 @@
+import { Block } from '@allxsmith/bestax-bulma';
 import Contact from './Contact.tsx';
 import Gallery from './Gallery.tsx';
 import Header from './Header.tsx';
@@ -7,14 +8,14 @@ import Testimonials from './Testimonials.tsx';
 
 function App() {
   return (
-    <div id="wrapper" className="has-text-centered-mobile">
+    <Block textAlignMobile="centered">
       <Header />
       <Testimonials />
       <Steps />
       <Gallery />
       <Contact />
       <SiteFooter />
-    </div>
+    </Block>
   );
 }
 

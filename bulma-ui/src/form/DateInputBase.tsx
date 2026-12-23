@@ -127,9 +127,11 @@ export interface DateInputBaseProps
   /** Fired when the popover closes. */
   onClose?: () => void;
   /**
-   * Earliest selectable date. A `min` before year 1 is raised to 1 January of
-   * year 1, where the range starts without one too: HTML's date and month
-   * inputs hold no earlier year, so the calendar and typing stop there.
+   * Earliest selectable date. Its time of day doesn't count, so
+   * `min={new Date()}` allows today, which commits as today at midnight. A
+   * `min` before year 1 is raised to 1 January of year 1, where the range
+   * starts without one too: HTML's date and month inputs hold no earlier
+   * year, so the calendar and typing stop there.
    */
   min?: Date | undefined;
   /** Latest selectable date. */
@@ -577,15 +579,12 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       ]
     );
 
-    // At a coarser granularity the bounds widen to the periods holding
-    // them, so the week, month, quarter or year containing `min` stays
-    // reachable.
+    // The day, week, month, quarter or year containing `min` stays
+    // reachable, whatever time or day in it `min` is. At a coarser
+    // granularity `max` widens to its period's end the same way.
     const periodMin = useMemo(
-      () =>
-        isDayGranularity
-          ? lowerBound
-          : startOfPeriod(lowerBound, granularity, firstDayOfWeek),
-      [lowerBound, isDayGranularity, granularity, firstDayOfWeek]
+      () => startOfPeriod(lowerBound, granularity, firstDayOfWeek),
+      [lowerBound, granularity, firstDayOfWeek]
     );
     const periodMax = useMemo(
       () =>

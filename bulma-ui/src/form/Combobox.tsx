@@ -356,7 +356,7 @@ export interface ComboboxPartsProps extends ComboboxBaseProps {
  * Built from parts, pass them to `Combobox.Input`. It renders the `Field`
  * and the label itself, unless an outer `Field` already does.
  *
- * @extraProp {React.Ref<HTMLDivElement>} [ref] - Ref forwarded to the `div.combobox` around the field and the list.
+ * @extraProp {React.Ref<HTMLDivElement>} [ref] - Ref forwarded to the `div.combobox` around the field and the list. It doesn't take focus itself, so focus the control through it with `focusControl`.
  * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, the list and, with `multiple`, the tags.
  * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, the list and, with `multiple`, the tags.
  */

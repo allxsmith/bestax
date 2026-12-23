@@ -1,5 +1,4 @@
 import {
-  Block,
   Column,
   Columns,
   Container,
@@ -10,6 +9,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import ListingCard, { homeFor } from './ListingCard.tsx';
+import Picture from './composites/Picture.tsx';
 import { TownMap } from './scenes/town-map';
 
 const LISTINGS = [
@@ -60,29 +60,20 @@ function Listings() {
           <SubTitle as="h2">
             Find rentals in all of the major US cities.
           </SubTitle>
-          <Title>Rental listings updated daily.</Title>
-          <br />
+          <Title mb="6">Rental listings updated daily.</Title>
           <Columns isCentered>
             <Column size="10">
               <Columns isMultiline>
                 {LISTINGS.map((listing, index) => (
                   <Column key={listing.title} size="one-third">
                     <ListingCard alt={listing.title} home={homeFor(index)}>
-                      <Title
-                        as="h3"
-                        textSize="6"
-                        className="ellipsis is-ellipsis-1"
-                      >
+                      <Title as="h3" textSize="6" className="rent-clamp">
                         {/* The original linked pages it never shipped. */}
                         <Link textColor="dark" href="#">
                           {listing.title}
                         </Link>
                       </Title>
-                      <SubTitle
-                        as="h4"
-                        textSize="7"
-                        className="ellipsis is-ellipsis-2"
-                      >
+                      <SubTitle as="h4" textSize="7" className="rent-clamp">
                         {listing.text}
                       </SubTitle>
                     </ListingCard>
@@ -93,13 +84,7 @@ function Listings() {
           </Columns>
           {/* A map of a town, drawn by the scene library at the width of
               the original's picture, in a 2:1 frame it fills. */}
-          <Block
-            className="m-t-50"
-            mx="auto"
-            radius="large"
-            overflow="hidden"
-            style={{ maxWidth: 660 }}
-          >
+          <Picture maxWidth={660}>
             <Image size="2by1">
               <TownMap
                 className="has-ratio"
@@ -107,7 +92,7 @@ function Listings() {
                 label="Rental listings"
               />
             </Image>
-          </Block>
+          </Picture>
         </Container>
       </Hero.Body>
     </Hero>

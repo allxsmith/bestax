@@ -25,7 +25,10 @@ installs it and starts it.
 
 - `src/App.tsx` lays out the page, and `SocialLinks.tsx`, `NotifyForm.tsx` and `SiteFooter.tsx`
   hold its sections, built from bestax components in place of the original's Bulma markup.
-- `src/index.css` is the original's stylesheet, ported. The page's picture is drawn by
+- `src/index.css` names the original's colors once, at the top, and hands them to Bulma's own
+  variables where Bulma has one. Change a color there and it changes everywhere. The rules below
+  draw what no component does, such as the title's size on one line, the lift of the social
+  buttons and the signup's glass field and gradient button. The page's picture is drawn by
   `src/scenes/building-site/` (see [Images](#images)), and `public/` holds the favicon.
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
@@ -36,6 +39,8 @@ installs it and starts it.
 
 ## Changes from the original
 
+- The page's pieces fade up through bestax's `Reveal`, in place of the original's keyframes, at
+  nearly the same times and over the same distance.
 - The Notify me button's gradient starts from a deeper blue, so its white label reads at 4.5:1 or
   better all the way across. The original's read at 3.66:1 where the gradient starts.
 - `index.html` pins Bulma's light scheme, as the original's design is light only.
