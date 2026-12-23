@@ -140,6 +140,11 @@ export function describeBoundControl(c: BoundControlCase) {
     );
   }
 
+  // To the form's button rather than by Tab, which can go to another part of
+  // the same control, and that isn't a blur.
+  const leave = () =>
+    act(() => screen.getByRole('button', { name: 'Save' }).focus());
+
   const one = (props: Props = {}) =>
     c.render({ name: 'field', label: 'Field', ...props });
   const required = {
@@ -177,12 +182,11 @@ export function describeBoundControl(c: BoundControlCase) {
       expect(form.getFieldState('field').isDirty).toBe(true);
     });
 
-    it('marks the field touched on blur', async () => {
-      const user = userEvent.setup();
+    it('marks the field touched on blur', () => {
       render(<Host field={c.sample}>{() => one()}</Host>);
       expect(form.getFieldState('field').isTouched).toBe(false);
       act(() => focus(find('Field')));
-      await user.tab();
+      leave();
       expect(form.getFieldState('field').isTouched).toBe(true);
     });
 
@@ -258,14 +262,13 @@ export function describeBoundControl(c: BoundControlCase) {
       error.mockRestore();
     });
 
-    it("keeps the caller's onBlur and ref", async () => {
-      const user = userEvent.setup();
+    it("keeps the caller's onBlur and ref", () => {
       const onBlur = vi.fn();
       const ref = createRef<HTMLElement>();
       render(<Host field={c.sample}>{() => one({ onBlur, ref })}</Host>);
       expect(ref.current).toBe(refTarget(find('Field')));
       act(() => focus(find('Field')));
-      await user.tab();
+      leave();
       expect(onBlur).toHaveBeenCalled();
       expect(form.getFieldState('field').isTouched).toBe(true);
     });
