@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import {
   Block,
@@ -21,17 +21,21 @@ import {
   Tag,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import { lookAt } from '../alerts';
 import { MediaGallery, type MediaItem } from '../blocks/media-gallery';
 import { RatingLine } from '../blocks/reviews';
 import { SaveToggle, useSaved } from '../blocks/saved-items';
 import { Price, formatMoney, useCart } from '../blocks/store-kit';
 import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { focusOn } from '../composites/focus';
+import { LookedAt } from '../composites/LookedAt';
 import { PieceGrid } from '../composites/PieceGrid';
 import { PieceReviews } from '../composites/PieceReviews';
 import { PiecePicker, usePick } from '../composites/PiecePicker';
 import { PiecePicture } from '../composites/Pictures';
 import { SizeGuide } from '../composites/SizeGuide';
+import { StockAlert } from '../composites/StockAlert';
 import { findPiece, pieces, ratings, type Piece } from '../data/products';
 import { sizeChart } from '../data/sizes';
 import {
@@ -40,11 +44,13 @@ import {
   STANDARD_SHIPPING,
   standardArrival,
 } from '../data/store';
+import { giftsIn } from '../gifts';
 import { useShopping } from '../shopping';
 import { bag, savedPieces } from '../stores';
 import { NotFound } from './NotFound';
 
 const PICKER = 'size';
+const TITLE = 'piece-title';
 
 function Fold({
   title,
@@ -116,11 +122,13 @@ function ProductView({ piece }: { piece: Piece }) {
   const pick = usePick(piece, PICKER, color);
   const { add } = useShopping();
   const saved = useSaved(savedPieces);
-  const { subtotal } = useCart(bag);
+  const { subtotal, lines } = useCart(bag);
   const [guide, setGuide] = useState(false);
   const chart = sizeChart(piece);
   const pairings = pieces(piece.with);
   const worn = pairings[0];
+
+  useEffect(() => lookAt(piece.id), [piece.id]);
 
   const addToBag = () => {
     const size = pick.check();
@@ -145,7 +153,7 @@ function ProductView({ piece }: { piece: Piece }) {
       picture: <PiecePicture piece={worn} />,
     },
   ];
-  const free = subtotal + piece.price >= FREE_SHIPPING_OVER;
+  const free = subtotal - giftsIn(lines) + piece.price >= FREE_SHIPPING_OVER;
 
   return (
     <>
@@ -186,7 +194,14 @@ function ProductView({ piece }: { piece: Piece }) {
               <Paragraph textSize="7" textColor="grey">
                 {piece.category} · {piece.fit}
               </Paragraph>
-              <DisplayTitle as="h1" textSize="1" mt="1" mb="3">
+              <DisplayTitle
+                as="h1"
+                id={TITLE}
+                tabIndex={-1}
+                textSize="1"
+                mt="1"
+                mb="3"
+              >
                 {piece.name}
               </DisplayTitle>
               <Flex
@@ -242,6 +257,19 @@ function ProductView({ piece }: { piece: Piece }) {
                   onToggle={() => saved.toggle(piece.id)}
                 />
               </Flex>
+              <StockAlert
+                key={color}
+                piece={piece}
+                color={color}
+                onPick={(next, size) => {
+                  setParams(
+                    { color: next },
+                    { replace: true, preventScrollReset: true }
+                  );
+                  pick.pick(size);
+                  focusOn(TITLE);
+                }}
+              />
               <Box shadow="shadowless" bgColor="scheme-main-bis">
                 <Stack gap="4">
                   <Fact
@@ -305,6 +333,7 @@ function ProductView({ piece }: { piece: Piece }) {
           <PieceGrid pieces={pairings} />
         </Container>
       </Section>
+      <LookedAt except={piece.id} />
       <Section id="reviews">
         <Container>
           <PieceReviews piece={piece} />
