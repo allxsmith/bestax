@@ -14,7 +14,7 @@ const meta: Meta<typeof FormNumberinput> = {
     docs: {
       description: {
         component:
-          'A `Numberinput` bound to a field of a form, which holds a number. It takes every prop `Numberinput` takes, less `value` and `defaultValue`, which the form holds, and shows the field’s error as its own `color` and `message`.',
+          'A `Numberinput` bound to a field of a form, which holds a number. It takes every prop `Numberinput` takes, less `value` and `defaultValue`, which the form holds, and `allowEmpty`, which is always on, and shows the field’s error as its own `color` and `message`.',
       },
     },
   },
@@ -100,7 +100,7 @@ function BookingForm(props: { disabled?: boolean; guests?: number }) {
   );
 }
 
-/** The form holds numbers. An optional one can start empty. */
+/** The form holds numbers. An optional one can start empty, and be cleared again. */
 export const Default: Story = {
   render: () => <BookingForm />,
 };

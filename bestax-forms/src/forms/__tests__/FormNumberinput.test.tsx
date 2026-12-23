@@ -75,14 +75,48 @@ describe('FormNumberinput', () => {
     expect(input).toHaveValue(null);
   });
 
-  it('shows the last number again when the user clears it and leaves', async () => {
+  it('stays empty when the user clears it, and the form holds null', async () => {
     const user = userEvent.setup();
-    render(<Probe seats={2} />);
+    const onSubmit = vi.fn();
+    const onChange = vi.fn();
+    render(<Probe seats={2} onSubmit={onSubmit} onChange={onChange} />);
     const input = screen.getByLabelText('Seats');
     await user.clear(input);
     await user.tab();
-    expect(input).toHaveValue(2);
-    expect(form.getValues('seats')).toBe(2);
+    expect(input).toHaveValue(null);
+    expect(form.getValues('seats')).toBeNull();
+    expect(onChange).toHaveBeenLastCalledWith(null);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(onSubmit).toHaveBeenCalledWith({ seats: null });
+  });
+
+  it('fails a required number the user cleared, with the message of the schema', async () => {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    function Required() {
+      const schema = z.object({ seats: z.number('Say how many') });
+      const made = useForm({ schema, defaultValues: { seats: 2 } });
+      return (
+        <Form form={made} onSubmit={onSubmit}>
+          <FormNumberinput label="Seats" name="seats" />
+          <button type="submit">Save</button>
+        </Form>
+      );
+    }
+    render(<Required />);
+    const input = screen.getByLabelText('Seats');
+    await user.clear(input);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(input).toHaveAccessibleDescription('Say how many');
+    expect(input).toHaveFocus();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('steps from empty to a 0 at min with the minus button', async () => {
+    const user = userEvent.setup();
+    render(<Probe min={0} />);
+    await user.click(screen.getByRole('button', { name: 'Decrease value' }));
+    expect(form.getValues('seats')).toBe(0);
   });
 
   it("leaves inputColor alone for an aria-invalid of the caller's that says no", () => {

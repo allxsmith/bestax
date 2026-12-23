@@ -99,9 +99,13 @@ describe("a bound control's types", () => {
             name="seats"
             control={control}
             min={1}
-            onChange={seats => expectTypeOf(seats).toEqualTypeOf<number>()}
+            onChange={seats =>
+              expectTypeOf(seats).toEqualTypeOf<number | null>()
+            }
           />
           <FormNumberinput name="floor" control={control} />
+          {/* @ts-expect-error: `allowEmpty` is always on, so it isn't a prop */}
+          <FormNumberinput name="floor" control={control} allowEmpty />
           {/* @ts-expect-error: `email` holds a string, not a number */}
           <FormNumberinput name="email" control={control} />
           <FormRate name="seats" control={control} max={10} />
