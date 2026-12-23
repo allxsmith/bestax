@@ -113,7 +113,8 @@ export interface UseSegmentedEntryResult {
   /**
    * Call it as focus leaves the picker as a whole. Focus that went from the
    * input to another part inside the picker left the text as typed, and this
-   * settles it as a blur straight out of the input does.
+   * settles it. Unlike a blur straight out of the input, it doesn't hand the
+   * owner text it was already handed and hasn't been typed over since.
    */
   leave: () => void;
   /** Spread onto the combobox `<input>`. */
@@ -193,7 +194,7 @@ export function useSegmentedEntry(
   // leaves.
   const seedRef = useRef<string | null>(null);
   // The text last handed to the owner as a change, by a segment edit, a
-  // fill or Enter.
+  // fill or Enter, until the user types over it.
   const submittedRef = useRef<string | null>(null);
 
   // Whether the text is still what the picker put there, so nothing in it was
@@ -404,6 +405,9 @@ export function useSegmentedEntry(
         setLeaves(count => count + 1);
         return;
       }
+      // Typed text is new text, even where it spells what was handed over
+      // before, so leaving hands it over.
+      submittedRef.current = null;
       setText(e.target.value);
     },
     [

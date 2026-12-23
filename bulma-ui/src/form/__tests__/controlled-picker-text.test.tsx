@@ -197,6 +197,52 @@ describe.each(singles)(
       expect(input.value).toBe(held);
     });
 
+    it('commits free text typed again after the value moved on', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      let hold: (value: Date | null) => void = () => {};
+      const Owner = () => {
+        const [value, setValue] = useState<Date | null>(HELD);
+        hold = setValue;
+        return (
+          <Picker
+            aria-label="When"
+            mobileNative={false}
+            openOnFocus={false}
+            format={freeFormat}
+            value={value}
+            onChange={next => {
+              onChange(next);
+              setValue(next);
+            }}
+          />
+        );
+      };
+      render(<Owner />);
+      const [input] = fields();
+      const held = input.value;
+
+      // Enter hands the text over, and the owner takes it.
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: FREE_TEXT[freeFormat] } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const taken = input.value;
+      await user.tab();
+      await user.tab();
+      expect(onChange).toHaveBeenCalledTimes(1);
+
+      // The owner then holds another value, and the user types the same text.
+      act(() => hold(HELD));
+      expect(input.value).toBe(held);
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: FREE_TEXT[freeFormat] } });
+      await user.tab();
+      await user.tab();
+      expect(onChange).toHaveBeenCalledTimes(2);
+      expect(input.value).toBe(taken);
+    });
+
     it('commits free text once, as leaving the field directly does', async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
