@@ -192,6 +192,9 @@ export function useSegmentedEntry(
   // The text focus seeded an empty picker with, until the user edits it or
   // leaves.
   const seedRef = useRef<string | null>(null);
+  // The text last handed to the owner as a change, by a segment edit, a
+  // fill or Enter.
+  const submittedRef = useRef<string | null>(null);
 
   // Whether the text is still what the picker put there, so nothing in it was
   // typed: the value's display, or an empty picker's seed until an edit drops
@@ -252,7 +255,9 @@ export function useSegmentedEntry(
     (next: Date) => {
       if (!isAllowed(next)) return;
       commitValue(next);
-      setText(formatFn(next, format, locale));
+      const shown = formatFn(next, format, locale);
+      submittedRef.current = shown;
+      setText(shown);
     },
     [commitValue, isAllowed, formatFn, format, locale, setText]
   );
@@ -329,7 +334,9 @@ export function useSegmentedEntry(
       if (!isAllowed(next)) return false;
       typedDigitsRef.current = '';
       seedRef.current = null;
-      setText(formatFn(next, format, locale));
+      const shown = formatFn(next, format, locale);
+      submittedRef.current = shown;
+      setText(shown);
       commitValue(next);
       return true;
     },
@@ -424,41 +431,51 @@ export function useSegmentedEntry(
 
   // What leaving the picker does with the text: it commits what was typed,
   // and puts back the value's text where what was typed can't be read.
-  const settle = useCallback(() => {
-    setActiveSegmentIdx(null);
-    typedDigitsRef.current = '';
-    // Leaving commits only what was typed. Re-parsing the value's display
-    // could drop what the format leaves out, such as seconds, and a seed
-    // nobody typed over is not the user's date.
-    const untouched = isUntouched(text);
-    // An open popover keeps an unused seed until it closes, so one portaled
-    // outside the picker, whose focus reads as leaving, keeps it as one
-    // inside does.
-    if (!isOpen) seedRef.current = null;
-    if (untouched) {
-      if (!value && !isOpen) setText('');
-      return;
-    }
-    const parsed = tryParse(text);
-    if (parsed && isAllowed(parsed)) {
-      commitValue(parsed);
-      setLeaves(count => count + 1);
-    } else {
-      setText(value ? formatFn(value, format, locale) : '');
-    }
-  }, [
-    isUntouched,
-    isOpen,
-    tryParse,
-    text,
-    isAllowed,
-    commitValue,
-    value,
-    formatFn,
-    format,
-    locale,
-    setText,
-  ]);
+  const settle = useCallback(
+    (resubmit: boolean) => {
+      setActiveSegmentIdx(null);
+      typedDigitsRef.current = '';
+      // Leaving commits only what was typed. Re-parsing the value's display
+      // could drop what the format leaves out, such as seconds, and a seed
+      // nobody typed over is not the user's date.
+      const untouched = isUntouched(text);
+      // An open popover keeps an unused seed until it closes, so one portaled
+      // outside the picker, whose focus reads as leaving, keeps it as one
+      // inside does.
+      if (!isOpen) seedRef.current = null;
+      if (untouched) {
+        if (!value && !isOpen) setText('');
+        return;
+      }
+      // Text the owner was already handed, by a segment edit, a fill or
+      // Enter, and didn't take, isn't handed over again on the way out by the
+      // button. Its answer is read as for any leave.
+      if (!resubmit && text === submittedRef.current) {
+        setLeaves(count => count + 1);
+        return;
+      }
+      const parsed = tryParse(text);
+      if (parsed && isAllowed(parsed)) {
+        commitValue(parsed);
+        setLeaves(count => count + 1);
+      } else {
+        setText(value ? formatFn(value, format, locale) : '');
+      }
+    },
+    [
+      isUntouched,
+      isOpen,
+      tryParse,
+      text,
+      isAllowed,
+      commitValue,
+      value,
+      formatFn,
+      format,
+      locale,
+      setText,
+    ]
+  );
 
   // Whether focus went from the input to another part of the picker, its
   // button or a popover inside it, with the text not yet settled. Leaving the
@@ -477,7 +494,7 @@ export function useSegmentedEntry(
         containerRef.current !== null &&
         containerRef.current.contains(nextFocus);
       unsettledRef.current = stayingInPicker;
-      if (!stayingInPicker) settle();
+      if (!stayingInPicker) settle(true);
       onBlur?.(e);
     },
     [containerRef, settle, onBlur]
@@ -486,7 +503,7 @@ export function useSegmentedEntry(
   const leave = useCallback(() => {
     if (!unsettledRef.current) return;
     unsettledRef.current = false;
-    settle();
+    settle(false);
   }, [settle]);
 
   const handleFocus = useCallback(
@@ -709,6 +726,7 @@ export function useSegmentedEntry(
           const parsed = tryParse(text);
           if (parsed && isAllowed(parsed)) {
             commitValue(parsed);
+            submittedRef.current = text;
             if (closeOnSelect) setOpen(false);
           }
         }

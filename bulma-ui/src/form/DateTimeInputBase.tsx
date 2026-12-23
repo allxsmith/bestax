@@ -135,8 +135,9 @@ export interface DateTimeInputBaseProps
    * Controlled selected date-time. A typed change
    * you turn down, by leaving `value` as it was, stays on show while the user
    * is in the field, and the field shows `value` again once they leave it.
-   * That happens after `onBlur`, so a blur handler reads the `value` you
-   * hold, not the field's text.
+   * That happens after `onBlur` has run, so in a blur handler
+   * `event.target.value` is still the typed text. Go by the `value` you hold
+   * there.
    */
   value?: Date | null | undefined;
   /** Initial value for uncontrolled usage. */

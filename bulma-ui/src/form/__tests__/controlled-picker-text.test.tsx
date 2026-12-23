@@ -167,6 +167,34 @@ describe.each(singles)(
       await user.tab();
       expect(onBlur).toHaveBeenCalledTimes(1);
       expect(input.value).toBe(held);
+      // The edit was handed over when it was made, and isn't again.
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('doesn’t hand over again free text Enter already did', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <Picker
+          aria-label="When"
+          mobileNative={false}
+          openOnFocus={false}
+          format={freeFormat}
+          value={HELD}
+          onChange={onChange}
+        />
+      );
+      const [input] = fields();
+      const held = input.value;
+
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: FREE_TEXT[freeFormat] } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(onChange).toHaveBeenCalledTimes(1);
+      await user.tab();
+      await user.tab();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(input.value).toBe(held);
     });
 
     it('commits free text once, as leaving the field directly does', async () => {
