@@ -90,7 +90,9 @@ function ListingForm(props: { disabled?: boolean; photos?: File[] }) {
       />
       <Buttons mt="4">
         <FormSubmit>Publish</FormSubmit>
-        <Button onClick={() => form.reset()}>Start over</Button>
+        <Button type="button" onClick={() => form.reset()}>
+          Start over
+        </Button>
       </Buttons>
     </Form>
   );

@@ -15,7 +15,7 @@
     },
     {
       "title": "Resetting",
-      "code": "function AvatarForm() {\n  const form = useForm({ defaultValues: { avatar: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Avatar\" onSubmit={() => {}}>\n      <FormFile name=\"avatar\" label=\"Avatar\" accept=\"image/*\" hasName />\n      <Button onClick={() => form.reset()}>Start over</Button>\n    </Form>\n  );\n}"
+      "code": "function AvatarForm() {\n  const form = useForm({ defaultValues: { avatar: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Avatar\" onSubmit={() => {}}>\n      <FormFile name=\"avatar\" label=\"Avatar\" accept=\"image/*\" hasName />\n      <Button type=\"button\" onClick={() => form.reset()}>\n        Start over\n      </Button>\n    </Form>\n  );\n}"
     }
   ],
   "accessibility": "- **The error is the input's description.** `File` ties its `message` to the file input with\n  `aria-describedby`, so a screen reader reads the error after the label when the input takes\n  focus.\n- **`aria-invalid` is set on that input while the field has an error,** and the button turns red.\n- **A failed submit moves focus to the input** when it's the first field with an error. It doesn't\n  open the file dialog.\n- **A reset puts a new, empty input in place of the old one,** so focus on the input itself is lost\n  if the form resets while it's there. A reset from a button keeps focus on the button.\n- Everything on the [`File` page](https://bestax.io/docs/api/form/file#accessibility) applies.",
