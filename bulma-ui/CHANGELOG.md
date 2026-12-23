@@ -1,3 +1,10 @@
+## [5.93.4](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.3...@allxsmith/bestax-bulma@5.93.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** omit Reveal inline transition styles when animation is off ([#3139](https://github.com/allxsmith/bestax/issues/3139)) ([977d5e3](https://github.com/allxsmith/bestax/commit/977d5e3a69fc14344105e3a5b54ed6fe49fdd441))
+
 ## [5.93.3](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.2...@allxsmith/bestax-bulma@5.93.3) (2026-12-23)
 
 
