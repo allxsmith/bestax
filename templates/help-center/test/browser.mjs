@@ -126,6 +126,35 @@ const SCENARIOS = {
     await page.close();
   },
 
+  async 'a-sentence-finds-its-answer'({ browser, url, expect }) {
+    for (const [words, title] of [
+      ['refund my ticket', 'How do I get a refund for a canceled flight?'],
+      ['How do I cancel my booking?', 'Cancel a booking'],
+      ['can I bring my dog on the plane', 'Can I travel with my dog or cat?'],
+      ['my bag is late', 'delayed'],
+      // Found by its small word too, over the page on checked bags.
+      ['check in', 'When does check-in open and close?'],
+      ['when is my refund', 'How do I get a refund for a canceled flight?'],
+    ]) {
+      const page = await open(
+        browser,
+        url,
+        `/search?q=${encodeURIComponent(words)}`
+      );
+      const found = await page.locator('.answer-row').allInnerTexts();
+      expect(
+        `“${words}” finds its answer`,
+        found
+          .slice(0, words === 'check in' ? 1 : 3)
+          .join(' ')
+          .toLowerCase()
+          .includes(title.toLowerCase()),
+        found.map(row => row.split('\n').slice(0, 3).join(' '))
+      );
+      await page.close();
+    }
+  },
+
   async 'the-contents-stay-in-view'({ browser, url, expect }) {
     const page = await open(browser, url, '/articles/carry-on-size');
     const links = page.locator('.on-this-page nav').getByRole('link');

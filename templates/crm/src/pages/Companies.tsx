@@ -24,6 +24,7 @@ import type { Company, Health } from '../data/seed';
 import { lastSpoke } from '../dates';
 import { PageHeader } from '../composites/PageHeader';
 import { HealthTag, Owner } from '../composites/Tags';
+import { useAddress } from '../composites/useAddress';
 import { isOpen, total, useCrm } from '../composites/useCrm';
 
 const SHOWN = 9;
@@ -90,18 +91,20 @@ function CompanyCard({ company: c }: { company: Company }) {
 
 export function Companies() {
   const { companies } = useCrm();
-  const [query, setQuery] = useState('');
-  const [health, setHealth] = useState('');
-  const [industry, setIndustry] = useState('');
-  const [all, setAll] = useState(false);
+  const [held, change] = useAddress('q', 'industry', 'health', 'all');
+  const query = held.q;
+  const health = HEALTH.find(name => name === held.health) ?? '';
+  const { industry } = held;
+  const all = held.all === '1';
+  const [pressed, setPressed] = useState(false);
   // The button goes once every company shows, so focus moves to the first one
   // it brought in.
   useEffect(() => {
-    if (all)
+    if (pressed)
       document
         .querySelectorAll<HTMLElement>('#company-cards h2 a')
         [SHOWN]?.focus();
-  }, [all]);
+  }, [pressed]);
   const words = query.trim().toLowerCase();
   const found = companies.filter(
     c =>
@@ -126,12 +129,12 @@ export function Companies() {
           iconLeftName="magnifying-glass"
           fieldClassName="mb-0"
           value={query}
-          onChange={event => setQuery(event.target.value)}
+          onChange={event => change({ q: event.target.value })}
         />
         <Select
           aria-label="Industry"
           value={industry}
-          onChange={event => setIndustry(event.target.value)}
+          onChange={event => change({ industry: event.target.value })}
         >
           <option value="">All industries</option>
           {industries.map(name => (
@@ -141,7 +144,7 @@ export function Companies() {
         <Select
           aria-label="Health"
           value={health}
-          onChange={event => setHealth(event.target.value)}
+          onChange={event => change({ health: event.target.value })}
         >
           <option value="">Any health</option>
           {HEALTH.map(name => (
@@ -174,7 +177,14 @@ export function Companies() {
           </Paragraph>
           {shown.length < found.length && (
             <Block textAlign="centered" mt="3">
-              <Button onClick={() => setAll(true)}>Show the rest</Button>
+              <Button
+                onClick={() => {
+                  change({ all: '1' });
+                  setPressed(true);
+                }}
+              >
+                Show the rest
+              </Button>
             </Block>
           )}
         </>
@@ -189,9 +199,7 @@ export function Companies() {
             <EmptyState.Actions>
               <Button
                 onClick={() => {
-                  setQuery('');
-                  setHealth('');
-                  setIndustry('');
+                  change({ q: '', health: '', industry: '' });
                   // The button goes with the empty state, so focus moves to
                   // the search box.
                   document

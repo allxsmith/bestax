@@ -765,6 +765,15 @@ const SCENARIOS = {
       .getByRole('button', { name: /^Start over with/ })
       .first()
       .click();
+    const asks = page.getByRole('alertdialog', { name: /^Start over/ });
+    await asks.getByRole('button', { name: 'Cancel' }).click();
+    await asks.waitFor({ state: 'detached' });
+    expect(
+      'starting over asks first, and keeps everything on a Cancel',
+      (await account(page)).entries.length > 0
+    );
+    await page.getByRole('button', { name: /^Start over with/ }).click();
+    await asks.getByRole('button', { name: 'Start over' }).click();
     expect('starting over is said', await isSaid(page, /^Started over\./));
     await page.getByText('No positions yet').waitFor();
     expect(
@@ -992,10 +1001,13 @@ const SCENARIOS = {
     const page = await signedIn(browser, app);
     await open(page, app, '/');
     const cards = page.getByRole('article');
-    await page
-      .getByRole('navigation', { name: 'Topics' })
-      .getByRole('link', { name: 'Weather' })
-      .click();
+    const topics = page.getByRole('navigation', { name: 'Topics' });
+    expect(
+      'the topics are a list of links, not tabs',
+      (await topics.getByRole('listitem').count()) > 5 &&
+        (await topics.getByRole('tablist').count()) === 0
+    );
+    await topics.getByRole('link', { name: 'Weather' }).click();
     await page.getByRole('heading', { name: 'Weather markets' }).waitFor();
     const weather = await cards.count();
     expect('a topic shows its own', weather > 0 && weather < 5, weather);
@@ -1057,6 +1069,224 @@ const SCENARIOS = {
         .getByText('Resolved', { exact: true })
         .count()) >= 3
     );
+  },
+
+  async 'a-pause-outlives-a-reload'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/activity');
+    const live = page.getByRole('button', { name: /^Live/ });
+    const pressed = () => live.getAttribute('aria-pressed');
+    await pause(page);
+    await page.reload();
+    await live.waitFor();
+    expect('a reload stays paused', (await pressed()) === 'false');
+    await live.click();
+    await page.reload();
+    await live.waitFor();
+    expect('and live once it is let go', (await pressed()) === 'true');
+    await page.close();
+  },
+
+  // Whatever takes the button away, the focus goes somewhere near it.
+  async 'the-focus-has-somewhere-to-go'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const focused = () =>
+      page.evaluate(() =>
+        document.activeElement === document.body
+          ? 'nothing'
+          : document.activeElement.getAttribute('aria-label') ||
+            document.activeElement.textContent
+      );
+    const lands = async (step, words) =>
+      expect(
+        step,
+        await settles(async () => words.test(await focused())),
+        await focused()
+      );
+    await open(page, app, '/portfolio');
+    await page.getByRole('button', { name: 'Claim $96.00' }).press('Enter');
+    await lands('a claim leaves it on the title', /^Portfolio$/);
+
+    const order = {
+      action: 'buy',
+      market: 'port-wrenna-snow',
+      outcome: 'yes',
+      side: 'yes',
+      amount: 500,
+      limit: 5,
+      tick: 0,
+    };
+    await post(page, '/api/markets/orders', order);
+    await open(page, app, '/portfolio');
+    await page.getByRole('tab', { name: /^Open orders/ }).click();
+    const cancels = page.getByRole('button', { name: /^Cancel: / });
+    await cancels.first().waitFor();
+    for (let left = (await cancels.count()) - 1; left >= 0; left--) {
+      await cancels.first().press('Enter');
+      await settles(async () => (await cancels.count()) === left);
+      await lands(
+        `a cancel leaves it near, with ${left} to go`,
+        left ? /^Cancel: / : /^Open orders/
+      );
+    }
+
+    await page.getByRole('button', { name: 'Reset the demo' }).press('Enter');
+    expect(
+      'a reset says it is done',
+      await isSaid(page, /^The demo is back as it started/)
+    );
+    expect(
+      'and shows it',
+      await settles(() =>
+        page
+          .locator('.toast, .notification')
+          .getByText('The demo is back as it started.')
+          .isVisible()
+      )
+    );
+    await lands('and keeps the focus', /^Reset the demo$/);
+    expect(
+      "and the band's line holds no block",
+      (await page.locator('.demo-band p div').count()) === 0
+    );
+
+    await open(page, app, '/markets/hollin-2-balloon');
+    await page
+      .getByRole('button', { name: /^(Claim \$|Clear it)/ })
+      .press('Enter');
+    await lands('a claim on its market leaves it on the result', /^Claimed\./);
+
+    await open(page, app, SNOW);
+    await amount(page).fill('900');
+    const over = ticket(page).getByRole('button', { name: /^Start over/ });
+    await over.press('Enter');
+    const asks = page.getByRole('alertdialog', { name: /^Start over/ });
+    await asks.waitFor();
+    expect(
+      'the ticket asks before it starts over too',
+      (await account(page)).entries.length > 0
+    );
+    await asks.getByRole('button', { name: 'Start over' }).press('Enter');
+    await over.waitFor({ state: 'detached' });
+    expect(
+      'and then the amount has the focus',
+      await settles(() =>
+        amount(page).evaluate(field => field === document.activeElement)
+      ),
+      await focused()
+    );
+    await page.close();
+  },
+
+  async 'a-second-tab-keeps-up'({ browser, app, expect }) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await signIn(page, app);
+    await open(page, app, '/portfolio');
+    const claim = page.getByRole('button', { name: 'Claim $96.00' });
+    await claim.waitFor();
+    const other = await context.newPage();
+    await open(other, app, '/portfolio');
+    await other.getByRole('button', { name: 'Claim $96.00' }).click();
+    await other
+      .getByRole('button', { name: 'Claim $96.00' })
+      .waitFor({ state: 'detached' });
+    // A headless browser never hides a tab, so the page is told it is shown.
+    await page.evaluate(() =>
+      document.dispatchEvent(new window.Event('visibilitychange'))
+    );
+    expect(
+      'a tab shown again has what another one claimed',
+      await settles(async () => (await claim.count()) === 0)
+    );
+
+    // An answer the security pages show once stays through a look elsewhere,
+    // and so does a page that comes back with no connection.
+    const shown = () =>
+      page.evaluate(() =>
+        document.dispatchEvent(new window.Event('visibilitychange'))
+      );
+    const watch = on =>
+      post(other, '/api/markets/watched', { market: 'fenwhistle-cup', on });
+    await open(page, app, '/account/two-factor');
+    await page.getByRole('button', { name: 'Add an authenticator' }).click();
+    const secret = page.locator('main code').first();
+    await secret.waitFor();
+    await watch(false);
+    await shown();
+    await page.waitForTimeout(1500);
+    expect("the authenticator's setup stays", (await secret.count()) === 1);
+    await page
+      .getByRole('link', { name: /^Portfolio/ })
+      .first()
+      .click();
+    await page.getByRole('table', { name: 'Positions' }).waitFor();
+    await page.evaluate(() => {
+      window.fetch = () => Promise.reject(new TypeError('No connection.'));
+    });
+    await watch(true);
+    await shown();
+    await page.waitForTimeout(1500);
+    expect(
+      'and the page stays when the account cannot be read',
+      (await page.getByRole('table', { name: 'Positions' }).count()) === 1
+    );
+    await context.close();
+  },
+
+  // The ticket stays in view in a tall window, and a short one has the cards
+  // beside the page.
+  async 'the-ticket-covers-nothing'({ browser, app, expect }) {
+    for (const height of [700, 900]) {
+      const page = await signedIn(browser, app);
+      await page.setViewportSize({ width: 1280, height });
+      await open(page, app, CUP);
+      await page.getByRole('heading', { name: 'Your position' }).waitFor();
+      const found = await page.evaluate(async () => {
+        const rail = document.querySelector('.ticket-rail');
+        const cards = ['Your position', 'Related markets'].map(title =>
+          [...document.querySelectorAll('main h2')]
+            .find(heading => heading.textContent === title)
+            .closest('.box')
+        );
+        const covered = new Set();
+        const end = document.querySelector('main').offsetHeight;
+        for (let y = 0; y < end - window.innerHeight; y += 100) {
+          window.scrollTo(0, y);
+          await new Promise(window.requestAnimationFrame);
+          const a = rail.getBoundingClientRect();
+          for (const card of cards) {
+            const b = card.getBoundingClientRect();
+            if (
+              a.left < b.right &&
+              b.left < a.right &&
+              a.top < b.bottom - 1 &&
+              b.top < a.bottom - 1
+            )
+              covered.add(card.querySelector('h2').textContent);
+          }
+        }
+        window.scrollTo(0, 600);
+        return { covered: [...covered] };
+      });
+      expect(
+        `the ticket covers no card in a window ${height}px tall`,
+        found.covered.length === 0,
+        found
+      );
+      if (height === 900) {
+        const { top, bottom } = await ticket(page).evaluate(rail => {
+          const box = rail.getBoundingClientRect();
+          return { top: box.top, bottom: box.bottom };
+        });
+        expect(
+          'and is still in view further down',
+          top >= 0 && bottom <= height + 16,
+          { top, bottom }
+        );
+      }
+      await page.close();
+    }
   },
 
   async 'the-board-ranks-you'({ browser, app, expect }) {

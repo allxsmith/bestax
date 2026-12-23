@@ -21,7 +21,8 @@ type leaves it.
 - **Accounts:** sign up, sign in with a password or a passkey, the security page and the error
   pages, from the auth kit.
 
-**Live** in the band at the top pauses every number that moves. What you change stays in your
+**Live** in the band at the top pauses every number that moves, and they stay paused after a
+reload. What you change stays in your
 browser, in IndexedDB, until **Reset the demo** puts it back.
 
 ## How the numbers agree

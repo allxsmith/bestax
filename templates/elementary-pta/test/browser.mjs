@@ -235,6 +235,96 @@ const SCENARIOS = {
     await page.close();
   },
 
+  async 'on the list'({ browser, app, expect }) {
+    for (const width of [1280, 320]) {
+      const page = await open(browser, app, '/volunteer', width, holdSends);
+      const dialog = page.getByRole('dialog');
+      const row = shift =>
+        page.getByRole('listitem').filter({
+          has: page.getByRole('heading', { name: shift, exact: true }),
+        });
+      const signs = async (button, name) => {
+        await button.click();
+        const field = dialog.getByLabel('Your name');
+        const email = dialog.getByRole('textbox', { name: 'Email' });
+        const start = [await field.inputValue(), await email.inputValue()];
+        await field.fill(name);
+        await email.fill('sam.rivera@example.com');
+        await dialog.getByRole('button', { name: 'Sign me up' }).click();
+        return start;
+      };
+      const isNoted = shift =>
+        row(shift)
+          .getByText('You’re on the list')
+          .evaluate(words => words.closest('.tag') === document.activeElement);
+      const done = async () => {
+        await release(page);
+        await dialog.getByRole('button', { name: 'Done' }).click();
+        await dialog.waitFor({ state: 'hidden' });
+      };
+
+      const clean = row('Clean up');
+      await signs(clean.getByRole('button', { name: /^Sign up:/ }), 'Sam');
+      await done();
+      expect(
+        `a shift signed up for says so, and not to sign up, at ${width}px`,
+        (await clean.getByText('You’re on the list').isVisible()) &&
+          (await clean.getByRole('button', { name: /^Sign up:/ }).count()) ===
+            0,
+        await clean.innerText()
+      );
+      expect(
+        `and its note takes the focus the button had at ${width}px`,
+        await isNoted('Clean up')
+      );
+      expect(
+        `the page is no wider than a ${width}px window`,
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      );
+
+      const start = await signs(
+        clean.getByRole('button', { name: /^Add someone:/ }),
+        'Alex'
+      );
+      await done();
+      expect(
+        `somebody else can take a spot, from an empty form, at ${width}px`,
+        start.join('') === '' && (await clean.innerText()).includes('2 of 3'),
+        { start, row: await clean.innerText() }
+      );
+
+      const last = row('Set up the tables');
+      await signs(last.getByRole('button', { name: /^Sign up:/ }), 'Sam');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const footer = () =>
+        page
+          .getByRole('contentinfo')
+          .evaluate(foot => Math.round(foot.getBoundingClientRect().top));
+      const before = await footer();
+      await release(page);
+      await last.getByText('You’re on the list').waitFor();
+      expect(
+        `the last spot leaves nothing to add, at ${width}px`,
+        (await last.getByRole('button').count()) === 0
+      );
+      expect(
+        `a sign-up that lands after the dialog closes moves the focus too, at ${width}px`,
+        await isNoted('Set up the tables')
+      );
+      const after = await footer();
+      expect(
+        `and leaves the page where they scrolled it, at ${width}px`,
+        Math.abs(after - before) <= 1,
+        { before, after }
+      );
+      await page.close();
+    }
+  },
+
   async 'two shifts'({ browser, app, expect }) {
     const page = await open(browser, app, '/volunteer', 1280, holdSends);
     const buttons = page.getByRole('button', { name: /^Sign up:/ });

@@ -27,9 +27,47 @@ export interface SearchHit {
 const fold = (words: string): string =>
   words.toLowerCase().replace(/[‘’]/g, "'");
 
-/** The words of a query, folded, each of which a hit has to have. */
-export const termsOf = (query: string): string[] =>
-  fold(query).split(/\s+/).filter(Boolean);
+/**
+ * The words a question is asked with, which say nothing about its answer.
+ * They're English: a site in another language has its own.
+ */
+const SMALL_WORDS = new Set(
+  (
+    "a an and are at be by can can't could did do does for from had has have " +
+    "how i i'd i'm i've if in is it it's me my of on or our should that the " +
+    "there this to was we what what's when where which who why will with " +
+    'would you your'
+  ).split(' ')
+);
+
+/** The words of a query, folded, without the marks a sentence has. */
+const wordsOf = (query: string): string[] => {
+  const typed = fold(query).split(/\s+/).filter(Boolean);
+  const words = typed
+    .map(word => word.replace(/[?!.,;:]+$/, ''))
+    .filter(Boolean);
+  return words.length ? words : typed;
+};
+
+/** The words of a query that say what it's about, or all of a query without any. */
+export const termsOf = (query: string): string[] => {
+  const words = wordsOf(query);
+  const telling = words.filter(word => !SMALL_WORDS.has(word));
+  return telling.length ? telling : words;
+};
+
+/** Small words that make another word a different one, as "in" does "check". */
+const PARTICLES = new Set(['at', 'by', 'for', 'from', 'in', 'of', 'on', 'to']);
+
+/** The pairs in a query such as "check in", which a title can have too. */
+const pairsOf = (query: string): string[] => {
+  const words = wordsOf(query);
+  return words.flatMap((word, at) =>
+    !SMALL_WORDS.has(word) && PARTICLES.has(words[at + 1])
+      ? [`${word} ${words[at + 1]}`]
+      : []
+  );
+};
 
 /** The words around the first match of any term, cut at spaces. */
 function around(words: string, terms: string[]): string | undefined {
@@ -58,10 +96,14 @@ function rankOf(entry: SearchEntry, term: string): number {
 }
 
 /**
- * The entries that have every word of the query, the best matches first:
- * in the title, then the keywords, the line, and the page's own words. It
- * runs in the page. For a site too big for that, swap it for your search
- * service and keep the shape of what it returns.
+ * The entries that have every word of the query but its small ones. Where
+ * none do, the ones that have the most come first, down to those with half
+ * as many. None has fewer than a third of them, so a search about something
+ * else finds nothing. Of two with as many, a title that is the query is
+ * first, then one with a pair of its words such as "check in", then a match
+ * in a title, the keywords, the line, and the page's own words. It runs in
+ * the page. For a site too big for that, swap it for your search service and
+ * keep the shape of what it returns.
  */
 export function searchEntries(
   entries: SearchEntry[],
@@ -69,22 +111,34 @@ export function searchEntries(
 ): SearchHit[] {
   const terms = termsOf(query);
   if (!terms.length) return [];
-  return entries
-    .flatMap(entry => {
-      const ranks = terms.map(term => rankOf(entry, term));
-      if (ranks.includes(-1)) return [];
-      // The words around a match only where nothing shorter has it.
-      const deep = terms.filter((_, at) => ranks[at] === 4);
-      return [
-        {
-          rank: ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length,
-          hit: {
-            entry,
-            text: around(entry.body ?? '', deep) ?? entry.text,
-          },
-        },
-      ];
-    })
-    .sort((a, b) => a.rank - b.rank)
+  const asked = terms.join(' ');
+  const pairs = pairsOf(query);
+  const rankIn = (title: string, ranks: number[]) => {
+    if (termsOf(title).join(' ') === asked) return -2;
+    // "Check-in" is "check in" to whoever types it.
+    const words = ` ${wordsOf(title.replace(/-/g, ' ')).join(' ')} `;
+    if (pairs.some(pair => words.includes(` ${pair} `))) return -1;
+    return ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length;
+  };
+  const found = entries.flatMap(entry => {
+    const ranks = terms.map(term => rankOf(entry, term));
+    const has = ranks.filter(rank => rank >= 0);
+    if (!has.length) return [];
+    // The words around a match only where nothing shorter has it.
+    const deep = terms.filter((_, at) => ranks[at] === 4);
+    return [
+      {
+        count: has.length,
+        rank: rankIn(entry.title, has),
+        hit: { entry, text: around(entry.body ?? '', deep) ?? entry.text },
+      },
+    ];
+  });
+  const most = Math.max(0, ...found.map(({ count }) => count));
+  const least =
+    most === terms.length ? most : Math.max(most / 2, terms.length / 3);
+  return found
+    .filter(({ count }) => count >= least)
+    .sort((a, b) => b.count - a.count || a.rank - b.rank)
     .map(({ hit }) => hit);
 }
