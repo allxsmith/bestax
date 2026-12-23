@@ -31,6 +31,7 @@ import {
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { Sparkline } from '../chart-panel';
 import { usePanel, type PanelData } from '../dashboard-shell';
+import { placeMarks, useWidth, type Mark } from './marks.ts';
 import './dashboard-panels.css';
 
 export { firingIn, watch, type WatchOptions } from './watch.ts';
@@ -212,8 +213,8 @@ export interface TimeSeriesProps {
   format?: (value: number) => string;
   /** A line across the chart where the alert fires. */
   threshold?: { value: number; label: string; tone?: 'warning' | 'danger' };
-  /** Moments marked on the chart, such as a deploy, by their `time`. */
-  marks?: { time: string; label: string }[];
+  /** Moments marked on the chart, such as a deploy, by their `time`. A label with no room is left out, and its line stays. */
+  marks?: Mark[];
   /**
    * Its height in pixels at the least. In a panel made taller by the one
    * beside it, it takes the room left.
@@ -251,6 +252,7 @@ export function TimeSeries({
   domain,
 }: TimeSeriesProps) {
   const { fullScreen, legend } = usePanel();
+  const [chart, width] = useWidth();
   const write =
     format ??
     ((value: number) =>
@@ -266,8 +268,13 @@ export function TimeSeries({
           ),
         }));
   const last = String(data[data.length - 1]?.time ?? '');
-  const isLate = (time: string) =>
-    data.findIndex(row => row.time === time) > data.length * 0.6;
+  const margin = roomFor(last);
+  const placed = placeMarks(
+    marks,
+    data.map(row => String(row.time)),
+    width,
+    margin.right
+  );
   const lines: ChartReferenceLine[] = [
     ...(threshold
       ? [
@@ -276,25 +283,26 @@ export function TimeSeries({
             label: threshold.label,
             color: threshold.tone ?? 'danger',
             // Clear of a late mark, where the lines often jump.
-            labelPosition: marks.some(mark => isLate(mark.time))
+            labelPosition: placed.some(mark => mark.side === 'before')
               ? ('insideTopLeft' as const)
               : ('insideTopRight' as const),
           },
         ]
       : []),
-    ...marks.map(mark => ({
+    ...placed.map(mark => ({
       x: mark.time,
       label: mark.label,
       color: 'info',
-      // A late mark's label goes before its line, where there's room for it.
-      labelPosition: isLate(mark.time)
-        ? ('insideTopRight' as const)
-        : ('insideTopLeft' as const),
+      labelPosition:
+        mark.side === 'before'
+          ? ('insideTopRight' as const)
+          : ('insideTopLeft' as const),
     })),
   ];
   return (
     <>
       <ComposedChart
+        ref={chart}
         label={label}
         data={drawn}
         dataKey="time"
@@ -315,7 +323,7 @@ export function TimeSeries({
         }
         // Times far enough apart to read.
         xAxisProps={{ minTickGap: 32 }}
-        chartProps={{ margin: roomFor(last) }}
+        chartProps={{ margin }}
         // As wide as its figures are, so one with its unit stays on a line.
         yAxisProps={{ width: 'auto', ...(domain && { domain }) }}
       />
