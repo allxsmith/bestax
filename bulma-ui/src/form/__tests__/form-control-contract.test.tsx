@@ -1474,8 +1474,11 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
     const problems: string[] = [];
     const marked = all('[data-contract-root] [aria-invalid="true"]');
     if (marked.length === 0) problems.push('nothing is marked invalid');
-    // A field, or an element with a role, is what a screen reader reports
-    // the state of. A plain wrapper around the field isn't.
+    // A plain wrapper around the field can't be the only thing marked. A
+    // field or an element with a role can, a group's own element included.
+    // This holds where the mark lands, not that it's announced: ARIA 1.2
+    // doesn't list `group` or `button` among the roles `aria-invalid` is
+    // supported on, so a screen reader may not report it there.
     else if (!marked.some(mark => mark.matches(REPORTS_STATE))) {
       problems.push('only a wrapper with no role is marked invalid');
     }
