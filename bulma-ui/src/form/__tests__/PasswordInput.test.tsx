@@ -866,8 +866,10 @@ describe('PasswordInput', () => {
       const onFocus = vi.fn();
       const { unmount } = setup({ onFocus });
       act(() => toggle().focus());
+      // Focus arriving on the toggle is focus arriving in the control.
+      expect(onFocus).toHaveBeenCalledTimes(1);
       unmount();
-      expect(onFocus).not.toHaveBeenCalled();
+      expect(onFocus).toHaveBeenCalledTimes(1);
     });
   });
 
