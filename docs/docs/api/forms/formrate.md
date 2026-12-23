@@ -165,10 +165,8 @@ included, as [`FormInput`](./forminput.md#typing-the-name)'s is to its string fi
   message is all that turns red, since `color` paints the filled ones.
 - **A failed submit moves focus to the group** when it's the first field with an error, and the
   arrow keys set the rating from there.
-- **Moving from the group to a star, or from one star to another, counts as a blur**
-  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form with `mode: 'onBlur'` can
-  check the old rating as a new one is clicked, and show its error until focus leaves the stars.
-  `mode: 'onTouched'`, which checks each change after the first blur, doesn't leave it there.
+- **A form that validates on blur checks once focus leaves the stars,** not as it moves from one to
+  another. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
 - Everything on the [`Rate` page](../form/rate.md#accessibility) applies.
 
 ---

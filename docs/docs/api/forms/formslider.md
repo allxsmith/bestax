@@ -168,10 +168,8 @@ string fields.
   range.
 - **A failed submit moves focus to the thumb,** the low one in a range, when it's the first field
   with an error.
-- **In a range, leaving from the low thumb is what counts as a blur**
-  ([#2918](https://github.com/allxsmith/bestax/issues/2918)). A form with `mode: 'onBlur'` checks
-  the pair on the way from the low thumb to the high one, and not on the way out of the high one.
-  `mode: 'onChange'`, or the default, which checks on submit, doesn't depend on it.
+- **In a range, a form that validates on blur checks the pair once focus leaves both thumbs,** not on
+  the way from one to the other. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
 - Everything on the [`Slider` page](../form/slider.md#accessibility) applies.
 
 ---
