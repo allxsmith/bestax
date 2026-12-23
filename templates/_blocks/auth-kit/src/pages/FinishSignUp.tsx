@@ -46,7 +46,7 @@ export async function finishSignUpAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
   try {
     if (form.get('intent') === 'passkey') {
-      await signUpWithPasskey();
+      await signUpWithPasskey(request.signal);
     } else {
       await authApi.finishSignUpWithPassword(
         String(form.get('password') ?? '')
