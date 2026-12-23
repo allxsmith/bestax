@@ -16,7 +16,8 @@ the cart) and by the pages: how money is written, what a product and a variant a
   `add(line)` adds a line or, when one with the same `id` is there, adds to its quantity up to
   the line's `max`, so give each variant of a product its own `id` (`shirt-clay-m`). `setQuantity`, `remove`, `setPromo` and
   `clear` do the rest. A line carries `name`, `price`, `details` (what was picked, for the eye),
-  `max` and `data` (what was picked, for the page to draw its picture from).
+  `max` and `data` (what was picked, for the page to draw its picture from). The cart sets a line's
+  `addedAt`, which tells one that was taken out and added again from the one before.
 - **`useCart(store)`** reads the cart in a component: `lines`, `promo`, `count` and `subtotal`.
   The server and the first paint see an empty cart, and the saved one follows.
 - **`cartTotals(state, { shipping, freeShippingOver, promos })`** works out what an order comes

@@ -390,10 +390,11 @@ export function useCheckout({
     setOrder(result.order);
     onPlaced?.(result.order);
     // Only what was ordered leaves the cart: another tab may have added to it
-    // while this one was sending.
+    // while this one was sending, or taken a line out and added it again.
     for (const line of draft.lines) {
       const now = cart.getState().lines.find(each => each.id === line.id);
-      if (now) cart.setQuantity(line.id, now.quantity - line.quantity);
+      if (now && now.addedAt === line.addedAt)
+        cart.setQuantity(line.id, now.quantity - line.quantity);
     }
     cart.setPromo(undefined);
   };

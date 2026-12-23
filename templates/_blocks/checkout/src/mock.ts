@@ -68,6 +68,19 @@ const isOrder = (value: unknown): value is Order =>
   isRecord(value.totals) &&
   isRecord(value.payment);
 
+/** What `clear` leaves behind, for the orders after it. */
+interface Cleared {
+  /** How many times the orders were cleared. */
+  times: number;
+  /** The highest order number given out before. */
+  last: number;
+}
+
+const isCleared = (value: unknown): value is Cleared =>
+  isRecord(value) &&
+  Number.isSafeInteger(value.times) &&
+  Number.isSafeInteger(value.last);
+
 /** The receipt a store sends for an order, as the page viewer's inbox shows it. */
 export function orderReceipt(
   order: Order,
@@ -145,13 +158,34 @@ export function createMockOrders({
   delay = 700,
 }: MockOrdersOptions) {
   const list = createList(key, isOrder);
+  // In storage, since another tab may be the one that clears the orders.
+  const kept = createList(`${key}-cleared`, isCleared);
+  const cleared = (): Cleared => kept.all()[0] ?? { times: 0, last: 0 };
   const orders = () =>
     [...list.all(), ...seed].sort((a, b) =>
       b.placedAt.localeCompare(a.placedAt)
     );
 
+  /** The highest number given out, cleared orders included. */
+  const highest = () =>
+    orders().reduce(
+      (top, each) => Math.max(top, Number(each.id.split('-').pop()) || 0),
+      Math.max(first - 1, cleared().last)
+    );
+
   const placeOrder: PlaceOrder = async (draft: CheckoutDraft) => {
+    const { times } = cleared();
     await new Promise(resolve => setTimeout(resolve, delay));
+    if (cleared().times !== times)
+      return {
+        ok: false,
+        problems: [
+          {
+            message:
+              'The demo was reset before this order went through, so nothing was placed.',
+          },
+        ],
+      };
     const { payment, shipping, letter: _letter, ...rest } = draft;
     if (payment.outcome === 'declined') {
       const good = TEST_CARDS.find(card => card.outcome === 'approved');
@@ -166,13 +200,9 @@ export function createMockOrders({
         ],
       };
     }
-    const last = orders().reduce(
-      (top, each) => Math.max(top, Number(each.id.split('-').pop()) || 0),
-      first - 1
-    );
     const order: Order = {
       ...rest,
-      id: `${prefix}-${last + 1}`,
+      id: `${prefix}-${highest() + 1}`,
       placedAt: new Date().toISOString(),
       ...(shipping
         ? {
@@ -200,8 +230,15 @@ export function createMockOrders({
     orders,
     /** One order, by its number. */
     order: (id: string) => orders().find(each => each.id === id),
-    /** Forget the orders placed here. The `seed` ones stay. */
-    clear: () => list.write([]),
+    /**
+     * Forget the orders placed here. The `seed` ones stay, an order still
+     * being placed is refused, and no number is given out twice, so an old
+     * order's link never opens another order.
+     */
+    clear: () => {
+      kept.write([{ times: cleared().times + 1, last: highest() }]);
+      list.write([]);
+    },
   };
 }
 

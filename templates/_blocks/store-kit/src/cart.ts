@@ -28,6 +28,11 @@ export interface CartLine {
    * the color's value. Strings only, since it is saved as JSON.
    */
   data?: Record<string, string>;
+  /**
+   * When the line went in, in milliseconds. The cart sets it, so a line taken
+   * out and added again can be told from the one that was there before.
+   */
+  addedAt?: number;
 }
 
 export interface CartState {
@@ -44,7 +49,9 @@ export interface CartStore {
   /** Call `listener` on each change, here or in another tab. Returns the function that stops it. */
   subscribe: (listener: () => void) => () => void;
   /** Add a line, or raise the quantity of the line with its id. */
-  add: (line: Omit<CartLine, 'quantity'> & { quantity?: number }) => void;
+  add: (
+    line: Omit<CartLine, 'quantity' | 'addedAt'> & { quantity?: number }
+  ) => void;
   /** Set a line's quantity, held between one and its most. Zero or less removes it. */
   setQuantity: (id: string, quantity: number) => void;
   remove: (id: string) => void;
@@ -74,7 +81,8 @@ const clamp = (quantity: number, max = MAX_QUANTITY) =>
 /** A saved line, if it is one: storage holds whatever was last written there. */
 function readLine(value: unknown): CartLine | null {
   if (!isRecord(value)) return null;
-  const { id, productId, name, price, quantity, details, max, data } = value;
+  const { id, productId, name, price, quantity, details, max, data, addedAt } =
+    value;
   if (typeof id !== 'string' || typeof productId !== 'string') return null;
   if (typeof name !== 'string' || !isAmount(price)) return null;
   if (typeof quantity !== 'number' || !Number.isFinite(quantity)) return null;
@@ -90,6 +98,7 @@ function readLine(value: unknown): CartLine | null {
         (entry): entry is [string, string] => typeof entry[1] === 'string'
       )
     );
+  if (isAmount(addedAt)) line.addedAt = addedAt;
   return line;
 }
 
@@ -269,6 +278,8 @@ export function createCartStore(key: string): CartStore {
         price: Math.round(line.price),
         max: line.max ?? held?.max,
         quantity: (held?.quantity ?? 0) + quantity,
+        // Never the one it was handed, which an order's line still has.
+        addedAt: held ? held.addedAt : Date.now(),
       });
       if (!next) return;
       write({
