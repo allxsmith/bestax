@@ -7,11 +7,13 @@ import {
   Paragraph,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { useScrollPlace } from '../../blocks/scroll-memory';
 import { SectionBox, type SectionBoxProps } from '../../blocks/section-box';
 
 /**
  * A page of the app that reads as a document: it scrolls inside the frame,
- * which is filled, and keeps its content to a readable width.
+ * which is filled, and keeps its content to a readable width. Back returns to
+ * where it was read.
  */
 export function DocPage({
   width = '60rem',
@@ -21,15 +23,17 @@ export function DocPage({
   width?: string;
   children: ReactNode;
 }) {
+  const place = useScrollPlace();
   return (
-    <Block
-      mb="0"
+    <Flex
+      ref={place}
+      flexDirection="column"
       px="4"
       py="5"
       style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto' }}
     >
       <Container style={{ maxWidth: width }}>{children}</Container>
-    </Block>
+    </Flex>
   );
 }
 

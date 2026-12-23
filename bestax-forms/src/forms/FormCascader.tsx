@@ -2,7 +2,7 @@ import React, { forwardRef } from 'react';
 import { Cascader, type CascaderProps } from '@allxsmith/bestax-bulma';
 import type { FieldValues } from 'react-hook-form';
 import type { BoundControl, FormBindingProps } from '../internal/bound';
-import { useBoundDialogSelect } from '../internal/boundDialogSelect';
+import { useBoundResettingControl } from '../internal/boundResetting';
 import type { FormFieldName } from './useFormField';
 
 /**
@@ -36,8 +36,9 @@ export interface FormCascaderProps<
  * nothing picked. Start an empty one from `null` rather than `""`, which
  * `Cascader` takes for an item's value.
  *
- * Opening the panel moves focus into it, which `Cascader` reports as a
- * blur, so the field is marked touched then (#2918).
+ * The field is marked touched once focus leaves the control as a whole, and
+ * not as it moves into the panel. This needs bestax-bulma 5.93.1 or
+ * newer.
  *
  * @function
  * @param {FormCascaderProps} props - Props for FormCascader.
@@ -56,5 +57,5 @@ export const FormCascader = forwardRef(function FormCascader(
   props: FormCascaderProps,
   ref: React.ForwardedRef<HTMLInputElement>
 ) {
-  return <Cascader {...useBoundDialogSelect(props, ref, null)} />;
+  return <Cascader {...useBoundResettingControl(props, ref, null)} />;
 }) as BoundControl<string | null | undefined, CascaderProps, HTMLInputElement>;

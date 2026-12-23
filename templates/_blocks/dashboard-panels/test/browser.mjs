@@ -190,9 +190,53 @@ export async function run({
         ),
         rules.map(rule => rule.replace(/\s+/g, ' ')).join(' | ')
       );
+      const held = name =>
+        rules.find(rule => rule.includes(name)).replace(/\s+/g, ' ');
+      record(
+        'a rule fires once it has held for its whole time, and not a minute sooner',
+        held('Disk queue long').includes('pending for 4 min') &&
+          held('Memory nearly full').includes('firing for 5 min'),
+        `${held('Disk queue long')} | ${held('Memory nearly full')}`
+      );
       record(
         'a gauge is a meter with its value',
         (await page.locator('#busy').getByRole('meter').count()) === 1
+      );
+      const nearly = page
+        .locator('#mounts')
+        .getByRole('progressbar', { name: '/var' });
+      record(
+        'a bar takes its color from its value, not the rounded one it shows',
+        (await nearly.getAttribute('class')).includes('is-warning') &&
+          (await nearly.getAttribute('aria-valuetext')) === '90%'
+      );
+      const said = await page
+        .locator('#mounts')
+        .getByRole('progressbar')
+        .evaluateAll(bars =>
+          bars.map(bar => [
+            bar.getAttribute('aria-valuetext'),
+            bar.parentElement.querySelector('strong').textContent,
+          ])
+        );
+      record(
+        'a screen reader hears each bar as it is written',
+        said.length === 3 &&
+          said.every(([heard, written]) => heard === written),
+        said.map(pair => pair.join(' for ')).join(', ')
+      );
+      const past = await Promise.all(
+        [
+          page
+            .locator('#requests')
+            .getByRole('progressbar', { name: 'ledger' }),
+          page.locator('#request').getByRole('progressbar'),
+        ].map(bar => bar.getAttribute('aria-valuetext'))
+      );
+      record(
+        'and hears the real value of one past its maximum',
+        past.join() === '118%,104.5%',
+        past.join()
       );
       await page.close();
     },

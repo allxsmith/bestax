@@ -1,4 +1,4 @@
-import { Link, useLocation, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
   Block,
   Box,
@@ -7,13 +7,14 @@ import {
   Column,
   Columns,
   Container,
-  EmptyState,
   Flex,
   Icon,
   Paragraph,
   Section,
   Strong,
+  Timeline,
 } from '@allxsmith/bestax-bulma';
+import { returnable } from '../aftercare';
 import { useSession } from '../blocks/auth-kit';
 import { OrderSummary } from '../blocks/cart';
 import {
@@ -23,46 +24,54 @@ import {
   OrderThanks,
   amountDue,
   orderFacts,
+  orderReceipt,
   orderSummaryRows,
 } from '../blocks/checkout';
+import { saveFile } from '../blocks/file-save';
 import { formatMoney } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
+import { OrderMissing } from '../composites/OrderMissing';
 import { linePicture } from '../composites/Pictures';
-import { dayWords } from '../data/store';
-import { orderState } from '../orders';
-import { findOrder } from '../stores';
+import { RETURN_DAYS, SHOP, dayWords } from '../data/store';
+import { orderState, parcelStops } from '../orders';
+import { bag, buyAgain, findOrder } from '../stores';
 
 /** An order: the thanks just after it was placed, and how far along it is from then on. */
 export function OrderPage() {
   const { id = '' } = useParams();
   const { state } = useLocation() as { state: { placed?: boolean } | null };
+  const navigate = useNavigate();
   const user = useSession()?.user;
   const order = findOrder(id);
   // The demo shows an order to whoever has its number. A real store asks who
   // is looking first.
-  if (!order) {
-    return (
-      <Section>
-        <Container breakpoint="tablet" isMax>
-          <EmptyState
-            icon={<Icon name="box-open" size="large" />}
-            color="primary"
-            title="We can’t find that order"
-            titleAs="h1"
-            description="Orders in this demo are kept in the browser that placed them. Sign in to see the ones under your account."
-          >
-            <Button as={Link} to="/account/orders" color="primary">
-              See your orders
-            </Button>
-            <Button as={Link} to="/help#write">
-              Ask us
-            </Button>
-          </EmptyState>
-        </Container>
-      </Section>
-    );
-  }
+  if (!order) return <OrderMissing />;
   const progress = orderState(order);
+  const stops = parcelStops(order);
+  const hasPieces = returnable(order).length > 0;
+  const { giftNote, gift } = order.data ?? {};
+  const facts = [
+    ...orderFacts(order),
+    ...(gift
+      ? [
+          {
+            icon: 'gift',
+            title: 'A gift',
+            lines: [gift, ...(giftNote ? [`“${giftNote}”`] : [])],
+          },
+        ]
+      : []),
+  ];
+  const saveReceipt = () =>
+    saveFile(
+      `hemlark-${order.id}.txt`,
+      orderReceipt(order, { store: SHOP.name }).text,
+      'text/plain'
+    );
+  const again = () => {
+    buyAgain(order);
+    void navigate(bag.getState().lines.length > 0 ? '/bag' : '/shop');
+  };
   return (
     <Section>
       <Container breakpoint="desktop" isMax>
@@ -84,9 +93,45 @@ export function OrderPage() {
               Placed {dayWords(new Date(order.placedAt), { year: true })}.{' '}
               {progress.note}
             </Paragraph>
+            <Buttons mt="4" mb="0">
+              <Button size="small" onClick={saveReceipt}>
+                <Icon name="file-arrow-down" />
+                <span>Receipt</span>
+              </Button>
+              {hasPieces && (
+                <Button size="small" onClick={again}>
+                  <Icon name="bag-shopping" />
+                  <span>Buy again</span>
+                </Button>
+              )}
+            </Buttons>
           </Block>
         )}
         <OrderProgress steps={progress.steps} current={progress.current} />
+        {stops.length > 1 && (
+          <Box>
+            <DisplayTitle as="h2" textSize="4" mb="4">
+              Where it has been
+            </DisplayTitle>
+            <Timeline titleAs="h3" color="primary">
+              {stops.map(stop => (
+                <Timeline.Item
+                  key={stop.title}
+                  title={stop.title}
+                  dateTime={stop.at.toISOString()}
+                  time={stop.at.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                  })}
+                >
+                  {stop.text}
+                </Timeline.Item>
+              ))}
+            </Timeline>
+          </Box>
+        )}
         <Columns gap="5">
           <Column size="7">
             <OrderSummary
@@ -98,8 +143,35 @@ export function OrderPage() {
           </Column>
           <Column>
             <Box>
-              <OrderFacts facts={orderFacts(order)} />
+              <OrderFacts facts={facts} />
             </Box>
+            {hasPieces && (
+              <Box shadow="shadowless" bgColor="scheme-main-bis">
+                <Strong display="block">Something not right?</Strong>
+                <Paragraph mb="3">
+                  Returns open once it arrives, for {RETURN_DAYS} days. Repairs
+                  stay open for good.
+                </Paragraph>
+                <Buttons mb="0">
+                  <Button
+                    as={Link}
+                    to={`/order/${order.id}/return`}
+                    size="small"
+                  >
+                    <Icon name="rotate-left" />
+                    <span>Return or exchange</span>
+                  </Button>
+                  <Button
+                    as={Link}
+                    to={`/repairs/book?order=${order.id}`}
+                    size="small"
+                  >
+                    <Icon name="scissors" />
+                    <span>Book a repair</span>
+                  </Button>
+                </Buttons>
+              </Box>
+            )}
           </Column>
         </Columns>
         {!user && (

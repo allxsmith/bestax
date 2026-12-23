@@ -371,12 +371,17 @@ control its error through the same `color`, `aria-invalid` and `message` props a
 
 ```tsx
 import { z } from 'zod';
-import { Input, Numberinput } from '@allxsmith/bestax-bulma';
-import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
+import {
+  Form,
+  FormInput,
+  FormNumberinput,
+  FormSubmit,
+  useForm,
+} from '@allxsmith/bestax-forms';
 
 const schema = z.object({
   email: z.email('Enter an email address'),
-  seats: z.number().min(1, 'Book at least one seat'),
+  seats: z.number('Say how many seats').min(1, 'Book at least one seat'),
 });
 
 export function Booking() {
@@ -384,18 +389,14 @@ export function Booking() {
 
   return (
     <Form form={form} onSubmit={values => console.log(values)}>
-      <FormField
+      <FormInput
         name="email"
         control={form.control}
-        render={({ field }) => (
-          <Input label="Email" type="email" autoComplete="email" {...field} />
-        )}
+        label="Email"
+        type="email"
+        autoComplete="email"
       />
-      <FormField
-        name="seats"
-        control={form.control}
-        render={({ field }) => <Numberinput label="Seats" {...field} />}
-      />
+      <FormNumberinput name="seats" control={form.control} label="Seats" />
       <FormSubmit color="primary">Book</FormSubmit>
     </Form>
   );
@@ -404,12 +405,20 @@ export function Booking() {
 
 - `useForm` is React Hook Form's `useForm` plus `schema`. It returns React Hook Form's own object,
   so `setError`, `reset`, `watch`, `useWatch` and `useFieldArray` work as documented there.
-- Spread `field` **last** on the control. It carries `name`, `value`, `onChange`, `onBlur`, `ref`
+- A bound control is named `Form` plus its control (`FormInput`, `FormNumberinput`). It takes the
+  control's own props, less the value ones the form holds, and shows the field's error itself. Use
+  it where there is one: `references/component-catalog.md` in the `bestax-custom-component` skill
+  and the API pages list them.
+- A `FormNumberinput` the user clears holds `null`, so a number that may be left out is
+  `z.number().nullable()`. `.optional()` alone turns the `null` down.
+- A control with no bound one, or one of your own, goes in a `FormField`:
+  `<FormField name="code" control={form.control} render={({ field }) => <MyInput {...field} />} />`.
+  Spread `field` **last** on the control. It carries `name`, `value`, `onChange`, `onBlur`, `ref`
   and `disabled`, and, while the field has an error, `color="danger"`, `aria-invalid`, `message`
   and `messageColor="danger"`. A help `message` of your own shows until there's an error.
-- `field.onChange` takes an event or a value, so `Input` and `Numberinput` bind the same way. A
-  `Checkbox` or `Switch` holds a boolean: take `value` out of `field` and pass it as `checked`.
-- Pass `control={form.control}` to have TypeScript check `name` and type `field.value`. Without
+- `field.onChange` takes an event or a value. A control that holds a boolean takes it as `checked`:
+  take `value` out of `field` and pass it as that.
+- Pass `control={form.control}` to have TypeScript check `name`, and type `field.value`. Without
   it the field still finds the form from `Form`, but any string is accepted as a name.
 - `FormSubmit` is a `Button` with `type="submit"` that shows as loading while the promise
   `onSubmit` returned is pending. Show a server's error with `form.setError('root.server', …)` and

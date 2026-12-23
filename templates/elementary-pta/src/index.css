@@ -1,0 +1,48 @@
+/*
+ * What the components can't set. Each rule takes its values from Bulma's own
+ * variables, so it follows the color scheme.
+ */
+
+/* Titles in Nunito. Theme sets one family for all of the text. */
+.title {
+  font-family: 'Nunito Variable', sans-serif;
+}
+
+/*
+ * Links, and the ghost buttons that take their color, in primary's shade for
+ * text. Bulma works a link's shade out from its own blue, and Theme's link
+ * props don't move it.
+ */
+:root {
+  --bulma-link-text: var(--bulma-primary-on-scheme);
+}
+
+/*
+ * Primary's shade for text on a dark page. The PTA sets a primary of its own,
+ * so it sets this shade too: Bulma works it out when its stylesheet is built,
+ * for the primary it has then, and that one is too dark for this red.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bulma-primary-on-scheme-l: 68%;
+  }
+}
+
+[data-theme='dark'] {
+  --bulma-primary-on-scheme-l: 68%;
+}
+
+/* A white check on primary, which is too dark for the stock black one. */
+.checkbox {
+  --bulma-checkbox-check-color: var(--bulma-white);
+}
+
+/* The page a breadcrumb ends on, in the quiet text color. */
+.breadcrumb {
+  --bulma-breadcrumb-item-active-color: var(--bulma-text-weak);
+}
+
+/* Every button is a pill, the blocks' own among them, which take no prop for it. */
+.button {
+  border-radius: var(--bulma-radius-rounded);
+}

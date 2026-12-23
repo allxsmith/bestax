@@ -52,6 +52,23 @@ async function hears(page, words, act) {
     .catch(() => false);
 }
 
+/**
+ * Keeps what each field says at the moment the focus reaches it, which is what
+ * a screen reader reads: whether it's marked wrong, and its message.
+ */
+const watchFocus = page =>
+  page.evaluate(() => {
+    window.focused = [];
+    document.addEventListener('focusin', ({ target }) => {
+      const id = target.getAttribute('aria-describedby');
+      window.focused.push({
+        id: target.id,
+        invalid: target.getAttribute('aria-invalid'),
+        message: id && document.getElementById(id)?.textContent,
+      });
+    });
+  });
+
 async function addSofa(page) {
   await page.getByRole('button', { name: /^Add to cart/ }).click();
   await page.getByRole('link', { name: 'Checkout' }).waitFor();
@@ -350,6 +367,21 @@ const SCENARIOS = {
           () => document.activeElement?.id === 'your-swatches'
         ))
     );
+    await watchFocus(page);
+    for (const time of ['first', 'second']) {
+      await page.getByRole('button', { name: 'Send my swatches' }).click();
+      const landed = await page.evaluate(() => window.focused.at(-1));
+      expect(
+        `the field has its problem as the focus reaches it the ${time} time`,
+        landed?.id === 'swatches-name' &&
+          landed.invalid === 'true' &&
+          landed.message?.includes('Type your name.'),
+        JSON.stringify(landed)
+      );
+      // A corrected field loses its mark, so the next refusal starts afresh.
+      await box(page, 'Name').fill('M');
+      await box(page, 'Name').fill('');
+    }
     await page.getByRole('button', { name: 'Send my swatches' }).click();
     expect(
       'an empty address is said at its field',

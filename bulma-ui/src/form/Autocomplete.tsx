@@ -22,6 +22,7 @@ import { splitControlState, useFieldMessage } from './useFieldMessage';
 import { useControlLoading } from './controlLoading';
 import { StatusRegion, spokenText } from '../helpers/statusRegion';
 import { useLatestRef } from '../helpers/useLatestRef';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import { useLocaleMatcher } from '../helpers/localeFormat';
 
@@ -81,6 +82,8 @@ export interface AutocompleteLabels {
  * report the input's state and go on the input.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the input element.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its clear button and the list.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its clear button and the list.
  * @extraProp {React.FormEventHandler<HTMLDivElement>} [onChange] - React's `change` event for the input as it bubbles to the wrapper `<div>`, so it fires on each keystroke, on typing only, and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.
  */
 export interface AutocompleteProps
@@ -310,6 +313,9 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     const { classPrefix } = useConfig();
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur, {
+      target: inputRef,
+    });
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     // A `null` from untyped code starts empty, as it does on an input.
@@ -663,7 +669,12 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
     }, []);
 
     const autocompleteElement = (
-      <div ref={containerRef} className={combinedClasses} {...rest}>
+      <div
+        ref={containerRef}
+        className={combinedClasses}
+        {...rest}
+        {...focusWithin}
+      >
         <div className={controlClasses}>
           <input
             ref={combinedRef}

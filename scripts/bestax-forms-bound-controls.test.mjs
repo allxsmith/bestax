@@ -26,22 +26,8 @@ const FORMS = join(REPO, 'bestax-forms', 'src');
  * one removes its line, and the suite fails on a line left behind.
  */
 const NOT_BOUND_YET = [
-  // Numbers
-  'Numberinput',
-  'Slider',
-  'Rate',
   // Dates and times
-  'DateInput',
-  'DateRangeInput',
-  'TimeInput',
-  'DateTimeInput',
   'TimeGrid',
-  // The rest
-  'ColorInput',
-  'ColorPicker',
-  'Taginput',
-  'File',
-  'Dropzone',
 ];
 
 /** Modules of the folder that get no bound component, each with its reason. */

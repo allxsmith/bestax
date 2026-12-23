@@ -17,7 +17,7 @@ import {
   Timeline,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { BarChart, PieChart } from '@allxsmith/bestax-charts';
+import { BarChart, SunburstChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
 import { saveFile } from '../blocks/file-save';
 import { Band } from '../blocks/marketing-kit';
@@ -25,7 +25,11 @@ import { TallCard } from '../composites/Cards';
 import { PageIntro } from '../composites/PageIntro';
 import { ToneTile } from '../composites/Tones';
 import { MILESTONES, ORG, REPORTS, TREES_BY_YEAR, YEARS } from '../content';
-import type { Year } from '../types';
+import type { Spending, Year } from '../types';
+
+/** A group's share of each dollar, the sum the ring draws it at. */
+const shareOf = ({ parts }: Spending) =>
+  parts.reduce((sum, part) => sum + part.share, 0);
 
 /** A year's figures as a spreadsheet's rows. */
 function yearCsv(year: Year) {
@@ -34,7 +38,13 @@ function yearCsv(year: Year) {
   return [
     ['What', 'Figure'],
     ...figures.map(({ label, value }) => [label, value]),
-    ...spending.map(({ label, share }) => [`Spent: ${label}`, `${share}%`]),
+    ...spending.flatMap(group => [
+      [`Spent: ${group.label}`, `${shareOf(group)}%`],
+      ...group.parts.map(part => [
+        `Spent: ${group.label}, ${part.label}`,
+        `${part.share}%`,
+      ]),
+    ]),
     ...income.map(({ label, share }) => [`From: ${label}`, `${share}%`]),
     ...TREES_BY_YEAR.filter(one => one.year <= year).map(one => [
       `Trees planted in ${one.year}`,
@@ -125,7 +135,7 @@ export function Impact() {
                 dataKey="year"
                 series={[{ name: 'trees', label: 'Trees', color: 'success' }]}
                 valueFormatter={value => value.toLocaleString('en-US')}
-                height={260}
+                height={410}
               />
             </ChartPanel>
           </Column>
@@ -135,33 +145,48 @@ export function Impact() {
               icon="sack-dollar"
               title="Where each dollar goes"
               note={`Of $${spent} million spent in ${year}`}
+              figure={`${shareOf(spending[0])}¢`}
+              figureLabel="for trees, the creek and schools"
             >
-              <PieChart
+              <SunburstChart
                 label={`Where each dollar went in ${year}`}
-                data={spending.map(({ label, share, color }) => ({
+                data={spending.map(({ label, color, parts }) => ({
                   name: label,
-                  value: share,
                   color,
+                  children: parts.map(part => ({
+                    name: part.label,
+                    value: part.share,
+                  })),
                 }))}
-                isDonut
-                centerLabel={`${spending[0].share}¢`}
                 valueFormatter={value => `${value}%`}
-                height={200}
+                height={260}
               />
               <ul role="list">
-                {spending.map(({ label, share, color }) => (
-                  <li key={label}>
-                    <Flex justifyContent="space-between" gap="1" mb="2">
-                      <span>
-                        <Icon
-                          name="square"
-                          size="small"
-                          textColor={color}
-                          mr="1"
-                        />
-                        {label}
-                      </span>
-                      <Strong>{share}%</Strong>
+                {spending.map(group => (
+                  <li key={group.label}>
+                    <Flex gap="1" mt="3">
+                      {/* A background, since a text color is lighter than
+                          the ring's in dark mode. */}
+                      <Block
+                        aria-hidden
+                        bgColor={group.color}
+                        radius="small"
+                        alignSelf="flex-start"
+                        flexShrink="0"
+                        p="2"
+                        mt="1"
+                        mr="1"
+                        mb="0"
+                      />
+                      <Block flexGrow="1" mb="0">
+                        {group.label}
+                        <Paragraph textSize="7">
+                          {group.parts
+                            .map(part => `${part.label} ${part.share}%`)
+                            .join(', ')}
+                        </Paragraph>
+                      </Block>
+                      <Strong>{shareOf(group)}%</Strong>
                     </Flex>
                   </li>
                 ))}

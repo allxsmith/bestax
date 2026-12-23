@@ -67,6 +67,16 @@ export async function run({
         'a line moves focus to its field',
         await page.evaluate(() => document.activeElement?.id === 'email')
       );
+      await page.getByLabel('Your name').fill('Jordan Ellis');
+      for (const email of ['jordan@ellis@mail.example', 'jordan@']) {
+        await page.getByLabel('Email').fill(email);
+        await send(page).click();
+        record(
+          `${email} is no email address`,
+          (await alert.count()) === 1 &&
+            /Enter your email address/.test(await alert.innerText())
+        );
+      }
       await page.close();
     }
     if (scenarios.includes('fixed')) {

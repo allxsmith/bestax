@@ -5,7 +5,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, getComputedStyle */
+/* global document, window, getComputedStyle */
 
 /** Pick a reason, the second day the Calendar allows, and its first open time. */
 async function pickVisit(page) {
@@ -28,6 +28,39 @@ const summary = page =>
     );
     return heading?.closest('.card')?.textContent ?? '';
   });
+
+/**
+ * Presses a button as a mouse does, near its top edge, and says how far the
+ * page moved it between the press and the release. A line that comes as a
+ * field is left would move it, and the click with it is lost.
+ */
+async function pressAndMeasure(button) {
+  const page = button.page();
+  await button.scrollIntoViewIfNeeded();
+  const top = () =>
+    button.evaluate(
+      node =>
+        node.getBoundingClientRect().top + document.scrollingElement.scrollTop
+    );
+  const before = await top();
+  const box = await button.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 4);
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  const moved = Math.round((await top()) - before);
+  await page.mouse.up();
+  return moved;
+}
+
+/** What a field reads, once it does or a second has gone: a DateInput writes a day out a moment after taking it. */
+async function settled(field, want) {
+  for (let i = 0; i < 20 && (await field.inputValue()) !== want; i++)
+    await field.page().waitForTimeout(50);
+  return field.inputValue();
+}
+
+/** The preview's word that the booking went through. The form has a status of its own. */
+const booked = page => page.locator('.notification[role="status"]');
 
 const SCENARIOS = {
   // Before anything is picked, the summary says so and the button waits.
@@ -57,6 +90,34 @@ const SCENARIOS = {
       'request ready',
       await page.getByRole('button', { name: 'Request this visit' }).isEnabled()
     );
+  },
+
+  // An address has one @, and a domain with a dot after it.
+  async 'an-email-has-one-at'({ page, expect }) {
+    await pickVisit(page);
+    await page.getByLabel('First name').fill('Jordan');
+    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Mobile phone').fill('(555) 013-7714');
+    await page.getByText('I have read the privacy notice').click();
+    const email = page.getByLabel('Email');
+    const send = page.getByRole('button', { name: 'Request this visit' });
+    const done = page.locator('.notification[role="status"]');
+    for (const typed of [
+      'jordan@avery@example.com',
+      'jordan@example.com@',
+      'jordan@example',
+    ]) {
+      await email.fill(typed);
+      await send.click();
+      expect(
+        `${typed} is refused`,
+        (await done.count()) === 0 &&
+          (await email.getAttribute('aria-invalid')) === 'true'
+      );
+    }
+    await email.fill('jordan.avery+visits@mail.example.com');
+    await send.click();
+    expect('a longer one goes through', (await done.count()) === 1);
   },
 
   // A day's taken times can't be picked.
@@ -94,7 +155,64 @@ const SCENARIOS = {
     expect('focus on a field that needs fixing', focused === 'true', {
       focused,
     });
-    expect('not booked', (await page.getByRole('status').count()) === 0);
+    expect('not booked', (await booked(page).count()) === 0);
+  },
+
+  // Enter sends the form from the field itself, which keeps the focus it has,
+  // so what's wrong is said each time.
+  async 'enter-says-the-problem-each-time'({ page, expect }) {
+    await pickVisit(page);
+    const first = page.getByLabel('First name');
+    await first.focus();
+    const region = page.locator('form [role="status"]');
+    expect(
+      'the region is there, with nothing to say',
+      (await region.count()) === 1 && (await region.textContent()) === ''
+    );
+    for (const time of ['first', 'second']) {
+      await page.keyboard.press('Enter');
+      const said = await region
+        .getByText('Enter your first name')
+        .waitFor({ state: 'attached', timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        );
+      expect(`the ${time} Enter says it`, said);
+      expect(
+        `the ${time} Enter leaves focus there`,
+        await first.evaluate(input => input === document.activeElement)
+      );
+      // It's cleared once read, so the next one is new.
+      await region
+        .getByText('Enter your first name')
+        .waitFor({ state: 'detached', timeout: 5000 })
+        .catch(() => {});
+    }
+  },
+
+  // A press on the button moves focus to the field, which reads its problem
+  // out, so the region doesn't say it a second time.
+  async 'a-press-says-the-problem-once'({ page, expect }) {
+    await pickVisit(page);
+    await page.evaluate(() => {
+      const region = document.querySelector('form [role="status"]');
+      const heard = (window.heard = []);
+      new window.MutationObserver(() => {
+        if (region.textContent) heard.push(region.textContent);
+      }).observe(region, { childList: true, subtree: true });
+    });
+    await page.getByRole('button', { name: 'Request this visit' }).click();
+    // Longer than the region waits before it speaks.
+    await page.waitForTimeout(600);
+    expect(
+      'focus goes to the field',
+      await page
+        .getByLabel('First name')
+        .evaluate(input => input === document.activeElement)
+    );
+    const heard = await page.evaluate(() => window.heard);
+    expect('and the region stays quiet', heard.length === 0, heard);
   },
 
   // With only the privacy notice box left unticked, focus goes to the box,
@@ -240,20 +358,26 @@ const SCENARIOS = {
     await page.getByText('I have read the privacy notice').click();
     const request = page.getByRole('button', { name: 'Request this visit' });
     // The page's own timers are the clock's, so wait on this side.
-    const sent = async () => {
+    const sent = async want => {
       await request.click();
-      await page.waitForTimeout(300);
-      return page.evaluate(() => document.activeElement?.textContent ?? '');
+      let focused = '';
+      for (let i = 0; i < 40 && !focused.includes(want); i++) {
+        await page.waitForTimeout(50);
+        focused = await page.evaluate(
+          () => document.activeElement?.textContent ?? ''
+        );
+      }
+      return focused;
     };
 
     // Past noon, the morning time has gone by.
     await page.clock.setSystemTime(at(12, 30));
-    let focused = await sent();
+    let focused = await sent('no longer open');
     expect('a time gone by is named', focused.includes('no longer open'), {
       focused,
     });
     expect('the time is dropped', await request.isDisabled());
-    expect('not booked', (await page.getByRole('status').count()) === 0);
+    expect('not booked', (await booked(page).count()) === 0);
     expect(
       'and no longer offered',
       (await times.filter({ hasText: picked }).count()) === 0,
@@ -267,7 +391,7 @@ const SCENARIOS = {
       (await page.getByText('no longer open').count()) === 0
     );
     await page.clock.setSystemTime(at(0, 30, 1));
-    focused = await sent();
+    focused = await sent('has passed');
     expect('a day gone by is named', focused.includes('has passed'), {
       focused,
     });
@@ -282,7 +406,7 @@ const SCENARIOS = {
       .filter({ hasText: new RegExp(`^${day.getDate()}$`) })
       .count();
     expect('and no longer offered', sameDay === 0, { sameDay });
-    expect('still not booked', (await page.getByRole('status').count()) === 0);
+    expect('still not booked', (await booked(page).count()) === 0);
   },
 
   // With every detail in, the form hands the booking back.
@@ -294,12 +418,159 @@ const SCENARIOS = {
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();
     await page.getByRole('button', { name: 'Request this visit' }).click();
-    const status = await page.getByRole('status').textContent();
+    const status = await booked(page).textContent();
     expect(
       'booked',
       status.includes('Booked: A haircut') && status.includes('for Jordan'),
       status
     );
+  },
+
+  // The birthday is optional and reads MM/DD/YYYY however it gets there:
+  // typed, picked from its calendar, or filled in by the browser. The
+  // booking keeps it as YYYY-MM-DD.
+  async 'a-birthday-goes-with-the-booking'({ page, expect }) {
+    await pickVisit(page);
+    await page.getByLabel('First name').fill('Jordan');
+    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Email').fill('jordan@example.com');
+    await page.getByLabel('Mobile phone').fill('(555) 013-7714');
+    await page.getByText('I have read the privacy notice').click();
+    const birthday = page.getByRole('combobox', { name: 'Date of birth' });
+    const calendar = page.getByRole('dialog', { name: 'Choose date' });
+    const type = async (text, want = text) => {
+      await birthday.fill('');
+      await page.keyboard.type(text);
+      // Past the calendar's button, out of the field as a whole.
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      return settled(birthday, want);
+    };
+    const problem = () =>
+      birthday.evaluate(
+        input =>
+          document.getElementById(input.getAttribute('aria-describedby'))
+            ?.textContent ?? ''
+      );
+    await birthday.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    expect(
+      'passing through leaves it empty',
+      (await birthday.inputValue()) === '' && !(await calendar.count()),
+      await birthday.inputValue()
+    );
+    // As a browser fills a saved birthday in: the whole field, unfocused.
+    const fillIn = saved =>
+      birthday.evaluate((input, text) => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }, saved);
+    const send = page.getByRole('button', { name: 'Request this visit' });
+    await fillIn('30/11/1988');
+    await send.click();
+    const unread = await problem();
+    expect(
+      "a saved birthday that isn't read is said",
+      unread === "“30/11/1988” isn't a date. Use MM/DD/YYYY",
+      unread
+    );
+    await birthday.fill('');
+    await page.getByLabel('Mobile phone').focus();
+    await fillIn('1988-11-30');
+    await settled(birthday, '11/30/1988');
+    expect(
+      'a saved birthday is read',
+      (await birthday.inputValue()) === '11/30/1988',
+      await birthday.inputValue()
+    );
+    await page.getByRole('button', { name: 'Choose date' }).click();
+    await calendar.waitFor();
+    await calendar.getByText('15', { exact: true }).click();
+    const pick = await settled(birthday, '11/15/1988');
+    expect('a picked day is read', pick === '11/15/1988', pick);
+    const leap = await type('02292000', '02/29/2000');
+    expect('a leap day is read', leap === '02/29/2000', leap);
+    await type('');
+    await page.getByLabel('Mobile phone').click();
+    expect(
+      'it can be emptied again',
+      (await birthday.inputValue()) === '' &&
+        (await problem()) === 'Optional, as MM/DD/YYYY',
+      { value: await birthday.inputValue(), says: await problem() }
+    );
+    // Half a date isn't one, nor is a day to come, and neither goes with the
+    // booking or is left out of it without a word. At this width nothing
+    // beside the field is tall enough to hide a line it grows by.
+    await page.setViewportSize({ width: 800, height: 900 });
+    await birthday.fill('0517');
+    let moved = await pressAndMeasure(send);
+    expect('leaving a bad date keeps the button still', moved === 0, moved);
+    const half = await problem();
+    expect(
+      'half a date is said',
+      half === "“0517” isn't a date. Use MM/DD/YYYY" &&
+        (await birthday.evaluate(input => document.activeElement === input)),
+      half
+    );
+    await type('01/01/2999');
+    await send.click();
+    const early = await problem();
+    expect(
+      'a day to come is said',
+      early === 'Enter a day before today',
+      early
+    );
+    const typed = await type('05/17/1990');
+    expect('a typed day is read', typed === '05/17/1990', typed);
+    await birthday.fill('05/17/1990');
+    moved = await pressAndMeasure(send);
+    expect('and so does leaving a good one', moved === 0, moved);
+    const status = await booked(page).textContent();
+    expect('the booking has it', status.includes('born 1990-05-17'), status);
+  },
+
+  // A phone gets the same field, where a birthday decades back is typed whole
+  // and shown whole, with the calendar shut.
+  async 'a-phone-types-a-birthday'({ page, url, expect }) {
+    for (const width of [390, 320]) {
+      const context = await page
+        .context()
+        .browser()
+        .newContext({
+          viewport: { width, height: 844 },
+          hasTouch: true,
+          isMobile: true,
+        });
+      try {
+        const phone = await context.newPage();
+        await phone.goto(url);
+        const birthday = phone.getByLabel('Date of birth');
+        await birthday.tap();
+        expect(
+          `no browser date field, and no calendar in the way, ${width}`,
+          (await birthday.getAttribute('type')) === 'text' &&
+            (await phone.getByRole('dialog').count()) === 0
+        );
+        await phone.keyboard.type('05/17/1957');
+        await phone.getByLabel('Mobile phone').tap();
+        const [value, text, room] = await birthday.evaluate(input => [
+          input.value,
+          input.scrollWidth,
+          input.clientWidth,
+        ]);
+        expect(
+          `a birthday decades back is typed and shown whole, ${width}`,
+          value === '05/17/1957' && text <= room,
+          { value, text, room }
+        );
+      } finally {
+        await context.close();
+      }
+    }
   },
 
   // The Calendar sits inside its step card at a phone's width and up: every
