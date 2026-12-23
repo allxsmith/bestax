@@ -20,6 +20,7 @@ import { DAYS, STORAGE } from '../../app/data.ts';
 import { MODELS, REFILLS_AT } from '../../chat/seed.ts';
 import { usePaid } from '../../account/plans.ts';
 import { useChats } from '../../chat/store.tsx';
+import { DAY_FORMAT, parseDay, useRefused } from '../../composites/typedDay.ts';
 import { Panel } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 
@@ -93,6 +94,14 @@ export function SettingsUsage() {
   const store = useChats();
   const { plan } = usePaid();
   const [picked, setPicked] = useState<Date | null>(LAST);
+  const { refused, settle, onBlur } = useRefused(
+    parseDay,
+    date =>
+      date < FIRST || date > LAST
+        ? `Only December 1 to ${DAYS.length} is here`
+        : undefined,
+    setPicked
+  );
   const day = picked ? dayOf(picked) : undefined;
   const month = DAYS.reduce((sum, each) => sum + total(each), 0);
   const byModel = MODELS.map(model => ({
@@ -220,7 +229,10 @@ export function SettingsUsage() {
             <Calendar
               aria-label="December's usage, a day at a time"
               value={picked}
-              onChange={(value: Date | null) => setPicked(value)}
+              onChange={(value: Date | null) => {
+                setPicked(value);
+                settle();
+              }}
               defaultMonth={FIRST}
               min={FIRST}
               max={LAST}
@@ -241,9 +253,24 @@ export function SettingsUsage() {
             <DateInput
               label="Day"
               value={picked}
-              onChange={setPicked}
+              onChange={next => {
+                setPicked(next);
+                settle();
+              }}
               min={FIRST}
               max={LAST}
+              format={DAY_FORMAT}
+              locale="en-US"
+              parse={parseDay}
+              // The calendar beside it is always open, so its own opens only
+              // from its button, and leaves the focus to anyone typing.
+              openOnFocus={false}
+              mobileNative={false}
+              iconLeftName=""
+              triggerIconName="calendar-day"
+              onBlur={onBlur}
+              message={refused?.why ?? 'As MM/DD/YYYY'}
+              messageColor={refused ? 'danger' : undefined}
             />
             {day ? (
               <>

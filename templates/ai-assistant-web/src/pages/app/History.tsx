@@ -27,6 +27,7 @@ import { PROJECTS, type ProjectId } from '../../chat/seed.ts';
 import { snippetOf, useChats, wordsOf, type Chat } from '../../chat/store.tsx';
 import { pageOf, useAddress } from '../../composites/useAddress.ts';
 import { useKeepFocus } from '../../composites/useKeepFocus.ts';
+import { DAY_FORMAT, parseDay, useRefused } from '../../composites/typedDay.ts';
 import { MenuPopover } from '../../composites/MenuPopover.tsx';
 import { ProjectTag } from '../../composites/ProjectTag.tsx';
 import { DocPage, PageHead } from '../../composites/app/Page.tsx';
@@ -96,6 +97,7 @@ export function History() {
   const { q: query, from, to } = chosenBy;
   const filter = FILTERS.find(each => each === chosenBy.show) ?? 'all';
   const range = useMemo<Range>(() => [dayOf(from), dayOf(to)], [from, to]);
+  const { refused, settle, onBlur } = useRefused(parseDay);
   const [picked, setPicked] = useState<string[]>([]);
   const [toast, setToast] = useState<{ key: number; text: string }>();
   const [deleting, setDeleting] = useState<string[]>();
@@ -224,7 +226,7 @@ export function History() {
 
       <Flex
         justifyContent="space-between"
-        alignItems="flex-end"
+        alignItems="flex-start"
         flexWrap="wrap"
         gap="3"
         mb="4"
@@ -251,13 +253,32 @@ export function History() {
         <DateRangeInput
           aria-label="Last active between"
           placeholder="Any date"
+          format={DAY_FORMAT}
+          locale="en-US"
+          parse={parseDay}
+          // The calendar opens from its button, since one that opened with
+          // the field would take the focus from anyone typing.
+          openOnFocus={false}
+          mobileNative={false}
+          iconLeftName=""
+          triggerIconName="calendar-day"
+          onBlur={onBlur}
+          // Always a line here, so one that comes as the field is left
+          // doesn't move what's being pressed.
+          message={refused?.why ?? 'Last active, as MM/DD/YYYY'}
+          messageColor={refused ? 'danger' : undefined}
           size="small"
           controlSize="small"
           value={range}
           position="bottom-right"
-          onChange={next =>
-            choose({ from: dayText(next[0]), to: dayText(next[1]), page: '' })
-          }
+          onChange={next => {
+            if (
+              refused &&
+              next[refused.end]?.getTime() !== range[refused.end]?.getTime()
+            )
+              settle();
+            choose({ from: dayText(next[0]), to: dayText(next[1]), page: '' });
+          }}
         />
       </Flex>
 
