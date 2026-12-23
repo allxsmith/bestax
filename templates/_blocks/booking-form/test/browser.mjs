@@ -132,6 +132,57 @@ const SCENARIOS = {
     );
   },
 
+  // A finished step's badge is the scheme's soft success color, in both
+  // schemes, with a tick that reads on it, and the props that set it don't
+  // land in the HTML as attributes of their own.
+  async 'a-finished-step-is-green'({ page, expect }) {
+    await page.getByText('A haircut').first().click();
+    const badge = page.getByLabel('Step 1, done');
+    await badge.waitFor();
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      const seen = await badge.evaluate(node => {
+        const probe = document.createElement('i');
+        probe.style.background = 'var(--bulma-success-soft)';
+        document.body.append(probe);
+        const soft = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        const back = getComputedStyle(node).backgroundColor;
+        const tick = getComputedStyle(node.querySelector('.icon')).color;
+        // WCAG's contrast ratio.
+        const light = color => {
+          const [r, g, b] = color
+            .match(/[\d.]+/g)
+            .slice(0, 3)
+            .map(part => part / 255)
+            .map(c =>
+              c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+            );
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const [low, high] = [light(back), light(tick)].sort((x, y) => x - y);
+        return {
+          back,
+          soft,
+          tick,
+          contrast: (high + 0.05) / (low + 0.05),
+          attributes: node.getAttributeNames(),
+        };
+      });
+      expect(`it is soft green, ${colorScheme}`, seen.back === seen.soft, seen);
+      expect(
+        `its tick reads on it, ${colorScheme}`,
+        seen.contrast >= 4.5,
+        seen
+      );
+      expect(
+        `no prop is left in the HTML, ${colorScheme}`,
+        seen.attributes.every(name => ['class', 'aria-label'].includes(name)),
+        seen.attributes
+      );
+    }
+  },
+
   // An address has one @, and a domain with a dot after it.
   async 'an-email-has-one-at'({ page, expect }) {
     await pickVisit(page);
