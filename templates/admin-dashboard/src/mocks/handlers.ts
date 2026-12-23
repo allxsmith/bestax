@@ -161,7 +161,7 @@ export const adminHandlers = [
     const {
       name,
       owner,
-      email,
+      email = '',
       plan = 'Starter',
     } = await body<{ name: string; owner: string; email: string; plan: Plan }>(
       request
@@ -169,7 +169,7 @@ export const adminHandlers = [
     if (
       !name?.trim() ||
       !owner?.trim() ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email?.trim() ?? '')
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
     ) {
       return fail(
         400,

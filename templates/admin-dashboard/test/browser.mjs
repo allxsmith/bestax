@@ -232,15 +232,19 @@ const SCENARIOS = {
         const sent = await fetch('/api/customers', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ name: 'Fennel Works', owner: 'Ada', email }),
+          body: JSON.stringify({
+            name: 'Quillmoor Pottery',
+            owner: 'Ada',
+            email,
+          }),
         });
         return sent.status;
       }, email);
-    for (const email of ['ada@fennel@example.com', 'ada@', 'ada']) {
+    for (const email of ['ada@quillmoor@example.com', 'ada@', 'ada']) {
       const status = await add(email);
       expect(`${email} is refused`, status === 400, status);
     }
-    const status = await add('ada@fennel.example');
+    const status = await add('ada@quillmoor.example');
     expect('a real one is taken', status >= 200 && status < 300, status);
     await page.close();
   },
