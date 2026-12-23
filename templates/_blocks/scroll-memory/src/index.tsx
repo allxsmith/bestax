@@ -170,14 +170,18 @@ export function useScrollPlace<
     // browser going to a section may have moved it.
     const name = nameOf(location);
     const entry = entryOnShow();
+    // Where a return to a kept place ended, which is short of it on a page
+    // still waiting for its content. That place stays kept until the page is
+    // scrolled from there.
+    let landed = place === undefined ? undefined : element.scrollTop;
     const keep = () => {
+      if (element.scrollTop === landed) return;
+      landed = undefined;
       // Once the browser is on another entry, this page may still be up for a
       // moment, already scrolled to a section of the next.
       if (entryOnShow() === entry) places()[name] = element.scrollTop;
     };
-    // A place just returned to is kept already, and a page still short of its
-    // content can't reach it yet.
-    if (place === undefined) keep();
+    keep();
     element.addEventListener('scroll', keep, { passive: true });
     return () => element.removeEventListener('scroll', keep);
   }, [location, viewport]);
