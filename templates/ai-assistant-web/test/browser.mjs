@@ -1411,7 +1411,6 @@ const SCENARIOS = {
       'a last day before the first says so',
       await says(page, 'comes before the first').isVisible()
     );
-    await page.goBack();
     await start.fill('');
     await end.fill('');
     await search.fill('nothing says this');
