@@ -30,7 +30,14 @@ async function signedIn(
   const page = await browser.newPage({ viewport: size, reducedMotion });
   page.setDefaultTimeout(20_000);
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock API answers a little after its worker has the page.
+  await page.waitForFunction(
+    async () =>
+      navigator.serviceWorker?.controller &&
+      (await fetch('/api/demo/accounts')).headers
+        .get('content-type')
+        ?.includes('json')
+  );
   const problem = await page.evaluate(async email => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
