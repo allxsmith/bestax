@@ -17,7 +17,7 @@
  * `docs/src/theme/CodeBlock/sandbox/moduleLines.mjs`), and react-live wraps
  * what is left in `return (…)`, so
  * the fence is one expression: an element or a function. The module here
- * drops the same lines, with the same `isModuleLine`, and exports that
+ * drops the same lines, with the same `moduleLineMask`, and exports that
  * expression. An `import type` line
  * stays, since the site drops it only because types do not run, and it is how
  * an example names a library type. Every other name comes from what the site
@@ -525,6 +525,16 @@ const FIXTURES = [
     ].join('\n')
   ),
   page(
+    'fixture/template-import.md',
+    [
+      'function example() {',
+      '  const snippet = `',
+      "import { Box } from 'bestax-bulma';\`;",
+      '  return <Box>{snippet}</Box>;',
+      '}',
+    ].join('\n')
+  ),
+  page(
     'fixture/trailing-comment.md',
     ['<Button color="primary">', '  Go', '</Button>', '// a note'].join('\n')
   ),
@@ -710,6 +720,10 @@ describe('the docs live examples type-check', () => {
       found[0],
       /^fixture\/imports-key\.md:7: TS2339 Property 'missing' /
     );
+  });
+
+  it('keeps an import line inside a template literal (#2673)', () => {
+    assert.deepEqual(about('fixture/template-import.md'), []);
   });
 
   it('binds the docs-only components, as the live scope does', () => {

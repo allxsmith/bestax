@@ -308,7 +308,7 @@ const LIBRARY = '@allxsmith/bestax-bulma';
 /**
  * A live fence's code as the site runs it: the lines the docs code block's
  * `transformCode` drops are blanked rather than removed, so every line keeps
- * its number. The predicate is the one it applies, `isModuleLine`.
+ * its number. The predicate is the one it applies, `moduleLineMask`.
  */
 function asRendered(lines) {
   const dropped = moduleLineMask(lines);
