@@ -56,11 +56,14 @@ function ThreadRow({
   thread: t,
   open,
   search,
+  beside,
 }: {
   thread: Thread;
   open: boolean;
   /** The filter, as the address has it, so opening a message keeps it. */
   search: string;
+  /** Whether the message opens beside the list, which then stays where it is. */
+  beside: boolean;
 }) {
   const last = t.messages.at(-1)!;
   return (
@@ -83,6 +86,7 @@ function ThreadRow({
           </Flex>
           <Link
             to={{ pathname: `/app/messages/${t.id}`, search }}
+            preventScrollReset={beside}
             aria-current={open ? 'page' : undefined}
           >
             {/* The link's own color is hard to read on the open one's fill. */}
@@ -262,6 +266,7 @@ export function Messages() {
                   <Tabs.Item key={name} active={name === show}>
                     <Link
                       to={name === 'All' ? '?' : `?show=${name}`}
+                      preventScrollReset
                       aria-current={name === show ? 'true' : undefined}
                     >
                       {name}
@@ -278,6 +283,7 @@ export function Messages() {
                     thread={t}
                     open={!narrow && t === open}
                     search={params.toString()}
+                    beside={!narrow}
                   />
                 ))}
               </ul>

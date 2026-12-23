@@ -22,6 +22,7 @@ const SCENARIOS = [
   'menu',
   'hero',
   'widths',
+  'back-after-a-section-link',
 ];
 
 const PAGES = [
@@ -490,6 +491,54 @@ export async function run({
           );
           await page.close();
         }
+    }
+
+    // Each browser restores a page's place in its own way, so each is tried.
+    if (scenarios.includes('back-after-a-section-link')) {
+      const record = recorder('back-after-a-section-link');
+      for (const type of ['chromium', 'firefox', 'webkit']) {
+        const other = await playwright[type].launch();
+        try {
+          const page = await other.newPage({
+            viewport: { width: 1000, height: 400 },
+            reducedMotion: 'reduce',
+          });
+          /** Checks the window comes to `y` and is still there a moment later. */
+          const isAt = async (step, y) => {
+            const at = () => page.evaluate(() => window.scrollY);
+            const near = async () => Math.abs((await at()) - y) <= 2;
+            for (let i = 0; i < 100 && !(await near()); i++)
+              await page.waitForTimeout(50);
+            await page.waitForTimeout(300);
+            record(`${step} in ${type}`, await near(), `${await at()} / ${y}`);
+          };
+          const leaveAt = async (step, y) => {
+            await page.evaluate(top => window.scrollTo(0, top), y);
+            await isAt(step, y);
+          };
+          // Pressed where it is, since a mouse would scroll to it first.
+          const press = async (selector, address) => {
+            const found = page.locator(selector).first();
+            await found.waitFor({ state: 'attached' });
+            await found.evaluate(node => node.click());
+            await page.waitForURL(url => url.href.endsWith(address));
+            // Some browsers go to the section a moment after the address changes.
+            await page.waitForTimeout(300);
+          };
+          await page.goto(new URL('', base).href);
+          await page.locator('a[href="#reviews"]').first().waitFor();
+          await leaveAt('the page scrolls', 150);
+          await press('a[href="#reviews"]', '#reviews');
+          await leaveAt('and so does its section', 500);
+          await page.goBack();
+          await isAt('Back returns to where the link was followed', 150);
+          await page.goForward();
+          await isAt('and Forward to where the section was left', 500);
+          await page.close();
+        } finally {
+          await other.close();
+        }
+      }
     }
   } finally {
     await browser.close();

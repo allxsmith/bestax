@@ -472,6 +472,55 @@ const SCENARIOS = {
       await settles(async () => !(await account(page)).frozen)
     );
   },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-to-a-section'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.endsWith(address));
+          // Some browsers go to the section a moment after the address changes.
+          await page.waitForTimeout(300);
+        };
+        await page.goto(new URL('/', app).href);
+        await press('a[href$="/#stocks"]', '/#stocks');
+        await page.waitForFunction(() => window.scrollY > 0);
+        await page.waitForTimeout(300);
+        const section = await page.evaluate(() => window.scrollY);
+        expect(`the link goes to its section in ${type}`, section > 0, section);
+        await leaveAt('the page is read on from there', section + 120);
+        await press('a[href$="/sign-in"]', '/sign-in');
+        await isAt('another page opens at its top', 0);
+        await page.goBack();
+        await isAt('Back returns to where the page was left', section + 120);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -495,7 +544,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

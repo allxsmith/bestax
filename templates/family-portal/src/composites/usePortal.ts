@@ -31,7 +31,7 @@ export function useKid(): [kid: Kid, setKid: (kid: Kid) => void] {
           else now.set('child', next);
           return now;
         },
-        { replace: true }
+        { replace: true, preventScrollReset: true }
       ),
   ];
 }

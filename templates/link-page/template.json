@@ -14,7 +14,13 @@
     { "path": "/tour", "title": "Tour" },
     { "path": "/booking", "title": "Booking" }
   ],
-  "blocks": ["color-scheme", "marketing-kit", "file-save", "contact-form"],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "file-save",
+    "contact-form",
+    "scroll-memory"
+  ],
   "scenes": ["moon-record", "scene-kit"],
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0",
