@@ -1183,10 +1183,7 @@ describe('useSegmentedEntry', () => {
 
     it('clears the auto-advance flag after a paste', () => {
       const { getByTestId } = render(
-        <Harness
-          format="HH:mm:ss"
-          initial={new Date(2024, 5, 7, 10, 30, 0)}
-        />
+        <Harness format="HH:mm:ss" initial={new Date(2024, 5, 7, 10, 30, 0)} />
       );
       const input = getByTestId('seg') as HTMLInputElement;
       focusSeg(input);
@@ -1204,10 +1201,7 @@ describe('useSegmentedEntry', () => {
 
     it('clears the auto-advance flag when clicking the active segment', () => {
       const { getByTestId } = render(
-        <Harness
-          format="HH:mm:ss"
-          initial={new Date(2024, 5, 7, 10, 30, 0)}
-        />
+        <Harness format="HH:mm:ss" initial={new Date(2024, 5, 7, 10, 30, 0)} />
       );
       const input = getByTestId('seg') as HTMLInputElement;
       focusSeg(input);
@@ -1224,10 +1218,7 @@ describe('useSegmentedEntry', () => {
 
     it('clears the auto-advance flag on Enter', () => {
       const { getByTestId } = render(
-        <Harness
-          format="HH:mm:ss"
-          initial={new Date(2024, 5, 7, 10, 30, 0)}
-        />
+        <Harness format="HH:mm:ss" initial={new Date(2024, 5, 7, 10, 30, 0)} />
       );
       const input = getByTestId('seg') as HTMLInputElement;
       focusSeg(input);
