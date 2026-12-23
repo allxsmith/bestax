@@ -25,6 +25,7 @@ import {
   SegmentedControl,
   Select,
   Span,
+  StatusRegion,
   Strong,
   Tag,
   TextArea,
@@ -259,6 +260,13 @@ export function RegisterCheck() {
   return <RegisterForm player="iris" checked />;
 }
 
+/** What the form says aloud, with a new `id` each time. */
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 function RegisterForm({
   player,
   checked = false,
@@ -296,6 +304,12 @@ function RegisterForm({
     'aria-invalid': problems[key] ? (true as const) : undefined,
   });
 
+  // Why a date was refused, said as its field is left, since the focus has gone
+  // by then. A try to send takes the focus to what's wrong, so it clears this.
+  const [said, setSaid] = useState<Said[]>([]);
+  const say = (text: string) =>
+    setSaid(([last]) => [{ id: String(Number(last?.id ?? 0) + 1), text }]);
+
   // The birth date as focus leaves its text, on the way to the calendar's
   // button too, which the field itself doesn't read.
   const readBorn = (typed: string) => {
@@ -303,11 +317,10 @@ function RegisterForm({
     const born = day ? toField(day) : '';
     if (born === form.born && (born || !typed.trim())) return;
     set('born', born);
-    if (!born && typed.trim())
-      setProblems(current => ({
-        ...current,
-        born: ENTER_BORN,
-      }));
+    if (!born && typed.trim()) {
+      setProblems(current => ({ ...current, born: ENTER_BORN }));
+      say(ENTER_BORN);
+    }
   };
 
   const program = programFor(form.born);
@@ -333,6 +346,7 @@ function RegisterForm({
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setSaid([]);
     const next = check(form);
     setProblems(next);
     setListed(next);
@@ -470,6 +484,7 @@ function RegisterForm({
                             : undefined
                       }
                     />
+                    <StatusRegion items={said} describe={sayText} />
                     <Span className="is-sr-only" role="status">
                       {!problems.born && placed}
                     </Span>

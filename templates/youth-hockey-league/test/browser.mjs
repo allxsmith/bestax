@@ -44,6 +44,18 @@ const PUBLIC = [
 
 const FAMILY = ['/register', '/register/check', '/register/done', '/family'];
 
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Opens `path` and waits for its heading. */
 async function open(page, app, path) {
   await page.goto(`${app}${path}`);
@@ -510,9 +522,19 @@ const SCENARIOS = {
     // It reads MM/DD/YYYY. Half a date isn't one, and is said.
     const birthDate = page.getByRole('combobox', { name: 'Birth date' });
     await birthDate.fill('0514');
+    await page.getByLabel('Last name').focus();
+    expect(
+      'half a birth date is said aloud and marked',
+      (await saidAloud(page, 'Enter a birth date as MM/DD/YYYY.')) &&
+        (await birthDate.getAttribute('aria-invalid')) === 'true'
+    );
+    await birthDate.fill('0514');
     const send = page.getByRole('button', { name: 'Register Wren' });
     await send.click();
-    await page.getByText('Enter a birth date as MM/DD/YYYY.').waitFor();
+    await page
+      .locator('.help')
+      .filter({ hasText: 'Enter a birth date as MM/DD/YYYY.' })
+      .waitFor();
     await birthDate.fill(`0514${born.slice(0, 4)}`);
     await send.click();
     await page
@@ -527,7 +549,8 @@ const SCENARIOS = {
     }
     expect(
       'a birth date places the player',
-      shown === `05/14/${born.slice(0, 4)}`,
+      shown === `05/14/${born.slice(0, 4)}` &&
+        (await birthDate.getAttribute('aria-invalid')) === null,
       { born, shown }
     );
     await page
