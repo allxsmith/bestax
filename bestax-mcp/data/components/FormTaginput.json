@@ -18,7 +18,7 @@
       "code": "import { z } from 'zod';\n\nfunction LabelsForm() {\n  const schema = z.object({\n    labels: z.array(z.object({ value: z.string(), label: z.string() })),\n  });\n  const form = useForm({ schema, defaultValues: { labels: [] } });\n  const labels = form.watch('labels');\n\n  return (\n    <Form form={form} aria-label=\"Labels\" onSubmit={() => {}}>\n      <FormTaginput\n        name=\"labels\"\n        label=\"Labels\"\n        createTag={text => ({\n          value: text.toLowerCase().replace(/\\s+/g, '-'),\n          label: text,\n        })}\n      />\n      <Paragraph role=\"status\">\n        {labels.map(({ value }) => value).join(', ') || 'No labels yet'}\n      </Paragraph>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- **The error is the input's description.** `Taginput` ties its `message` to its text input with\n  `aria-describedby`, so a screen reader reads the error after the label when the input takes\n  focus.\n- **`aria-invalid` is set on that input while the field, or one of its tags, has an error.**\n- **A failed submit moves focus to the text input** when it's the first field with an error, and\n  Backspace there takes the last tag off.\n- **Moving from the input to a tag's remove button counts as a blur**\n  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur\n  checks the tags then.\n- Everything on the [`Taginput` page](https://bestax.io/docs/api/form/taginput#accessibility) applies.",
+  "accessibility": "- **The error is the input's description.** `Taginput` ties its `message` to its text input with\n  `aria-describedby`, so a screen reader reads the error after the label when the input takes\n  focus.\n- **`aria-invalid` is set on that input while the field, or one of its tags, has an error.**\n- **A failed submit moves focus to the text input** when it's the first field with an error, and\n  Backspace there takes the last tag off.\n- **A form that validates on blur checks once focus leaves the whole control,** not as it moves from\n  the input to a tag's remove button. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.\n- Everything on the [`Taginput` page](https://bestax.io/docs/api/form/taginput#accessibility) applies.",
   "related": ["Form", "FormAutocomplete", "FormField", "Taginput", "useForm"],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formtaginput--default",
   "summary": "The `FormTaginput` component is a `Taginput` bound to a field of a form: the form holds the tags as an array, and the field's error, or the error of one of its tags, shows as its own `color` and `message`. A typed tag is a string, so the schema is usually `z.array(z.string())`. With a `createTag` that returns objects, the form holds those. Empty is `[]`, and a field the form holds as `undefined` or `null` shows no tags. The error of one tag (`tags.1`) shows on the control as a whole, and the first one found is the one shown.",
@@ -507,6 +507,24 @@
           "type": "React.Ref<HTMLInputElement>",
           "default": null,
           "description": "Ref forwarded to the input element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field and its tags.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field and its tags.",
           "required": false,
           "inherited": false,
           "deprecated": false

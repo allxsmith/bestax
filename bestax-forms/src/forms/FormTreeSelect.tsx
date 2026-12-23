@@ -76,8 +76,9 @@ export type FormTreeSelectProps<
  * empty one from `null` rather than `""`, which `TreeSelect` takes for an
  * item's value.
  *
- * Opening the panel moves focus into it, which `TreeSelect` reports as a
- * blur, so the field is marked touched then (#2918).
+ * The field is marked touched once focus leaves the control as a whole, and
+ * not as it moves into the panel. This needs bestax-bulma 5.93.1 or
+ * newer.
  *
  * @function
  * @param {FormTreeSelectProps} props - Props for FormTreeSelect.

@@ -149,9 +149,8 @@ checkbox modes to its string array fields, as
 - **`aria-invalid` is set on the field while there is an error,** and its border turns red.
 - **A failed submit moves focus to the field** when it's the first one with an error. The panel stays
   closed.
-- **Opening the panel counts as a blur today,** since focus moves into it and `TreeSelect` reports
-  that. With `mode: 'onBlur'` or `'onTouched'`, an empty required field shows its error while the
-  user is still picking, and the pick clears it.
+- **The field counts as touched once focus leaves the whole control,** not as it moves into the
+  panel. This needs `@allxsmith/bestax-bulma` 5.93.1 or newer.
 - Everything on the [`TreeSelect` page](../form/treeselect.md#accessibility) applies.
 
 ---

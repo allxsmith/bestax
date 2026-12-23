@@ -1,3 +1,23 @@
+## [1.21.1](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.0...bestax-mcp@1.21.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bestax-mcp:** answer once for a prop a package beside the library restates ([e48a23b](https://github.com/allxsmith/bestax/commit/e48a23b15e67342703054c2a61ce1bae856a1d94))
+* **bulma-ui:** call a form control's onBlur and onFocus once, as focus leaves and enters it ([d216bb7](https://github.com/allxsmith/bestax/commit/d216bb77e15cbb7d8f8683ceb44a2e901a29edb4))
+* **bulma-ui:** call TimeGrid's onBlur and onFocus once, not on every arrow key ([80eff4a](https://github.com/allxsmith/bestax/commit/80eff4a45d20cded9b5cad413252b7da18880627))
+* **bulma-ui:** commit a ColorInput's typed color before it calls onBlur ([2dc61f7](https://github.com/allxsmith/bestax/commit/2dc61f7808de4afd70b41927cc165c7b860fc2c9))
+* **bulma-ui:** count a TreeSelect's tags as part of it, and hand on a focus event that spreads ([6aa9635](https://github.com/allxsmith/bestax/commit/6aa963594d420ec0b5044517773e08e5959fe8b5))
+* **bulma-ui:** keep defaultPrevented true on the focus event a caller is handed ([0f936b5](https://github.com/allxsmith/bestax/commit/0f936b5b822190490afcd23b46ff59dbe9e4ab76))
+* **bulma-ui:** name a control's field in its focus events, and let a handler stop them ([4f8e47f](https://github.com/allxsmith/bestax/commit/4f8e47fddb61545769b4aff74291f0a5db0caafd))
+
+# [1.21.0](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.12...bestax-mcp@1.21.0) (2026-12-23)
+
+
+### Features
+
+* **bestax-mcp:** index the forms package ([2000f71](https://github.com/allxsmith/bestax/commit/2000f71c102de1420f64692cfb6261b4e88136c9))
+
 ## [1.20.12](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.11...bestax-mcp@1.20.12) (2026-12-23)
 
 

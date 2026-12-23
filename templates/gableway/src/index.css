@@ -1,0 +1,72 @@
+/* The home page's picture of the street, cropped to a band with the search
+   standing over its foot. No helper sets an aspect ratio or a negative
+   margin. */
+.street {
+  aspect-ratio: 12 / 5;
+}
+
+.street-search {
+  margin: -4rem auto 0;
+  max-width: 54rem;
+  position: relative;
+}
+
+/* A neighborhood's pin, on its place on the town. */
+.hood-pin {
+  box-shadow: 0 0 0 3px var(--bulma-white);
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+/* The map keeps to the window while the homes beside it scroll. */
+.map-pane {
+  position: sticky;
+  top: 1rem;
+}
+
+/* A listing's pictures: the front, and four rooms beside it. */
+.gallery {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.gallery-photo {
+  overflow: hidden;
+}
+
+.gallery-photo svg {
+  height: 100%;
+}
+
+@media (max-width: 768px) {
+  .street {
+    aspect-ratio: 4 / 3;
+  }
+
+  .gallery-photo:not(:first-child) {
+    display: none;
+  }
+}
+
+@media (min-width: 769px) {
+  .gallery {
+    grid-template: repeat(2, 13rem) / 2fr 1fr 1fr;
+  }
+
+  .gallery-photo:first-child {
+    grid-row: span 2;
+  }
+}
+
+/* The names of the rows stay put while the homes beside them scroll. */
+.compare th[scope='row'] {
+  background-color: var(--bulma-scheme-main-bis);
+  left: 0;
+  position: sticky;
+  z-index: 1;
+}
+
+.compare td,
+.compare thead th {
+  min-width: 11rem;
+}

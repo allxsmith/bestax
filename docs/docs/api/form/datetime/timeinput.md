@@ -915,6 +915,30 @@ Inside a `Control` with no `Field` around it, `TimeInput` renders no `Field` of 
 
 ---
 
+### With bestax-forms
+
+[`FormTimeInput`](../../forms/formtimeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function TableForm() {
+  const schema = z.object({
+    at: z.date('Pick a time'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Table" onSubmit={() => {}}>
+      <FormTimeInput name="at" label="Time" />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 ### On the input (segmented entry)
@@ -1098,6 +1122,8 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
 | `required`          | `boolean`                                                                        | `false`          | Marks the input as required.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `className`         | `string`                                                                         | —                | Additional CSS classes for the input.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `ref`               | `React.Ref<HTMLInputElement>`                                                    | —                | Forwarded to the underlying `<input>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `onFocus`           | `React.FocusEventHandler<HTMLInputElement>`                                      | —                | Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its button and the popover, or the inline wheels. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `onBlur`            | `React.FocusEventHandler<HTMLInputElement>`                                      | —                | Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its button and the popover, or the inline wheels. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `...`               | All standard `<input>` attributes and Bulma helper props                         | —                | Helper props go on the `.timeinput-container` `<div>`, with `className` and the other attributes, except that the background helpers go on the `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. Inline they all go on the `<div>`, and on the native mobile input, on the `<input>`. Among the other attributes, `aria-label`, `aria-labelledby` and `aria-describedby` go on the `<div>` too, so they don't name or describe the `<input>`, except the native one `mobileNative` renders. Name it with `TimeInput`'s `label`; with a labeled `Field` that isn't `grouped` or `hasAddons`, if you give it no `id`; or with an `id` and a `<label htmlFor>` of your own. Describe it with `TimeInput`'s `message`: `TimeInputBase` on its own has no way to describe it. Inline there is no `<input>` to name. See [Helper Props](../../helpers/usebulmaclasses.md) |
 
 **Types:**
