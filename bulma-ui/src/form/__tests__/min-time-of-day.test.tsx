@@ -274,8 +274,7 @@ describe('DateTimeInput', () => {
     const [hours] = screen.getAllByRole('spinbutton');
     fireEvent.keyDown(hours, { key: 'ArrowDown' });
     expect(onChange).not.toHaveBeenCalled();
-    // The wheel turned to 14 all the same, so 16 is two steps on.
-    fireEvent.keyDown(hours, { key: 'ArrowUp' });
+    // The refused turn left the wheel on 15, so 16 is the next step.
     fireEvent.keyDown(hours, { key: 'ArrowUp' });
     expect(onChange).toHaveBeenLastCalledWith(dec(16, 16, 30));
   });
