@@ -1,3 +1,10 @@
+## [1.21.4](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.3...bestax-mcp@1.21.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** omit Reveal inline transition styles when animation is off ([#3139](https://github.com/allxsmith/bestax/issues/3139)) ([977d5e3](https://github.com/allxsmith/bestax/commit/977d5e3a69fc14344105e3a5b54ed6fe49fdd441))
+
 ## [1.21.3](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.2...bestax-mcp@1.21.3) (2026-12-23)
 
 
