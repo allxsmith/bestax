@@ -2,7 +2,7 @@
 // which opens the quick ranges and a range of the visitor's own, and a step
 // on. From a tablet up the choices open in a Popover, and on a phone in a
 // Modal.
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Block,
   Button,
@@ -16,6 +16,7 @@ import {
   Paragraph,
   Popover,
   Span,
+  StatusRegion,
   TimeInput,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -81,6 +82,14 @@ const parseDay = (typed: string) => {
 // their size from the text helper.
 const SMALL_LABEL = { className: 'is-size-7' };
 
+/** A typed day the range can't take. */
+interface Refused {
+  id: string;
+  end: 0 | 1;
+  why: string;
+}
+const sayWhy = ({ why }: Refused) => why;
+
 function RangeForm({ onDone }: { onDone: () => void }) {
   const { from, to, quick, setWindow } = useDashboard();
   const wide = useWide('tablet');
@@ -104,18 +113,17 @@ function RangeForm({ onDone }: { onDone: () => void }) {
   const [presses, setPresses] = useState(0);
   // What was typed for a day, when the field can't take it: it puts back the
   // day it had, so the line under it says why, and the next Apply stops there.
-  const [refused, setRefused] = useState<{
-    end: 0 | 1;
-    why: string;
-  } | null>(null);
+  const [refused, setRefused] = useState<Refused | null>(null);
+  const refusalsRef = useRef(0);
+  const refuse = (end: 0 | 1, why: string) =>
+    setRefused({ id: String(++refusalsRef.current), end, why });
   const readDay = (end: 0 | 1, text: string) => {
     const typed = text.trim();
     const day = parseDay(typed);
-    if (typed && !day) setRefused({ end, why: `“${typed}” isn't a day` });
-    else if (day && day > today)
-      setRefused({ end, why: `${typed} hasn't come yet` });
+    if (typed && !day) refuse(end, `“${typed}” isn't a day`);
+    else if (day && day > today) refuse(end, `${typed} hasn't come yet`);
     else if (day && end === 1 && first && day < first)
-      setRefused({ end, why: `${typed} comes before the start` });
+      refuse(end, `${typed} comes before the start`);
     // Leaving the other day doesn't settle this one.
     else setRefused(last => (last?.end === end ? null : last));
   };
@@ -216,9 +224,12 @@ function RangeForm({ onDone }: { onDone: () => void }) {
               // doesn't move the button being pressed.
               message={refused?.why ?? 'Like Dec 5, 2026 or 12/05/2026'}
               messageColor={refused ? 'danger' : undefined}
+              aria-invalid={refused ? true : undefined}
               controlSize="small"
               size="small"
             />
+            {/* The focus has left by the time the line turns up. */}
+            <StatusRegion items={refused ? [refused] : []} describe={sayWhy} />
           </Block>
         </Field>
         <Grid isFixed fixedCols={2} gap={2} mb="2">

@@ -11,6 +11,18 @@
 
 /* global document, getComputedStyle, window */
 
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const SCENARIOS = ['bar', 'typed', 'rows', 'layout', 'panel', 'phone'];
 
 /** The words of the panels' titles that are broken across two lines. */
@@ -290,11 +302,17 @@ export async function run({
           `the line under the days says so of ${text}`,
           await dialog.locator('.help').filter({ hasText: says }).isVisible()
         );
+        record(
+          'and it is said aloud, with the days marked wrong',
+          (await saidAloud(dialog, says)) &&
+            (await start.getAttribute('aria-invalid')) === 'true'
+        );
         await start.fill(want);
         await end.focus();
         record(
           'and goes back to the example once a day is read',
-          await dialog.getByText('Like Dec 5, 2026').isVisible()
+          (await dialog.getByText('Like Dec 5, 2026').isVisible()) &&
+            (await start.getAttribute('aria-invalid')) === null
         );
       }
       const early = await dayAt(12, 'en-US', words);
