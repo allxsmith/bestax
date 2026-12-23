@@ -30,12 +30,18 @@ export interface Plan {
   /** A Font Awesome icon's name for the plan's tile. */
   icon: string;
   /**
-   * The price in whole dollars: a month's, billed monthly, where the plans
-   * bill by the month or the year, and otherwise the price of one `unit`.
+   * The price in dollars, with cents where it has them: a month's, billed
+   * monthly, where the plans bill by the month or the year, and otherwise
+   * the price of one `unit`.
    * A plan bills where the plans do and its price is above 0, so a free
    * plan never shows a bill.
    */
   price: number;
+  /**
+   * A year's bill, where it isn't ten of the monthly price. Give it to every
+   * plan that bills, or to none, and say what it saves in `yearlyNote`.
+   */
+  yearly?: number;
   /**
    * The words after this plan's price, in place of the plans' `unit`, such
    * as `for good` on a free plan. They change only the words: a plan that
@@ -55,23 +61,44 @@ export interface Plan {
 
 export type Period = 'monthly' | 'yearly';
 
-/** A yearly bill: ten of the monthly prices the plan shows, two months free. */
+/** Rounds to whole dollars, or to cents for a plan priced with them. */
+const rounded = ({ price, yearly = 0 }: Plan, dollars: number) =>
+  Number.isInteger(price) && Number.isInteger(yearly)
+    ? Math.round(dollars)
+    : Math.round(dollars * 100) / 100;
+
+/** `1,200` or `3.99`: cents only where there are some. */
+const inDollars = (dollars: number) =>
+  dollars.toLocaleString('en-US', {
+    minimumFractionDigits: Number.isInteger(dollars) ? 0 : 2,
+    maximumFractionDigits: 2,
+  });
+
+/**
+ * A yearly bill: the plan's own, or ten of the monthly prices it shows, two
+ * months free.
+ */
 export const yearlyTotal = (plan: Plan, scale = 1) =>
-  Math.round(plan.price * scale) * 10;
+  plan.yearly === undefined
+    ? rounded(plan, rounded(plan, plan.price * scale) * 10)
+    : rounded(plan, plan.yearly * scale);
 
 /** What a plan costs a month: billed monthly, or its yearly bill spread over twelve. */
 export const monthlyPrice = (plan: Plan, period: Period, scale = 1) =>
   period === 'yearly'
-    ? Math.round(yearlyTotal(plan, scale) / 12)
-    : Math.round(plan.price * scale);
+    ? rounded(plan, yearlyTotal(plan, scale) / 12)
+    : rounded(plan, plan.price * scale);
 
 /** Monthly or yearly, with a tag that says what yearly saves. */
 export function BillingSwitch({
   value,
   onChange,
+  yearlyNote = 'Yearly: 2 months free',
 }: {
   value: Period;
   onChange: (period: Period) => void;
+  /** What the tag says yearly saves. */
+  yearlyNote?: string;
 }) {
   return (
     <Flex justifyContent="center" alignItems="center" gap="3" flexWrap="wrap">
@@ -98,12 +125,31 @@ export function BillingSwitch({
           colorShade="on-scheme"
         />
         <Span textColor="success" colorShade="on-scheme">
-          Yearly: 2 months free
+          {yearlyNote}
         </Span>
       </Tag>
     </Flex>
   );
 }
+
+/**
+ * What the popular plan is written in: `white`, or `invert`, the color that
+ * reads on primary, for a site whose primary is too light for white.
+ */
+export type PopularInk = 'white' | 'invert';
+
+const INKS = {
+  white: {
+    ink: { textColor: 'white' },
+    faint: { textColor: 'primary', colorShade: '90' },
+    tile: { bgColor: 'primary', backgroundColorShade: '25' },
+  },
+  invert: {
+    ink: { textColor: 'primary', colorShade: 'invert' },
+    faint: { textColor: 'primary', colorShade: 'invert' },
+    tile: { bgColor: 'primary', backgroundColorShade: '70' },
+  },
+} as const;
 
 function PlanBody({
   plan,
@@ -112,6 +158,7 @@ function PlanBody({
   unit,
   billing,
   popularLabel,
+  popularInk,
   action,
 }: {
   plan: Plan;
@@ -120,23 +167,23 @@ function PlanBody({
   unit: string;
   billing: boolean;
   popularLabel: string;
+  popularInk: PopularInk;
   action: ReactNode;
 }) {
   const on = Boolean(plan.popular);
   const bills = billing && plan.price > 0;
   const price = bills
     ? monthlyPrice(plan, period, scale)
-    : Math.round(plan.price * scale);
+    : rounded(plan, plan.price * scale);
+  const { ink, faint, tile } = INKS[popularInk];
   const lines = [
     bills &&
       (period === 'yearly'
-        ? `$${yearlyTotal(plan, scale).toLocaleString('en-US')} billed once a year`
+        ? `$${inDollars(yearlyTotal(plan, scale))} billed once a year`
         : 'Billed monthly, cancel any time'),
     plan.note,
   ].filter((line): line is string => Boolean(line));
-  const weak = on
-    ? ({ textColor: 'primary', colorShade: '90' } as const)
-    : ({ textColor: 'grey' } as const);
+  const weak = on ? faint : ({ textColor: 'grey' } as const);
   return (
     <>
       <Flex justifyContent="space-between" alignItems="center">
@@ -146,11 +193,7 @@ function PlanBody({
           textSize="4"
           radius="large"
           {...(on
-            ? ({
-                bgColor: 'primary',
-                backgroundColorShade: '25',
-                textColor: 'white',
-              } as const)
+            ? { ...tile, ...ink }
             : ({
                 bgColor: 'primary',
                 backgroundColorShade: 'soft',
@@ -171,18 +214,14 @@ function PlanBody({
         textWeight="semibold"
         mt="4"
         mb="1"
-        textColor={on ? 'white' : undefined}
+        {...(on ? ink : {})}
       >
         {plan.name}
       </Title>
       <Paragraph {...weak}>{plan.blurb}</Paragraph>
       <Paragraph mt="5">
-        <Span
-          textSize="1"
-          textWeight="bold"
-          textColor={on ? 'white' : undefined}
-        >
-          ${price.toLocaleString('en-US')}
+        <Span textSize="1" textWeight="bold" {...(on ? ink : {})}>
+          ${inDollars(price)}
         </Span>{' '}
         <Span {...weak}>{plan.unit ?? unit}</Span>
       </Paragraph>
@@ -209,7 +248,7 @@ function PlanBody({
               iconProps={{
                 name: 'check',
                 ...(on
-                  ? ({ textColor: 'white' } as const)
+                  ? ink
                   : ({
                       textColor: 'primary',
                       colorShade: 'on-scheme',
@@ -217,7 +256,7 @@ function PlanBody({
               }}
               display="inline-flex"
               flexWrap="nowrap"
-              textColor={on ? 'white' : undefined}
+              {...(on ? ink : {})}
               style={{ overflowWrap: 'anywhere' }}
             >
               {feature}
@@ -241,6 +280,8 @@ export function PricingPlans({
   unit = '/ month',
   billing = true,
   popularLabel = 'Most popular',
+  popularInk = 'white',
+  yearlyNote,
   action,
 }: {
   plans: Plan[];
@@ -258,6 +299,9 @@ export function PricingPlans({
   billing?: boolean;
   /** The words on the popular plan's tag. */
   popularLabel?: string;
+  popularInk?: PopularInk;
+  /** What the switch's tag says yearly saves, for plans with a `yearly` bill. */
+  yearlyNote?: string;
   action: (plan: Plan) => ReactNode;
 }) {
   const [period, setPeriod] = useState<Period>('monthly');
@@ -269,12 +313,19 @@ export function PricingPlans({
       unit={unit}
       billing={billing}
       popularLabel={popularLabel}
+      popularInk={popularInk}
       action={action(plan)}
     />
   );
   return (
     <>
-      {billing && <BillingSwitch value={period} onChange={setPeriod} />}
+      {billing && (
+        <BillingSwitch
+          value={period}
+          onChange={setPeriod}
+          yearlyNote={yearlyNote}
+        />
+      )}
       <Grid
         isFixed
         fixedCols={1}
@@ -287,7 +338,7 @@ export function PricingPlans({
             {plan.popular ? (
               <Box
                 bgColor="primary"
-                textColor="white"
+                {...INKS[popularInk].ink}
                 fullHeight
                 shadow="shadowless"
                 p="5"

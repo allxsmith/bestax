@@ -50,15 +50,22 @@ beforeAll(async () => {
   }).stdout.trim();
   const tracked = trackedTemplates(REPO);
   const { templates, shared } = readTemplates(REPO, { tracked });
-  for (const record of [...templates, ...partPreviews(shared)]) {
-    const files = await projectFiles(REPO, record.target ?? record.slug, {
-      tracked,
-      shared,
-    });
-    sources.set(record.slug, sourceHash(files, capturePlan(record)));
+  // Side by side, since on a busy runner each file read on its own waits its
+  // turn, and the projects hold thousands between them.
+  const records = [...templates, ...partPreviews(shared)];
+  const hashes = await Promise.all(
+    records.map(async record => {
+      const target = record.target ?? record.slug;
+      const files = await projectFiles(REPO, target, { tracked, shared });
+      return sourceHash(files, capturePlan(record));
+    })
+  );
+  records.forEach((record, i) => {
+    sources.set(record.slug, hashes[i]);
     if (!record.target) templateSlugs.push(record.slug);
-  }
-});
+  });
+  // Every template adds to this, so it has longer than Vitest's own limit.
+}, 60_000);
 
 afterAll(() => {
   if (work) rmSync(work, { recursive: true, force: true });

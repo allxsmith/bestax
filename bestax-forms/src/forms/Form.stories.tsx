@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import {
   Checkbox,
+  Field,
   Input,
   Notification,
   Numberinput,
@@ -170,7 +171,7 @@ function OrderForm() {
         name="terms"
         control={form.control}
         render={({ field: { value, message, messageColor, ...field } }) => (
-          <>
+          <Field>
             <Checkbox
               checked={value}
               aria-describedby={message ? 'order-terms-error' : undefined}
@@ -183,7 +184,7 @@ function OrderForm() {
                 {message}
               </Paragraph>
             )}
-          </>
+          </Field>
         )}
       />
       <FormSubmit color="primary">Place order</FormSubmit>

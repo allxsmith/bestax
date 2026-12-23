@@ -22,6 +22,7 @@ import {
   type CheckoutDraft,
   type CheckoutProblem,
   type Order,
+  type OrderExtra,
   type OrderTotals,
   type PlaceOrder,
   type PlaceOrderResult,
@@ -41,6 +42,8 @@ export interface TaxedSums {
   subtotal: number;
   discount: number;
   shipping: number;
+  /** What the `extras` come to, for a store that taxes them. */
+  extras: number;
   address: Address;
 }
 
@@ -52,6 +55,12 @@ export interface CheckoutOptions {
   promos?: Record<string, number>;
   /** The tax, or how to work it out. Left out, the totals have no tax. */
   tax?: number | ((sums: TaxedSums) => number);
+  /**
+   * What is paid for beside the goods, such as gift wrap. Each is a row of
+   * the sums, before the credit comes off. No promo code takes from them,
+   * and they don't count toward free shipping.
+   */
+  extras?: OrderExtra[];
   /** What something other than the card covers. With nothing left to pay, no card is asked for. */
   credit?: number;
   /**
@@ -104,10 +113,17 @@ const MISSING: Record<AddressKey, string> = {
   phone: 'Enter a phone number the courier can call.',
 };
 
-function addressProblems(
+/**
+ * What is wrong with an address, in the words the form uses, for another
+ * form of the store's, such as an account's saved addresses. `billing` asks
+ * for no phone, and names the fields and the words after the billing address.
+ */
+export function addressProblems(
   address: Address,
-  regions: Region[],
-  billing = false
+  {
+    regions = US_REGIONS,
+    billing = false,
+  }: { regions?: Region[]; billing?: boolean } = {}
 ): CheckoutProblem[] {
   const problems: CheckoutProblem[] = [];
   for (const key of Object.keys(MISSING) as AddressKey[]) {
@@ -191,6 +207,7 @@ export function useCheckout({
   shippingOptions = [],
   promos,
   tax,
+  extras = [],
   credit = 0,
   initial,
   regions = US_REGIONS,
@@ -246,19 +263,26 @@ export function useCheckout({
     freeShippingOver: shipping?.freeOver,
     promos,
   });
+  const added = extras.map(extra => ({
+    ...extra,
+    amount: Math.max(Math.round(extra.amount), 0),
+  }));
+  const beside = added.reduce((sum, { amount }) => sum + amount, 0);
   const taxed =
     typeof tax === 'function'
       ? tax({
           subtotal: sums.subtotal,
           discount: sums.discount,
           shipping: sums.shipping ?? 0,
+          extras: beside,
           address: values.address,
         })
       : tax;
-  const total = sums.total + Math.round(taxed ?? 0);
+  const total = sums.total + beside + Math.round(taxed ?? 0);
   const covered = Math.min(Math.max(Math.round(credit), 0), total);
   const worked: OrderTotals = {
     ...sums,
+    ...(added.length ? { extras: added } : {}),
     ...(taxed === undefined ? {} : { tax: Math.round(taxed) }),
     total,
     ...(covered ? { credit: covered } : {}),
@@ -293,7 +317,7 @@ export function useCheckout({
               message: 'Enter an email like name@example.com.',
             },
           ];
-    if (part === 'address') return addressProblems(values.address, regions);
+    if (part === 'address') return addressProblems(values.address, { regions });
     if (part === 'own') return checkOwn?.() ?? [];
     if (due === 0) return [];
     const wrong = checkTestCard(values.card, cards).problems;
@@ -305,7 +329,7 @@ export function useCheckout({
       ),
       ...(values.sameBilling
         ? []
-        : addressProblems(values.billing, regions, true)),
+        : addressProblems(values.billing, { regions, billing: true })),
     ];
   };
 
