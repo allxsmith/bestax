@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Bracket",
+  "description": "A single-elimination bracket: rounds joined by lines, each match a card of two teams with seeds and scores, and tabs for the rounds on a phone.",
+  "blocks": ["league-kit"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

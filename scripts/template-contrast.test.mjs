@@ -6,7 +6,9 @@
  * deepened, close to the original's hue, until the label passes. This holds
  * each one there: it reads the rule from the template's stylesheet and
  * measures the text against every color of its fill, so a gradient passes
- * from end to end, in each state the rule list names.
+ * from end to end, in each state the rule list names. A port names its colors
+ * once at the top of its stylesheet (#2745), so a `var()` is read back to the
+ * color its `:root` gives it.
  */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -29,7 +31,7 @@ const SPOTS = [
   {
     template: 'coming-soon',
     name: 'the Notify me button',
-    rules: [{ selector: '.button.is-info.is-medium' }],
+    rules: [{ selector: '.soon-notify .button' }],
   },
   {
     template: 'cv',
@@ -51,8 +53,8 @@ const SPOTS = [
     name: 'the Login button',
     rules: [
       { selector: '.button.is-info' },
-      { selector: '.button.is-info:hover', text: '#fff' },
-      { selector: '.button.is-info:active', text: '#fff' },
+      { selector: '.button.is-info:hover', text: 'var(--bulma-white)' },
+      { selector: '.button.is-info:active', text: 'var(--bulma-white)' },
     ],
   },
   {
@@ -66,6 +68,9 @@ const SPOTS = [
 ];
 
 const NAMED = { white: '#ffffff', black: '#000000' };
+
+/** The colors of Bulma's own a rule may use, which no template redefines. */
+const BULMA = { '--bulma-white': '#ffffff' };
 
 /** `#rgb`, `#rrggbb` or a color's name, as `[r, g, b]` from 0 to 255. */
 function rgb(color) {
@@ -92,11 +97,18 @@ function contrast(a, b) {
   return (light + 0.05) / (dark + 0.05);
 }
 
-/** The declarations of the one rule a stylesheet gives exactly `selector`. */
-function declarations(css, selector) {
-  const rules = [
-    ...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g),
-  ].filter(([, selectors]) => selectors.trim() === selector);
+/**
+ * The declarations of the one rule a stylesheet gives exactly `selector`.
+ * `nested: false` passes over the rules inside an at-rule, such as a `:root`
+ * for reduced motion.
+ */
+function declarations(css, selector, { nested = true } = {}) {
+  let sheet = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  if (!nested)
+    sheet = sheet.replace(/@[^{};]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+  const rules = [...sheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(
+    ([, selectors]) => selectors.trim() === selector
+  );
   assert.equal(rules.length, 1, `one rule for exactly ${selector}`);
   return Object.fromEntries(
     rules[0][2]
@@ -108,6 +120,26 @@ function declarations(css, selector) {
         value.join(':').replace('!important', '').trim(),
       ])
   );
+}
+
+/**
+ * `value` with each `var(--name)` replaced by what the stylesheet's `:root`
+ * gives that name, or by Bulma's color. A name neither gives stays as it is,
+ * so `colorsOf` refuses it.
+ */
+function resolve(value, css) {
+  if (!/var\(/.test(value)) return value;
+  const root = declarations(css, ':root', { nested: false });
+  const seen = new Set();
+  let out = value;
+  for (let m; (m = /var\(\s*(--[\w-]+)\s*\)/.exec(out));) {
+    const [use, name] = m;
+    const to = root[name] ?? BULMA[name];
+    if (to === undefined || seen.has(name)) return out;
+    if (/var\(/.test(to)) seen.add(name);
+    out = out.replaceAll(use, to);
+  }
+  return out;
 }
 
 const COLOR = /#[0-9a-f]{6}\b|#[0-9a-f]{3}\b|\b(?:white|black)\b/gi;
@@ -153,6 +185,20 @@ describe('contrast', () => {
     assert.throws(() => colorsOf('orange'), /can't measure/);
   });
 
+  it("reads a named color back to what the stylesheet's :root gives it", () => {
+    const css = `
+      :root { --amber: #b06105; --brand: var(--amber); --loop: var(--loop); }
+      @media (prefers-reduced-motion: reduce) { :root { --amber: #fff; } }`;
+    assert.equal(resolve('#fff', css), '#fff');
+    assert.equal(
+      resolve('linear-gradient(135deg, var(--brand) 0%, #92400e)', css),
+      'linear-gradient(135deg, #b06105 0%, #92400e)'
+    );
+    assert.equal(resolve('var(--bulma-white)', css), '#ffffff');
+    assert.throws(() => colorsOf(resolve('var(--gone)', css)), /can't measure/);
+    assert.throws(() => colorsOf(resolve('var(--loop)', css)), /can't measure/);
+  });
+
   it('fails the fills the originals had', () => {
     assert.ok(contrast('#fff', '#f59e0b') < AA);
     assert.ok(contrast('#fff', '#667eea') < AA);
@@ -172,16 +218,18 @@ describe("the ports' white labels", () => {
       );
       for (const { selector, text } of rules) {
         const rule = declarations(css, selector);
-        const fill = rule.background ?? rule['background-color'];
-        const label = rule.color ?? text;
+        const named = rule.background ?? rule['background-color'];
+        const fill = named && resolve(named, css);
+        const color = rule.color ?? text;
+        const label = color && resolve(color, css);
         assert.ok(fill && label, `${selector} names a fill and a text color`);
         const fills = colorsOf(fill);
         assert.ok(fills.length > 0, `${selector}'s fill names a color`);
-        for (const color of fills) {
-          const ratio = contrast(label, color);
+        for (const stop of fills) {
+          const ratio = contrast(label, stop);
           assert.ok(
             ratio >= AA,
-            `templates/${template}/src/index.css: ${selector} puts ${label} on ${color}, ` +
+            `templates/${template}/src/index.css: ${selector} puts ${label} on ${stop}, ` +
               `which reads at ${ratio.toFixed(2)}:1, under ${AA}:1. Deepen the fill.`
           );
         }

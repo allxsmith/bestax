@@ -1,0 +1,124 @@
+/*
+ * What no component or helper sets, from Bulma's own variables, so it
+ * follows the color scheme.
+ */
+
+/*
+ * The family helper's second family is Fraunces, the serif the titles are
+ * set in. bestax.css fixes the helper's font when it is built, so the helper
+ * is pointed at the serif here.
+ */
+.is-family-secondary {
+  font-family:
+    'Fraunces Variable', Georgia, 'Times New Roman', serif !important;
+}
+
+/* A photograph's box, at the shape it was cropped to. */
+.photo {
+  overflow: hidden;
+}
+
+.photo.is-landscape {
+  aspect-ratio: 3 / 2;
+}
+
+.photo.is-portrait {
+  aspect-ratio: 4 / 5;
+}
+
+.photo.is-square {
+  aspect-ratio: 1;
+}
+
+.photo.is-strip {
+  aspect-ratio: 3 / 1;
+}
+
+/* Over a card's words on a phone, and beside them, as tall as they are, from a tablet up. */
+.photo.is-filling {
+  aspect-ratio: 3 / 2;
+}
+
+@media screen and (min-width: 769px) {
+  .photo.is-filling {
+    aspect-ratio: auto;
+    height: 100%;
+    min-height: 14rem;
+  }
+}
+
+/* The wall: photographs of different heights, packed into columns. */
+.wall {
+  column-gap: 1.5rem;
+  columns: 1;
+}
+
+@media screen and (min-width: 640px) {
+  .wall {
+    columns: 2;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .wall.is-three {
+    columns: 3;
+  }
+}
+
+.wall-photo {
+  break-inside: avoid;
+}
+
+/* The photograph is the button: no box of its own, and the whole picture to press. */
+.photo-button {
+  cursor: zoom-in;
+  display: block;
+  height: auto;
+  padding: 0;
+  width: 100%;
+}
+
+/* A dark foot over a photograph, so the words on it can be read. */
+.scrim {
+  background: linear-gradient(to top, hsl(0 0% 0% / 0.8), transparent 70%);
+}
+
+/* On a hero, the navbar's strip is darkened too. */
+.scrim.is-hero {
+  background:
+    linear-gradient(to bottom, hsl(0 0% 0% / 0.6), transparent 7rem),
+    linear-gradient(to top, hsl(0 0% 0% / 0.8), transparent 70%);
+}
+
+/* And over a pale picture, the side the words sit on. */
+.scrim.is-hero.is-pale {
+  background:
+    linear-gradient(to bottom, hsl(0 0% 0% / 0.6), transparent 7rem),
+    linear-gradient(to right, hsl(0 0% 0% / 0.6) 28%, transparent 68%),
+    linear-gradient(to top, hsl(0 0% 0% / 0.8), transparent 70%);
+}
+
+/* The wall behind a print, a shade off the page: no helper has it. */
+.print-wall {
+  background-color: var(--bulma-scheme-main-ter);
+}
+
+/* A print's white mat. The paper is white in both schemes. */
+.mat {
+  background-color: var(--bulma-white);
+  box-shadow: 0 1rem 2rem -0.75rem hsl(0 0% 0% / 0.4);
+}
+
+/*
+ * The footer's last column holds an email address, so it gets more of the row
+ * than the lists beside it, and an icon stays on its line's first row.
+ */
+.footer .icon-text {
+  flex-wrap: nowrap;
+}
+
+@media screen and (min-width: 1024px) {
+  .footer .column:last-child {
+    flex-grow: 1.8;
+  }
+}

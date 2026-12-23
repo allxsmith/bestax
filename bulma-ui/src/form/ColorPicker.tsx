@@ -904,7 +904,7 @@ ColorPickerInput.displayName = 'ColorPicker.Input';
  * own, so a screen reader hears the picker is invalid where you type its
  * value. A `ColorPicker.Input` given either of its own keeps its own.
  *
- * @extraProp {React.Ref<HTMLDivElement>} [ref] - Ref forwarded to the picker's `<div>`.
+ * @extraProp {React.Ref<HTMLDivElement>} [ref] - Ref forwarded to the picker's `<div>`. It doesn't take focus itself, so focus the control through it with `focusControl`.
  * @extraProp {string} [aria-label] - Names the picker's group when there's no `label`.
  * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: every part of the picker.
  * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: every part of the picker.

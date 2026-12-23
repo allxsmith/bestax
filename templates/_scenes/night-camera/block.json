@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Night camera",
+  "description": "A camera standing with its strap curled beside it, a peak and the moon caught in its lens, with stars round it.",
+  "scenes": ["scene-kit"]
+}

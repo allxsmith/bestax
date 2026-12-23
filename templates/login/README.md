@@ -25,7 +25,10 @@ and starts it.
 
 - `src/App.tsx` lays out the page, and `LoginForm.tsx`, `AccountLinks.tsx` and `SiteFooter.tsx`
   hold its sections, built from bestax components in place of the original's Bulma markup.
-- `src/index.css` is the original's stylesheet, ported. The page's picture is drawn by
+- `src/index.css` names the original's colors once, at the top, and hands them to Bulma's own
+  variables where Bulma has one. Change a color there and it changes everywhere. The few rules
+  below draw what no component does: the frosted panel, the Login button's gradient, the links on
+  the picture and the skip link. The page's picture is drawn by
   `src/scenes/lighthouse/` (see [Images](#images)), and `public/` holds the favicon.
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
@@ -41,6 +44,8 @@ and starts it.
   gradient's light end.
 - The "Remember me" box is bestax's `Checkbox`, which draws its own, larger box in place of the
   browser's.
+- The focus ring on links, buttons and fields is Bulma's own, in the amber the original's fields
+  focus with, in place of the original's dark ring, which is hard to see on this picture.
 - `index.html` pins Bulma's light scheme, which the original is designed for. The original held
   its inputs light in a dark system scheme with rules of its own, which the port leaves out.
 - Submitting the form stays on the page. The original posts to `#`, which a static host answers

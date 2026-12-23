@@ -14,6 +14,10 @@
       "code": "function example() {\n  const countries = [\n    'United States',\n    'United Kingdom',\n    'Canada',\n    'Australia',\n    'Germany',\n    'France',\n  ];\n\n  return (\n    <Autocomplete\n      label=\"Country\"\n      data={countries}\n      placeholder=\"Select a country...\"\n      openOnFocus\n    />\n  );\n}"
     },
     {
+      "title": "Starting Text",
+      "code": "function example() {\n  return (\n    <Autocomplete\n      label=\"Fruit\"\n      data={['Apple', 'Banana', 'Cherry']}\n      defaultValue=\"Banana\"\n      placeholder=\"Search fruit...\"\n      clearable\n    />\n  );\n}"
+    },
+    {
       "title": "With Clear Button",
       "code": "function example() {\n  const options = ['Option 1', 'Option 2', 'Option 3', 'Option 4'];\n\n  return (\n    <Autocomplete\n      data={options}\n      label=\"Option\"\n      placeholder=\"Search options...\"\n      clearable\n    />\n  );\n}"
     },
@@ -113,6 +117,15 @@
           "type": "string",
           "default": null,
           "description": "The current input value (controlled).",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "string | number | readonly string[]",
+          "default": null,
+          "description": "The text the input starts with when it isn't controlled. A number or an array is turned into text the way an `<input>` does it. `value` wins when both are given.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -450,6 +463,15 @@
           "type": "React.FocusEventHandler<HTMLDivElement>",
           "default": null,
           "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its clear button and the list.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "React.FormEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "React's `change` event for the input as it bubbles to the wrapper `<div>`, so it fires on each keystroke, on typing only, and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.",
           "required": false,
           "inherited": false,
           "deprecated": false

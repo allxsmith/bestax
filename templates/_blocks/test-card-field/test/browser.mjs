@@ -368,8 +368,9 @@ const SCENARIOS = {
     expect('then the number', (await focused()) === 'card-number');
   },
 
-  // A refusal is about the slip just made, and goes once the field is left
-  // or the form is checked.
+  // A refusal is about the slip just made, and goes once the form is checked.
+  // Leaving the field keeps it: taking its line away as the button is pressed
+  // would move the button from under the pointer.
   async 'a-refusal-does-not-outlive-its-slip'({ page, expect }) {
     await fill(page, '0000 0000 0000 0002');
     await number(page).focus();
@@ -383,14 +384,15 @@ const SCENARIOS = {
       'and the number kept',
       (await number(page).inputValue()) === '0000 0000 0000 0002'
     );
-    await page.getByLabel('Security code').focus();
+    const code = page.getByLabel('Security code');
+    const top = async () => (await code.boundingBox()).y;
+    const before = await top();
+    await code.focus();
     expect(
-      'leaving the field clears it',
-      (await messageOf(page, 'Card number')) === ''
+      'leaving the field moves nothing below it',
+      (await top()) === before,
+      [before, await top()]
     );
-    await number(page).focus();
-    await page.keyboard.press('Home');
-    await page.keyboard.type('4');
     await page.keyboard.press('Enter');
     await page.locator('.notification').waitFor();
     expect(
