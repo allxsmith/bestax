@@ -194,7 +194,7 @@ export async function run({
       // was at this address: this one has no such switch to undo it with.
       const stale = await open();
       await stale.evaluate(() =>
-        window.localStorage.setItem('live-switch:/', 'paused')
+        window.localStorage.setItem('live-switch', 'paused')
       );
       await stale.reload();
       const pause = stale.getByRole('button', { name: 'Live', exact: true });

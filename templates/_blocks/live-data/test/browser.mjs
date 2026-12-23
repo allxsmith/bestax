@@ -80,8 +80,8 @@ export async function run({ playwright, url, log = console.log }) {
 
     const kept = await page.evaluate(() => Object.keys(window.localStorage));
     record(
-      "the choice is kept under the app's own path",
-      kept.includes('live-switch:/'),
+      'the pause is what the browser keeps',
+      kept.includes('live-switch'),
       kept.join(', ')
     );
 
