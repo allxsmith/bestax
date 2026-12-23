@@ -139,7 +139,8 @@
         {
           "id": "help-center",
           "label": "Help center",
-          "description": "Answers grouped by topic, with search and a way to contact support."
+          "description": "Answers grouped by topic, with search and a way to contact support.",
+          "intro": "Where a customer goes before they write to anyone: topics, short answers and a search that shows results by topic. Cards lay out the topics, a Collapse opens the quick answers in place, and when the page isn't enough, a form with RadioCard and Dropzone sends the question to a person."
         },
         {
           "id": "changelog",
@@ -596,6 +597,7 @@
       "id": "travel",
       "label": "Travel and outdoors",
       "description": "Trips, places to stay away from home, and time outside.",
+      "intro": "Trips, stays and flights, sold to people who are picturing themselves there. The pages lead with a scene of the place, then get practical: dates, prices, what's included and what happens when plans change, in tables and lists a phone can show at the gate.",
       "children": [
         {
           "id": "tours",
@@ -610,7 +612,8 @@
         {
           "id": "airlines",
           "label": "Airlines",
-          "description": "Airlines and the services around flying."
+          "description": "Airlines and the services around flying.",
+          "intro": "Airlines and the services around flying, where most visits start with a worry: a bag, a delay, a changed plan. A Table shows today's flights with a Tag for each status, a booking opens from a code and a name, and the rules on bags and refunds are given up front."
         },
         {
           "id": "camping",
