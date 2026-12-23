@@ -44,7 +44,8 @@
     "logo-row",
     "steps",
     "stats-band",
-    "call-to-action"
+    "call-to-action",
+    "scroll-memory"
   ],
   "scenes": ["city-skyline", "town-map", "scene-kit"],
   "tags": [

@@ -35,7 +35,8 @@
     "feature-grid",
     "faq",
     "call-to-action",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["key-shield", "scene-kit"],
   "tags": [

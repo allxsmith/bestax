@@ -1104,6 +1104,18 @@ describe("the repo's templates on the base", () => {
   });
 });
 
+describe("the repo's templates on React Router", () => {
+  it("keep scroll places with the scroll-memory block, not the router's ScrollRestoration", () => {
+    const own = trackedTemplates(REPO)
+      .filter(path => /^templates\/[^_][^/]*\/src\/.*\.[jt]sx?$/.test(path))
+      .filter(path =>
+        /\bScrollRestoration\b/.test(readFileSync(join(REPO, path), 'utf8'))
+      )
+      .map(path => path.split('/')[1]);
+    assert.deepEqual([...new Set(own)], []);
+  });
+});
+
 describe('addresses', () => {
   it('opens a template in StackBlitz from the mirror', () => {
     assert.equal(

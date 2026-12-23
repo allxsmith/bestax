@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
+import { createBrowserRouter, Outlet } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
 import {
@@ -11,6 +11,7 @@ import {
 } from './blocks/auth-kit';
 import { LiveProvider } from './blocks/live-data';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { CardPage, cardLoader } from './pages/CardPage.tsx';
@@ -46,7 +47,7 @@ function Root() {
       <LiveProvider>
         <PageTitle />
         <Outlet />
-        <ScrollRestoration />
+        <ScrollMemory />
       </LiveProvider>
     </Theme>
   );

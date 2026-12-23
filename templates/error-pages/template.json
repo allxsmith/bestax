@@ -53,7 +53,8 @@
     "error-page",
     "countdown",
     "chart-panel",
-    "file-save"
+    "file-save",
+    "scroll-memory"
   ],
   "scenes": ["ops-sky", "signal-probe"],
   "dependencies": {

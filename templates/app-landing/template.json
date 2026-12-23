@@ -30,7 +30,8 @@
     "changelog",
     "chart-panel",
     "contact-form",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["rain-garden"],
   "dependencies": {
