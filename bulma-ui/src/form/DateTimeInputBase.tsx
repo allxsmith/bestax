@@ -10,6 +10,7 @@ import React, {
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -112,6 +113,8 @@ const fromIsoDateTime = (s: string): Date | null => {
  * `<label htmlFor>` of your own. Describe it with `DateTimeInput`'s
  * `message`: `DateTimeInputBase` on its own has no way to describe it.
  * Inline there is no `<input>` to name.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its button and the popover, or the inline picker. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its button and the popover, or the inline picker. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
  */
 export interface DateTimeInputBaseProps
   extends
@@ -743,10 +746,8 @@ export const DateTimeInputBase = forwardRef<
     setOpen,
     inputRef,
     containerRef,
-    onFocus,
     onClick,
     onKeyDown,
-    onBlur,
   });
 
   const combinedRef = useMergedRef(inputRef, ref);
@@ -756,12 +757,23 @@ export const DateTimeInputBase = forwardRef<
   // the caller's attributes go on the container.
   const messageId = useFieldMessageId();
 
+  // The field, its button and the popover are one control, wherever the
+  // popover renders: the caller hears focus enter and leave the whole.
+  const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
+    portaledId: popoverId,
+    // The text field, which inline has none of.
+    target: inputRef,
+    currentTarget: inputRef,
+  });
+
   if (useNative) {
     const nativeStep = enableSeconds ? incrementSeconds : incrementMinutes * 60;
     return (
       <input
         {...localeScope.rootAttrs}
         {...cleanRest}
+        onFocus={onFocus}
+        onBlur={onBlur}
         ref={combinedRef}
         autoComplete={autoComplete}
         aria-describedby={joinIds(cleanRest['aria-describedby'], messageId)}
@@ -928,6 +940,7 @@ export const DateTimeInputBase = forwardRef<
         aria-labelledby={ariaLabelledBy}
         {...localeScope.rootAttrs}
         {...cleanRest}
+        {...focusWithin}
         {...(named && {
           'aria-describedby': joinIds(cleanRest['aria-describedby'], messageId),
         })}
@@ -960,6 +973,7 @@ export const DateTimeInputBase = forwardRef<
       )}
       {...localeScope.rootAttrs}
       {...cleanRest}
+      {...focusWithin}
     >
       <input
         ref={combinedRef}
