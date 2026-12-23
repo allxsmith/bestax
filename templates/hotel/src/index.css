@@ -334,6 +334,14 @@ iframe {
   --bulma-carousel-arrow-offset-mobile: 0;
 }
 
+/* Below the width where the page's container has margins of its own, the
+   gallery's heading lines up with the other sections'. */
+@media screen and (max-width: 1023px) {
+  .hotel-gallery-title {
+    padding: 0 1.5rem;
+  }
+}
+
 /*
  * The contact box was the original's `.columns` too, so it reached out as
  * far as the columns' negative margins; the columns inside it sit flat.

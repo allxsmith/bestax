@@ -3,6 +3,7 @@ import {
   Link,
   Outlet,
   useLoaderData,
+  useLocation,
   useNavigate,
   useRevalidator,
   useSubmit,
@@ -117,6 +118,7 @@ export function AppLayout() {
   const { counts, reps, deals, notices } = useLoaderData<typeof layoutLoader>();
   const session = useSession();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const submit = useSubmit();
   const role = session?.user.role ?? 'member';
 
@@ -202,7 +204,10 @@ export function AppLayout() {
               hint: <Tag>{d.stage}</Tag>,
             })),
           ]}
-          onSelect={to => navigate(to)}
+          // An action on the page already open shows its form over it, where it is.
+          onSelect={to =>
+            navigate(to, { preventScrollReset: to === `${pathname}?add=1` })
+          }
         />
       }
       actions={

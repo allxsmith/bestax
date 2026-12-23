@@ -159,7 +159,7 @@ function Shell() {
             color="text"
             displayMobile="none"
           />
-          <AccountMenu name="Avery Okonjo" detail="Workspace owner">
+          <AccountMenu name="Casey Miller" detail="Workspace owner">
             <Dropdown.Item as="button">Account</Dropdown.Item>
             <Dropdown.Divider />
             <Dropdown.Item as="button">Sign out</Dropdown.Item>
