@@ -134,11 +134,24 @@ const SCENARIOS = {
 
   // A finished step's badge is the scheme's soft success color, in both
   // schemes, with a tick that reads on it, and the props that set it don't
-  // land in the HTML as attributes of their own.
+  // land in the HTML as attributes of their own. What it says is text beside
+  // it, read with the step's title, since a plain span can't carry a label.
   async 'a-finished-step-is-green'({ page, expect }) {
     await page.getByText('A haircut').first().click();
-    const badge = page.getByLabel('Step 1, done');
-    await badge.waitFor();
+    const badge = page.locator('legend .tag').first();
+    await badge.locator('.icon').waitFor();
+    const room = await badge.evaluate(node => {
+      const [box, tick] = [node, node.querySelector('.icon')].map(part =>
+        part.getBoundingClientRect()
+      );
+      return [tick.left - box.left, box.right - tick.right];
+    });
+    expect('its tick is in the middle', Math.abs(room[0] - room[1]) < 1, room);
+    for (const name of [/^Step 1, done What/, /^Step 2 /])
+      expect(
+        `a step's group is named by its badge and title, ${name}`,
+        (await page.getByRole('group', { name }).count()) === 1
+      );
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme });
       const seen = await badge.evaluate(node => {
@@ -180,7 +193,7 @@ const SCENARIOS = {
       );
       expect(
         `no prop is left in the HTML, ${colorScheme}`,
-        seen.attributes.every(name => ['class', 'aria-label'].includes(name)),
+        seen.attributes.every(name => ['class', 'aria-hidden'].includes(name)),
         seen.attributes
       );
     }

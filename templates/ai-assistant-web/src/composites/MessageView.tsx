@@ -307,7 +307,7 @@ export function MessageView({
         return null;
       })}
       {!hideFiles && sources.length > 0 && (
-        <Tags mt="2" mb="0" aria-label="Read from">
+        <Tags mt="2" mb="0" role="group" aria-label="Read from">
           {sources.map(source => {
             const open = openFile(source.title);
             return (

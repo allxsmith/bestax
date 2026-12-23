@@ -123,7 +123,12 @@ function Tiles() {
           color="warning"
         >
           {people.length > 0 && (
-            <Avatars max={4} size={size ? 24 : 28} aria-label="Who’s waiting">
+            <Avatars
+              max={4}
+              size={size ? 24 : 28}
+              role="group"
+              aria-label="Who’s waiting"
+            >
               {people.map(person => (
                 <Avatar
                   key={person.id}

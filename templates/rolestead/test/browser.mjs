@@ -548,6 +548,24 @@ const SCENARIOS = {
     await applying.close();
   },
 
+  // A heading's count is a number to the eye, and says what it counts aloud.
+  async counts({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 900 },
+    });
+    await signIn(page, app);
+    await open(page, app, '/saved');
+    for (const name of [/^Saved jobs \d+ in all$/, /^Alerts \d+ in all$/]) {
+      const heading = page.getByRole('heading', { name });
+      expect(`a heading reads ${name}`, (await heading.count()) === 1);
+      expect(
+        `and its count carries no label of its own, ${name}`,
+        (await heading.locator('[aria-label]').count()) === 0
+      );
+    }
+    await page.close();
+  },
+
   async storage({ browser, app, expect }) {
     const page = await browser.newPage({
       viewport: { width: 1280, height: 900 },

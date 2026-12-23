@@ -165,10 +165,10 @@ const SCENARIOS = {
       .locator('[aria-label="Open tables"] button:not([disabled])')
       .first()
       .click();
-    expect('step 1 done', await page.getByLabel('Step 1, done').isVisible());
+    expect('step 1 done', await page.getByText('Step 1, done').isVisible());
     expect(
       'step 2 not done',
-      await page.getByLabel('Step 2', { exact: true }).isVisible()
+      await page.getByText('Step 2', { exact: true }).isVisible()
     );
   },
 

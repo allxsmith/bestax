@@ -37,24 +37,31 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { formatDay, formatTime, type TimeGroup } from './booking';
 
-/** The number in a section's legend, or a tick once the section is done. */
+/**
+ * The number in a section's legend, or a tick once the section is done. What
+ * it says aloud is hidden text beside the badge: in the badge, it would give
+ * the tick the margin of an icon next to words.
+ */
 function Step({ n, done }: { n: number; done: boolean }) {
   return (
-    <Tag
-      isRounded
-      size="medium"
-      textWeight="semibold"
-      {...(done
-        ? { backgroundColor: 'success', backgroundColorShade: 'soft' }
-        : { color: 'primary' })}
-      aria-label={done ? `Step ${n}, done` : `Step ${n}`}
-    >
-      {done ? (
-        <Icon name="check" textColor="success" colorShade="on-scheme" />
-      ) : (
-        n
-      )}
-    </Tag>
+    <>
+      <Span visibility="sr-only">{done ? `Step ${n}, done` : `Step ${n}`}</Span>
+      <Tag
+        isRounded
+        size="medium"
+        textWeight="semibold"
+        {...(done
+          ? { backgroundColor: 'success', backgroundColorShade: 'soft' }
+          : { color: 'primary' })}
+        aria-hidden
+      >
+        {done ? (
+          <Icon name="check" textColor="success" colorShade="on-scheme" />
+        ) : (
+          n
+        )}
+      </Tag>
+    </>
   );
 }
 
