@@ -15,16 +15,24 @@ import { trackedTemplates } from './lib/templates.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 
-/** Whether a child is an Icon, or an expression that draws one, as `on && <Icon />`. */
-function drawsIcon(child) {
-  if (ts.isJsxExpression(child))
-    return Boolean(ts.forEachChild(child, inside => findsIcon(inside)));
-  const tag = (child.openingElement ?? child).tagName?.getText();
-  return tag === 'Icon' || tag === 'IconText.Icon';
-}
+const contains = (node, test) =>
+  test(node) || Boolean(ts.forEachChild(node, child => contains(child, test)));
 
-const findsIcon = node =>
-  drawsIcon(node) || Boolean(ts.forEachChild(node, findsIcon));
+const isIcon = node =>
+  (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) &&
+  ['Icon', 'IconText.Icon'].includes(node.tagName.getText());
+
+const isWords = node =>
+  ts.isJsxText(node) && !node.containsOnlyTriviaWhiteSpaces;
+
+/**
+ * Whether a child draws an icon: an Icon, an expression with one in it, as
+ * `on && <Icon />`, or an element that holds icons and no words, as a row of
+ * stars. A badge with an icon and a word of its own is words.
+ */
+const drawsIcon = child =>
+  contains(child, isIcon) &&
+  (ts.isJsxExpression(child) || !contains(child, isWords));
 
 /** The line of each IconText in `source` whose first child is an Icon. */
 function childIcons(path, source) {
@@ -89,6 +97,16 @@ describe('IconText in the templates and parts', () => {
     assert.deepEqual(
       lines('<IconText>{on && <Icon name="x" />}<span>words</span></IconText>'),
       [1]
+    );
+    assert.deepEqual(
+      lines(
+        '<IconText><b>{all.map(n => <Icon key={n} name="x" />)}</b>words</IconText>'
+      ),
+      [1]
+    );
+    assert.deepEqual(
+      lines('<IconText><Tag><Icon name="x" />New</Tag>words</IconText>'),
+      []
     );
     assert.deepEqual(
       lines('<IconText><span>More</span><Icon name="x" /></IconText>'),
