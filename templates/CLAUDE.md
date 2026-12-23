@@ -183,10 +183,14 @@ so whatever builds, screenshots or publishes one starts from that.
   both sides. It names each exception with its reason, and a template that makes another of the
   kit's pages its own adds one there.
 - **`card`** names the page the template's card shows, and its preview at the top of its own
-  page, one of `pages`' paths; left out, it's the home page. A dashboard behind a sign-in names
-  the page a signed-in visitor lands on (`/app`).
+  page, one of `pages`' paths; left out, it's the home page.
+- **A page that only redirects is listed once, under the name of the page it opens.** Where `/`
+  sends every visitor on to `/app`, as in a dashboard behind a sign-in, list `/` as the dashboard
+  and leave `/app` out, since the two would be the same picture, and list the sign-in page at
+  `/sign-in`. A test in `scripts/templates.test.mjs` reads the redirects written in a template's
+  `src/App.tsx` and refuses a list that has both ends of one.
 - **A template that holds the auth kit is captured as a visitor sees each page.** A page a
-  signed-out visitor stays on, such as the sign-in page at `/`, is captured signed out. A page
+  signed-out visitor stays on, such as the sign-in page, is captured signed out. A page
   that sends them to the kit's sign-in page is captured signed in as the kit's first demo account,
   through the demo endpoints its mock API serves (`openSignedIn` in
   `scripts/lib/template-shots.mjs`), and one that still sends them there once signed in fails the
