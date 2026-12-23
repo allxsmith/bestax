@@ -129,8 +129,13 @@ const SCENARIOS = {
     });
     await find.fill('zeppelin');
     expect('a word nobody says finds no line', (await times.count()) === 0);
+    const none = page.getByRole('tabpanel').getByText('No lines match');
+    expect('and the page says so', (await none.count()) === 1);
     await find.fill('');
-    expect('clearing it brings the lines back', (await times.count()) === all);
+    expect(
+      'clearing it brings the lines back',
+      (await times.count()) === all && (await none.count()) === 0
+    );
     const [file] = await Promise.all([
       page.waitForEvent('download'),
       page.getByRole('button', { name: 'Download' }).click(),

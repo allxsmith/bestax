@@ -381,17 +381,19 @@ function Related({ market }: { market: Market }) {
   );
 }
 
+/** A phone's or a tablet's window, with no room for the ticket beside the page. */
 const TOUCH = '(max-width: 1023px)';
+/** A window with room for the ticket beside the page, all of it at once. */
+const TALL = '(min-width: 1024px) and (min-height: 820px)';
 
-/** Whether the window is a phone's or a tablet's, where the ticket has no room beside the page. */
-const useTouch = () =>
+const useMedia = (query: string) =>
   useSyncExternalStore(
     changed => {
-      const query = window.matchMedia(TOUCH);
-      query.addEventListener('change', changed);
-      return () => query.removeEventListener('change', changed);
+      const list = window.matchMedia(query);
+      list.addEventListener('change', changed);
+      return () => list.removeEventListener('change', changed);
     },
-    () => window.matchMedia(TOUCH).matches
+    () => window.matchMedia(query).matches
   );
 
 function Trading({ market }: { market: Market }) {
@@ -424,7 +426,11 @@ function Trading({ market }: { market: Market }) {
   const [toast, setToast] = useState<{ key: number; text: string }>();
   // A phone has no room for the ticket beside the page, so it opens over it.
   const [open, setOpen] = useState(false);
-  const touch = useTouch();
+  const touch = useMedia(TOUCH);
+  // A tall one keeps it in view as the page scrolls. It would cover whatever
+  // was under it, so the cards go in the page then.
+  const stays = useMedia(TALL);
+  const cardsBeside = !touch && !stays;
   // A window that grows has the ticket beside the page again.
   if (open && !touch) setOpen(false);
   // What the page's own buttons pick shows in the ticket, wherever that is.
@@ -470,7 +476,7 @@ function Trading({ market }: { market: Market }) {
         <Columns>
           <Column sizeDesktop="8">
             <Header market={market} />
-            <Block displayDesktop="none">{position}</Block>
+            {!cardsBeside && position}
             <Chance market={market} />
             {isGroup(market) && (
               <Answers market={market} draft={draft} set={pick} />
@@ -478,16 +484,25 @@ function Trading({ market }: { market: Market }) {
             <Book market={market} outcome={draft.outcome} set={pick} />
             <Rules market={market} />
             <Talk market={market} outcome={draft.outcome} />
+            {!cardsBeside && <Related market={market} />}
           </Column>
-          <Column sizeDesktop="4">
-            {/* It stays in view beside the page it trades on. */}
-            <Block displayTouch="none" mb="4" className="ticket-rail">
+          <Column sizeDesktop="4" displayTouch="none">
+            <Block
+              mb="4"
+              className="ticket-rail"
+              style={
+                // Under the demo band.
+                stays ? { position: 'sticky', top: '3.5rem' } : undefined
+              }
+            >
               {ticket}
             </Block>
-            <Block displayTouch="none" mb="0">
-              {position}
-            </Block>
-            <Related market={market} />
+            {cardsBeside && (
+              <>
+                {position}
+                <Related market={market} />
+              </>
+            )}
           </Column>
         </Columns>
       </Container>

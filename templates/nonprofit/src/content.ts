@@ -32,11 +32,12 @@ export const NAV = [
 
 export const CAMPAIGN = {
   title: 'Spring planting',
+  /** Its last day, every year. Months count from 0, as in a Date. */
+  ends: { month: 3, day: 30 },
   goal: 200000,
   raised: 148200,
   facts: [
     { icon: 'users', value: '1,214', label: 'donors' },
-    { icon: 'hourglass-half', value: '38', label: 'days left' },
     { icon: 'tree', value: '2,500', label: 'trees' },
   ],
 };
@@ -214,13 +215,17 @@ export const AMOUNTS: Record<Often, GiftAmount[]> = {
   ],
 };
 
-export const TOWARD = [
-  'Where it’s needed most',
-  'Spring planting',
-  'Street trees',
-  'Linnet Creek',
-  'Schoolyard groves',
-];
+/** What a gift can go toward, and what the thank-you page says it does there. */
+export const GIFT_WORK: Record<string, string> = {
+  'Where it’s needed most':
+    'Your gift goes to work wherever the valley needs it: a street, the creek or a school',
+  'Spring planting': 'Your gift helps get the spring planting in the ground',
+  'Street trees': 'Your gift helps plant and water free street trees',
+  'Linnet Creek': 'Your gift helps clear and replant the creek’s banks',
+  'Schoolyard groves': 'Your gift helps a school plant its own grove',
+};
+
+export const TOWARD = Object.keys(GIFT_WORK);
 
 /** How a gift becomes a tree. */
 export const PATH = [

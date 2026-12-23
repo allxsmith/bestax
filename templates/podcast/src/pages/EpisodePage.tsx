@@ -11,6 +11,7 @@ import {
   Container,
   Content,
   CopyButton,
+  EmptyState,
   Flex,
   Icon,
   Input,
@@ -149,6 +150,13 @@ function Transcript({ episode }: { episode: Episode }) {
           ? `${shown.length} of ${lines.length} lines`
           : 'A stretch of the episode, around its turning point.'}
       </Paragraph>
+      {shown.length === 0 && (
+        <EmptyState
+          icon={<Icon name="magnifying-glass" />}
+          title="No lines match"
+          description="Try fewer words, or the name of whoever says it."
+        />
+      )}
       {shown.map(line => {
         const current = lines.indexOf(line) === saying;
         return (

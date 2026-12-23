@@ -77,22 +77,34 @@ function ProgramCard({ id, flipped }: { id: ProgramKey; flipped: boolean }) {
               flexDirection="column"
               {...softly(tone)}
             >
-              <Columns isMultiline flexGrow="1">
+              <Flex
+                flexDirection="column"
+                justifyContent="space-around"
+                flexGrow="1"
+                gap="2"
+                mb="4"
+              >
                 {stats.map(({ value, label }) => (
-                  <Column key={label} sizeTablet="one-third">
+                  <Flex
+                    key={label}
+                    justifyContent="space-between"
+                    alignItems="baseline"
+                    gap="2"
+                  >
                     <Title
                       as="p"
                       textSize="4"
                       textWeight="bold"
                       textColor="inherit"
-                      mb="1"
+                      flexShrink="0"
+                      mb="0"
                     >
                       {value}
                     </Title>
-                    <Paragraph textSize="7">{label}</Paragraph>
-                  </Column>
+                    <Paragraph textAlign="right">{label}</Paragraph>
+                  </Flex>
                 ))}
-              </Columns>
+              </Flex>
               <Block className="grove-ruled-tint" pt="4" mb="0">
                 <figure>
                   <Icon name="quote-left" />

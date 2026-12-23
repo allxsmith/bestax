@@ -283,6 +283,28 @@ export async function run({
         )
       );
       record('and nothing pans sideways', wide <= 0, `${wide}px`);
+      // A kind with a long name, such as a school's "Early release".
+      const card = list.getByRole('listitem').first();
+      const room = await card.evaluate(node => {
+        const tag = node.querySelector('.tag');
+        const was = tag.textContent;
+        tag.textContent = 'Early release';
+        const box = node.firstElementChild;
+        box.style.width = '232px';
+        const over =
+          tag.getBoundingClientRect().right - box.getBoundingClientRect().right;
+        const lower =
+          tag.getBoundingClientRect().top -
+          tag.previousElementSibling.getBoundingClientRect().bottom;
+        box.style.width = '';
+        tag.textContent = was;
+        return { over, lower };
+      });
+      record(
+        'a long tag goes under the words in a narrow card, and stays in it',
+        room.over < 0 && room.lower >= 0,
+        JSON.stringify(room)
+      );
       record(
         'the pills stay off it',
         (await page.locator('.month-calendar-event:visible').count()) === 0

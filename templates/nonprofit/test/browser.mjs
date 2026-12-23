@@ -1,6 +1,7 @@
 /**
  * Drives Rootward's pages in a browser: a gift from the home page's box to its
- * receipt, a volunteer day signed up for, a full day's waitlist, the filter, a
+ * receipt, what each kind of gift is told comes next, the campaign's days left,
+ * the figures on Our work, a volunteer day signed up for, a full day's waitlist, the filter, a
  * year's figures and its file, the names and colors of its spending, a
  * message to the office, the newsletter, Back to a page and between its
  * sections, and every page's width on a phone. The clock stands at a Wednesday
@@ -13,6 +14,9 @@ import { readFile } from 'node:fs/promises';
 
 const SCENARIOS = [
   'giving',
+  'next',
+  'campaign',
+  'figures',
   'mistakes',
   'volunteer',
   'waitlist',
@@ -58,9 +62,9 @@ export async function run({
     };
   const base = url.endsWith('/') ? url : `${url}/`;
   const browser = await playwright.chromium.launch();
-  const open = async (path, width = 1280, height = 900) => {
+  const open = async (path, width = 1280, height = 900, now = NOW) => {
     const page = await browser.newPage({ viewport: { width, height } });
-    await page.clock.setFixedTime(NOW);
+    await page.clock.setFixedTime(now);
     await page.goto(base + path);
     await page.locator('main').first().waitFor();
     return page;
@@ -121,6 +125,125 @@ export async function run({
         await shows(page.getByText('no payment was taken'))
       );
       await page.close();
+    }
+
+    if (scenarios.includes('next')) {
+      const record = recorder('next');
+      const give = async (query, letter) => {
+        const page = await open(`donate?${query}`);
+        await page.getByLabel('First name').fill('Jordan');
+        await page.getByLabel('Last name').fill('Ellis');
+        await page
+          .getByLabel('Email', { exact: true })
+          .fill('jordan.ellis@example.com');
+        const box = page.getByRole('checkbox', { name: /Root Letter/ });
+        if ((await box.isChecked()) !== letter) {
+          await page.getByText('Send me the Root Letter').click();
+        }
+        await page.getByRole('button', { name: /^Give \$/ }).click();
+        const card = page.getByRole('heading', { name: 'What happens next' });
+        await shows(card);
+        const words = await card.locator('xpath=..').innerText();
+        await page.close();
+        return words;
+      };
+      const once = await give(
+        'often=once&dollars=150&toward=Linnet+Creek',
+        false
+      );
+      record(
+        'a gift given once is told of no monthly gift, and of no tree',
+        once.includes('Your receipt') && !/monthly|tree/i.test(once),
+        once.replace(/\s+/g, ' ')
+      );
+      record(
+        'it hears what the gift goes toward',
+        once.includes('creek') && once.includes('On our impact page')
+      );
+      const month = await give(
+        'often=month&dollars=20&toward=Schoolyard+groves',
+        true
+      );
+      record(
+        'a monthly gift can be changed or stopped, and the letter follows it',
+        month.includes('change or stop your monthly gift') &&
+          month.includes('grove') &&
+          month.includes('In the Root Letter'),
+        month.replace(/\s+/g, ' ')
+      );
+    }
+
+    if (scenarios.includes('campaign')) {
+      const record = recorder('campaign');
+      for (const [now, left] of [
+        [NOW, /135\s+days left/],
+        [new Date(2027, 3, 29, 23, 30), /\b1\s+day left/],
+        [new Date(2027, 3, 30, 9), /\b0\s+days left/],
+        [new Date(2027, 4, 1, 9), /365\s+days left/],
+      ]) {
+        const page = await open('', 1280, 900, now);
+        const words = await page.locator('main').innerText();
+        record(
+          `on ${now.toDateString()} the campaign counts to April 30`,
+          words.includes('by April 30') && left.test(words),
+          words.match(/\d+\s+days? left/)?.[0].replace(/\s+/g, ' ')
+        );
+        await page.close();
+      }
+    }
+
+    if (scenarios.includes('figures')) {
+      const record = recorder('figures');
+      for (const width of [1280, 800, 390, 320]) {
+        const page = await open('work', width);
+        // The most empty height between one line of a panel and the next.
+        const gap = await page.locator('main figure').evaluateAll(quotes =>
+          Math.max(
+            ...quotes.map(quote => {
+              const panel = quote.closest('.box');
+              const lines = [...panel.querySelectorAll('p, figure')]
+                .map(line => line.getBoundingClientRect())
+                .sort((a, b) => a.top - b.top);
+              return Math.max(
+                ...lines
+                  .slice(1)
+                  .map(
+                    (line, index) =>
+                      line.top -
+                      Math.max(
+                        ...lines.slice(0, index + 1).map(({ bottom }) => bottom)
+                      )
+                  )
+              );
+            })
+          )
+        );
+        record(
+          `the figures leave no hole over the quote at ${width}px`,
+          gap <= 48,
+          `${Math.round(gap)}px`
+        );
+        const broken = await page
+          .locator('main .box p.title')
+          .evaluateAll(values =>
+            values
+              .filter(value => {
+                const words = document.createRange();
+                words.selectNodeContents(value);
+                const lines = [...words.getClientRects()];
+                return (
+                  new Set(lines.map(({ top }) => Math.round(top))).size > 1
+                );
+              })
+              .map(value => value.textContent)
+          );
+        record(
+          `and no figure breaks onto two lines at ${width}px`,
+          broken.length === 0,
+          broken.join(', ')
+        );
+        await page.close();
+      }
     }
 
     if (scenarios.includes('mistakes')) {
