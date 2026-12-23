@@ -230,7 +230,6 @@ export function Countdown({
             </Span>
             <Span
               display="block"
-              textSize="7"
               textColor="grey"
               textTransform={caps ? 'uppercase' : undefined}
               mt="1"
