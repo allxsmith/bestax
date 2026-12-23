@@ -66,6 +66,11 @@
   --bulma-reveal-easing: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Two quick taps on a button press it twice, and don't zoom the page. */
+.button {
+  touch-action: manipulation;
+}
+
 /* The round social buttons, a little larger than Bulma's medium, and their
    lift under the pointer. */
 .soon-social .button {
