@@ -392,7 +392,7 @@ Form's options.
 | `'onChange'`           | on every change                             |
 | `'all'`                | on blur and on change                       |
 
-After a submit `reValidateMode` takes over from `'onBlur'` and `'onTouched'`, and its default is
+After a submit `reValidateMode` takes over from every `mode` but `'all'`, and its default is
 `'onChange'`. Set `reValidateMode: 'onBlur'` to go on checking only when the user leaves a field.
 
 This one checks a field when you leave it. Tab through it without typing.
