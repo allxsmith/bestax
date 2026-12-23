@@ -1,0 +1,43 @@
+/*
+ * The viewer's button on a phone, which no helper prop gives. The classes are
+ * unprefixed, as in the stylesheet every template loads.
+ */
+
+/* A tab against the right edge of the screen, narrow enough for the page's
+   margin, so it covers what the page holds as little as it can. It's on the
+   right in either writing direction, as its corner is. The place it floats at
+   keeps clear of a screen's cutout, which would leave the tab standing off
+   the edge, so it reaches back over that and pads its icon out of it. */
+.affix.page-viewer-tab-place {
+  --bulma-affix-offset-vertical: 25%;
+  --bulma-affix-offset-horizontal: calc(-1 * env(safe-area-inset-right, 0px));
+}
+
+.button.icon-button.page-viewer-tab {
+  width: calc(16px + env(safe-area-inset-right, 0px));
+  min-width: 0;
+  height: 48px;
+  padding: 0 env(safe-area-inset-right, 0px) 0 0;
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  font-size: 11px;
+}
+
+/* A finger needs more than the tab shows: 24px across. */
+.button.icon-button.page-viewer-tab::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 -8px;
+}
+
+/* Bulma's ring takes the size of the tab's small text and most of its color
+   is let through, which is hard to see on a tab this slim. This one goes all
+   the way round, so the tab stands off the edge while it has focus. It has a
+   light band and a dark one, since a page may put anything behind the tab. */
+.button.icon-button.page-viewer-tab:focus-visible {
+  margin-right: 4px;
+  border-radius: 8px;
+  outline: 2px solid var(--bulma-text-strong);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--bulma-scheme-main);
+}

@@ -30,6 +30,8 @@ import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
  * in development. Wrap the `Control` in a `Field` instead.
  * @extraProp {string} [className] - Additional CSS classes for the root, the `role="group"` that holds the two inputs.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Forwarded to the start `<input>`.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: both inputs, the button and the popover, or the inline calendar.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: both inputs, the button and the popover, or the inline calendar.
  */
 export interface DateRangeInputProps extends DateRangeInputBaseProps {
   /** Field label naming the whole range. Associated through `aria-labelledby` on the `role="group"` root, since it names two inputs rather than one; uses your `labelProps.id` when provided, otherwise a generated one. Each input keeps its own name, "Start date" or "End date" (`labels.rangeStart` / `labels.rangeEnd`). Dropped inside an outer `Field`, whose own label names the group instead through `aria-labelledby` when that `Field` generates a target id (not `grouped`/`hasAddons`, no explicit `labelProps.htmlFor`). An `aria-label` or `aria-labelledby` you set on the group wins over either label, which still renders but no longer names it. An `aria-labelledby` key counts even when undefined, since it is spread over the group's own. */

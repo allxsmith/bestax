@@ -47,7 +47,8 @@
         {
           "id": "company",
           "label": "Company",
-          "description": "A company's site, with its products or practice areas, team and news."
+          "description": "A company's site, with its products or practice areas, team and news.",
+          "intro": "A company's own site, which has to say what the company does, who does it and how to reach them. It leans on an overview of its services or practice areas with a page for each, the people behind them, articles that show what they know, and a way to get in touch that says what happens next, built from Box, Avatar, Breadcrumb and Steps."
         },
         {
           "id": "agency",
@@ -72,7 +73,8 @@
         {
           "id": "portfolio",
           "label": "Portfolio",
-          "description": "A grid of someone's work, with a page for each piece."
+          "description": "A grid of someone's work, with a page for each piece.",
+          "intro": "Someone's work, shown so a stranger can judge it in a minute: a grid of projects or pictures to narrow down, a page that tells each one's story, a few words about the person, and a form to reach them. Grid and Card lay the work out, and a Lightbox or a case study opens it up."
         },
         {
           "id": "cv",
@@ -83,7 +85,8 @@
         {
           "id": "link-page",
           "label": "Link page",
-          "description": "One column of links to someone's profiles and work."
+          "description": "One column of links to someone's profiles and work.",
+          "intro": "The one address that fits in a profile: a column of links to someone's work, their shows and the ways to reach them, read on a phone and gone in a few seconds. Each link is a row wide enough for a thumb, a Theme sets its color, and a form or a list to join can sit right under them."
         },
         {
           "id": "personal-blog",
@@ -163,7 +166,8 @@
         {
           "id": "product-page",
           "label": "Product page",
-          "description": "One product in detail: pictures, options, reviews and an add-to-cart button."
+          "description": "One product in detail: pictures, options, reviews and an add-to-cart button.",
+          "intro": "One product, shown well enough to buy it: what it looks like, what it comes in, what it costs and what other buyers say. A Carousel holds the pictures, RadioCards and ColorSwatches pick the options, a DescriptionList gives the measurements, and the price and the button that adds it to the cart stay close to both."
         },
         {
           "id": "cart-checkout",
@@ -192,7 +196,8 @@
         {
           "id": "jobs",
           "label": "Jobs",
-          "description": "Openings to search and filter, each with a page and a way to apply."
+          "description": "Openings to search and filter, each with a page and a way to apply.",
+          "intro": "Job openings that people search, narrow down and apply to. The search leads, each result shows the pay and the place before anyone opens it, and a job's page keeps Apply in reach. Checkboxes and a Slider do the filtering, and Steps take an applicant through the form."
         },
         {
           "id": "directory",
@@ -227,17 +232,20 @@
         {
           "id": "crm",
           "label": "CRM",
-          "description": "Contacts, deals and a pipeline board."
+          "description": "Contacts, deals and a pipeline board.",
+          "intro": "Who to call next, and why. A CRM keeps each deal, person and promise in one place, so a pipeline of cards moves by dragging or from a Dropdown, a DataTable finds anyone by name, a Timeline tells what was said and when, and Checkboxes tick off what's owed today."
         },
         {
           "id": "project-tracker",
           "label": "Project tracker",
-          "description": "Tasks, boards and timelines for a team's work."
+          "description": "Tasks, boards and timelines for a team's work.",
+          "intro": "Who has what to do, by when, and how far along it is. A board shows each piece of work under where it stands, a Timetable or a calendar puts it on a day, Progress and Steps say how much is left, and each piece opens a page of its own with its details, its files and what was said about it."
         },
         {
           "id": "finance",
           "label": "Finance",
-          "description": "Accounts, transactions, budgets and charts of money over time."
+          "description": "Accounts, transactions, budgets and charts of money over time.",
+          "intro": "Someone's money in one place: what they have, what they owe, what went out and what is due next. It opens on balances as Stats with a line of where each has been, draws the months with bestax-charts, lists payments with their amounts lined up, and keeps each change that matters, a limit or a transfer, in a short form in a Modal."
         }
       ]
     },
@@ -290,7 +298,8 @@
         {
           "id": "conference",
           "label": "Conference",
-          "description": "Talks, speakers, a schedule and tickets."
+          "description": "Talks, speakers, a schedule and tickets.",
+          "intro": "A conference's site: the talks and who gives them, when and in which room, what a ticket costs, and how to get there. The schedule is the page people return to, so it reads as a table by room on a wide screen and as a list by time on a phone, with a bookmark on each talk. Around it sit a countdown to the doors, speakers as initials in a team grid, ticket plans with a checkout, and forms that list what to fix when a proposal or an order isn't ready to send."
         },
         {
           "id": "wedding",
@@ -333,7 +342,8 @@
         {
           "id": "errors",
           "label": "404 and errors",
-          "description": "The pages shown when something is missing or goes wrong."
+          "description": "The pages shown when something is missing or goes wrong.",
+          "intro": "The pages a site shows when something is in the way: not found, no access, a failure, planned work, no connection. Each has one job, to say what happened in plain words and offer a way on, so it is a tag, a heading, a line and a button or two beside a picture, with the page's own help between: a search, a reference to copy, a Countdown. A status page belongs with them, where a Timeline tells an incident's story and a chart shows how the service is running."
         },
         {
           "id": "maintenance",
@@ -378,6 +388,20 @@
           "description": "An app shell with a navbar across the top."
         }
       ]
+    },
+    {
+      "id": "sports",
+      "label": "Sports",
+      "description": "Sites that run a sport: its teams, its games and its numbers.",
+      "intro": "A site for a sport someone plays or follows: who is playing, when, and how it went. People come for one fact, the score or the next game, so the standings and the schedule sit a click from the home page, each team wears its mark and color everywhere, and the tables read as well on a phone at the venue as at a desk.",
+      "children": [
+        {
+          "id": "league",
+          "label": "League",
+          "description": "A league's site: standings, the schedule, results and its teams.",
+          "intro": "A league's own site, for the people who play in it. It has to answer who is ahead, who plays next and what happened last night, so it leads with the standings and the schedule, gives every match a page with its box score, every team and player a page with their numbers, and the playoffs a bracket. Results come from a signed-in page the league's admin enters scores on, and next season's sign-up is a form."
+        }
+      ]
     }
   ],
   "industries": [
@@ -403,7 +427,7 @@
           "id": "developer-tools",
           "label": "Developer tools",
           "description": "Tools and services for people who write code.",
-          "intro": "Sites for tools that people who write code will try. They want to see the command and what it prints before they read a promise, then what it costs their setup, and a log that shows the work is alive. CodeBlock shows the terminal, and Timeline the log."
+          "intro": "Tools for people who write code, who want to see the code before the pitch. Their pages lead with an install command and a working example in a CodeBlock, with Tabs for each language, keep a search one key away, and say plainly what each version changed."
         },
         {
           "id": "mobile-app",
@@ -432,12 +456,14 @@
         {
           "id": "consulting",
           "label": "Consulting",
-          "description": "Advice for businesses, by the project or the hour."
+          "description": "Advice for businesses, by the project or the hour.",
+          "intro": "Consulting runs on relationships and proposals. A site leads with the problems it solves and the people who solve them, and the tools behind it keep the pipeline honest: Steps for where a deal stands, a DescriptionList of its terms, and Tags for who owns it."
         },
         {
           "id": "legal",
           "label": "Legal",
-          "description": "Law firms and legal services."
+          "description": "Law firms and legal services.",
+          "intro": "Sites for law firms, where a visitor often arrives worried and wants to know who will help and what it costs. They lean on practice areas in plain words, fees stated up front, attorneys by area and office, and a request form that asks for no confidential details until the firm has checked it can act."
         },
         {
           "id": "accounting",
@@ -453,7 +479,8 @@
         {
           "id": "recruiting",
           "label": "Recruiting",
-          "description": "Hiring and staffing."
+          "description": "Hiring and staffing.",
+          "intro": "Hiring and staffing, with two readers at once: people looking for work and the companies looking for them. Each needs a way in from the first page, search for one and Post a job for the other, and plain Tags for the pay, the place and the kind of job."
         },
         {
           "id": "insurance",
@@ -470,7 +497,8 @@
         {
           "id": "banking",
           "label": "Banking",
-          "description": "Banks and credit unions."
+          "description": "Banks and credit unions.",
+          "intro": "A bank on the web is two sites in one: public pages that say what an account or a card costs, with the rates in a Table, and an app behind a sign-in that shows the balances. Both have to be plain about figures and careful with what they ask, so they lean on DescriptionList for the terms, Steps for an application, and a fresh check before a card number shows."
         },
         {
           "id": "fintech",
@@ -481,7 +509,8 @@
         {
           "id": "investing",
           "label": "Investing",
-          "description": "Brokers, funds and trading."
+          "description": "Brokers, funds and trading.",
+          "intro": "Brokers, exchanges and the desks people trade from: prices that move while you look, an order to place without a mistake, and what the account holds. These pages lean on bestax-charts for candles, areas and heatmaps, a form that shows what an order comes to before it goes, and a switch that stops the moving numbers."
         },
         {
           "id": "personal-finance",
@@ -516,7 +545,8 @@
         {
           "id": "fitness",
           "label": "Fitness",
-          "description": "Gyms, studios and trainers."
+          "description": "Gyms, studios and trainers.",
+          "intro": "Gyms, studios and trainers: what is on this week and which classes still have room, what a membership costs, who coaches, and a way to book a first class without joining."
         },
         {
           "id": "spa-beauty",
@@ -596,7 +626,8 @@
         {
           "id": "agents",
           "label": "Agents",
-          "description": "Agents and brokers who sell homes."
+          "description": "Agents and brokers who sell homes.",
+          "intro": "Agents and brokers who sell homes: the listings, the people who show them, a tour to book and a valuation for an owner thinking of selling."
         },
         {
           "id": "property-management",
@@ -630,7 +661,8 @@
         {
           "id": "fashion",
           "label": "Fashion",
-          "description": "Clothes, shoes and accessories."
+          "description": "Clothes, shoes and accessories.",
+          "intro": "Clothes, shoes and accessories. A shopper can't try anything on, so the pictures, the sizes and what others say about the fit do that work: Cards for the pieces, checkboxes and radios for size and color, a Table for the size guide and a Rating on each review."
         },
         {
           "id": "grocery",
@@ -651,7 +683,8 @@
         {
           "id": "furniture",
           "label": "Furniture",
-          "description": "Furniture and things for the home."
+          "description": "Furniture and things for the home.",
+          "intro": "Furniture and things for the home. People can't sit on a page, so a furniture store's site gives the measurements in full, in a DescriptionList, shows every fabric and finish with ColorSwatches, says what the materials feel like, and is plain about delivery and returns. A Carousel holds the pictures, and RadioCards pick the size."
         }
       ]
     },
@@ -659,11 +692,13 @@
       "id": "education",
       "label": "Education",
       "description": "Teaching and learning, at any age.",
+      "intro": "Sites for the places people learn. Families and students come back all year with a small question each time, so the answer has to be a tap or two away: a Navbar that names each part plainly, dates and documents in lists that are easy to scan, and a form that asks for no more than it needs.",
       "children": [
         {
           "id": "school",
           "label": "School",
-          "description": "Schools, from the first grade to the last."
+          "description": "Schools, from the first grade to the last.",
+          "intro": "A school's site is the one families check on the way out the door. It has to put today first, with the calendar, the lunch menu and any notice near the top, then the staff, the forms and how to enroll, built from Card, Table, Tabs and Collapse, in words every family can follow."
         },
         {
           "id": "online-course",
@@ -683,7 +718,8 @@
         {
           "id": "kids",
           "label": "Kids",
-          "description": "Learning and activities for children."
+          "description": "Learning and activities for children.",
+          "intro": "Sites for children's learning are read by grown-ups in a hurry. They need the hours, the cost and who will be there before anything else, with bright drawings rather than photos of children, built from Card, Table and a short form to sign up or ask."
         }
       ]
     },
@@ -696,12 +732,14 @@
         {
           "id": "photography",
           "label": "Photography",
-          "description": "Photographers and studios."
+          "description": "Photographers and studios.",
+          "intro": "Photographers and studios, whose pictures have to do the talking. The pages keep out of the way: a wall at each picture's own shape, a Lightbox to see one large, captions that say where and how, and a plain path to a print, a workshop or a commission."
         },
         {
           "id": "music",
           "label": "Music",
-          "description": "Musicians, bands and labels."
+          "description": "Musicians, bands and labels.",
+          "intro": "Musicians, bands and labels, whose listeners arrive from somewhere else and want one thing: the new record, a date near them, or a way to hear more. Art leads, dates and songs stay easy to scan, and tickets are never more than a press away."
         },
         {
           "id": "film",
@@ -737,11 +775,13 @@
       "id": "community",
       "label": "Community and public",
       "description": "Groups and institutions that serve people rather than sell to them.",
+      "intro": "Groups and institutions that serve people rather than sell to them. Visitors come to find out what is on, how to take part and who to ask, so the next dates, a sign-up and a clear way to write to someone matter more than a pitch.",
       "children": [
         {
           "id": "nonprofit",
           "label": "Nonprofit",
-          "description": "Charities and causes."
+          "description": "Charities and causes.",
+          "intro": "Charities and causes: what the work is and what it has done, what a gift of each size pays for, a donation form that asks for little, and a way to help in person. Charts from bestax-charts show where the money goes, and a Progress bar how far a campaign has come."
         },
         {
           "id": "church",
@@ -792,6 +832,26 @@
           "id": "memorials",
           "label": "Memorials",
           "description": "Funerals and remembrances."
+        }
+      ]
+    },
+    {
+      "id": "sports",
+      "label": "Sports",
+      "description": "Leagues, clubs and the places people play.",
+      "intro": "People who play a sport or run one: leagues, clubs, gyms and courts. A visitor is usually a player checking a time or a score on a phone, so these sites put the schedule and the table first and keep sign-up one button away.",
+      "children": [
+        {
+          "id": "recreation",
+          "label": "Recreation",
+          "description": "Local leagues and pickup games played for fun.",
+          "intro": "A local league played for fun, on a weeknight, by people with day jobs. The site keeps the standings, the schedule and each night's scores, tells a new team what a season costs and what to bring, and takes its sign-up, in a voice as friendly as the league is."
+        },
+        {
+          "id": "youth-sports",
+          "label": "Youth sports",
+          "description": "Leagues and clubs for children.",
+          "intro": "A league or a club for children, read by their parents. The site says where to be and when, how to get to each rink or field, and how to sign a child up, and it says as little as it can about the children: a first name and a number, no photos, and no scores for the youngest."
         }
       ]
     }

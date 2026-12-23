@@ -61,6 +61,11 @@ export async function run({
       const input = page.getByLabel('Your email');
       const problem = page.getByRole('alert');
 
+      await join(page, 'ana@reyes@example.com');
+      record(
+        'an address with two @ signs is refused',
+        (await problem.innerText()).includes('whole email address')
+      );
       await join(page, 'ana@example');
       record(
         'a half address is refused in words',

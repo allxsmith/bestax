@@ -28,8 +28,8 @@ installs it and starts it.
 - `src/App.tsx` lays out the page, and `Header.tsx`, `Testimonials.tsx`, `Steps.tsx`,
   `Gallery.tsx`, `Contact.tsx` and `SiteFooter.tsx` hold its sections, built from bestax
   components in place of the original's Bulma markup.
-- `src/index.css` is the original's stylesheet, ported, with the Bulma 0.9 defaults it was made
-  on set back on top of Bulma 1.
+- `src/index.css` names the original's colors once, at the top, sets back the Bulma 0.9 defaults it
+  was made on, and holds the rules that stay its own.
 - The gallery is bestax's `Carousel` in place of bulma-carousel: several cards in view on a
   tablet or wider and one on a phone, stepping a card at a time and running round from the last
   to the first, as the original's did.

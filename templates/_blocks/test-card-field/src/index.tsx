@@ -5,7 +5,7 @@
 //
 // Built from bestax-bulma. Icons are Font Awesome's, and none is a card
 // network's mark.
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import {
   Box,
   Column,
@@ -67,14 +67,23 @@ export function TestCardField({
   const id = given ?? ownId;
   // A refused digit never reaches `value`, so the field keeps the fact here:
   // how many in a row, and the state of the form they were refused in. A
-  // refusal is said until the next edit is taken, the field is left, or the
-  // page changes the number or checks the form, whichever is first.
+  // refusal is said until the next edit is taken, the form is sent, or the
+  // page changes the number, whichever is first. It stays when the field is
+  // left, since taking its line away then would move the button being clicked.
   const checked = `${value.number}|${problems.number ?? ''}|${problems.expiry ?? ''}|${problems.code ?? ''}`;
   const [refusal, setRefusal] = useState({ count: 0, checked });
   const refusals = refusal.checked === checked ? refusal.count : 0;
   const refused = refusals > 0;
   const refuse = (cut: boolean) =>
     setRefusal({ count: cut ? refusals + 1 : 0, checked });
+  // Sending the form checks the card, and that check speaks from then on.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const form = rootRef.current?.closest('form');
+    const clear = () => setRefusal({ count: 0, checked: '' });
+    form?.addEventListener('submit', clear);
+    return () => form?.removeEventListener('submit', clear);
+  }, []);
   const numberProblem = refused ? REFUSED : problems.number;
 
   // Where the number's caret belongs once the edit in hand is drawn.
@@ -94,7 +103,7 @@ export function TestCardField({
   });
 
   return (
-    <div>
+    <div ref={rootRef}>
       {notice && (
         <Box
           hasShadow={false}
@@ -179,11 +188,6 @@ export function TestCardField({
           event.preventDefault();
           refuse(false);
           onChange({ ...value, number: whole });
-        }}
-        onBlur={() => refuse(false)}
-        onKeyDown={event => {
-          // Enter sends the form, and the check that follows speaks for it.
-          if (event.key === 'Enter') refuse(false);
         }}
         {...problem(numberProblem)}
       />

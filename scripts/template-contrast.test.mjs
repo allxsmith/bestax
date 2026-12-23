@@ -31,7 +31,7 @@ const SPOTS = [
   {
     template: 'coming-soon',
     name: 'the Notify me button',
-    rules: [{ selector: '.button.is-info.is-medium' }],
+    rules: [{ selector: '.soon-notify .button' }],
   },
   {
     template: 'cv',
@@ -61,8 +61,8 @@ const SPOTS = [
     template: 'tropico',
     name: 'the orange buttons',
     rules: [
-      { selector: '.button.is-orange' },
-      { selector: '.button.is-orange:hover' },
+      { selector: '.tropico-orange' },
+      { selector: '.tropico-orange:hover' },
     ],
   },
 ];

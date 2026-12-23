@@ -157,6 +157,34 @@ const categories = [
       { name: 'useConvos', link: '/docs/api/ai/useconvos' },
     ],
   },
+  {
+    heading: 'Forms',
+    icon: 'forms',
+    package: '@allxsmith/bestax-forms',
+    blurb:
+      'React Hook Form bound to the form controls, validated with zod or any Standard Schema validator, with each error shown on its field.',
+    items: [
+      { name: 'Form', link: '/docs/api/forms/form' },
+      { name: 'FormField', link: '/docs/api/forms/formfield' },
+      { name: 'FormSubmit', link: '/docs/api/forms/formsubmit' },
+      { name: 'useForm', link: '/docs/api/forms/useform' },
+      { name: 'useFormField', link: '/docs/api/forms/useformfield' },
+      { name: 'FormInput', link: '/docs/api/forms/forminput' },
+      { name: 'FormTextArea', link: '/docs/api/forms/formtextarea' },
+      { name: 'FormPasswordInput', link: '/docs/api/forms/formpasswordinput' },
+      { name: 'FormPinInput', link: '/docs/api/forms/formpininput' },
+      { name: 'FormAutocomplete', link: '/docs/api/forms/formautocomplete' },
+      { name: 'FormCheckbox', link: '/docs/api/forms/formcheckbox' },
+      { name: 'FormCheckboxes', link: '/docs/api/forms/formcheckboxes' },
+      { name: 'FormCheckboxCard', link: '/docs/api/forms/formcheckboxcard' },
+      { name: 'FormSwitch', link: '/docs/api/forms/formswitch' },
+      { name: 'FormRadios', link: '/docs/api/forms/formradios' },
+      { name: 'FormSelect', link: '/docs/api/forms/formselect' },
+      { name: 'FormCombobox', link: '/docs/api/forms/formcombobox' },
+      { name: 'FormTreeSelect', link: '/docs/api/forms/formtreeselect' },
+      { name: 'FormCascader', link: '/docs/api/forms/formcascader' },
+    ],
+  },
 ];
 
 // Semantic HTML elements Bulma never styled, wrapped as React components with

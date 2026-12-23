@@ -48,6 +48,14 @@
   text-align: start;
 }
 
+/*
+ * Right to left, the screen overflows the glass on its left, so it scales from
+ * the edge it hangs from. An attribute, since Vite's build rewrites :dir().
+ */
+[dir='rtl'] .device-frame-screen {
+  transform-origin: 100% 0;
+}
+
 .device-frame-status {
   height: 3.25rem;
 }

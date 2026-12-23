@@ -504,6 +504,40 @@ field's right edge. A `position` you pass stays physical.
 </LocaleProvider>
 ```
 
+### With bestax-forms
+
+[`FormTreeSelect`](../forms/formtreeselect.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked value, or an array of them in the checkbox modes, validates it with a schema, and shows the field's error as its `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Move() {
+  const schema = z.object({ folder: z.string('Pick a folder') });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Move" onSubmit={() => {}}>
+      <FormTreeSelect
+        name="folder"
+        label="Save to"
+        data={[
+          {
+            value: 'docs',
+            label: 'Documents',
+            children: [
+              { value: 'invoices', label: 'Invoices' },
+              { value: 'taxes', label: 'Taxes' },
+            ],
+          },
+          { value: 'photos', label: 'Photos' },
+        ]}
+      />
+      <FormSubmit>Move</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Accessibility
@@ -626,6 +660,8 @@ field's right edge. A `position` you pass stays physical.
 | `fieldClassName`    | `string`                                                                         | —               | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `className`         | `string`                                                                         | —               | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `ref`               | `React.Ref<HTMLInputElement>`                                                    | —               | Ref forwarded to the field, the read-only `<input role="combobox">`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `onFocus`           | `React.FocusEventHandler<HTMLDivElement>`                                        | —               | Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field and its panel.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `onBlur`            | `React.FocusEventHandler<HTMLDivElement>`                                        | —               | Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field and its panel.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `...`               | All standard `<div>` attributes and Bulma helper props                           | —               | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Types:**

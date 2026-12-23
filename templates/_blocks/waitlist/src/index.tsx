@@ -24,7 +24,7 @@ import {
 
 /** A whole address: something, an @, and a domain with a dot in it. */
 export const isEmail = (text: string) =>
-  /^[^\s@]+@[^\s@]+\.[^\s@.]{2,}$/.test(text);
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text);
 
 export type JoinAnswer = 'joined' | 'already';
 

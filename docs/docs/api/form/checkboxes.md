@@ -53,6 +53,47 @@ This example demonstrates the `Checkboxes` component wrapping multiple `Checkbox
 
 ---
 
+### Disabling the Group
+
+`disabled` on the group disables every box in it, the way a disabled [`Fieldset`](./fieldset.md) does. Each box takes it as the default for its own `disabled`, so one with `disabled={false}` stays enabled. With `as="fieldset"` the `<fieldset>` gets the native attribute too, and the browser then disables every box whatever its own prop says.
+
+```tsx live
+<Checkboxes label="Delivery" name="delivery-disabled" disabled>
+  <Checkbox value="standard">Standard</Checkbox>
+  <Checkbox value="express">Express</Checkbox>
+  <Checkbox value="pickup">Pick up</Checkbox>
+</Checkboxes>
+```
+
+---
+
+### Focus and Blur
+
+`onFocus` and `onBlur` are for the group as a whole. Each fires once, as focus comes into the group and as it leaves, and not as focus moves from one box to the next. That's what a form needs to mark the field touched and validate it when the user is done with it. That holds for a click from one box to the next too: while either handler is set, the group cancels the mouse press on a box's label, which would otherwise take focus off the group for a moment. Dragging to select a label's text doesn't start there then. The `ref` holds the group element: the `<div>`, or the `<fieldset>` with `as="fieldset"`.
+
+```tsx live
+function TouchedGroup() {
+  const [touched, setTouched] = useState(false);
+  return (
+    <>
+      <Checkboxes
+        label="Delivery"
+        name="delivery-touched"
+        onBlur={() => setTouched(true)}
+        message={touched ? 'You left the group.' : 'Tab through the group.'}
+      >
+        <Checkbox value="standard">Standard</Checkbox>
+        <Checkbox value="express">Express</Checkbox>
+        <Checkbox value="pickup">Pick up</Checkbox>
+      </Checkboxes>
+      <Button onClick={() => setTouched(false)}>Reset</Button>
+    </>
+  );
+}
+```
+
+---
+
 ### Context-Aware Rendering
 
 The `Checkboxes` component is context-aware: it detects whether it is already inside a `Field` or `Control` and adjusts its rendering accordingly. This means you can use it standalone with a `label` prop (it wraps itself in Field+Control), inside a `Field` (it skips its own Field), or inside both `Field` and `Control` (it renders only the raw checkbox group).
@@ -132,6 +173,33 @@ function example() {
 ```
 
 Inside a `Control` with no `Field` around it, `Checkboxes` renders no `Field` of its own either, unless you give it `label`, `message`, `horizontal` or `fieldClassName`. Those need a `Field`, so with any of them it keeps its own `Field` inside the `Control` and warns in development. Wrap the `Control` in a `Field`, as above, and set the `label`, `horizontal` and class name on that `Field` instead.
+
+---
+
+### With bestax-forms
+
+[`FormCheckboxes`](../forms/formcheckboxes.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the array of checked values, validates it with a schema, and shows the field's error as the group's `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Topics() {
+  const schema = z.object({
+    topics: z.array(z.string()).min(1, 'Pick at least one topic'),
+  });
+  const form = useForm({ schema, defaultValues: { topics: [] } });
+
+  return (
+    <Form form={form} aria-label="Topics" onSubmit={() => {}}>
+      <FormCheckboxes name="topics" label="Topics">
+        <Checkbox value="releases">Releases</Checkbox>
+        <Checkbox value="guides">Guides</Checkbox>
+      </FormCheckboxes>
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
 
 ---
 
@@ -284,6 +352,8 @@ function CheckboxesFormDemo() {
 - An `aria-label` or `aria-labelledby` you give the group wins over either label, whether that label sits on the Checkboxes or on a `Field` around them.
 - Each child should be a `Checkbox` for proper labeling and accessibility.
 - The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it. That holds with `as="fieldset"` too.
+- `onFocus` and `onBlur` on the group fire once as focus enters and leaves it, not for each box, so an error shown on blur appears when the user has left the group and not while they're still choosing.
+- A disabled group disables each box natively, so they leave the Tab order and are announced as unavailable. As a `<div>` the group itself carries no disabled state. With `as="fieldset"` the `<fieldset>` is disabled too.
 
 ---
 
@@ -314,6 +384,9 @@ function CheckboxesFormDemo() {
 | `value`          | `string[]`                                                                      | —       | Currently-selected values (controlled mode).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `defaultValue`   | `string[]`                                                                      | —       | Initial selected values (uncontrolled mode).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `onChange`       | `(values: string[]) => void`                                                    | —       | Fires when the selection changes; receives the new array. Passed without `value` or `defaultValue`, it still has the group manage the selection, starting from the checkboxes' own `defaultChecked`: a box that starts checked stays checked when another is clicked, and the first array holds it.                                                                                                                                                                                                                                                                                                                          |
+| `disabled`       | `boolean`                                                                       | `false` | Disables every box in the group, the way a disabled `Fieldset` does: each takes it as the default for its own `disabled`, so one given `disabled={false}` stays enabled. Unset, the group follows a disabled `Fieldset` around it, and `false` keeps its boxes enabled inside one, though the browser still disables them there. With `as="fieldset"` the `<fieldset>` gets the native attribute too, and the browser then disables every box whatever its own prop says.                                                                                                                                                    |
+| `onFocus`        | `React.FocusEventHandler<HTMLDivElement \| HTMLFieldSetElement>`                | —       | Fires when focus comes into the group from outside it, once, and not as it moves from one box to the next. The event's `target` is the box that took focus.                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `onBlur`         | `React.FocusEventHandler<HTMLDivElement \| HTMLFieldSetElement>`                | —       | Fires when focus leaves the group as a whole, once, and not as it moves from one box to the next. The event's `target` is the box that lost focus. While this or `onFocus` is set, the group cancels the mouse press on a box's label, which would otherwise take focus off the group before the click puts it on that box, so a click from one box to the next fires neither. A drag can't start a text selection on a label then.                                                                                                                                                                                          |
 | `children`       | `React.ReactNode`                                                               | —       | Checkbox elements to render in the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `as`             | `'div'` \| `'fieldset'`                                                         | `'div'` | The element the group renders as. With `fieldset` it's a native `<fieldset>`. Where the group renders a `Field` of its own, that `Field` is the `<fieldset>` and the `label` is its `<legend>`, in the label column when `horizontal`, so the legend names the group with no ids to wire. Your other attributes then go on the `<fieldset>`, while `className` and the helper props stay on the box that lays out the checkboxes. Inside an outer `Field` there's no legend: the group element itself is the `<fieldset>`, named by that `Field`'s label as before. `div`, the default, renders the group as it always has.  |
 | `labelSize`      | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                              | —       | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -321,6 +394,7 @@ function CheckboxesFormDemo() {
 | `message`        | `React.ReactNode`                                                               | —       | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `messageColor`   | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `fieldClassName` | `string`                                                                        | —       | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `ref`            | `React.Ref<HTMLDivElement \| HTMLFieldSetElement>`                              | —       | Ref forwarded to the group element: the `<div>`, or the `<fieldset>` with `as="fieldset"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `...`            | Bulma helper props                                                              | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 
 **Subcomponents:**

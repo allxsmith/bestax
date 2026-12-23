@@ -4,6 +4,7 @@
  *
  *   sizes   a screen fills its glass at every width, and its pieces keep
  *           their places in it
+ *   rtl     right to left, a screen still lies on its glass
  *   picture each phone is one named image, and Tab goes past what's in it
  *
  * The runner hands in Playwright and the build, so this file imports
@@ -11,7 +12,7 @@
  */
 /* global document */
 
-export const SCENARIOS = ['sizes', 'picture'];
+export const SCENARIOS = ['sizes', 'rtl', 'picture'];
 
 export async function run({
   playwright,
@@ -70,16 +71,48 @@ export async function run({
       );
     }
 
+    if (scenarios.includes('rtl')) {
+      const record = recorder('rtl');
+      for (const dir of ['ltr', 'rtl']) {
+        const off = await page.evaluate(to => {
+          document.documentElement.dir = to;
+          return [...document.querySelectorAll('.device-frame')].flatMap(
+            frame => {
+              const box = part =>
+                frame.querySelector(part).getBoundingClientRect();
+              const glass = box('.device-frame-glass');
+              const screen = box('.device-frame-screen');
+              return [screen.left - glass.left, screen.right - glass.right];
+            }
+          );
+        }, dir);
+        record(
+          `the screen lies on its glass, ${dir}`,
+          off.length === 6 && off.every(by => Math.abs(by) < 1),
+          off.map(by => by.toFixed(1)).join()
+        );
+      }
+      await page.evaluate(() =>
+        document.documentElement.removeAttribute('dir')
+      );
+    }
+
     if (scenarios.includes('picture')) {
       const record = recorder('picture');
       record(
         'each phone is an image with a name',
         (await page.getByRole('img', { name: /^An app's list/ }).count()) === 3
       );
+      // Chromium's own tree, since a role query still finds what is inert.
+      const session = await page.context().newCDPSession(page);
+      const { nodes } = await session.send('Accessibility.getFullAXTree');
+      const offered = nodes.filter(node => !node.ignored);
+      const named = name => offered.filter(node => node.name?.value === name);
       record(
         'nothing in one is offered to assistive tech',
-        (await page.getByRole('button', { name: 'Done for today' }).count()) ===
-          0
+        offered.some(node => /^An app's list/.test(node.name?.value)) &&
+          named('Done for today').length === 0,
+        `${named('Done for today').length} found`
       );
       await page.keyboard.press('Tab');
       record(

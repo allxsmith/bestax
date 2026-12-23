@@ -20,6 +20,10 @@
  * needs none: the password, code and session flows, when their browsers are
  * installed.
  *
+ * `invitations` runs the team's invitations, in Chromium: who may invite
+ * whom as what, the link's week and single use, revoking and resending,
+ * declining, and the address an invitation is tied to.
+ *
  * `page-viewer` runs the page viewer over the kit, in Chromium: signing in
  * and out as a demo account from it, the page list following the session,
  * the inbox showing the code the mock sent, and the reset.
@@ -80,6 +84,7 @@ export const SCENARIOS = [
   'unlisted-top',
   'firefox',
   'webkit',
+  'invitations',
   'page-viewer',
   'viewer-without-accounts',
 ];
@@ -130,6 +135,7 @@ export async function run({
     }
   }
   for (const [name, flow] of [
+    ['invitations', invitationFlows],
     ['page-viewer', pageViewer],
     ['viewer-without-accounts', viewerWithoutAccounts],
   ]) {
@@ -525,7 +531,9 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await coverArt(scenario, { browser, app, record });
     await longAddresses(scenario, { browser, app, record });
     await personalAccounts(scenario, { browser, app, record });
+    await leavingPasskeyPrompts(scenario, { browser, app, record });
     await mainLandmarks(scenario, { browser, app, record });
+    await teamOnAPhone(scenario, { browser, app, record });
     await methodKeepsScroll(scenario, { browser, app, record });
   }
 }
@@ -827,6 +835,335 @@ async function longAddresses(scenario, { browser, app, record }) {
   await context.close();
 }
 
+/** The team page on a phone: its table, the invite dialog, a pending row. */
+async function teamOnAPhone(scenario, { browser, app, record }) {
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 800 },
+  });
+  const page = await context.newPage();
+  await page.goto(`${app}/sign-in`);
+  await page.getByLabel('Email').waitFor();
+  await api(page, '/api/sign-in/password', OWNER);
+  await page.goto(`${app}/app/team`);
+  const table = page.getByTestId('team');
+  await table.waitFor();
+  const [room, needed] = await table.evaluate(el => {
+    const box = el.closest('.table-container');
+    return [box.clientWidth, box.scrollWidth];
+  });
+  record(
+    scenario,
+    "the team's table shows its roles on a phone",
+    room > 0 && needed <= room,
+    `${needed}px in ${room}px`
+  );
+  // Each piece of an address is a text of its own, so one on two lines broke
+  // somewhere other than after its @ or a dot.
+  await page.setViewportSize({ width: 390, height: 844 });
+  const broken = await table.evaluate(el =>
+    [...el.querySelectorAll('tbody p')]
+      .filter(line => line.textContent.includes('@'))
+      .flatMap(line => [...line.childNodes])
+      .filter(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const lines = [...range.getClientRects()].map(({ top }) => top);
+        return new Set(lines).size > 1;
+      })
+      .map(node => node.textContent)
+  );
+  record(
+    scenario,
+    "the team table's addresses break after the @ or a dot on a phone",
+    broken.length === 0,
+    broken.join(', ')
+  );
+  // "You" sits beside the name, or right under it where it doesn't fit.
+  const loose = [];
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const you = table.getByText('You', { exact: true });
+    const tag = await you.boundingBox();
+    const name = await you.locator('xpath=preceding-sibling::p').boundingBox();
+    const [has, needs] = await table.evaluate(el => {
+      const box = el.closest('.table-container');
+      return [box.clientWidth, box.scrollWidth];
+    });
+    const gap = Math.round(tag.y - (name.y + name.height));
+    if (gap > 2 || needs > has)
+      loose.push(`${width}: ${gap}px apart, ${needs}px in ${has}px`);
+  }
+  record(
+    scenario,
+    "the team table's You tag keeps close to its name on a phone",
+    loose.length === 0,
+    loose.join('; ')
+  );
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.getByRole('button', { name: 'Invite someone' }).first().click();
+  const dialog = page.getByRole('dialog');
+  const title = await dialog.getByText(/^Invite someone to/).boundingBox();
+  const close = await dialog
+    .getByRole('button', { name: /close/i })
+    .boundingBox();
+  record(
+    scenario,
+    "the invite dialog's close button has its place beside the title on a phone",
+    title.x + title.width <= close.x && close.x + close.width <= 375 - 8,
+    `title to ${Math.round(title.x + title.width)}, close to ${Math.round(close.x + close.width)}`
+  );
+  await api(page, '/api/team/invitations', {
+    email: 'phone.guest@example.com',
+    role: 'member',
+  });
+  await page.goto(`${app}/app/team`);
+  const row = page.getByTestId('invitations');
+  const tile = await row.locator('.icon').first().boundingBox();
+  const who = await row
+    .getByText(/phone\./)
+    .first()
+    .boundingBox();
+  record(
+    scenario,
+    'a pending invitation has its icon beside its address on a phone',
+    tile.x + tile.width <= who.x && who.y < tile.y + tile.height
+  );
+  await context.close();
+}
+
+/**
+ * The passkey prompts of sign-in and sign-up, as the visitor leaves the page
+ * or signs in another way. Autofill's request, which waits in the background
+ * on purpose, is the one with mediation: 'conditional'.
+ */
+async function leavingPasskeyPrompts(scenario, { browser, app, record }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const authenticatorId = await addAuthenticator(cdp);
+  await cdp.send('WebAuthn.setAutomaticPresenceSimulation', {
+    authenticatorId,
+    enabled: false,
+  });
+  // Every request the page makes of the browser, from the home page on.
+  const start = async () => {
+    await page.goto(`${app}/`);
+    await page.getByRole('heading', { name: APP_NAME }).first().waitFor();
+    await page.evaluate(() => {
+      window.prompts = [];
+      for (const name of ['get', 'create']) {
+        const ask = navigator.credentials[name].bind(navigator.credentials);
+        navigator.credentials[name] = options => {
+          const background = options.mediation === 'conditional';
+          window.prompts.push({ background, signal: options.signal });
+          return ask(options);
+        };
+      }
+    });
+  };
+  // A page of the app's, without loading the document again.
+  const visit = async path => {
+    await page.evaluate(path => {
+      window.history.pushState(null, '', path);
+      window.dispatchEvent(new window.PopStateEvent('popstate'));
+    }, path);
+    await waitForPath(page, u => u.pathname === path);
+  };
+  const back = async () => {
+    await page.evaluate(() => window.history.back());
+    await waitForPath(page, u => u.pathname === '/');
+    await page.getByRole('link', { name: 'Sign in' }).first().waitFor();
+  };
+  const opened = background =>
+    page.waitForFunction(
+      background => window.prompts.some(each => each.background === background),
+      background
+    );
+  // How many prompts opened, and how many of them are open now.
+  const prompts = background =>
+    page.evaluate(background => {
+      const these = window.prompts.filter(
+        each => each.background === background
+      );
+      return {
+        asked: these.length,
+        open: these.filter(each => !each.signal.aborted).length,
+      };
+    }, background);
+  const signIn = async () => {
+    await visit('/sign-in');
+    await page.getByTestId('sign-in-passkey').waitFor();
+    await opened(true);
+  };
+  const usePassword = async password => {
+    await page.getByLabel('Email').fill(OWNER.email);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  };
+
+  // Leaving before the API has answered with the options.
+  await start();
+  await signIn();
+  await holdAnswer(page, '/api/sign-in/passkey/options');
+  await page.getByTestId('sign-in-passkey').click();
+  await page.waitForFunction(() => window.held.waiting);
+  await back();
+  await page.evaluate(() => window.held.release());
+  await page.waitForTimeout(1000);
+  const late = await prompts(false);
+  record(
+    scenario,
+    'leaving sign-in before its passkey prompt opens keeps it from opening',
+    late.asked === 0,
+    `${late.asked} prompts`
+  );
+
+  // Leaving with it open.
+  await start();
+  await signIn();
+  await page.getByTestId('sign-in-passkey').click();
+  await opened(false);
+  await back();
+  const left = await prompts(false);
+  record(
+    scenario,
+    'leaving sign-in with its passkey prompt open closes it',
+    left.asked === 1 && left.open === 0,
+    JSON.stringify(left)
+  );
+
+  // The password form, with the prompt open. The answer is held back, so
+  // it's the submission that closes the prompt and not the page after it.
+  await start();
+  await signIn();
+  await holdAnswer(page, '/api/sign-in/password');
+  await page.getByTestId('sign-in-passkey').click();
+  await opened(false);
+  await usePassword('not the password');
+  await page.waitForFunction(() => window.held.waiting);
+  const instead = await prompts(false);
+  await page.evaluate(() => window.held.release());
+  await page.getByTestId('error').waitFor();
+  await page
+    .waitForFunction(
+      () =>
+        window.prompts.filter(each => each.background && !each.signal.aborted)
+          .length === 1,
+      undefined,
+      { timeout: 10000 }
+    )
+    .catch(() => {});
+  const again = await prompts(true);
+  record(
+    scenario,
+    'signing in with the password closes the passkey prompt',
+    instead.asked === 1 && instead.open === 0,
+    JSON.stringify(instead)
+  );
+  record(
+    scenario,
+    "a refused password has the email field's passkeys waiting again",
+    again.open === 1,
+    JSON.stringify(again)
+  );
+
+  // The same before the prompt opens: autofill's request goes on waiting.
+  await start();
+  await signIn();
+  await page.evaluate(() => {
+    // Both answers wait: the passkey's options, then the password's.
+    const reach = window.fetch;
+    window.reached = [];
+    window.fetch = async (input, init) => {
+      const { pathname } = new URL(
+        input instanceof Request ? input.url : input,
+        location.href
+      );
+      const answer = await reach(input, init);
+      if (!/sign-in\/(passkey\/options|password)$/.test(pathname))
+        return answer;
+      window.reached.push(pathname);
+      return new Promise(() => {});
+    };
+  });
+  await page.getByTestId('sign-in-passkey').click();
+  await page.waitForFunction(() => window.reached.length === 1);
+  await usePassword('not the password');
+  await page.waitForFunction(() => window.reached.length === 2);
+  const waiting = await prompts(true);
+  record(
+    scenario,
+    "the email field's passkeys go on waiting until a prompt opens",
+    waiting.open === 1,
+    JSON.stringify(waiting)
+  );
+
+  // The last step of sign-up.
+  await start();
+  const email = 'wren.solberg@example.com';
+  await api(page, '/api/sign-up', { name: 'Wren Solberg', email, terms: true });
+  const { messages } = (
+    await api(page, `/api/demo/outbox?to=${encodeURIComponent(email)}`)
+  ).body;
+  await api(page, '/api/sign-up/verify', { code: messages[0].code });
+  await visit('/sign-up/finish');
+  await holdAnswer(page, '/api/sign-up/passkey');
+  await page.getByTestId('sign-up-passkey').click();
+  await opened(false);
+  await back();
+  const signUp = await prompts(false);
+  const sent = await requestsTo(page, '/api/sign-up/passkey');
+  record(
+    scenario,
+    'leaving sign-up with its passkey prompt open closes it',
+    signUp.asked === 1 && signUp.open === 0 && sent === 0,
+    `${JSON.stringify(signUp)}, ${sent} passkeys sent`
+  );
+
+  // A password manager's own prompt ignores the page's signal, and can be
+  // answered after the visitor left. The passkey it made has no account.
+  await start();
+  await visit('/sign-up/finish');
+  await holdAnswer(page, '/api/sign-up/passkey');
+  await page.evaluate(() => {
+    const make = navigator.credentials.create.bind(navigator.credentials);
+    window.asked = false;
+    const answered = new Promise(resolve => (window.answer = resolve));
+    navigator.credentials.create = async ({ publicKey }) => {
+      window.asked = true;
+      await answered;
+      const made = await make({ publicKey });
+      window.madeId = made.id;
+      return made;
+    };
+    window.forgotten = [];
+    window.PublicKeyCredential.signalUnknownCredential = async told => {
+      window.forgotten.push(told.credentialId);
+    };
+  });
+  await page.getByTestId('sign-up-passkey').click();
+  await page.waitForFunction(() => window.asked);
+  await back();
+  await cdp.send('WebAuthn.setAutomaticPresenceSimulation', {
+    authenticatorId,
+    enabled: true,
+  });
+  await page.evaluate(() => window.answer());
+  await page.waitForFunction(() => window.madeId);
+  await page.waitForTimeout(500);
+  const stray = await page.evaluate(() =>
+    window.forgotten.includes(window.madeId)
+  );
+  const strays = await requestsTo(page, '/api/sign-up/passkey');
+  record(
+    scenario,
+    'a passkey made after leaving sign-up is one the browser is told to forget',
+    stray && strays === 0,
+    `forgotten ${stray}, ${strays} passkeys sent`
+  );
+  await context.close();
+}
+
 /**
  * Choosing another way to confirm a sign-in changes the address in place, so
  * the page stays where it was scrolled. The window is short, as a phone's is
@@ -892,6 +1229,7 @@ async function mainLandmarks(scenario, { browser, app, record }) {
     '/forgot-password',
     '/reset-password?token=none',
     '/account-recovery',
+    '/invitation?token=none',
     '/legal/terms',
     '/errors/401',
     '/errors/403',
@@ -1636,7 +1974,7 @@ async function securityFlows(
   record(
     scenario,
     'Cancel during a passkey check ends it there',
-    /cancelled/.test(stopped) && stillThere,
+    /canceled/.test(stopped) && stillThere,
     stopped || 'no error in the dialog'
   );
   await presence(true);
@@ -1684,7 +2022,7 @@ async function securityFlows(
   record(
     scenario,
     'Cancel before the passkey prompt opens stops it',
-    /cancelled/.test(early) && stillListed,
+    /canceled/.test(early) && stillListed,
     early || 'no error in the dialog'
   );
   await checkingDialog.getByRole('button', { name: 'Cancel' }).click();
@@ -1705,7 +2043,7 @@ async function securityFlows(
   record(
     scenario,
     "Cancel while the check is being answered stops an app's own change",
-    /cancelled/.test(appLate) &&
+    /canceled/.test(appLate) &&
       keyRequests === 1 &&
       (await frame.getByTestId('export-key').count()) === 0,
     `${appLate || 'no error in the dialog'}, ${keyRequests} request for the key`
@@ -1772,7 +2110,7 @@ async function securityFlows(
   record(
     scenario,
     "Cancel while the passkey's check is being answered stops the change",
-    /cancelled/.test(late) && keptLate,
+    /canceled/.test(late) && keptLate,
     `${late || 'no error in the dialog'}, ${removals} removals sent`
   );
   // Leaving the security center during a passkey check stops its change too.
@@ -1922,7 +2260,7 @@ async function securityFlows(
   record(
     scenario,
     'Cancel ends the browser’s passkey request',
-    /cancelled/.test(await frame.getByTestId('error').textContent()),
+    /canceled/.test(await frame.getByTestId('error').textContent()),
     await frame.getByTestId('error').textContent()
   );
   await presence(true);
@@ -2956,7 +3294,7 @@ async function twoFactorFlows(scenario, { frame, go, record }) {
   );
 }
 
-/** Account recovery: cancelled once, then finished. */
+/** Account recovery: canceled once, then finished. */
 async function recoveryFlows(scenario, { frame, go, record }) {
   await signOutFrom(frame, go);
   // With none under way, the page's question gets an answer rather than an
@@ -3056,7 +3394,7 @@ async function recoveryFlows(scenario, { frame, go, record }) {
   await frame.waitForTimeout(1500);
   record(
     scenario,
-    'a cancelled recovery shows no error beside its notice',
+    'a canceled recovery shows no error beside its notice',
     (await frame.getByTestId('error').count()) === 0,
     await errorText(frame)
   );
@@ -3776,6 +4114,55 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     JSON.stringify(after)
   );
 
+  // Asked right at the limit, the API still says the session went idle: no
+  // answer has nothing left without saying why. The page's clock, which the
+  // mock reads, moves a millisecond each time it's read, from a little
+  // before the limit to a little after it. The session starts through the API,
+  // on a page that loaded signed out: nothing there asks about it, or signs
+  // it out, as the clock moves.
+  await go('/sign-in');
+  await frame.getByLabel('Email').waitFor();
+  await api(frame, '/api/sign-in/password', account);
+  const atLimit = await frame.evaluate(async name => {
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await ask(indexedDB.open(name));
+    const store = database.transaction('sessions').objectStore('sessions');
+    const [newest] = (await ask(store.getAll())).sort(
+      (a, b) => b.createdAt - a.createdAt
+    );
+    database.close();
+    const limit = newest.lastSeenAt + 15 * 60 * 1000;
+    const now = Date.now;
+    const answers = [];
+    try {
+      for (let early = 40; early >= -10; early -= 1) {
+        let reads = 0;
+        Date.now = () => limit - early + reads++;
+        const response = await fetch('/api/session/idle');
+        answers.push(await response.json());
+      }
+    } finally {
+      Date.now = now;
+    }
+    return {
+      before: answers.filter(answer => answer.idleMs > 0).length,
+      idle: answers.filter(answer => answer.timedOut === true).length,
+      unsaid: answers.filter(answer => answer.idleMs === 0 && !answer.timedOut)
+        .length,
+    };
+  }, `${APP_ID}-mock-api`);
+  record(
+    scenario,
+    'a session asked about right at its limit is said to have gone idle',
+    atLimit.before > 0 && atLimit.idle > 0 && atLimit.unsaid === 0,
+    JSON.stringify(atLimit)
+  );
+  await api(frame, '/api/sign-out', {});
+
   // With a ten-second limit the warning shows with five seconds left, and
   // keys and clicks reach the API every two and a half.
   const warning = frame.getByRole('alertdialog', { name: 'Still there?' });
@@ -3908,8 +4295,10 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   );
 
   // A session that ended another way, signed out from another device, say,
-  // signs this tab out too, without saying it went idle.
-  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  // signs this tab out too, without saying it went idle. The limit is the
+  // usual one here: with a short one, a slow machine lets the session go
+  // idle before it's ended.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=900');
   await waitForPath(frame, u => u.pathname === '/app');
   await frame.evaluate(
     async ({ name, email }) => {
@@ -5040,6 +5429,549 @@ async function viewerWithoutAccounts(scenario, { browser, app, record }) {
 }
 
 /** The page viewer over the kit: the demo accounts, the inbox, the reset. */
+/**
+ * Invitations to the team: owners and admins invite, only an owner makes an
+ * owner, only an address with no account is invited, the link works once,
+ * for 7 days, a revoke or a resend ends it at once, a decline tells the
+ * inviter, and the account an invitation makes has the invitation's
+ * address and role. An address that got an account another way keeps the
+ * role it has.
+ */
+async function invitationFlows(scenario, { browser, app, record }) {
+  const context = await browser.newContext({
+    viewport: { width: 1100, height: 900 },
+  });
+  const page = await context.newPage();
+  const frame = page.mainFrame();
+  const go = path => frame.goto(`${app}${path}`);
+  const ADMIN = TWO_FACTOR;
+  const TEAM = 'Harbor Team';
+  const WEEK = 7 * 24 * 60 * 60 * 1000;
+  const code = answer => `${answer.status} ${answer.body?.error?.code ?? ''}`;
+  const signInAs = email => api(frame, '/api/demo/sign-in-as', { email });
+  const signOut = () => api(frame, '/api/sign-out', {});
+  const invite = (email, role) =>
+    api(frame, '/api/team/invitations', { email, role });
+  const tokenFor = async email => tokenOf((await lastSent(frame, email))?.link);
+  const peek = token =>
+    api(frame, `/api/invitation?token=${encodeURIComponent(token)}`);
+  const accept = (token, more = {}) =>
+    api(frame, '/api/invitation/accept', {
+      token,
+      name: 'Noor Haddad',
+      terms: true,
+      ...more,
+    });
+  const team = async () => (await api(frame, '/api/team')).body;
+  const pending = async () =>
+    (await team()).invitations.map(each => each.email);
+  const heading = name => frame.getByRole('heading', { name, level: 1 });
+  // The stored invitation for an address, read or changed as the mock
+  // keeps it.
+  const stored = (email, patch) =>
+    frame.evaluate(
+      async ({ name, email, patch }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction('invitations', 'readwrite');
+        const store = tx.objectStore('invitations');
+        const record = await ask(store.index('email').get(email));
+        if (record && patch) store.put({ ...record, ...patch });
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+        return record ?? null;
+      },
+      { name: `${APP_ID}-mock-api`, email, patch }
+    );
+  // Sets an account's role in the store, as another owner's change would.
+  const setRole = (email, role) =>
+    frame.evaluate(
+      async ({ name, email, role }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction('users', 'readwrite');
+        const store = tx.objectStore('users');
+        const user = await ask(store.index('email').get(email));
+        store.put({ ...user, role });
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      { name: `${APP_ID}-mock-api`, email, role }
+    );
+  // An account exists for the address, by whether the demo can sign in as it.
+  const hasAccount = async email => {
+    await signOut();
+    const answer = await signInAs(email);
+    await signOut();
+    return answer.status === 200;
+  };
+  try {
+    await go('/');
+    await frame.getByRole('heading', { name: APP_NAME }).waitFor();
+    await api(frame, '/api/demo/reset', {});
+
+    // Who may invite, and as what.
+    await signInAs(MEMBER.email);
+    const byMember = await invite('by.member@example.com', 'member');
+    await signInAs(ADMIN.email);
+    const adminOwner = await invite('admin.owner@example.com', 'owner');
+    const adminAdmin = await invite('admin.admin@example.com', 'admin');
+    const adminRoles = (await team()).inviteRoles;
+    await signInAs(OWNER.email);
+    const ownerOwner = await invite('owner.owner@example.com', 'owner');
+    record(
+      scenario,
+      "a member can't invite anyone",
+      code(byMember) === '403 forbidden' &&
+        (await lastSent(frame, 'by.member@example.com')) === null,
+      code(byMember)
+    );
+    record(
+      scenario,
+      'an admin invites members and admins, and only an owner invites an owner',
+      code(adminOwner) === '403 role' &&
+        (await lastSent(frame, 'admin.owner@example.com')) === null &&
+        adminAdmin.status === 201 &&
+        ownerOwner.status === 201 &&
+        adminRoles.join() === 'admin,member',
+      `${code(adminOwner)}, ${adminAdmin.status}, ${ownerOwner.status}, ${adminRoles}`
+    );
+    // An admin can't renew an invitation it couldn't have sent.
+    await signInAs(ADMIN.email);
+    const ownerInvite = (await team()).invitations.find(
+      each => each.email === 'owner.owner@example.com'
+    );
+    const renewed = await api(frame, '/api/team/invitations/resend', {
+      id: ownerInvite?.id,
+    });
+    await signInAs(OWNER.email);
+    // The refused resend claimed no half-minute: the owner's goes out.
+    const ownersResend = await api(frame, '/api/team/invitations/resend', {
+      id: ownerInvite?.id,
+    });
+    record(
+      scenario,
+      "an admin can't resend an invitation to be an owner, and holds up nobody who can",
+      code(renewed) === '403 role' && ownersResend.status === 200,
+      `${code(renewed)}, ${ownersResend.status}`
+    );
+
+    // New people only: an address with an account is on the team already,
+    // and one invitation an address.
+    const before = await lastSent(frame, MEMBER.email);
+    const existing = await invite(MEMBER.email, 'owner');
+    const again = await invite('admin.admin@example.com', 'member');
+    const rosa = (await team()).members.find(
+      each => each.email === MEMBER.email
+    );
+    record(
+      scenario,
+      'an address on the team is not invited, and keeps its role',
+      code(existing) === '409 member' &&
+        rosa?.role === 'member' &&
+        (await lastSent(frame, MEMBER.email))?.id === before?.id,
+      `${code(existing)}, ${rosa?.role}`
+    );
+    record(
+      scenario,
+      'an address has one invitation at a time',
+      code(again) === '409 invited',
+      code(again)
+    );
+
+    // The Team page: the dialog sends one, the demo inbox shows its email,
+    // and the page lists it as pending.
+    const noor = 'noor.haddad@example.com';
+    await go('/app/team');
+    await heading('Team').waitFor();
+    await frame.getByRole('button', { name: 'Invite someone' }).first().click();
+    const inviteDialog = frame.getByRole('dialog', {
+      name: `Invite someone to ${TEAM}`,
+    });
+    await inviteDialog.waitFor();
+    const offered = await inviteDialog.getByRole('radio').count();
+    await inviteDialog.getByLabel('Email').fill(MEMBER.email);
+    await inviteDialog.getByRole('button', { name: 'Send invitation' }).click();
+    await inviteDialog.getByTestId('error').waitFor();
+    record(
+      scenario,
+      'the invite dialog says an address is already on the team',
+      /already on the team/.test(
+        await inviteDialog.getByTestId('error').textContent()
+      ) && offered === 3,
+      `${offered} roles offered`
+    );
+    await inviteDialog.getByLabel('Email').fill(noor);
+    await inviteDialog.getByRole('button', { name: 'Send invitation' }).click();
+    const sentDialog = frame.getByRole('dialog', { name: 'Invitation sent' });
+    await sentDialog.waitFor();
+    const emailed = await sentDialog.getByTestId('demo-inbox').textContent();
+    await sentDialog.getByRole('button', { name: 'Done' }).click();
+    await sentDialog.waitFor({ state: 'hidden' });
+    const listed = await frame.getByTestId('invitations').textContent();
+    const noorRecord = await stored(noor);
+    record(
+      scenario,
+      'the Team page sends an invitation, shows its email and lists it',
+      emailed.includes(`invited you to ${TEAM} on ${APP_NAME}`) &&
+        listed.includes(noor) &&
+        listed.includes('Invited by Avery Okonjo'),
+      listed
+    );
+    record(
+      scenario,
+      'an invitation lasts 7 days, and the store keeps only its link’s hash',
+      Math.abs(noorRecord.expiresAt - noorRecord.sentAt - WEEK) < 1000 &&
+        Math.abs(noorRecord.sentAt - Date.now()) < 60000 &&
+        !JSON.stringify(noorRecord).includes(await tokenFor(noor)),
+      `${(noorRecord.expiresAt - noorRecord.sentAt) / WEEK} weeks`
+    );
+    // An admin's dialog offers no owner.
+    await signInAs(ADMIN.email);
+    await go('/app/team');
+    await heading('Team').waitFor();
+    await frame.getByRole('button', { name: 'Invite someone' }).first().click();
+    await inviteDialog.waitFor();
+    const adminOffered = await inviteDialog
+      .getByRole('radio')
+      .evaluateAll(radios => radios.map(radio => radio.value));
+    record(
+      scenario,
+      "an admin's invite dialog offers member and admin",
+      adminOffered.join() === 'member,admin',
+      adminOffered.join()
+    );
+    await inviteDialog.getByRole('button', { name: 'Cancel' }).click();
+    const button = (what, email) =>
+      frame
+        .getByRole('button', { name: `${what} the invitation for ${email}` })
+        .count();
+    const adminButtons = [
+      await button('Resend', 'owner.owner@example.com'),
+      await button('Revoke', 'owner.owner@example.com'),
+      await button('Resend', noor),
+    ];
+    record(
+      scenario,
+      'an admin is offered no resend of an invitation to be an owner',
+      adminButtons.join() === '0,1,1',
+      adminButtons.join()
+    );
+
+    // The link, opened by whoever is signed in: it's for someone else,
+    // and can't be accepted until they sign out.
+    const noorToken = await tokenFor(noor);
+    const whileSignedIn = await accept(noorToken);
+    await go(`/invitation?token=${encodeURIComponent(noorToken)}`);
+    await heading('This invitation is for someone else').waitFor();
+    record(
+      scenario,
+      'signed in as another account, the invitation is not theirs to accept',
+      code(whileSignedIn) === '409 signed_in',
+      code(whileSignedIn)
+    );
+    await frame.getByRole('button', { name: 'Sign out and continue' }).click();
+    await heading(`Join ${TEAM} on ${APP_NAME}`).waitFor();
+    const tile = await frame.getByTestId('invitation').textContent();
+    record(
+      scenario,
+      'signed out, the link shows the team, the address and the role',
+      tile.includes(TEAM) &&
+        tile.includes(`For ${noor}`) &&
+        tile.includes('Member') &&
+        (await api(frame, '/api/session')).body.user === null,
+      tile
+    );
+
+    // Tied to its address: whatever the request says, the sign-up it
+    // starts is for the invited address, already verified.
+    const smuggled = await accept(noorToken, {
+      email: 'someone.else@example.com',
+      role: 'owner',
+    });
+    const started = (await api(frame, '/api/sign-up')).body;
+    record(
+      scenario,
+      'accepting starts a sign-up for the invited address and no other',
+      smuggled.status === 200 &&
+        started.email === noor &&
+        started.verified === true &&
+        started.invitation?.role === 'member',
+      JSON.stringify(started)
+    );
+    const unnamed = await accept(noorToken, { name: ' ' });
+    const noTerms = await accept(noorToken, { terms: false });
+    record(
+      scenario,
+      'accepting takes a name and the terms',
+      code(unnamed) === '400 name' && code(noTerms) === '400 terms',
+      `${code(unnamed)}, ${code(noTerms)}`
+    );
+
+    // Accepting on the page: a name and the terms, then a password, with
+    // no emailed code, and the new account is on the team as invited.
+    await go(`/invitation?token=${encodeURIComponent(noorToken)}`);
+    await heading(`Join ${TEAM} on ${APP_NAME}`).waitFor();
+    await frame.getByLabel('Your name').fill('Noor Haddad');
+    await agreeToTerms(frame);
+    await frame.getByRole('button', { name: 'Accept and continue' }).click();
+    await waitForPath(frame, u => u.pathname === '/sign-up/finish');
+    const joining = await frame.getByTestId('joining').textContent();
+    await frame.getByLabel('Password', { exact: true }).fill(PASSWORD);
+    await frame.getByTestId('sign-up-password').click();
+    await waitForPath(frame, u => u.pathname === '/invitation/joined');
+    await heading(`You've joined ${TEAM}`).waitFor();
+    const names = await frame
+      .getByText('Avery Okonjo can see you on the team')
+      .count();
+    const joined = (await api(frame, '/api/session')).body.user;
+    const mail = await frame.evaluate(
+      async email =>
+        (
+          await fetch(`/api/demo/outbox?to=${encodeURIComponent(email)}`).then(
+            response => response.json()
+          )
+        ).messages,
+      noor
+    );
+    record(
+      scenario,
+      'the page after joining names whoever sent the invitation',
+      names === 1
+    );
+    record(
+      scenario,
+      'an accepted invitation makes the account, with its address and role',
+      joined?.email === noor &&
+        joined?.role === 'member' &&
+        joined?.name === 'Noor Haddad' &&
+        joining.includes(`Joining ${TEAM} as a member`),
+      JSON.stringify(joined)
+    );
+    record(
+      scenario,
+      'an invited sign-up is emailed no code',
+      mail.length === 1 && mail.every(message => !message.code),
+      `${mail.length} message(s)`
+    );
+
+    // Single use: the link is spent with the account.
+    const usedPeek = await peek(noorToken);
+    await signOut();
+    const usedAccept = await accept(noorToken);
+    await go(`/invitation?token=${encodeURIComponent(noorToken)}`);
+    await heading("This invitation can't be used").waitFor();
+    await signInAs(OWNER.email);
+    record(
+      scenario,
+      'an invitation works once',
+      code(usedPeek) === '404 invitation' &&
+        code(usedAccept) === '404 invitation' &&
+        !(await pending()).includes(noor),
+      `${code(usedPeek)}, ${code(usedAccept)}`
+    );
+
+    // Revoke, from the page: the link stops at once, and so does a sign-up
+    // it had already started.
+    const revoked = 'revoked.soon@example.com';
+    await invite(revoked, 'member');
+    const revokedToken = await tokenFor(revoked);
+    await signOut();
+    const startedFirst = await accept(revokedToken);
+    await signInAs(OWNER.email);
+    await go('/app/team');
+    await heading('Team').waitFor();
+    await frame
+      .getByRole('button', { name: `Revoke the invitation for ${revoked}` })
+      .click();
+    await frame.getByTestId('notice').filter({ hasText: 'revoked' }).waitFor();
+    const afterRevoke = await peek(revokedToken);
+    await signOut();
+    const finishRevoked = await api(frame, '/api/sign-up/password', {
+      password: PASSWORD,
+    });
+    record(
+      scenario,
+      'a revoked invitation stops working at once',
+      startedFirst.status === 200 &&
+        code(afterRevoke) === '404 invitation' &&
+        code(finishRevoked) === '409 invitation' &&
+        !(await hasAccount(revoked)),
+      `${code(afterRevoke)}, ${code(finishRevoked)}`
+    );
+
+    // Resend: a new link, and the old one ends.
+    await signInAs(OWNER.email);
+    const resent = 'sent.twice@example.com';
+    const first = (await invite(resent, 'member')).body.invitation;
+    const firstToken = await tokenFor(resent);
+    const resend = () =>
+      api(frame, '/api/team/invitations/resend', { id: first.id });
+    const second = await resend();
+    const secondToken = await tokenFor(resent);
+    const tooSoon = await resend();
+    record(
+      scenario,
+      'resending sends a new link and ends the old one',
+      second.status === 200 &&
+        secondToken !== firstToken &&
+        code(await peek(firstToken)) === '404 invitation' &&
+        (await peek(secondToken)).status === 200,
+      `${second.status}`
+    );
+    record(
+      scenario,
+      'an invitation is sent again at most once a half-minute',
+      code(tooSoon) === '429 wait' && (await tokenFor(resent)) === secondToken,
+      code(tooSoon)
+    );
+
+    // Expiry: past its week the link is dead, a sign-up it started makes
+    // no account, the team stops listing it, and the address can be
+    // invited again.
+    const late = 'too.late@example.com';
+    await invite(late, 'member');
+    const lateToken = await tokenFor(late);
+    await signOut();
+    const lateStarted = await accept(lateToken);
+    await stored(late, { expiresAt: Date.now() - 1000 });
+    const latePeek = await peek(lateToken);
+    const lateAccept = await accept(lateToken);
+    const lateFinish = await api(frame, '/api/sign-up/password', {
+      password: PASSWORD,
+    });
+    const lateAccount = await hasAccount(late);
+    await signInAs(OWNER.email);
+    const lateListed = (await pending()).includes(late);
+    const lateAgain = await invite(late, 'member');
+    record(
+      scenario,
+      'an invitation past its 7 days can’t be used',
+      lateStarted.status === 200 &&
+        code(latePeek) === '404 invitation' &&
+        code(lateAccept) === '404 invitation' &&
+        code(lateFinish) === '409 invitation' &&
+        !lateAccount,
+      `${code(latePeek)}, ${code(lateAccept)}, ${code(lateFinish)}`
+    );
+    record(
+      scenario,
+      'an expired invitation leaves the list, and its address can be invited again',
+      !lateListed && lateAgain.status === 201,
+      `${lateListed}, ${lateAgain.status}`
+    );
+
+    // Decline, on the page: the link is spent, no account is made, and
+    // the inviter is told.
+    const shy = 'no.thanks@example.com';
+    await invite(shy, 'member');
+    const shyToken = await tokenFor(shy);
+    await signOut();
+    await go(`/invitation?token=${encodeURIComponent(shyToken)}`);
+    await heading(`Join ${TEAM} on ${APP_NAME}`).waitFor();
+    await frame.getByRole('button', { name: 'Decline' }).click();
+    await heading('Invitation declined').waitFor();
+    const told = await lastSent(frame, OWNER.email);
+    record(
+      scenario,
+      'declining spends the link, makes no account and emails the inviter',
+      code(await peek(shyToken)) === '404 invitation' &&
+        told?.subject === `${shy} declined your invitation` &&
+        !(await hasAccount(shy)),
+      told?.subject
+    );
+
+    // An address that got an account another way keeps the role it has:
+    // the invitation can't be accepted, and stops being pending.
+    const solo = 'signed.up.alone@example.com';
+    await signInAs(OWNER.email);
+    await invite(solo, 'member');
+    const soloToken = await tokenFor(solo);
+    await signOut();
+    await api(frame, '/api/sign-up', {
+      name: 'Solo Signer',
+      email: solo,
+      terms: true,
+    });
+    await api(frame, '/api/sign-up/verify', {
+      code: (await lastSent(frame, solo)).code,
+    });
+    await api(frame, '/api/sign-up/password', { password: PASSWORD });
+    const soloRole = (await api(frame, '/api/session')).body.user?.role;
+    await signOut();
+    const soloPeek = await peek(soloToken);
+    const soloAccept = await accept(soloToken);
+    await go(`/invitation?token=${encodeURIComponent(soloToken)}`);
+    await heading(`You're already on ${TEAM}`).waitFor();
+    await signInAs(solo);
+    const soloAfter = (await api(frame, '/api/session')).body.user?.role;
+    await signInAs(OWNER.email);
+    record(
+      scenario,
+      'an invitation never changes the role of an address that has an account',
+      soloRole === 'owner' &&
+        soloPeek.body?.hasAccount === true &&
+        code(soloAccept) === '409 member' &&
+        soloAfter === 'owner',
+      `${soloRole} -> ${soloAfter}, ${code(soloAccept)}`
+    );
+    // It stays on the team page, marked, so it can still be revoked.
+    const soloListed = (await team()).invitations.find(
+      each => each.email === solo
+    );
+    const soloRevoke = await api(frame, '/api/team/invitations/revoke', {
+      id: soloListed?.id,
+    });
+    record(
+      scenario,
+      'an invitation whose address got an account is listed as such, and can be revoked',
+      soloListed?.hasAccount === true &&
+        soloRevoke.status === 200 &&
+        code(await peek(soloToken)) === '404 invitation',
+      `${soloListed?.hasAccount}, ${soloRevoke.status}`
+    );
+
+    // An invitation stands only while whoever sent it could still send it:
+    // an admin's, once the admin is a member, opens nothing, finishes no
+    // sign-up it started, and leaves the list.
+    const vouched = 'vouched.for@example.com';
+    await signInAs(ADMIN.email);
+    await invite(vouched, 'admin');
+    const vouchedToken = await tokenFor(vouched);
+    await signOut();
+    const vouchedStarted = await accept(vouchedToken);
+    await setRole(ADMIN.email, 'member');
+    const vouchedPeek = await peek(vouchedToken);
+    const vouchedFinish = await api(frame, '/api/sign-up/password', {
+      password: PASSWORD,
+    });
+    const vouchedAccount = await hasAccount(vouched);
+    await signInAs(OWNER.email);
+    const vouchedListed = (await pending()).includes(vouched);
+    await setRole(ADMIN.email, 'admin');
+    record(
+      scenario,
+      'an invitation stops working once its sender can no longer invite',
+      vouchedStarted.status === 200 &&
+        code(vouchedPeek) === '404 invitation' &&
+        code(vouchedFinish) === '409 invitation' &&
+        !vouchedAccount &&
+        !vouchedListed,
+      `${code(vouchedPeek)}, ${code(vouchedFinish)}, ${vouchedListed}`
+    );
+  } finally {
+    await context.close();
+  }
+}
+
 async function pageViewer(scenario, { browser, app, record }) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },

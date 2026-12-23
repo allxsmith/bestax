@@ -185,6 +185,10 @@ Available templates:
 The React Compiler templates are the plain ones with the compiler turned on through Babel in
 `vite.config`, the way `npm create vite` builds its `react-compiler` starters.
 
+Every Vite template's `vite.config` puts a build's CSS in one file, in the order the code imports it.
+Your own styles load after Bulma's and bestax's, as they do on the dev server, so your rule wins
+over one of theirs with the same specificity, even when a build splits the app into parts.
+
 The React Router templates are the plain ones with React Router 8 in data mode on top: a navbar
 every page shares (`src/Layout`), the routes (`src/router`), and a second page
 (`src/pages/About`), with the starter page as the home page. Each navbar item renders the router's
