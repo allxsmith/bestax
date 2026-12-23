@@ -46,9 +46,13 @@
   color: var(--bulma-text-strong);
 }
 
-/* A word wider than its tile breaks rather than spilling out of it. Four
-   tiles in a phone's card want short words, "min" for "minutes". */
+/* A word may run into its tile's padding, all but a sliver of it, and takes a
+   slightly smaller size in the narrowest tiles, so "HOURS" stays whole with
+   four tiles in a small phone's card. A word wider than that breaks rather
+   than spilling out of its tile, so four tiles want "min" for "minutes". */
 .countdown-unit {
+  margin-inline: -0.375rem;
+  font-size: clamp(0.6875rem, 32cqi, var(--bulma-size-7));
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
