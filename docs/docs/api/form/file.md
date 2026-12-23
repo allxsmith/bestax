@@ -453,6 +453,30 @@ Inside a `Control` with no `Field` around it, `File` renders no `Field` of its o
 
 ---
 
+### With bestax-forms
+
+[`FormFile`](../forms/formfile.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked files, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function ApplyForm() {
+  const schema = z.object({
+    cv: z.array(z.file()).min(1, 'Attach your CV'),
+  });
+  const form = useForm({ schema, defaultValues: { cv: [] } });
+
+  return (
+    <Form form={form} aria-label="Apply" onSubmit={() => {}}>
+      <FormFile name="cv" label="CV" accept=".pdf" hasName />
+      <FormSubmit>Apply</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Accessibility
 
 - The root is a `<div class="file">` with a nested `<label>` and `<input type="file">`.
