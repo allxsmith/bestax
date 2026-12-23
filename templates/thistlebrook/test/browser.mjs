@@ -137,6 +137,27 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // An address has one @, so one with two keeps the first step open.
+  async 'an-email-has-one-at'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/apply/form');
+    const email = page.getByLabel('Email');
+    await email.fill('rosa@castellanos@example.com');
+    await button(page, 'Continue').click();
+    const problems = page.getByRole('alert').getByRole('link');
+    await problems.first().waitFor();
+    const named = await problems.allTextContents();
+    expect(
+      'the email is the one problem',
+      named.length === 1 && named[0].startsWith('Enter an email address'),
+      named
+    );
+    await email.fill('rosa@example.com');
+    await button(page, 'Continue').click();
+    await page.getByLabel('Made-up yearly income, in dollars').waitFor();
+    await page.close();
+  },
+
   async 'an-approval-ends-with-a-card'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/apply/form');
