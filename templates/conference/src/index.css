@@ -1,0 +1,73 @@
+/*
+ * The few rules the components can't set. Each takes its values from
+ * Bulma's own variables, so it follows the color scheme.
+ */
+
+/* A link to a section, or to a field to fix, stops below the navbar. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+/*
+ * The navbar stays at the top of the window as the page scrolls. Bulma's
+ * fixed navbar needs a class and a padding on the body, which a component
+ * can't give, and it would leave the flow, so the navbar sticks instead.
+ */
+.glasspier-nav {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+/*
+ * A scene's panel: the scene covers a box of the height the page gives it,
+ * with rounded corners that clip the drawing. No helper prop sets a height.
+ */
+.glasspier-scene {
+  /* No taller than the window's width allows, so a phone crops little. */
+  height: min(var(--glasspier-scene-height, 15rem), 60vw);
+  overflow: hidden;
+  border-radius: var(--bulma-radius-large);
+}
+
+/*
+ * A session someone saved is outlined in primary, and a screen's stream in a
+ * dashed border. No helper prop draws a border.
+ */
+.glasspier-session {
+  border: 1px solid var(--bulma-border);
+}
+
+.glasspier-session.is-saved {
+  border-color: var(--bulma-primary);
+  box-shadow: 0 0 0 1px var(--bulma-primary);
+}
+
+.glasspier-dashed {
+  border: 1px dashed var(--bulma-border);
+}
+
+/*
+ * The ticket's stub, on the scheme's second shade: a dashed tear line between
+ * the ticket and its code, across on a phone and down the side from a tablet
+ * up. A Column takes no scheme shade as its background.
+ */
+.glasspier-stub {
+  border-top: 2px dashed var(--bulma-border);
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+@media (min-width: 769px) {
+  .glasspier-stub {
+    border-top: 0;
+    border-left: 2px dashed var(--bulma-border);
+  }
+}
+
+/* The order summary follows the form down the page from the desktop up. */
+@media (min-width: 1024px) {
+  .glasspier-sticky {
+    position: sticky;
+    top: 5rem;
+  }
+}

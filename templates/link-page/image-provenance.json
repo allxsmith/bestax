@@ -1,0 +1,15 @@
+{
+  "template": "link-page",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "985033a13102c957d165e2534eb5fbc4d58db0ef6ad543d8c2e3c561b27607fc",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and one crescent path, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A pale gold crescent moon on a dark blue rounded square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

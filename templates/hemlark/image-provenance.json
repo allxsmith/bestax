@@ -1,0 +1,15 @@
+{
+  "template": "hemlark",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "b3adaad4c4dfc80f05bd4b64a2b0f2549e27ecde9d302af9ed026675135b4418",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and two paths, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Hemlark's mark: a letter H on a rounded square, its crossbar a row of stitches.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

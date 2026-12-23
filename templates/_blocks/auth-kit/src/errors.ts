@@ -9,10 +9,10 @@ export function errorMessage(error: unknown) {
     if (error.code === 'ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED')
       return 'This device already has a passkey for this account.';
     if (error.code === 'ERROR_CEREMONY_ABORTED')
-      return 'The passkey request was cancelled.';
+      return 'The passkey request was canceled.';
   }
   if (error instanceof Error && error.name === 'NotAllowedError')
-    return 'The passkey request was cancelled or timed out. Try again, or use another way in.';
+    return 'The passkey request was canceled or timed out. Try again, or use another way in.';
   if (error instanceof Error) return error.message;
   return String(error);
 }
