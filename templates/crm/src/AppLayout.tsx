@@ -54,7 +54,7 @@ function Brand() {
 // Says the data is made up, and puts it back as it started. The accounts
 // stay, so whoever pressed it stays signed in.
 function DemoNote() {
-  const [send, problem] = useSend();
+  const [send, toast] = useSend();
   const [busy, setBusy] = useState(false);
   return (
     <Box
@@ -79,14 +79,14 @@ function DemoNote() {
         isLoading={busy}
         onClick={async () => {
           setBusy(true);
-          await send(crmApi.reset);
+          await send(crmApi.reset, 'The data is back as it started.');
           setBusy(false);
         }}
       >
         <Icon name="rotate-left" />
         <Span>Reset the data</Span>
       </Button>
-      {problem}
+      {toast}
     </Box>
   );
 }

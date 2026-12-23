@@ -153,6 +153,7 @@ export function AddDeal({
           autoComplete="off"
           iconLeftName="building"
           color={wrong.company ? 'danger' : undefined}
+          aria-invalid={wrong.company ? true : undefined}
           message={wrong.company ?? 'Pick one, or type a new name to add it.'}
           messageColor={wrong.company ? 'danger' : undefined}
         />
@@ -166,6 +167,7 @@ export function AddDeal({
           name="name"
           placeholder="Such as: Depot network review"
           color={wrong.name ? 'danger' : undefined}
+          aria-invalid={wrong.name ? true : undefined}
           message={wrong.name}
           messageColor="danger"
         />
@@ -177,6 +179,7 @@ export function AddDeal({
               inputMode="numeric"
               iconLeftName="dollar-sign"
               color={wrong.value ? 'danger' : undefined}
+              aria-invalid={wrong.value ? true : undefined}
               message={wrong.value}
               messageColor="danger"
             />
