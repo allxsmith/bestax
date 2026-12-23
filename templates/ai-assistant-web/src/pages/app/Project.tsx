@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router';
 import {
   Block,
@@ -77,11 +77,34 @@ export function Project() {
   return <ProjectPage key={project.id} project={project} />;
 }
 
+/**
+ * What scrolls on the page, which Back returns to where it was left. Each
+ * layout draws its own, so the place is still kept after the window's width
+ * changes the layout.
+ */
+function Scroller({
+  style,
+  children,
+}: {
+  style: CSSProperties;
+  children: ReactNode;
+}) {
+  const place = useScrollPlace();
+  return (
+    <Flex
+      ref={place}
+      flexDirection="column"
+      style={{ overflowY: 'auto', ...style }}
+    >
+      {children}
+    </Flex>
+  );
+}
+
 function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
   const store = useChats();
   const navigate = useNavigate();
   const narrow = useNarrow();
-  const place = useScrollPlace();
 
   // What was saved stays for the visit, so it is here after a chat.
   const at = `project:${project.id}`;
@@ -326,25 +349,15 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
 
   if (narrow)
     return (
-      <Flex
-        ref={place}
-        flexDirection="column"
-        style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto' }}
-      >
+      <Scroller style={{ flexGrow: 1, minHeight: 0 }}>
         {main}
         {side}
-      </Flex>
+      </Scroller>
     );
   return (
     <Splitter height="100%" style={{ flexGrow: 1, minHeight: 0 }}>
       <Splitter.Pane label="Chats" defaultSize={62} minSize={40}>
-        <Flex
-          ref={place}
-          flexDirection="column"
-          style={{ height: '100%', overflowY: 'auto' }}
-        >
-          {main}
-        </Flex>
+        <Scroller style={{ height: '100%' }}>{main}</Scroller>
       </Splitter.Pane>
       <Splitter.Pane label="Instructions and files" minSize={24}>
         <Block mb="0" style={{ height: '100%', overflowY: 'auto' }}>

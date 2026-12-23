@@ -6,7 +6,7 @@
 // To make it real, replace `scriptedAdapter(...)` with one of bestax-ai's
 // adapters pointed at your own server route (README, "A real model"). The
 // key stays on that server: nothing here holds one.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useState } from 'react';
 import {
   scriptedAdapter,
   useChat,
@@ -106,14 +106,15 @@ export function useScriptedChat(chat: Chat) {
   const ids = messages.map(message => message.id).join();
   // A chat opened again starts on the newest take of each reply. It is put
   // back on the takes it showed when it was left, one at a time, before the
-  // store is told anything.
+  // store is told anything or the page draws the chat, so a place kept in it
+  // is still there to go back to.
   const [left] = useState(() => ({
     all: store.messagesOf(chat.id),
     shown: store.threadOf(chat.id).map(message => message.id),
   }));
-  const restoredRef = useRef(false);
-  useEffect(() => {
-    if (!restoredRef.current) {
+  const [ready, setReady] = useState(false);
+  useLayoutEffect(() => {
+    if (!ready) {
       const parents = parentsOf(left.all);
       const showing = new Set(messages.map(message => message.id));
       const missing = left.shown.find(
@@ -135,12 +136,12 @@ export function useScriptedChat(chat: Chat) {
         );
         return;
       }
-      restoredRef.current = true;
+      setReady(true);
     }
     show(chat.id, ids ? ids.split(',') : []);
     // `messages` is read as `ids` names it, so the effect runs when the
     // takes on show change and not at every word of a reply.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, chat.id, ids, left, switchBranch]);
-  return chatState;
+  }, [show, chat.id, ids, left, ready, switchBranch]);
+  return { ...chatState, ready };
 }

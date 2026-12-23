@@ -920,6 +920,51 @@ const SCENARIOS = {
           const reloaded = await comes(last => near(last?.at, left));
           expect(`a reload keeps ${name}`, ...reloaded);
         }
+
+        // The project page draws another layout at a laptop's width, which
+        // keeps its place as the first one did.
+        await page.goto(`${app}/app/projects/garden`);
+        await comes(last => last);
+        await page.setViewportSize({ width: 1280, height: 300 });
+        await page.getByRole('separator').first().waitFor();
+        const wide = await comes(last => last?.end > 60);
+        expect(`a wide project scrolls in ${type}`, ...wide);
+        await place(60);
+        await page.waitForTimeout(100);
+        await go('/app/chats');
+        await page.goBack();
+        await page.waitForURL(`${app}/app/projects/garden`);
+        const resized = await comes(last => near(last?.at, 60));
+        expect(`a project made wider keeps its place in ${type}`, ...resized);
+        await page.setViewportSize({ width: 390, height: 560 });
+
+        // A chat left on an earlier, longer take of its last reply. With
+        // reduced motion the new one lands whole, with nothing to stop.
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.goto(`${app}/app/chats/sourdough`);
+        const again = page.getByRole('button', { name: 'Write it again' });
+        await again.last().press('Enter');
+        await page
+          .getByRole('button', { name: /^Stop/ })
+          .first()
+          .press('Enter');
+        await again.last().waitFor();
+        // The new take can be too short to scroll at all.
+        const short = (await place())?.end ?? 0;
+        await page
+          .getByRole('button', { name: 'Earlier take' })
+          .last()
+          .press('Enter');
+        const long = await comes(last => last?.end > short + 100);
+        expect(`the earlier take is longer in ${type}`, ...long);
+        const read = long[1].end - 40;
+        await place(read);
+        await page.waitForTimeout(100);
+        await go('/app/chats');
+        await page.goBack();
+        await page.waitForURL(`${app}/app/chats/sourdough`);
+        const taken = await comes(last => near(last?.at, read));
+        expect(`Back returns to an earlier take in ${type}`, ...taken);
         await page.close();
       } finally {
         await browser.close();
