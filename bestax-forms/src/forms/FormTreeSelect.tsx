@@ -77,7 +77,8 @@ export type FormTreeSelectProps<
  * item's value.
  *
  * The field is marked touched once focus leaves the control as a whole, and
- * not as it moves into the panel.
+ * not as it moves into the panel. This needs a bestax-bulma release newer
+ * than 5.93.0.
  *
  * @function
  * @param {FormTreeSelectProps} props - Props for FormTreeSelect.

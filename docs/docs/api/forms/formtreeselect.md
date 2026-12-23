@@ -150,7 +150,7 @@ checkbox modes to its string array fields, as
 - **A failed submit moves focus to the field** when it's the first one with an error. The panel stays
   closed.
 - **The field counts as touched once focus leaves the whole control,** not as it moves into the
-  panel.
+  panel. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
 - Everything on the [`TreeSelect` page](../form/treeselect.md#accessibility) applies.
 
 ---
