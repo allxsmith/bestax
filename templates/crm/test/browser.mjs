@@ -388,6 +388,74 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  // With the server slow to answer, so what's done in the meantime is tried.
+  async 'a-slow-server'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.addInitScript(() => {
+      const real = window.fetch;
+      window.book = { asked: 0 };
+      window.fetch = async (...args) => {
+        const url = new URL(args[0]?.url ?? args[0], window.location.href);
+        const method = args[1]?.method ?? args[0]?.method ?? 'GET';
+        if (method !== 'GET') return real(...args);
+        if (url.pathname === '/api/crm') window.book.asked += 1;
+        const { onNext } = window.book;
+        window.book.onNext = undefined;
+        onNext?.();
+        const answer = await real(...args);
+        await new Promise(done => setTimeout(done, 500));
+        return answer;
+      };
+    });
+    const asked = () => page.evaluate(() => window.book.asked);
+    await open(page, app, '/app/contacts');
+    const search = page.getByRole('searchbox', { name: 'Search contacts' });
+    const before = await asked();
+    await page.getByRole('link', { name: /^Clients/ }).click();
+    await page.waitForTimeout(150);
+    await search.press('a');
+    await page.waitForURL(/q=a/);
+    await page.waitForTimeout(1500);
+    const query = new URL(page.url()).search;
+    expect(
+      'a letter typed before a view has opened keeps the view',
+      query === '?view=clients&q=a',
+      query
+    );
+    await page.getByRole('link', { name: /^Mine/ }).click();
+    await page.waitForURL(/view=mine/);
+    await page.waitForTimeout(700);
+    expect('and no view fetches the book', (await asked()) === before);
+
+    // Typed the moment a change asks for the book, before the page shows it.
+    await open(page, app, '/app/contacts');
+    const row = page.getByRole('row').filter({ hasText: 'Dominic Ashe' });
+    await row.getByRole('checkbox').press('Space');
+    const change = page.getByRole('combobox', { name: 'Change owner' });
+    const [, name] = await change.locator('option').allInnerTexts();
+    const other = (await change.locator('option').allInnerTexts()).find(
+      text => text !== name && text !== 'Change owner'
+    );
+    await page.evaluate(() => {
+      window.book.onNext = () => {
+        const box = document.querySelector('#contacts input[type="search"]');
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(box),
+          'value'
+        ).set.call(box, 'Dominic');
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+    });
+    await change.selectOption({ label: other });
+    await page.waitForURL(/q=Dominic/);
+    expect(
+      'a search typed as a change reloads the book doesn’t drop the change',
+      await shows(row.getByRole('img', { name: other })),
+      other
+    );
+    await page.context().close();
+  },
+
   async 'short-forms'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
     const form = page.getByRole('dialog');

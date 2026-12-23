@@ -105,9 +105,8 @@ export function AddDeal({
         service: text('service') as Service,
         close: text('close'),
       });
-      onClose();
-      // After the close, which may change the address and cut a reload short.
       onAdded(id);
+      onClose();
     } catch (error) {
       setFailed(errorMessage(error));
       setTries(n => n + 1);

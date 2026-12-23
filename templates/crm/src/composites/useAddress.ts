@@ -3,8 +3,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   useLocation,
+  useNavigation,
   useNavigationType,
-  useRevalidator,
   useSearchParams,
 } from 'react-router';
 import type { DataTableColumn, DataTableSort } from '@allxsmith/bestax-bulma';
@@ -12,18 +12,17 @@ import type { DataTableColumn, DataTableSort } from '@allxsmith/bestax-bulma';
 /**
  * Takes the names the address uses, and returns what each holds, '' for none,
  * a way to change some of them, and the address's query with some of them
- * changed, for a link. A change replaces the address, so Back leaves the list in one step.
+ * changed, for a link. A change replaces the address, so Back leaves the list
+ * in one step.
  */
 export function useAddress<Name extends string>(...names: Name[]) {
   type Held = Record<Name, string>;
-  const { key, state } = useLocation();
+  const { key, state, pathname } = useLocation();
+  const { location: next } = useNavigation();
   const type = useNavigationType();
-  const { state: loading } = useRevalidator();
   const [params, setParams] = useSearchParams();
-  const read = () =>
-    Object.fromEntries(
-      names.map(name => [name, params.get(name) ?? ''])
-    ) as Held;
+  const read = (from = params) =>
+    Object.fromEntries(names.map(name => [name, from.get(name) ?? ''])) as Held;
   const filled = (all: Held) =>
     Object.fromEntries(names.flatMap(n => (all[n] ? [[n, all[n]]] : [])));
   // Held here as well, since a box that waited for the address would lose
@@ -35,6 +34,17 @@ export function useAddress<Name extends string>(...names: Name[]) {
     // Back, Forward or a link: the address says what to show.
     if (type === 'POP' || (state as { own?: boolean } | null)?.own !== true)
       setHeld(read());
+  }
+  // A link to this page, such as a view's, counts from the click, so a letter
+  // typed before it has opened adds to it.
+  const [going, setGoing] = useState<string>();
+  if (
+    next?.pathname === pathname &&
+    next.key !== going &&
+    (next.state as { own?: boolean } | null)?.own !== true
+  ) {
+    setGoing(next.key);
+    setHeld(read(new URLSearchParams(next.search)));
   }
   // The table changes its search and its page one after the other, so the
   // second starts from what the first left.
@@ -50,10 +60,6 @@ export function useAddress<Name extends string>(...names: Name[]) {
       replace: true,
       preventScrollReset: true,
       state: { own: true },
-      // The book is the same whatever a list shows, so it isn't fetched for
-      // each letter typed. One being fetched is started again, since this
-      // cuts it short.
-      defaultShouldRevalidate: loading === 'loading',
     });
   };
   const addressWith = (next: Partial<Held>) =>
