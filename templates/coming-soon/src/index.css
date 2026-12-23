@@ -172,12 +172,4 @@
   :root {
     --bulma-duration: 1ms;
   }
-
-  /* Reveal writes its timing on each piece even when it doesn't animate, which
-     would ease every other change over that time. Only !important beats it. It
-     can go once #3138 is fixed. */
-  .reveal,
-  .reveal > * {
-    transition: none !important;
-  }
 }
