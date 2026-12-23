@@ -1,3 +1,28 @@
+# [1.2.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.1.0...@allxsmith/bestax-forms@1.2.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bestax-forms:** ask for bestax-bulma 5.93 ([2277336](https://github.com/allxsmith/bestax/commit/2277336982ba91d277f3570e1a2214e541dcdccc)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** hand the form a custom element itself ([c3309ae](https://github.com/allxsmith/bestax/commit/c3309ae3cd2a39bdff00e4ccd947d047a4adeae2)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** hold a picker's value through two resets, and read an empty Combobox as one ([37469d6](https://github.com/allxsmith/bestax/commit/37469d610b989f4cb14491d2e7e3fa85b53c2099)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** keep a bound TreeSelect or Cascader's value through a form reset ([b2778cb](https://github.com/allxsmith/bestax/commit/b2778cb5a51178cc7023588c15c893ffa3ff8c44)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** say when FormTreeSelect, FormCascader and FormCombobox are touched ([37485c4](https://github.com/allxsmith/bestax/commit/37485c4362bb2fece98b8975b7e3c2f3693f7693)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+
+
+### Features
+
+* **bestax-forms:** add FormCheckbox, FormCheckboxCard and FormSwitch ([5e6e5b2](https://github.com/allxsmith/bestax/commit/5e6e5b2e5b093e7e774c68dba9d3a30d5c8c50df)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** add FormCheckboxes, FormRadios and FormCombobox ([0e29f1c](https://github.com/allxsmith/bestax/commit/0e29f1caa22eb4658e88258d3e1139637cc77a06)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** add FormSelect, FormTreeSelect and FormCascader ([6e51af6](https://github.com/allxsmith/bestax/commit/6e51af6743b94e4eb10b73334dad0366ee954c72)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** add stories for the choice controls ([b0af341](https://github.com/allxsmith/bestax/commit/b0af341d695e73d56b67b0d477a1318d85ddb749)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** find the select by its role in its story ([abd82d3](https://github.com/allxsmith/bestax/commit/abd82d35707100c78ed43d1aad92c63bb158b39d)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** focus a control whose ref holds the element around it ([bd5c25c](https://github.com/allxsmith/bestax/commit/bd5c25c491d709eabfb135921b6c3e58da9f8369)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** leave a reset button to Form in the choice controls ([d8be2ef](https://github.com/allxsmith/bestax/commit/d8be2efd4e3db2e02427bed6b1d10f5be5eb29f7)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** name the coerced number type FormSelect takes ([ccf6ae4](https://github.com/allxsmith/bestax/commit/ccf6ae4bfd3e3ba5ffc54f0413ff8657bcd5f258)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** say how an enum field starts with nothing picked ([3b348c3](https://github.com/allxsmith/bestax/commit/3b348c3a773a20b979d38a4a9619c1ada5e68bec)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+* **bestax-forms:** say when a picker's own focus moves mark the field touched ([2f52df7](https://github.com/allxsmith/bestax/commit/2f52df71880dda21798c52a293a1dd36d5a62845)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+
 # [1.1.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.0.0...@allxsmith/bestax-forms@1.1.0) (2026-12-23)
 
 

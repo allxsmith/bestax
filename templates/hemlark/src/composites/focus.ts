@@ -16,5 +16,15 @@ export function useFocusAfterRemoval(count: number, id: string) {
   }, [count, id]);
 }
 
+/** Hands the keyboard to an element when one view takes another's place, with the button that asked for it. */
+export function useFocusAfterSwap(view: string, id: string) {
+  const beforeRef = useRef(view);
+  useEffect(() => {
+    const swapped = view !== beforeRef.current;
+    beforeRef.current = view;
+    if (swapped && document.activeElement === document.body) focusOn(id);
+  }, [view, id]);
+}
+
 /** Hands the keyboard to what took a form's place. Give it as the `ref` of something with `tabIndex={-1}`. */
 export const focusOnArrival = (node: HTMLElement | null) => node?.focus();

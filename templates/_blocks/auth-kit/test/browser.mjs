@@ -531,6 +531,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await coverArt(scenario, { browser, app, record });
     await longAddresses(scenario, { browser, app, record });
     await personalAccounts(scenario, { browser, app, record });
+    await leavingPasskeyPrompts(scenario, { browser, app, record });
     await mainLandmarks(scenario, { browser, app, record });
     await teamOnAPhone(scenario, { browser, app, record });
     await methodKeepsScroll(scenario, { browser, app, record });
@@ -926,6 +927,239 @@ async function teamOnAPhone(scenario, { browser, app, record }) {
     scenario,
     'a pending invitation has its icon beside its address on a phone',
     tile.x + tile.width <= who.x && who.y < tile.y + tile.height
+  );
+  await context.close();
+}
+
+/**
+ * The passkey prompts of sign-in and sign-up, as the visitor leaves the page
+ * or signs in another way. Autofill's request, which waits in the background
+ * on purpose, is the one with mediation: 'conditional'.
+ */
+async function leavingPasskeyPrompts(scenario, { browser, app, record }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const authenticatorId = await addAuthenticator(cdp);
+  await cdp.send('WebAuthn.setAutomaticPresenceSimulation', {
+    authenticatorId,
+    enabled: false,
+  });
+  // Every request the page makes of the browser, from the home page on.
+  const start = async () => {
+    await page.goto(`${app}/`);
+    await page.getByRole('heading', { name: APP_NAME }).first().waitFor();
+    await page.evaluate(() => {
+      window.prompts = [];
+      for (const name of ['get', 'create']) {
+        const ask = navigator.credentials[name].bind(navigator.credentials);
+        navigator.credentials[name] = options => {
+          const background = options.mediation === 'conditional';
+          window.prompts.push({ background, signal: options.signal });
+          return ask(options);
+        };
+      }
+    });
+  };
+  // A page of the app's, without loading the document again.
+  const visit = async path => {
+    await page.evaluate(path => {
+      window.history.pushState(null, '', path);
+      window.dispatchEvent(new window.PopStateEvent('popstate'));
+    }, path);
+    await waitForPath(page, u => u.pathname === path);
+  };
+  const back = async () => {
+    await page.evaluate(() => window.history.back());
+    await waitForPath(page, u => u.pathname === '/');
+    await page.getByRole('link', { name: 'Sign in' }).first().waitFor();
+  };
+  const opened = background =>
+    page.waitForFunction(
+      background => window.prompts.some(each => each.background === background),
+      background
+    );
+  // How many prompts opened, and how many of them are open now.
+  const prompts = background =>
+    page.evaluate(background => {
+      const these = window.prompts.filter(
+        each => each.background === background
+      );
+      return {
+        asked: these.length,
+        open: these.filter(each => !each.signal.aborted).length,
+      };
+    }, background);
+  const signIn = async () => {
+    await visit('/sign-in');
+    await page.getByTestId('sign-in-passkey').waitFor();
+    await opened(true);
+  };
+  const usePassword = async password => {
+    await page.getByLabel('Email').fill(OWNER.email);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  };
+
+  // Leaving before the API has answered with the options.
+  await start();
+  await signIn();
+  await holdAnswer(page, '/api/sign-in/passkey/options');
+  await page.getByTestId('sign-in-passkey').click();
+  await page.waitForFunction(() => window.held.waiting);
+  await back();
+  await page.evaluate(() => window.held.release());
+  await page.waitForTimeout(1000);
+  const late = await prompts(false);
+  record(
+    scenario,
+    'leaving sign-in before its passkey prompt opens keeps it from opening',
+    late.asked === 0,
+    `${late.asked} prompts`
+  );
+
+  // Leaving with it open.
+  await start();
+  await signIn();
+  await page.getByTestId('sign-in-passkey').click();
+  await opened(false);
+  await back();
+  const left = await prompts(false);
+  record(
+    scenario,
+    'leaving sign-in with its passkey prompt open closes it',
+    left.asked === 1 && left.open === 0,
+    JSON.stringify(left)
+  );
+
+  // The password form, with the prompt open. The answer is held back, so
+  // it's the submission that closes the prompt and not the page after it.
+  await start();
+  await signIn();
+  await holdAnswer(page, '/api/sign-in/password');
+  await page.getByTestId('sign-in-passkey').click();
+  await opened(false);
+  await usePassword('not the password');
+  await page.waitForFunction(() => window.held.waiting);
+  const instead = await prompts(false);
+  await page.evaluate(() => window.held.release());
+  await page.getByTestId('error').waitFor();
+  await page
+    .waitForFunction(
+      () =>
+        window.prompts.filter(each => each.background && !each.signal.aborted)
+          .length === 1,
+      undefined,
+      { timeout: 10000 }
+    )
+    .catch(() => {});
+  const again = await prompts(true);
+  record(
+    scenario,
+    'signing in with the password closes the passkey prompt',
+    instead.asked === 1 && instead.open === 0,
+    JSON.stringify(instead)
+  );
+  record(
+    scenario,
+    "a refused password has the email field's passkeys waiting again",
+    again.open === 1,
+    JSON.stringify(again)
+  );
+
+  // The same before the prompt opens: autofill's request goes on waiting.
+  await start();
+  await signIn();
+  await page.evaluate(() => {
+    // Both answers wait: the passkey's options, then the password's.
+    const reach = window.fetch;
+    window.reached = [];
+    window.fetch = async (input, init) => {
+      const { pathname } = new URL(
+        input instanceof Request ? input.url : input,
+        location.href
+      );
+      const answer = await reach(input, init);
+      if (!/sign-in\/(passkey\/options|password)$/.test(pathname))
+        return answer;
+      window.reached.push(pathname);
+      return new Promise(() => {});
+    };
+  });
+  await page.getByTestId('sign-in-passkey').click();
+  await page.waitForFunction(() => window.reached.length === 1);
+  await usePassword('not the password');
+  await page.waitForFunction(() => window.reached.length === 2);
+  const waiting = await prompts(true);
+  record(
+    scenario,
+    "the email field's passkeys go on waiting until a prompt opens",
+    waiting.open === 1,
+    JSON.stringify(waiting)
+  );
+
+  // The last step of sign-up.
+  await start();
+  const email = 'wren.solberg@example.com';
+  await api(page, '/api/sign-up', { name: 'Wren Solberg', email, terms: true });
+  const { messages } = (
+    await api(page, `/api/demo/outbox?to=${encodeURIComponent(email)}`)
+  ).body;
+  await api(page, '/api/sign-up/verify', { code: messages[0].code });
+  await visit('/sign-up/finish');
+  await holdAnswer(page, '/api/sign-up/passkey');
+  await page.getByTestId('sign-up-passkey').click();
+  await opened(false);
+  await back();
+  const signUp = await prompts(false);
+  const sent = await requestsTo(page, '/api/sign-up/passkey');
+  record(
+    scenario,
+    'leaving sign-up with its passkey prompt open closes it',
+    signUp.asked === 1 && signUp.open === 0 && sent === 0,
+    `${JSON.stringify(signUp)}, ${sent} passkeys sent`
+  );
+
+  // A password manager's own prompt ignores the page's signal, and can be
+  // answered after the visitor left. The passkey it made has no account.
+  await start();
+  await visit('/sign-up/finish');
+  await holdAnswer(page, '/api/sign-up/passkey');
+  await page.evaluate(() => {
+    const make = navigator.credentials.create.bind(navigator.credentials);
+    window.asked = false;
+    const answered = new Promise(resolve => (window.answer = resolve));
+    navigator.credentials.create = async ({ publicKey }) => {
+      window.asked = true;
+      await answered;
+      const made = await make({ publicKey });
+      window.madeId = made.id;
+      return made;
+    };
+    window.forgotten = [];
+    window.PublicKeyCredential.signalUnknownCredential = async told => {
+      window.forgotten.push(told.credentialId);
+    };
+  });
+  await page.getByTestId('sign-up-passkey').click();
+  await page.waitForFunction(() => window.asked);
+  await back();
+  await cdp.send('WebAuthn.setAutomaticPresenceSimulation', {
+    authenticatorId,
+    enabled: true,
+  });
+  await page.evaluate(() => window.answer());
+  await page.waitForFunction(() => window.madeId);
+  await page.waitForTimeout(500);
+  const stray = await page.evaluate(() =>
+    window.forgotten.includes(window.madeId)
+  );
+  const strays = await requestsTo(page, '/api/sign-up/passkey');
+  record(
+    scenario,
+    'a passkey made after leaving sign-up is one the browser is told to forget',
+    stray && strays === 0,
+    `forgotten ${stray}, ${strays} passkeys sent`
   );
   await context.close();
 }
@@ -3880,6 +4114,55 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     JSON.stringify(after)
   );
 
+  // Asked right at the limit, the API still says the session went idle: no
+  // answer has nothing left without saying why. The page's clock, which the
+  // mock reads, moves a millisecond each time it's read, from a little
+  // before the limit to a little after it. The session starts through the API,
+  // on a page that loaded signed out: nothing there asks about it, or signs
+  // it out, as the clock moves.
+  await go('/sign-in');
+  await frame.getByLabel('Email').waitFor();
+  await api(frame, '/api/sign-in/password', account);
+  const atLimit = await frame.evaluate(async name => {
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await ask(indexedDB.open(name));
+    const store = database.transaction('sessions').objectStore('sessions');
+    const [newest] = (await ask(store.getAll())).sort(
+      (a, b) => b.createdAt - a.createdAt
+    );
+    database.close();
+    const limit = newest.lastSeenAt + 15 * 60 * 1000;
+    const now = Date.now;
+    const answers = [];
+    try {
+      for (let early = 40; early >= -10; early -= 1) {
+        let reads = 0;
+        Date.now = () => limit - early + reads++;
+        const response = await fetch('/api/session/idle');
+        answers.push(await response.json());
+      }
+    } finally {
+      Date.now = now;
+    }
+    return {
+      before: answers.filter(answer => answer.idleMs > 0).length,
+      idle: answers.filter(answer => answer.timedOut === true).length,
+      unsaid: answers.filter(answer => answer.idleMs === 0 && !answer.timedOut)
+        .length,
+    };
+  }, `${APP_ID}-mock-api`);
+  record(
+    scenario,
+    'a session asked about right at its limit is said to have gone idle',
+    atLimit.before > 0 && atLimit.idle > 0 && atLimit.unsaid === 0,
+    JSON.stringify(atLimit)
+  );
+  await api(frame, '/api/sign-out', {});
+
   // With a ten-second limit the warning shows with five seconds left, and
   // keys and clicks reach the API every two and a half.
   const warning = frame.getByRole('alertdialog', { name: 'Still there?' });
@@ -4012,8 +4295,10 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   );
 
   // A session that ended another way, signed out from another device, say,
-  // signs this tab out too, without saying it went idle.
-  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  // signs this tab out too, without saying it went idle. The limit is the
+  // usual one here: with a short one, a slow machine lets the session go
+  // idle before it's ended.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=900');
   await waitForPath(frame, u => u.pathname === '/app');
   await frame.evaluate(
     async ({ name, email }) => {

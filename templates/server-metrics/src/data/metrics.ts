@@ -2,8 +2,13 @@
 // is no store behind it: a real one answers the same questions, so each
 // function here is a query to replace.
 import { pick, seeded } from '../blocks/live-data';
-import { signal, type Moments } from '../blocks/dashboard-shell';
-import type { AlertRule, LogLevel, LogLine } from '../blocks/dashboard-panels';
+import { formatAge, signal, type Moments } from '../blocks/dashboard-shell';
+import {
+  watch,
+  type AlertRule,
+  type LogLevel,
+  type LogLine,
+} from '../blocks/dashboard-panels';
 import { HOSTS, type Host, type Mount } from './hosts.ts';
 
 const one = (value: number) => Math.round(value * 10) / 10;
@@ -30,8 +35,14 @@ export function hostAt(host: Host, at: number): HostThen {
   const last = OPENED - host.upDays * DAY;
   const startedAt =
     last - Math.max(0, Math.ceil((last - at) / RESTART_EVERY)) * RESTART_EVERY;
+  // Before it went quiet it was reporting like the others.
+  const silentFor =
+    host.silentFor === undefined
+      ? undefined
+      : Math.floor((at - OPENED) / MINUTE) + host.silentFor;
   return {
     ...host,
+    silentFor: silentFor && silentFor > 0 ? silentFor : undefined,
     startedAt,
     upDays: Math.floor((at - startedAt) / DAY),
     mounts: host.mounts.map(mount => ({
@@ -316,14 +327,6 @@ export function processes(host: Host, at: number): Process[] {
   });
 }
 
-/** Minutes as an age: `14 min`, `5 h` or `41 d`. */
-export const formatAge = (minutes: number) =>
-  minutes < 60
-    ? `${minutes} min`
-    : minutes < 1440
-      ? `${Math.floor(minutes / 60)} h`
-      : `${Math.floor(minutes / 1440)} d`;
-
 /** Gigabytes in the unit that suits them: `1.2 TB`, `6.8 GB`, `410 MB`. */
 export const formatSize = (gigabytes: number) =>
   gigabytes >= 1000
@@ -454,34 +457,6 @@ export function eventMarks({ times, labels }: Moments) {
     });
 }
 
-/** How far back a rule looks for when its state began, in minutes. */
-const LOOK_BACK = 180;
-
-/**
- * A rule's state from the figure it watches: pending once the figure is over
- * its limit, and firing once it has stayed there for `hold` minutes.
- */
-function watch(
-  figure: (time: number) => number,
-  limit: number,
-  hold: number,
-  at: number
-): Pick<AlertRule, 'state' | 'since' | 'value'> {
-  const over = figure(at) > limit;
-  // The whole minutes it has been as it is now.
-  let held = 0;
-  while (held < LOOK_BACK && figure(at - (held + 1) * MINUTE) > limit === over)
-    held += 1;
-  return {
-    state: !over ? 'ok' : held >= hold ? 'firing' : 'pending',
-    value: `${one(figure(at))}%`,
-    since:
-      held === LOOK_BACK
-        ? `over ${formatAge(LOOK_BACK)}`
-        : formatAge(Math.max(1, held)),
-  };
-}
-
 /** The rows of the dashboard whose figures the rules watch. */
 export type Watched = 'cpu' | 'memory' | 'disk' | 'host';
 
@@ -496,9 +471,9 @@ export function alertRules(
         id: 'reporting',
         row: 'host',
         name: `${host.id} stopped reporting`,
-        state: 'firing',
+        state: host.silentFor > 5 ? 'firing' : 'pending',
         summary: 'No figures for more than 5 minutes',
-        since: `${host.silentFor} min`,
+        since: formatAge(host.silentFor),
       },
     ];
   const root = host.mounts[0];
@@ -514,9 +489,7 @@ export function alertRules(
             ...root,
             used: root.used + ((time - at) / DAY) * root.perDay,
           }),
-        FULL,
-        10,
-        at
+        { limit: FULL, hold: 10, at }
       ),
     },
     {
@@ -524,21 +497,21 @@ export function alertRules(
       row: 'cpu',
       name: 'CPU steal above 6%',
       summary: 'Has to hold for 2 hours',
-      ...watch(cpuModes(host).steal, 6, 120, at),
+      ...watch(cpuModes(host).steal, { limit: 6, hold: 120, at }),
     },
     {
       id: 'busy',
       row: 'cpu',
       name: 'CPU above 75%',
       summary: 'Has to hold for 15 minutes',
-      ...watch(cpuBusy(host), 75, 15, at),
+      ...watch(cpuBusy(host), { limit: 75, hold: 15, at }),
     },
     {
       id: 'memory',
       row: 'memory',
       name: 'Memory above 90%',
       summary: 'What programs hold, not the cache',
-      ...watch(memoryPercent(host), 90, 15, at),
+      ...watch(memoryPercent(host), { limit: 90, hold: 15, at }),
     },
     {
       id: 'clock',
@@ -550,9 +523,3 @@ export function alertRules(
     },
   ];
 }
-
-/** How many of a row's alerts are firing. */
-export const firingIn = (
-  rules: { row: string; state: string }[],
-  row: string
-) => rules.filter(rule => rule.row === row && rule.state === 'firing').length;

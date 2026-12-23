@@ -131,7 +131,14 @@ export interface DateTimeInputBaseProps
       | 'popover'
     >,
     Omit<BulmaClassesProps, 'color'> {
-  /** Controlled selected date-time. */
+  /**
+   * Controlled selected date-time. A typed change
+   * you turn down, by leaving `value` as it was, stays on show while the user
+   * is in the field, and the field shows `value` again once they leave it.
+   * That happens after `onBlur` has run, so in a blur handler
+   * `event.target.value` is still the typed text. Go by the `value` you hold
+   * there.
+   */
   value?: Date | null | undefined;
   /** Initial value for uncontrolled usage. */
   defaultValue?: Date | null | undefined;
@@ -723,7 +730,7 @@ export const DateTimeInputBase = forwardRef<
       !!unselectableTimes?.(d);
   }, [shouldDisableDate, unselectableDates, unselectableTimes]);
 
-  const { inputHandlers } = useSegmentedEntry({
+  const { inputHandlers, leave } = useSegmentedEntry({
     format: defaultFormat,
     value,
     commitValue,
@@ -759,7 +766,16 @@ export const DateTimeInputBase = forwardRef<
 
   // The field, its button and the popover are one control, wherever the
   // popover renders: the caller hears focus enter and leave the whole.
-  const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
+  // Leaving from the button or a popover inside the picker sends the input
+  // no blur, so the typed text is settled here, before the caller hears.
+  const handleLeave = useCallback(
+    (event: React.FocusEvent<HTMLElement>) => {
+      leave();
+      onBlur?.(event as React.FocusEvent<HTMLInputElement>);
+    },
+    [leave, onBlur]
+  );
+  const focusWithin = useFocusWithin<HTMLElement>(onFocus, handleLeave, {
     portaledId: popoverId,
     // The text field, which inline has none of.
     target: inputRef,

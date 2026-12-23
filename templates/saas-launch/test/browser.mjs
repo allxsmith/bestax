@@ -13,6 +13,8 @@
  * - Each step of the trial funnel fits its label, count and share with a
  *   gap between them, and the counts line up.
  *
+ * One more checks the trial's form: it takes an email with one @ only.
+ *
  * Each check asserts what it measures is on the page, so none passes with
  * nothing to compare. The faq block's box still widens the home and pricing
  * pages on a small phone (#2822), so no check here reads the page's width.
@@ -263,6 +265,35 @@ const SCENARIOS = {
       );
       await close();
     }
+  },
+
+  // An address with two @ signs is named as the problem, and one that reads
+  // as an address goes through.
+  async 'a-trial-needs-one-at'({ browser, url, expect }) {
+    const { page, close } = await open(browser, url, '/', 1280);
+    await page
+      .locator('main')
+      .getByRole('button', { name: /trial/i })
+      .first()
+      .click();
+    const trial = page.getByRole('dialog');
+    const email = trial.getByLabel('Work email');
+    await email.fill('ana@reyes@company.example');
+    await trial.getByRole('button', { name: 'Send my link' }).click();
+    expect(
+      'an email with two @ signs is refused',
+      (await email.count()) === 1 &&
+        (await email.getAttribute('aria-invalid')) === 'true'
+    );
+    if (await email.count()) {
+      await email.fill('ana.reyes+trial@mail.company.example');
+      await trial.getByRole('button', { name: 'Send my link' }).click();
+      expect(
+        'an address goes through',
+        (await page.getByText('Your link is on its way').count()) === 1
+      );
+    }
+    await close();
   },
 
   // Each step's label, count and share apart, on the card, the counts and

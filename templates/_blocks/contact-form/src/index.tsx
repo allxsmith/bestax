@@ -34,9 +34,12 @@ import {
 import { Link } from 'react-router';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import {
+  DAY_FORMAT,
   EMPTY,
+  NOT_A_DAY,
   findProblems,
   isNeeded,
+  parseDay,
   startOfToday,
   startWith,
   toDate,
@@ -231,11 +234,26 @@ export function ContactForm({
       )
     );
   };
+  // The date fields whose text wasn't a day. The field drops such text as it's
+  // left, so the line under it says so, and the next try to send stops there.
+  const [unread, setUnread] = useState<string[]>([]);
   const setExtra = (name: string, value: string) => {
+    setUnread(now => now.filter(other => other !== name));
     setValues(now => ({ ...now, extras: { ...now.extras, [name]: value } }));
     setProblems(now =>
       Object.fromEntries(Object.entries(now).filter(([f]) => f !== name))
     );
+  };
+
+  // The day as focus leaves its text, emptied or on the way to the calendar's
+  // button too, which the field itself doesn't read.
+  const readDay = (name: string, typed: string) => {
+    const day = parseDay(typed);
+    const next = day ? toDay(day) : '';
+    const same = next === (values.extras[name] ?? '');
+    if (same && (next || !typed.trim()) && !unread.includes(name)) return;
+    setExtra(name, next);
+    if (!day && typed.trim()) setUnread(now => [...now, name]);
   };
 
   const send = async (event: FormEvent) => {
@@ -247,6 +265,8 @@ export function ContactForm({
       topicFirst: style !== 'select',
       wording,
     });
+    for (const name of unread)
+      if (fields.some(extra => extra.name === name)) found[name] = NOT_A_DAY;
     setProblems(found);
     if (Object.keys(found).length > 0) {
       setStatus('open');
@@ -459,16 +479,34 @@ export function ContactForm({
           ))}
         </Select>
       );
-    if (extra.kind === 'date')
+    if (extra.kind === 'date') {
+      const problem =
+        problems[extra.name] ??
+        (unread.includes(extra.name) ? NOT_A_DAY : undefined);
       return (
         <>
+          {/* An Intl format makes the field plain text, read whole as it's
+              left. The calendar opens from its button, since one that opened
+              with the field would take the focus from anyone typing. A phone
+              gets the same field. */}
           <DateInput
             {...shared}
-            placeholder={extra.placeholder}
-            format="MM/DD/YYYY"
+            placeholder={extra.placeholder ?? 'MM/DD/YYYY'}
+            format={DAY_FORMAT}
+            locale="en-US"
+            parse={parseDay}
+            openOnFocus={false}
+            mobileNative={false}
             min={extra.notPast ? startOfToday() : undefined}
             value={value ? toDate(value) : null}
             onChange={day => setExtra(extra.name, day ? toDay(day) : '')}
+            onBlur={event => readDay(extra.name, event.target.value)}
+            // Always a line here: one that came as the field is left would
+            // move the button out from under the click that left it.
+            message={problem ?? 'As MM/DD/YYYY'}
+            messageColor={problem ? 'danger' : undefined}
+            color={problem ? 'danger' : undefined}
+            aria-invalid={problem ? true : undefined}
           />
           {/* The calendar only changes a day, so an optional one gets a way out. */}
           {value && !needed && (
@@ -487,6 +525,7 @@ export function ContactForm({
           )}
         </>
       );
+    }
     return (
       <Input
         {...shared}

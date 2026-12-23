@@ -182,10 +182,8 @@ const SCENARIOS = {
     await next.click();
 
     await page.getByLabel('Your name').fill('Jordan Ellery');
-    await page
-      .getByLabel('Email', { exact: true })
-      .first()
-      .fill('j@mail.example');
+    const email = page.getByLabel('Email', { exact: true }).first();
+    await email.fill('j@ellery@mail.example');
     await page.getByLabel('Phone', { exact: true }).first().fill('014-2290');
     await page.getByRole('button', { name: 'Next: review' }).click();
     await alert.waitFor();
@@ -193,6 +191,11 @@ const SCENARIOS = {
       'the second step asks for the area code and who else is involved',
       /area code/.test(await alert.innerText()) &&
         /no one/.test(await alert.innerText()),
+      await alert.innerText()
+    );
+    expect(
+      'and refuses an email with two @ signs',
+      /Enter an email address/.test(await alert.innerText()),
       await alert.innerText()
     );
     await page.reload();
@@ -205,6 +208,7 @@ const SCENARIOS = {
       .getByLabel('Phone', { exact: true })
       .first()
       .fill('(555) 014-2290');
+    await email.fill('j@mail.example');
     await page.getByLabel('Who else is involved?').fill('Ruth Ellery');
     await page.getByRole('button', { name: 'Next: review' }).click();
 

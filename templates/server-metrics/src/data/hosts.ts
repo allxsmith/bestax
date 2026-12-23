@@ -33,7 +33,7 @@ export interface Host {
   mounts: Mount[];
   interfaces: NetworkInterface[];
   upDays: number;
-  /** Minutes since it last sent a figure, for a host that has gone quiet. */
+  /** Minutes since it last sent a figure, for a host that has gone quiet, when the page opened. */
   silentFor?: number;
 }
 

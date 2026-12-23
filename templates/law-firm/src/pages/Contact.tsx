@@ -185,7 +185,7 @@ const STEPS: FormStep<Consultation>[] = [
     next: 'Next: review',
     validate: ({ name, email, phone, others }) => ({
       name: name.trim() ? undefined : 'Enter your name',
-      email: /^\S+@\S+\.\S+$/.test(email.trim())
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
         ? undefined
         : 'Enter an email address, like name@mail.example',
       phone:

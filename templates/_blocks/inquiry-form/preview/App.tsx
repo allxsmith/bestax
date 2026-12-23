@@ -29,7 +29,7 @@ export default function App() {
     event.preventDefault();
     const found: FormProblem[] = [];
     if (!name.trim()) found.push({ field: 'name', message: 'Enter your name' });
-    if (!email.includes('@')) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       found.push({ field: 'email', message: 'Enter your email address' });
     }
     setProblems(found);
