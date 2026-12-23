@@ -3,7 +3,7 @@ import type { WebAuthnCredential } from '@simplewebauthn/server';
 import { authConfig } from '../config.ts';
 import type { Role } from '../api/auth.ts';
 import { hashPassword, verifyPassword } from './password.ts';
-import { DEMO_ACCOUNTS, demoUsers } from './seed.ts';
+import { DEMO_ACCOUNTS, demoUsers, demoInvitations } from './seed.ts';
 
 // The mock API's storage. Everything the "server" knows lives in IndexedDB,
 // so accounts, passkeys and sessions survive a reload. Only the mock opens
@@ -317,12 +317,20 @@ function createFirstStores(database: IDBPDatabase<MockApiSchema>) {
 async function seedOnce(database: MockDb) {
   if (await database.get('meta', 'seeded')) return;
   const users = await demoUsers();
-  const tx = database.transaction(['users', 'meta'], 'readwrite');
+  const invited = await demoInvitations(users[0]);
+  const tx = database.transaction(
+    ['users', 'invitations', 'meta'],
+    'readwrite'
+  );
   const store = tx.objectStore('users');
   if (!(await tx.objectStore('meta').get('seeded'))) {
     for (const user of users)
       if (!(await store.index('email').getKey(user.email)))
         await store.put(user);
+    // The owner's own record, and not one an older build seeded, sent these.
+    if (await store.get(users[0].id))
+      for (const invitation of invited)
+        await tx.objectStore('invitations').put(invitation);
     await tx.objectStore('meta').put({ key: 'seeded', value: Date.now() });
   }
   await tx.done;

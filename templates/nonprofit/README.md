@@ -36,8 +36,9 @@ blocks and scene, installs it and starts it.
   shares: the navbar, the footer, bestax's `Theme` and the color scheme.
 - `src/content.ts` holds everything the site says. Swap it for your own organization, or for your
   API.
-- `src/days.ts` puts the volunteer days on real dates by the visitor's clock and keeps their sign-ups
-  until the page is loaded again. `src/giving.ts` hands the gift from the form to the thank-you page.
+- `src/days.ts` puts the volunteer days on real dates by the visitor's clock, counts the days to the
+  campaign's last one, `ends` in `content.ts`, and keeps the sign-ups until the page is loaded
+  again. `src/giving.ts` hands the gift from the form to the thank-you page.
 - `src/blocks/` holds the sections this template shares with others in the bestax template library,
   such as the donation form and the event list, and `src/composites/` the pieces only this site has,
   each built from bestax components.
