@@ -142,6 +142,9 @@ const SCENARIOS = {
     for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme });
       const seen = await badge.evaluate(node => {
+        // An icon eases into the new scheme's color, so skip to its end.
+        for (const easing of node.getAnimations({ subtree: true }))
+          easing.finish();
         const probe = document.createElement('i');
         probe.style.background = 'var(--bulma-success-soft)';
         document.body.append(probe);
