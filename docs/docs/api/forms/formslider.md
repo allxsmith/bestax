@@ -169,7 +169,7 @@ string fields.
 - **A failed submit moves focus to the thumb,** the low one in a range, when it's the first field
   with an error.
 - **In a range, a form that validates on blur checks the pair once focus leaves both thumbs,** not on
-  the way from one to the other. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
+  the way from one to the other. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.
 - Everything on the [`Slider` page](../form/slider.md#accessibility) applies.
 
 ---

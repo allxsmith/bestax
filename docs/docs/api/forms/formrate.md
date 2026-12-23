@@ -166,7 +166,7 @@ included, as [`FormInput`](./forminput.md#typing-the-name)'s is to its string fi
 - **A failed submit moves focus to the group** when it's the first field with an error, and the
   arrow keys set the rating from there.
 - **A form that validates on blur checks once focus leaves the stars,** not as it moves from one to
-  another. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
+  another. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.
 - Everything on the [`Rate` page](../form/rate.md#accessibility) applies.
 
 ---

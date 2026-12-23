@@ -189,7 +189,7 @@ With `control={form.control}`, `name` is held to the form's string fields, as
 - **Picking a suggestion with the mouse keeps focus in the input,** so the field isn't marked
   touched, or validated on blur, until focus leaves it for real.
 - **The field counts as touched once focus leaves the whole control,** not as it moves to the clear
-  button. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
+  button. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.
 - **Say in the label or the help text when the value has to come from the list,** so the error
   isn't the first place it's said.
 - Everything on the [`Autocomplete` page](../form/autocomplete.md#accessibility) applies.
