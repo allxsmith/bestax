@@ -3,7 +3,8 @@
  * project, by docs/scripts/part-browser-test.mjs (`browser-test tropico`). Each
  * browser restores a page's place in its own way, so each one is tried: a link
  * opens a page at its top, and Back, Forward and a reload return to where each
- * page was left, including two visits to the same page.
+ * page was left, including two visits to the same page. The page viewer's own
+ * way of opening the home page is tried too.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -67,6 +68,29 @@ const SCENARIOS = {
     await check('a reload stays at the place', 250, '#/fruits');
     await page.goBack();
     await check('and Back still works after it', 600, '');
+
+    // The page viewer opens the home page by changing the address itself.
+    // By keyboard, since Playwright's WebKit misplaces the mouse after a reload.
+    await follow('#/fruits');
+    await place();
+    await leaveAt(250);
+    await page
+      .getByRole('button', { name: 'Pages and demo tools' })
+      .press('Enter');
+    await page
+      .getByRole('navigation', { name: 'Pages' })
+      .getByRole('link', { name: /Home/ })
+      .press('Enter');
+    await page
+      .getByRole('button', { name: 'Close', exact: true })
+      .press('Enter');
+    await check('the page viewer opens the home page at its top', 0, '');
+    expect(
+      'and shows it',
+      await page.getByLabel('Welcome', { exact: true }).isVisible()
+    );
+    await page.goBack();
+    await check('and Back returns from there', 250, '#/fruits');
   },
 };
 

@@ -79,14 +79,20 @@ export function useRoute(): Route {
       if (window.history.state?.entry === entry.key)
         places[entry.key] = window.scrollY;
     };
-    const onPopState = () => setEntry(entryNow(entry));
+    const onMove = () => setEntry(entryNow(entry));
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('popstate', onPopState);
+    window.addEventListener('popstate', onMove);
+    // The page viewer changes the address itself, and says so with this alone.
+    window.addEventListener('hashchange', onMove);
     window.addEventListener('pagehide', keepForReload);
+    // A tab in the background can be dropped without a pagehide.
+    document.addEventListener('visibilitychange', keepForReload);
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('popstate', onMove);
+      window.removeEventListener('hashchange', onMove);
       window.removeEventListener('pagehide', keepForReload);
+      document.removeEventListener('visibilitychange', keepForReload);
     };
   }, [entry]);
   return entry.route;
