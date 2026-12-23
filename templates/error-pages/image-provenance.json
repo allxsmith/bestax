@@ -1,0 +1,15 @@
+{
+  "template": "error-pages",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "a3d6c1044b74b6d8a1da8bab604834993d8c276a26676ff007548ec9fc8368f1",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and one stepped line, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white square wave on a blue tile, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
