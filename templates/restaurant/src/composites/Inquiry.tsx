@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
   Box,
@@ -114,17 +114,23 @@ export function InquiryForm({
     setProblems(current => ({ ...current, [key]: undefined }));
   };
   // Why a date was refused, said as its field is left, since the focus has gone
-  // by then. A try to send takes the focus to what's wrong, so it clears this.
+  // by then. A send that takes the focus to the date reads it out,
+  // so that clears this.
   const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
   const say = (text: string) =>
-    setSaid(([last]) => [{ id: String(Number(last?.id ?? 0) + 1), text }]);
+    setSaid([{ id: String(++linesRef.current), text }]);
+  const setDate = (date: Date | null) => {
+    set('date', date);
+    setSaid([]);
+  };
   // The day as focus leaves its text. The field drops text that isn't a date,
   // so the line under it says what to type.
   const readDate = (typed: string) => {
     const day = parseDay(typed);
     const same = day?.getTime() === inquiry.date?.getTime();
     if (same && (day || !typed.trim())) return;
-    set('date', day);
+    setDate(day);
     if (!day && typed.trim()) {
       const date = 'Enter the day as MM/DD/YYYY';
       setProblems(current => ({ ...current, date }));
@@ -133,12 +139,12 @@ export function InquiryForm({
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSaid([]);
     const full = { ...inquiry, menu };
     const found = check(full);
     setProblems(found);
     const first = Object.keys(found)[0];
     if (first) {
+      if (first === 'date') setSaid([]);
       document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
@@ -201,7 +207,7 @@ export function InquiryForm({
                 min={firstDay()}
                 required
                 value={inquiry.date}
-                onChange={date => set('date', date)}
+                onChange={setDate}
                 onBlur={event => readDate(event.target.value)}
                 {...problemProps(`${id}-date`, problems.date)}
                 // Always a line here: one that came as the field is left

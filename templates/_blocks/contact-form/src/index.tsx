@@ -165,6 +165,7 @@ function Trouble({
 /** What the form says aloud, with a new `id` each time. */
 interface Said {
   id: string;
+  field: string;
   text: string;
 }
 const sayText = ({ text }: Said) => text;
@@ -246,12 +247,13 @@ export function ContactForm({
   // left, so the line under it says so, and the next try to send stops there.
   const [unread, setUnread] = useState<string[]>([]);
   // Why a date was refused, said as its field is left, since the focus has gone
-  // by then. A try to send takes the focus to what's wrong, so it clears this.
+  // by then. A send with things to fix doesn't clear it: the focus
+  // goes to a summary that only counts them.
   const [said, setSaid] = useState<Said[]>([]);
-  const say = (text: string) =>
-    setSaid(([last]) => [{ id: String(Number(last?.id ?? 0) + 1), text }]);
+  const linesRef = useRef(0);
   const setExtra = (name: string, value: string) => {
     setUnread(now => now.filter(other => other !== name));
+    setSaid(now => now.filter(({ field }) => field !== name));
     setValues(now => ({ ...now, extras: { ...now.extras, [name]: value } }));
     setProblems(now =>
       Object.fromEntries(Object.entries(now).filter(([f]) => f !== name))
@@ -268,14 +270,14 @@ export function ContactForm({
     setExtra(name, next);
     if (!day && typed.trim()) {
       setUnread(now => [...now, name]);
-      say(NOT_A_DAY);
+      const id = String(++linesRef.current);
+      setSaid(now => [...now, { id, field: name, text: NOT_A_DAY }]);
     }
   };
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
     if (status === 'sending') return;
-    setSaid([]);
     const found = findProblems(values, {
       fields,
       needsTopic: topic?.required,

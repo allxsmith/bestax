@@ -32,6 +32,34 @@ const PAGES = [
   '/app/account/security',
 ];
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
 /** Whether a status region in `where` comes to say `text`, and is then cleared. */
 async function saidAloud(where, text) {
   const line = where.getByRole('status').filter({ hasText: text });
@@ -532,6 +560,11 @@ const SCENARIOS = {
         (await close.getAttribute('aria-invalid')) === null
       );
     }
+    await leaveThenFill(close, '02/30/2027', '2027-01-20');
+    expect(
+      'a day filled in at once leaves nothing to say',
+      await staysQuiet(modal, 'Use MM/DD/YYYY')
+    );
     // Seven digits could be January 15 or November 5.
     await close.fill('1152027');
     const moved = await pressAndMeasure(

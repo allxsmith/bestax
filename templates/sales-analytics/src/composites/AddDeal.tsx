@@ -80,10 +80,12 @@ export function AddDeal({
   const [typing, setTyping] = useState(false);
   const [closeProblem, setCloseProblem] = useState<string>();
   // Why a date was refused, said as its field is left, since the focus has gone
-  // by then. A try to send takes the focus to what's wrong, so it clears this.
+  // by then. A send that takes the focus to the day reads it out,
+  // so that clears this.
   const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
   const say = (text: string) =>
-    setSaid(([last]) => [{ id: String(Number(last?.id ?? 0) + 1), text }]);
+    setSaid([{ id: String(++linesRef.current), text }]);
   const closeRef = useRef<HTMLInputElement>(null);
   // The modal stays mounted while it's closed, so each opening starts a
   // fresh form, with no last entry and no last error.
@@ -108,6 +110,7 @@ export function AddDeal({
   const pickClose = (day: Date | null) => {
     setClose(day);
     setCloseProblem(undefined);
+    setSaid([]);
   };
   // The day as focus leaves its text, on the way to the calendar's button
   // too, which the field itself doesn't read.
