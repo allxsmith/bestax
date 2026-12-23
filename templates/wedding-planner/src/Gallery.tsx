@@ -51,7 +51,7 @@ const photos: { name: string; picture: ReactNode }[] = [
  */
 function Gallery() {
   return (
-    <Hero id="gallery">
+    <Hero mb="6" className="wedding-gallery">
       <Hero.Body p="0">
         <Container overflow="clipped">
           <Content>
@@ -59,7 +59,7 @@ function Gallery() {
           </Content>
           <Section p="0">
             <Carousel
-              className="gallery-carousel"
+              className="wedding-carousel"
               itemsToShow={3}
               itemsToShowMobile={1}
               iconPrev="caret-left"

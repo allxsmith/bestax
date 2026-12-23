@@ -1421,9 +1421,9 @@ describe('DateInputBase remaining branches', () => {
     }
   });
 
-  it('opens an empty field under a min with a time of day on a day it can pick', () => {
-    // Midnight on the min's own day is before the min, so that day can't be
-    // picked; the focus lands on the next one, and Enter picks it at midnight.
+  it("opens an empty field under a min with a time of day on the min's own day", () => {
+    // `min` counts in whole days, so the day it falls on can be picked, and
+    // Enter picks it at midnight.
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 9, 7, 14, 23, 10, 507));
     try {
@@ -1438,11 +1438,11 @@ describe('DateInputBase remaining branches', () => {
         getByRole('combobox').focus();
       });
       const day = document.activeElement as HTMLElement;
-      expect(day).toHaveTextContent('2');
+      expect(day.textContent).toBe('1');
       act(() => {
         fireEvent.keyDown(day, { key: 'Enter' });
       });
-      expect(handler).toHaveBeenLastCalledWith(new Date(2027, 0, 2));
+      expect(handler).toHaveBeenLastCalledWith(new Date(2027, 0, 1));
     } finally {
       vi.useRealTimers();
     }

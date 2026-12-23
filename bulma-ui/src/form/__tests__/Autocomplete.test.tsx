@@ -74,6 +74,85 @@ describe('Autocomplete', () => {
     });
   });
 
+  describe('defaultValue', () => {
+    it("starts with the text and stays the user's to change", async () => {
+      const user = userEvent.setup();
+      const onInput = vi.fn();
+      render(
+        <Autocomplete data={fruits} defaultValue="Ban" onInput={onInput} />
+      );
+      const input = screen.getByRole('combobox');
+      expect(input).toHaveValue('Ban');
+      expect(onInput).not.toHaveBeenCalled();
+      await user.type(input, 'a');
+      expect(input).toHaveValue('Bana');
+      expect(onInput).toHaveBeenLastCalledWith('Bana');
+      await user.click(screen.getByRole('option', { name: 'Banana' }));
+      expect(input).toHaveValue('Banana');
+    });
+
+    it('posts with the form, on the input and nowhere else', () => {
+      const { container } = render(
+        <form>
+          <Autocomplete data={fruits} name="fruit" defaultValue="Cherry" />
+        </form>
+      );
+      const form = container.querySelector('form') as HTMLFormElement;
+      expect(Array.from(new FormData(form).entries())).toEqual([
+        ['fruit', 'Cherry'],
+      ]);
+      const wrapper = container.querySelector('.autocomplete') as HTMLElement;
+      expect(wrapper).not.toHaveAttribute('defaultvalue');
+      expect(wrapper).not.toHaveAttribute('value');
+    });
+
+    it('only sets the start: a later one changes nothing', () => {
+      const { rerender } = render(
+        <Autocomplete data={fruits} defaultValue="Apple" />
+      );
+      rerender(<Autocomplete data={fruits} defaultValue="Date" />);
+      expect(screen.getByRole('combobox')).toHaveValue('Apple');
+    });
+
+    it('gives way to value', () => {
+      render(
+        <Autocomplete
+          data={fruits}
+          value="Date"
+          defaultValue="Apple"
+          onInput={() => {}}
+        />
+      );
+      expect(screen.getByRole('combobox')).toHaveValue('Date');
+    });
+
+    it('turns a number or an array into text, as an input does', () => {
+      const { unmount } = render(
+        <Autocomplete data={['2024', '2025']} defaultValue={2025} />
+      );
+      expect(screen.getByRole('combobox')).toHaveValue('2025');
+      unmount();
+      render(<Autocomplete data={fruits} defaultValue={['a', 'b']} />);
+      expect(screen.getByRole('combobox')).toHaveValue('a,b');
+    });
+
+    it('starts empty on a null from untyped code, as an input does', () => {
+      const untyped = { defaultValue: null } as unknown as Pick<
+        AutocompleteProps,
+        'defaultValue'
+      >;
+      render(<Autocomplete data={fruits} {...untyped} />);
+      expect(screen.getByRole('combobox')).toHaveValue('');
+    });
+
+    it('shows the clear button, which empties it', async () => {
+      const user = userEvent.setup();
+      render(<Autocomplete data={fruits} defaultValue="Apple" clearable />);
+      await user.click(screen.getByRole('button', { name: 'Clear' }));
+      expect(screen.getByRole('combobox')).toHaveValue('');
+    });
+  });
+
   describe('Filtering', () => {
     it('shows dropdown when typing', () => {
       render(<Autocomplete data={fruits} />);

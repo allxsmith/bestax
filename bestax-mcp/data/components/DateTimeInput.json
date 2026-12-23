@@ -385,7 +385,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and `min` and `max` judge the picked day at that time. An empty field's day is picked at midnight.",
+          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and an empty field's day is picked at midnight. Where that is earlier than `min` on the day `min` falls on, the pick takes `min`'s own time instead. One later than `max` isn't picked.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -412,7 +412,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Lower bound for the combined date-time. A `min` before year 1 is raised to midnight on 1 January of year 1, where the range starts without one too: HTML's datetime-local input holds no earlier year, so the calendar, the time wheels and typing stop there.",
+          "description": "Lower bound for the combined date-time. The calendar allows the day it falls on, from its time on. A `min` before year 1 is raised to midnight on 1 January of year 1, where the range starts without one too: HTML's datetime-local input holds no earlier year, so the calendar, the time wheels and typing stop there.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1111,7 +1111,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and `min` and `max` judge the picked day at that time. An empty field's day is picked at midnight.",
+          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and an empty field's day is picked at midnight. Where that is earlier than `min` on the day `min` falls on, the pick takes `min`'s own time instead. One later than `max` isn't picked.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1138,7 +1138,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Lower bound for the combined date-time. A `min` before year 1 is raised to midnight on 1 January of year 1, where the range starts without one too: HTML's datetime-local input holds no earlier year, so the calendar, the time wheels and typing stop there.",
+          "description": "Lower bound for the combined date-time. The calendar allows the day it falls on, from its time on. A `min` before year 1 is raised to midnight on 1 January of year 1, where the range starts without one too: HTML's datetime-local input holds no earlier year, so the calendar, the time wheels and typing stop there.",
           "required": false,
           "inherited": false,
           "deprecated": false

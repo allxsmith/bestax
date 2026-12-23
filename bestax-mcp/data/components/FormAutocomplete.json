@@ -422,6 +422,15 @@
           "required": false,
           "inherited": false,
           "deprecated": false
+        },
+        {
+          "name": "onChange",
+          "type": "React.FormEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "React's `change` event for the input as it bubbles to the wrapper `<div>`, so it fires on each keystroke, on typing only, and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
         }
       ],
       "catchAll": "All standard <div> attributes and Bulma helper props",
