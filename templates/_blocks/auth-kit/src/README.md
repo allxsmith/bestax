@@ -224,7 +224,14 @@ first.
 **The team.** The mock keeps no team record: every account is on the one team, and its role
 (owner, admin or member) says what it may do there. `teamApi.members()` lists the team for owners
 and admins, and `teamApi.setRole(id, role)` lets an owner set anyone's role but their own, checked
-in one transaction, so the team always keeps an owner. The preview's Team page uses both.
+in one transaction, so the team always keeps an owner. `teamApi.removeMember(id)` lets an owner
+take anyone but themselves off the team. Their account goes with everything it holds, as if they
+had deleted it themselves, and so do the invitations they sent. They get an email, and wherever
+they were signed in, the next request sends them to the sign-in page, which says they were removed:
+`GET /api/session` answers `removed: true` with its `user: null`, and `GET /api/session/idle` the
+same with its `idleMs: 0`. With `personalAccounts` there is no team, so nobody is removed. For a team page the kit exports `RemoveButton`, `RemoveDialog`, which
+asks first, and `removeAction(form)`, which the page's own action calls and which answers undefined
+for any other form. The preview's Team page uses all of these.
 
 **Invitations.** Owners and admins invite people by email, as a member, an admin or, from an owner
 only, an owner (`teamApi.invite`). An invitation is for a new person: an address that has an

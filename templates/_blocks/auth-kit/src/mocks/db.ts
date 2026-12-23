@@ -190,7 +190,7 @@ export interface TokenRecord {
   expiresAt: number;
 }
 
-interface MockApiSchema extends DBSchema {
+export interface MockApiSchema extends DBSchema {
   users: { key: string; value: UserRecord; indexes: { email: string } };
   credentials: {
     key: string;

@@ -2,7 +2,7 @@ import type { Role, User } from './auth.ts';
 import { get, post } from './client.ts';
 
 // The team: every account, with its role. Owners and admins see it and
-// invite people to it, and owners set everyone else's role.
+// invite people to it, and owners set everyone else's role or remove them.
 
 // An invitation nobody has answered yet. Its link goes only to its address.
 export interface Invitation {
@@ -34,6 +34,12 @@ export const teamApi = {
 
   setRole: (id: string, role: Role) =>
     post<{ member: User }>('/api/team/role', { id, role }),
+
+  // Takes someone off the team: their account goes, their sessions end and
+  // the invitations they sent stop working. Only an owner may, and never
+  // themselves.
+  removeMember: (id: string) =>
+    post<{ member: User }>('/api/team/remove', { id }),
 
   // Invites an address that has no account yet. The link it's sent works
   // once, for 7 days.

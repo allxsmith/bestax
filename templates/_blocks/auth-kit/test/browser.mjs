@@ -24,6 +24,10 @@
  * whom as what, the link's week and single use, revoking and resending,
  * declining, and the address an invitation is tied to.
  *
+ * `removal` takes someone off the team, in Chromium, with msw's service
+ * worker and without it: who may, what goes with the account, the dialog
+ * that asks first, and what the removed person is told.
+ *
  * `page-viewer` runs the page viewer over the kit, in Chromium: signing in
  * and out as a demo account from it, the page list following the session,
  * the inbox showing the code the mock sent, and the reset.
@@ -90,6 +94,7 @@ export const SCENARIOS = [
   'firefox',
   'webkit',
   'invitations',
+  'removal',
   'page-viewer',
   'viewer-without-accounts',
 ];
@@ -141,6 +146,7 @@ export async function run({
   }
   for (const [name, flow] of [
     ['invitations', invitationFlows],
+    ['removal', removalFlows],
     ['page-viewer', pageViewer],
     ['viewer-without-accounts', viewerWithoutAccounts],
   ]) {
@@ -5593,7 +5599,6 @@ async function viewerWithoutAccounts(scenario, { browser, app, record }) {
   }
 }
 
-/** The page viewer over the kit: the demo accounts, the inbox, the reset. */
 /**
  * Invitations to the team: owners and admins invite, only an owner makes an
  * owner, only an address with no account is invited, the link works once,
@@ -6137,6 +6142,282 @@ async function invitationFlows(scenario, { browser, app, record }) {
   }
 }
 
+/**
+ * Taking someone off the team: only an owner may, never themselves; the
+ * account goes with its sessions and the invitations it sent; and the removed
+ * person's next request, or the page they left open, lands on a sign-in page
+ * that says why.
+ */
+async function removalFlows(scenario, { browser, app, record }) {
+  for (const serviceWorkers of ['allow', 'block'])
+    await removal(scenario, { browser, app, record, serviceWorkers });
+}
+
+async function removal(scenario, { browser, app, record, serviceWorkers }) {
+  const how = serviceWorkers === 'allow' ? '' : ' (no service worker)';
+  const check = (step, ok, detail) =>
+    record(scenario, `${step}${how}`, ok, detail);
+  const context = await browser.newContext({
+    viewport: { width: 1100, height: 900 },
+    serviceWorkers,
+  });
+  const page = await context.newPage();
+  const code = answer => `${answer.status} ${answer.body?.error?.code ?? ''}`;
+  const signInAs = email => api(page, '/api/demo/sign-in-as', { email });
+  const team = async () => (await api(page, '/api/team')).body;
+  const remove = id => api(page, '/api/team/remove', { id });
+  const idOf = async email =>
+    (await team()).members.find(each => each.email === email)?.id;
+  const names = async () => (await team()).members.map(each => each.email);
+  // msw keeps the mocked cookies in localStorage. Putting back what it held
+  // while someone was signed in makes this browser theirs again. It writes
+  // them a moment after the answer, so the sign-in waits for that.
+  const COOKIES = '__msw-cookie-store__';
+  const cookies = where =>
+    where.evaluate(key => window.localStorage.getItem(key), COOKIES);
+  const signInKeeping = async email => {
+    const before = await cookies(page);
+    await signInAs(email);
+    await page.waitForFunction(
+      ([key, before]) => window.localStorage.getItem(key) !== before,
+      [COOKIES, before]
+    );
+    return cookies(page);
+  };
+  const putBack = (where, kept) =>
+    where.evaluate(
+      ([key, kept]) => window.localStorage.setItem(key, kept),
+      [COOKIES, kept]
+    );
+  const home = async where => {
+    await where.goto(`${app}/`);
+    await where.getByRole('heading', { name: APP_NAME }).waitFor();
+  };
+  // What the account still has in the stores that name it.
+  const traces = id =>
+    page.evaluate(
+      async ({ name, id }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const left = [];
+        for (const store of [
+          'users',
+          'credentials',
+          'sessions',
+          'events',
+          'tokens',
+          'challenges',
+          'invitations',
+        ]) {
+          const rows = await ask(
+            database.transaction(store).objectStore(store).getAll()
+          );
+          if (
+            rows.some(
+              row =>
+                row.userId === id ||
+                row.invitedBy === id ||
+                (store === 'users' && row.id === id)
+            )
+          )
+            left.push(store);
+        }
+        database.close();
+        return left;
+      },
+      { name: `${APP_ID}-mock-api`, id }
+    );
+  const removedPage = async where => {
+    await waitForPath(where, u => u.pathname === '/sign-in', 30000);
+    const notice = where.getByTestId('notice');
+    await notice.waitFor({ timeout: 10000 }).catch(() => {});
+    return {
+      at: new URL(where.url()).search,
+      says: (await notice.count()) ? await notice.innerText() : '',
+    };
+  };
+  const toldWhy = ({ at, says }) =>
+    at === '?removed=1' &&
+    says.includes("You're no longer on Harbor Team") &&
+    says.includes('An owner removed you');
+  try {
+    await home(page);
+    await api(page, '/api/demo/reset', {});
+
+    // Who may.
+    await signInAs(OWNER.email);
+    const owner = await idOf(OWNER.email);
+    const admin = await idOf(TWO_FACTOR.email);
+    const member = await idOf(MEMBER.email);
+    const self = await remove(owner);
+    const nobody = await remove('no-such-account');
+    await signInAs(TWO_FACTOR.email);
+    const byAdmin = await remove(member);
+    await signInAs(MEMBER.email);
+    const byMember = await remove(admin);
+    await api(page, '/api/sign-out', {});
+    const byStranger = await remove(member);
+    await signInAs(OWNER.email);
+    const whole = await names();
+    check(
+      'only an owner removes someone, and never themselves',
+      code(self) === '400 self' &&
+        code(nobody) === '404 no_member' &&
+        code(byAdmin) === '403 forbidden' &&
+        code(byMember) === '403 forbidden' &&
+        byStranger.status === 401 &&
+        [owner, admin, member].every(Boolean) &&
+        [OWNER, TWO_FACTOR, MEMBER].every(each => whole.includes(each.email)),
+      [self, nobody, byAdmin, byMember, byStranger].map(code).join(', ')
+    );
+
+    // The admin signs in and invites someone, then the owner removes them
+    // on the Team page.
+    const guest = 'admins.guest@example.com';
+    const adminsBrowser = await signInKeeping(TWO_FACTOR.email);
+    await api(page, '/api/team/invitations', { email: guest, role: 'member' });
+    const token = tokenOf((await lastSent(page, guest))?.link);
+    const peek = () =>
+      api(page, `/api/invitation?token=${encodeURIComponent(token)}`);
+    const open = await peek();
+    await signInAs(OWNER.email);
+    await page.goto(`${app}/app/team`);
+    const table = page.getByTestId('team');
+    await table.waitFor();
+    const own = await table
+      .getByRole('row', { name: new RegExp(OWNER.email) })
+      .getByRole('button', { name: /^Remove/ })
+      .count();
+    const button = table.getByRole('button', { name: 'Remove Mateo Ferreira' });
+    const dialog = page.getByRole('alertdialog');
+    await button.click();
+    await dialog.waitFor();
+    const asks = await dialog.innerText();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    const kept = (await names()).includes(TWO_FACTOR.email);
+    const back = await button.evaluate(el => el === document.activeElement);
+    check(
+      'the page asks first, and Cancel removes nobody and gives focus back',
+      own === 0 &&
+        asks.includes('Remove Mateo Ferreira?') &&
+        asks.includes('invitations they sent') &&
+        kept &&
+        back,
+      `own ${own}, kept ${kept}, focus back ${back}`
+    );
+    await button.click();
+    await dialog.getByRole('button', { name: 'Remove from the team' }).click();
+    await page.getByText('Mateo Ferreira is off the team.').waitFor();
+    await dialog.waitFor({ state: 'detached' });
+    await page.waitForTimeout(300);
+    const focus = await page.evaluate(() =>
+      document.activeElement?.textContent?.trim()
+    );
+    check(
+      'removing someone takes their row away, says so, and leaves focus on the list',
+      (await button.count()) === 0 && focus === 'Members',
+      `focus on ${focus}`
+    );
+    const left = await traces(admin);
+    const closed = await peek();
+    const listed = (await team()).invitations.some(
+      each => each.email === guest
+    );
+    check(
+      'the account goes with all it had, and the invitations it sent stop working',
+      open.status === 200 &&
+        code(closed) === '404 invitation' &&
+        !listed &&
+        left.length === 0,
+      `${open.status} -> ${code(closed)}, left in: ${left.join(', ') || 'none'}`
+    );
+    const mail = await lastSent(page, TWO_FACTOR.email);
+    check(
+      'they get an email that says so',
+      mail?.subject === "You're no longer on Harbor Team",
+      mail?.subject
+    );
+    await putBack(page, adminsBrowser);
+    await home(page);
+    const session = (await api(page, '/api/session')).body;
+    const idle = (await api(page, '/api/session/idle')).body;
+    await page.goto(`${app}/app/account/security`);
+    const told = await removedPage(page);
+    check(
+      "a removed person's next request lands on a sign-in page that says why",
+      session.user === null &&
+        session.removed === true &&
+        idle.idleMs === 0 &&
+        idle.removed === true &&
+        toldWhy(told),
+      `${session.removed}, ${idle.removed}, ${told.at}`
+    );
+    // An ordinary sign-out says nothing of the kind.
+    await signInAs(OWNER.email);
+    await api(page, '/api/sign-out', {});
+    await page.goto(`${app}/app`);
+    await waitForPath(page, u => u.pathname === '/sign-in');
+    await page.getByLabel('Password', { exact: true }).waitFor();
+    check(
+      'someone who only signed out is told nothing about the team',
+      (await page.getByTestId('notice').count()) === 0 &&
+        !page.url().includes('removed')
+    );
+
+    // A page they left open finds out by itself, at its next look at the
+    // session.
+    await passwordSignIn(
+      page,
+      path => page.goto(`${app}${path}`),
+      MEMBER,
+      '/sign-in?idle-seconds=10'
+    );
+    await waitForPath(page, u => u.pathname === '/app');
+    const membersBrowser = await cookies(page);
+    const other = await context.newPage();
+    await home(other);
+    await api(other, '/api/demo/sign-in-as', { email: OWNER.email });
+    const gone = await api(other, '/api/team/remove', { id: member });
+    await putBack(other, membersBrowser);
+    const alone = await removedPage(page);
+    check(
+      'a page left open goes to sign-in by itself, and says why',
+      gone.status === 200 && toldWhy(alone),
+      `${gone.status}, ${alone.at}`
+    );
+    await other.close();
+
+    // On a phone the dialog fits, and so does the notice.
+    await api(page, '/api/demo/reset', {});
+    await signInAs(OWNER.email);
+    const tight = [];
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${app}/app/team`);
+      await page.getByRole('button', { name: 'Remove Rosa Lindqvist' }).click();
+      await dialog.waitFor();
+      for (const name of ['Cancel', 'Remove from the team']) {
+        const box = await dialog.getByRole('button', { name }).boundingBox();
+        if (box.x < 0 || box.x + box.width > width)
+          tight.push(`${name} at ${width}`);
+      }
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth
+      );
+      if (wide > width) tight.push(`${wide}px page at ${width}`);
+    }
+    check('the dialog fits a phone', tight.length === 0, tight.join(', '));
+  } finally {
+    await context.close();
+  }
+}
+
+/** The page viewer over the kit: the demo accounts, the inbox, the reset. */
 async function pageViewer(scenario, { browser, app, record }) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },

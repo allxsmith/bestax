@@ -305,19 +305,19 @@ export const authRoutes: RouteObject[] = [
   },
   // Signed out by SessionTimeout, the session is over or going, so the page
   // goes on to sign in even when the API can't take the sign-out; signing
-  // in again goes back where the visitor was, and after inactivity the
-  // sign-in page says so.
+  // in again goes back where the visitor was, and after inactivity, or once
+  // the account is off the team, the sign-in page says so.
   {
     path: 'sign-out',
     action: async ({ request }: ActionFunctionArgs) => {
       const form = await request.formData();
       const reason = form.get('reason');
+      const why =
+        reason === 'idle' || reason === 'removed' ? reason : undefined;
       await authApi.signOut().catch((error: unknown) => {
-        if (reason !== 'idle' && reason !== 'ended') throw error;
+        if (reason !== 'ended' && !why) throw error;
       });
-      return redirect(
-        signedOutUrl(String(form.get('next') ?? ''), reason === 'idle')
-      );
+      return redirect(signedOutUrl(String(form.get('next') ?? ''), why));
     },
   },
   // The link an email change sends the old address works signed in or out:
