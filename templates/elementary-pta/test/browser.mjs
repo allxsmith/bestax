@@ -136,8 +136,11 @@ const SCENARIOS = {
   async buttons({ browser, app, expect }) {
     for (const path of PAGES) {
       const page = await open(browser, app, path, 390);
+      // The page viewer's tab has a shape of its own, and it mounts in a root
+      // outside the template's.
       const square = await page.locator('.button').evaluateAll(all =>
         all
+          .filter(one => !one.closest('[data-page-viewer-root]'))
           .filter(one => !one.closest('.has-addons, .field.is-grouped'))
           .filter(
             one =>
