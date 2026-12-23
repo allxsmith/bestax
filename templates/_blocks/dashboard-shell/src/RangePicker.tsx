@@ -114,6 +114,8 @@ function RangeForm({ onDone }: { onDone: () => void }) {
     if (typed && !day) setRefused({ end, why: `“${typed}” isn't a day` });
     else if (day && day > today)
       setRefused({ end, why: `${typed} hasn't come yet` });
+    else if (day && end === 1 && first && day < first)
+      setRefused({ end, why: `${typed} comes before the start` });
     // Leaving the other day doesn't settle this one.
     else setRefused(last => (last?.end === end ? null : last));
   };

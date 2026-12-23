@@ -297,6 +297,21 @@ export async function run({
           await dialog.getByText('Like Dec 5, 2026').isVisible()
         );
       }
+      const early = await dayAt(12, 'en-US', words);
+      const before = /comes before the start/;
+      await end.fill(early);
+      await start.focus();
+      record(
+        'an end before the start says so under the days',
+        await dialog.locator('.help').filter({ hasText: before }).isVisible()
+      );
+      // Moving the start back doesn't bring that end with it.
+      await start.fill(await dayAt(14, 'en-US', words));
+      await apply.click();
+      const stopped = (await dialog.count())
+        ? await dialog.getByRole('alert').innerText()
+        : 'the range applied';
+      record('and stops Apply', before.test(stopped), stopped);
       await end.fill(await dayAt(2, 'en-US', words));
       await apply.click();
       record('the typed days apply', (await dialog.count()) === 0);
