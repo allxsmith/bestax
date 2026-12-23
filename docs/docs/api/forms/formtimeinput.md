@@ -127,12 +127,8 @@ With `control={form.control}`, `name` is held to the form's date fields, as
 - **An `inline` picker can't take focus from a failed submit,** since it has no input for the form's
   ref ([#2949](https://github.com/allxsmith/bestax/issues/2949)). The error still shows and still
   describes the picker, so put it where a user sees it, or bind the picker with a popover.
-- **Opening the popover counts as leaving the field**
-  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), and a phone's native input and an
-  `inline` picker don't report leaving at all
-  ([#2919](https://github.com/allxsmith/bestax/issues/2919)). So a form that
-  validates on blur checks too early in one and not at all in the others. Leave `mode` at its
-  default, which validates on submit, for a form with a picker.
+- **A form that validates on blur checks once focus leaves the picker,** not as its popover opens or
+  as focus moves between its parts. That goes for an `inline` picker too. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
 - Everything on the [`TimeInput` page](../form/datetime/timeinput.md#accessibility) applies.
 
 ---

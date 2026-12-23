@@ -178,9 +178,8 @@ With `control={form.control}`, `name` is held to the form's fields that hold a p
 - **An `inline` range can't take focus from a failed submit,** since it has no input for the form's
   ref ([#2949](https://github.com/allxsmith/bestax/issues/2949)). The error still shows and still
   describes the range.
-- **Opening the popover, and moving from one input to the other, count as leaving the field**
-  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur checks
-  a range that's half filled in. Leave `mode` at its default, which validates on submit.
+- **A form that validates on blur checks once focus leaves the range,** not on the way from one input
+  to the other or into the popover, so it doesn't check a range the user is still filling in. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
 - Everything on the [`DateRangeInput` page](../form/datetime/daterangeinput.md#accessibility) applies.
 
 ---
