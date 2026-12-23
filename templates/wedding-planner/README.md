@@ -51,8 +51,8 @@ installs it and starts it.
   `onSubmit` in `src/Contact.tsx`. The text above the form, its terms link and the gallery are
   the original's placeholders: replace them with your own, and give your photos alt text, which
   the original's leave empty.
-- On a phone, the steps no longer let the page pan sideways: their columns overhang the screen,
-  as in the original, and the section clips them.
+- On a phone, the steps keep the margin the other sections have. In the original their text ran to
+  the screen's edges, and their columns past them, which let the page pan sideways.
 - The gallery's dots sit under the cards rather than over their bottom edge, and between a phone
   and a tablet it shows one card, where bulma-carousel showed more as the screen widened.
 - Every picture is one made for bestax, where the original ships unDraw illustrations and avatars

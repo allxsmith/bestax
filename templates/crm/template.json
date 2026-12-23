@@ -66,6 +66,7 @@
     "doc-list",
     "file-save",
     "kpi-tile",
+    "scroll-memory",
     "section-box"
   ],
   "dependencies": {
