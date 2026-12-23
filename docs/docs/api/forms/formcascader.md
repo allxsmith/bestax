@@ -153,7 +153,7 @@ With `control={form.control}`, `name` is held to the form's string fields, nulla
 - **A failed submit moves focus to the field** when it's the first one with an error. The panel stays
   closed.
 - **The field counts as touched once focus leaves the whole control,** not as it moves into the
-  panel. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
+  panel. This needs `@allxsmith/bestax-bulma` 5.93.1 or newer.
 - Everything on the [`Cascader` page](../form/cascader.md#accessibility) applies.
 
 ---

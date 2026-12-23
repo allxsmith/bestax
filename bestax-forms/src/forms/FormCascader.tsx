@@ -37,8 +37,8 @@ export interface FormCascaderProps<
  * `Cascader` takes for an item's value.
  *
  * The field is marked touched once focus leaves the control as a whole, and
- * not as it moves into the panel. This needs a bestax-bulma release newer
- * than 5.93.0.
+ * not as it moves into the panel. This needs bestax-bulma 5.93.1 or
+ * newer.
  *
  * @function
  * @param {FormCascaderProps} props - Props for FormCascader.

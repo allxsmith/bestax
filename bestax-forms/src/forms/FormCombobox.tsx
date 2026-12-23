@@ -68,8 +68,8 @@ export type FormComboboxProps<TFieldValues extends FieldValues = FieldValues> =
  * danger color.
  *
  * The field is marked touched once focus leaves the control as a whole, and
- * not as it moves to the list or to a tag's remove button. This needs a
- * bestax-bulma release newer than 5.93.0.
+ * not as it moves to the list or to a tag's remove button. This needs
+ * bestax-bulma 5.93.1 or newer.
  *
  * @function
  * @param {FormComboboxProps} props - Props for FormCombobox.

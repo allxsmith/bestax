@@ -139,7 +139,7 @@ With `control={form.control}`, `name` is held to the form's string fields, nulla
 - **A failed submit moves focus to the text field** when it's the first field with an error.
 - **An error shows in the message, not on the text field:** `Combobox` has no `color`.
 - **The field counts as touched once focus leaves the whole control,** not as it moves to the list or
-  to a tag's remove button. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
+  to a tag's remove button. This needs `@allxsmith/bestax-bulma` 5.93.1 or newer.
 - Everything on the [`Combobox` page](../form/combobox.md#accessibility) applies.
 
 ---
