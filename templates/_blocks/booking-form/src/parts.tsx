@@ -45,12 +45,7 @@ function Step({ n, done }: { n: number; done: boolean }) {
       size="medium"
       textWeight="semibold"
       {...(done
-        ? {
-            bgColor: 'success',
-            backgroundColorShade: 'soft',
-            textColor: 'success',
-            colorShade: 'on-scheme',
-          }
+        ? { backgroundColor: 'success', backgroundColorShade: 'soft' }
         : { color: 'primary' })}
       aria-label={done ? `Step ${n}, done` : `Step ${n}`}
     >
