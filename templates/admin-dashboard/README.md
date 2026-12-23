@@ -10,7 +10,9 @@ each one pays, and how the service is doing. It's built with
 - **Customers:** every workspace in a table with views by status, a search, filters, sorting,
   pages and actions for the rows you select. Each opens a page of its own, with its usage,
   contacts and notes, and its invoices, which download as text files.
-- **Settings:** the workspace's details and alerts, and the team: who can sign in, and as what.
+- **Settings:** the workspace's details and alerts, and the team: the accounts that can
+  sign in, their roles, and invitations to join. An owner sets roles and removes people; an admin
+  invites.
 - **Accounts:** sign up, sign in with a password or a passkey, two-factor and account recovery,
   and the error pages, from the auth kit. Security, under Settings, is each account's security
   center, and the way to its two-factor setup.
