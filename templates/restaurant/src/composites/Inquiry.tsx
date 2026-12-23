@@ -141,6 +141,8 @@ export function InquiryForm({
     event.preventDefault();
     const full = { ...inquiry, menu };
     const found = check(full);
+    // A date that couldn't be read keeps its reason, since the field is empty now.
+    if (found.date) found.date = problems.date ?? found.date;
     setProblems(found);
     const first = Object.keys(found)[0];
     if (first) {

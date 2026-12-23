@@ -406,6 +406,18 @@ const SCENARIOS = {
     );
     await form.getByLabel('Your name').fill('Ruth Adebayo');
     await form.getByRole('textbox', { name: 'Email' }).fill('ruth@example.com');
+    await date.fill('02/30/2027');
+    await leaveToSend(date);
+    expect(
+      'a send that stops at the date keeps how to write it, and says it once',
+      (await date.evaluate(input => input === document.activeElement)) &&
+        (await form
+          .locator('.help')
+          .filter({ hasText: 'Enter the day as MM/DD/YYYY' })
+          .count()) === 1 &&
+        (await staysQuiet(form, 'Enter the day as MM/DD/YYYY'))
+    );
+    await leave('02/14/2027');
     await form.getByRole('button', { name: /send|inquir/i }).click();
     await page
       .getByText(/February 14/)
