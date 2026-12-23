@@ -9,6 +9,7 @@ import {
   Box,
   Buttons,
   Button,
+  ConfigProvider,
   Container,
   Content,
   Paragraph,
@@ -225,6 +226,19 @@ const router = createBrowserRouter([
   },
 ]);
 
+// At ?prefix, the whole page under a class prefix, as an app on a prefixed
+// Bulma build has it. The style is what that build would give the thread.
+const PREFIX = new URLSearchParams(window.location.search).has('prefix');
+
 export default function App() {
-  return <RouterProvider router={router} />;
+  return PREFIX ? (
+    <ConfigProvider classPrefix="acme-">
+      <style>
+        {'.acme-scroll-area-viewport { height: 20rem; overflow-y: auto; }'}
+      </style>
+      <RouterProvider router={router} />
+    </ConfigProvider>
+  ) : (
+    <RouterProvider router={router} />
+  );
 }
