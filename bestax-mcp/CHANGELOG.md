@@ -1,3 +1,10 @@
+## [1.21.5](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.4...bestax-mcp@1.21.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** send a range Slider's form and state attributes to both thumbs ([#3233](https://github.com/allxsmith/bestax/issues/3233)) ([76a5917](https://github.com/allxsmith/bestax/commit/76a591798ee8a4480a986b2646e0d5f1fb33a294))
+
 ## [1.21.4](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.3...bestax-mcp@1.21.4) (2026-12-23)
 
 
