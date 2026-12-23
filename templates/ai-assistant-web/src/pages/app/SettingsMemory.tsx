@@ -82,10 +82,8 @@ export function SettingsMemory() {
     'projects',
   ]);
   const [paused, setPaused] = useVisitState<Date | null>('memory:paused', null);
-  const { refused, settle, onBlur } = useRefused(
-    parseMoment,
-    date => (date < new Date() ? 'That time has passed' : undefined),
-    setPaused
+  const { refused, onBlur } = useRefused(parseMoment, [paused], date =>
+    date < new Date() ? 'That time has passed' : undefined
   );
   const [about, setAbout] = useVisitState(
     'memory:about',
@@ -272,10 +270,7 @@ export function SettingsMemory() {
           label="Pause memory until"
           placeholder="Not paused"
           value={paused}
-          onChange={next => {
-            setPaused(next);
-            settle();
-          }}
+          onChange={setPaused}
           min={new Date()}
           position="top-left"
           format={MOMENT_FORMAT}
@@ -290,11 +285,14 @@ export function SettingsMemory() {
           triggerIconName="calendar-day"
           onBlur={onBlur}
           message={
-            refused?.why ??
-            (paused
-              ? 'Nothing new is kept until then.'
-              : 'Keeps nothing new until then. Type it like 12/31/2026, 5:00 PM.')
+            <Span aria-live="polite">
+              {refused?.why ??
+                (paused
+                  ? 'Nothing new is kept until then.'
+                  : 'Keeps nothing new until then. Type it like 12/31/2026, 5:00 PM.')}
+            </Span>
           }
+          aria-invalid={refused ? true : undefined}
           messageColor={refused ? 'danger' : undefined}
         />
       </Panel>

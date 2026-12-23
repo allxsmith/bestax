@@ -54,23 +54,27 @@ export function parseMoment(typed: string): Date | null {
 /**
  * Why a date field didn't take what was typed. The field puts back what it
  * had as it's left, so the line under it gives the reason. `read` is the
- * field's own `parse`, and `limit` says what's wrong with a date it can read,
- * where `end` is 1 for a range's last date.
- * Call `settle` when the field's value changes, and pass `onBlur` to the
- * field, or for a range to an element around it: a range's own `onBlur` waits
- * until both its inputs are left, and the first has put its date back by then.
- *
- * A single date's field can lose what's typed when it's left by its calendar's
- * button, so `take` hands over the date, or null for text that was cleared. A
- * range takes its own, and needs none.
+ * field's own `parse`, and `held` the date it holds, or a range's two. `limit`
+ * says what's wrong with a date it can read, where `end` is 1 for a range's
+ * last date.
+ * Pass `onBlur` to the field, or for a range to an element around it: a
+ * range's own `onBlur` waits until both its inputs are left, and the first has
+ * put its date back by then. The reason goes once another date is held, and
+ * `settle` takes it away where the same one may be chosen again.
  */
 export function useRefused(
   read: (typed: string) => Date | null,
-  limit?: (date: Date, end: number) => string | undefined,
-  take?: (date: Date | null) => void
+  held: (Date | null)[],
+  limit?: (date: Date, end: number) => string | undefined
 ) {
   // Which of the field's inputs it was: a range has two, the start first.
-  const [refused, setRefused] = useState<{ end: number; why: string }>();
+  const [refused, setRefused] = useState<{
+    end: number;
+    why: string;
+    held?: number;
+  }>();
+  if (refused && refused.held !== held[refused.end]?.getTime())
+    setRefused(undefined);
   return {
     refused,
     settle: () => setRefused(undefined),
@@ -89,8 +93,7 @@ export function useRefused(
         : date
           ? limit?.(date, end)
           : `“${typed}” isn't a date`;
-      if (why) return setRefused({ end, why });
-      take?.(date);
+      if (why) return setRefused({ end, why, held: held[end]?.getTime() });
       // Leaving a range's other end doesn't settle this one.
       setRefused(last => (last?.end === end ? undefined : last));
     },

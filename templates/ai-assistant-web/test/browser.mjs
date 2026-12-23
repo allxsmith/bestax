@@ -1393,6 +1393,10 @@ const SCENARIOS = {
       'a date that is none is named, whatever the other end says',
       await says(page, "“31/12/2026” isn't a date").isVisible()
     );
+    expect(
+      'and the field says it is wrong',
+      (await start.getAttribute('aria-invalid')) === 'true'
+    );
     await start.fill('11/06/2026');
     await search.focus();
     expect(
@@ -1406,6 +1410,18 @@ const SCENARIOS = {
     expect(
       'a last day before the first says so',
       await says(page, 'comes before the first').isVisible()
+    );
+    await page.goBack();
+    await start.fill('');
+    await end.fill('');
+    await search.fill('nothing says this');
+    await start.fill('31/12/2026');
+    await search.focus();
+    await says(page, "isn't a date").waitFor();
+    await page.getByRole('button', { name: 'Clear the search' }).click();
+    expect(
+      'clearing the search clears what was wrong',
+      await says(page, 'as MM/DD/YYYY').isVisible()
     );
 
     await page.goto(`${app}/app/settings/usage`);

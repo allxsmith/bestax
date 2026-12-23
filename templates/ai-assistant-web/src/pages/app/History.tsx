@@ -97,10 +97,13 @@ export function History() {
   const { q: query, from, to } = chosenBy;
   const filter = FILTERS.find(each => each === chosenBy.show) ?? 'all';
   const range = useMemo<Range>(() => [dayOf(from), dayOf(to)], [from, to]);
-  const { refused, settle, onBlur } = useRefused(parseDay, (date, end) =>
-    end === 1 && range[0] && date < range[0]
-      ? 'The last day comes before the first'
-      : undefined
+  const { refused, settle, onBlur } = useRefused(
+    parseDay,
+    range,
+    (date, end) =>
+      end === 1 && range[0] && date < range[0]
+        ? 'The last day comes before the first'
+        : undefined
   );
   const [picked, setPicked] = useState<string[]>([]);
   const [toast, setToast] = useState<{ key: number; text: string }>();
@@ -269,18 +272,18 @@ export function History() {
             triggerIconName="calendar-day"
             // Always a line here, so one that comes as the field is left
             // doesn't move what's being pressed.
-            message={refused?.why ?? 'Last active, as MM/DD/YYYY'}
+            message={
+              <Span aria-live="polite">
+                {refused?.why ?? 'Last active, as MM/DD/YYYY'}
+              </Span>
+            }
             messageColor={refused ? 'danger' : undefined}
+            aria-invalid={refused ? true : undefined}
             size="small"
             controlSize="small"
             value={range}
             position="bottom-right"
             onChange={next => {
-              if (
-                refused &&
-                next[refused.end]?.getTime() !== range[refused.end]?.getTime()
-              )
-                settle();
               choose({
                 from: dayText(next[0]),
                 to: dayText(next[1]),
@@ -347,6 +350,7 @@ export function History() {
             >
               <Button
                 onClick={() => {
+                  settle();
                   choose({ q: '', show: '', from: '', to: '', page: '' });
                   keepFocus('#search-chats');
                 }}

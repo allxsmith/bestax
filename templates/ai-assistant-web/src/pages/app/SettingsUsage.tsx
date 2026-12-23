@@ -94,13 +94,10 @@ export function SettingsUsage() {
   const store = useChats();
   const { plan } = usePaid();
   const [picked, setPicked] = useState<Date | null>(LAST);
-  const { refused, settle, onBlur } = useRefused(
-    parseDay,
-    date =>
-      date < FIRST || date > LAST
-        ? `Only December 1 to ${DAYS.length} is here`
-        : undefined,
-    setPicked
+  const { refused, settle, onBlur } = useRefused(parseDay, [picked], date =>
+    date < FIRST || date > LAST
+      ? `Only December 1 to ${DAYS.length} is here`
+      : undefined
   );
   const day = picked ? dayOf(picked) : undefined;
   const month = DAYS.reduce((sum, each) => sum + total(each), 0);
@@ -253,10 +250,7 @@ export function SettingsUsage() {
             <DateInput
               label="Day"
               value={picked}
-              onChange={next => {
-                setPicked(next);
-                settle();
-              }}
+              onChange={setPicked}
               min={FIRST}
               max={LAST}
               format={DAY_FORMAT}
@@ -269,7 +263,12 @@ export function SettingsUsage() {
               iconLeftName=""
               triggerIconName="calendar-day"
               onBlur={onBlur}
-              message={refused?.why ?? 'As MM/DD/YYYY'}
+              message={
+                <Span aria-live="polite">
+                  {refused?.why ?? 'As MM/DD/YYYY'}
+                </Span>
+              }
+              aria-invalid={refused ? true : undefined}
               messageColor={refused ? 'danger' : undefined}
             />
             {day ? (
