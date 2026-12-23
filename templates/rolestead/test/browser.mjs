@@ -29,6 +29,18 @@ const PUBLIC = [
 ];
 const SIGNED_IN = [`/jobs/${JOB}/apply`, '/applications'];
 
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function signIn(page, app) {
   await page.goto(`${app}/`);
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
@@ -380,6 +392,11 @@ const SCENARIOS = {
 
     await type('0130', '');
     expect(
+      'half a date is said aloud and marked',
+      (await saidAloud(page, 'Enter a date, such as 01/30/2027')) &&
+        (await field.getAttribute('aria-invalid')) === 'true'
+    );
+    expect(
       'half a date is named',
       (await said()) === 'Enter a date, such as 01/30/2027',
       await said()
@@ -390,6 +407,10 @@ const SCENARIOS = {
     await page.locator('#email').focus();
     const read = await settled(field, today);
     expect('digits alone are read', read === today, read);
+    expect(
+      'and a day that is read clears the mark',
+      (await field.getAttribute('aria-invalid')) === null
+    );
     await button.click();
     await calendar.waitFor();
     const off = await calendar.evaluate(

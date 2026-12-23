@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Block, DateInput } from '@allxsmith/bestax-bulma';
+import { Block, DateInput, StatusRegion } from '@allxsmith/bestax-bulma';
 
 /** The `format` that shows a day as `MM/DD/YYYY`, in `en-US`. */
 const FORMAT: Intl.DateTimeFormatOptions = {
@@ -54,6 +54,13 @@ export function dayProblem(value: string) {
   return undefined;
 }
 
+/** What the field says aloud, with a new `id` each time. */
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 interface DayFieldProps {
   id: string;
   label: string;
@@ -85,12 +92,24 @@ export function DayField({
   const [typed, setTyped] = useState(false);
   // Read from the day as it is now, so a new one clears the last one's.
   const problem = isWrong || typed ? dayProblem(value) : undefined;
+  // Why a day was refused, said as the field is left, since the focus has gone
+  // by then. Where the form finds it wrong, the form says so itself.
+  const [said, setSaid] = useState<Said[]>([]);
+  const [wasWrong, setWasWrong] = useState(isWrong);
+  if (isWrong !== wasWrong) {
+    setWasWrong(isWrong);
+    if (isWrong) setSaid([]);
+  }
   // The field itself doesn't read its text when focus goes to the calendar's
   // button, so it's read here.
   const read = (text: string) => {
     const day = isoOf(parseDay(text));
     if (day !== value) onChange(day);
     setTyped(text.trim() !== '');
+    const why = text.trim() ? dayProblem(day) : undefined;
+    setSaid(([last]) =>
+      why ? [{ id: String(Number(last?.id ?? 0) + 1), text: why }] : []
+    );
   };
   return (
     // An Intl format makes the field plain text, read whole as it's left. The
@@ -130,6 +149,7 @@ export function DayField({
         color={problem ? 'danger' : undefined}
         aria-invalid={problem ? true : undefined}
       />
+      <StatusRegion items={said} describe={sayText} />
     </Block>
   );
 }
