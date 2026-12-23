@@ -45,7 +45,7 @@ Related to #
 - [ ] I have added tests that prove my fix is effective or that my feature works, and a fix's test fails without the fix
 - [ ] I have added/updated documentation as needed
 - [ ] I have updated Storybook stories as needed (bulma-ui)
-- [ ] The PR title and each commit have a type and a scope, such as `fix(bulma-ui): …`
+- [ ] The PR title and each commit have a type, and a scope when they change a package, such as `fix(bulma-ui): …`
 - [ ] Any relevant dependencies are updated
 - [ ] If this PR changes commands, conventions, or package structure, the affected `CLAUDE.md` files are updated
 
