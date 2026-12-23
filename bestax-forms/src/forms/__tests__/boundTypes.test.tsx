@@ -15,10 +15,14 @@ import { FormCascader } from '../FormCascader';
 import { FormCheckbox } from '../FormCheckbox';
 import { FormCheckboxCard } from '../FormCheckboxCard';
 import { FormCheckboxes } from '../FormCheckboxes';
+import { FormColorInput } from '../FormColorInput';
+import { FormColorPicker } from '../FormColorPicker';
 import { FormCombobox } from '../FormCombobox';
 import { FormDateInput } from '../FormDateInput';
 import { FormDateRangeInput } from '../FormDateRangeInput';
 import { FormDateTimeInput } from '../FormDateTimeInput';
+import { FormDropzone } from '../FormDropzone';
+import { FormFile } from '../FormFile';
 import { FormInput, type FormInputProps } from '../FormInput';
 import { FormNumberinput } from '../FormNumberinput';
 import { FormPasswordInput } from '../FormPasswordInput';
@@ -28,6 +32,7 @@ import { FormRate } from '../FormRate';
 import { FormSelect } from '../FormSelect';
 import { FormSlider } from '../FormSlider';
 import { FormSwitch } from '../FormSwitch';
+import { FormTaginput } from '../FormTaginput';
 import { FormTextArea } from '../FormTextArea';
 import { FormTimeInput } from '../FormTimeInput';
 import { FormTreeSelect } from '../FormTreeSelect';
@@ -41,6 +46,8 @@ const schema = z.object({
   address: z.object({ city: z.string() }),
   nickname: z.string().optional(),
   middle: z.string().nullable(),
+  tags: z.array(z.string()),
+  photos: z.array(z.file()),
   day: z.date(),
   until: z.date().nullable(),
   stay: z.tuple([z.date(), z.date()]),
@@ -55,6 +62,8 @@ const defaults: In = {
   agreed: false,
   address: { city: '' },
   middle: null,
+  tags: [],
+  photos: [],
   day: new Date(2026, 5, 16),
   until: null,
   stay: [new Date(2026, 5, 16), new Date(2026, 5, 19)],
@@ -114,6 +123,32 @@ describe("a bound control's types", () => {
           {/* @ts-expect-error: `seats` holds a number, not a string */}
           <FormAutocomplete name="seats" control={control} data={[]} />
 
+          <FormColorInput name="nickname" control={control} format="hex" />
+          <FormColorPicker name="middle" control={control} swatches="bulma" />
+          {/* @ts-expect-error: ColorPicker takes no `color` */}
+          <FormColorPicker name="middle" control={control} color="danger" />
+          <FormTaginput name="tags" control={control} data={['red']} />
+          {/* @ts-expect-error: `photos` holds files, not tags */}
+          <FormTaginput name="photos" control={control} />
+          <FormFile
+            name="photos"
+            control={control}
+            onChange={event =>
+              expectTypeOf(event).toEqualTypeOf<
+                React.ChangeEvent<HTMLInputElement>
+              >()
+            }
+          />
+          {/* @ts-expect-error: a file input can't be given a value */}
+          <FormFile name="photos" control={control} value="cv.pdf" />
+          <FormDropzone
+            name="photos"
+            control={control}
+            maxSize={5_000_000}
+            onFilesChange={files => expectTypeOf(files).toEqualTypeOf<File[]>()}
+          />
+          {/* @ts-expect-error: the form owns the files */}
+          <FormDropzone name="photos" control={control} files={[]} />
           <FormDateInput
             name="day"
             control={control}
@@ -174,6 +209,23 @@ describe("a bound control's types", () => {
     }
     expect(Unrendered).toBeTypeOf('function');
 
+    // Never rendered: each is handed a string where it holds a list.
+    function UnrenderedLists() {
+      const { control } = useForm({ schema, defaultValues: defaults });
+      return (
+        <>
+          {/* @ts-expect-error: `seats` holds a number, not a string */}
+          <FormColorInput name="seats" control={control} />
+          {/* @ts-expect-error: `email` holds a string, not tags */}
+          <FormTaginput name="email" control={control} />
+          {/* @ts-expect-error: `email` holds a string, not files */}
+          <FormFile name="email" control={control} />
+          {/* @ts-expect-error: `tags` holds strings, not files */}
+          <FormDropzone name="tags" control={control} />
+        </>
+      );
+    }
+    expect(UnrenderedLists).toBeTypeOf('function');
     // Never rendered: each is handed a value of the other shape.
     function UnrenderedDates() {
       const { control } = useForm({ schema, defaultValues: defaults });

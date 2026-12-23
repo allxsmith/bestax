@@ -28,12 +28,6 @@ const FORMS = join(REPO, 'bestax-forms', 'src');
 const NOT_BOUND_YET = [
   // Dates and times
   'TimeGrid',
-  // The rest
-  'ColorInput',
-  'ColorPicker',
-  'Taginput',
-  'File',
-  'Dropzone',
 ];
 
 /** Modules of the folder that get no bound component, each with its reason. */
