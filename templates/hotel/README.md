@@ -30,10 +30,11 @@ and starts it.
 - The navbar's burger is bestax's `Navbar.Burger`, and the gallery is bestax's `Carousel`, several
   pictures in view on wider screens and one at a time on a phone, in place of the original's script
   and bulma-carousel.
-- `src/index.css` is the original's stylesheet, ported, with what Bulma 1 changed from the Bulma
-  0.9 the original was made for set back: the turquoise primary, the font, the radius, the neutral
-  greys, the heading and button weights, and the navbar's colors. `src/scenes/` holds the pictures,
-  scenes from the bestax scene library, and `public/` the favicon (see [Images](#images)).
+- `src/index.css` names the original's colors once, at the top, sets back what Bulma 1 changed from
+  the Bulma 0.9 the original was made for, and holds the rules that stay its own. What it sets back
+  is the turquoise primary, the font, the radius, the neutral greys, the heading and button weights,
+  and the navbar's colors. `src/scenes/` holds the pictures, scenes from the bestax scene library,
+  and `public/` the favicon (see [Images](#images)).
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
   bestax's `Button` through `className`.
@@ -52,7 +53,8 @@ and starts it.
 - The newsletter button's orange and the reception buttons' cyan under the pointer are deeper than
   the original's, so the white on them reads at 4.5:1 or better.
 - "Home" in the navbar links to the top of the page, and the Facebook and social buttons link to
-  `#`, placeholders for the hotel's own pages; in the original they link nowhere.
+  addresses such as `facebook.com/your-hotel`, in `src/SiteNavbar.tsx` and `src/SiteFooter.tsx`:
+  put the hotel's own there. In the original they link nowhere.
 - Typos in the text are fixed: "he Premier Diamond Double rooms" and "destinaiton".
 - Submitting the contact form or the newsletter sign-up stays on the page and sends nothing. The
   original sends the
@@ -63,8 +65,8 @@ and starts it.
   bulma-social's current brand colors.
 - The contact form's labels name their fields, the map has a title, and the icon-only links and
   buttons have names, for screen readers.
-- The phone numbers agree: the original's mobile "Call Us" dialled a different number from the
-  desktop one and the footer, and the reservation link showed a digit fewer than it dialled.
+- The phone numbers agree: the original's mobile "Call Us" dialed a different number from the
+  desktop one and the footer, and the reservation link showed a digit fewer than it dialed.
 - "Welcome to Bulma Hotel" is an `h1`, with the same look; the original made it a `<p>`, so it
   was missing from the page's headings.
 - The gallery's pictures have alt text that says what each shows; give your own photos the same.

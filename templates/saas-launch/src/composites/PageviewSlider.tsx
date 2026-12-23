@@ -1,11 +1,4 @@
-import {
-  Box,
-  Flex,
-  Icon,
-  IconText,
-  Slider,
-  Tag,
-} from '@allxsmith/bestax-bulma';
+import { Box, Flex, IconText, Slider, Tag } from '@allxsmith/bestax-bulma';
 import { PAGEVIEWS } from '../content';
 
 /** How many pageviews a month, on a Slider whose steps set the plans' prices. */
@@ -19,8 +12,12 @@ export function PageviewSlider({
   return (
     <Box>
       <Flex justifyContent="space-between" alignItems="center" mb="3">
-        <IconText textWeight="semibold">
-          <Icon name="chart-column" textColor="grey" />
+        <IconText
+          iconProps={{ name: 'chart-column', textColor: 'grey' }}
+          display="inline-flex"
+          flexWrap="nowrap"
+          textWeight="semibold"
+        >
           <span id="pageviews-label">Monthly pageviews</span>
         </IconText>
         <Tag

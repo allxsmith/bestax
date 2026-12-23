@@ -1,206 +1,178 @@
 /*
- * The original's stylesheet, ported. Its background picture is the building-site
- * scene, fixed behind the page in App.tsx. The page is light only: index.html pins
- * Bulma's light scheme with data-theme="light", and the colors below are the
- * original's own.
+ * The original's look, as values for Bulma's variables where Bulma has one.
+ * The template's colors are named once here, and every rule below uses the
+ * names. Its background picture is the building-site scene, fixed behind the
+ * page in App.tsx, and index.html pins Bulma's light scheme.
  */
+:root {
+  --soon-ink: #1a202c;
+  --soon-text: #2d3748;
+  --soon-text-soft: #4a5568;
+  --soon-muted: #a0aec0;
+  --soon-heart: #e53e3e;
+  --soon-sky: #c8ccd8;
 
-html,
-body {
-  font-family: 'Inter', sans-serif;
-  font-size: 15px;
-  font-weight: 400;
-  color: #2d3748;
+  /* The Notify me button's gradient. It starts from a deeper blue than the
+     original's, so the white label reads at 4.5:1 or better all the way
+     across. scripts/template-contrast.test.mjs measures it. */
+  --soon-blue: #4f6ae7;
+  --soon-violet: #764ba2;
+  --soon-focus: #1c3dca;
+  --soon-glow: rgba(102, 126, 234, 0.35);
+  --soon-glow-strong: rgba(102, 126, 234, 0.5);
+
+  /* The email field's glass, and the shadows. */
+  --soon-glass: rgba(255, 255, 255, 0.7);
+  --soon-glass-focus: rgba(255, 255, 255, 0.85);
+  --soon-glass-line: rgba(255, 255, 255, 0.9);
+  --soon-field-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  --soon-lift-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  --soon-title-shadow: 0 1px 3px rgba(255, 255, 255, 0.5);
+  --soon-white-soft: rgba(255, 255, 255, 0.85);
+  --soon-credit-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  --soon-credit-shadow-strong: 0 1px 5px rgba(0, 0, 0, 0.8);
+
+  --bulma-body-size: 15px;
+  --bulma-body-color: var(--soon-text);
+  --bulma-body-background-color: var(--soon-sky);
 }
 
-html {
-  background-color: #c8ccd8;
-  min-height: 100vh;
-}
-
-.title.is-1 {
-  font-size: clamp(2.8rem, 5vw, 4.5rem);
-  font-weight: 700;
+/* The title, on one line. At the original's smallest size it was wider than a
+   phone, so the page scrolled sideways: there it shrinks with the screen, up
+   to the size the original starts from. */
+.soon-title {
+  --bulma-title-color: var(--soon-ink);
+  --bulma-title-line-height: 1.1;
+  --bulma-title-size: clamp(2.8rem, 5vw, 4.5rem);
   letter-spacing: 0.08em;
+  text-shadow: var(--soon-title-shadow);
   white-space: nowrap;
-  color: #1a202c;
-  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.5);
-  line-height: 1.1;
-  margin-bottom: 1.5rem;
 }
 
-/*
- * The title stays on one line, and at the original's smallest size it is
- * wider than a phone, so the page scrolled sideways. On a phone it shrinks
- * with the screen instead, up to the size the original starts from.
- */
 @media screen and (max-width: 768px) {
-  .title.is-1 {
-    font-size: clamp(2rem, 9.5vw, 2.8rem);
+  .soon-title {
+    --bulma-title-size: clamp(2rem, 9.5vw, 2.8rem);
   }
 }
 
-p.subtitle {
-  padding-top: 0.5rem;
-  color: #4a5568;
-  font-weight: 300;
-  line-height: 1.8;
-  font-size: 1.05rem;
+.soon-intro {
+  --bulma-subtitle-color: var(--soon-text-soft);
+  --bulma-subtitle-line-height: 1.8;
   max-width: 700px;
-  margin-left: auto;
-  margin-right: auto;
 }
 
-a {
-  color: #4a5568;
-  transition: color 0.25s ease;
+/* Reveal's easing, the original's. Reveal declares it on itself. */
+.reveal {
+  --bulma-reveal-easing: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-a:hover {
-  color: #1a202c;
-}
-
-.buttons .button.is-medium {
-  border-radius: 50%;
-  width: 52px;
+/* The round social buttons, a little larger than Bulma's medium, and their
+   lift under the pointer. */
+.soon-social .button {
   height: 52px;
-  padding: 0;
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+  transition-property: background-color, border-color, box-shadow, transform;
+  width: 52px;
 }
 
-.buttons .button.is-medium:hover {
+.soon-social .button:hover {
+  box-shadow: var(--soon-lift-shadow);
   transform: translateY(-3px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
 }
 
-.field .control .input.is-medium {
-  background: rgba(255, 255, 255, 0.7);
+/* The signup, its field and button sharing one rounded edge. */
+.soon-notify {
+  --bulma-radius: 10px;
+  --bulma-radius-medium: 10px;
+
+  /* The field's focus ring, in the original's blue. The rest of the page
+     keeps Bulma's own. */
+  --bulma-focus-h: 229deg;
+  --bulma-focus-s: 76%;
+  --bulma-focus-l: 66%;
+  --bulma-focus-shadow-size: 0 0 0 3px;
+  --bulma-focus-shadow-alpha: 0.15;
+}
+
+.soon-notify .input {
   backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  color: #1a202c;
-  border-radius: 10px 0 0 10px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
-  transition:
-    border-color 0.3s ease,
-    box-shadow 0.3s ease;
+  background-color: var(--soon-glass);
+  border-color: var(--soon-glass-line);
+  color: var(--soon-ink);
 }
 
-.field .control .input.is-medium::placeholder {
-  color: #a0aec0;
+.soon-notify .input:not(:focus) {
+  box-shadow: var(--soon-field-shadow);
 }
 
-.field .control .input.is-medium:focus {
-  border-color: #667eea;
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
-  background: rgba(255, 255, 255, 0.85);
+.soon-notify .input:focus {
+  background-color: var(--soon-glass-focus);
+  border-color: hsl(
+    var(--bulma-focus-h),
+    var(--bulma-focus-s),
+    var(--bulma-focus-l)
+  );
 }
 
-.field .control .icon {
-  color: #a0aec0;
+.soon-notify .input::placeholder,
+.soon-notify .control .icon {
+  color: var(--soon-muted);
 }
 
-/*
- * The Notify me button. Its gradient starts from a deeper blue than the original's, so the white
- * label reads at 4.5:1 or better all the way across. scripts/template-contrast.test.mjs measures it.
- */
-.button.is-info.is-medium {
-  background: linear-gradient(135deg, #4f6ae7 0%, #764ba2 100%);
+.soon-notify .button {
+  background: linear-gradient(
+    135deg,
+    var(--soon-blue) 0%,
+    var(--soon-violet) 100%
+  );
   border: none;
-  color: #ffffff;
-  font-weight: 600;
-  border-radius: 0 10px 10px 0;
-  box-shadow: 0 4px 14px rgba(102, 126, 234, 0.35);
-  transition: all 0.3s ease;
+  box-shadow: 0 4px 14px var(--soon-glow);
+  color: var(--bulma-white);
   letter-spacing: 0.02em;
+  transition-property: box-shadow, transform;
 }
 
-.button.is-info.is-medium:hover {
-  box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+.soon-notify .button:hover {
+  box-shadow: 0 6px 20px var(--soon-glow-strong);
   transform: translateY(-1px);
 }
 
-.footer-text {
+/* The glow takes the place of Bulma's focus ring, so the keyboard gets an
+   outline. It is a darker blue than the field's ring, to stand out from the
+   picture behind it. */
+.soon-notify .button:focus-visible {
+  outline: 2px solid var(--soon-focus);
+  outline-offset: 2px;
+}
+
+/* The credit, straight on the picture. */
+.soon-credit {
+  --bulma-link-text: var(--soon-white-soft);
   font-size: 0.85rem;
   letter-spacing: 0.02em;
+  text-shadow: var(--soon-credit-shadow);
 }
 
-.footer-text a {
-  color: rgba(255, 255, 255, 0.85);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
-  transition: all 0.25s ease;
+.soon-credit a:hover {
+  color: var(--bulma-white);
+  text-shadow: var(--soon-credit-shadow-strong);
 }
 
-.footer-text a:hover {
-  color: #ffffff;
-  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.8);
-}
-
-.heart {
+.soon-credit .fa-heart {
+  color: var(--soon-heart);
   font-size: 11px;
-  color: #e53e3e;
   margin: 0 4px;
 }
 
-.title {
-  opacity: 0;
-  animation: fadeSlideUp 1s 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.area-center {
-  opacity: 0;
-  animation: fadeSlideUp 1s 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.subtitle {
-  opacity: 0;
-  animation: fadeSlideUp 1s 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-form {
-  opacity: 0;
-  animation: fadeSlideUp 1s 1.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-@keyframes fadeSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
+  :root {
+    --bulma-duration: 1ms;
+  }
+
+  /* Reveal writes its timing on each piece even when it doesn't animate, which
+     would ease every other change over that time. Only !important beats it. It
+     can go once #3138 is fixed. */
+  .reveal,
+  .reveal > * {
     transition: none !important;
   }
-
-  .title,
-  .area-center,
-  .subtitle,
-  form {
-    opacity: 1;
-  }
-}
-
-a,
-button,
-input[type='submit'],
-input[type='button'],
-input[type='reset'] {
-  touch-action: manipulation;
-}
-
-:focus-visible {
-  outline: 2px solid #667eea;
-  outline-offset: 2px;
 }

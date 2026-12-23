@@ -431,18 +431,9 @@ function SideTable({ paint, seed }: { paint: Paint; seed: number }) {
 
 /**
  * The floor lamp: its light on the backdrop with small lights in it, three
- * legs, and a shade lit from inside. A still picture's lights hold too, where
- * another scene on the page brings the rules that would move them.
+ * legs, and a shade lit from inside.
  */
-function Lamp({
-  paint,
-  seed,
-  still,
-}: {
-  paint: Paint;
-  seed: number;
-  still: boolean;
-}) {
+function Lamp({ paint, seed }: { paint: Paint; seed: number }) {
   const { ids, p } = paint;
   const stand = p.dark
     ? mix(p.field[2], p.pale, 0.3)
@@ -455,7 +446,6 @@ function Lamp({
         count={12}
         box={{ x: 150, y: 16, width: 300, height: 220 }}
         palette={{ ...p, pale: mix(p.pale, p.glow, 0.5) }}
-        twinkle={!still}
         options={{
           r: [0.8, 2],
           spacing: 30,
@@ -597,7 +587,7 @@ export function Furnishings(props: FurnishingsProps) {
         ) : kind === 'side-table' ? (
           <SideTable paint={paint} seed={seed} />
         ) : (
-          <Lamp paint={paint} seed={seed} still={props.still ?? false} />
+          <Lamp paint={paint} seed={seed} />
         )}
       </g>
     </SceneFrame>

@@ -169,6 +169,25 @@ describe('filesIn', () => {
 describe('run', () => {
   const node = process.execPath;
 
+  /** Whether `check` came true within ten seconds, which a busy runner needs. */
+  const soon = async check => {
+    for (const end = Date.now() + 10_000; Date.now() < end;) {
+      if (check()) return true;
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+    return check();
+  };
+
+  /** Whether the process `pid` has ended. */
+  const gone = pid => {
+    try {
+      process.kill(pid, 0);
+      return false;
+    } catch (error) {
+      return error.code === 'ESRCH';
+    }
+  };
+
   it('resolves once the command succeeds', async () => {
     await expect(run(node, ['-e', ''], root)).resolves.toBeUndefined();
   });
@@ -198,8 +217,8 @@ describe('run', () => {
         /ran longer than 1500 ms in .*, so it was stopped/
       );
       const kid = Number(readFileSync(pidFile, 'utf8'));
-      await new Promise(resolve => setTimeout(resolve, 200));
-      expect(() => process.kill(kid, 0)).toThrow();
+      expect(kid).toBeGreaterThan(0);
+      expect(await soon(() => gone(kid))).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
@@ -229,14 +248,15 @@ describe('run', () => {
       const exited = new Promise(done =>
         parent.on('exit', (code, signal) => done({ code, signal }))
       );
-      for (let tries = 0; !existsSync(pidFile) && tries < 100; tries++) {
-        await new Promise(resolve => setTimeout(resolve, 50));
-      }
-      const command = Number(readFileSync(pidFile, 'utf8'));
+      // The file is there, and empty, a moment before the pid is in it, and an
+      // empty one would read as 0, which is this test's own process group.
+      const readPid = () =>
+        existsSync(pidFile) ? Number(readFileSync(pidFile, 'utf8')) : 0;
+      expect(await soon(() => readPid() > 0)).toBe(true);
+      const command = readPid();
       parent.kill('SIGTERM');
       expect(await exited).toEqual({ code: 143, signal: null });
-      await new Promise(resolve => setTimeout(resolve, 200));
-      expect(() => process.kill(command, 0)).toThrow();
+      expect(await soon(() => gone(command))).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

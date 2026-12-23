@@ -338,7 +338,7 @@ gives it. `acceptsFile(accept, file)` checks a file against an `accept` list (`.
 `application/pdf`, case-insensitive, other tokens ignored, an empty list takes everything). Neither
 reads a file's contents, so a server checks the type again. For a file input, use `Dropzone`.
 
-## State, refs and motion: `useControlled`, `useMergedRef`, `usePrefersReducedMotion`
+## State, refs, focus and motion: `useControlled`, `useMergedRef`, `focusControl`, `usePrefersReducedMotion`
 
 `useControlled(value, defaultValue)` (`helpers/useControlled.ts`) returns `[current, setOwn]`: the
 caller's value whenever it isn't `undefined` (so `null` is controlled), else one it holds, starting
@@ -351,6 +351,13 @@ uncontrolled, so it can go in a dependency array. That's how a prop pair like `o
 the element to up to three refs, the same one while they stay the same; put it on the element when
 the component keeps a ref of its own and forwards one. `mergeRefs(...refs)` makes a new one on each
 call, so use it outside a render, or inside a `useMemo` of your own to merge more than three.
+
+`focusControl(element)` (`helpers/focusControl.ts`) moves focus to a form control through whatever
+its ref holds and returns whether focus is now on it: the element itself when it takes focus, else
+the first tab stop inside it (the checked radio of a group), and focus already inside stays put.
+Use it for "focus the first field with an error" rather than `ref.current.focus()`, which does
+nothing for the controls whose ref is an element around the parts (`Combobox` with `data`,
+`Calendar`, `ColorPicker`) or for the element around a `Checkboxes` or `Radios`.
 
 `usePrefersReducedMotion()` (`helpers/usePrefersReducedMotion.ts`) is `true` while the user asks for
 reduced motion. Read it for motion that runs in script, such as `scrollIntoView({ behavior })` or a

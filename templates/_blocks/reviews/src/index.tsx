@@ -550,7 +550,9 @@ export function ReviewForm({
   const [text, setText] = useState('');
   const [honest, setHonest] = useState(false);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [sent, setSent] = useState(false);
+  // How many times it was sent. What is missing is a new alert each time, so
+  // the same line twice is read out twice.
+  const [tries, setTries] = useState(0);
 
   const length = text.trim().length;
   const found: Problem[] = [];
@@ -559,12 +561,12 @@ export function ReviewForm({
   if (length < minLength) found.push('text');
   if (!honest) found.push('honest');
   // Problems show once the form has been sent, and each clears as it's fixed.
-  const problems = sent ? found : [];
+  const problems = tries > 0 ? found : [];
   const has = (problem: Problem) => problems.includes(problem);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    setSent(true);
+    setTries(now => now + 1);
     if (found.length) {
       // To the first field with a problem, once its error is on the page.
       const first = found[0];
@@ -598,6 +600,7 @@ export function ReviewForm({
     <form id={id} ref={formRef} onSubmit={submit} noValidate>
       {problems.length ? (
         <Box
+          key={tries}
           shadow="shadowless"
           bgColor="danger"
           backgroundColorShade="soft"
@@ -826,29 +829,33 @@ export function WriteReview({
         </Buttons>
       }
     >
-      {sent ? (
-        <Block textAlign="centered" py="5" mb="0" role="status">
-          <Box
-            shadow="shadowless"
-            bgColor="success"
-            backgroundColorShade="soft"
-            display="inline-flex"
-            p="4"
-            mb="4"
-          >
-            <Icon
-              name="check"
-              size="medium"
-              textColor="success"
-              colorShade="on-scheme"
-            />
-          </Box>
-          <Title as="h3" textSize="5" textWeight="semibold" mb="2">
-            {sentTitle}
-          </Title>
-          <Paragraph className="review-dialog-thanks">{sentText}</Paragraph>
-        </Block>
-      ) : open ? (
+      {/* Here before the thank-you is, so that is read out as it arrives. */}
+      <div role="status">
+        {sent ? (
+          <Block textAlign="centered" py="5" mb="0">
+            <Box
+              shadow="shadowless"
+              bgColor="success"
+              backgroundColorShade="soft"
+              display="inline-flex"
+              p="4"
+              mb="4"
+            >
+              <Icon
+                name="check"
+                size="medium"
+                textColor="success"
+                colorShade="on-scheme"
+              />
+            </Box>
+            <Title as="h3" textSize="5" textWeight="semibold" mb="2">
+              {sentTitle}
+            </Title>
+            <Paragraph className="review-dialog-thanks">{sentText}</Paragraph>
+          </Block>
+        ) : null}
+      </div>
+      {open && !sent ? (
         <ReviewForm
           {...form}
           id={id}

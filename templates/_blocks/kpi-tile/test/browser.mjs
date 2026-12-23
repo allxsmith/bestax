@@ -376,9 +376,9 @@ const SCENARIOS = {
       words.textContent = '0000';
       await settled();
       const digit = words.getBoundingClientRect().width / 4;
-      // Well past the room: too long for three quarters of its size, so it
+      // Well past the room: too long for the smallest size it takes, so it
       // wraps, onto two lines.
-      words.textContent = '0'.repeat(Math.ceil((room * 1.6) / digit));
+      words.textContent = '0'.repeat(Math.floor((room * 1.9) / digit));
       await settled();
       const wrapped = lines();
       // A fifth past the room at most: two lines at its size, in the same
@@ -393,6 +393,9 @@ const SCENARIOS = {
         lines: lines(),
         needs: words.getBoundingClientRect().width,
         size: parseFloat(getComputedStyle(value).fontSize),
+        smallest:
+          0.875 *
+          parseFloat(getComputedStyle(document.documentElement).fontSize),
       };
     });
     expect(
@@ -406,10 +409,65 @@ const SCENARIOS = {
         measured.lines === 1 &&
         measured.needs <= measured.room + 0.5 &&
         measured.size < measured.natural &&
-        measured.size >= measured.natural * 0.75 - 0.1,
+        measured.size >= measured.smallest - 0.1,
       measured
     );
     await page.close();
+  },
+
+  // Money to the cent stays whole on a phone in a tile that gives no `size`,
+  // as a portfolio's does, where the figure starts at Stat's own, larger size.
+  // Text a reader enlarges stays enlarged: with the page's text at twice its
+  // size, the figure is never smaller than twice the smallest.
+  async 'money-to-the-cent-is-whole'({ browser, url, expect }) {
+    for (const width of [320, 360, 390])
+      for (const enlarged of [1, 2]) {
+        const page = await browser.newPage({
+          viewport: { width, height: 900 },
+        });
+        await page.goto(url);
+        await page.locator('.cell > .box').first().waitFor();
+        const figures = await page.evaluate(async times => {
+          document.documentElement.style.fontSize = `${times * 100}%`;
+          const values = [...document.querySelectorAll('.stat-value')].filter(
+            value => value.textContent.trim() !== ''
+          );
+          for (const value of values) {
+            value.closest('.stat').classList.remove('is-small');
+            value.querySelector('span').textContent = '$12,904.55';
+          }
+          await new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          );
+          return values.map(value => {
+            const range = document.createRange();
+            range.selectNodeContents(value.querySelector('span').firstChild);
+            return {
+              lines: range.getClientRects().length,
+              needs: range.getBoundingClientRect().width,
+              room: value.clientWidth,
+              size: parseFloat(getComputedStyle(value).fontSize),
+              label: parseFloat(
+                getComputedStyle(value.closest('.stat').firstElementChild)
+                  .fontSize
+              ),
+            };
+          });
+        }, enlarged);
+        expect(`the preview has figures, ${width}`, figures.length > 0);
+        if (enlarged === 1)
+          expect(
+            `$12,904.55 is one line inside its tile, ${width}`,
+            figures.every(f => f.lines === 1 && f.needs <= f.room + 0.5),
+            figures
+          );
+        expect(
+          `and larger than its label, text at ${enlarged * 100}%, ${width}`,
+          figures.every(f => f.size > f.label && f.size >= 14 * enlarged - 0.1),
+          figures
+        );
+        await page.close();
+      }
   },
 
   // The icon's glyph is drawn at the tile's own size, not the label's

@@ -1,0 +1,45 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Kubernetes cluster",
+  "description": "A live Kubernetes dashboard: nodes, pods, deployments, restarts and volumes, narrowed to a namespace or a node, in rows that fold and panels you can rearrange.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/developer-tools"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Kubernetes cluster"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "dashboard-frame",
+    "dashboard-panels",
+    "dashboard-shell",
+    "live-data"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "monitoring",
+    "kubernetes",
+    "cluster",
+    "containers",
+    "observability",
+    "alerts",
+    "live-data"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22"
+}

@@ -136,6 +136,47 @@ const UNRENDERED = new Map([
     `ColorPicker.${part}`,
     'it renders only inside a ColorPicker, which holds its color',
   ]),
+  // The forms package's two take a form that only a hook makes. Form puts
+  // both on its <form>, and FormSubmit on the <button> its Button renders,
+  // as their tests show.
+  ['Form', 'it renders only with a form, which the useForm hook returns'],
+  [
+    'FormSubmit',
+    "it renders only inside a Form, or with a form's control, both from a hook",
+  ],
+  // The forms package's bound controls, each of which hands its props to
+  // the bestax-bulma control it binds, measured above under its own name.
+  ...[
+    'FormAutocomplete',
+    'FormCascader',
+    'FormCheckbox',
+    'FormCheckboxCard',
+    'FormCheckboxes',
+    'FormColorInput',
+    'FormColorPicker',
+    'FormCombobox',
+    'FormDateInput',
+    'FormDateRangeInput',
+    'FormDateTimeInput',
+    'FormDropzone',
+    'FormFile',
+    'FormInput',
+    'FormNumberinput',
+    'FormPasswordInput',
+    'FormPinInput',
+    'FormRadios',
+    'FormRate',
+    'FormSelect',
+    'FormSlider',
+    'FormSwitch',
+    'FormTaginput',
+    'FormTextArea',
+    'FormTimeInput',
+    'FormTreeSelect',
+  ].map(bound => [
+    bound,
+    "it renders only inside a Form, or with a form's control, both from a hook",
+  ]),
   // Whether it shows hangs on a scroll position only the browser has. It
   // puts both on its <button>, as the FloatButton tests show.
   [

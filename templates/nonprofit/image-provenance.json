@@ -1,0 +1,15 @@
+{
+  "template": "nonprofit",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "9172bae2769688883ac67e7e192308f49d1d29c504bad4131d2b810e7d56e9d6",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a disc, a stem and two leaves typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A dark green seedling on a light green disc, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

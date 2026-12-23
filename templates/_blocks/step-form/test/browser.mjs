@@ -99,6 +99,29 @@ const SCENARIOS = {
     expect('a fixed answer leaves the list', left.length === 1, left);
   },
 
+  // An address has one @, so one with two keeps the first step open.
+  async 'an-email-has-one-at'({ page, expect }) {
+    await page.getByLabel('First name').fill('Imani');
+    const email = page.getByLabel('Email');
+    await email.fill('imani@cole@example.com');
+    await next(page);
+    const alert = page.getByRole('alert');
+    await alert.waitFor();
+    const links = await alert.getByRole('link').allTextContents();
+    expect(
+      'the email is the one problem',
+      links.length === 1 && links[0].startsWith('Enter an email address'),
+      links
+    );
+    expect(
+      'its field is marked',
+      (await email.getAttribute('aria-invalid')) === 'true'
+    );
+    await email.fill('imani.cole+tools@mail.example.com');
+    await next(page);
+    await page.getByLabel('Tool').waitFor();
+  },
+
   // A later step reads an earlier step's answers, and what the step before
   // it asked for.
   async 'answers-carry-forward'({ page, expect }) {

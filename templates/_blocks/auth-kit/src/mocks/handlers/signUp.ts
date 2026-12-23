@@ -6,6 +6,7 @@ import {
 } from '@simplewebauthn/server';
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
 import {
+  addInvitedUser,
   addUserOnce,
   db,
   holderOf,
@@ -109,6 +110,8 @@ async function sendCode(record: SignUpRecord) {
   return sent;
 }
 
+const taken = () => fail(409, 'taken', 'That email already has an account.');
+
 // Makes the account a verified sign-up describes, and signs it in.
 async function finish(
   record: SignUpRecord,
@@ -118,22 +121,44 @@ async function finish(
     'passwordHash' | 'passwordSalt' | 'passwordChangedAt'
   >
 ) {
-  const user: UserRecord = {
+  const account = {
     id: crypto.randomUUID(),
     email: record.email,
     name: record.name,
-    role: 'owner',
     webauthnUserId: record.webauthnUserId,
     ...credentials,
     createdAt: Date.now(),
   };
-  if (!(await addUserOnce(user)).created) {
-    return {
-      problem: fail(409, 'taken', 'That email already has an account.'),
-    };
+  let user: UserRecord;
+  let invitedBy: string | undefined;
+  if (record.invitation) {
+    // An invited sign-up makes its account only while the invitation
+    // stands, with the invitation's role, and spends it as it does.
+    const invited = await addInvitedUser(account, record.invitation);
+    if (invited.refused === 'invitation') {
+      await (await db()).delete('signUps', record.id);
+      return {
+        problem: fail(
+          409,
+          'invitation',
+          'This invitation has expired, been used, or been withdrawn. Ask whoever invited you to send a new one.'
+        ),
+      };
+    }
+    if (invited.refused) return { problem: taken() };
+    user = invited.user;
+    invitedBy = invited.invitation.invitedByName;
+  } else {
+    user = { ...account, role: 'owner' };
+    if (!(await addUserOnce(user)).created) return { problem: taken() };
   }
   await (await db()).delete('signUps', record.id);
-  await logEvent(user, 'Account created', request);
+  await logEvent(
+    user,
+    'Account created',
+    request,
+    invitedBy ? `Invited by ${invitedBy}, as ${user.role}` : undefined
+  );
   const session = await startSession(user, 'sign-up', request);
   if (!session) return { problem: staleSignIn() };
   const headers = new Headers();
@@ -187,10 +212,22 @@ export const signUpHandlers = [
   http.get('/api/sign-up', async ({ cookies }) => {
     const record = await pendingSignUp(cookies);
     if (!record) return fail(404, 'no_sign_up', 'No sign-up in progress.');
+    // An invited sign-up says so, while its invitation still stands.
+    const invitation = record.invitation
+      ? await (await db()).get('invitations', record.invitation.id)
+      : undefined;
     return HttpResponse.json({
       email: record.email,
       name: record.name,
       verified: Boolean(record.verifiedAt),
+      invitation:
+        invitation && invitation.tokenHash === record.invitation?.tokenHash
+          ? {
+              role: invitation.role,
+              invitedBy: invitation.invitedByName,
+              team: authConfig.teamName ?? null,
+            }
+          : undefined,
     });
   }),
 

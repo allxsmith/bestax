@@ -13,6 +13,8 @@ panels draw. A page wraps itself in `Dashboard`, then renders a `DashBar` and it
 - `signal(seed, options)` makes up a figure as a function of time, so every range shows the same
   past, and `useMoments()` gives the range's moments to draw it at, with their labels for a
   chart's x-axis. The last moment is the clock's latest tick, which is what moves on a live page.
+- `percentile(spreads, share)` and `quickerThan(spreads, ms)` read made-up latencies: each spread
+  is a rate, a median and how long its tail is, so a p95 and a heat map of buckets agree.
 - Times are written in UTC by `formatClock`, `formatMoment` and `formatWindow`, and
   `windowTimes(from, to, points)` gives a chart its x-axis. A range that ends in the past stops
   the clock, and Resume brings it back to now.

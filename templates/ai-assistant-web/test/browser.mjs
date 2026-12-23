@@ -1,14 +1,15 @@
 /**
  * Skimstone's menus, account pages and stand-in controls, at a phone's size
- * and at a laptop's, in Chromium against a build of the project, by
+ * and at a laptop's, against a build of the project, by
  * docs/scripts/part-browser-test.mjs (`browser-test ai-assistant-web`),
- * signed in as the demo's first account. Every menu and popover opens whole
+ * signed in as the demo's first account. All run in Chromium, and the app's
+ * scroll places in Firefox and WebKit too. Every menu and popover opens whole
  * inside the window with room round its content, including the ones at the
  * foot of the nav, in a table's last row and near the top of a page (#2720).
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, requestAnimationFrame, window */
+/* global document, getComputedStyle, requestAnimationFrame, window */
 
 const SIZES = [
   { width: 1280, height: 800 },
@@ -29,7 +30,15 @@ async function signedIn(
   const page = await browser.newPage({ viewport: size, reducedMotion });
   page.setDefaultTimeout(20_000);
   await page.goto(`${app}/`);
+  // The mock API answers a little after its worker has the page.
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return headers.get('content-type')?.includes('json');
+    });
+  for (let i = 0; i < 100 && !(await answers()); i++)
+    await page.waitForTimeout(50);
   const problem = await page.evaluate(async email => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -135,6 +144,22 @@ async function panelFits(page, expect, name) {
 
 const press = (page, name) => page.getByRole('button', { name }).last();
 
+/** Presses a link in the page itself, since the mouse would scroll to it first. */
+const follow = (page, to) =>
+  page
+    .locator(`a[href="${to}"]`)
+    .first()
+    .evaluate(link => link.click());
+
+/** Whether `find` comes to answer `wanted`, within a few seconds. */
+async function comesTo(page, find, wanted) {
+  for (let tries = 0; tries < 40; tries++) {
+    if ((await find().catch(() => undefined)) === wanted) return true;
+    await page.waitForTimeout(100);
+  }
+  return false;
+}
+
 const SCENARIOS = {
   // The model picker, over the composer in a chat and under the header on a
   // project's page, where opening upward once put it behind the header.
@@ -228,6 +253,43 @@ const SCENARIOS = {
         focused === 'Outline for the Q4 deck',
         focused
       );
+      await page.close();
+    }
+  },
+
+  // The new chat's greeting stops short of the page viewer's button on a
+  // phone, at every hour, with room between them: the button floats, so a
+  // line as wide as the page would run under it.
+  async 'the-greeting-clears-the-viewer-button'({ browser, app, expect }) {
+    for (const size of SIZES.filter(each => each.width < 769)) {
+      const page = await signedIn(browser, app, size);
+      for (const [hour, greeting] of [
+        [9, 'Good morning'],
+        [14, 'Good afternoon'],
+        [20, 'Good evening'],
+      ]) {
+        await page.addInitScript(hour => {
+          Date.prototype.getHours = () => hour;
+        }, hour);
+        await page.goto(`${app}/app`);
+        const heading = page.getByRole('heading', { name: greeting });
+        await heading.waitFor();
+        const button = page.getByRole('button', {
+          name: /^Pages and demo tools/,
+        });
+        const { x } = await button.boundingBox();
+        // Its lines, not its box, which is wider than they are.
+        const end = await heading.evaluate(element => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return Math.max(...[...range.getClientRects()].map(at => at.right));
+        });
+        expect(
+          `"${await heading.textContent()}" is clear of the button, ${size.width}`,
+          x - end >= 16,
+          { end, button: x }
+        );
+      }
       await page.close();
     }
   },
@@ -359,7 +421,7 @@ const SCENARIOS = {
     // The help list follows the address: the navbar's own link, a topic's
     // button, Back and Forward.
     await page.goto(`${app}/help?topic=api`);
-    const all = page.getByRole('button', { name: 'Show the most read' });
+    const all = page.getByRole('link', { name: 'Show the most read' });
     const lists = (step, state) =>
       all.waitFor({ state, timeout: 4000 }).then(
         () => expect(step, true),
@@ -410,7 +472,7 @@ const SCENARIOS = {
     await page.getByLabel(/card number/i).fill('0000 0000 0000 0000');
     await page.getByLabel(/expir/i).fill('12/30');
     await page.locator('#checkout-card-code').fill('123');
-    await page.getByLabel('Postcode').fill('DM1 2AB');
+    await page.getByLabel('Postal code').fill('00417');
     await page.getByRole('checkbox').press('Space');
     await press(page, /^Pay /).click();
     await page.getByRole('heading', { name: 'You’re on Pro' }).waitFor();
@@ -455,16 +517,9 @@ const SCENARIOS = {
     });
     await admin.goto(`${app}/app/settings/team`);
     await admin.getByText('Mateo Ferreira (you)').waitFor();
-    await press(admin, /^Rosa Lindqvist:/).click();
-    const choices = await admin
-      .locator(PANEL)
-      .getByRole('button')
-      .allInnerTexts();
-    expect(
-      'an admin can remove a member and sets no roles',
-      choices.join() === 'Remove from the team',
-      choices
-    );
+    await admin.getByText('petra@halyard.example').waitFor();
+    const menus = await admin.locator('[data-role-menu]').count();
+    expect('an admin sets no roles and removes nobody', menus === 0, menus);
     await admin.goto(`${app}/plan?plan=pro`);
     await admin.getByText('Your team has you covered').waitFor();
     expect('an admin is told the team pays', true);
@@ -493,6 +548,34 @@ const SCENARIOS = {
     await owner.locator('main h1').first().waitFor();
     await owner.getByRole('button', { name: /Delete account/ }).waitFor();
     expect('with a second owner, the first can leave', true);
+    // The team is the API's, so a reload finds it as it was left, and a
+    // removed account can't sign in.
+    await owner.goto(`${app}/app/settings/team`);
+    await owner.getByText('someone@example.com', { exact: true }).waitFor();
+    await press(owner, /^Mateo Ferreira:/).click();
+    await owner
+      .locator(PANEL)
+      .getByRole('button', { name: 'Remove from the team' })
+      .click();
+    await owner
+      .getByRole('alertdialog')
+      .or(owner.getByRole('dialog'))
+      .getByRole('button', { name: 'Remove' })
+      .click();
+    await owner.getByText('Mateo Ferreira was removed').waitFor();
+    const refused = await owner.evaluate(async () => {
+      const answer = await fetch('/api/demo/sign-in-as', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'mateo.ferreira@example.com' }),
+      });
+      return answer.status;
+    });
+    expect(
+      'invitations outlast a reload, and a removed account is gone',
+      refused === 404,
+      refused
+    );
     await owner.close();
   },
 
@@ -821,6 +904,720 @@ const SCENARIOS = {
     );
     await page.close();
   },
+
+  // The app's pages scroll inside its frame, not the window. Back and a reload
+  // return to where each was left, and a link opens a page at its top and a
+  // chat at its end. In all three browsers, since they differ in when a page
+  // moves as it comes back.
+  async 'back-returns-inside-the-app'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await signedIn(browser, app, { width: 390, height: 560 });
+        // The page's own scrolling element, which is the frame's tallest.
+        const place = to =>
+          page.evaluate(to => {
+            const [found] = [...document.querySelectorAll('main, main *')]
+              .filter(
+                node =>
+                  /auto|scroll/.test(getComputedStyle(node).overflowY) &&
+                  node.scrollHeight > node.clientHeight + 1
+              )
+              .sort((a, b) => b.clientHeight - a.clientHeight);
+            if (!found) return null;
+            if (to !== undefined) found.scrollTop = to;
+            return {
+              at: Math.round(found.scrollTop),
+              end: found.scrollHeight - found.clientHeight,
+            };
+          }, to);
+        const near = (at, wanted) =>
+          at !== undefined && Math.abs(at - wanted) <= 2;
+        const comes = async test => {
+          let last;
+          for (let i = 0; i < 100; i++) {
+            last = await place();
+            if (test(last)) break;
+            await page.waitForTimeout(50);
+          }
+          // Still there a moment later, so nothing moved it since.
+          await page.waitForTimeout(300);
+          last = await place();
+          return [test(last), last];
+        };
+        const go = async path => {
+          await page
+            .locator(`a[href="${path}"]`)
+            .first()
+            .evaluate(link => link.click());
+          await page.waitForURL(`${app}${path}`);
+        };
+        for (const [path, opens] of [
+          ['/app/settings/billing', 'top'],
+          ['/app/account/security', 'top'],
+          ['/app/chats', 'top'],
+          ['/app/projects/garden', 'top'],
+          ['/app/chats/landlord', 'end'],
+        ]) {
+          const name = `${path} in ${type}`;
+          const opened = last =>
+            last && near(last.at, opens === 'end' ? last.end : 0);
+          await page.goto(`${app}${path}`);
+          const [ok, first] = await comes(opened);
+          expect(`${name} opens at its ${opens}`, ok, first);
+          const left = 120;
+          await place(left);
+          await page.waitForTimeout(100);
+          const to = path === '/app/chats' ? '/app' : '/app/chats';
+          await go(to);
+          await page.goBack();
+          await page.waitForURL(`${app}${path}`);
+          const back = await comes(last => near(last?.at, left));
+          expect(`Back returns to ${name}`, ...back);
+          await page.reload();
+          const reloaded = await comes(last => near(last?.at, left));
+          expect(`a reload keeps ${name}`, ...reloaded);
+        }
+
+        // The project page draws another layout at a laptop's width, which
+        // keeps its place as the first one did.
+        await page.goto(`${app}/app/projects/garden`);
+        await comes(last => last);
+        await page.setViewportSize({ width: 1280, height: 300 });
+        await page.getByRole('separator').first().waitFor();
+        const wide = await comes(last => last?.end > 60);
+        expect(`a wide project scrolls in ${type}`, ...wide);
+        await place(60);
+        await page.waitForTimeout(100);
+        await go('/app/chats');
+        await page.goBack();
+        await page.waitForURL(`${app}/app/projects/garden`);
+        const resized = await comes(last => near(last?.at, 60));
+        expect(`a project made wider keeps its place in ${type}`, ...resized);
+        await page.setViewportSize({ width: 390, height: 560 });
+
+        // A chat left on an earlier, longer take of its last reply. With
+        // reduced motion the new one lands whole, with nothing to stop.
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.goto(`${app}/app/chats/sourdough`);
+        const again = page.getByRole('button', { name: 'Write it again' });
+        await again.last().press('Enter');
+        await page
+          .getByRole('button', { name: /^Stop/ })
+          .first()
+          .press('Enter');
+        await again.last().waitFor();
+        // The new take can be too short to scroll at all.
+        const short = (await place())?.end ?? 0;
+        await page
+          .getByRole('button', { name: 'Earlier take' })
+          .last()
+          .press('Enter');
+        const long = await comes(last => last?.end > short + 100);
+        expect(`the earlier take is longer in ${type}`, ...long);
+        const read = long[1].end - 40;
+        await place(read);
+        await page.waitForTimeout(100);
+        await go('/app/chats');
+        await page.goBack();
+        await page.waitForURL(`${app}/app/chats/sourdough`);
+        const taken = await comes(last => near(last?.at, read));
+        expect(`Back returns to an earlier take in ${type}`, ...taken);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
+
+  // What a page was asked to show is in its address, so Back and a link open
+  // it the same way.
+  async 'the-chats-keep-their-filter'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    const search = page.getByLabel('Search every chat');
+    const pinned = page.getByRole('radio', { name: 'Pinned' });
+    const rows = page.locator('main a[id^="chat-"]');
+    const titles = async () => (await rows.allInnerTexts()).join();
+    await page.goto(`${app}/app/chats`);
+    await rows.first().waitFor();
+    const every = await titles();
+    await search.pressSequentially('the', { delay: 5 });
+    await pinned.press('Space');
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('main a[id^="chat-"]').length > 0 &&
+        document.querySelectorAll('main a[id^="chat-"]').length < 4
+    );
+    await page.waitForURL(/q=the&show=pinned/);
+    const listed = await titles();
+    await rows.first().evaluate(link => link.click());
+    await page.waitForURL(/\/app\/chats\/\w+$/);
+    await page.goBack();
+    await search.waitFor();
+    expect(
+      'Back finds the chats as they were filtered',
+      (await comesTo(page, titles, listed)) &&
+        (await search.inputValue()) === 'the' &&
+        (await pinned.isChecked()),
+      page.url()
+    );
+    const address = page.url();
+    await follow(page, '/app/chats');
+    expect(
+      'the link to every chat shows every chat',
+      (await comesTo(page, titles, every)) && (await search.inputValue()) === ''
+    );
+    await page.goto(address);
+    expect(
+      'the address opens them filtered',
+      listed !== every && (await comesTo(page, titles, listed))
+    );
+    await page.goto(`${app}/app/chats?from=2026-11-05`);
+    const start = page.getByLabel('Start date');
+    await start.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Backspace');
+    await start.pressSequentially('5', { delay: 60 });
+    await search.focus();
+    expect(
+      'typing a new year keeps the month and day',
+      await comesTo(
+        page,
+        async () => new URL(page.url()).searchParams.get('from'),
+        '2025-11-05'
+      ),
+      page.url()
+    );
+    await page.close();
+  },
+
+  async 'help-articles-have-addresses'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    const focused = () => page.evaluate(() => document.activeElement?.id);
+    await page.goto(`${app}/help`);
+    await page
+      .getByRole('link', { name: 'Turn memory off, or forget one thing' })
+      .press('Enter');
+    await page.locator('#article').waitFor();
+    expect(
+      'an article takes the focus',
+      await comesTo(page, focused, 'article'),
+      await focused()
+    );
+    const article = page.url();
+    await page.goto(article);
+    expect(
+      'an article opens from its address',
+      await comesTo(
+        page,
+        () => page.locator('#article').innerText({ timeout: 500 }),
+        'Turn memory off, or forget one thing'
+      ),
+      article
+    );
+    await page.goto(`${app}/help`);
+    await page
+      .getByRole('link', { name: 'Turn memory off, or forget one thing' })
+      .press('Enter');
+    await page.locator('#article').waitFor();
+    await page.goBack();
+    expect(
+      'Back from an article is the list',
+      (await comesTo(page, () => page.locator('#read-title').count(), 1)) &&
+        page.url() === `${app}/help`,
+      page.url()
+    );
+    await page.close();
+  },
+
+  async 'the-changelog-keeps-its-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    const first = () => page.locator('main h2').first().innerText();
+    await page.goto(`${app}/changelog`);
+    const newest = await first();
+    await page.getByRole('button', { name: 'Page 2' }).click();
+    await page.waitForFunction(
+      newest => document.querySelector('main h2').textContent !== newest,
+      newest
+    );
+    const older = await first();
+    // The list turns before the address does.
+    await page.waitForURL(/page=2/);
+    await follow(page, '/apps');
+    await page.waitForURL(`${app}/apps`);
+    await page.goBack();
+    expect('Back finds the second page', await comesTo(page, first, older));
+    await page.goBack();
+    expect('and then the first', await comesTo(page, first, newest));
+    await page.close();
+  },
+
+  async 'a-half-typed-question-waits'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    await page.goto(app);
+    const box = page.getByRole('textbox', { name: 'Your question' });
+    await box.fill('half a question');
+    await follow(page, '/pricing');
+    await page.waitForURL(`${app}/pricing`);
+    await page.goBack();
+    const typed = await box.inputValue();
+    expect('Back finds it', typed === 'half a question', typed);
+    await box.press('Enter');
+    await page.waitForURL(`${app}/app`);
+    await page.goBack();
+    const left = await box.inputValue();
+    expect('and once sent, the box is empty', left === '', left);
+    const model = page.getByRole('button', { name: /^Model/ });
+    const usual = await model.innerText();
+    await model.click();
+    await page.getByRole('button', { name: /^Ripple/ }).click();
+    const chosen = await model.innerText();
+    await box.fill('one more');
+    await box.press('Enter');
+    // The app takes the model on for the question, and drops it once sent.
+    await page.waitForURL(`${app}/app`);
+    await page.getByRole('textbox').first().press('Enter');
+    await page.waitForURL(/\/app\/chats\//);
+    await page.goBack();
+    await page.waitForURL(`${app}/app`);
+    await page.goBack();
+    await box.waitFor();
+    const now = await model.innerText();
+    expect(
+      'and a model picked for one question goes with it',
+      chosen !== usual && now === usual,
+      { usual, chosen, now }
+    );
+    await page.close();
+  },
+
+  // A link can name the plan to pay for, a press that can't go through says
+  // so, and Back after paying never opens the form again.
+  async 'paying-is-done-once'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    const titled = title =>
+      page
+        .waitForFunction(
+          title =>
+            document.activeElement?.tagName === 'H1' &&
+            document.activeElement.textContent === title,
+          title,
+          { timeout: 4000 }
+        )
+        .then(
+          () => expect(`"${title}" takes the focus`, true),
+          () => expect(`"${title}" takes the focus`, false)
+        );
+    await page.goto(`${app}/checkout?plan=pro`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    const title = await page.getByRole('heading', { level: 1 }).innerText();
+    expect('the address names the plan', title === 'Pay for Pro', title);
+    const number = page.locator('#checkout-card-number');
+    await number.press('Enter');
+    expect(
+      'a press that is held up is said',
+      await page
+        .getByRole('status')
+        .filter({ hasText: 'Not sent yet' })
+        .waitFor({ state: 'attached', timeout: 4000 })
+        .then(
+          () => true,
+          () => false
+        )
+    );
+
+    await page.goto(`${app}/plan?plan=pro`);
+    await page
+      .getByRole('button', { name: 'Continue with Pro' })
+      .press('Enter');
+    await titled('Pay for Pro');
+    const pay = page.getByRole('button', { name: /^Pay / });
+    await number.pressSequentially('0000000000000002');
+    await page.locator('#checkout-card-expiry').pressSequentially('0830');
+    await page.locator('#checkout-card-code').fill('123');
+    await page.getByLabel(/^Post/).fill('00417');
+    await page.getByRole('checkbox').press('Space');
+    // The alert speaks for the first decline, and stays as it is for a second.
+    const again = page
+      .getByRole('status')
+      .filter({ hasText: 'Your card was declined' });
+    await pay.press('Enter');
+    await page.getByRole('alert').first().waitFor();
+    await page.waitForTimeout(800);
+    expect('a first decline is said once', (await again.count()) === 0);
+    await pay.press('Enter');
+    expect(
+      'a second decline is said too',
+      await comesTo(page, () => again.count(), 1)
+    );
+    await number.fill('');
+    await number.pressSequentially('0000000000000000');
+    await pay.press('Enter');
+    await page.waitForURL(`${app}/checkout/done`);
+    await titled('You’re on Pro');
+    await page.goBack();
+    await page.waitForURL(url => !url.href.endsWith('/done'));
+    expect(
+      'Back after paying is the plan, not the form',
+      page.url() === `${app}/plan?plan=pro`,
+      page.url()
+    );
+    await page.close();
+  },
+
+  // A file sent in the visit opens over the page, as the demo's own do.
+  async 'sent-files-open'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    await page.goto(`${app}/app`);
+    await page
+      .locator('input[type=file]')
+      .first()
+      .setInputFiles([
+        {
+          name: 'dot.svg',
+          mimeType: 'image/svg+xml',
+          buffer: Buffer.from(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="20"/></svg>'
+          ),
+        },
+        {
+          name: 'costs.csv',
+          mimeType: 'text/csv',
+          buffer: Buffer.from('item,cost\nCafé,£4'),
+        },
+        {
+          name: 'plan.pdf',
+          mimeType: 'application/pdf',
+          buffer: Buffer.from('%PDF-1.4'),
+        },
+      ]);
+    await page.getByRole('textbox').first().fill('What do these say?');
+    await page.keyboard.press('Enter');
+    await page.waitForURL(/\/app\/chats\//);
+    const viewer = page.getByRole('dialog');
+    for (const [name, holds] of [
+      ['dot.svg', viewer.getByRole('img', { name: 'dot.svg' })],
+      ['costs.csv', viewer.getByText('Café,£4')],
+      ['plan.pdf', viewer.getByText('no preview here')],
+    ]) {
+      const card = page
+        .getByRole('article')
+        .locator('a, button')
+        .filter({ hasText: name })
+        .first();
+      await card.press('Enter');
+      expect(
+        `${name} opens in the viewer`,
+        await holds.waitFor({ timeout: 4000 }).then(
+          () => true,
+          () => false
+        )
+      );
+      expect(
+        `${name} can still be downloaded`,
+        (await viewer
+          .getByRole('link', { name: 'Download' })
+          .getAttribute('download', { timeout: 4000 })
+          .catch(() => null)) === name
+      );
+      await page.keyboard.press('Escape');
+      await viewer.waitFor({ state: 'detached' });
+    }
+    await page.close();
+  },
+
+  // The files a reply read and the prompts under it each say what they are.
+  async 'groups-have-names'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    for (const [chat, name] of [
+      ['spending', 'Read from'],
+      ['sourdough', 'Follow-ups the demo can answer'],
+    ]) {
+      await page.goto(`${app}/app/chats/${chat}`);
+      expect(
+        `"${name}" is a group`,
+        await page
+          .getByRole('group', { name })
+          .first()
+          .waitFor({ timeout: 5000 })
+          .then(
+            () => true,
+            () => false
+          )
+      );
+    }
+    await page.close();
+  },
+
+  // Where the focus goes when a press takes its own button away, on the
+  // public pages and in a chat.
+  async 'focus-goes-to-what-changed'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, SIZES[0]);
+    const lands = async (step, wanted) => {
+      const ok = await page
+        .waitForFunction(
+          wanted => document.activeElement?.matches(wanted),
+          wanted,
+          { timeout: 4000 }
+        )
+        .then(
+          () => true,
+          () => false
+        );
+      expect(
+        step,
+        ok,
+        ok
+          ? undefined
+          : await page.evaluate(() =>
+              document.activeElement.outerHTML.slice(0, 120)
+            )
+      );
+    };
+    const news = page.getByRole('button', { name: 'Close this news' });
+    await page.goto(app);
+    await news.press('Enter');
+    await lands("closing the news moves to the page's title", '#home-title');
+    await page.goto(`${app}/features`);
+    const forget = page.getByRole('button', { name: /^Forget: / });
+    await forget.first().waitFor();
+    for (let left = (await forget.count()) - 1; left >= 0; left--) {
+      await forget.first().press('Enter');
+      await lands(
+        `forgetting a note moves on, ${left} left`,
+        left > 0 ? '[data-forget]' : '#put-back'
+      );
+    }
+    await page.getByRole('button', { name: 'Put them back' }).press('Enter');
+    await lands('putting them back moves to the first', '[data-forget]');
+
+    await page.goto(`${app}/changelog`);
+    const email = page.getByLabel('Your email address');
+    await email.fill('someone@example.com');
+    await email.press('Enter');
+    await lands('subscribing moves to the word that it worked', '#subscribed');
+
+    for (const [chat, name] of [
+      ['sourdough', 'Write it again'],
+      ['landlord', 'Try again'],
+    ]) {
+      await page.goto(`${app}/app/chats/${chat}`);
+      await page.getByRole('button', { name }).last().press('Enter');
+      await lands(`"${name}" moves to the new reply`, '[data-message]');
+    }
+    await page.close();
+  },
+
+  async 'closed-news-stays-closed'({ browser, app, expect }) {
+    const page = await browser.newPage({ viewport: SIZES[0] });
+    const news = page.getByRole('button', { name: 'Close this news' });
+    await page.goto(app);
+    await news.click();
+    await page.reload();
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect('it is still closed after a reload', (await news.count()) === 0);
+    await page.close();
+  },
+
+  async 'nothing-floats-over-the-topics'({ browser, app, expect }) {
+    const page = await browser.newPage({ viewport: SIZES[1] });
+    await page.goto(`${app}/help`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    const floating = await page.evaluate(
+      () =>
+        [
+          ...document.querySelectorAll('a[aria-label="Write to support"]'),
+        ].filter(link => link.getBoundingClientRect().width > 0).length
+    );
+    expect('no round button on a phone', floating === 0, floating);
+    await page.close();
+  },
+
+  // Each date field is typed into as plain text, on a laptop and on a phone,
+  // and says why it left out what it couldn't take.
+  async 'dates-are-typed'({ browser, app, expect }) {
+    const says = (page, text) => page.locator('main .help', { hasText: text });
+    const from = async page => new URL(page.url()).searchParams.get('from');
+
+    // Past the calendar's button, which is part of the field.
+    const leaves = async on => {
+      await on.keyboard.press('Tab');
+      await on.keyboard.press('Tab');
+    };
+
+    const page = await signedIn(browser, app, SIZES[0]);
+    await page.goto(`${app}/app/chats`);
+    const start = page.getByLabel('Start date');
+    const end = page.getByLabel('End date');
+    const search = page.getByLabel('Search every chat');
+    for (const typed of ['11/05/2026', '11052026', '2026-11-05']) {
+      await start.fill('');
+      await search.focus();
+      await comesTo(page, () => from(page), null);
+      await start.click();
+      await page.keyboard.type(typed);
+      expect(
+        `${typed} is typed with the calendar shut`,
+        (await page.getByRole('grid').count()) === 0
+      );
+      await search.focus();
+      expect(
+        `the chats start at ${typed}`,
+        await comesTo(page, () => from(page), '2026-11-05'),
+        page.url()
+      );
+    }
+    const heard = text =>
+      page
+        .getByRole('status')
+        .filter({ hasText: text })
+        .waitFor({ state: 'attached' })
+        .then(
+          () => true,
+          () => false
+        );
+    await start.fill('31/12/2026');
+    await end.fill('12/20/2026');
+    expect(
+      'why a date was refused is said aloud',
+      await heard("“31/12/2026” isn't a date")
+    );
+    await search.focus();
+    expect(
+      'a date that is none is named, whatever the other end says',
+      await says(page, "“31/12/2026” isn't a date").isVisible()
+    );
+    expect(
+      'and the field says it is wrong',
+      (await start.getAttribute('aria-invalid')) === 'true'
+    );
+    await start.fill('11/06/2026');
+    await search.focus();
+    expect(
+      'and a good one clears it',
+      (await says(page, 'as MM/DD/YYYY').isVisible()) &&
+        (await comesTo(page, () => from(page), '2026-11-06')),
+      page.url()
+    );
+    expect(
+      'and it no longer says it is wrong',
+      (await start.getAttribute('aria-invalid')) === null
+    );
+    await end.fill('11/01/2026');
+    await search.focus();
+    expect(
+      'a last day before the first says so',
+      await says(page, 'comes before the first').isVisible()
+    );
+    await start.fill('');
+    await end.fill('');
+    await search.fill('nothing says this');
+    await start.fill('31/12/2026');
+    await search.focus();
+    await says(page, "isn't a date").waitFor();
+    await page.getByRole('button', { name: 'Clear the search' }).click();
+    expect(
+      'clearing the search clears what was wrong',
+      await says(page, 'as MM/DD/YYYY').isVisible()
+    );
+
+    await page.goto(`${app}/app/settings/usage`);
+    const day = page.getByLabel('Day', { exact: true });
+    await day.fill('12/05/2026');
+    await leaves(page);
+    expect(
+      'a typed day is picked in the month beside it',
+      await comesTo(
+        page,
+        () =>
+          page
+            .getByRole('gridcell', { selected: true })
+            .first()
+            .innerText()
+            .then(text => text.trim()),
+        '5'
+      )
+    );
+    await day.fill('11/05/2026');
+    await leaves(page);
+    expect(
+      'a day outside the month says so',
+      await says(page, 'Only December 1 to').isVisible()
+    );
+
+    await page.goto(`${app}/app/settings/memory`);
+    const pause = page.getByLabel('Pause memory until');
+    const soon = await page.evaluate(() => {
+      const date = new Date();
+      date.setDate(date.getDate() + 10);
+      return date.toLocaleDateString('en-US', {
+        month: '2-digit',
+        day: '2-digit',
+        year: 'numeric',
+      });
+    });
+    for (const [typed, shown] of [
+      [`${soon}, 5:00 PM`, `${soon}, 5:00 PM`],
+      [`${soon} 9am`, `${soon}, 9:00 AM`],
+      [`${soon} 17:30`, `${soon}, 5:30 PM`],
+    ]) {
+      await pause.click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type(typed);
+      await leaves(page);
+      const written = async () =>
+        (await pause.inputValue()).replace(/\s/g, ' ');
+      expect(
+        `memory pauses until ${typed}`,
+        (await comesTo(page, written, shown)) &&
+          (await says(page, 'Nothing new is kept').isVisible()),
+        await written()
+      );
+    }
+    await pause.fill('01/05/2020, 5:00 PM');
+    await leaves(page);
+    expect(
+      'a time gone by says so',
+      await says(page, 'That time has passed').isVisible()
+    );
+    await page.close();
+
+    for (const width of [390, 320]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      });
+      const phone = await signedIn(context, app, { width, height: 844 });
+      for (const [path, label, typed] of [
+        ['chats?from=2026-11-05&to=2026-12-20', 'End date', '12/28/2026'],
+        ['settings/usage', 'Day', '12/05/2026'],
+        ['settings/memory', 'Pause memory until', `${soon}, 10:30 PM`],
+      ]) {
+        await phone.goto(`${app}/app/${path}`);
+        const field = phone.getByLabel(label, { exact: true });
+        await field.fill(typed);
+        await field.blur();
+        const found = await field.evaluate(input => ({
+          type: input.type,
+          value: input.value.replace(/\s/g, ' '),
+          cut: input.scrollWidth > input.clientWidth,
+          wide:
+            document.documentElement.scrollWidth >
+            document.documentElement.clientWidth,
+        }));
+        expect(
+          `${label} is typed and shown whole at ${width}px`,
+          found.type === 'text' &&
+            found.value === typed &&
+            !found.cut &&
+            !found.wide,
+          found
+        );
+      }
+      await context.close();
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -844,7 +1641,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(
           `  failed: runs (${String(error.stack ?? error)

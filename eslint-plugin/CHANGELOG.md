@@ -1,3 +1,33 @@
+# [1.8.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.7.0...@allxsmith/eslint-plugin-bestax@1.8.0) (2026-12-23)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on the bound color, tag and file controls ([3d1ff15](https://github.com/allxsmith/bestax/commit/3d1ff15dfcb02a26af0ca52c5cf7779a379f6b26))
+* **eslint-plugin:** check helper props on the bound date controls ([057ba17](https://github.com/allxsmith/bestax/commit/057ba17978268706e026c0a27eb0d9b0d42a16b5))
+* **eslint-plugin:** check helper props on the bound number controls ([4e24af4](https://github.com/allxsmith/bestax/commit/4e24af4ce09b5a74715bbe1e1600c6116ee9bea5))
+
+# [1.7.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.6.0...@allxsmith/eslint-plugin-bestax@1.7.0) (2026-12-23)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on the bound choice controls ([2f47e65](https://github.com/allxsmith/bestax/commit/2f47e65d3d7680c3b1cbfb67b0dc0a41dcf07a0f)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+
+# [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.5.0...@allxsmith/eslint-plugin-bestax@1.6.0) (2026-12-23)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on the bound text controls ([520df72](https://github.com/allxsmith/bestax/commit/520df729edfcf8306710dcbb8964a15368ad1188))
+
+# [1.5.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.4.1...@allxsmith/eslint-plugin-bestax@1.5.0) (2026-12-23)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on the forms package's elements ([fba04a9](https://github.com/allxsmith/bestax/commit/fba04a9095f3b3a3faeeec010fadd5de0c9e03e4))
+
 ## [1.4.1](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.4.0...@allxsmith/eslint-plugin-bestax@1.4.1) (2026-12-21)
 
 

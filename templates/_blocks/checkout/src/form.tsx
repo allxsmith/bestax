@@ -4,7 +4,7 @@
  * and the order's sums. A page puts them in the order it wants, with
  * sections of its own between them.
  */
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import {
   Block,
   Box,
@@ -32,7 +32,7 @@ import { OrderSummary, type SummaryPromo } from '../cart';
 import { formatMoney, type CartLine, type MoneyOptions } from '../store-kit';
 import { TestCardField } from '../test-card-field';
 import { OrderLines, orderSummaryRows } from './order';
-import type { AddressKey } from './types';
+import { EMPTY_ADDRESS, type AddressKey } from './types';
 import type { Checkout } from './useCheckout';
 
 interface PartProps {
@@ -353,17 +353,39 @@ export function CheckoutAddress({
   n = 2,
   title = 'Delivery address',
   phoneHint = 'Only used if the courier cannot find you.',
+  before,
+  saved,
   children,
 }: PartProps & {
   n?: number;
   title?: string;
   phoneHint?: string;
+  /** Over the fields, such as an account's saved addresses to pick from. */
+  before?: ReactNode;
+  /**
+   * The id of the saved address picked, which leaves the fields out. They
+   * show anyway once that address has a problem, for the buyer to put right,
+   * and stay until another is picked.
+   */
+  saved?: string;
   /** Under the fields, such as a question about stairs. */
   children?: ReactNode;
 }) {
+  // Kept, since the first letter typed takes a problem away, and the field
+  // would go with it.
+  const [needed, setNeeded] = useState<string>();
+  const wrong = checkout.problems.some(
+    ({ field: about }) => about !== undefined && about in EMPTY_ADDRESS
+  );
+  const shown = saved === undefined || wrong || needed === saved;
+  const next = shown ? saved : undefined;
+  if (next !== needed) setNeeded(next);
   return (
     <CheckoutSection n={n} title={title}>
-      <AddressFields checkout={checkout} phoneHint={phoneHint} />
+      {before}
+      {shown ? (
+        <AddressFields checkout={checkout} phoneHint={phoneHint} />
+      ) : null}
       {children}
     </CheckoutSection>
   );
