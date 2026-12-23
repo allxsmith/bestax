@@ -203,7 +203,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 
 ## Forms
 
-From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.90.1, and import from `@allxsmith/bestax-forms`.
+From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.93.0, and import from `@allxsmith/bestax-forms`.
 
 - [Form](https://bestax.io/docs/api/forms/form) — The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values…
 - [FormAutocomplete](https://bestax.io/docs/api/forms/formautocomplete) — The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field…

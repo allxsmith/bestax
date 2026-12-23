@@ -1,0 +1,15 @@
+{
+  "template": "youth-hockey-league",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "ba753459a10ac4c9c43d64949032cd469c571d3a73da0d8c06ad1d98c5ad4cc6",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: circles, an ellipse and one path, a face-off dot and a puck, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white hockey puck on a blue disc inside a white and a red ring, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
