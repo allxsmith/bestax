@@ -72,6 +72,7 @@ export function BagLegend() {
       <IconText
         iconProps={{ name: 'circle', size: 'small' }}
         display="inline-flex"
+        alignItems="center"
         flexWrap="nowrap"
       >
         <span>In the hole, 3</span>
@@ -84,6 +85,7 @@ export function BagLegend() {
           textColor: 'grey',
         }}
         display="inline-flex"
+        alignItems="center"
         flexWrap="nowrap"
       >
         <span>On the board, 1</span>
@@ -91,6 +93,7 @@ export function BagLegend() {
       <IconText
         iconProps={{ name: 'circle', variant: 'regular', size: 'small' }}
         display="inline-flex"
+        alignItems="center"
         flexWrap="nowrap"
       >
         <span>Off, 0</span>
