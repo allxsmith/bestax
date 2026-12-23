@@ -1,7 +1,7 @@
 /**
  * The line, in this tab. A real site keeps it on a server, which answers
  * these same questions, so swap each function for a request. Whoever joins
- * here is in it until the page is loaded again.
+ * here is in it until the tab is closed.
  */
 import { fromToday } from './blocks/countdown';
 import type { JoinAnswer } from './blocks/waitlist';
@@ -93,11 +93,46 @@ export const ANA: Spot = {
   isConfirmed: true,
 };
 
-const line = new Map<string, Spot>([[ANA.email, ANA]]);
-let people = 412;
+/** Where the tab keeps the line, so loading a page again finds it as it was. */
+const KEPT = 'tapewright-line';
+
+interface Kept {
+  spots: Spot[];
+  people: number;
+  last: number;
+  latest?: string;
+}
+
+function read(): Kept | undefined {
+  try {
+    const kept = JSON.parse(
+      sessionStorage.getItem(KEPT) ?? 'null'
+    ) as Kept | null;
+    return Array.isArray(kept?.spots) ? kept : undefined;
+  } catch {
+    // Storage is blocked, so the line starts again with the page.
+    return undefined;
+  }
+}
+
+const kept = read();
+const line = new Map<string, Spot>(
+  (kept?.spots ?? [ANA]).map(spot => [spot.email, spot])
+);
+let people = kept?.people ?? 412;
 /** The last place in line. */
-let last = people;
-let latest: string | undefined;
+let last = kept?.last ?? people;
+let latest = kept?.latest;
+
+/** Keeps the line for the tab, after each change to it. */
+function keep() {
+  const now: Kept = { spots: [...line.values()], people, last, latest };
+  try {
+    sessionStorage.setItem(KEPT, JSON.stringify(now));
+  } catch {
+    // Storage is blocked, so the line lasts as long as the page.
+  }
+}
 
 /** How many are in line. */
 export const inLine = () => people;
@@ -156,6 +191,7 @@ export async function join(
   });
   if (invite) credit(invite);
   latest = email;
+  keep();
   return 'joined';
 }
 
@@ -179,6 +215,7 @@ export async function confirm(spot: Spot, typed: string) {
   const held = line.get(spot.email);
   if (typed !== DEMO_CODE || held?.key !== spot.key) return false;
   line.set(spot.email, { ...held, isConfirmed: true });
+  keep();
   return true;
 }
 
@@ -201,4 +238,5 @@ export async function leave(address: string) {
     }
   }
   if (latest === email) latest = undefined;
+  keep();
 }
