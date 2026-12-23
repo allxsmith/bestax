@@ -87,15 +87,6 @@ const ISSUES = {
     title: 'a disabled DateRangeInput still posts, as documented (next major)',
     shows: /^disabled, it posts/,
   },
-  2918: {
-    title: 'onBlur fires while focus is still inside the control',
-    // Not "0 times": a control that never calls it is #2919's problem.
-    shows: /^onBlur fired (?!0 times)/,
-  },
-  2919: {
-    title: 'the pickers drop onBlur on the native input and inline',
-    shows: /^onBlur fired 0 times/,
-  },
   2920: {
     title: "a form reset doesn't restore a control that keeps its own value",
     shows: /reset/,
@@ -511,7 +502,7 @@ const pickers = (
       },
       clear: { drive: selectAllAndDelete, to: null },
       posts: [['f', shown[kind]]],
-      known: { blur: gap(2918), empty: gap(2927), reset: gap(2920) },
+      known: { empty: gap(2927), reset: gap(2920) },
     },
     {
       ...base('native'),
@@ -522,7 +513,7 @@ const pickers = (
       },
       clear: { drive: () => pickNative(0, ''), to: null },
       posts: [['f', iso[kind]]],
-      known: { blur: gap(2919), reset: gap(2920) },
+      known: { reset: gap(2920) },
     },
     {
       ...base('inline'),
@@ -534,7 +525,6 @@ const pickers = (
       posts: [['f', iso[kind]]],
       known: {
         ref: gap(2949),
-        blur: gap(2919),
         empty: na('inlineNoField'),
         reset: gap(2920),
         disabled: gap(2922),
@@ -573,7 +563,6 @@ const ranges = (
     ] as [string, string][],
   });
   const shared = {
-    blur: gap(2918),
     reset: gap(2920),
     disabled: gap(1531),
   };
@@ -643,12 +632,8 @@ const rows: Row[] = [
   text('InputBase', p => <InputBase {...p} />, false),
   text('TextArea', p => <TextArea {...p} />, true),
   text('TextAreaBase', p => <TextAreaBase {...p} />, false),
-  text('PasswordInput', p => <PasswordInput {...p} />, true, {
-    blur: gap(2918),
-  }),
-  text('PasswordInputBase', p => <PasswordInputBase {...p} />, false, {
-    blur: gap(2918),
-  }),
+  text('PasswordInput', p => <PasswordInput {...p} />, true),
+  text('PasswordInputBase', p => <PasswordInputBase {...p} />, false),
   {
     control: 'PinInput',
     render: p => <PinInput {...p} />,
@@ -684,7 +669,6 @@ const rows: Row[] = [
     // Controlled, so the Clear button is there to Tab to.
     blurProps: { value: 'Apple', defaultValue: undefined },
     known: {
-      blur: gap(2918),
       change: gap(2929),
       empty: gap(2929),
       reset: gap(2920),
@@ -856,7 +840,6 @@ const rows: Row[] = [
     },
     posts: [['f', 'Apple']],
     known: {
-      blur: gap(2918),
       reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
@@ -881,7 +864,7 @@ const rows: Row[] = [
     },
     posts: [['f', 'b']],
     moveInside: user => user.keyboard('{ArrowDown}'),
-    known: { blur: gap(2918), readOnly: na('noReadOnly') },
+    known: { readOnly: na('noReadOnly') },
   },
   {
     control: 'TreeSelect',
@@ -905,7 +888,7 @@ const rows: Row[] = [
     },
     posts: [['f', 'b']],
     moveInside: user => user.keyboard('{ArrowDown}'),
-    known: { blur: gap(2918), readOnly: na('noReadOnly') },
+    known: { readOnly: na('noReadOnly') },
   },
   {
     control: 'Cascader',
@@ -927,7 +910,7 @@ const rows: Row[] = [
     },
     posts: [['f', 'b']],
     moveInside: user => user.keyboard('{ArrowDown}'),
-    known: { blur: gap(2918), readOnly: na('noReadOnly') },
+    known: { readOnly: na('noReadOnly') },
   },
   {
     control: 'Numberinput',
@@ -998,7 +981,6 @@ const rows: Row[] = [
     ],
     invalid: () => screen.getAllByRole('slider'),
     known: {
-      blur: gap(2918),
       empty: na('noEmptyValue'),
       reset: gap(2920),
       readOnly: na('nativeReadOnly'),
@@ -1020,7 +1002,6 @@ const rows: Row[] = [
     posts: [['f', '09:30']],
     moveInside: user => user.keyboard('{ArrowRight}'),
     known: {
-      blur: gap(2918),
       reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
@@ -1040,7 +1021,6 @@ const rows: Row[] = [
     // A pressed star takes focus from the group, the one tab stop.
     moveInside: press(() => screen.getAllByRole('radio')[1]!),
     known: {
-      blur: gap(2918),
       reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
@@ -1061,7 +1041,6 @@ const rows: Row[] = [
     value: { sample: FIRST, empty: null },
     change: { shape: 'value', drive: pickInlineDays(20), to: onDay(20) },
     known: {
-      blur: gap(2918),
       empty: na('inlineNoField'),
       name: na('noName'),
       reset: na('noName'),
@@ -1079,7 +1058,6 @@ const rows: Row[] = [
       to: span(22, 25),
     },
     known: {
-      blur: gap(2918),
       empty: na('inlineNoField'),
       name: na('noName'),
       reset: na('noName'),
@@ -1104,7 +1082,6 @@ const rows: Row[] = [
       to: monthSpan(4, 6),
     },
     known: {
-      blur: gap(2918),
       empty: na('inlineNoField'),
       name: na('noName'),
       reset: na('noName'),
@@ -1126,7 +1103,7 @@ const rows: Row[] = [
     moveInside: press(() =>
       screen.getByRole('button', { name: 'Choose color' })
     ),
-    known: { blur: gap(2918), reset: gap(2920) },
+    known: { reset: gap(2920) },
   })),
   {
     control: 'ColorPicker',
@@ -1142,7 +1119,6 @@ const rows: Row[] = [
     },
     posts: [['f', '#ff0000']],
     known: {
-      blur: gap(2918),
       empty: na('noEmptyValue'),
       reset: gap(2920),
       readOnly: na('noReadOnly'),
@@ -1160,7 +1136,6 @@ const rows: Row[] = [
     },
     posts: [['f', 'a']],
     known: {
-      blur: gap(2918),
       reset: gap(2920),
       readOnly: na('ownReadonly'),
     },
