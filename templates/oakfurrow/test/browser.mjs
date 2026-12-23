@@ -277,6 +277,13 @@ const SCENARIOS = {
     const paused = await cells();
     await page.waitForTimeout(6000);
     expect('and stop when paused', (await cells()) === paused);
+    await page.reload();
+    const live = page.getByRole('button', { name: /Live/ });
+    await live.waitFor();
+    expect(
+      'and are still paused after a reload',
+      (await live.getAttribute('aria-pressed')) === 'false'
+    );
   },
 
   async 'the-market-opens-on-weekdays'({ browser, app, expect }) {

@@ -190,6 +190,21 @@ export async function run({
       );
       await page.context().close();
 
+      // What the live-data block's own switch was left at, by another app that
+      // was at this address: this one has no such switch to undo it with.
+      const stale = await open();
+      await stale.evaluate(() =>
+        window.localStorage.setItem('live-switch', 'paused')
+      );
+      await stale.reload();
+      const pause = stale.getByRole('button', { name: 'Live', exact: true });
+      await pause.waitFor();
+      record(
+        "a pause another app's switch left behind doesn't pause it",
+        (await pause.getAttribute('aria-pressed')) === 'true'
+      );
+      await stale.context().close();
+
       const off = await open(undefined, '?refresh=0');
       await off.waitForTimeout(500);
       const opened = await off.locator('[data-ticks]').innerText();
