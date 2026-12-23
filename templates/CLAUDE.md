@@ -172,6 +172,16 @@ so whatever builds, screenshots or publishes one starts from that.
   the page viewer lists it at. The template's captures fail while a route like that, with a
   title, has no page here, so the two can't drift apart unseen. Every path stays inside the
   template's own folder of a host, so none starts `//` or climbs out with `..`.
+- **The auth kit's own pages stay out of `pages`.** A template that mounts the kit gets all of its
+  pages, and a visitor can open them, but the template lists only the ones that show something of
+  its own: the sign-in and sign-up pages, which carry its art, brand and tagline, and the security
+  center, which shows its app's frame around the kit's account pages. The rest, two-factor, the
+  resets, the legal and error pages among them, are the same page in every template, and listing
+  one adds a picture of it for each size and color scheme. `auth-kit-showcase` lists them instead:
+  every page the kit has that opens on its own, without an emailed link or a sign-in under way. A
+  test in `scripts/templates.test.mjs` reads the kit's pages from its `src/routes.tsx` and holds
+  both sides. It names each exception with its reason, and a template that makes another of the
+  kit's pages its own adds one there.
 - **`card`** names the page the template's card shows, and its preview at the top of its own
   page, one of `pages`' paths; left out, it's the home page. A dashboard behind a sign-in names
   the page a signed-in visitor lands on (`/app`).
