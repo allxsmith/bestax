@@ -52,6 +52,14 @@ Conventions:
   renders no input. A base that is a group, as `DateRangeInputBase` is, calls
   `useAutoLabelledBy` with no label of its own and puts `ariaLabelledBy` on its group in
   every mode, `inline` too, so a labeled `Field` names it as it names the wrapper (#1005).
+- A control's `onFocus` and `onBlur` are the control's, not its parts': each is called once, as
+  focus enters the control and as it leaves, because a form marks a field touched and validates
+  it on blur (#2918). A control with more than one part that takes focus puts the caller's two
+  handlers through `useFocusWithin` (`../helpers/useFocusWithin.ts`) on the element around the
+  parts, with `portaledId` for a popover that may render in the body, `target` for its field, so
+  the event's `target` has the field's `name` and `value` whichever part focus left from, and
+  `currentTarget` when the handlers were on another element before.
+  `__tests__/control-focus.test.tsx` has a case per control and mode, and a new one joins it.
 - Basic inputs (Input, Select, TextArea, …) ship no CSS, but more of this folder has SCSS
   than you'd guess: even Checkbox and Radio have themed partials, File has one for its keyboard
   focus ring and a boxed CTA's corners, and every extended input (Autocomplete, DateInput,

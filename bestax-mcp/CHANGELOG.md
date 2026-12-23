@@ -1,3 +1,10 @@
+# [1.21.0](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.12...bestax-mcp@1.21.0) (2026-12-23)
+
+
+### Features
+
+* **bestax-mcp:** index the forms package ([2000f71](https://github.com/allxsmith/bestax/commit/2000f71c102de1420f64692cfb6261b4e88136c9))
+
 ## [1.20.12](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.11...bestax-mcp@1.20.12) (2026-12-23)
 
 
