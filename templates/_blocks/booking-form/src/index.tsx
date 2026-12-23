@@ -14,6 +14,7 @@ import {
   Checkbox,
   Column,
   Columns,
+  DateInput,
   Icon,
   Input,
   Paragraph,
@@ -21,14 +22,18 @@ import {
   Radios,
   SegmentedControl,
   Select,
+  StatusRegion,
   TextArea,
 } from '@allxsmith/bestax-bulma';
 import {
+  DAY_FORMAT,
   bookingId,
   formatDay,
   formatTime,
   isEmail,
   isPhone,
+  isoDay,
+  parseDay,
   type Booking,
   type Details,
   type Reason,
@@ -91,7 +96,11 @@ const EMPTY: Details = {
 
 type Problems = Partial<Record<keyof Details, string>>;
 
-function check(details: Details): Problems {
+/** A birthday that isn't a date, by what was typed, kept to one short line. */
+const notADate = (typed: string) =>
+  `“${typed.length > 10 ? `${typed.slice(0, 10)}…` : typed}” isn't a date. Use MM/DD/YYYY`;
+
+function check(details: Details, unread: string): Problems {
   const problems: Problems = {};
   if (!details.firstName.trim()) problems.firstName = 'Enter your first name';
   if (!details.lastName.trim()) problems.lastName = 'Enter your last name';
@@ -99,10 +108,20 @@ function check(details: Details): Problems {
     problems.email = 'Enter an email address, such as name@example.com';
   if (!isPhone(details.phone))
     problems.phone = 'Enter a phone number we can text';
+  // Optional, but one that's typed is a real day that has come.
+  if (unread) problems.birthday = notADate(unread);
+  else if (details.birthday >= isoDay(new Date()))
+    problems.birthday = 'Enter a day before today';
   if (!details.consent)
     problems.consent = 'Read the privacy notice, then tick the box';
   return problems;
 }
+
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
 
 export function BookingForm({
   reasons,
@@ -133,6 +152,10 @@ export function BookingForm({
   });
   const [problems, setProblems] = useState<Problems>({});
 
+  // What the form says when it's sent with something to fix. Enter leaves focus
+  // in the field, and one that has it already gives a screen reader no news.
+  const [said, setSaid] = useState<Said[]>([]);
+
   const reason = reasons.find(r => r.value === reasonValue) ?? null;
   const provider = providers.find(p => p.value === providerValue) ?? null;
   const ready = Boolean(reason && day && picked);
@@ -142,16 +165,58 @@ export function BookingForm({
     setProblems(current => ({ ...current, [key]: undefined }));
   };
 
+  // The birthday last typed, when it wasn't a date. The field drops such text
+  // as it's left, so the line under it names it, and the next try to book
+  // stops there. Left empty after that, the birthday is left out.
+  const [unread, setUnread] = useState('');
+  const setBirthday = (birthday: string) => {
+    set('birthday', birthday);
+    setUnread('');
+  };
+  // The birthday as focus leaves its text, emptied or on the way to the
+  // calendar's button too, which the field itself doesn't read.
+  const readBirthday = (typed: string) => {
+    const birthday = isoDay(parseDay(typed));
+    if (birthday && birthday === details.birthday) return;
+    setBirthday(birthday);
+    if (typed.trim() && !birthday) {
+      setUnread(typed.trim());
+      setProblems(current => ({
+        ...current,
+        birthday: notADate(typed.trim()),
+      }));
+    }
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const found = check(details);
+    // A birthday the browser filled in goes to the field without focus, so
+    // one that isn't a date is only in its text.
+    const birthday = document.getElementById(
+      `${id}-birthday`
+    ) as HTMLInputElement | null;
+    const typed = birthday?.value.trim();
+    const found = check(
+      details,
+      unread || (typed && !parseDay(typed) ? typed : '')
+    );
     setProblems(found);
     // A day or time gone since it was picked is dropped now too, and its
     // word takes focus, since it comes first on the page.
     if (day && picked && !slots.recheck()) return;
-    const firstProblem = Object.keys(found)[0];
+    const firstProblem = Object.keys(found)[0] as keyof Details | undefined;
     if (firstProblem) {
-      document.getElementById(`${id}-${firstProblem}`)?.focus();
+      const target = document.getElementById(`${id}-${firstProblem}`);
+      // Focus moving there reads the problem out. Where it is already, the
+      // region does, with a new id so the same words are said again.
+      if (target === document.activeElement)
+        setSaid(([last]) => [
+          {
+            id: String(Number(last?.id ?? 0) + 1),
+            text: found[firstProblem] ?? '',
+          },
+        ]);
+      target?.focus();
       return;
     }
     if (!reason || !day || !picked) return;
@@ -194,6 +259,7 @@ export function BookingForm({
 
   return (
     <form onSubmit={submit} noValidate aria-label="Book a visit">
+      <StatusRegion items={said} describe={sayText} />
       <Columns isDesktop gap="5">
         <Column>
           <BookingSection
@@ -255,7 +321,7 @@ export function BookingForm({
           <BookingSection
             n={3}
             title="Your details"
-            done={ready && Object.keys(check(details)).length === 0}
+            done={ready && Object.keys(check(details, unread)).length === 0}
           >
             <Columns isMultiline gap="4">
               <Column sizeTablet="half">
@@ -305,14 +371,30 @@ export function BookingForm({
                 />
               </Column>
               <Column sizeTablet="half">
-                <Input
+                {/* The calendar's icon is on its button, so a phone's own
+                    date field, which draws one there, doesn't show two. An
+                    Intl format makes the field plain text, read whole as
+                    it's left. A token format would start from today and
+                    read each part as it's typed, so half a birthday would
+                    count as one, and it couldn't be emptied again. */}
+                <DateInput
                   label="Date of birth"
-                  type="date"
+                  format={DAY_FORMAT}
+                  locale="en-US"
+                  placeholder="MM/DD/YYYY"
+                  parse={parseDay}
                   iconLeftName="cake-candles"
+                  triggerIconName="calendar-day"
+                  openOnFocus={false}
                   autoComplete="bday"
-                  value={details.birthday}
-                  onChange={e => set('birthday', e.target.value)}
+                  value={parseDay(details.birthday)}
+                  onChange={day => setBirthday(isoDay(day))}
+                  onBlur={event => readBirthday(event.target.value)}
                   {...field('birthday')}
+                  // Always a line here: one that came as the field is left
+                  // would move the button out from under the click that left it.
+                  message={problems.birthday ?? 'Optional, as MM/DD/YYYY'}
+                  messageColor={problems.birthday ? 'danger' : undefined}
                 />
               </Column>
               <Column sizeTablet="half">

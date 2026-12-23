@@ -46,3 +46,6 @@ test-card-field block's numbers and no others, so nothing here can charge anyone
 - The addresses are American: a state from `US_REGIONS`, or from the `regions` you give
   `useCheckout`, and a ZIP code,
   which `useCheckout.ts` checks.
+- **The block's own tests** stay in the bestax repository, in
+  `templates/_blocks/checkout/test/browser.mjs`, and a project doesn't get them. A fix made to the
+  block there needs a test in that file.

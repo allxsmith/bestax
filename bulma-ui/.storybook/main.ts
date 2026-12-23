@@ -24,11 +24,12 @@ const config: StorybookConfig = {
   stories: [
     '../src/**/*.mdx',
     '../src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
-    // The charts' and the AI kit's stories, in this Storybook beside the
-    // library's. The story checks in src/__tests__ read these globs to find
-    // the files.
+    // The charts', the AI kit's and the forms package's stories, in this
+    // Storybook beside the library's. The story checks in src/__tests__ read
+    // these globs to find the files.
     '../../bestax-charts/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
     '../../bestax-ai/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
+    '../../bestax-forms/src/**/*.stories.@(js|jsx|mjs|ts|tsx)',
   ],
 
   staticDirs: [{ from: '../images', to: '/img' }],
@@ -57,17 +58,17 @@ const config: StorybookConfig = {
       resolve: {
         alias: [
           { find: '@allxsmith/bestax', replacement: '/src/index.ts' },
-          // The charts and the AI kit import the library by its package
-          // name, which would resolve to bulma-ui's build: a second copy of
+          // The charts, the AI kit and the forms package import the library
+          // by its package name, which would resolve to bulma-ui's build: a second copy of
           // every component and context beside the source the library's
           // stories use, and one that needs a build the Storybook job never
           // runs. The exact name only, so the package's stylesheet paths
           // resolve as they do.
           { find: /^@allxsmith\/bestax-bulma$/, replacement: LIBRARY_SOURCE },
         ],
-        // The charts and the AI kit would resolve React from their own
-        // package's dependencies. Deduped, their stories and the library's
-        // share one copy, as hooks need.
+        // The charts, the AI kit and the forms package would resolve React
+        // from their own package's dependencies. Deduped, their stories and
+        // the library's share one copy, as hooks need.
         dedupe: ['react', 'react-dom'],
       },
       build: {
@@ -94,11 +95,12 @@ const config: StorybookConfig = {
         'Quick Start',
         'Elements',
         'Components',
-        // bestax-charts' and bestax-ai's stories, loaded beside the
-        // library's by `stories` above.
+        // bestax-charts', bestax-ai's and bestax-forms' stories, loaded
+        // beside the library's by `stories` above.
         'Charts',
         'AI',
         'Form',
+        'Forms',
         'Columns',
         'Grid',
         'Layout',

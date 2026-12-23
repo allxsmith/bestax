@@ -227,7 +227,20 @@ test('the real catalog covers every export and is a prettier fixpoint', async ()
     assert.ok(text.includes(`- [${name}](`), `the catalog lists no ${name}`);
   }
   assert.ok(!text.includes('- [AI kit]'), 'the catalog lists the overview');
-  assert.equal((text.match(/^From `/gm) || []).length, 2, 'two package lines');
+  // The forms package adds React Hook Form, its one peer an app using the
+  // library doesn't have.
+  assert.match(
+    text,
+    /^## Forms\n\nFrom `@allxsmith\/bestax-forms`, a package of its own: install it with `npm install @allxsmith\/bestax-forms react-hook-form`, beside `@allxsmith\/bestax-bulma` \^\d+\.\d+\.\d+, and import from `@allxsmith\/bestax-forms`\.$/m
+  );
+  for (const name of ['Form', 'FormField', 'FormSubmit', 'useForm']) {
+    assert.ok(text.includes(`- [${name}](`), `the catalog lists no ${name}`);
+  }
+  assert.equal(
+    (text.match(/^From `/gm) || []).length,
+    3,
+    'three package lines'
+  );
   assert.equal(
     (text.match(/^- \[/gm) || []).length,
     total,

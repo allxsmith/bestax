@@ -59,6 +59,7 @@ const preview: Preview = {
         'Charts',
         'AI',
         'Form',
+        'Forms',
         'Columns',
         'Grid',
         'Layout',
