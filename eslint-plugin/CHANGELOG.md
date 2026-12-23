@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.6.0...@allxsmith/eslint-plugin-bestax@1.7.0) (2026-12-23)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on the bound choice controls ([2f47e65](https://github.com/allxsmith/bestax/commit/2f47e65d3d7680c3b1cbfb67b0dc0a41dcf07a0f)), closes [#2953](https://github.com/allxsmith/bestax/issues/2953)
+
 # [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.5.0...@allxsmith/eslint-plugin-bestax@1.6.0) (2026-12-23)
 
 
