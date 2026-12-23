@@ -115,6 +115,23 @@ export async function run({
         first.includes('ledger'),
         first.replace(/\s+/g, ' ')
       );
+      const said = await page
+        .locator('#deployments')
+        .getByRole('progressbar')
+        .evaluateAll(bars =>
+          bars.map(bar => [
+            bar.getAttribute('aria-valuetext'),
+            bar.closest('td').textContent.trim(),
+          ])
+        );
+      record(
+        "a screen reader hears the table's bars as they are written",
+        said.length > 0 && said.every(([heard, written]) => heard === written),
+        said
+          .slice(0, 2)
+          .map(pair => pair.join(' for '))
+          .join(', ')
+      );
       await page.context().close();
     },
 

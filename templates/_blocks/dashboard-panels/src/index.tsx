@@ -407,6 +407,7 @@ export function BarGauge({
     <Flex flexDirection="column" gap="3">
       {rows.map(row => {
         const tone = color ?? toneOf(row.value, thresholds);
+        const written = row.display ?? `${row.value}%`;
         return (
           <Flex key={row.label} alignItems="center" gap="3" textSize="7">
             {/* The labels share one width, so the bars start level. */}
@@ -431,7 +432,7 @@ export function BarGauge({
               size="small"
               color={tone}
               aria-label={row.label}
-              aria-valuetext={row.display}
+              aria-valuetext={written}
               mb="0"
               flexGrow="1"
             />
@@ -440,7 +441,7 @@ export function BarGauge({
               flexShrink="0"
               style={{ minWidth: '3.5rem' }}
             >
-              {row.display ?? `${row.value}%`}
+              {written}
             </Strong>
           </Flex>
         );
@@ -496,12 +497,13 @@ export function HeatGrid({
 export function CellBar({
   value,
   max = 100,
-  display,
+  display = `${value}%`,
   label,
   thresholds,
 }: {
   value: number;
   max?: number;
+  /** The value as written, which a screen reader hears too, even past `max`. */
   display?: string;
   /** Names the bar for a screen reader. */
   label: string;
@@ -509,7 +511,7 @@ export function CellBar({
 }) {
   return (
     <>
-      <Span>{display ?? `${value}%`}</Span>
+      <Span>{display}</Span>
       <Progress
         value={value}
         max={max}
