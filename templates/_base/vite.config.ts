@@ -10,7 +10,14 @@ export default defineConfig({
         // One stylesheet, in the order the code imports it, as in dev. When a
         // build splits the app into parts, a part's CSS can load ahead of
         // Bulma's, and then Bulma's rules win over the app's own.
-        codeSplitting: { groups: [{ name: 'styles', test: /\.css$/ }] },
+        codeSplitting: {
+          groups: [
+            {
+              name: 'styles',
+              test: /\.(css|less|sass|scss|styl|stylus|pcss|postcss|sss)$/,
+            },
+          ],
+        },
       },
     },
   },

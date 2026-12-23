@@ -5,8 +5,8 @@
  * Motion is CSS only, and each element's own attributes draw the still
  * frame, so a scene that stops moving holds on a picture rather than a
  * blank. Under `prefers-reduced-motion: reduce` every animation in the scene
- * stops, and `still` leaves the motion rules out altogether, for a picture
- * exported as a file.
+ * stops, and `still` leaves the motion rules out altogether and holds one
+ * frame, whatever else on the page moves.
  */
 import { useId, type CSSProperties, type ReactNode } from 'react';
 import { paletteOf, type Palette, type PaletteName } from './palette';
@@ -24,7 +24,7 @@ export interface SceneProps {
   kind?: string;
   /** The colors to paint with, by name or given in full. */
   palette?: PaletteName | Palette;
-  /** One still frame, with no motion rules at all. */
+  /** One still frame, which holds beside a scene that moves too. */
   still?: boolean;
   /**
    * How the picture fills its box: `contain` takes the box's width and the
@@ -88,9 +88,9 @@ export const paletteFor = (props: SceneProps, fallback: PaletteName): Palette =>
  * The motion every scene can use, by class: `bxs-twinkle` dims and comes
  * back, `bxs-bob` floats up and down, `bxs-drift` sways sideways, `bxs-rise`
  * lifts and fades like steam, and `bxs-pulse` swells a glow. Each element
- * staggers its own with an `animation-delay`. The rules are scoped to `.bxs`,
- * the class every scene's root carries, since a `<style>` inside an inline
- * SVG reaches the whole page.
+ * staggers its own with an `animation-delay`. A `<style>` inside an inline SVG
+ * reaches the whole page, so the rules are scoped to `.bxs`, which a moving
+ * scene's root carries and a still one's doesn't.
  */
 export const MOTION = [
   '.bxs .bxs-twinkle{animation:bxs-twinkle 3.6s ease-in-out infinite}',
@@ -125,6 +125,11 @@ export interface SceneFrameProps extends SceneProps {
  * the scene is still. The drawing sits in an inner `<svg>` the size of the
  * viewBox, which clips it there: a glow a scene lets run past its edge would
  * otherwise show in the margin a box of another shape leaves round it.
+ *
+ * A moving scene's rules reach the whole page, and each one starts at a class
+ * on a moving scene's root: `bxs` for the kit's, `bxs-<name>` for the scene's
+ * own. A still scene's root carries `bxs-still` in their place, so none match
+ * inside it.
  */
 export function SceneFrame({
   name,
@@ -146,7 +151,9 @@ export function SceneFrame({
       {...(label === ''
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': label })}
-      className={['bxs', `bxs-${name}`, className].filter(Boolean).join(' ')}
+      className={[still ? 'bxs-still' : `bxs bxs-${name}`, className]
+        .filter(Boolean)
+        .join(' ')}
       style={{
         display: 'block',
         width: '100%',

@@ -34,7 +34,7 @@ const testimonials = [
 /** Two client quotes, side by side. */
 function Testimonials() {
   return (
-    <Section id="users-feed">
+    <Section id="users-feed" className="wedding-quotes">
       <Container>
         <Columns>
           {testimonials.map(testimonial => (

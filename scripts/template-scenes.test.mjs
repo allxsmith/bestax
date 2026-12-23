@@ -64,6 +64,7 @@ import {
 import { isKit, scenePictures } from './lib/templates.mjs';
 import { mix, shade } from '../templates/_scenes/scene-kit/src/color.ts';
 import { kindOf } from '../templates/_scenes/scene-kit/src/frame.tsx';
+import { SceneButton } from '../templates/_scenes/scene-kit/src/SceneButton.tsx';
 import { cos, n, sin } from '../templates/_scenes/scene-kit/src/numbers.ts';
 import {
   blob,
@@ -107,6 +108,19 @@ function movedClasses(svg) {
   }
   return classes;
 }
+
+/** Each selector of a drawing's own motion rules, keyframes left out. */
+function motionSelectors(svg) {
+  const css = (/<style>([^<]*)<\/style>/.exec(svg)?.[1] ?? '')
+    .replace(/@keyframes [\w-]+\{(?:[^{}]*\{[^{}]*\})*\}/g, '')
+    .replace(/@media[^{]*\{/g, '');
+  return [...css.matchAll(/([^{}]+)\{/g)].flatMap(m =>
+    m[1].split(',').map(selector => selector.trim())
+  );
+}
+
+/** The classes a moving scene's root carries, over the whole library. */
+const ROOT_CLASSES = new Set(['bxs', ...SCENES.map(name => `bxs-${name}`)]);
 
 /**
  * A fixture repository holding the library's kit and one scene as git tracks
@@ -301,6 +315,27 @@ function holdsPicture(root, parts, name, { path, depicts, kind, props }) {
     const still = await draw({ still: true });
     assert.doesNotMatch(still, /<style|@keyframes/);
     assert.match(still, /^<svg [^>]*role="img"/);
+  });
+
+  // A moving scene's `<style>` reaches the whole page. Each of its rules
+  // starts at a class a moving root carries, and a still scene has none.
+  it('holds still beside a moving scene, whose rules all start at a moving root', async () => {
+    const selectors = motionSelectors(await draw());
+    assert.ok(selectors.length > 0, 'the motion rules were read');
+    const own = new Set(['.bxs', `.bxs-${name}`]);
+    assert.deepEqual(
+      selectors.filter(s => !s.split(/[\s>+~]+/).some(part => own.has(part))),
+      [],
+      'rules that reach past the scene'
+    );
+    const still = await draw({ still: true });
+    assert.deepEqual(
+      [...still.matchAll(/\sclass="([^"]*)"/g)]
+        .flatMap(m => m[1].split(/\s+/))
+        .filter(c => ROOT_CLASSES.has(c)),
+      [],
+      'classes a moving scene styles from'
+    );
   });
 
   it('paints only with ids it defines, and draws nothing from outside itself', async () => {
@@ -743,6 +778,22 @@ describe('a scene with kinds', () => {
 });
 
 describe('the scene kit', () => {
+  // A mascot's own `<style>` stops its motion, but a still one has none, and
+  // no moving scene's rules reach it.
+  it('stops the glow of a button under reduced motion, a still mascot too', () => {
+    const markup = renderToStaticMarkup(
+      createElement(SceneButton, { label: 'Ring', says: 'It rings' }, null)
+    );
+    const at = markup.search(
+      /\.bxs-button :is\(\.bxs,\.bxs-still\)\{transition:filter/
+    );
+    const stops = markup.indexOf(
+      '@media (prefers-reduced-motion:reduce){.bxs-button :is(.bxs,.bxs-still){transition:none}}'
+    );
+    assert.ok(at >= 0, 'the glow fades');
+    assert.ok(stops > at, 'and stops fading, in a rule after that one');
+  });
+
   it('draws the kind asked for, and its first for none or one it lacks', () => {
     assert.equal(kindOf(SHAPE_KINDS, 'tile'), 'tile');
     assert.equal(kindOf(SHAPE_KINDS, 'ring'), 'ring');
@@ -1160,22 +1211,6 @@ describe('drawing the library', () => {
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
-  });
-});
-
-describe('the medal, held still', () => {
-  // A still scene writes no rules of its own, but a moving scene on the same
-  // page writes the kit's rules, and a moving medal the medal's, for the
-  // whole page. So a still medal carries no class those rules could match.
-  it('carries no class that moves it', async () => {
-    const moving = await renderScene(REPO, 'medal');
-    assert.match(moving, /bxs-twinkle/);
-    assert.match(moving, /class="medal-sway"/);
-    const still = await renderScene(REPO, 'medal', { still: true });
-    assert.doesNotMatch(
-      still,
-      /bxs-twinkle|animation-delay|class="medal-(?:sway|disc|glint|burst)"/
-    );
   });
 });
 

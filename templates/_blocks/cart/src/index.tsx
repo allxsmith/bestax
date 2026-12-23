@@ -438,6 +438,9 @@ export function OrderSummary({
   const id = useId();
   const [code, setCode] = useState('');
   const [problem, setProblem] = useState<string>();
+  // How many codes were tried. A refusal is a new alert each time, so the same
+  // one twice is read out twice.
+  const [tries, setTries] = useState(0);
   const apply = (event: FormEvent) => {
     event.preventDefault();
     if (!promo) return;
@@ -445,6 +448,7 @@ export function OrderSummary({
     if (!typed) return setProblem(undefined);
     const refused = promo.onApply(typed);
     setProblem(refused || undefined);
+    setTries(now => now + 1);
     if (!refused) setCode('');
   };
   return (
@@ -484,6 +488,7 @@ export function OrderSummary({
           </Field>
           {problem ? (
             <Paragraph
+              key={tries}
               id={`${id}-problem`}
               role="alert"
               textSize="7"
@@ -494,24 +499,27 @@ export function OrderSummary({
               {problem}
             </Paragraph>
           ) : null}
-          {promo.applied ? (
-            <Paragraph mt="2" role="status">
-              <Tag color="success" isLight isRounded size="medium">
-                {promo.applied}
-                {promo.onRemove ? (
-                  <Delete
-                    size="small"
-                    ariaLabel={`${promo.remove ?? 'Remove'} ${promo.applied}`}
-                    onClick={() => {
-                      promo.onRemove?.();
-                      // This button goes with its tag.
-                      focusOn(document.getElementById(`${id}-code`));
-                    }}
-                  />
-                ) : null}
-              </Tag>
-            </Paragraph>
-          ) : null}
+          {/* Here before a code is, so the code is read out as it arrives. */}
+          <div role="status">
+            {promo.applied ? (
+              <Paragraph mt="2">
+                <Tag color="success" isLight isRounded size="medium">
+                  {promo.applied}
+                  {promo.onRemove ? (
+                    <Delete
+                      size="small"
+                      ariaLabel={`${promo.remove ?? 'Remove'} ${promo.applied}`}
+                      onClick={() => {
+                        promo.onRemove?.();
+                        // This button goes with its tag.
+                        focusOn(document.getElementById(`${id}-code`));
+                      }}
+                    />
+                  ) : null}
+                </Tag>
+              </Paragraph>
+            ) : null}
+          </div>
         </form>
       ) : null}
       <dl className="cart-summary-rows">

@@ -164,7 +164,8 @@
         {
           "id": "product-page",
           "label": "Product page",
-          "description": "One product in detail: pictures, options, reviews and an add-to-cart button."
+          "description": "One product in detail: pictures, options, reviews and an add-to-cart button.",
+          "intro": "One product, shown well enough to buy it: what it looks like, what it comes in, what it costs and what other buyers say. A Carousel holds the pictures, RadioCards and ColorSwatches pick the options, a DescriptionList gives the measurements, and the price and the button that adds it to the cart stay close to both."
         },
         {
           "id": "cart-checkout",
@@ -292,7 +293,8 @@
         {
           "id": "conference",
           "label": "Conference",
-          "description": "Talks, speakers, a schedule and tickets."
+          "description": "Talks, speakers, a schedule and tickets.",
+          "intro": "A conference's site: the talks and who gives them, when and in which room, what a ticket costs, and how to get there. The schedule is the page people return to, so it reads as a table by room on a wide screen and as a list by time on a phone, with a bookmark on each talk. Around it sit a countdown to the doors, speakers as initials in a team grid, ticket plans with a checkout, and forms that list what to fix when a proposal or an order isn't ready to send."
         },
         {
           "id": "wedding",
@@ -669,7 +671,8 @@
         {
           "id": "furniture",
           "label": "Furniture",
-          "description": "Furniture and things for the home."
+          "description": "Furniture and things for the home.",
+          "intro": "Furniture and things for the home. People can't sit on a page, so a furniture store's site gives the measurements in full, in a DescriptionList, shows every fabric and finish with ColorSwatches, says what the materials feel like, and is plain about delivery and returns. A Carousel holds the pictures, and RadioCards pick the size."
         }
       ]
     },
@@ -677,11 +680,13 @@
       "id": "education",
       "label": "Education",
       "description": "Teaching and learning, at any age.",
+      "intro": "Sites for the places people learn. Families and students come back all year with a small question each time, so the answer has to be a tap or two away: a Navbar that names each part plainly, dates and documents in lists that are easy to scan, and a form that asks for no more than it needs.",
       "children": [
         {
           "id": "school",
           "label": "School",
-          "description": "Schools, from the first grade to the last."
+          "description": "Schools, from the first grade to the last.",
+          "intro": "A school's site is the one families check on the way out the door. It has to put today first, with the calendar, the lunch menu and any notice near the top, then the staff, the forms and how to enroll, built from Card, Table, Tabs and Collapse, in words every family can follow."
         },
         {
           "id": "online-course",
@@ -701,7 +706,8 @@
         {
           "id": "kids",
           "label": "Kids",
-          "description": "Learning and activities for children."
+          "description": "Learning and activities for children.",
+          "intro": "Sites for children's learning are read by grown-ups in a hurry. They need the hours, the cost and who will be there before anything else, with bright drawings rather than photos of children, built from Card, Table and a short form to sign up or ask."
         }
       ]
     },
@@ -757,11 +763,13 @@
       "id": "community",
       "label": "Community and public",
       "description": "Groups and institutions that serve people rather than sell to them.",
+      "intro": "Groups and institutions that serve people rather than sell to them. Visitors come to find out what is on, how to take part and who to ask, so the next dates, a sign-up and a clear way to write to someone matter more than a pitch.",
       "children": [
         {
           "id": "nonprofit",
           "label": "Nonprofit",
-          "description": "Charities and causes."
+          "description": "Charities and causes.",
+          "intro": "Charities and causes: what the work is and what it has done, what a gift of each size pays for, a donation form that asks for little, and a way to help in person. Charts from bestax-charts show where the money goes, and a Progress bar how far a campaign has come."
         },
         {
           "id": "church",
@@ -826,6 +834,12 @@
           "label": "Recreation",
           "description": "Local leagues and pickup games played for fun.",
           "intro": "A local league played for fun, on a weeknight, by people with day jobs. The site keeps the standings, the schedule and each night's scores, tells a new team what a season costs and what to bring, and takes its sign-up, in a voice as friendly as the league is."
+        },
+        {
+          "id": "youth-sports",
+          "label": "Youth sports",
+          "description": "Leagues and clubs for children.",
+          "intro": "A league or a club for children, read by their parents. The site says where to be and when, how to get to each rink or field, and how to sign a child up, and it says as little as it can about the children: a first name and a number, no photos, and no scores for the youngest."
         }
       ]
     }

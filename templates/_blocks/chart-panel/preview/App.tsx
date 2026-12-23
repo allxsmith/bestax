@@ -128,7 +128,7 @@ export default function App() {
                 dataKey="week"
                 series={[
                   { name: 'joined', label: 'Joined', color: 'primary' },
-                  { name: 'left', label: 'Cancelled', color: 'danger' },
+                  { name: 'left', label: 'Canceled', color: 'danger' },
                 ]}
                 hasLegend
                 height={260}

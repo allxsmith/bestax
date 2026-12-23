@@ -150,7 +150,7 @@ export const TOTALS_BEFORE = `export function sumOrderTotals(orders: Order[]) {
   let total = 0;
   let count = 0;
   for (let i = 0; i < orders.length; i++) {
-    if (orders[i].status !== 'cancelled') {
+    if (orders[i].status !== 'canceled') {
       total = total + orders[i].totalCents;
       count = count + 1;
     }
@@ -160,7 +160,7 @@ export const TOTALS_BEFORE = `export function sumOrderTotals(orders: Order[]) {
 `;
 
 export const TOTALS_AFTER = `export function sumOrderTotals(orders: Order[]) {
-  const counted = orders.filter(order => order.status !== 'cancelled');
+  const counted = orders.filter(order => order.status !== 'canceled');
   return {
     total: counted.reduce((sum, order) => sum + order.totalCents, 0),
     count: counted.length,

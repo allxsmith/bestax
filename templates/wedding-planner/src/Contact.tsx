@@ -9,6 +9,7 @@ import {
   Control,
   Field,
   Input,
+  Link,
   Paragraph,
   Section,
   TextArea,
@@ -34,10 +35,13 @@ function Contact() {
               <Paragraph
                 textColor="black"
                 textAlign="centered"
-                className="contact-note"
+                className="wedding-note"
               >
                 One of our team members will contact you soon{' '}
-                <i className="fa-solid fa-heart heart" aria-hidden="true" />
+                <i
+                  className="fa-solid fa-heart wedding-heart"
+                  aria-hidden="true"
+                />
               </Paragraph>
             </Column>
             <Column>
@@ -78,7 +82,7 @@ function Contact() {
                 <Field>
                   <Control>
                     <Checkbox name="terms">
-                      I agree to the <a href="#">terms and conditions</a>
+                      I agree to the <Link href="#">terms and conditions</Link>
                     </Checkbox>
                   </Control>
                 </Field>

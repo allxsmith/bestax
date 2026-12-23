@@ -10,6 +10,14 @@
       "code": "<Checkboxes>\n  <Checkbox> Make the bed </Checkbox>\n  <Checkbox> Brush teeth </Checkbox>\n  <Checkbox> Do homework </Checkbox>\n  <Checkbox> Feed the pet </Checkbox>\n  <Checkbox> Take out the trash </Checkbox>\n  <Checkbox> Clean your room </Checkbox>\n  <Checkbox> Set the table </Checkbox>\n  <Checkbox> Help with dishes </Checkbox>\n  <Checkbox> Water the plants </Checkbox>\n  <Checkbox> Put away toys </Checkbox>\n</Checkboxes>"
     },
     {
+      "title": "Disabling the Group",
+      "code": "<Checkboxes label=\"Delivery\" name=\"delivery-disabled\" disabled>\n  <Checkbox value=\"standard\">Standard</Checkbox>\n  <Checkbox value=\"express\">Express</Checkbox>\n  <Checkbox value=\"pickup\">Pick up</Checkbox>\n</Checkboxes>"
+    },
+    {
+      "title": "Focus and Blur",
+      "code": "function TouchedGroup() {\n  const [touched, setTouched] = useState(false);\n  return (\n    <>\n      <Checkboxes\n        label=\"Delivery\"\n        name=\"delivery-touched\"\n        onBlur={() => setTouched(true)}\n        message={touched ? 'You left the group.' : 'Tab through the group.'}\n      >\n        <Checkbox value=\"standard\">Standard</Checkbox>\n        <Checkbox value=\"express\">Express</Checkbox>\n        <Checkbox value=\"pickup\">Pick up</Checkbox>\n      </Checkboxes>\n      <Button onClick={() => setTouched(false)}>Reset</Button>\n    </>\n  );\n}"
+    },
+    {
       "title": "Context-Aware Rendering › Default (with label)",
       "code": "<Checkboxes label=\"Chores\">\n  <Checkbox> Make the bed </Checkbox>\n  <Checkbox> Brush teeth </Checkbox>\n  <Checkbox> Do homework </Checkbox>\n</Checkboxes>"
     },
@@ -30,7 +38,7 @@
       "code": "<Checkboxes name=\"frameworks\" label=\"Frameworks\">\n  <Checkboxes.Checkbox value=\"react\">React</Checkboxes.Checkbox>\n  <Checkboxes.Checkbox value=\"vue\">Vue</Checkboxes.Checkbox>\n</Checkboxes>"
     }
   ],
-  "accessibility": "- By default the group is rendered as a `<div class=\"checkboxes\" role=\"group\">` containing labeled checkboxes.\n- The `label` prop names the whole group: the rendered `<label>` gets an id (yours via `labelProps.id`, or a generated one) and the group points at it with `aria-labelledby`.\n- Inside a labeled `Field`, that `Field`'s label names the group the same way.\n- With `as=\"fieldset\"`, the group is a native `<fieldset>`, named by its `<legend>` where it renders its own `Field`, or by an outer `Field`'s label through `aria-labelledby` inside one.\n- An `aria-label` or `aria-labelledby` you give the group wins over either label, whether that label sits on the Checkboxes or on a `Field` around them.\n- Each child should be a `Checkbox` for proper labeling and accessibility.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it. That holds with `as=\"fieldset\"` too.",
+  "accessibility": "- By default the group is rendered as a `<div class=\"checkboxes\" role=\"group\">` containing labeled checkboxes.\n- The `label` prop names the whole group: the rendered `<label>` gets an id (yours via `labelProps.id`, or a generated one) and the group points at it with `aria-labelledby`.\n- Inside a labeled `Field`, that `Field`'s label names the group the same way.\n- With `as=\"fieldset\"`, the group is a native `<fieldset>`, named by its `<legend>` where it renders its own `Field`, or by an outer `Field`'s label through `aria-labelledby` inside one.\n- An `aria-label` or `aria-labelledby` you give the group wins over either label, whether that label sits on the Checkboxes or on a `Field` around them.\n- Each child should be a `Checkbox` for proper labeling and accessibility.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it. That holds with `as=\"fieldset\"` too.\n- `onFocus` and `onBlur` on the group fire once as focus enters and leaves it, not for each box, so an error shown on blur appears when the user has left the group and not while they're still choosing.\n- A disabled group disables each box natively, so they leave the Tab order and are announced as unavailable. As a `<div>` the group itself carries no disabled state. With `as=\"fieldset\"` the `<fieldset>` is disabled too.",
   "related": ["Checkbox", "Field"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-checkboxes--default",
   "summary": "The `Checkboxes` component wraps multiple `Checkbox` components in a Bulma-styled group.",
@@ -108,6 +116,33 @@
           "deprecated": false
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "description": "Disables every box in the group, the way a disabled `Fieldset` does: each takes it as the default for its own `disabled`, so one given `disabled={false}` stays enabled. Unset, the group follows a disabled `Fieldset` around it, and `false` keeps its boxes enabled inside one, though the browser still disables them there. With `as=\"fieldset\"` the `<fieldset>` gets the native attribute too, and the browser then disables every box whatever its own prop says.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement>",
+          "default": null,
+          "description": "Fires when focus comes into the group from outside it, once, and not as it moves from one box to the next. The event's `target` is the box that took focus.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement>",
+          "default": null,
+          "description": "Fires when focus leaves the group as a whole, once, and not as it moves from one box to the next. The event's `target` is the box that lost focus. While this or `onFocus` is set, the group cancels the mouse press on a box's label, which would otherwise take focus off the group before the click puts it on that box, so a click from one box to the next fires neither. A drag can't start a text selection on a label then.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
           "name": "children",
           "type": "React.ReactNode",
           "default": null,
@@ -171,7 +206,17 @@
           "deprecated": false
         }
       ],
-      "extraProps": [],
+      "extraProps": [
+        {
+          "name": "ref",
+          "type": "React.Ref<HTMLDivElement | HTMLFieldSetElement>",
+          "default": null,
+          "description": "Ref forwarded to the group element: the `<div>`, or the `<fieldset>` with `as=\"fieldset\"`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
       "catchAll": "Bulma helper props",
       "types": [],
       "typeDefs": []
