@@ -55,6 +55,25 @@ const SCENARIOS = {
       await page.close();
     }
   },
+
+  async 'home-goes-back-to-the-top'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 400 },
+      reducedMotion: 'reduce',
+    });
+    await page.goto(`${app}/`);
+    await page.locator('#contact-us').waitFor();
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await page.waitForFunction(() => window.scrollY > 0);
+    await page
+      .getByRole('link', { name: 'Home', exact: true })
+      .evaluate(link => link.click());
+    const at = () => page.evaluate(() => window.scrollY);
+    for (let i = 0; i < 60 && (await at()) > 0; i++)
+      await page.waitForTimeout(50);
+    expect('Home goes to the top', (await at()) === 0, await at());
+    await page.close();
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {

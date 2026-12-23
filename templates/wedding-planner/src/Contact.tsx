@@ -81,8 +81,9 @@ function Contact() {
                 />
                 <Field>
                   <Control>
+                    {/* Give the link an href once the site has a terms page. */}
                     <Checkbox name="terms">
-                      I agree to the <Link href="#">terms and conditions</Link>
+                      I agree to the <Link>terms and conditions</Link>
                     </Checkbox>
                   </Control>
                 </Field>

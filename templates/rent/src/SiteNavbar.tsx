@@ -4,6 +4,7 @@ import { Button, Container, Navbar, Tag } from '@allxsmith/bestax-bulma';
 /** The top bar: the logo, the burger and the menu it opens on a phone. */
 function SiteNavbar() {
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
   return (
     <Navbar transparent isSpaced role="navigation" aria-label="main navigation">
@@ -27,17 +28,22 @@ function SiteNavbar() {
         </Navbar.Brand>
         <Navbar.Menu id="navbarTopMain" active={open}>
           <Navbar.End>
-            <Navbar.Item href="#" textWeight="semibold" className="rent-blog">
+            {/* Give it an href once there is a blog. */}
+            <Navbar.Item textWeight="semibold" className="rent-blog">
               <span>Blog</span>
               <Tag color="success">NEW</Tag>
             </Navbar.Item>
-            <Navbar.Item href="#" textWeight="semibold">
+            <Navbar.Item href="#browse" textWeight="semibold" onClick={close}>
               Apartments
             </Navbar.Item>
-            <Navbar.Item href="#" textWeight="semibold">
+            <Navbar.Item href="#browse" textWeight="semibold" onClick={close}>
               Houses
             </Navbar.Item>
-            <Navbar.Item href="#" textWeight="semibold">
+            <Navbar.Item
+              href="#landlords"
+              textWeight="semibold"
+              onClick={close}
+            >
               Post a listing
             </Navbar.Item>
             <Navbar.Item as="div">
