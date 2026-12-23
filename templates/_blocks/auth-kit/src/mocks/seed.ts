@@ -1,7 +1,7 @@
 import { isoBase64URL } from '@simplewebauthn/server/helpers';
 import type { DemoAccount } from '../api/demo.ts';
 import { authConfig } from '../config.ts';
-import type { UserRecord } from './db.ts';
+import type { InvitationRecord, UserRecord } from './db.ts';
 import { hashCode, hashPassword, normalizeRecoveryCode } from './password.ts';
 import { newTotpSecret } from './totp.ts';
 
@@ -110,5 +110,27 @@ export async function demoUsers() {
       }
       return user;
     })
+  );
+}
+
+// The invitations the app's demo starts with, from its owner, sent a couple
+// of days ago. Nobody has their links, so they are there to send again or
+// revoke.
+export function demoInvitations(owner: UserRecord) {
+  const sentAt = Date.now() - 1000 * 60 * 60 * 24 * 2;
+  return Promise.all(
+    (authConfig.demoInvitations ?? []).map(
+      async ({ email, role }): Promise<InvitationRecord> => ({
+        id: crypto.randomUUID(),
+        tokenHash: await hashCode(newUserHandle()),
+        email,
+        role,
+        invitedBy: owner.id,
+        invitedByName: owner.name,
+        createdAt: sentAt,
+        sentAt,
+        expiresAt: sentAt + 1000 * 60 * 60 * 24 * 7,
+      })
+    )
   );
 }

@@ -250,7 +250,8 @@ with 7 more days, in the resender's name, and ends the old one, at most once a h
 account is asked to sign out first. For a team page the kit exports `InviteButton`,
 `InviteDialog`, `PendingInvitations` and `inviteAction(form)`, which the page's own action calls
 first and which answers undefined for a form that isn't an invitation's. `teamApi.members()`
-gives the page `inviteRoles` and the pending `invitations`. The preview's Team page shows all of
+gives the page `inviteRoles` and the pending `invitations`. `configureAuth({ demoInvitations })`
+seeds the demo with some already out. The preview's Team page shows all of
 it.
 
 Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
