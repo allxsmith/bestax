@@ -13,7 +13,15 @@ $picker-popover-offset: 4px !default;
 $picker-popover-animation-duration: 0.15s !default;
 $picker-popover-months-max-width: calc(100vw - 2rem) !default;
 $picker-trigger-width: 2.5em !default;
-$picker-trigger-color: cv.getVar('text') !default;
+// The launcher's icon sits quietly beside the field's own. On the light
+// scheme's field that's a soft gray at 60%, as light as it can go and stay at
+// 3:1, the least a control needs. In the dark scheme it lifts to the 89% of
+// Bulma's `text-light`, which the icon on the field's left is drawn in.
+$picker-trigger-color: hsl(
+  cv.getVar('scheme-h'),
+  cv.getVar('scheme-s'),
+  min(89%, calc(60% + (100% - #{cv.getVar('scheme-main-l')}) * 2))
+) !default;
 $picker-trigger-hover-color: cv.getVar('text-strong') !default;
 $picker-trigger-disabled-opacity: 0.5 !default;
 
