@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { Link, Outlet, useLocation } from 'react-router';
+import { Link, Outlet } from 'react-router';
 import { Button, Container, Section } from '@allxsmith/bestax-bulma';
 import { SchemeToggle } from './blocks/color-scheme';
 import { DemoBand, NotReal } from './blocks/fintech-kit';
@@ -13,18 +12,8 @@ const NAV = [
   { label: 'Portfolio', to: '/app' },
 ];
 
-/** A link to a section, `/#markets`, scrolls to it once the page is there. */
-function useScrollToSection() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (!hash) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
-}
-
 /** The public frame: the demo band, the navbar, the page, and the footer. */
 export function SiteLayout() {
-  useScrollToSection();
   return (
     <>
       <DemoBand>
