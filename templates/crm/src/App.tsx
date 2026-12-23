@@ -13,7 +13,7 @@ import { page } from './blocks/page-viewer';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { crmApi } from './api.ts';
 import { AppLayout } from './AppLayout.tsx';
-import { CRM_ROUTE } from './composites/useCrm.ts';
+import { CRM_ROUTE, bookReloads } from './composites/useCrm.ts';
 import { Companies } from './pages/Companies.tsx';
 import { ContactPage } from './pages/ContactPage.tsx';
 import { Contacts } from './pages/Contacts.tsx';
@@ -50,6 +50,7 @@ export function createAppRouter() {
           middleware: [requireSignedIn],
           Component: AppLayout,
           loader: crmApi.all,
+          shouldRevalidate: bookReloads,
           // Who may open the pages under it, for the page viewer's locks.
           handle: { access: 'signed-in' },
           children: [

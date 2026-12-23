@@ -3,7 +3,8 @@
  * docs/scripts/part-browser-test.mjs (`browser-test crm`), signed in as the
  * demo's first account: each page fits the window and cuts no table, a deal
  * moves and is signed, one is added, contacts filter and clear, a call is
- * logged and undone, and a task is checked off.
+ * logged and undone, a task is checked off, Back finds each list as it was
+ * left, the short forms say what they need, and a reset says it's done.
  *
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
  * WebKit too.
@@ -48,9 +49,11 @@ async function textOf(file) {
 }
 
 /** A signed-in page, with the mock API's worker in charge. */
-async function signedIn(browser, app, width) {
+async function signedIn(browser, app, width, isPhone = false) {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
+    isMobile: isPhone,
+    hasTouch: isPhone,
   });
   const page = await context.newPage();
   await page.goto(`${app}/`);
@@ -239,7 +242,331 @@ const SCENARIOS = {
         () => false
       )
     );
+    expect(
+      'and puts focus in the box, to log it again',
+      await page
+        .getByLabel('What you talked about')
+        .evaluate(node => node === document.activeElement)
+    );
     await page.context().close();
+  },
+
+  async 'back-keeps-a-list'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    /** Leaves the list by a link in it, comes back, and reads it again. */
+    const thereAndBack = async (link, read) => {
+      const was = await read();
+      const list = page.url();
+      await link.click();
+      await page.waitForURL(url => url.href !== list);
+      await page.goBack();
+      await page.waitForURL(list);
+      await link.waitFor();
+      return { was, now: await read() };
+    };
+    const same = ({ was, now }) => JSON.stringify(was) === JSON.stringify(now);
+    const names = selector => page.locator(selector).allInnerTexts();
+
+    await open(page, app, '/app/contacts');
+    const search = page.getByRole('searchbox', { name: 'Search contacts' });
+    const owner = page.getByRole('combobox', { name: 'Owner', exact: true });
+    const [first] = await names('#contacts tbody th a');
+    await owner.selectOption({ index: 1 });
+    await page.waitForURL(/owner=/);
+    const asked = [];
+    const note = request => {
+      if (new URL(request.url()).pathname === '/api/crm') asked.push(1);
+    };
+    page.on('request', note);
+    await search.pressSequentially('co');
+    await page.waitForURL(/q=co/);
+    page.off('request', note);
+    expect('a search fetches nothing', !asked.length, asked.length);
+    await page.getByRole('button', { name: /^Last contact/ }).click();
+    await page.waitForURL(/owner=.*sort=|sort=.*owner=/);
+    const contacts = await thereAndBack(
+      page.locator('#contacts tbody th a').first(),
+      async () => ({
+        search: await search.inputValue(),
+        owner: await owner.inputValue(),
+        sort: await page
+          .getByRole('columnheader', { name: /Last contact/ })
+          .getAttribute('aria-sort'),
+        rows: await names('#contacts tbody th a'),
+      })
+    );
+    expect(
+      'Back finds the contacts’ search, owner and sort as they were',
+      same(contacts) &&
+        contacts.now.search === 'co' &&
+        contacts.now.owner !== '' &&
+        contacts.now.sort === 'descending',
+      contacts
+    );
+    await page.getByRole('link', { name: /^All\b/ }).click();
+    expect(
+      'and a view keeps them too',
+      (await search.inputValue()) === 'co' &&
+        (await owner.inputValue()) === contacts.was.owner
+    );
+    await page
+      .getByRole('navigation')
+      .getByRole('link', { name: 'Contacts' })
+      .first()
+      .click();
+    await page.waitForURL(url => !url.search);
+    expect(
+      'the menu’s link opens the whole list',
+      (await shows(page.getByRole('link', { name: first, exact: true }))) &&
+        (await search.inputValue()) === ''
+    );
+    // A second page, then a search: two changes from one key press.
+    await page.getByRole('button', { name: /page 2$/i }).click();
+    await page.waitForURL(/page=2/);
+    await search.pressSequentially('dom');
+    await page.waitForURL(url => url.search === '?q=dom');
+    expect(
+      'a search from the second page starts at the first',
+      await shows(page.getByRole('link', { name: 'Dominic Ashe' }))
+    );
+
+    await open(page, app, '/app/pipeline?view=list');
+    const deals = page.getByRole('searchbox', { name: 'Search deals' });
+    await deals.pressSequentially('re');
+    await page.getByRole('button', { name: /^Value/ }).click();
+    await page
+      .getByRole('combobox', { name: 'Owner' })
+      .selectOption({ index: 1 });
+    await page.waitForURL(/owner=/);
+    const pipeline = await thereAndBack(
+      page.locator('main tbody th a').first(),
+      async () => ({
+        search: await deals.inputValue(),
+        owner: await page.getByRole('combobox', { name: 'Owner' }).inputValue(),
+        rows: await names('main tbody th a'),
+      })
+    );
+    expect(
+      'and the deals',
+      same(pipeline) && pipeline.now.search === 're',
+      pipeline
+    );
+
+    const from = page.url();
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('Add a deal');
+    await page.getByRole('option', { name: 'Add a deal' }).waitFor();
+    await page.keyboard.press('Enter');
+    const form = page.getByRole('dialog', { name: 'Add a deal' });
+    await form.getByLabel('Company').fill('Quintrell Freight');
+    await form.getByLabel('Deal name').fill('Depot rethink');
+    await form.getByLabel('Value, in dollars').fill('48000');
+    await form.getByRole('button', { name: 'Add the deal' }).click();
+    await page.waitForURL(from);
+    expect(
+      'adding a deal from the header keeps the list’s filters',
+      (await deals.inputValue()) === 're'
+    );
+    expect(
+      'and the new deal is in it',
+      await shows(page.getByRole('link', { name: 'Depot rethink' }))
+    );
+
+    await open(page, app, '/app/companies');
+    const companies = page.getByRole('searchbox', { name: 'Search companies' });
+    await companies.pressSequentially('a');
+    await page.getByRole('combobox', { name: 'Health' }).selectOption('Strong');
+    await page.waitForURL(/health=Strong/);
+    const held = await thereAndBack(
+      page.locator('#company-cards h2 a').first(),
+      async () => ({
+        search: await companies.inputValue(),
+        cards: await names('#company-cards h2 a'),
+      })
+    ).catch(error => ({ was: String(error), now: '' }));
+    expect('and the companies', same(held) && held.now.search === 'a', held);
+    await page.context().close();
+  },
+
+  // With the server slow to answer, so what's done in the meantime is tried.
+  async 'a-slow-server'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await page.addInitScript(() => {
+      const real = window.fetch;
+      window.book = { asked: 0 };
+      window.fetch = async (...args) => {
+        const url = new URL(args[0]?.url ?? args[0], window.location.href);
+        const method = args[1]?.method ?? args[0]?.method ?? 'GET';
+        if (method !== 'GET') return real(...args);
+        if (url.pathname === '/api/crm') window.book.asked += 1;
+        const { onNext } = window.book;
+        window.book.onNext = undefined;
+        onNext?.();
+        const answer = await real(...args);
+        await new Promise(done => setTimeout(done, 500));
+        return answer;
+      };
+    });
+    const asked = () => page.evaluate(() => window.book.asked);
+    await open(page, app, '/app/contacts');
+    const search = page.getByRole('searchbox', { name: 'Search contacts' });
+    const before = await asked();
+    await page.getByRole('link', { name: /^Clients/ }).click();
+    await page.waitForTimeout(150);
+    await search.press('a');
+    await page.waitForURL(/q=a/);
+    await page.waitForTimeout(1500);
+    const query = new URL(page.url()).search;
+    expect(
+      'a letter typed before a view has opened keeps the view',
+      query === '?view=clients&q=a',
+      query
+    );
+    await page.getByRole('link', { name: /^Mine/ }).click();
+    await page.waitForURL(/view=mine/);
+    await page.waitForTimeout(700);
+    expect('and no view fetches the book', (await asked()) === before);
+
+    // Typed the moment a change asks for the book, before the page shows it.
+    await open(page, app, '/app/contacts');
+    const row = page.getByRole('row').filter({ hasText: 'Dominic Ashe' });
+    await row.getByRole('checkbox').press('Space');
+    const change = page.getByRole('combobox', { name: 'Change owner' });
+    const [, name] = await change.locator('option').allInnerTexts();
+    const other = (await change.locator('option').allInnerTexts()).find(
+      text => text !== name && text !== 'Change owner'
+    );
+    await page.evaluate(() => {
+      window.book.onNext = () => {
+        const box = document.querySelector('#contacts input[type="search"]');
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(box),
+          'value'
+        ).set.call(box, 'Dominic');
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+    });
+    await change.selectOption({ label: other });
+    await page.waitForURL(/q=Dominic/);
+    expect(
+      'a search typed as a change reloads the book doesn’t drop the change',
+      await shows(row.getByRole('img', { name: other })),
+      other
+    );
+    await page.context().close();
+  },
+
+  async 'short-forms'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    const form = page.getByRole('dialog');
+    const alert = form.getByRole('alert');
+    // A stop by the browser's own check never reaches the form.
+    await open(page, app, '/app/contacts');
+    await page.getByRole('button', { name: 'Add a contact' }).click();
+    const add = form.getByRole('button', { name: 'Add the contact' });
+    await add.click();
+    expect(
+      'an empty contact says what it needs, and takes focus there',
+      (await shows(alert)) &&
+        /^3 fields/.test(await alert.innerText()) &&
+        (await alert.evaluate(node => node === document.activeElement))
+    );
+    expect(
+      'and marks each field for a screen reader',
+      (await form.locator('[aria-invalid="true"]').count()) === 3
+    );
+    await form.getByLabel('Name').fill('Wren Aldous');
+    await form.getByLabel('Company').fill('Quintrell Freight');
+    await form.getByLabel('Email').fill('wren at quintrell');
+    await add.click();
+    expect(
+      'and an address with no @ is named beside its field',
+      await shows(form.getByText(/^Enter an email address/))
+    );
+    await form.getByLabel('Email').fill('wren@quintrell.example');
+    await add.click();
+    await form.waitFor({ state: 'detached' }).catch(() => {});
+    await page
+      .getByRole('searchbox', { name: 'Search contacts' })
+      .fill('Aldous');
+    expect(
+      'and a finished one is added',
+      await shows(page.getByRole('link', { name: 'Wren Aldous' }))
+    );
+    await open(page, app, '/app/tasks');
+    await page.getByRole('button', { name: 'Add a task' }).click();
+    await form.getByRole('button', { name: 'Add the task' }).click();
+    expect(
+      'an empty task says what it needs too',
+      await shows(form.getByText('Say what there is to do.'))
+    );
+    await page.context().close();
+    // Only a phone's own date field can be emptied.
+    const phone = await signedIn(browser, app, 390, true);
+    await open(phone, app, '/app/tasks');
+    await phone.getByRole('button', { name: 'Add a task' }).click();
+    const task = phone.getByRole('dialog');
+    await task.getByLabel('Due', { exact: true }).fill('');
+    await task.getByRole('button', { name: 'Add the task' }).click();
+    expect(
+      'and marks a day left out for a screen reader with the rest',
+      (await shows(task.getByText('Pick the day it’s due.'))) &&
+        (await task.locator('[aria-invalid="true"]').count()) === 2
+    );
+    await phone.context().close();
+  },
+
+  async reset({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app');
+      if (width < 1024)
+        await page.getByRole('button', { name: /navigation|menu/i }).click();
+      await page.getByRole('button', { name: 'Reset the data' }).click();
+      expect(
+        `a reset says it’s done, ${width}`,
+        await shows(
+          page
+            .getByRole('alert')
+            .filter({ hasText: 'The data is back as it started.' })
+        )
+      );
+      await page.context().close();
+    }
+  },
+
+  async stages({ browser, app, expect }) {
+    for (const width of [320, 360, 390]) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app/pipeline/warehouse-network');
+      const { gaps, named } = await page
+        .locator('main .steps')
+        .evaluate(list => {
+          const words = [...list.querySelectorAll('.steps-title')].map(one => {
+            const range = document.createRange();
+            range.selectNodeContents(one);
+            const seen = one.getBoundingClientRect().width > 1;
+            return {
+              text: one.textContent,
+              seen,
+              box: range.getBoundingClientRect(),
+            };
+          });
+          const seen = words.filter(one => one.seen);
+          return {
+            gaps: seen
+              .slice(1)
+              .map((one, k) => one.box.left - seen[k].box.right),
+            named: seen.map(one => one.text),
+          };
+        });
+      expect(
+        `the stages’ names keep apart, ${width}`,
+        named.includes('Negotiating') && gaps.every(gap => gap >= 3),
+        { gaps, named }
+      );
+      await page.context().close();
+    }
   },
 
   async export({ browser, app, expect }) {

@@ -54,7 +54,7 @@ function Brand() {
 // Says the data is made up, and puts it back as it started. The accounts
 // stay, so whoever pressed it stays signed in.
 function DemoNote() {
-  const [send, problem] = useSend();
+  const [send, toast] = useSend();
   const [busy, setBusy] = useState(false);
   return (
     <Box
@@ -79,14 +79,14 @@ function DemoNote() {
         isLoading={busy}
         onClick={async () => {
           setBusy(true);
-          await send(crmApi.reset);
+          await send(crmApi.reset, 'The data is back as it started.');
           setBusy(false);
         }}
       >
         <Icon name="rotate-left" />
         <Span>Reset the data</Span>
       </Button>
-      {problem}
+      {toast}
     </Box>
   );
 }
@@ -97,7 +97,7 @@ export function AppLayout() {
   const submit = useSubmit();
   // The board's five columns need the room, so the nav starts folded there.
   // Whoever folds it or opens it by hand has it their way from then on.
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const onBoard = pathname === '/app/pipeline';
   const [folded, setFolded] = useState<boolean>();
   const mine = crm.tasks.filter(
@@ -202,10 +202,17 @@ export function AppLayout() {
               hint: crm.companyName(d.company),
             })),
           ]}
-          // An action on the page already open shows its form over it, where it is.
-          onSelect={to =>
-            navigate(to, { preventScrollReset: to === `${pathname}?add=1` })
-          }
+          // An action on the page already open shows its form over it, where
+          // it is and with its filters.
+          onSelect={to => {
+            if (to !== `${pathname}?add=1`) return void navigate(to);
+            const query = new URLSearchParams(search);
+            query.set('add', '1');
+            void navigate(
+              { search: query.toString() },
+              { preventScrollReset: true }
+            );
+          }}
         />
       }
       actions={

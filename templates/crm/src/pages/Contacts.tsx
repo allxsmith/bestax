@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigation, useSearchParams } from 'react-router';
+import { Link, useNavigation } from 'react-router';
 import {
   Avatar,
   Block,
@@ -21,6 +21,7 @@ import { dueInLine, lastSpoke } from '../dates';
 import { AddContact } from '../composites/AddForms';
 import { PageHeader } from '../composites/PageHeader';
 import { Email, KIND, Owner, RelationshipTag } from '../composites/Tags';
+import { tableInAddress, useAddress } from '../composites/useAddress';
 import { quietFor, useCrm } from '../composites/useCrm';
 import { useNarrow } from '../composites/useNarrow';
 import { useSend } from '../composites/useSend';
@@ -56,6 +57,8 @@ function LastSpoke({ contact: c }: { contact: Contact }) {
     </Span>
   );
 }
+
+const PAGE_SIZES = [10, 25, 50];
 
 function useColumns(): DataTableColumn<Contact>[] {
   const { companyName, person, tasks } = useCrm();
@@ -190,14 +193,22 @@ function useSheet(): DataTableColumn<Contact>[] {
 
 export function Contacts() {
   const { contacts, companies, companyName, person } = useCrm();
-  const [params, setParams] = useSearchParams();
   const navigation = useNavigation();
   const [send, problem] = useSend();
   const [adding, setAdding] = useState(false);
-  const [owner, setOwner] = useState('');
-  const [pageSize, setPageSize] = useState(10);
-  const view = VIEWS.find(v => v.key === params.get('view')) ?? VIEWS[0];
-  const company = params.get('company') ?? '';
+  const [held, change, addressWith] = useAddress(
+    'view',
+    'q',
+    'company',
+    'owner',
+    'sort',
+    'page',
+    'rows'
+  );
+  const { company } = held;
+  const owner = Object.hasOwn(TEAM, held.owner) ? held.owner : '';
+  const pageSize = PAGE_SIZES.find(size => String(size) === held.rows) ?? 10;
+  const view = VIEWS.find(v => v.key === held.view) ?? VIEWS[0];
   const rows = useMemo(
     () =>
       contacts.filter(
@@ -208,8 +219,10 @@ export function Contacts() {
       ),
     [contacts, view, owner, company]
   );
+  const columns = useColumns();
   const table = useDataTable({
-    columns: useColumns(),
+    ...tableInAddress(held, change, columns),
+    columns,
     data: rows,
     selectionMode: 'multiple',
     pageSize,
@@ -222,23 +235,10 @@ export function Contacts() {
   if (selectionFor !== shown) {
     setSelectionFor(shown);
     if (table.state.selected.length) table.setSelected([]);
-    table.setPage(1);
   }
-  const setCompany = (id: string) =>
-    setParams(
-      now => {
-        if (id) now.set('company', id);
-        else now.delete('company');
-        return now;
-      },
-      { replace: true, preventScrollReset: true }
-    );
   const filtered = Boolean(table.state.search || owner || company);
   const clear = () => {
-    setOwner('');
-    setCompany('');
-    table.setSearch('');
-    table.setPage(1);
+    change({ q: '', company: '', owner: '', page: '' });
     // The button goes with the filters, so focus moves to the search box.
     document
       .querySelector<HTMLInputElement>('#contacts input[type="search"]')
@@ -284,7 +284,12 @@ export function Contacts() {
         view={view.key}
         renderViewLink={(v, children, active) => (
           <Link
-            to={v.key === 'all' ? '/app/contacts' : `?view=${v.key}`}
+            to={{
+              search: addressWith({
+                view: v.key === 'all' ? '' : v.key,
+                page: '',
+              }),
+            }}
             preventScrollReset
             aria-current={active ? 'page' : undefined}
           >
@@ -296,7 +301,9 @@ export function Contacts() {
             <Select
               aria-label="Company"
               value={company}
-              onChange={event => setCompany(event.target.value)}
+              onChange={event =>
+                change({ company: event.target.value, page: '' })
+              }
             >
               <option value="">All companies</option>
               {companies.map(c => (
@@ -308,7 +315,9 @@ export function Contacts() {
             <Select
               aria-label="Owner"
               value={owner}
-              onChange={event => setOwner(event.target.value)}
+              onChange={event =>
+                change({ owner: event.target.value, page: '' })
+              }
             >
               <option value="">Any owner</option>
               {(Object.keys(TEAM) as PersonId[]).map(id => (
@@ -388,8 +397,8 @@ export function Contacts() {
             </EmptyState.Actions>
           </EmptyState>
         }
-        pageSizes={[10, 25, 50]}
-        onPageSizeChange={setPageSize}
+        pageSizes={PAGE_SIZES}
+        onPageSizeChange={size => change({ rows: String(size), page: '' })}
       />
       <AddContact open={adding} onClose={() => setAdding(false)} />
       {problem}

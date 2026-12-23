@@ -141,6 +141,7 @@ export function DealPage() {
         </Flex>
         <Steps
           aria-label="The deal’s stages"
+          className="deal-steps"
           value={signed ? STAGES.length : STAGES.indexOf(deal.stage)}
           size="small"
           mobileMode="compact"
