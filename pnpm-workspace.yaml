@@ -210,7 +210,26 @@ overrides:
 # and re-run `pnpm audit --audit-level=high` once its package publishes a fix
 # or GitHub withdraws the advisory.
 auditConfig:
-  ignoreGhsas: []
+  ignoreGhsas:
+    # bestax:review 2027-02-13 — quarterly sweep; drop once Docusaurus moves to a
+    # cheerio, svgo and html-webpack-plugin whose css-select asks for domutils
+    # 4.1.0 or later, or a patched 2.x or 3.x is published.
+    # domutils removeSubsets() CPU use on many nested or sibling nodes, fixed
+    # only in 4.1.0. The tree holds 2.x and 3.x, and 4 can't be forced on their
+    # parents: it stopped re-exporting domhandler's isTag, which css-select 4 and
+    # 5 and cheerio-select 2 call on it, so any cheerio selector throws
+    # "adapter.isTag is not a function". The newest cheerio still asks for
+    # domutils 3. Only the private docs package reaches domutils, through the
+    # Docusaurus build, and nothing published depends on it. The build hands it
+    # this repo's own pages, SVGs and webpack errors, never a visitor's input,
+    # and the blog feed's selectors call removeSubsets with one node.
+    - GHSA-42h4-gpjh-8xhf
+    # bestax:review 2027-02-13 — quarterly sweep; same package and same fix as the
+    # entry above, so drop the two together.
+    # domutils getFeed() output growing with nested feed items. Only htmlparser2's
+    # parseFeed calls it, and nothing in the tree calls parseFeed: the docs build
+    # writes the blog's RSS and Atom feeds and never parses one.
+    - GHSA-67qx-9g9r-35qr
 
 # Strict, symlinked node_modules prevents phantom dependencies (using packages
 # we never declared). Narrow public hoists only for tooling that needs a flat
