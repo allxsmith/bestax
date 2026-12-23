@@ -37,17 +37,24 @@ const SCENARIOS = {
           )
           .catch(() => {});
       const found = await timings(page);
-      const own = found.filter(
-        ({ delay, duration }) => delay === '900ms' || duration === '500ms'
-      );
-      expect(
-        reducedMotion === 'reduce'
-          ? 'no timing of their own with reduced motion on'
-          : 'their own timing with motion on',
-        found.length === 2 &&
-          own.length === (reducedMotion === 'reduce' ? 0 : 2),
-        found
-      );
+      if (reducedMotion === 'reduce')
+        expect(
+          'no timing of their own with reduced motion on',
+          found.length === 2 &&
+            found.every(
+              ({ delay, duration }) => delay !== '900ms' && duration !== '500ms'
+            ),
+          found
+        );
+      else
+        expect(
+          'their own timing with motion on',
+          found.length === 2 &&
+            found.every(
+              ({ delay, duration }) => delay === '900ms' && duration === '500ms'
+            ),
+          found
+        );
       await page.close();
     }
   },
