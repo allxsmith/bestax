@@ -253,6 +253,7 @@
         "acceptsFile",
         "classNames",
         "filesFromTransfer",
+        "focusControl",
         "useBulmaClasses",
         "useClipboard",
         "useControlled",
@@ -563,8 +564,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 22,
-      "exampleCount": 6
+      "propCount": 25,
+      "exampleCount": 8
     },
     {
       "name": "ChoroplethChart",
@@ -1631,8 +1632,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 21,
-      "exampleCount": 6
+      "propCount": 24,
+      "exampleCount": 8
     },
     {
       "name": "Rate",
@@ -2221,6 +2222,18 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 1
+    },
+    {
+      "name": "focusControl",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "focusControl moves focus to a form control through its ref, whatever element the ref holds, such as the first field with an error after a failed submit.",
+      "slug": "helpers/focuscontrol",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { focusControl } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 2
     },
     {
       "name": "useBulmaClasses",

@@ -252,6 +252,9 @@ export type { StatusRegionProps } from './helpers/statusRegion';
 export { useControlled } from './helpers/useControlled';
 export { mergeRefs, useMergedRef } from './helpers/mergeRefs';
 
+// Focusing a form control through its ref, whatever element the ref holds
+export { focusControl } from './helpers/focusControl';
+
 // Following the reduced-motion preference in script
 export { usePrefersReducedMotion } from './helpers/usePrefersReducedMotion';
 
