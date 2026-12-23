@@ -1,3 +1,11 @@
+## [5.93.3](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.2...@allxsmith/bestax-bulma@5.93.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ignore separator right after auto-advancing a date segment ([#3160](https://github.com/allxsmith/bestax/issues/3160)) ([da9f786](https://github.com/allxsmith/bestax/commit/da9f786403a36213ba113b9bef0465e653f37e5a))
+* **bulma-ui:** keep picker trigger icon color when a left icon is present ([#3161](https://github.com/allxsmith/bestax/issues/3161)) ([9ad50eb](https://github.com/allxsmith/bestax/commit/9ad50eb055e5333bea85dc97af8e9975b864e1b0))
+
 ## [5.93.2](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.1...@allxsmith/bestax-bulma@5.93.2) (2026-12-23)
 
 
