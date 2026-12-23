@@ -40,7 +40,7 @@ function Header() {
         <Navbar>
           <Container>
             <Navbar.Brand>
-              <Navbar.Item href="#">
+              <Navbar.Item href="#hero">
                 {/* From the site's base, so the logo still loads when the
                     page is served under a path of its own. */}
                 <img

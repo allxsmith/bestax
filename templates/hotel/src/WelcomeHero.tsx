@@ -12,6 +12,7 @@ import { SeasideResort } from './scenes/seaside-resort';
 function WelcomeHero() {
   return (
     <Hero
+      id="welcome"
       as="header"
       size="fullheight"
       className="hotel-welcome"

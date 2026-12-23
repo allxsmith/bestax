@@ -12,7 +12,7 @@ import { HomeStreet } from './scenes/home-street';
 /** The call to action for landlords, over a street of homes at dusk. */
 function Landlords() {
   return (
-    <Hero size="medium" color="light" className="rent-landlords">
+    <Hero id="landlords" size="medium" color="light" className="rent-landlords">
       <Hero.Body>
         <Container textAlign="centered">
           <SubTitle as="h2">For landlords &amp; property managers</SubTitle>
