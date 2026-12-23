@@ -1,6 +1,6 @@
 /**
  * The wedding planner's steps on a phone: their text keeps clear of the
- * screen's edges.
+ * screen's edges, and the page doesn't pan sideways.
  *
  * docs/scripts/part-browser-test.mjs (`browser-test wedding-planner`) runs it in
  * Chromium against a build of the project, and hands in Playwright and the
@@ -52,6 +52,11 @@ const SCENARIOS = {
         found.parts > 0 && found.left >= ROOM && found.right >= ROOM,
         found
       );
+      const pans = await page.evaluate(() => {
+        const { scrollWidth, clientWidth } = document.documentElement;
+        return scrollWidth - clientWidth;
+      });
+      expect(`the page doesn't pan sideways, ${width}`, pans <= 0, { pans });
       await page.close();
     }
   },
