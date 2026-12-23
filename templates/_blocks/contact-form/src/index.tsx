@@ -27,6 +27,7 @@ import {
   SegmentedControl,
   Select,
   Span,
+  StatusRegion,
   Strong,
   TextArea,
   Title,
@@ -161,6 +162,13 @@ function Trouble({
   );
 }
 
+/** What the form says aloud, with a new `id` each time. */
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 export function ContactForm({
   onSend,
   topic,
@@ -237,6 +245,11 @@ export function ContactForm({
   // The date fields whose text wasn't a day. The field drops such text as it's
   // left, so the line under it says so, and the next try to send stops there.
   const [unread, setUnread] = useState<string[]>([]);
+  // Why a date was refused, said as its field is left, since the focus has gone
+  // by then. A try to send takes the focus to what's wrong, so it clears this.
+  const [said, setSaid] = useState<Said[]>([]);
+  const say = (text: string) =>
+    setSaid(([last]) => [{ id: String(Number(last?.id ?? 0) + 1), text }]);
   const setExtra = (name: string, value: string) => {
     setUnread(now => now.filter(other => other !== name));
     setValues(now => ({ ...now, extras: { ...now.extras, [name]: value } }));
@@ -253,12 +266,16 @@ export function ContactForm({
     const same = next === (values.extras[name] ?? '');
     if (same && (next || !typed.trim()) && !unread.includes(name)) return;
     setExtra(name, next);
-    if (!day && typed.trim()) setUnread(now => [...now, name]);
+    if (!day && typed.trim()) {
+      setUnread(now => [...now, name]);
+      say(NOT_A_DAY);
+    }
   };
 
   const send = async (event: FormEvent) => {
     event.preventDefault();
     if (status === 'sending') return;
+    setSaid([]);
     const found = findProblems(values, {
       fields,
       needsTopic: topic?.required,
@@ -543,6 +560,7 @@ export function ContactForm({
   ];
   const form = (
     <form ref={formRef} noValidate onSubmit={send}>
+      <StatusRegion items={said} describe={sayText} />
       {heading && <Block mb="5">{heading}</Block>}
       {status === 'failed' ? (
         <Trouble

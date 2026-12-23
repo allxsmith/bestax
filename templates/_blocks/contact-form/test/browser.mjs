@@ -9,6 +9,18 @@
  */
 /* global document */
 
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const SCENARIOS = [
   'problems',
   'topic',
@@ -181,6 +193,7 @@ export async function run({
         (await wrong.count()) === 1 &&
           (await day.getAttribute('aria-invalid')) === 'true'
       );
+      record('and aloud', await saidAloud(page, /That isn.t a day/));
       await press(tuner).click();
       record(
         'and holds the form back',
@@ -189,7 +202,11 @@ export async function run({
       );
       await day.focus();
       await elsewhere.focus();
-      record('until the field is left empty', (await wrong.count()) === 0);
+      record(
+        'until the field is left empty',
+        (await wrong.count()) === 0 &&
+          (await day.getAttribute('aria-invalid')) === null
+      );
       await press(tuner).click();
       await page.getByText('Thanks, Ona.').waitFor();
       record('a repair needs no day', true);
