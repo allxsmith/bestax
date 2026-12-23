@@ -38,12 +38,14 @@ describe('FormSlider with range', () => {
 
   function Probe(props: {
     price?: [number, number];
+    mode?: 'onBlur';
     onChange?: (value: [number, number]) => void;
     onSubmit?: (values: unknown) => void;
   }) {
     const made = useForm({
       schema,
       defaultValues: { price: props.price },
+      mode: props.mode,
     });
     form = made;
     return (
@@ -77,6 +79,19 @@ describe('FormSlider with range', () => {
     act(() => form.reset());
     expect(low()).toHaveValue('20');
     expect(high()).toHaveValue('80');
+  });
+
+  it('checks on blur as focus leaves both thumbs, not between them', async () => {
+    render(<Probe price={[20, 25]} mode="onBlur" />);
+    act(() => low().focus());
+    act(() => high().focus());
+    expect(
+      screen.queryByText('Leave at least 10 between')
+    ).not.toBeInTheDocument();
+    act(() => screen.getByRole('button', { name: 'Save' }).focus());
+    expect(
+      await screen.findByText('Leave at least 10 between')
+    ).toBeInTheDocument();
   });
 
   it('shows its whole span while the form holds nothing', () => {

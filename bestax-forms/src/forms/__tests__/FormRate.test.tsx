@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { z } from 'zod';
 import { Form } from '../Form';
@@ -75,5 +75,29 @@ describe('FormRate', () => {
     await user.keyboard('{End}');
     await user.click(screen.getByRole('button', { name: 'Send' }));
     expect(onSubmit).toHaveBeenCalledWith({ stars: 5 });
+  });
+
+  it('checks on blur as focus leaves the stars, not as it moves between them', async () => {
+    const user = userEvent.setup();
+    const schema = z.object({ stars: z.number().min(3, 'Three or more') });
+    function Probe() {
+      const form = useForm({
+        schema,
+        defaultValues: { stars: 0 },
+        mode: 'onBlur',
+      });
+      return (
+        <Form form={form} onSubmit={() => {}}>
+          <FormRate name="stars" control={form.control} label="Rating" />
+          <button type="submit">Send</button>
+        </Form>
+      );
+    }
+    render(<Probe />);
+    await user.click(screen.getByRole('radio', { name: '1 star' }));
+    await user.click(screen.getByRole('radio', { name: '2 stars' }));
+    expect(screen.queryByText('Three or more')).not.toBeInTheDocument();
+    act(() => screen.getByRole('button', { name: 'Send' }).focus());
+    expect(await screen.findByText('Three or more')).toBeInTheDocument();
   });
 });
