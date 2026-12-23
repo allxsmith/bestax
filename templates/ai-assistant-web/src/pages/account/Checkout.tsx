@@ -17,6 +17,7 @@ import {
   Paragraph,
   Select,
   Span,
+  StatusRegion,
   Strong,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -31,6 +32,7 @@ import {
   type TestCard,
 } from '../../blocks/test-card-field';
 import {
+  isPlanId,
   money,
   paidOf,
   planById,
@@ -65,7 +67,12 @@ export function Checkout() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const changing = params.get('card') === 'change';
-  const [kept] = useState(() => readPick(whoOf(session)));
+  const [kept] = useState(() => {
+    const chosen = readPick(whoOf(session));
+    // A link can name the plan, as it can on the page that picks one.
+    const asked = params.get('plan');
+    return isPlanId(asked) ? { ...chosen, plan: asked } : chosen;
+  });
   // Changing a card is for the plan already paid for, not the one being
   // chosen.
   const pick = changing ? paidOf(kept, session) : kept;
@@ -89,14 +96,19 @@ export function Checkout() {
         ?.focus();
   }, [heldUp]);
   const [problems, setProblems] = useState<CardProblems>({});
-  const [declined, setDeclined] = useState<string | null>(null);
+  // The card's last digits, and whether the one before was declined too.
+  const [declined, setDeclined] = useState<{
+    ending: string;
+    isAgain: boolean;
+  } | null>(null);
   const [checking, setChecking] = useState<string | null>(null);
 
   // A plan that is ending has no next payment for a new card to make.
   if (changing && paidOf(kept, session).isEnding)
     return <Navigate to="/app/settings/billing" replace />;
   // Free has nothing to pay for.
-  if (plan.monthly === 0) return <Navigate to="/plan" replace />;
+  if (plan.monthly === 0)
+    return <Navigate to={`/plan?plan=${plan.id}`} replace />;
 
   const done = (number: string) => {
     // What was paid is written only here, once a card goes through. A
@@ -115,7 +127,10 @@ export function Checkout() {
       },
       whoOf(session)
     );
-    navigate(changing ? '/app/settings/billing' : '/checkout/done');
+    // In this page's place, so Back never opens the form to pay again.
+    navigate(changing ? '/app/settings/billing' : '/checkout/done', {
+      replace: true,
+    });
   };
   const pay = (event: FormEvent) => {
     event.preventDefault();
@@ -128,7 +143,10 @@ export function Checkout() {
       return;
     }
     if (checked.card.outcome === 'declined') {
-      setDeclined(lastFour(card.number));
+      setDeclined({
+        ending: lastFour(card.number),
+        isAgain: declined !== null,
+      });
       setHeldUp(times => times + 1);
       setProblems({
         number: `Declined. Use ${CARDS[0].number.replace(/(.{4})(?=.)/g, '$1 ')} to see it go through.`,
@@ -141,7 +159,7 @@ export function Checkout() {
     <SetupFrame step={changing ? undefined : 2}>
       <Columns isDesktop gap={6}>
         <Column sizeDesktop={7}>
-          <Title as="h1" textSize="3" mb="2">
+          <Title as="h1" tabIndex={-1} textSize="3" mb="2">
             {changing ? 'Change your card' : `Pay for ${plan.name}`}
           </Title>
           <Paragraph mb="4">
@@ -185,8 +203,8 @@ export function Checkout() {
             >
               <Strong>Your card was declined</Strong>
               <Paragraph textSize="7">
-                The issuer said no (test number ending {declined}). Nothing was
-                charged. Try another card.
+                The issuer said no (test number ending {declined.ending}).
+                Nothing was charged. Try another card.
               </Paragraph>
             </Notification>
           )}
@@ -268,6 +286,18 @@ export function Checkout() {
                 </Span>
               </Button>
             </form>
+            {/* A press can leave the focus where it was, and says so here. The
+                alert above speaks for a first decline, not for one after it. */}
+            <StatusRegion
+              items={heldUp > 0 ? [{ id: `held-up-${heldUp}` }] : []}
+              describe={() =>
+                !declined
+                  ? 'Not sent yet. The fields that need a change are marked.'
+                  : declined.isAgain
+                    ? 'Your card was declined. Nothing was charged.'
+                    : null
+              }
+            />
           </Box>
         </Column>
         <Column sizeDesktop={5}>
@@ -298,7 +328,12 @@ export function Checkout() {
                 </Span>
               </Flex>
               {!changing && (
-                <Button as={Link} to="/plan" size="small" color="ghost">
+                <Button
+                  as={Link}
+                  to={`/plan?plan=${plan.id}`}
+                  size="small"
+                  color="ghost"
+                >
                   Change
                 </Button>
               )}
