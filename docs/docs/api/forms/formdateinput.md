@@ -166,7 +166,7 @@ With `control={form.control}`, `name` is held to the form's date fields, as
   ref ([#2949](https://github.com/allxsmith/bestax/issues/2949)). The error still shows and still
   describes the picker, so put it where a user sees it, or bind the picker with a popover.
 - **A form that validates on blur checks once focus leaves the picker,** not as its popover opens or
-  as focus moves between its parts. That goes for an `inline` picker too. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
+  as focus moves between its parts. That goes for an `inline` picker too. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.
 - Everything on the [`DateInput` page](../form/datetime/dateinput.md#accessibility) applies.
 
 ---

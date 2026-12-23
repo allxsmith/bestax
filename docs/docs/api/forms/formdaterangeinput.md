@@ -179,7 +179,7 @@ With `control={form.control}`, `name` is held to the form's fields that hold a p
   ref ([#2949](https://github.com/allxsmith/bestax/issues/2949)). The error still shows and still
   describes the range.
 - **A form that validates on blur checks once focus leaves the range,** not on the way from one input
-  to the other or into the popover, so it doesn't check a range the user is still filling in. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
+  to the other or into the popover, so it doesn't check a range the user is still filling in. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.
 - Everything on the [`DateRangeInput` page](../form/datetime/daterangeinput.md#accessibility) applies.
 
 ---
