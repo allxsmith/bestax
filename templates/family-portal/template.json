@@ -1,0 +1,95 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Family portal",
+  "description": "An elementary school's portal for families: two children's day, timetable, homework, progress, messages, calendar and forms, behind a sign-in.",
+  "kind": "dashboard/project-tracker",
+  "industries": ["education/school"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Sign in"
+    },
+    {
+      "path": "/sign-up",
+      "title": "Sign up"
+    },
+    {
+      "path": "/app",
+      "title": "Today"
+    },
+    {
+      "path": "/app/timetable",
+      "title": "Timetable"
+    },
+    {
+      "path": "/app/homework",
+      "title": "Homework"
+    },
+    {
+      "path": "/app/homework/diorama",
+      "title": "Assignment"
+    },
+    {
+      "path": "/app/progress",
+      "title": "Progress"
+    },
+    {
+      "path": "/app/messages",
+      "title": "Messages"
+    },
+    {
+      "path": "/app/calendar",
+      "title": "Calendar"
+    },
+    {
+      "path": "/app/forms",
+      "title": "Forms"
+    },
+    {
+      "path": "/app/forms/science-center",
+      "title": "Permission slip"
+    },
+    {
+      "path": "/app/account/security",
+      "title": "Security"
+    },
+    {
+      "path": "/app/account/two-factor",
+      "title": "Two-factor sign-in"
+    }
+  ],
+  "card": "/app",
+  "blocks": [
+    "activity-feed",
+    "app-shell",
+    "auth-kit",
+    "board",
+    "chart-panel",
+    "color-scheme",
+    "data-table-panel",
+    "event-list",
+    "file-save",
+    "kpi-tile",
+    "month-calendar",
+    "section-box",
+    "timetable"
+  ],
+  "dependencies": {
+    "@fontsource-variable/lexend": "^5.3.1"
+  },
+  "tags": ["school", "family", "parents", "timetable", "homework", "calendar"],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22",
+  "scenes": ["schoolhouse-hill"]
+}

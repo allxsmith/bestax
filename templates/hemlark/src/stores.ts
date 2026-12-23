@@ -8,10 +8,21 @@ import {
 } from './blocks/checkout';
 import type { Review } from './blocks/reviews';
 import { createBrowserStore } from './blocks/saved-items';
-import { createCartStore, type CartLine } from './blocks/store-kit';
+import {
+  createCartStore,
+  formatMoney,
+  type CartLine,
+} from './blocks/store-kit';
 import { api } from './api';
 import { SEED_ORDERS } from './data/orders';
 import { findPiece, madeOf, type Piece } from './data/products';
+import {
+  cardInUse,
+  giftCards,
+  isGiftCard,
+  issueCard,
+  spendCard,
+} from './gifts';
 import { createKept, useKept } from './list';
 
 export const bag = createCartStore('hemlark-bag');
@@ -37,6 +48,12 @@ const sold = createKept<Record<string, number>>('hemlark-sold', held =>
       )
     : {}
 );
+
+/** Keeps this many of a line back for a swap, or lets them go again. */
+export const holdStock = (id: string, count: number) => {
+  const counts = sold.get();
+  sold.set({ ...counts, [id]: Math.max((counts[id] ?? 0) + count, 0) });
+};
 
 const left = (
   counts: Record<string, number>,
@@ -90,7 +107,25 @@ const orders = createMockOrders({
   send: api.receipt,
 });
 
+/** Puts an order's pieces in the bag again, those still in stock and at today's price. */
+export const buyAgain = (order: Order) => {
+  for (const line of order.lines) {
+    const piece = findPiece(line.productId);
+    const { color = '', size = '' } = line.data ?? {};
+    const max = piece ? left(sold.get(), piece, color, size) : 0;
+    if (piece && max > 0) bag.add({ ...line, price: piece.price, max });
+  }
+};
+
 export const findOrder = orders.order;
+
+/** The order with this number, if it was placed with this email. */
+export function orderFor(id: string, email: string): Order | undefined {
+  const order = findOrder(id.trim().toUpperCase());
+  return order?.email.toLowerCase() === email.trim().toLowerCase()
+    ? order
+    : undefined;
+}
 
 /** The orders a signed-in shopper sees: the ones under their email address. */
 export const ordersOf = (email: string): Order[] =>
@@ -99,6 +134,7 @@ export const ordersOf = (email: string): Order[] =>
     .filter(order => order.email.toLowerCase() === email.toLowerCase());
 
 const stockProblem = (line: CartLine) => {
+  if (isGiftCard(line)) return [];
   const piece = findPiece(line.productId);
   const { color = '', size = '' } = line.data ?? {};
   const count = piece ? left(sold.get(), piece, color, size) : 0;
@@ -113,14 +149,43 @@ const stockProblem = (line: CartLine) => {
   ];
 };
 
+/** Makes the card a gift line paid for, and emails it to whoever it is for. */
+const sendCard = async (line: CartLine, from: string) => {
+  const { to = '', name = '', note = '', on = '' } = line.data ?? {};
+  const code = issueCard(line.price);
+  await api
+    .giftCard({
+      to,
+      subject: `${from} sent you a Hemlark gift card`,
+      text: `For ${name}: ${formatMoney(line.price)} to spend at Hemlark. ${note ? `“${note}” ` : ''}Your code is ${code}. A real shop would send this on ${on}. This one is a demo, so it is here already and buys nothing real.`,
+      link: '/gift-cards',
+    })
+    // The card is made and paid for whether or not its email goes.
+    .catch(() => undefined);
+};
+
 /** Places an order: checks the stock, takes the payment, then takes what sold off the shelf. */
 export const placeOrder: PlaceOrder = async draft => {
   const problems = draft.lines.flatMap(stockProblem);
+  // The card may have been spent in another tab since the page was drawn.
+  const code = draft.data?.giftCard ?? '';
+  const credit = draft.totals.credit ?? 0;
+  if (credit > (giftCards.get()[code] ?? 0)) {
+    problems.push({
+      message: 'That gift card has less on it now. Take it off and try again.',
+    });
+  }
   if (problems.length > 0) return { ok: false, problems };
   const result = await orders.placeOrder(draft);
   if (result.ok) {
+    spendCard(code, credit);
+    cardInUse.set('');
     const counts = { ...sold.get() };
     for (const line of draft.lines) {
+      if (isGiftCard(line)) {
+        void sendCard(line, draft.address.firstName);
+        continue;
+      }
       counts[line.id] = (counts[line.id] ?? 0) + line.quantity;
     }
     sold.set(counts);

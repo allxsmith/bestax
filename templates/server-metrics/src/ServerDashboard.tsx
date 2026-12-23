@@ -2,14 +2,9 @@
 import { PageTitle } from './composites/PageTitle.tsx';
 import { DashFrame } from './blocks/dashboard-frame';
 import { DashBar, DashRows, Dashboard } from './blocks/dashboard-shell';
+import { firingIn } from './blocks/dashboard-panels';
 import { HOSTS, type Host } from './data/hosts.ts';
-import {
-  alertRules,
-  cpuBusy,
-  firingIn,
-  hostAt,
-  mountPercent,
-} from './data/metrics.ts';
+import { alertRules, cpuBusy, hostAt, mountPercent } from './data/metrics.ts';
 import { ROWS } from './rows.ts';
 import { HostProvider, useHost } from './useHost.tsx';
 import { Cpu } from './rows/Cpu.tsx';

@@ -25,7 +25,7 @@ export function Subscribe() {
 
   const join = (event: FormEvent) => {
     event.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       const wrong = 'Add an address like you@example.com.';
       setProblem(wrong);
       say(wrong);

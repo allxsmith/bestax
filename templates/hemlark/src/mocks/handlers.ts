@@ -1,4 +1,4 @@
-// Hemlark's mock API: the three things the shop emails about. Each lands in
+// Hemlark's mock API: the things the shop emails about. Each lands in
 // the auth kit's demo outbox, which the page viewer shows, so a visitor sees
 // the message a real backend would have sent.
 import { http, HttpResponse } from 'msw/http';
@@ -26,5 +26,7 @@ async function mail(request: Request) {
 export const hemlarkHandlers = [
   http.post('/api/receipts', ({ request }) => mail(request)),
   http.post('/api/letters', ({ request }) => mail(request)),
+  http.post('/api/gift-cards', ({ request }) => mail(request)),
+  http.post('/api/stock-alerts', ({ request }) => mail(request)),
   http.post('/api/questions', ({ request }) => mail(request)),
 ];

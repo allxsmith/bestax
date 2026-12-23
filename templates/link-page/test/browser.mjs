@@ -176,6 +176,12 @@ const SCENARIOS = {
       'a bad address takes the focus back',
       await field.evaluate(node => node === document.activeElement)
     );
+    await field.fill('ruth@adebayo@example.com');
+    await field.press('Enter');
+    expect(
+      'an address with two @ signs is refused',
+      (await page.locator('main [aria-invalid="true"]').count()) === 1
+    );
     await field.fill('ruth@example.com');
     await field.press('Enter');
     await page.getByText(/lands in your inbox/).waitFor();
@@ -229,6 +235,12 @@ const SCENARIOS = {
     expect(
       'the field with the problem takes the focus',
       await email.evaluate(node => node === document.activeElement)
+    );
+    await email.fill('ruth@adebayo@example.com');
+    await email.press('Enter');
+    expect(
+      'an address with two @ signs is refused',
+      (await dialog.locator('[aria-invalid="true"]').count()) === 1
     );
     await email.fill('ruth@example.com');
     await email.press('Enter');

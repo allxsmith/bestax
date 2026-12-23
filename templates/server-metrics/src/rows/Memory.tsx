@@ -2,6 +2,7 @@ import { Span } from '@allxsmith/bestax-bulma';
 import {
   BarGauge,
   TimeSeries,
+  firingIn,
   seriesData,
   stacked,
   type TimeSeriesLine,
@@ -9,7 +10,6 @@ import {
 import { DashLine, DashRow } from '../blocks/dashboard-shell';
 import { HostPanel } from '../composites/HostPanel.tsx';
 import {
-  firingIn,
   formatSize,
   memoryParts,
   memoryRows,

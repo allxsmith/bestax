@@ -673,6 +673,30 @@ function example() {
 }
 ```
 
+### With bestax-forms
+
+[`FormCombobox`](../forms/formcombobox.md), from `@allxsmith/bestax-forms`, is this component, given `data`, bound to a field of a form: the form holds the picked value, or an array of them with `multiple`, validates it with a schema, and shows the field's error as the `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Address() {
+  const schema = z.object({ country: z.string('Pick a country') });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Address" onSubmit={() => {}}>
+      <FormCombobox
+        name="country"
+        label="Country"
+        data={['Canada', 'France', 'Japan']}
+      />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ### Compound (dot-notation) usage
 
 Every part, in dot notation: `Combobox.Input`, `Combobox.Menu`, `Combobox.List`,
@@ -913,6 +937,8 @@ and a click in the field opens the list. A press in the list never takes focus f
 | `fieldClassName`  | `string`                                                                         | —               | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `className`       | `string`                                                                         | —               | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `ref`             | `React.Ref<HTMLDivElement>`                                                      | —               | Ref forwarded to the `div.combobox` around the field and the list. It doesn't take focus itself, so focus the control through it with `focusControl`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `onFocus`         | `React.FocusEventHandler<HTMLDivElement>`                                        | —               | Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, the list and, with `multiple`, the tags.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `onBlur`          | `React.FocusEventHandler<HTMLDivElement>`                                        | —               | Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, the list and, with `multiple`, the tags.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `...`             | All standard `<div>` attributes and Bulma helper props                           | —               | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 **Types:**

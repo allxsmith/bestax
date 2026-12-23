@@ -61,11 +61,15 @@ export interface Plan {
 
 export type Period = 'monthly' | 'yearly';
 
-/** Rounds to whole dollars, or to cents for a plan priced with them. */
-const rounded = ({ price, yearly = 0 }: Plan, dollars: number) =>
+/**
+ * `dollars` times `scale`, to whole dollars, or to cents for a plan priced
+ * with them. It scales whole cents, since 1.13 * 1.5 falls just short of the
+ * half cent that rounds up.
+ */
+const rounded = ({ price, yearly = 0 }: Plan, dollars: number, scale = 1) =>
   Number.isInteger(price) && Number.isInteger(yearly)
-    ? Math.round(dollars)
-    : Math.round(dollars * 100) / 100;
+    ? Math.round(dollars * scale)
+    : Math.round(Math.round(dollars * 100) * scale) / 100;
 
 /** `1,200` or `3.99`: cents only where there are some. */
 const inDollars = (dollars: number) =>
@@ -80,14 +84,14 @@ const inDollars = (dollars: number) =>
  */
 export const yearlyTotal = (plan: Plan, scale = 1) =>
   plan.yearly === undefined
-    ? rounded(plan, rounded(plan, plan.price * scale) * 10)
-    : rounded(plan, plan.yearly * scale);
+    ? rounded(plan, rounded(plan, plan.price, scale) * 10)
+    : rounded(plan, plan.yearly, scale);
 
 /** What a plan costs a month: billed monthly, or its yearly bill spread over twelve. */
 export const monthlyPrice = (plan: Plan, period: Period, scale = 1) =>
   period === 'yearly'
     ? rounded(plan, yearlyTotal(plan, scale) / 12)
-    : rounded(plan, plan.price * scale);
+    : rounded(plan, plan.price, scale);
 
 /** Monthly or yearly, with a tag that says what yearly saves. */
 export function BillingSwitch({
@@ -174,7 +178,7 @@ function PlanBody({
   const bills = billing && plan.price > 0;
   const price = bills
     ? monthlyPrice(plan, period, scale)
-    : rounded(plan, plan.price * scale);
+    : rounded(plan, plan.price, scale);
   const { ink, faint, tile } = INKS[popularInk];
   const lines = [
     bills &&
@@ -272,7 +276,8 @@ function PlanBody({
  * The plans side by side, one column on a phone and three from the desktop,
  * with the billing switch above them where they bill by the month or the
  * year. `scale` multiplies every price, for a page that sizes plans by
- * usage. `action` is each plan's button.
+ * usage. `action` is each plan's button, given the plan and the billing the
+ * switch is on, so its link can carry both.
  */
 export function PricingPlans({
   plans,
@@ -302,7 +307,7 @@ export function PricingPlans({
   popularInk?: PopularInk;
   /** What the switch's tag says yearly saves, for plans with a `yearly` bill. */
   yearlyNote?: string;
-  action: (plan: Plan) => ReactNode;
+  action: (plan: Plan, period: Period) => ReactNode;
 }) {
   const [period, setPeriod] = useState<Period>('monthly');
   const body = (plan: Plan) => (
@@ -314,7 +319,7 @@ export function PricingPlans({
       billing={billing}
       popularLabel={popularLabel}
       popularInk={popularInk}
-      action={action(plan)}
+      action={action(plan, period)}
     />
   );
   return (

@@ -1,10 +1,12 @@
 import {
+  Block,
   Button,
   Column,
   Columns,
   Container,
   Content,
   Hero,
+  Link,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { FrontDesk } from './scenes/front-desk';
@@ -40,9 +42,7 @@ function About() {
       <Hero.Body>
         <Container>
           <Content>
-            <Title size="4" className="main_title">
-              Explore Bulma Hotel
-            </Title>
+            <Title size="4">Explore Bulma Hotel</Title>
           </Content>
           {/* The original's element was both `.columns` and `.content`; the
               two components nest here, and their margins collapse to the same. */}
@@ -56,34 +56,37 @@ function About() {
                   finest services, that will make your stay memorable.
                 </p>
                 <div className="reception">
-                  <Title size="5" className="main_title">
-                    Reception
-                  </Title>
+                  <Title size="5">Reception</Title>
                   {reception.map(line => (
-                    <div key={line.label} className="reception-item">
+                    <Block
+                      key={line.label}
+                      display="flex"
+                      alignItems="center"
+                      justifyContent="space-between"
+                      mb="0"
+                      className="hotel-line"
+                    >
                       <div>
                         <div>
                           <i className={`fa ${line.icon}`} aria-hidden="true" />{' '}
                           <span>{line.label}</span>
                         </div>
-                        <a href={line.href}>{line.text}</a>
+                        <Link href={line.href}>{line.text}</Link>
                       </div>
-                      <Button as="a" href={line.href} className="mobile-only">
+                      <Button as="a" href={line.href}>
                         <span>{line.action}</span>
                       </Button>
-                    </div>
+                    </Block>
                   ))}
                 </div>
               </Column>
               <Column>
-                <FrontDesk className="reception-picture" label="Bulma Hotels" />
+                <FrontDesk className="hotel-picture" label="Bulma Hotels" />
               </Column>
             </Columns>
           </Content>
           <Content>
-            <Title size="5" className="main_title">
-              Location
-            </Title>
+            <Title size="5">Location</Title>
             <p>
               Bulma Hotel is a business hotel with 45 air conditioned luxury
               rooms. The hotel is conveniently located in close proximity to

@@ -12,6 +12,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import type { FrameControls } from '../../ChatLayout.tsx';
 import { textOf, normalize } from '../../blocks/chat-demo';
+import { useScrollPlace } from '../../blocks/scroll-memory';
 import { useScriptedChat } from '../../chat/useScriptedChat.ts';
 import { useChats, type Chat } from '../../chat/store.tsx';
 import { ChatComposer } from '../../composites/ChatComposer.tsx';
@@ -30,8 +31,20 @@ export const COLUMN = {
 const BURST = 3;
 const WINDOW = 30_000;
 
-/** One chat: its thread over its composer, filling the frame. */
+/** One chat, drawn once it's back on the takes it was left showing. */
 function Conversation({ chat }: { chat: Chat }) {
+  const state = useScriptedChat(chat);
+  return state.ready ? <ConversationView chat={chat} state={state} /> : null;
+}
+
+/** A chat's thread over its composer, filling the frame. */
+function ConversationView({
+  chat,
+  state,
+}: {
+  chat: Chat;
+  state: ReturnType<typeof useScriptedChat>;
+}) {
   const store = useChats();
   const { settings } = useSettings();
   const { openDocument, showing, share } = useOutletContext<FrameControls>();
@@ -45,7 +58,7 @@ function Conversation({ chat }: { chat: Chat }) {
     regenerate,
     getBranches,
     switchBranch,
-  } = useScriptedChat(chat);
+  } = state;
   const busy = status === 'submitted' || status === 'streaming';
   // A failed reply says so in the thread; anything else that failed, such
   // as a file that couldn't be read, says so over the composer.
@@ -61,9 +74,10 @@ function Conversation({ chat }: { chat: Chat }) {
     chat.metadata?.queued ?? null
   );
   const sentRef = useRef<number[]>([]);
-  // Takes the focus when the button that had it goes: a starting point's
-  // page, or "Write it again" while the reply is written.
-  const threadRef = useRef<HTMLDivElement>(null);
+  // Back returns to where the chat was read. Any other way in opens its end.
+  // The thread also takes the focus when the button that had it goes: a
+  // starting point's page, or "Write it again" while the reply is written.
+  const threadRef = useScrollPlace();
   const { count, takeFirst, settle, patch } = store;
   // A press that asks for a reply takes its own button away, so the thread
   // holds the focus until the reply is there to have it.
@@ -81,7 +95,7 @@ function Conversation({ chat }: { chat: Chat }) {
       threadRef.current
         ?.querySelector<HTMLElement>(`[data-message="${CSS.escape(coming)}"]`)
         ?.focus({ preventScroll: true });
-  }, [coming]);
+  }, [coming, threadRef]);
   const deliver = useCallback(
     (message: { text: string; files: File[] }) => {
       count(modelId);

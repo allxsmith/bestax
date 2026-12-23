@@ -1,0 +1,214 @@
+/*
+ * The few rules the components can't set. Each takes its values from
+ * Bulma's own variables, so it follows the color scheme.
+ */
+
+/* A link to a section stops below the navbar. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+/*
+ * Every page opens on a faint grid under a wash of the brand's color, which
+ * fades out before the page's second section. The navbar is clear over it.
+ */
+.tape-page {
+  position: relative;
+  isolation: isolate;
+}
+
+.tape-page::before,
+.tape-grid::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--bulma-border-weak) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bulma-border-weak) 1px, transparent 1px);
+  background-size: 2.75rem 2.75rem;
+}
+
+.tape-page::before {
+  height: 47.5rem;
+  max-height: 100%;
+  background-image:
+    linear-gradient(var(--bulma-border-weak) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bulma-border-weak) 1px, transparent 1px),
+    radial-gradient(
+      40rem 24rem at 50% 0,
+      var(--bulma-primary-soft),
+      transparent
+    );
+  background-size:
+    2.75rem 2.75rem,
+    2.75rem 2.75rem,
+    100% 100%;
+  mask-image: linear-gradient(#000 20%, transparent);
+}
+
+/* The grid again, behind the closing form, fading out down it. */
+.box.tape-grid {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.tape-grid::before {
+  mask-image: linear-gradient(#000, transparent 70%);
+}
+
+/* Bulma's navbar has a background even as a transparent one. */
+.tape-nav {
+  background-color: transparent;
+}
+
+.tape-nav a.navbar-item[aria-current='page'] {
+  text-decoration: underline;
+  text-underline-offset: 0.4em;
+}
+
+/* The button to a spot is a link in the menu too, so it marks its page. */
+.tape-nav .button[aria-current='page'] {
+  background-color: var(--bulma-primary);
+  color: var(--bulma-primary-invert);
+}
+
+/* The scheme's button sits beside the burger until the menu has room. */
+@media (max-width: 1023px) {
+  .tape-touch-hidden {
+    display: none;
+  }
+
+  /* The open menu needs a ground of its own over the page. */
+  .tape-nav .navbar-menu.is-active {
+    background-color: var(--bulma-scheme-main);
+  }
+}
+
+/* The sections have more air than Bulma's, which this page's few words need. */
+main .section {
+  --bulma-section-padding: 3.5rem 1.5rem;
+  --bulma-section-padding-desktop: 5rem 3rem;
+}
+
+/* No change of tone parts the drawing from the section under it on a phone,
+   so their space isn't doubled there. */
+@media (max-width: 768px) {
+  .tape-replay {
+    padding-bottom: 1rem;
+  }
+}
+
+/* The story's column sits in the middle of the page, with its words at the
+   start of the line. */
+.tape-why article > .columns {
+  justify-content: center;
+}
+
+/* The dot that says the beta is live. */
+.tape-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-inline-end: 0.5rem;
+  border-radius: var(--bulma-radius-rounded);
+  background-color: var(--bulma-success);
+}
+
+/* The words beside an icon take the row, and break rather than widen it. */
+.tape-grow {
+  flex: 1 1 12rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A long address breaks rather than run past its column. */
+.tape-words {
+  overflow-wrap: anywhere;
+}
+
+/* On a phone, clear of the page viewer's button at the edge. */
+@media screen and (max-width: 768px) {
+  .tape-words {
+    padding-inline: 0.75rem;
+  }
+}
+
+/* Words on a soft color are at full strength, which plain text isn't. */
+.tape-tinted {
+  --bulma-text: var(--bulma-text-strong);
+
+  color: var(--bulma-text);
+}
+
+/* The terminal's words take its own scheme's color, not the page's. */
+.tape-terminal {
+  color: var(--bulma-text);
+}
+
+/*
+ * The replay over the tape deck: side by side on one night field from the
+ * desktop up, with the deck under the terminal below it. The field is the
+ * night palette's own, so the scene has no edge.
+ */
+.tape-stage {
+  display: grid;
+  overflow: hidden;
+  border-radius: 1.5rem;
+  background-image: linear-gradient(#060a1d, #0b1739, #15295b);
+}
+
+.tape-stage > .tape-terminal {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  min-width: 0;
+  padding: 1.25rem 1.25rem 0;
+}
+
+.tape-stage-art {
+  height: 14rem;
+}
+
+@media (min-width: 1024px) {
+  .tape-stage {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+
+  .tape-stage > .tape-terminal {
+    padding: 2.5rem 0 2.5rem 2.5rem;
+  }
+
+  /* It starts under the terminal, so the tape runs out from behind it. */
+  .tape-stage-art {
+    height: 100%;
+    margin-inline-start: -2rem;
+  }
+}
+
+/* A rule between the two figures, across on a phone and down from a tablet. */
+@media (min-width: 769px) {
+  .tape-halves .column + .column {
+    border-inline-start: 1px solid var(--bulma-border);
+  }
+}
+
+@media (max-width: 768px) {
+  .tape-halves .column + .column {
+    margin-top: 1rem;
+    border-top: 1px solid var(--bulma-border);
+    padding-top: 1rem;
+  }
+}
+
+/* Waiting to send again: still there and named, and quieter. */
+.tape-waiting {
+  opacity: 0.75;
+  cursor: default;
+}
+
+/* One reason to a line. */
+.radios.tape-reasons {
+  flex-direction: column;
+  gap: 0.5rem;
+}

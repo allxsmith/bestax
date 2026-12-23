@@ -72,7 +72,8 @@ export function Overview({ id }: { id: RowId }) {
         </HostPanel>
         <HostPanel id="cpu-busy" title="CPU busy" compact>
           <GaugeBody
-            value={Math.round(busy(at))}
+            value={busy(at)}
+            display={`${Math.round(busy(at))}%`}
             label="CPU busy"
             thresholds={{ warning: 75, danger: 90 }}
             note={`of ${host.cores} cores`}
@@ -80,7 +81,8 @@ export function Overview({ id }: { id: RowId }) {
         </HostPanel>
         <HostPanel id="memory-used" title="Memory used" compact>
           <GaugeBody
-            value={Math.round(memory(at))}
+            value={memory(at)}
+            display={`${Math.round(memory(at))}%`}
             label="Memory used"
             thresholds={{ warning: 80, danger: 90 }}
             note={`${memoryParts(host).used(at).toFixed(1)} of ${host.memory} GB`}
@@ -93,7 +95,8 @@ export function Overview({ id }: { id: RowId }) {
           status={disk === 'firing' || disk === 'pending' ? disk : undefined}
         >
           <GaugeBody
-            value={Math.round(full)}
+            value={full}
+            display={`${Math.round(full)}%`}
             label="Root disk used"
             thresholds={{ warning: 80, danger: 90 }}
             note={`${root.used} of ${root.size} GB`}
@@ -133,7 +136,7 @@ export function Overview({ id }: { id: RowId }) {
             series={LINES}
             unit="%"
             domain={[0, 100]}
-            threshold={{ value: 90, label: 'Alert at 90%' }}
+            threshold={{ value: 90, label: 'Memory alert at 90%' }}
             marks={eventMarks(moments)}
           />
         </HostPanel>

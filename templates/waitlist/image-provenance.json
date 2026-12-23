@@ -1,0 +1,15 @@
+{
+  "template": "waitlist",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "3131741228d9c82669c1179b2fa3a6fa6a83cddc8e3e55ab6c0397085394303f",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, two rings and a line typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Two white tape reels over a line on a rounded blue square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

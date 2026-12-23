@@ -47,7 +47,7 @@ function TrialDialog({
 
   const request = (event: FormEvent) => {
     event.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       setProblem('Enter your work email, such as you@company.example');
       return;
     }

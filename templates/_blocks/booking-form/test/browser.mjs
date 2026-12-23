@@ -92,6 +92,34 @@ const SCENARIOS = {
     );
   },
 
+  // An address has one @, and a domain with a dot after it.
+  async 'an-email-has-one-at'({ page, expect }) {
+    await pickVisit(page);
+    await page.getByLabel('First name').fill('Jordan');
+    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Mobile phone').fill('(555) 013-7714');
+    await page.getByText('I have read the privacy notice').click();
+    const email = page.getByLabel('Email');
+    const send = page.getByRole('button', { name: 'Request this visit' });
+    const done = page.locator('.notification[role="status"]');
+    for (const typed of [
+      'jordan@avery@example.com',
+      'jordan@example.com@',
+      'jordan@example',
+    ]) {
+      await email.fill(typed);
+      await send.click();
+      expect(
+        `${typed} is refused`,
+        (await done.count()) === 0 &&
+          (await email.getAttribute('aria-invalid')) === 'true'
+      );
+    }
+    await email.fill('jordan.avery+visits@mail.example.com');
+    await send.click();
+    expect('a longer one goes through', (await done.count()) === 1);
+  },
+
   // A day's taken times can't be picked.
   async 'taken-times-are-disabled'({ page, expect }) {
     await pickVisit(page);
@@ -505,39 +533,43 @@ const SCENARIOS = {
     expect('the booking has it', status.includes('born 1990-05-17'), status);
   },
 
-  // A phone gets its own date picker, which draws a calendar icon, so the
-  // field adds none beside it.
-  async 'a-phone-picks-a-birthday-its-own-way'({ page, url, expect }) {
-    const context = await page
-      .context()
-      .browser()
-      .newContext({
-        viewport: { width: 390, height: 844 },
-        hasTouch: true,
-        isMobile: true,
-      });
-    try {
-      const phone = await context.newPage();
-      await phone.goto(url);
-      const native = phone.locator('input[type="date"]');
-      await native.waitFor();
-      const icons = await native.evaluate(input =>
-        [...input.closest('.field').querySelectorAll('i')].map(i => i.className)
-      );
-      expect(
-        "no calendar icon beside the phone's own",
-        icons.length === 1 && !/calendar/.test(icons[0]),
-        icons
-      );
-      await native.focus();
-      await phone.keyboard.type('05171990');
-      expect(
-        'a keyboard can type into it',
-        (await native.inputValue()) === '1990-05-17',
-        await native.inputValue()
-      );
-    } finally {
-      await context.close();
+  // A phone gets the same field, where a birthday decades back is typed whole
+  // and shown whole, with the calendar shut.
+  async 'a-phone-types-a-birthday'({ page, url, expect }) {
+    for (const width of [390, 320]) {
+      const context = await page
+        .context()
+        .browser()
+        .newContext({
+          viewport: { width, height: 844 },
+          hasTouch: true,
+          isMobile: true,
+        });
+      try {
+        const phone = await context.newPage();
+        await phone.goto(url);
+        const birthday = phone.getByLabel('Date of birth');
+        await birthday.tap();
+        expect(
+          `no browser date field, and no calendar in the way, ${width}`,
+          (await birthday.getAttribute('type')) === 'text' &&
+            (await phone.getByRole('dialog').count()) === 0
+        );
+        await phone.keyboard.type('05/17/1957');
+        await phone.getByLabel('Mobile phone').tap();
+        const [value, text, room] = await birthday.evaluate(input => [
+          input.value,
+          input.scrollWidth,
+          input.clientWidth,
+        ]);
+        expect(
+          `a birthday decades back is typed and shown whole, ${width}`,
+          value === '05/17/1957' && text <= room,
+          { value, text, room }
+        );
+      } finally {
+        await context.close();
+      }
     }
   },
 

@@ -61,7 +61,7 @@ function check(values: Values): Problems {
   if (!values.name.trim()) problems.name = 'Tell us your name.';
   if (!values.email.trim())
     problems.email = 'We need an email to write back to.';
-  else if (!/^\S+@\S+\.\S+$/.test(values.email.trim()))
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
     problems.email = 'That email needs a name, an @ and a domain.';
   if (!values.child.trim()) problems.child = 'Tell us your child’s name.';
   if (!values.grade) problems.grade = 'Pick a grade.';

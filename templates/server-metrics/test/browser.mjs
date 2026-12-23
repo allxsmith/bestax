@@ -194,6 +194,12 @@ export async function run({
             .getByText('worker-02 stopped reporting')
             .count()) === 1
       );
+      await page.getByRole('button', { name: 'Step back one range' }).click();
+      await page.locator('#cpu-busy').getByRole('meter').waitFor();
+      record(
+        'and it was reporting six hours before',
+        (await page.getByText('stopped reporting').count()) === 0
+      );
       await page.goto(`${app}/?host=nothing&disk=nowhere`);
       await page.locator('#cpu-busy').getByRole('meter').waitFor();
       record(
@@ -244,7 +250,7 @@ export async function run({
       record(
         'a week ago the disk was emptier and the host had been up less long',
         Number(weekAgo.full) < 85 &&
-          Number(today.full) >= 90 &&
+          Number(today.full) > 90 &&
           weekAgo.up !== today.up &&
           weekAgo.up.split('Up since')[1] === today.up.split('Up since')[1],
         `${weekAgo.full}% ${weekAgo.up} / ${today.full}%`.replace(/\s+/g, ' ')
