@@ -165,6 +165,30 @@ export async function run({
             .count()) === 7
         );
       }
+      // A share over 100% is a missed goal, which turns the tile red.
+      const spent = [];
+      for (const env of ['production', 'staging'])
+        for (const service of [
+          'storefront',
+          'checkout-api',
+          'accounts',
+          'search',
+          'catalog',
+          'payments',
+          'images',
+        ]) {
+          await page.goto(`${app}/?env=${env}&service=${service}`);
+          const note = await page
+            .locator('#availability')
+            .getByText('Over 30 days')
+            .innerText();
+          spent.push([service, Number(/with (\d+)%/.exec(note)?.[1])]);
+        }
+      record(
+        'each service on its own meets the goal over 30 days',
+        spent.every(([, share]) => share > 0 && share <= 100),
+        spent.map(([name, share]) => `${name} ${share}%`).join(', ')
+      );
       await page.goto(`${app}/?env=staging&region=ap-south&service=images`);
       await page.locator('#availability').getByText('Over 30 days').waitFor();
       const few = await figures(page, 'Failed requests by status');

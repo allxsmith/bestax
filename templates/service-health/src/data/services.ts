@@ -24,7 +24,7 @@ export interface Service {
   seed: number;
   /** Requests a second in production, more than the services that call it make between them. */
   rate: number;
-  /** The share of them that fail, in percent. */
+  /** The share of them that fail, in percent: under what the goal in health.ts allows. */
   errors: number;
   /** What half of its requests take at most, in milliseconds. */
   median: number;
@@ -69,7 +69,7 @@ export const SERVICES: Service[] = [
     name: 'accounts',
     seed: 13,
     rate: 440,
-    errors: 0.22,
+    errors: 0.09,
     median: 62,
     tail: 0.62,
     goal: 250,
@@ -99,7 +99,7 @@ export const SERVICES: Service[] = [
     name: 'payments',
     seed: 31,
     rate: 210,
-    errors: 0.12,
+    errors: 0.07,
     median: 210,
     tail: 0.45,
     goal: 600,
