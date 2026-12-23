@@ -39,6 +39,16 @@ const NOON = new Date('2027-02-19T12:00:00Z');
 /** A day whose next wave opens on September 30, as long as a date gets. */
 const LONG = new Date('2027-09-18T12:00:00Z');
 
+/** Presses a plain link to a section, as a visitor does. */
+const pressLink = (page, hash) =>
+  page.evaluate(to => {
+    const link = document.createElement('a');
+    link.href = to;
+    document.querySelector('main').append(link);
+    link.click();
+    link.remove();
+  }, hash);
+
 export async function run({
   playwright,
   url,
@@ -614,9 +624,7 @@ export async function run({
       await page.goto('about:blank');
       await page.goto(`${base}why`);
       await go(page, '/build-log', '#release-week-7');
-      await page.evaluate(() => {
-        window.location.hash = '#release-week-7';
-      });
+      await pressLink(page, '#release-week-7');
       await page.waitForTimeout(200);
       await scrollTo(page, 150);
       await go(page, '/why', '.tape-why');
@@ -639,9 +647,7 @@ export async function run({
       await page.setViewportSize({ width: 1280, height: 500 });
       await page.goto(`${base}build-log#release-week-9`);
       await near(page, 'release-week-9');
-      await page.evaluate(() => {
-        window.location.hash = '#release-week-7';
-      });
+      await pressLink(page, '#release-week-7');
       const moved = await settled(
         page,
         () =>

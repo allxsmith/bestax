@@ -43,6 +43,16 @@ const PAGES = [
   'no/such/page',
 ];
 
+/** Presses a plain link to a section, as a visitor does. */
+const pressLink = (page, hash) =>
+  page.evaluate(to => {
+    const link = document.createElement('a');
+    link.href = to;
+    document.querySelector('main').append(link);
+    link.click();
+    link.remove();
+  }, hash);
+
 export async function run({
   playwright,
   url,
@@ -363,9 +373,7 @@ export async function run({
       await page.addInitScript(() => window.sessionStorage.clear());
       await page.goto(`${base}memberships`);
       await page.locator('#passes').waitFor();
-      await page.evaluate(() => {
-        window.location.hash = '#passes';
-      });
+      await pressLink(page, '#passes');
       await settled(() => window.scrollY > 0);
       await page.evaluate(() => window.scrollTo(0, 150));
       await settled(() => window.scrollY === 150);
@@ -395,9 +403,7 @@ export async function run({
       await page.goto('about:blank');
       await page.goto(`${base}memberships#passes`);
       await settled(() => window.scrollY > 0);
-      await page.evaluate(() => {
-        window.location.hash = '#main';
-      });
+      await pressLink(page, '#main');
       await settled(
         () => document.getElementById('main').getBoundingClientRect().top > -5
       );
@@ -426,9 +432,7 @@ export async function run({
       await page.goto(`${base}timetable`);
       await goTo('/memberships');
       await page.locator('#passes').waitFor();
-      await page.evaluate(() => {
-        window.location.hash = '#passes';
-      });
+      await pressLink(page, '#passes');
       await page.waitForFunction(() => window.scrollY > 0);
       await page.evaluate(() => window.scrollTo(0, 150));
       await page.waitForFunction(() => window.scrollY === 150);
@@ -778,9 +782,7 @@ export async function run({
         return place;
       });
       await page.waitForFunction(to => window.scrollY === to, away);
-      await page.evaluate(() => {
-        window.location.hash = '#main';
-      });
+      await pressLink(page, '#main');
       await page.waitForFunction(to => window.scrollY < to, away);
       await page.goBack();
       record(
