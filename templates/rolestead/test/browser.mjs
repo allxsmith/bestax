@@ -29,6 +29,34 @@ const PUBLIC = [
 ];
 const SIGNED_IN = [`/jobs/${JOB}/apply`, '/applications'];
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
 /** Whether a status region in `where` comes to say `text`, and is then cleared. */
 async function saidAloud(where, text) {
   const line = where.getByRole('status').filter({ hasText: text });
@@ -389,6 +417,16 @@ const SCENARIOS = {
     await send.click();
     await page.locator('main form [role="alert"]').first().waitFor();
     expect("and the job isn't posted", /\/post$/.test(page.url()), page.url());
+    // Lets the last line go, so it can't pass for this one.
+    await page.waitForTimeout(1200);
+    await field.focus();
+    await field.fill('');
+    await page.keyboard.type(past);
+    await send.click();
+    expect(
+      'a second send of the same day leaves the reason to the summary',
+      await staysQuiet(page, 'Pick today or a later day')
+    );
 
     await type('0130', '');
     expect(
@@ -407,6 +445,16 @@ const SCENARIOS = {
     await page.locator('#email').focus();
     const read = await settled(field, today);
     expect('digits alone are read', read === today, read);
+    await leaveThenFill(
+      field,
+      '0130',
+      fromToday(3).toLocaleDateString('en-CA')
+    );
+    expect(
+      'a day filled in at once leaves nothing to say',
+      await staysQuiet(page, 'Enter a date, such as 01/30/2027')
+    );
+    await type(today, today);
     expect(
       'and a day that is read clears the mark',
       (await field.getAttribute('aria-invalid')) === null
