@@ -15,14 +15,16 @@ import { trackedTemplates } from './lib/templates.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 
-/**
- * Files that still lead with a child icon because an open pull request holds
- * them. Convert one and its line goes: the test fails on a line with nothing
- * left to excuse.
- */
-const PENDING = [
-  'templates/_blocks/pricing/src/index.tsx', // #3058
-];
+/** Whether a child is an Icon, or an expression that draws one, as `on && <Icon />`. */
+function drawsIcon(child) {
+  if (ts.isJsxExpression(child))
+    return Boolean(ts.forEachChild(child, inside => findsIcon(inside)));
+  const tag = (child.openingElement ?? child).tagName?.getText();
+  return tag === 'Icon' || tag === 'IconText.Icon';
+}
+
+const findsIcon = node =>
+  drawsIcon(node) || Boolean(ts.forEachChild(node, findsIcon));
 
 /** The line of each IconText in `source` whose first child is an Icon. */
 function childIcons(path, source) {
@@ -42,8 +44,7 @@ function childIcons(path, source) {
       const first = node.children.find(
         child => !(ts.isJsxText(child) && child.containsOnlyTriviaWhiteSpaces)
       );
-      const tag = first && (first.openingElement ?? first).tagName?.getText();
-      if (tag === 'Icon' || tag === 'IconText.Icon') {
+      if (first && drawsIcon(first)) {
         const { line } = file.getLineAndCharacterOfPosition(node.getStart());
         lines.push(line + 1);
       }
@@ -64,19 +65,14 @@ describe('IconText in the templates and parts', () => {
         .map(([path, source]) => [path, childIcons(path, source)])
         .filter(([, lines]) => lines.length > 0)
     );
-    const wrong = [...found]
-      .filter(([path]) => !PENDING.includes(path))
-      .flatMap(([path, lines]) => lines.map(line => `${path}:${line}`));
+    const wrong = [...found].flatMap(([path, lines]) =>
+      lines.map(line => `${path}:${line}`)
+    );
     assert.deepEqual(
       wrong,
       [],
       `${wrong.join(', ')} write an Icon as IconText's first child; ` +
         'pass it as iconProps, with display="inline-flex" and flexWrap="nowrap" so its words wrap beside it'
-    );
-    assert.deepEqual(
-      PENDING.filter(path => !found.has(path)),
-      [],
-      'PENDING lists files with nothing left to convert'
     );
   });
 
@@ -88,6 +84,10 @@ describe('IconText in the templates and parts', () => {
     );
     assert.deepEqual(
       lines('<IconText><IconText.Icon name="x" />words</IconText>'),
+      [1]
+    );
+    assert.deepEqual(
+      lines('<IconText>{on && <Icon name="x" />}<span>words</span></IconText>'),
       [1]
     );
     assert.deepEqual(

@@ -435,12 +435,15 @@ export function CompareTable({
             <Table.Tbody key={group.title}>
               <Table.Tr>
                 <Table.Th colSpan={plans.length + 1} scope="rowgroup">
-                  <IconText>
-                    <Icon
-                      name={group.icon}
-                      textColor="primary"
-                      colorShade="on-scheme"
-                    />
+                  <IconText
+                    iconProps={{
+                      name: group.icon,
+                      textColor: 'primary',
+                      colorShade: 'on-scheme',
+                    }}
+                    display="inline-flex"
+                    flexWrap="nowrap"
+                  >
                     <span>{group.title}</span>
                   </IconText>
                 </Table.Th>
@@ -494,12 +497,16 @@ export function CompareTable({
                       mb="0"
                       radius="radiusless"
                     >
-                      <IconText textWeight="semibold">
-                        <Icon
-                          name={group.icon}
-                          textColor="primary"
-                          colorShade="on-scheme"
-                        />
+                      <IconText
+                        textWeight="semibold"
+                        iconProps={{
+                          name: group.icon,
+                          textColor: 'primary',
+                          colorShade: 'on-scheme',
+                        }}
+                        display="inline-flex"
+                        flexWrap="nowrap"
+                      >
                         <span>{group.title}</span>
                       </IconText>
                     </Box>
