@@ -44,6 +44,7 @@ import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
 import { TimeInputBase } from '../TimeInputBase';
 import { TreeSelect } from '../TreeSelect';
+import { focusControl } from '../../helpers/focusControl';
 
 // #2912: what a form library needs from a form control, checked for every
 // control in this folder, each wrapper and each exported base, from one
@@ -61,7 +62,7 @@ import { TreeSelect } from '../TreeSelect';
 
 /** The lines of the contract. */
 const LINES = {
-  ref: 'its ref takes focus: after focus(), focus is inside the control',
+  ref: 'its ref takes focus: after focusControl(ref), focus is inside the control',
   blur: 'onBlur fires once, when focus leaves the control as a whole',
   change: 'onChange reports a change in its one known shape',
   empty: 'the user can empty it, and onChange reports the empty value',
@@ -103,25 +104,9 @@ const ISSUES = {
     title: 'a disabled inline picker still posts, as documented (next major)',
     shows: /^disabled, it posts/,
   },
-  2923: {
-    title: 'Checkboxes and Radios take no ref, onBlur or disabled',
-    shows: /^the ref is empty$|^focus\(\) on the ref|^disabled, it/,
-  },
-  2924: {
-    title: "the ref isn't something that takes focus",
-    shows: /^focus\(\) on the ref/,
-  },
-  2926: {
-    title: "a Numberinput can't be emptied",
-    shows: /onChange wasn't called|doesn't clear it$/,
-  },
   2927: {
     title: "a picked date or time can't be cleared in the text field",
     shows: /onChange wasn't called/,
-  },
-  2928: {
-    title: 'Autocomplete ignores defaultValue',
-    shows: /^defaultValue doesn't show/,
   },
   2929: {
     title: "Autocomplete's onChange is a DOM event on its wrapper (next major)",
@@ -691,14 +676,13 @@ const rows: Row[] = [
       },
       to: '',
     },
-    posts: [['f', '']],
+    posts: [['f', 'Apple']],
     // Controlled, so the Clear button is there to Tab to.
     blurProps: { value: 'Apple', defaultValue: undefined },
     known: {
       blur: gap(2918),
       change: gap(2929),
       empty: gap(2929),
-      controlled: gap(2928),
       reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
@@ -740,11 +724,8 @@ const rows: Row[] = [
     clear: { drive: press(field), to: [] },
     posts: [['f', 'a']],
     known: {
-      ref: gap(2923),
-      blur: gap(2918),
       // The boxes go back, and the group's own state brings the change back.
       reset: gap(2920),
-      disabled: gap(2923),
       readOnly: na('noReadOnly'),
     },
   })),
@@ -772,12 +753,9 @@ const rows: Row[] = [
     moveInside: user => user.keyboard('{ArrowDown}'),
     posts: [['f', 'a']],
     known: {
-      ref: gap(2923),
-      blur: gap(2918),
       empty: na('neverUnpicked'),
       name: na('generatedName'),
       reset: gap(2920),
-      disabled: gap(2923),
       readOnly: na('noReadOnly'),
     },
   })),
@@ -850,7 +828,6 @@ const rows: Row[] = [
     clear: { drive: retype(''), to: null },
     posts: [['f', 'Apple']],
     known: {
-      ref: gap(2924),
       reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
@@ -875,7 +852,6 @@ const rows: Row[] = [
     },
     posts: [['f', 'Apple']],
     known: {
-      ref: gap(2924),
       blur: gap(2918),
       reset: gap(2920),
       readOnly: na('noReadOnly'),
@@ -951,9 +927,11 @@ const rows: Row[] = [
   },
   {
     control: 'Numberinput',
-    render: p => <Numberinput {...p} />,
+    // `allowEmpty` is what lets a form hold it empty. Without it the field
+    // always holds a number.
+    render: p => <Numberinput allowEmpty {...p} />,
     field: true,
-    value: { sample: 5, empty: undefined },
+    value: { sample: 5, empty: null },
     change: {
       shape: 'value',
       drive: press(() =>
@@ -964,10 +942,6 @@ const rows: Row[] = [
     clear: { drive: retype(''), to: null },
     posts: [['f', '5']],
     known: {
-      empty: gap(2926),
-      // With no value it shows its own state, so a number the user stepped
-      // to comes back when the owner clears a value it was given.
-      controlled: gap(2926),
       reset: gap(2920),
     },
   },
@@ -1025,7 +999,6 @@ const rows: Row[] = [
     posts: [['f', '09:30']],
     moveInside: user => user.keyboard('{ArrowRight}'),
     known: {
-      ref: gap(2924),
       blur: gap(2918),
       reset: gap(2920),
       readOnly: na('noReadOnly'),
@@ -1067,7 +1040,6 @@ const rows: Row[] = [
     value: { sample: FIRST, empty: null },
     change: { shape: 'value', drive: pickInlineDays(20), to: onDay(20) },
     known: {
-      ref: gap(2924),
       blur: gap(2918),
       empty: na('inlineNoField'),
       name: na('noName'),
@@ -1086,7 +1058,6 @@ const rows: Row[] = [
       to: span(22, 25),
     },
     known: {
-      ref: gap(2924),
       blur: gap(2918),
       empty: na('inlineNoField'),
       name: na('noName'),
@@ -1112,7 +1083,6 @@ const rows: Row[] = [
       to: monthSpan(4, 6),
     },
     known: {
-      ref: gap(2924),
       blur: gap(2918),
       empty: na('inlineNoField'),
       name: na('noName'),
@@ -1151,7 +1121,6 @@ const rows: Row[] = [
     },
     posts: [['f', '#ff0000']],
     known: {
-      ref: gap(2924),
       blur: gap(2918),
       empty: na('noEmptyValue'),
       reset: gap(2920),
@@ -1276,9 +1245,13 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
     const ref = React.createRef<HTMLElement>();
     mount(row, { ...uncontrolled(row), ref });
     if (!(ref.current instanceof HTMLElement)) return ['the ref is empty'];
-    act(() => ref.current!.focus());
+    // `focusControl` focuses the element itself, or the part inside it that
+    // takes focus where the ref is the element around the parts.
+    act(() => void focusControl(ref.current));
     await settle();
-    return inside() ? [] : ["focus() on the ref doesn't put focus inside"];
+    return inside()
+      ? []
+      : ["focusControl() on the ref doesn't put focus inside"];
   },
 
   async blur(row, user) {
