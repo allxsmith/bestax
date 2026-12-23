@@ -62,13 +62,13 @@ const parseDay = (typed: string) => {
   return day.getMonth() === month - 1 && day.getDate() === date ? day : null;
 };
 
-/** A typed day the notice can't take. */
-interface Refused {
+/** Why a typed day was refused, to say aloud. */
+interface Said {
   id: string;
   end: 0 | 1;
-  why: string;
+  text: string;
 }
-const sayWhy = ({ why }: Refused) => why;
+const sayText = ({ text }: Said) => text;
 
 export function TravelDialog({
   onClose,
@@ -80,22 +80,32 @@ export function TravelDialog({
   const { busy, error, run } = useChange();
   const [countries, setCountries] = useState<string[]>([]);
   const [[from, to], setDays] = useState<DateRangeValue>([null, null]);
-  // What was typed for a day, when the field can't take it: it puts back the
-  // day it had, so the line under it says why, and the next try to save stops.
-  const [refused, setRefused] = useState<Refused | null>(null);
-  const refusalsRef = useRef(0);
+  // What was typed for each day, when the field can't take it: it puts back the
+  // day it had, so the line under it says why, and saving stops until that day is
+  // typed again or another is picked.
+  const [refused, setRefused] = useState<[string?, string?]>([]);
+  const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
+  const settle = (end: 0 | 1, why?: string) => {
+    setRefused(([a, b]) => (end === 0 ? [why, b] : [a, why]));
+    const id = String(++linesRef.current);
+    setSaid(now => [
+      ...now.filter(line => line.end !== end),
+      ...(why ? [{ id, end, text: why }] : []),
+    ]);
+  };
+  const wrong = refused[0] ?? refused[1];
   const readDay = (end: 0 | 1, text: string) => {
     const typed = text.trim();
     const day = parseDay(typed);
-    const why =
+    settle(
+      end,
       typed && !day
         ? `“${typed}” isn't a date`
         : day && end === 1 && from && day < from
           ? `${typed} comes before the first day`
-          : undefined;
-    if (why) setRefused({ id: String(++refusalsRef.current), end, why });
-    // Leaving the other day doesn't settle this one.
-    else setRefused(last => (last?.end === end ? null : last));
+          : undefined
+    );
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -104,10 +114,10 @@ export function TravelDialog({
       from: from ? isoDay(from) : '',
       to: to ? isoDay(to) : '',
     };
-    setRefused(null);
+    // The alert says it.
+    setSaid([]);
     const saved = await run(async () => {
-      if (refused)
-        throw new Error(`${refused.why}. Check the days, then save again.`);
+      if (wrong) throw new Error(`${wrong}. Type that day again, then save.`);
       await bankApi.addTravel(notice);
     });
     if (saved) onSaved();
@@ -178,18 +188,15 @@ export function TravelDialog({
             value={[from, to]}
             onChange={next => {
               setDays(next);
-              if (
-                refused &&
-                next[refused.end]?.getTime() !==
-                  [from, to][refused.end]?.getTime()
-              )
-                setRefused(null);
+              for (const [end, held] of [from, to].entries())
+                if (next[end]?.getTime() !== held?.getTime())
+                  settle(end === 0 ? 0 : 1);
             }}
-            message={refused?.why ?? 'The first and last day, as MM/DD/YYYY'}
-            messageColor={refused ? 'danger' : undefined}
-            aria-invalid={refused ? true : undefined}
+            message={wrong ?? 'The first and last day, as MM/DD/YYYY'}
+            messageColor={wrong ? 'danger' : undefined}
+            aria-invalid={wrong ? true : undefined}
           />
-          <StatusRegion items={refused ? [refused] : []} describe={sayWhy} />
+          <StatusRegion items={said} describe={sayText} />
         </Block>
         <Paragraph textSize="7" textColor="grey">
           It covers the Everyday card and the virtual one.

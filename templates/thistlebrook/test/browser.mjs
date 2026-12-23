@@ -285,10 +285,36 @@ const SCENARIOS = {
     expect(
       'and stops the notice, which says why',
       await settles(async () =>
-        /15\/01\/2027.*save again/.test(
+        /15\/01\/2027.*then save/.test(
           (await trip.getByRole('alert').allInnerTexts()).join()
         )
       )
+    );
+    await start.fill('01/15/2027');
+    await end.fill('01/22/2027');
+    // Each field now goes back to a good day, which isn't the one typed.
+    await start.fill('15/01/2027');
+    await end.fill('22/01/2027');
+    await end.press('Tab');
+    const stops = async () => {
+      await button(trip, 'Save the notice').click();
+      return settles(async () =>
+        /save\.$/.test(
+          (await trip.getByRole('alert').allInnerTexts()).join().trim()
+        )
+      );
+    };
+    expect('two days it refuses stop the notice', await stops());
+    await page.waitForTimeout(300);
+    expect(
+      'and stop it again when nothing has changed',
+      (await stops()) && (await trip.isVisible()) && (await marked())
+    );
+    await end.fill('01/23/2027');
+    await start.focus();
+    expect(
+      'putting one right leaves the other marked',
+      (await line('“15/01/2027”').isVisible()) && (await marked())
     );
     await start.fill('01/15/2027');
     await end.fill('01/10/2027');

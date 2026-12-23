@@ -296,6 +296,12 @@ export async function run({
           ? await dialog.getByRole('alert').innerText()
           : 'the range applied';
         record(`${text} stops Apply, which says why`, says.test(alert), alert);
+        if (await dialog.count()) await apply.click();
+        record(
+          'and stops it again when nothing has changed',
+          (await dialog.count()) === 1 &&
+            says.test(await dialog.getByRole('alert').innerText())
+        );
         await start.fill(text);
         await end.focus();
         record(
@@ -315,6 +321,16 @@ export async function run({
             (await start.getAttribute('aria-invalid')) === null
         );
       }
+      await start.fill('31/12/2026');
+      await end.fill('30/12/2026');
+      await apply.focus();
+      await end.fill(await dayAt(1, 'en-US', words));
+      await apply.focus();
+      record(
+        'putting the end right leaves the start marked',
+        await dialog.locator('.help').filter({ hasText: '31/12' }).isVisible()
+      );
+      await start.fill(want);
       const early = await dayAt(12, 'en-US', words);
       const before = /comes before the start/;
       await end.fill(early);

@@ -82,13 +82,13 @@ const parseDay = (typed: string) => {
 // their size from the text helper.
 const SMALL_LABEL = { className: 'is-size-7' };
 
-/** A typed day the range can't take. */
-interface Refused {
+/** Why a typed day was refused, to say aloud. */
+interface Said {
   id: string;
   end: 0 | 1;
-  why: string;
+  text: string;
 }
-const sayWhy = ({ why }: Refused) => why;
+const sayText = ({ text }: Said) => text;
 
 function RangeForm({ onDone }: { onDone: () => void }) {
   const { from, to, quick, setWindow } = useDashboard();
@@ -111,25 +111,38 @@ function RangeForm({ onDone }: { onDone: () => void }) {
   // "in the future" depends on the time of the press.
   const [problem, setProblem] = useState<string | null>(null);
   const [presses, setPresses] = useState(0);
-  // What was typed for a day, when the field can't take it: it puts back the
-  // day it had, so the line under it says why, and the next Apply stops there.
-  const [refused, setRefused] = useState<Refused | null>(null);
-  const refusalsRef = useRef(0);
-  const refuse = (end: 0 | 1, why: string) =>
-    setRefused({ id: String(++refusalsRef.current), end, why });
+  // What was typed for each day, when the field can't take it: it puts back the
+  // day it had, so the line under it says why, and Apply stops until that day is
+  // typed again or another is picked.
+  const [refused, setRefused] = useState<[string?, string?]>([]);
+  const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
+  const settle = (end: 0 | 1, why?: string) => {
+    setRefused(([a, b]) => (end === 0 ? [why, b] : [a, why]));
+    const id = String(++linesRef.current);
+    setSaid(now => [
+      ...now.filter(line => line.end !== end),
+      ...(why ? [{ id, end, text: why }] : []),
+    ]);
+  };
+  const wrong = refused[0] ?? refused[1];
   const readDay = (end: 0 | 1, text: string) => {
     const typed = text.trim();
     const day = parseDay(typed);
-    if (typed && !day) refuse(end, `“${typed}” isn't a day`);
-    else if (day && day > today) refuse(end, `${typed} hasn't come yet`);
-    else if (day && end === 1 && first && day < first)
-      refuse(end, `${typed} comes before the start`);
-    // Leaving the other day doesn't settle this one.
-    else setRefused(last => (last?.end === end ? null : last));
+    settle(
+      end,
+      typed && !day
+        ? `“${typed}” isn't a day`
+        : day && day > today
+          ? `${typed} hasn't come yet`
+          : day && end === 1 && first && day < first
+            ? `${typed} comes before the start`
+            : undefined
+    );
   };
   const apply = () => {
-    const found = refused
-      ? `${refused.why}. Check the days, then apply again.`
+    const found = wrong
+      ? `${wrong}. Type that day again, then apply.`
       : fromTime === null || toTime === null
         ? 'Pick both days and both times.'
         : toTime <= fromTime
@@ -138,7 +151,8 @@ function RangeForm({ onDone }: { onDone: () => void }) {
             ? "The range can't end in the future."
             : null;
     setProblem(found);
-    setRefused(null);
+    // The alert says it.
+    setSaid([]);
     setPresses(count => count + 1);
     if (found || fromTime === null || toTime === null) return;
     setWindow({
@@ -206,11 +220,9 @@ function RangeForm({ onDone }: { onDone: () => void }) {
               value={days}
               onChange={next => {
                 setDays(next);
-                if (
-                  refused &&
-                  next[refused.end]?.getTime() !== days[refused.end]?.getTime()
-                )
-                  setRefused(null);
+                for (const end of [0, 1] as const)
+                  if (next[end]?.getTime() !== days[end]?.getTime())
+                    settle(end);
               }}
               max={today}
               format={DAY_FORMAT}
@@ -222,14 +234,14 @@ function RangeForm({ onDone }: { onDone: () => void }) {
               triggerIconName="calendar-day"
               // Always a line here, so one that comes as the field is left
               // doesn't move the button being pressed.
-              message={refused?.why ?? 'Like Dec 5, 2026 or 12/05/2026'}
-              messageColor={refused ? 'danger' : undefined}
-              aria-invalid={refused ? true : undefined}
+              message={wrong ?? 'Like Dec 5, 2026 or 12/05/2026'}
+              messageColor={wrong ? 'danger' : undefined}
+              aria-invalid={wrong ? true : undefined}
               controlSize="small"
               size="small"
             />
             {/* The focus has left by the time the line turns up. */}
-            <StatusRegion items={refused ? [refused] : []} describe={sayWhy} />
+            <StatusRegion items={said} describe={sayText} />
           </Block>
         </Field>
         <Grid isFixed fixedCols={2} gap={2} mb="2">
