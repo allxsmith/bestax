@@ -648,7 +648,7 @@ const rows: Row[] = [
     control: 'Autocomplete',
     render: p => <Autocomplete data={['Apple', 'Pear']} clearable {...p} />,
     field: true,
-    // It ignores `defaultValue` (#2928), so the uncontrolled runs start empty.
+    // The change and reset runs start empty, since their drive types into it.
     value: { sample: 'Apple', empty: '', initial: undefined },
     change: {
       shape: 'value',
