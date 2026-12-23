@@ -1,9 +1,11 @@
 // A travel notice: where, and the days there, so charges go through.
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import {
+  Block,
   Button,
   DateRangeInput,
   Paragraph,
+  StatusRegion,
   Taginput,
   type DateRangeValue,
 } from '@allxsmith/bestax-bulma';
@@ -60,6 +62,14 @@ const parseDay = (typed: string) => {
   return day.getMonth() === month - 1 && day.getDate() === date ? day : null;
 };
 
+/** A typed day the notice can't take. */
+interface Refused {
+  id: string;
+  end: 0 | 1;
+  why: string;
+}
+const sayWhy = ({ why }: Refused) => why;
+
 export function TravelDialog({
   onClose,
   onSaved,
@@ -70,6 +80,23 @@ export function TravelDialog({
   const { busy, error, run } = useChange();
   const [countries, setCountries] = useState<string[]>([]);
   const [[from, to], setDays] = useState<DateRangeValue>([null, null]);
+  // What was typed for a day, when the field can't take it: it puts back the
+  // day it had, so the line under it says why, and the next try to save stops.
+  const [refused, setRefused] = useState<Refused | null>(null);
+  const refusalsRef = useRef(0);
+  const readDay = (end: 0 | 1, text: string) => {
+    const typed = text.trim();
+    const day = parseDay(typed);
+    const why =
+      typed && !day
+        ? `“${typed}” isn't a date`
+        : day && end === 1 && from && day < from
+          ? `${typed} comes before the first day`
+          : undefined;
+    if (why) setRefused({ id: String(++refusalsRef.current), end, why });
+    // Leaving the other day doesn't settle this one.
+    else setRefused(last => (last?.end === end ? null : last));
+  };
   const save = async (event: FormEvent) => {
     event.preventDefault();
     const notice = {
@@ -77,7 +104,13 @@ export function TravelDialog({
       from: from ? isoDay(from) : '',
       to: to ? isoDay(to) : '',
     };
-    if (await run(() => bankApi.addTravel(notice))) onSaved();
+    setRefused(null);
+    const saved = await run(async () => {
+      if (refused)
+        throw new Error(`${refused.why}. Check the days, then save again.`);
+      await bankApi.addTravel(notice);
+    });
+    if (saved) onSaved();
   };
   return (
     <AccountDialog
@@ -120,19 +153,44 @@ export function TravelDialog({
             take the focus from anyone typing. A phone gets the same field,
             since its own two dates don't fit side by side, and with no icon
             on the left both days fit on the narrowest one. */}
-        <DateRangeInput
-          label="When"
-          format={DAY_FORMAT}
-          locale="en-US"
-          parse={parseDay}
-          iconLeftName=""
-          triggerIconName="calendar-day"
-          openOnFocus={false}
-          mobileNative={false}
-          value={[from, to]}
-          onChange={setDays}
-          message="The first and last day, as MM/DD/YYYY"
-        />
+        <Block
+          mb="0"
+          // Each day is read as its own input is left. The range's `onBlur`
+          // waits until both are, and the first has gone back by then.
+          onBlur={({ target, currentTarget }) => {
+            // The start comes first, and the calendar's button isn't one.
+            if (target instanceof HTMLInputElement)
+              readDay(
+                target === currentTarget.querySelector('input') ? 0 : 1,
+                target.value
+              );
+          }}
+        >
+          <DateRangeInput
+            label="When"
+            format={DAY_FORMAT}
+            locale="en-US"
+            parse={parseDay}
+            iconLeftName=""
+            triggerIconName="calendar-day"
+            openOnFocus={false}
+            mobileNative={false}
+            value={[from, to]}
+            onChange={next => {
+              setDays(next);
+              if (
+                refused &&
+                next[refused.end]?.getTime() !==
+                  [from, to][refused.end]?.getTime()
+              )
+                setRefused(null);
+            }}
+            message={refused?.why ?? 'The first and last day, as MM/DD/YYYY'}
+            messageColor={refused ? 'danger' : undefined}
+            aria-invalid={refused ? true : undefined}
+          />
+          <StatusRegion items={refused ? [refused] : []} describe={sayWhy} />
+        </Block>
         <Paragraph textSize="7" textColor="grey">
           It covers the Everyday card and the virtual one.
         </Paragraph>

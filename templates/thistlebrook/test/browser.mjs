@@ -20,6 +20,18 @@ const SIGNED_IN = [
   '/app/statements',
 ];
 
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function newPage(browser, width = 1280, phone = false) {
   return browser.newPage({
     viewport: { width, height: 900 },
@@ -242,6 +254,58 @@ const SCENARIOS = {
       await settles(
         async () => (await page.getByText(/Jan 15 to Jan 22/).count()) === 1
       )
+    );
+    await page.close();
+  },
+
+  // A day that can't be read, or a last one before the first, is named.
+  async 'a-trip-names-a-day-it-refuses'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    await trip.getByRole('combobox').first().fill('Japan');
+    await page.keyboard.press('Enter');
+    const start = trip.getByLabel('Start date');
+    const end = trip.getByLabel('End date');
+    const line = text => trip.locator('.help').filter({ hasText: text });
+    const marked = async () =>
+      (await start.getAttribute('aria-invalid')) === 'true';
+    await start.fill('15/01/2027');
+    await end.focus();
+    expect(
+      'a day that is none is said aloud',
+      await saidAloud(trip, "“15/01/2027” isn't a date")
+    );
+    expect(
+      'and shown under the days, which are marked',
+      (await line("isn't a date").isVisible()) && (await marked())
+    );
+    await button(trip, 'Save the notice').click();
+    expect(
+      'and stops the notice, which says why',
+      await settles(async () =>
+        /15\/01\/2027.*save again/.test(
+          (await trip.getByRole('alert').allInnerTexts()).join()
+        )
+      )
+    );
+    await start.fill('01/15/2027');
+    await end.fill('01/10/2027');
+    await start.focus();
+    expect(
+      'a last day before the first is said aloud',
+      await saidAloud(trip, '01/10/2027 comes before the first day')
+    );
+    expect(
+      'and shown',
+      (await line('comes before').isVisible()) && (await marked())
+    );
+    await end.fill('01/22/2027');
+    await start.focus();
+    expect(
+      'a good day clears it',
+      (await line('as MM/DD/YYYY').isVisible()) && !(await marked())
     );
     await page.close();
   },
