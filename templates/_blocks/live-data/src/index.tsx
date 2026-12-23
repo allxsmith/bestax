@@ -76,6 +76,32 @@ export function series(seed: number, length: number, options: WalkOptions) {
   return Array.from({ length }, (_, k) => (k === 0 ? options.start : step()));
 }
 
+/**
+ * The localStorage key the visitor's last press of the Live switch is under.
+ * It has the app's own path in it, since two apps at one address share the
+ * storage, and pausing one shouldn't pause the other.
+ */
+const SWITCH_KEY = `live-switch:${import.meta.env.BASE_URL}`;
+
+/** Whether the visitor left the numbers paused, or undefined if they never said. */
+function readPaused(): boolean | undefined {
+  try {
+    const saved = localStorage.getItem(SWITCH_KEY);
+    return saved === null ? undefined : saved === 'paused';
+  } catch {
+    // Storage is blocked, so each load starts as the page says.
+    return undefined;
+  }
+}
+
+function savePaused(paused: boolean) {
+  try {
+    localStorage.setItem(SWITCH_KEY, paused ? 'paused' : 'live');
+  } catch {
+    // Storage is blocked or full, so the choice lasts until the page reloads.
+  }
+}
+
 interface LiveState {
   /** How many times the clock has ticked since the page loaded. */
   tick: number;
@@ -95,7 +121,7 @@ const LiveContext = createContext<LiveState>({
 /**
  * The clock every live number on the page ticks to. It stops while it's
  * paused and while the tab is hidden, so a page in the background does no
- * work.
+ * work. It starts the way the visitor last left the Live switch.
  */
 export function LiveProvider({
   every = 3000,
@@ -104,11 +130,12 @@ export function LiveProvider({
 }: {
   /** Milliseconds between ticks. */
   every?: number;
+  /** Whether it starts paused for a visitor who hasn't used the Live switch. */
   defaultPaused?: boolean;
   children: ReactNode;
 }) {
   const [tick, setTick] = useState(0);
-  const [paused, setPaused] = useState(defaultPaused);
+  const [paused, setPaused] = useState(() => readPaused() ?? defaultPaused);
   useEffect(() => {
     if (paused) return;
     const id = window.setInterval(() => {
@@ -176,7 +203,9 @@ export function useLiveValue<T>(
 /**
  * The switch for the live numbers. Content that changes on its own needs a
  * way to stop it (WCAG 2.2.2), and this is it: pressed while the numbers
- * tick, with a dot that pulses, and up once they're paused.
+ * tick, with a dot that pulses, and up once they're paused. The browser keeps
+ * what was picked for the next load. A pause a page makes by itself, through
+ * `setPaused`, isn't kept.
  */
 export function LiveToggle({ label = 'Live' }: { label?: string }) {
   const { paused, setPaused } = useLive();
@@ -186,7 +215,10 @@ export function LiveToggle({ label = 'Live' }: { label?: string }) {
       isRounded
       color="success"
       pressed={!paused}
-      onPressedChange={pressed => setPaused(!pressed)}
+      onPressedChange={pressed => {
+        setPaused(!pressed);
+        savePaused(!pressed);
+      }}
       title={paused ? 'Start the live numbers' : 'Pause the live numbers'}
     >
       <Badge dot pulse={!paused} color={paused ? 'dark' : 'white'} mr="2" />

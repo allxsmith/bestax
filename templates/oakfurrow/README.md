@@ -19,9 +19,9 @@ nothing you type leaves your browser.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
-**Live** in the header, and beside the prices on the home page, pauses every number that moves.
-What you change stays in your browser, in IndexedDB, until **Reset the data** in the app's
-sidebar puts it back.
+**Live** in the header, and beside the prices on the home page, pauses every number that moves, and
+keeps them paused after a reload. What you change stays in your browser, in IndexedDB, until
+**Reset the data** in the app's sidebar puts it back.
 
 ## Run it
 

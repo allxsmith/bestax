@@ -2,12 +2,14 @@
  * The live data block, in Chromium against a build of its preview, by
  * docs/scripts/part-browser-test.mjs (`browser-test block:live-data`): the
  * first render is the same on every load, the clock moves the figures on,
- * the Live switch stops it, and a tick by hand moves them while it's
- * stopped.
+ * the Live switch stops it, a tick by hand moves them while it's stopped, and
+ * a reload keeps what the switch was left at.
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
+
+/* global window */
 
 export const SCENARIOS = ['ticks'];
 
@@ -67,11 +69,29 @@ export async function run({ playwright, url, log = console.log }) {
       Number(await figure(page)) === Number(paused) + 1
     );
 
-    await live.click();
+    await page.reload();
     await page.waitForTimeout(tick * 2.5);
     record(
-      'it moves again once restarted',
-      Number(await figure(page)) > Number(paused)
+      'a reload stays paused',
+      (await live.getAttribute('aria-pressed')) === 'false' &&
+        Number(await figure(page)) === 0,
+      await figure(page)
+    );
+
+    const kept = await page.evaluate(() => Object.keys(window.localStorage));
+    record(
+      "the choice is kept under the app's own path",
+      kept.includes('live-switch:/'),
+      kept.join(', ')
+    );
+
+    await live.click();
+    await page.waitForTimeout(tick * 2.5);
+    record('it moves again once restarted', Number(await figure(page)) > 0);
+    await page.reload();
+    record(
+      'and a reload keeps it going',
+      (await live.getAttribute('aria-pressed')) === 'true'
     );
     await page.close();
   } catch (error) {
