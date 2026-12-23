@@ -13,6 +13,7 @@
       "title": "CV"
     }
   ],
+  "blocks": ["color-scheme"],
   "scenes": ["drafting-compass"],
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0",

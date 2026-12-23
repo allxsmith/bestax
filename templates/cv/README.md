@@ -23,18 +23,18 @@ and starts it.
 
 ## What's inside
 
-- `src/App.tsx` lays out the page, and `ThemeToggle.tsx`, `Intro.tsx` and `SocialLinks.tsx` hold
-  its sections, built from bestax components in place of the original's Bulma markup.
-- The light and dark toggle is bestax's `Theme`, which keeps Bulma's `data-theme` on `<html>` in
-  step with the app's state. A small script in `index.html` writes the visitor's saved choice, or
-  else their system's, before the first paint, and `src/colorMode.ts` saves each choice under the
-  key that script reads.
-- `src/index.css` is the original's stylesheet, ported, with its entrance animations. The art
-  half's picture is drawn by `src/scenes/drafting-compass/` (see [Images](#images)), and
-  `public/` holds the favicon.
+- `src/App.tsx` lays out the page's two halves. `Intro.tsx` holds the words, with `ThemeToggle.tsx`
+  and `SocialLinks.tsx` in it, built from bestax components in place of the original's Bulma markup.
+- The light and dark toggle is a button on the gallery's color scheme block, in
+  `src/blocks/color-scheme/`, which keeps the visitor's choice between visits and hands it to
+  bestax's `Theme`. A small script in `index.html` writes a saved choice before the first paint.
+  Until the visitor makes one, the page follows their system.
+- `src/index.css` names the original's colors once, at the top, and sets the rest of its look
+  through Bulma's variables where Bulma has one. The art half's picture is drawn by
+  `src/scenes/drafting-compass/` (see [Images](#images)), and `public/` holds the favicon.
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
-  bestax's `Button` through `className`.
+  bestax's `IconButton` through `className`.
 - Icons are Font Awesome, from its npm package, and the Quicksand font loads from Google Fonts in
   `index.html`.
 - `index.html` keeps the original's description, social cards and structured data (JSON-LD),
@@ -43,6 +43,8 @@ and starts it.
 
 ## Changes from the original
 
+- The page's pieces come in through bestax's `Reveal`, in place of the original's keyframes, in the
+  same order and at nearly the same times.
 - The skip link's orange is deeper than the page's accent, so its white text reads at 4.5:1 or
   better. The original's read at 3.41:1.
 - At phone and tablet widths the heading starts below the theme toggle. The original pads the
@@ -53,10 +55,10 @@ and starts it.
 - The theme toggle keeps one name, "Dark mode", and says whether dark mode is on with
   `aria-pressed`. The original changed its name to "Switch to light mode" while pressed, so a
   screen reader heard a name and a state that disagree.
-- Where a browser blocks storage, the page follows the system's scheme and the toggle still
-  works. The original's scripts stopped with an error there, so the page started light whatever
-  the system preferred, and the toggle switched the scheme without changing its icon or its
-  pressed state.
+- With no choice saved, the page follows the system's scheme as it changes, and where a browser
+  blocks storage the toggle still works. The original's scripts stopped with an error there, so the
+  page started light whatever the system preferred, and the toggle switched the scheme without
+  changing its icon or its pressed state.
 - The original's Content Security Policy `<meta>` is left out. It was written for the files the
   original loads from CDNs, and Vite's dev server needs an inline script and a socket it doesn't
   allow. Send a policy of your own as a response header where you deploy.
