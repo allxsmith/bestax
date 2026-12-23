@@ -28,6 +28,9 @@ This project is a modern, flexible React component library built on top of Bulma
 A short list of what to do first. The sections below have the details. If you work with an AI tool,
 point it at [`AGENTS.md`](./AGENTS.md), which has more for it to follow.
 
+- **Set up the project and run the tests on your own machine.** You need Node 22 and pnpm, and the
+  [setup section](#setting-up--running-the-project) has the steps. Please run your change and its
+  tests before you open a pull request, because we can't review changes that haven't been run.
 - **Test every fix.** Take the fix out and check that the test fails, then put it back.
 - **For a CSS fix, test the class-prefixed build too.** Some people use the library with a prefix on
   every class.
