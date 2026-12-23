@@ -550,6 +550,7 @@ export function useSegmentedEntry(
               return;
             }
             typedDigitsRef.current = '';
+            justAutoAdvancedRef.current = false;
             applyDateFromSegment(
               incrementSegmentValue(
                 seg,
@@ -569,6 +570,7 @@ export function useSegmentedEntry(
             return;
           case 'Backspace':
             e.preventDefault();
+            justAutoAdvancedRef.current = false;
             if (typedDigitsRef.current.length > 0) {
               typedDigitsRef.current = '';
             } else {
@@ -595,6 +597,7 @@ export function useSegmentedEntry(
               if (e.key === 'a' || e.key === 'A') {
                 e.preventDefault();
                 typedDigitsRef.current = '';
+                justAutoAdvancedRef.current = false;
                 applyDateFromSegment(setAmPm(base, false));
                 moveSegment(1);
                 return;
@@ -602,6 +605,7 @@ export function useSegmentedEntry(
               if (e.key === 'p' || e.key === 'P') {
                 e.preventDefault();
                 typedDigitsRef.current = '';
+                justAutoAdvancedRef.current = false;
                 applyDateFromSegment(setAmPm(base, true));
                 moveSegment(1);
                 return;

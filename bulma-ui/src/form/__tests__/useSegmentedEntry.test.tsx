@@ -1146,7 +1146,11 @@ describe('useSegmentedEntry', () => {
     it('ignores a separator typed right after a segment auto-advances (#3157)', () => {
       const handler = vi.fn();
       const { getByTestId } = render(
-        <Harness format="YYYY-MM-DD" onChange={handler} />
+        <Harness
+          format="YYYY-MM-DD"
+          value={new Date(2024, 5, 7)}
+          onChange={handler}
+        />
       );
       const input = getByTestId('seg') as HTMLInputElement;
       focusSeg(input);
@@ -1154,6 +1158,27 @@ describe('useSegmentedEntry', () => {
         fireEvent.keyDown(input, { key });
       }
       expect(input.value).toBe('2027-01-15');
+    });
+
+    it('clears the auto-advance flag when arrow keys adjust the segment', () => {
+      const handler = vi.fn();
+      const { getByTestId } = render(
+        <Harness
+          format="YYYY-MM-DD"
+          value={new Date(2024, 5, 7)}
+          onChange={handler}
+        />
+      );
+      const input = getByTestId('seg') as HTMLInputElement;
+      focusSeg(input);
+      for (const key of '2027') {
+        fireEvent.keyDown(input, { key });
+      }
+      fireEvent.keyDown(input, { key: 'ArrowUp' });
+      fireEvent.keyDown(input, { key: '-' });
+      fireEvent.keyDown(input, { key: '1' });
+      fireEvent.keyDown(input, { key: '5' });
+      expect(input.value).toBe('2027-07-15');
     });
   });
 });
