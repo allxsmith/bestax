@@ -72,7 +72,12 @@ function CompanyCard({ company: c }: { company: Company }) {
       </DescriptionList>
       <Flex alignItems="center" justifyContent="space-between" gap="1">
         {people.length ? (
-          <Avatars max={3} size={26} aria-label={`People at ${c.name}`}>
+          <Avatars
+            max={3}
+            size={26}
+            role="group"
+            aria-label={`People at ${c.name}`}
+          >
             {people.map(one => (
               <Avatar key={one.id} name={one.name} />
             ))}

@@ -72,6 +72,10 @@ const SCENARIOS = {
       name: 'The two cups beside the jug',
     });
     expect(
+      "the glazes' buttons are a group with a name",
+      (await page.getByRole('group', { name: 'Glaze' }).count()) === 1
+    );
+    expect(
       'the gallery opens on its first picture',
       (await shown(gallery)) === 'A glazed jug on a shelf, with two cups',
       await shown(gallery)

@@ -640,6 +640,10 @@ const SCENARIOS = {
       'clearing the search puts focus back in it',
       await search.evaluate(node => node === document.activeElement)
     );
+    expect(
+      "a company's faces are a group with a name",
+      (await page.getByRole('group', { name: /^People at / }).count()) > 0
+    );
     const cards = page.getByRole('main').getByRole('heading', { level: 2 });
     const before = await cards.count();
     await page.getByRole('button', { name: 'Show the rest' }).press('Enter');
@@ -657,6 +661,10 @@ const SCENARIOS = {
   async tasks({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
     await open(page, app, '/app');
+    expect(
+      'the faces of who is waiting are a group with a name',
+      await shows(page.getByRole('group', { name: 'Who’s waiting' }))
+    );
     const task = page.getByRole('checkbox', {
       name: 'Chase proposal v2 with Margot',
     });
