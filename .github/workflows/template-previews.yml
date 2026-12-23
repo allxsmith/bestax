@@ -135,7 +135,9 @@ jobs:
     name: Capture the templates
     if: github.repository == 'allxsmith/bestax'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Room for a run of every template, and for the gallery to grow. A job
+    # that reaches its limit hands on nothing, not even what it captured.
+    timeout-minutes: 180
     permissions:
       contents: read # checkout of a public repository
     outputs:
