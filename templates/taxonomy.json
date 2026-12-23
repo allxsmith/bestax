@@ -194,7 +194,8 @@
         {
           "id": "jobs",
           "label": "Jobs",
-          "description": "Openings to search and filter, each with a page and a way to apply."
+          "description": "Openings to search and filter, each with a page and a way to apply.",
+          "intro": "Job openings that people search, narrow down and apply to. The search leads, each result shows the pay and the place before anyone opens it, and a job's page keeps Apply in reach. Checkboxes and a Slider do the filtering, and Steps take an applicant through the form."
         },
         {
           "id": "directory",
@@ -471,7 +472,8 @@
         {
           "id": "recruiting",
           "label": "Recruiting",
-          "description": "Hiring and staffing."
+          "description": "Hiring and staffing.",
+          "intro": "Hiring and staffing, with two readers at once: people looking for work and the companies looking for them. Each needs a way in from the first page, search for one and Post a job for the other, and plain Tags for the pay, the place and the kind of job."
         },
         {
           "id": "insurance",
@@ -615,7 +617,8 @@
         {
           "id": "agents",
           "label": "Agents",
-          "description": "Agents and brokers who sell homes."
+          "description": "Agents and brokers who sell homes.",
+          "intro": "Agents and brokers who sell homes: the listings, the people who show them, a tour to book and a valuation for an owner thinking of selling."
         },
         {
           "id": "property-management",

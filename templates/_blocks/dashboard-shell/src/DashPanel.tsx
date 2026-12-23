@@ -29,6 +29,7 @@ import '@fortawesome/fontawesome-free/css/all.min.css';
 import { saveFile } from '../file-save';
 import { useLine, useRow } from './DashRow.tsx';
 import { useDashboard } from './state.tsx';
+import { useWide } from './useWide.ts';
 
 /** The figures behind a panel, as a table: what Inspect shows and CSV saves. */
 export interface PanelData {
@@ -67,7 +68,10 @@ export interface DashPanelProps {
   flush?: boolean;
   /** A tint for the whole box, such as danger for a figure past its limit. */
   tone?: Tone;
-  /** What sits in the heading before the tools, such as a count or a filter's name. */
+  /**
+   * What sits in the heading before the tools, such as a count or a filter's
+   * name. A small tile on a phone has hardly room for one beside its title.
+   */
   extra?: ReactNode;
   /** The figures behind it, for the Data tab and the CSV. */
   data?: PanelData;
@@ -149,6 +153,15 @@ export function DashPanel({
   const { copy, copied } = useClipboard();
   const titleId = `${id}-title`;
   const side = compact ? '3' : '4';
+  const shown = compact && editing ? undefined : status;
+  // Under the title and the tools on the narrowest phones, so it comes after
+  // them there, and the focus moves the way the heading reads.
+  const roomy = useWide('phone');
+  const added = extra && (
+    <Flex alignItems="center" className="dashboard-panel-extra">
+      {extra}
+    </Flex>
+  );
   return (
     <Box
       id={id}
@@ -172,7 +185,14 @@ export function DashPanel({
         } as CSSProperties)
       }
     >
-      <Flex alignItems="center" gap="1" pl={side} pr="1" pt="1">
+      <Flex
+        alignItems="center"
+        gap="1"
+        pl={side}
+        pr="1"
+        pt="1"
+        className={extra ? 'has-extra' : undefined}
+      >
         {editing && line && (
           <Flex displayTouch="none">
             <IconButton
@@ -193,7 +213,13 @@ export function DashPanel({
             />
           </Flex>
         )}
-        <Title as="h3" textSize="6" mb="0" id={titleId}>
+        <Title
+          as="h3"
+          textSize="6"
+          mb="0"
+          id={titleId}
+          className="dashboard-panel-title"
+        >
           {title}
         </Title>
         {info && !compact && !editing && (
@@ -207,13 +233,14 @@ export function DashPanel({
             />
           </Tooltip>
         )}
-        {status === 'firing' && (
+        {/* A tile being edited keeps its room for the title and the arrows. */}
+        {shown === 'firing' && (
           <Tag color="danger" isLight={tone !== 'danger'} isRounded>
             <Icon name="bell" size="small" />
             <Span visibility={compact ? 'sr-only' : undefined}>Firing</Span>
           </Tag>
         )}
-        {status === 'pending' && (
+        {shown === 'pending' && (
           <Tag color="warning" isLight isRounded>
             <Icon name="hourglass-half" size="small" />
             <Span visibility={compact ? 'sr-only' : undefined}>Pending</Span>
@@ -230,7 +257,7 @@ export function DashPanel({
           </Tag>
         )}
         <Flex flexGrow="1" />
-        {extra}
+        {roomy && added}
         {!compact && !editing && (
           <IconButton
             icon="up-right-and-down-left-from-center"
@@ -289,6 +316,7 @@ export function DashPanel({
             )}
           </Dropdown>
         )}
+        {!roomy && added}
       </Flex>
       <Flex
         flexDirection="column"
