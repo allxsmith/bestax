@@ -1,4 +1,4 @@
-import { Form, Link, Outlet, ScrollRestoration } from 'react-router';
+import { Form, Link, Outlet } from 'react-router';
 import {
   Avatar,
   Button,
@@ -9,6 +9,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { PageTitle, useSession } from './blocks/auth-kit';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
@@ -43,7 +44,7 @@ export function Root() {
     >
       <PageTitle />
       <Outlet />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

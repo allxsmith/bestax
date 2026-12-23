@@ -1,11 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  Link,
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-  useMatches,
-} from 'react-router';
+import { Link, Outlet, useLocation, useMatches } from 'react-router';
 import {
   Badge,
   Box,
@@ -19,6 +13,7 @@ import {
   Theme,
 } from '@allxsmith/bestax-bulma';
 import { SchemeSwitch, useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { useCart } from './blocks/store-kit';
@@ -50,14 +45,6 @@ function usePageTitle() {
         ? `${title} - ${STORE.name}`
         : `${STORE.name} - one sofa, made to order`;
   }, [title]);
-}
-
-/** A link to a section of a page, `/#dimensions`, scrolls to it once it's there. */
-function useScrollToSection() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
 }
 
 function Promises() {
@@ -108,7 +95,6 @@ export function Layout() {
   const [config, setConfig] = useState(DEFAULT);
   const [open, setOpen] = useState(false);
   usePageTitle();
-  useScrollToSection();
   const shop = useMemo<Shop>(
     () => ({ config, setConfig, openCart: () => setOpen(true) }),
     [config]
@@ -203,7 +189,7 @@ export function Layout() {
           />
         )}
         <Added open={open} onClose={() => setOpen(false)} />
-        <ScrollRestoration />
+        <ScrollMemory />
       </ShopContext>
     </Theme>
   );
