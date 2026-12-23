@@ -14,7 +14,7 @@ function WelcomeHero() {
     <Hero
       as="header"
       size="fullheight"
-      className="main_hero"
+      className="hotel-welcome"
       relative
       overflow="clipped"
     >
@@ -32,16 +32,19 @@ function WelcomeHero() {
       </Hero.Head>
       <Hero.Body relative>
         <Container textAlign="centered">
-          <div className="pb-6">
-            <div>
-              <Title size="1" className="main-text">
-                Welcome to Bulma Hotel
-              </Title>
-              <SubTitle as="p" size="4" className="main-text">
-                Experience The Luxury
-              </SubTitle>
-            </div>
-          </div>
+          <Block pb="6" mb="0">
+            <Title size="1" textColor="white" className="hotel-greeting">
+              Welcome to Bulma Hotel
+            </Title>
+            <SubTitle
+              as="p"
+              size="4"
+              textColor="white"
+              className="hotel-greeting"
+            >
+              Experience The Luxury
+            </SubTitle>
+          </Block>
           {/* A blocky mouse with its wheel rolling down, the hint to scroll,
               in pixels 20 units square. Drawn for this port; README.md's
               Images section says so. */}
@@ -56,7 +59,13 @@ function WelcomeHero() {
               shapeRendering="crispEdges"
             >
               <path d="M80 0h80v20h-80zM40 20h40v20h-40zM160 20h40v20h-40zM20 40h20v40h-20zM200 40h20v40h-20zM0 80h20v240h-20zM220 80h20v240h-20zM20 320h20v40h-20zM200 320h20v40h-20zM40 360h40v20h-40zM160 360h40v20h-40zM80 380h80v20h-80z" />
-              <rect id="wheel" x="100" y="80" width="40" height="60" />
+              <rect
+                className="hotel-wheel"
+                x="100"
+                y="80"
+                width="40"
+                height="60"
+              />
             </svg>
           </span>
         </Container>
