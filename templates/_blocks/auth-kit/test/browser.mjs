@@ -4434,10 +4434,10 @@ async function idleFlows(scenario, { frame, go, record, account }) {
 
   // A laptop that slept through the countdown wakes with the warning still
   // up. Pressing it then is no sign anyone was there, so the page says why.
-  // The clock jumps and the press comes before any timer can run.
-  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
-  await waitForPath(frame, u => u.pathname === '/app');
-  await warns();
+  // The clock jumps and the press comes before any timer can run. The API is
+  // out of reach, since a service worker's clock doesn't jump: it would take
+  // the press, and a second warning, left alone, would say why instead.
+  await cutOff();
   await warning
     .getByRole('button', { name: 'Stay signed in' })
     .evaluate(button => {
