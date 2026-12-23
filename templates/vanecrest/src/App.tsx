@@ -13,7 +13,6 @@ import { useColorMode } from './blocks/color-scheme';
 import { LiveProvider } from './blocks/live-data';
 import { page } from './blocks/page-viewer';
 import { ScrollMemory } from './blocks/scroll-memory';
-import { KeepPaused, wasPaused } from './composites/KeepPaused.tsx';
 import { TICK_MS } from './data/trades.ts';
 import { AccountPages } from './pages/AccountPages.tsx';
 import { Activity } from './pages/Activity.tsx';
@@ -30,8 +29,7 @@ function Root() {
   const { mode } = useColorMode();
   return (
     <Theme isRoot colorMode={mode}>
-      <LiveProvider every={TICK_MS} defaultPaused={wasPaused()}>
-        <KeepPaused />
+      <LiveProvider every={TICK_MS}>
         <PageTitle />
         <Outlet />
         <ScrollMemory />
