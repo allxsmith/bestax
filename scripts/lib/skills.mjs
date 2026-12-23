@@ -9,6 +9,7 @@
 // takes its skill files from the same vetted walk as the two sync scripts.
 
 import { lstat, readdir, stat } from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { execFileSync } from 'node:child_process';
 
@@ -279,18 +280,12 @@ export function rootGit(cwd, root, args) {
   }
   let same;
   try {
-    // Both sides are git's own spelling, never node's. The two can differ for
-    // one directory: git prints physical paths (macOS /tmp → /private/tmp),
-    // and on Windows long names where %TEMP% may hold a short one (RUNNER~1).
-    // The empty prefix says `root` is that top, not a directory below it.
-    const [top, prefix] = git(root, [
-      'rev-parse',
-      '--show-toplevel',
-      '--show-prefix',
-    ]).split('\n');
-    same = top.trim() === toplevel && prefix === '';
+    // realpath both sides: git prints physical paths (macOS /tmp → /private/tmp).
+    // The native one, because on Windows node's own keeps a short name
+    // (RUNNER~1) where git prints the long one.
+    same = realpathSync.native(toplevel) === realpathSync.native(root);
   } catch (err) {
-    throw skillRefusal(`cannot resolve ${root}: ${gitCause(err)}`, {
+    throw skillRefusal(`cannot resolve ${root}: ${err.message}`, {
       cause: err,
     });
   }
