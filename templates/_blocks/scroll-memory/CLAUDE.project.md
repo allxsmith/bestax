@@ -18,6 +18,9 @@ Router's `ScrollRestoration`, which mixes up the page a tab opened at with the o
 - That element must be there from the page's first render, holding what the page opens with: put a
   loading state inside it, and load what the page needs before showing it where you can. The place
   is returned to once, as the page shows.
+- Give a `ChatThread` and this hook a component of their own, drawn once the chat's messages are
+  there, with any loading state in its place. A thread follows messages that arrive later to their
+  end, and that end is then the place kept.
 - Give a `ChatThread` its chat's id as its `key`, so each chat opens at its own end. In any other
   element that stays while its page changes, a new page opens at its top. A link that changes only
   the search part of the address leaves it where it is, so keep a filter there: `preventScrollReset`
