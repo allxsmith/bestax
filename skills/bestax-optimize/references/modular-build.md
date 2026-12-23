@@ -85,7 +85,7 @@ guide's Option C shows a short example and links here for the full list:
 `loading`, `collapse`, `tooltip`, `popover`, `hovercard`, `contextmenu`, `dropdown`, `steps`, `sidebar`,
 `toast`, `dialog`, `modal`, `carousel`, `lightbox`, `tabs`, `menu`, `tableofcontents`, `reveal`, `avatar`, `avatars`,
 `badge`, `emptystate`, `timeline`, `treeview`, `scrollarea`, `codeblock`, `command`, `datatable`,
-`pagination`, `affix`, `floatbutton`, `navbar`, `panel`, `card`, `tour`
+`pagination`, `affix`, `floatbutton`, `navbar`, `panel`, `card`, `tour`, `eventcalendar`
 
 **Layout** (`@allxsmith/bestax-bulma/scss/layout/<name>`): `appframe`, `splitter`, `stack`
 

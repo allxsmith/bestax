@@ -1,0 +1,59 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Developer portfolio",
+  "description": "A developer's site: projects to filter and search, each with a case study, a blog with a contents list, a uses page, and a contact form with topics.",
+  "kind": "portfolio/portfolio",
+  "industries": ["technology/developer-tools"],
+  "style": ["dark-first"],
+  "scheme": "both",
+  "layout": ["top-navbar", "full-bleed-hero"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/projects", "title": "Projects" },
+    { "path": "/projects/changelark", "title": "A case study" },
+    { "path": "/about", "title": "About" },
+    { "path": "/writing", "title": "Writing" },
+    { "path": "/writing/your-ci-cache-is-lying-to-you", "title": "A post" },
+    { "path": "/uses", "title": "Uses" },
+    { "path": "/contact", "title": "Contact" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "site-navbar",
+    "hero",
+    "marketing-kit",
+    "stats-band",
+    "work-grid",
+    "feature-grid",
+    "testimonials",
+    "call-to-action",
+    "filter-panel",
+    "results-bar",
+    "steps",
+    "section-box",
+    "code-highlight",
+    "article",
+    "contact-form",
+    "site-footer"
+  ],
+  "scenes": ["ops-sky"],
+  "dependencies": {
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "portfolio",
+    "developer",
+    "case-studies",
+    "blog",
+    "dark-mode",
+    "contact-form"
+  ],
+  "origin": {
+    "type": "original",
+    "author": { "name": "Alex Smith", "url": "https://github.com/allxsmith" }
+  },
+  "license": "MIT",
+  "added": "2026-12-22"
+}

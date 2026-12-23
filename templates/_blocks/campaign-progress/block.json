@@ -1,0 +1,9 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Campaign progress",
+  "description": "How a fund drive is going: its title, what's raised of its goal on a bar, a few facts such as donors and days left, and a button to give.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

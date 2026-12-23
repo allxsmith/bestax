@@ -72,6 +72,7 @@
     "Select",
     "Taginput",
     "TreeSelect",
+    "focusControl",
     "useBulmaClasses"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/form-combobox--default",
@@ -398,7 +399,25 @@
           "name": "ref",
           "type": "React.Ref<HTMLDivElement>",
           "default": null,
-          "description": "Ref forwarded to the `div.combobox` around the field and the list.",
+          "description": "Ref forwarded to the `div.combobox` around the field and the list. It doesn't take focus itself, so focus the control through it with `focusControl`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, the list and, with `multiple`, the tags.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, the list and, with `multiple`, the tags.",
           "required": false,
           "inherited": false,
           "deprecated": false

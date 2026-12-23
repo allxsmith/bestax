@@ -38,14 +38,14 @@ const DELIVERY = {
 const SCRIPT: DemoScript = {
   name: 'Sprout',
   icon: 'seedling',
-  workspace: 'Garden centre help desk · 3 docs',
+  workspace: 'Garden center help desk · 3 docs',
   docs: [
     { title: 'Planting guide.pdf', size: 1_800_000 },
     { title: 'Pet safe plants.csv', size: 24_000 },
     { title: 'Delivery terms.md', size: 6_000 },
   ],
   greeting:
-    "Hi, I'm Sprout. I answer from the garden centre's planting guide, plant list and delivery terms. Ask me anything, or pick a question below.",
+    "Hi, I'm Sprout. I answer from the garden center's planting guide, plant list and delivery terms. Ask me anything, or pick a question below.",
   prompts: [
     {
       icon: 'seedling',
@@ -78,7 +78,7 @@ const SCRIPT: DemoScript = {
   ],
   emptyTitle: 'What can I help you grow?',
   emptyText:
-    "Sprout answers from the garden centre's guides and shows where it found each answer.",
+    "Sprout answers from the garden center's guides and shows where it found each answer.",
   fallback: {
     text: 'This demo answers from a script, so it only knows its starter questions. In your app, `useChat` sends what you type to your own server route.',
   },

@@ -4,7 +4,7 @@
  * trick plays, which the scene's own motion rules answer, and a status line
  * tells screen readers what happened. Clicks during a trick are ignored, so
  * it always finishes. Under reduced motion the scene's trick rules stop with
- * the rest of its motion, so a click only brightens the glow.
+ * the rest of its motion, so a click only brightens the glow, at once.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { palettes } from './palette';
@@ -22,8 +22,9 @@ export const TRICK_MS = 1400;
 const BUTTON_CSS = [
   '.bxs-button{display:block;width:100%;padding:0;border:0;border-radius:1rem;',
   'background:none;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}',
-  '.bxs-button .bxs{transition:filter .4s ease}',
-  '.bxs-button:hover .bxs,.bxs-button:focus-visible .bxs,.bxs-button[data-trick] .bxs',
+  '.bxs-button :is(.bxs,.bxs-still){transition:filter .4s ease}',
+  '@media (prefers-reduced-motion:reduce){.bxs-button :is(.bxs,.bxs-still){transition:none}}',
+  '.bxs-button:is(:hover,:focus-visible,[data-trick]) :is(.bxs,.bxs-still)',
   '{filter:drop-shadow(0 0 14px currentColor)}',
   '.bxs-button:focus-visible{outline:2px solid currentColor;outline-offset:2px;',
   'box-shadow:0 0 0 2px var(--bulma-text-strong,#0a0a0a)}',

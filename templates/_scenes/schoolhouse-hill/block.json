@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Schoolhouse hill",
+  "description": "A schoolhouse with a bell tower on a hill under a sky of kites, with a berry bramble in front of it.",
+  "scenes": ["scene-kit", "meadow-kit"]
+}

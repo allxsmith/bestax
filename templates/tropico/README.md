@@ -30,10 +30,10 @@ it and starts it.
   and the footer.
 - The carousels are bestax's `Carousel` in place of the original's bulma-carousel script, set up
   in `src/sections/TropicoCarousel.tsx` to stop at either end as bulma-carousel does.
-- `src/index.css` is the original's stylesheet, ported, after the lines that set back the look of
-  the Bulma 0.9 it was made for. The pictures are drawn by `src/scenes/fruit-bowl/`,
-  `src/scenes/fresh-fruit/` and `src/scenes/fruit-slices/` (see [Images](#images)), and `public/`
-  holds the favicon.
+- `src/index.css` names the original's colors once, at the top, sets back the look of the Bulma 0.9
+  it was made for through Bulma's variables, and holds the rules that stay its own. The pictures are
+  drawn by `src/scenes/fruit-bowl/`, `src/scenes/fresh-fruit/` and `src/scenes/fruit-slices/` (see
+  [Images](#images)), and `public/` holds the favicon.
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
   bestax's `Button` through `className`.
@@ -65,8 +65,8 @@ it and starts it.
 ## Color contrast
 
 The services cards' titles are `orange` (`#ffa500`) on white, which reads at 1.97:1, under the
-4.5:1 WCAG asks of text. They are kept as the original draws them. To raise it, darken the color in
-the `.title.card-product-description` rule in `src/index.css`.
+4.5:1 WCAG asks of text. They are kept as the original draws them. To raise it, darken
+`--tropico-fruit` at the top of `src/index.css`.
 
 ## Images
 

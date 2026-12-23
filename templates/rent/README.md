@@ -28,9 +28,10 @@ and starts it.
   `Listings.tsx`, `Marketplaces.tsx`, `Browse.tsx`, `Landlords.tsx` and `SiteFooter.tsx` hold
   its sections, built from bestax components in place of the original's Bulma markup.
   `ListingCard.tsx` is the card they share.
-- `src/index.css` is the original's stylesheet, ported, after the Bulma variables that set back
-  the look it had on Bulma 0.8. The page's pictures are drawn by `src/scenes/` (see
-  [Images](#images)), and `public/` holds the favicon.
+- `src/index.css` names the original's colors once, at the top, sets back the look it had on Bulma
+  0.8 through Bulma's variables, and holds the rules that stay its own. `src/composites/Picture.tsx`
+  is the rounded box each section's scene sits in. The page's pictures are drawn by `src/scenes/`
+  (see [Images](#images)), and `public/` holds the favicon.
 - Icons are Font Awesome, from its npm package.
 - The headings and buttons name Montserrat, as the original's do, without loading it, so they
   show it only where it is installed. To have it everywhere, load it from Google Fonts in

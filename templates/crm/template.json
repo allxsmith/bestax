@@ -1,0 +1,85 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "CRM",
+  "description": "The CRM of an invented consulting firm: a pipeline board, deals, contacts with a timeline and calls to log, companies and tasks, behind a sign-in.",
+  "kind": "dashboard/crm",
+  "industries": ["business/consulting"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Sign in"
+    },
+    {
+      "path": "/sign-up",
+      "title": "Sign up"
+    },
+    {
+      "path": "/app",
+      "title": "Home"
+    },
+    {
+      "path": "/app/pipeline",
+      "title": "Pipeline"
+    },
+    {
+      "path": "/app/pipeline/warehouse-network",
+      "title": "A deal"
+    },
+    {
+      "path": "/app/contacts",
+      "title": "Contacts"
+    },
+    {
+      "path": "/app/contacts/dominic-ashe",
+      "title": "A contact"
+    },
+    {
+      "path": "/app/companies",
+      "title": "Companies"
+    },
+    {
+      "path": "/app/tasks",
+      "title": "Tasks"
+    },
+    {
+      "path": "/app/account/security",
+      "title": "Security"
+    },
+    {
+      "path": "/app/account/two-factor",
+      "title": "Two-factor sign-in"
+    }
+  ],
+  "card": "/app",
+  "blocks": [
+    "activity-feed",
+    "app-shell",
+    "auth-kit",
+    "board",
+    "chart-panel",
+    "color-scheme",
+    "data-table-panel",
+    "doc-list",
+    "file-save",
+    "kpi-tile",
+    "section-box"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": ["crm", "pipeline", "kanban", "deals", "contacts", "sales"],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22",
+  "scenes": ["cairn-ridge"]
+}

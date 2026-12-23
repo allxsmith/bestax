@@ -11,6 +11,7 @@ import { useMergedRef } from '../helpers/mergeRefs';
 import { useConfig, useIconLibrary } from '../helpers/Config';
 import { DeleteTarget } from '../helpers/deleteTarget';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { getActiveElementInTree, isEventInside } from '../helpers/shadowDom';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import {
@@ -85,6 +86,8 @@ const keepFocus = (e: React.MouseEvent) => e.preventDefault();
  * name on that `Field`.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the input element.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field and its tags.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field and its tags.
  */
 export interface TaginputProps
   extends
@@ -208,7 +211,10 @@ export interface TaginputProps
     | 'light';
   /** Size variant. */
   size?: 'small' | 'medium' | 'large' | undefined;
-  /** Form field name. When set, one hidden input per tag is rendered. */
+  /**
+   * Form field name. When set, one hidden input per tag is rendered. They're
+   * disabled with the Taginput, so a disabled Taginput posts nothing.
+   */
   name?: string | undefined;
   /** Optional id of the form the hidden inputs belong to. */
   form?: string | undefined;
@@ -343,6 +349,9 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
     ) => prefixedClassNames(classPrefix, ...args);
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur, {
+      target: inputRef,
+    });
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const [internalTags, setInternalTags] =
@@ -802,6 +811,7 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
         className={combinedClasses}
         onClick={handleContainerClick}
         {...rest}
+        {...focusWithin}
       >
         <div className={containerClasses}>
           {icon && (
@@ -963,6 +973,7 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
               name={name}
               value={getDisplayValue(tag)}
               form={form}
+              disabled={disabled}
             />
           ))}
       </div>

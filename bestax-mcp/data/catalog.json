@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.91.0"
+    "version": "5.93.1"
   },
   "packages": [
     {
@@ -39,6 +39,19 @@
       "install": [{ "name": "@allxsmith/bestax-ai" }],
       "needs": [
         { "name": "@allxsmith/bestax-bulma", "range": "^5.88.0" },
+        { "name": "react", "range": "^18.0.0 || ^19.0.0" },
+        { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
+      ]
+    },
+    {
+      "name": "@allxsmith/bestax-forms",
+      "homepage": "https://bestax.io/docs/api/forms/form",
+      "install": [
+        { "name": "@allxsmith/bestax-forms" },
+        { "name": "react-hook-form", "range": "^7.88.0" }
+      ],
+      "needs": [
+        { "name": "@allxsmith/bestax-bulma", "range": "^5.90.1" },
         { "name": "react", "range": "^18.0.0 || ^19.0.0" },
         { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
       ]
@@ -113,6 +126,7 @@
         "Dialog",
         "Dropdown",
         "EmptyState",
+        "EventCalendar",
         "FloatButton",
         "FloatButtons",
         "HoverCard",
@@ -214,6 +228,22 @@
       ]
     },
     {
+      "id": "forms",
+      "label": "Forms",
+      "components": [
+        "Form",
+        "FormAutocomplete",
+        "FormField",
+        "FormInput",
+        "FormPasswordInput",
+        "FormPinInput",
+        "FormSubmit",
+        "FormTextArea",
+        "useForm",
+        "useFormField"
+      ]
+    },
+    {
       "id": "columns",
       "label": "Columns",
       "components": ["Column", "Columns"]
@@ -251,6 +281,7 @@
         "acceptsFile",
         "classNames",
         "filesFromTransfer",
+        "focusControl",
         "useBulmaClasses",
         "useClipboard",
         "useControlled",
@@ -309,8 +340,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Autocomplete } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 38,
-      "exampleCount": 13
+      "propCount": 39,
+      "exampleCount": 15
     },
     {
       "name": "Avatar",
@@ -430,7 +461,7 @@
       "import": "import { Calendar } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 31,
-      "exampleCount": 13
+      "exampleCount": 14
     },
     {
       "name": "CandlestickChart",
@@ -561,8 +592,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 22,
-      "exampleCount": 6
+      "propCount": 25,
+      "exampleCount": 8
     },
     {
       "name": "ChoroplethChart",
@@ -849,8 +880,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 61,
-      "exampleCount": 12
+      "propCount": 62,
+      "exampleCount": 14
     },
     {
       "name": "DateTimeInput",
@@ -961,6 +992,18 @@
       "exampleCount": 10
     },
     {
+      "name": "EventCalendar",
+      "kind": "component",
+      "category": "components",
+      "purpose": "The `EventCalendar` component draws events on a month, a week or a day, with a header that moves between periods and switches the view.",
+      "slug": "components/eventcalendar",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { EventCalendar } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 26,
+      "exampleCount": 10
+    },
+    {
       "name": "Field",
       "kind": "component",
       "category": "form",
@@ -1067,6 +1110,102 @@
       "compound": false,
       "propCount": 6,
       "exampleCount": 1
+    },
+    {
+      "name": "Form",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values, and provides the form…",
+      "slug": "forms/form",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { Form } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 10,
+      "exampleCount": 8
+    },
+    {
+      "name": "FormAutocomplete",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field, whether typed or picked from the…",
+      "slug": "forms/formautocomplete",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormAutocomplete } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 41,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormField",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them.",
+      "slug": "forms/formfield",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormField } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 7,
+      "exampleCount": 11
+    },
+    {
+      "name": "FormInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form, and shows the field's…",
+      "slug": "forms/forminput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 34,
+      "exampleCount": 7
+    },
+    {
+      "name": "FormPasswordInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormPasswordInput` component is a `PasswordInput` bound to a field of a form: it shows the field's value behind its show and hide toggle, reports each…",
+      "slug": "forms/formpasswordinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormPasswordInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 34,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormPinInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormPinInput` component is a `PinInput` bound to a field of a form: it shows the field's code, reports each change and blur to the form, and shows the…",
+      "slug": "forms/formpininput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormPinInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 22,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormSubmit",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormSubmit` component is a `Button` that submits its form and shows as loading while the form submits.",
+      "slug": "forms/formsubmit",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormSubmit } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 20,
+      "exampleCount": 4
+    },
+    {
+      "name": "FormTextArea",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTextArea` component is a `TextArea` bound to a field of a form: it shows the field's text, reports each change and blur to the form, and shows the…",
+      "slug": "forms/formtextarea",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTextArea } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 31,
+      "exampleCount": 3
     },
     {
       "name": "FunnelChart",
@@ -1198,7 +1337,7 @@
       "import": "import { Input, Field, Control, Button, Select, Icon } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 32
+      "exampleCount": 33
     },
     {
       "name": "Kbd",
@@ -1425,8 +1564,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 26,
-      "exampleCount": 13
+      "propCount": 28,
+      "exampleCount": 15
     },
     {
       "name": "OrderedList",
@@ -1486,7 +1625,7 @@
       "import": "import { PasswordInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 11
+      "exampleCount": 12
     },
     {
       "name": "PieChart",
@@ -1510,7 +1649,7 @@
       "import": "import { PinInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 19,
-      "exampleCount": 12
+      "exampleCount": 13
     },
     {
       "name": "Popover",
@@ -1617,8 +1756,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 21,
-      "exampleCount": 6
+      "propCount": 24,
+      "exampleCount": 8
     },
     {
       "name": "Rate",
@@ -1978,7 +2117,7 @@
       "import": "import { TextArea, Field, Control } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 26,
-      "exampleCount": 14
+      "exampleCount": 15
     },
     {
       "name": "Theme",
@@ -2197,6 +2336,18 @@
       "exampleCount": 1
     },
     {
+      "name": "focusControl",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "focusControl moves focus to a form control through its ref, whatever element the ref holds, such as the first field with an error after a failed submit.",
+      "slug": "helpers/focuscontrol",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { focusControl } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 2
+    },
+    {
       "name": "useBulmaClasses",
       "kind": "helper",
       "category": "helpers",
@@ -2291,6 +2442,30 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 3
+    },
+    {
+      "name": "useForm",
+      "kind": "helper",
+      "category": "forms",
+      "purpose": "useForm is React Hook Form's useForm with one more option, schema, which validates the form with zod or any Standard Schema validator and types its values from…",
+      "slug": "forms/useform",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { useForm } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 7
+    },
+    {
+      "name": "useFormField",
+      "kind": "helper",
+      "category": "forms",
+      "purpose": "useFormField binds one field of a form to a bestax form control and merges the field's error into the control's props.",
+      "slug": "forms/useformfield",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { useFormField } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 4
     },
     {
       "name": "useMergedRef",
@@ -2990,6 +3165,43 @@
     "--bulma-empty-state-indicator-size": ["EmptyState"],
     "--bulma-empty-state-padding": ["EmptyState"],
     "--bulma-empty-state-title-size": ["EmptyState"],
+    "--bulma-event-calendar-background-color": ["EventCalendar"],
+    "--bulma-event-calendar-border-color": ["EventCalendar"],
+    "--bulma-event-calendar-border-width": ["EventCalendar"],
+    "--bulma-event-calendar-day-min-height": ["EventCalendar"],
+    "--bulma-event-calendar-day-number-size": ["EventCalendar"],
+    "--bulma-event-calendar-event-inset": ["EventCalendar"],
+    "--bulma-event-calendar-event-radius": ["EventCalendar"],
+    "--bulma-event-calendar-event-size": ["EventCalendar"],
+    "--bulma-event-calendar-event-stripe-width": ["EventCalendar"],
+    "--bulma-event-calendar-event-time-color": ["EventCalendar"],
+    "--bulma-event-calendar-gutter-color": ["EventCalendar"],
+    "--bulma-event-calendar-gutter-size": ["EventCalendar"],
+    "--bulma-event-calendar-gutter-width": ["EventCalendar"],
+    "--bulma-event-calendar-h": ["EventCalendar"],
+    "--bulma-event-calendar-header-gap": ["EventCalendar"],
+    "--bulma-event-calendar-header-padding": ["EventCalendar"],
+    "--bulma-event-calendar-hour-line-color": ["EventCalendar"],
+    "--bulma-event-calendar-invert-l": ["EventCalendar"],
+    "--bulma-event-calendar-l": ["EventCalendar"],
+    "--bulma-event-calendar-lane-gap": ["EventCalendar"],
+    "--bulma-event-calendar-lane-height": ["EventCalendar"],
+    "--bulma-event-calendar-loading-opacity": ["EventCalendar"],
+    "--bulma-event-calendar-more-color": ["EventCalendar"],
+    "--bulma-event-calendar-now-color": ["EventCalendar"],
+    "--bulma-event-calendar-now-width": ["EventCalendar"],
+    "--bulma-event-calendar-on-scheme-l": ["EventCalendar"],
+    "--bulma-event-calendar-outside-color": ["EventCalendar"],
+    "--bulma-event-calendar-radius": ["EventCalendar"],
+    "--bulma-event-calendar-s": ["EventCalendar"],
+    "--bulma-event-calendar-slot-height": ["EventCalendar"],
+    "--bulma-event-calendar-slot-hover-background": ["EventCalendar"],
+    "--bulma-event-calendar-slot-line-color": ["EventCalendar"],
+    "--bulma-event-calendar-title-color": ["EventCalendar"],
+    "--bulma-event-calendar-title-size": ["EventCalendar"],
+    "--bulma-event-calendar-title-weight": ["EventCalendar"],
+    "--bulma-event-calendar-weekday-color": ["EventCalendar"],
+    "--bulma-event-calendar-weekday-size": ["EventCalendar"],
     "--bulma-field-block-spacing": ["Field"],
     "--bulma-fieldset-background": ["Fieldset"],
     "--bulma-fieldset-border-color": ["Fieldset"],

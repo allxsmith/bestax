@@ -8,7 +8,7 @@ says how to move to a real backend.
 - The signed-out pages share `AuthLayout`, whose art is the key-shield scene in `src/scenes/`.
   Build a new account page inside it, from bestax components, and reuse `Brand`, `BrandMark`,
   `NightSky`, `OrDivider`, `IconTile`, `Callout`, `AccountRow` and `BackLink` rather than drawing
-  those again.
+  those again. `AuthLayout` is the page's `<main>`, so never put it inside another one.
 - To put the app's own scene beside those pages, pass it to `configureAuth` as `art`. A landscape
   scene takes `artFit: 'cover'` too, which fills the whole art panel with it, behind the brand and
   the pitch. Cover only a scene, not a button, and one whose top and bottom stay dark.
@@ -22,6 +22,10 @@ says how to move to a real backend.
   one through `teamApi.setRole`, which keeps the team an owner. If the app has a team page, give
   its path to `configureAuth` as `teamPath`, so the security center sends the team's only owner
   there before deleting the account.
+- People join the team by invitation: put `InviteButton`, `InviteDialog` and `PendingInvitations`
+  on the team page and call `inviteAction(form)` first in its action. Don't add a second way to
+  give a new account a chosen role, and don't let an invitation change the role of an account
+  that exists. Name the team with `configureAuth({ teamName })`.
 - An app whose accounts are personal, with no team (a bank, a shop), sets `personalAccounts: true`
   in `configureAuth`. Anyone may then delete their account, after the same fresh check, and the
   kit's pages don't speak of a team or a role. Give such an app no `teamPath` and no `requireRole`.

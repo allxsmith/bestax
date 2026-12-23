@@ -388,6 +388,44 @@ export const OtherLanguage: Story = {
 };
 
 /**
+ * Read-only: nothing changes the value. The input can't be typed in, the
+ * buttons are disabled and the arrow keys do nothing. It still takes focus,
+ * and its value still posts with a form.
+ */
+export const ReadOnly: Story = {
+  args: {
+    label: 'Seats',
+    message: 'Set by your plan.',
+    defaultValue: 5,
+    readOnly: true,
+  },
+};
+
+const AllowEmptyDemo = () => {
+  const [value, setValue] = useState<number | null>(3);
+  return (
+    <>
+      <Numberinput
+        label="Guests (optional)"
+        allowEmpty
+        min={0}
+        value={value}
+        onChange={setValue}
+      />
+      <p className="mt-2">Value: {value === null ? 'null' : value}</p>
+    </>
+  );
+};
+
+/**
+ * `allowEmpty` lets the field be cleared: it stays empty, and `onChange` is
+ * called with `null`. Without it, the last number comes back.
+ */
+export const AllowEmpty: Story = {
+  render: () => <AllowEmptyDemo />,
+};
+
+/**
  * Non-editable (buttons only, no typing).
  */
 export const NonEditable: Story = {

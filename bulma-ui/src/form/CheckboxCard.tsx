@@ -233,6 +233,9 @@ export const CheckboxCard = forwardRef<HTMLInputElement, CheckboxCardProps>(
     const titleClass = usePrefixedClassNames('checkbox-card-title');
     const descriptionClass = usePrefixedClassNames('checkbox-card-description');
 
+    // React 18 writes `value={undefined}` as `value=""`, and a checked input
+    // then posts '' where the browser sends 'on', so the attribute is spread
+    // only when a value was given (#3035).
     return (
       <label className={classNames(cardClass, bulmaHelperClasses, className)}>
         <input
@@ -240,7 +243,7 @@ export const CheckboxCard = forwardRef<HTMLInputElement, CheckboxCardProps>(
           type="checkbox"
           disabled={disabled}
           name={effectiveName}
-          value={value}
+          {...(value !== undefined && { value })}
           checked={effectiveChecked}
           defaultChecked={effectiveDefaultChecked}
           onChange={handleChange}

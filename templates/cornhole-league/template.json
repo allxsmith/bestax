@@ -1,0 +1,87 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Clovermead Cornhole",
+  "description": "A cornhole league's site, with standings, a schedule, matches frame by frame, player stats, a playoff bracket, team sign-up, and score entry for its admin.",
+  "kind": "sports/league",
+  "industries": ["sports/recreation"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/standings", "title": "Standings" },
+    { "path": "/schedule", "title": "Schedule" },
+    {
+      "path": "/schedule/week-10-bag-dads-slide-rules",
+      "title": "A match, frame by frame"
+    },
+    { "path": "/teams", "title": "Teams" },
+    { "path": "/teams/bag-dads", "title": "A team" },
+    { "path": "/players", "title": "Players" },
+    { "path": "/players/dana-whitlock", "title": "A player" },
+    { "path": "/playoffs", "title": "Playoffs" },
+    { "path": "/leaders", "title": "Leaders" },
+    { "path": "/join", "title": "Sign up a team" },
+    { "path": "/join/check", "title": "Sign-up with things to fix" },
+    { "path": "/join/done", "title": "Signed up" },
+    { "path": "/rules", "title": "League rules" },
+    { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/admin", "title": "Score entry" },
+    { "path": "/admin/account/security", "title": "Security" }
+  ],
+  "blocks": [
+    "auth-kit",
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "stats-band",
+    "logo-row",
+    "faq",
+    "call-to-action",
+    "site-footer",
+    "section-box",
+    "kpi-tile",
+    "leaderboard",
+    "chart-panel",
+    "data-table-panel",
+    "file-save",
+    "league-kit",
+    "standings",
+    "fixtures",
+    "scoreboard",
+    "bracket",
+    "team-header"
+  ],
+  "scenes": ["backyard-cornhole"],
+  "dependencies": {
+    "@fontsource-variable/fredoka": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "sports",
+    "league",
+    "cornhole",
+    "standings",
+    "schedule",
+    "box-score",
+    "bracket",
+    "player-stats",
+    "leaderboards",
+    "sign-up-form",
+    "score-entry",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-20"
+}

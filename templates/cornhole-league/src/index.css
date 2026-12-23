@@ -1,0 +1,43 @@
+/*
+ * The few rules the components can't set. Each takes its values from Bulma's
+ * own variables, so it follows the color scheme.
+ */
+
+/*
+ * Headings and the brand in Fredoka. Bulma sets a title's family on .title
+ * itself, so neither Theme nor a family helper reaches it, and the league
+ * blocks draw their team names and scores as Titles to take it from here.
+ */
+.title {
+  font-family: 'Fredoka Variable', var(--bulma-family-primary);
+  letter-spacing: -0.01em;
+}
+
+/*
+ * Links, tabs and the breadcrumb in primary's shade for text. Bulma gives
+ * them the link color, which this league keeps for the blue bags. Its
+ * own rules set the variable for each color scheme, so this does too.
+ */
+:root,
+[data-theme] {
+  --bulma-link-text: var(--bulma-primary-on-scheme);
+  --bulma-link-text-hover: var(--bulma-primary-on-scheme);
+  --bulma-link-text-active: var(--bulma-text);
+}
+
+/*
+ * A game's panel lines up with the tabs over it: the panels drop the padding
+ * the Tabs give them, which a phone's tables need the room of.
+ */
+.clovermead-panels {
+  --bulma-tabs-content-padding: 1.5rem 0 0;
+}
+
+/*
+ * A cell shares its row's width rather than growing to its widest line, so
+ * on a narrow phone a table scrolls in its box and words wrap, and the page
+ * never runs past the window. No helper sets a minimum width.
+ */
+.grid > .cell {
+  min-width: 0;
+}

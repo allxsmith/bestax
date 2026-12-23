@@ -1,0 +1,63 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Book club",
+  "description": "Halfleaf, an invented book club: this month's read, the meeting schedule, past picks, discussion questions, member notes, a vote on the next book, and members.",
+  "kind": "community",
+  "industries": ["books"],
+  "style": ["editorial"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "This month" },
+    { "path": "/schedule", "title": "Schedule" },
+    { "path": "/books", "title": "Past picks" },
+    {
+      "path": "/books/the-cartographer-of-small-rains",
+      "title": "A book"
+    },
+    { "path": "/vote", "title": "Vote" },
+    { "path": "/join", "title": "Join the club" },
+    { "path": "/join/sent", "title": "Welcome" },
+    { "path": "/members", "title": "Members" },
+    { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/account/security", "title": "Security" }
+  ],
+  "blocks": [
+    "auth-kit",
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "steps",
+    "faq",
+    "call-to-action",
+    "chart-panel",
+    "file-save",
+    "site-footer"
+  ],
+  "scenes": ["book-cover", "reading-nook"],
+  "dependencies": {
+    "@fontsource-variable/literata": "^5.3.1"
+  },
+  "tags": [
+    "book-club",
+    "reading",
+    "meetings",
+    "rsvp",
+    "voting",
+    "discussion",
+    "members",
+    "community",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-20"
+}

@@ -99,6 +99,8 @@ export const partManifest = (id, fields = {}) => ({
   $schema: '../../block.schema.json',
   title: parsePartId(id).name,
   description: `The ${parsePartId(id).name} ${parsePartId(id).kind}.`,
+  // A kit has to say so.
+  ...(id.startsWith('scene:') && id.endsWith('-kit') && { internal: true }),
   ...fields,
 });
 

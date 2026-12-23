@@ -1,10 +1,10 @@
-import { Fragment } from 'react';
 import {
   Block,
   Column,
   Columns,
   Container,
   Paragraph,
+  Section,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { WeddingSpots, type WeddingSpot } from './scenes/wedding-spots';
@@ -29,7 +29,7 @@ const steps: { title: string; art: WeddingSpot; wide?: boolean }[] = [
 /** The features section the "Learn more" button scrolls to. */
 function Steps() {
   return (
-    <section id="features">
+    <Section id="features" px="0" py="6" className="wedding-steps">
       {steps.map((step, index) => {
         const textFirst = index % 2 === 0;
         const copy = (
@@ -46,7 +46,7 @@ function Steps() {
             <Block
               display="inline-block"
               mb="0"
-              className={step.wide ? 'step-art-wide' : 'step-art'}
+              className={step.wide ? 'wedding-art-wide' : 'wedding-art'}
               aria-hidden
             >
               <WeddingSpots kind={step.art} />
@@ -54,25 +54,16 @@ function Steps() {
           </Column>
         );
         return (
-          <Fragment key={step.title}>
-            <Container>
-              <Columns>
-                {textFirst ? copy : art}
-                {textFirst ? art : copy}
-              </Columns>
-            </Container>
-            {/* Two line breaks after the first and third steps, as in the
-                original. */}
-            {textFirst && (
-              <>
-                <br />
-                <br />
-              </>
-            )}
-          </Fragment>
+          // More room after the first and third steps, as in the original.
+          <Container key={step.title} pb={textFirst ? '6' : undefined}>
+            <Columns>
+              {textFirst ? copy : art}
+              {textFirst ? art : copy}
+            </Columns>
+          </Container>
         );
       })}
-    </section>
+    </Section>
   );
 }
 

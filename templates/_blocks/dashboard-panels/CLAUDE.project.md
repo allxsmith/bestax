@@ -9,13 +9,15 @@ panel's menu says so.
 thresholds)` is success, then warning, then danger, with `below` for figures where low is bad.
 - `TimeSeries` draws series over time on bestax-charts' `ComposedChart`: lines, areas or bars,
   stacked by `stackId`, with a `threshold` line and `marks` such as a deploy. Its rows keep
-  the time under `time`. Under it sits a table of each series' mean, highest and latest value.
+  the time under `time`. `height` is the least it takes: it fills a panel made taller by the one
+  beside it. Under it sits a table of each series' mean, highest and latest value.
   `stacked(id, lines)` stacks lines as areas, and `mirrored` draws one below the zero line, as
   what goes out under what comes in, while its rows stay positive. `seriesData(data, series)` turns the same rows into a panel's `data`.
 - `BarGauge` is a bar per row, `HeatGrid` a heatmap, and `CellBar` a value with a thin bar for
   a table's cell.
 - `LogList` shows log lines that open to their fields, with `LevelTag` for the level, and
-  `AlertList` shows alert rules, firing ones first.
+  `AlertList` shows alert rules, firing ones first. It writes the state before `since`, so give
+  that as `6 min` and the list says `pending for 6 min`.
 - `PanelLoading`, `PanelEmpty` and `PanelError` are a panel's three other states. Show one in
   place of the content, never a chart of zeros.
 - Every chart needs a `label`, which names it for a screen reader, and takes its colors by

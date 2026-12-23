@@ -4,7 +4,7 @@
 # Component catalog
 
 Every **documented** component of
-`@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts` and `@allxsmith/bestax-ai`, so you
+`@allxsmith/bestax-bulma`, `@allxsmith/bestax-charts`, `@allxsmith/bestax-ai` and `@allxsmith/bestax-forms`, so you
 **don't reinvent one that already exists**. Import each from its package's root:
 `@allxsmith/bestax-bulma`, unless its section names another package. Scan this
 list first; if a component fits, use it instead of hand-writing markup.
@@ -41,7 +41,7 @@ list first; if a component fits, use it instead of hand-writing markup.
 - Raw `*Base` form exports (`InputBase`, `SelectBase`, `TextAreaBase`, …) are
   escape-hatch variants of the convenience wrappers above them; see the Form docs.
 
-172 documented components. Generated from the API docs — every exported
+184 documented components. Generated from the API docs — every exported
 component is guaranteed to appear (the generator fails if one lacks an API page).
 
 ## Elements
@@ -106,6 +106,7 @@ component is guaranteed to appear (the generator fails if one lacks an API page)
 - [Dialog](https://bestax.io/docs/api/components/dialog) — The `Dialog` component provides ready-made confirm and alert dialogs, so a destructive action stays one `await dialog.confirm()` call away.
 - [Dropdown](https://bestax.io/docs/api/components/dropdown) — The `Dropdown` component provides Bulma's versatile dropdown menu for your Bulma React UI.
 - [EmptyState](https://bestax.io/docs/api/components/emptystate) — The `EmptyState` component renders the block an app shows where content would be: an empty list, a search with no results, or a first-run screen.
+- [EventCalendar](https://bestax.io/docs/api/components/eventcalendar) — The `EventCalendar` component draws events on a month, a week or a day, with a header that moves between periods and switches the view.
 - [FloatButton](https://bestax.io/docs/api/components/floatbutton) — The `FloatButton` component renders a round icon button that floats in a corner of the screen, with its name as a tooltip.
 - [FloatButtons](https://bestax.io/docs/api/components/floatbuttons) — The `FloatButtons` component stacks several float buttons in one corner of the screen, so none covers another.
 - [HoverCard](https://bestax.io/docs/api/components/hovercard) — The `HoverCard` component shows a card previewing what's behind a link or a button while the pointer rests on it or keyboard focus is on it.
@@ -200,6 +201,21 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [TimeInput](https://bestax.io/docs/api/form/datetime/timeinput) — The `TimeInput` component is a form input that opens a popover spinner for time-of-day selection.
 - [TreeSelect](https://bestax.io/docs/api/form/treeselect) — The `TreeSelect` component is a form field whose options are a tree, such as categories, places or teams: it opens a panel holding a real `TreeView`…
 
+## Forms
+
+From `@allxsmith/bestax-forms`, a package of its own: install it with `npm install @allxsmith/bestax-forms react-hook-form`, beside `@allxsmith/bestax-bulma` ^5.90.1, and import from `@allxsmith/bestax-forms`.
+
+- [Form](https://bestax.io/docs/api/forms/form) — The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values…
+- [FormAutocomplete](https://bestax.io/docs/api/forms/formautocomplete) — The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field…
+- [FormField](https://bestax.io/docs/api/forms/formfield) — The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them.
+- [FormInput](https://bestax.io/docs/api/forms/forminput) — The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form…
+- [FormPasswordInput](https://bestax.io/docs/api/forms/formpasswordinput) — The `FormPasswordInput` component is a `PasswordInput` bound to a field of a form: it shows the field's value behind its show and hide toggle…
+- [FormPinInput](https://bestax.io/docs/api/forms/formpininput) — The `FormPinInput` component is a `PinInput` bound to a field of a form: it shows the field's code, reports each change and blur to the form…
+- [FormSubmit](https://bestax.io/docs/api/forms/formsubmit) — The `FormSubmit` component is a `Button` that submits its form and shows as loading while the form submits.
+- [FormTextArea](https://bestax.io/docs/api/forms/formtextarea) — The `FormTextArea` component is a `TextArea` bound to a field of a form: it shows the field's text, reports each change and blur to the form…
+- [useForm](https://bestax.io/docs/api/forms/useform) — `useForm` is React Hook Form's `useForm` with one more option, `schema`…
+- [useFormField](https://bestax.io/docs/api/forms/useformfield) — `useFormField` binds one field of a form to a bestax form control, and returns the control's props with the field's value, handlers and error merged in.
+
 ## Columns
 
 - [Column](https://bestax.io/docs/api/columns/column) — The `Column` component provides a single responsive layout column using Bulma's flexbox-based column system.
@@ -237,6 +253,7 @@ From `@allxsmith/bestax-ai`, a package of its own: install it with `npm install 
 - [acceptsFile](https://bestax.io/docs/api/helpers/acceptsfile) — `acceptsFile` checks whether a file matches an `accept` list, the way `Dropzone` checks each file a pick, drop or paste brings: by its extension, its MIME type…
 - [classNames](https://bestax.io/docs/api/helpers/classnames) — `classNames` is a utility function for conditionally joining class names together.
 - [filesFromTransfer](https://bestax.io/docs/api/helpers/filesfromtransfer) — `filesFromTransfer` reads the files a drop or a paste brings, in order, and marks each one that's really a folder, the way `Dropzone` reads them.
+- [focusControl](https://bestax.io/docs/api/helpers/focuscontrol) — `focusControl` moves focus to a form control through its ref, whatever element the ref holds, such as the first field with an error after a failed submit.
 - [useBulmaClasses](https://bestax.io/docs/api/helpers/usebulmaclasses) — `useBulmaClasses` is a custom React hook that generates Bulma helper class strings from a set of props.
 - [useClipboard](https://bestax.io/docs/api/helpers/useclipboard) — `useClipboard` copies text to the clipboard through the Clipboard API, falling back to the copy command where that's missing or refused…
 - [useControlled](https://bestax.io/docs/api/helpers/usecontrolled) — `useControlled` holds a component's state when the caller doesn't: the `value` / `defaultValue` pair of its props, or `open` / `defaultOpen`…

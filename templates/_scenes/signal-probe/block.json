@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Signal probe",
+  "description": "A small probe with a dish and two panels adrift over the curve of a world, sending rings of signal out among the stars.",
+  "scenes": ["scene-kit"],
+  "mascot": {
+    "label": "Ping the probe",
+    "says": "The probe sends a ping out across the sky"
+  }
+}

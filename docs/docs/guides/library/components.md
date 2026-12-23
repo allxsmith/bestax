@@ -1009,6 +1009,37 @@ A small status/count indicator overlaid on a corner of its `children` (or standa
 
 ---
 
+### EventCalendar
+
+Events on a month, a week or a day, from an array you pass: bars across the days of the month view, a time grid with an all-day row in the week and day views, and a header that moves between periods. It reports clicks on events and empty slots, and the rest is yours. [View full documentation.](../../api/components/eventcalendar.md)
+
+```tsx live
+<EventCalendar
+  aria-label="Team schedule"
+  defaultDate={new Date(2026, 9, 14)}
+  events={[
+    {
+      id: 1,
+      title: 'Conference',
+      start: new Date(2026, 9, 12),
+      end: new Date(2026, 9, 16),
+      allDay: true,
+      color: 'info',
+    },
+    {
+      id: 2,
+      title: 'Standup',
+      start: new Date(2026, 9, 14, 10),
+      end: new Date(2026, 9, 14, 10, 30),
+      color: 'success',
+    },
+  ]}
+  onEventClick={() => {}}
+/>
+```
+
+---
+
 ### EmptyState
 
 What a list, a table or a search shows when there's nothing in it: a picture in a soft circle, a real heading, a line of text and a way forward, written with props or with its parts. [View full documentation.](../../api/components/emptystate.md)

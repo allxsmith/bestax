@@ -91,7 +91,7 @@
           "name": "name",
           "type": "string",
           "default": null,
-          "description": "Form field name. When set, a hidden input is rendered.",
+          "description": "Form field name. When set, a hidden input is rendered. It's disabled with the Rate, so a disabled Rate posts nothing.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -346,6 +346,24 @@
           "type": "React.Ref<HTMLElement>",
           "default": null,
           "description": "Ref forwarded to the container element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the group and its stars.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the group and its stars.",
           "required": false,
           "inherited": false,
           "deprecated": false

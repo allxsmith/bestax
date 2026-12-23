@@ -1,0 +1,49 @@
+/*
+ * A system's days: a bar a day, sharing the row's width. Each bar is a Span
+ * colored by a helper prop, so the colors follow the scheme; these rules
+ * give the row its height and the bars their shape, which no helper sets.
+ */
+.driftwire-days {
+  height: 2rem;
+  gap: 2px;
+}
+
+.driftwire-days > * {
+  flex: 1 1 0;
+  border-radius: 2px;
+}
+
+/* The small square that stands for a level in the key over the systems. */
+.driftwire-key {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+}
+
+/* A region under its system: indented behind a rule, as a nested list is. */
+.driftwire-region {
+  border-inline-start: 2px solid var(--bulma-border-weak);
+}
+
+/* The first card rides over the band's lower edge, from a tablet up, and the
+   band's words leave it the room. */
+@media screen and (min-width: 769px) {
+  .driftwire-headline {
+    padding-bottom: 6rem;
+  }
+
+  .driftwire-lift {
+    margin-top: -6rem;
+    position: relative;
+  }
+}
+
+/* What names a live incident takes its level's color as its border. */
+.driftwire-incident {
+  border: 1px solid var(--bulma-warning);
+}
+
+/* A month with nothing in it: a dashed outline instead of a card. */
+.driftwire-quiet {
+  border: 1px dashed var(--bulma-border);
+}

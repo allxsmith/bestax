@@ -1,0 +1,74 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Magazine",
+  "description": "An online magazine of essays and fiction, with a front page, sections, long reads with charts, writers' pages, a search and a subscribe page.",
+  "kind": "blog/magazine",
+  "industries": ["creative/writing"],
+  "style": ["editorial"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Front page"
+    },
+    {
+      "path": "/sections/essays",
+      "title": "A section"
+    },
+    {
+      "path": "/stories/the-last-lighthouse-keepers",
+      "title": "A story"
+    },
+    {
+      "path": "/writers/maren-oakes",
+      "title": "A writer"
+    },
+    {
+      "path": "/search",
+      "title": "Search"
+    },
+    {
+      "path": "/subscribe",
+      "title": "Subscribe"
+    },
+    {
+      "path": "/subscribe/welcome",
+      "title": "Subscribed"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "article",
+    "post-list",
+    "call-to-action",
+    "pricing",
+    "faq",
+    "chart-panel",
+    "site-footer"
+  ],
+  "scenes": [
+    "lighthouse",
+    "city-skyline",
+    "cafe-counter",
+    "stargazer",
+    "hearth-dining",
+    "ops-sky"
+  ],
+  "dependencies": {
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": ["magazine", "blog", "essays", "long-reads", "search", "charts"],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-20"
+}

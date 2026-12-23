@@ -413,7 +413,7 @@
           "name": "name",
           "type": "string",
           "default": null,
-          "description": "Form field name. When set, one hidden input per tag is rendered.",
+          "description": "Form field name. When set, one hidden input per tag is rendered. They're disabled with the Taginput, so a disabled Taginput posts nothing.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -533,6 +533,24 @@
           "type": "React.Ref<HTMLInputElement>",
           "default": null,
           "description": "Ref forwarded to the input element.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field and its tags.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field and its tags.",
           "required": false,
           "inherited": false,
           "deprecated": false

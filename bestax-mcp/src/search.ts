@@ -505,6 +505,9 @@ const capPerCall = (h: Hit): number | null =>
       ? HELPER_PROPS_PER_GROUP
       : null;
 
+/** The library's package, whose props the packages beside it can restate. */
+const LIBRARY = '@allxsmith/bestax-bulma';
+
 export function searchAll(
   query: string,
   catalog: Catalog,
@@ -579,12 +582,31 @@ export function searchAll(
     }
   }
 
+  // A component of a package beside the library can take a library
+  // component's props word for word, as a control bound to a form takes its
+  // control's. The library's prop already answers for it, and a second row in
+  // the same words spends the limit on one answer.
+  const propKey = (p: { name: string; type: string; description?: string }) =>
+    `${p.name}\u0000${p.type}\u0000${p.description ?? ''}`;
+  const libraryProps = new Set<string>();
+  if (want('prop')) {
+    for (const record of components) {
+      if (record.package !== LIBRARY) continue;
+      for (const part of record.parts) {
+        for (const p of part.props) libraryProps.add(propKey(p));
+      }
+    }
+  }
+
   for (const record of components) {
     if (want('prop')) {
       // A base's props are the ones its convenience component takes, which
       // already answer for them.
       for (const part of record.parts.filter(p => p.standalone !== 'base')) {
         for (const p of part.props) {
+          if (record.package !== LIBRARY && libraryProps.has(propKey(p))) {
+            continue;
+          }
           const s = score(`${p.name} ${p.description}`, p.name, terms, q);
           if (s > 20) {
             hits.push({

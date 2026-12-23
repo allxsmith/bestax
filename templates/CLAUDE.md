@@ -44,25 +44,24 @@ parity decisions, show the recipes below worked out.
 - **Every image is made for the port, and drawn by code.** Companies that hold image libraries
   scan the web for their images and send a claim for each copy they find, or for a picture close
   enough to one, and a template is published twice, here and in the mirror. So a template ships
-  only images drawn for it, in a style no photo resembles: the scene library's smooth vector
-  scenes (**The scene library**, below), or, for a port whose art isn't redrawn yet (#2727),
-  blocky voxel scenes, inspired by Minecraft but never taken from it, so no texture, mob,
-  character, logo, font or UI from the game, and no template uses its name. The people in them are invented and resemble no one.
-  `docs/scripts/template-art/scenes/<slug>.mjs` draws a ported template's images with the
-  renderer beside it, which writes SVG, and `docs/scripts/template-art.test.mjs` holds every image
-  a ported template ships to what its scene draws, byte for byte. So the scene is each image's
-  source, and anyone can run it again. A template made for the gallery, whose `origin.type` isn't
-  `ported`, draws its pictures from the scene library instead and has no module there, and so
-  does a port whose manifest names the scenes it draws (#2727). Whatever the original ships or hot-links is drawn anew, licensed stock
-  (Unsplash, unDraw, Icons8) included, since a license is one more thing to defend. A trademark such as
-  Bulma's logo or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link,
-  takes its place. An SVG a component draws inline is held to the same rule. A scene from the
-  library (**The scene library**, below) is held to the picture it draws by
-  `scripts/template-scenes.test.mjs`. No check can read any other inline drawing, so the README
-  says it was drawn for the port.
+  only images drawn for it, in a style no photo resembles: smooth vector shapes, layered
+  gradients and soft glow. The people in them are invented and resemble no one, and nothing in
+  them comes from a game, a film or a brand.
+  - **The page's pictures are scenes from the library** (**The scene library**, below), which
+    the manifest's `scenes` names and the page renders as components, so the template ships no
+    file for them. `scripts/template-scenes.test.mjs` holds each scene to the picture it draws.
+  - **What a page needs as a file**, such as a favicon or a logo, is an SVG written by hand in
+    the scenes' style, with an entry in `image-provenance.json`.
+  - **An SVG a component draws inline** is held to the same rule. No check can read one, so the
+    README says it was drawn for the port.
+
+  Whatever the original ships or hot-links is drawn anew, licensed stock (Unsplash, unDraw,
+  Icons8) included, since a license is one more thing to defend. A trademark such as Bulma's logo
+  or its "made with Bulma" badge is not redrawn: a text wordmark, or a text link, takes its place.
+
 - **`image-provenance.json` records each image**, an entry per image file git tracks in the
-  folder, favicons included. The command that draws the images (step 4) writes their entries
-  too, and keeps the `replaces` an entry already has:
+  folder, favicons included. Write a hand-written SVG's entry by hand. The export command below
+  writes a PNG's:
 
   ```json
   {
@@ -87,7 +86,7 @@ parity decisions, show the recipes below worked out.
   so an image changed after its entry was written fails until the entry is written anew. An
   image that must stay someone else's, which the maintainer decides, takes
   `"origin": "third-party"` with `source`, `author`, `licenseName`, `licenseUrl` and `retrieved`
-  in place of `made`, `madeBy` and `method`, and no scene draws it.
+  in place of `made`, `madeBy` and `method`.
 
 - **A raster image is exported from an SVG source in `design/`.** A page or a device that needs
   pixels, such as a phone's home-screen icon, gets a PNG rendered from an SVG the template keeps
@@ -225,7 +224,8 @@ in every template that uses the piece, in one change.
   - `src/`, what ships, with `src/index.ts` or `src/index.tsx` as its entry. A block's lands in a
     project at `src/blocks/<name>/` and a scene's at `src/scenes/<name>/`.
   - `root/`, rarely, files a project takes at its root. One may replace a base file, as a block
-    that needs a Vite plugin brings its own `vite.config.ts`.
+    that needs a Vite plugin brings its own `vite.config.ts`, which keeps the base's
+    `rolldownOptions` (**Bulma's stylesheet first**).
   - `preview/`, the part shown on its own, as the `src/` of a project of its own: an `App.tsx`,
     and a `main.tsx` when the part has to start something before it renders. A scene needs none:
     without one it gets `_base/scene-preview/`'s `ScenePreview`, three of its seeds on a light
@@ -236,7 +236,8 @@ in every template that uses the piece, in one change.
     first seed and its default kind with no words, across the window, which is the picture the
     gallery's Blocks page shows for it: a mascot whole on the page, any other scene covering the
     window. A scene whose props draw more than its seeds show, such as `card-art`'s designs, can
-    have a `preview/` of its own, which answers `#card` too. The kit itself, which draws nothing, has no project.
+    have a `preview/` of its own, which answers `#card` too. A kit, which draws nothing, has no
+    project.
   - `test/` for its tests, `CLAUDE.project.md` for its notes to the agent working in a project
     that holds it, and `image-provenance.json` for the images its tests or its preview keep, with
     `block` or `scene` naming it in place of `template`. A part ships no image file. Tests that
@@ -260,6 +261,11 @@ in every template that uses the piece, in one change.
   viewer may switch the scheme, which it does only for a template that shows both and keeps its
   scheme in the color-scheme block's store. Routes give it their pages with `page()` from
   `./blocks/page-viewer`.
+- **Scroll places on React Router.** A template on React Router names the `scroll-memory` block and
+  renders its `ScrollMemory` in the layout every page shares, in place of the router's
+  `ScrollRestoration`. The router alone keeps one place for the page a tab opened at and every
+  page a plain `#section` link reaches, and Firefox and Safari move to the section before it has
+  noted the place left. `browser-test block:scroll-memory` covers both.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
@@ -303,9 +309,26 @@ in every template that uses the piece, in one change.
   needs takes it again. The gallery's Blocks page (`/templates/blocks`) shows each capture, with
   the templates that hold the part.
 
+### Bulma's stylesheet first
+
+A block's rule and Bulma's often have the same specificity, and then the one that loads last wins,
+so Bulma's has to load first. Two things see to it, and `scripts/template-blocks.test.mjs` holds
+every project to both:
+
+- `src/main.tsx` imports `@allxsmith/bestax-bulma/bestax.css` ahead of any other stylesheet and of
+  the project's own code, since a block's code brings the block's styles with it.
+- `vite.config.ts` puts a build's CSS in one file (`rolldownOptions`, in `_base/vite.config.ts`),
+  in the order the code imports it. Without that, a build that splits the app into parts, as the
+  page viewer's `import()` makes it, can load a part's styles ahead of Bulma's. The dev server
+  never shows this, so look at a build too.
+
+`src/index.css` loads where `src/main.tsx` imports it, which is before the blocks' styles when it
+comes before the app. So a rule there that changes how a block looks needs a more specific selector
+than the block's, never `!important`.
+
 ## The scene library
 
-The scenes in `_scenes/` are the pictures new templates use, drawn as React components in the
+The scenes in `_scenes/` are the pictures the templates use, drawn as React components in the
 style #2700 sets out under "Art style": smooth vector shapes, layered gradients and soft glow, one
 mascot or hero object per template, seeded scatters of small lights, still under reduced motion.
 #2723 started the library.
@@ -337,11 +360,15 @@ mascot or hero object per template, seeded scatters of small lights, still under
   picture is held to. The seed varies a kind's details, as it does a scene's. A scene without
   kinds ignores the prop.
 - **`scene-kit`** is what every scene draws with, and draws nothing itself; a folder whose name
-  ends in `-kit` is a kit. It gives:
+  ends in `-kit` is a kit. A kit's manifest says `internal`, and the reader refuses one that
+  doesn't, so a picture never takes such a name. It gives:
   - `SceneFrame`, the root every scene renders: the `<svg>` with `role="img"` and its label, sized
     to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
-    template sets. It carries the motion rules, scoped to `.bxs`, since a `<style>` inside an
-    inline SVG reaches the whole page.
+    template sets. `label=""` marks a scene as decoration, which hides it from screen readers. It
+    carries the motion rules, scoped to `.bxs`, since a `<style>` inside an inline SVG reaches the
+    whole page. A still scene's root carries `bxs-still` instead of `bxs` and `bxs-<name>`, so a
+    moving scene's rules pass it by. Start every selector of a scene's own rules at `.bxs-<name>`,
+    which the test checks.
   - `kindOf(kinds, kind)`, the kind a scene with kinds draws: the one asked for, or its first.
   - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
     to paint with it. Each copy of a scene on a page gets ids of its own.
@@ -461,17 +488,16 @@ mascot or hero object per template, seeded scatters of small lights, still under
      - A second component class on a converted element (`box` on a `Notification`) needs its
        own component.
    - Assets:
-     - Draw each image the original ships or hot-links anew, in a scene module
-       `docs/scripts/template-art/scenes/<slug>.mjs` (any module there shows the shape), at the
-       path in `public/`, size and aspect ratio its layout gives it, in colors that suit the
-       page. Then `pnpm --filter @allxsmith/bestax-docs draw:template-art <slug>` writes the
-       images and their records (**Every image is made for the port**, above). Work from what
-       the layout needs, never by tracing the original's image: a hero keeps calm space where
-       its text sits, and an image shown with `object-fit: cover` keeps its subject inside what
-       a phone's crop leaves. A placeholder service's image becomes a drawn placeholder.
-       Everything in a scene is seeded and uses only arithmetic and `Math.sqrt` for its shapes,
-       with the renderer's own `sin` and `cos`, since the test compares bytes and `Math.sin`
-       may change between Node releases.
+     - Give each picture the original ships or hot-links a scene from the library that suits the
+       page, at the size and aspect ratio its layout gives it, in a palette near the page's
+       colors. Name it in the manifest's `scenes` and import it from `./scenes/<name>`. A `kind`
+       or a `seed` makes one scene several pictures. When none suits, add one to the library, or
+       a kind to a scene there (**The scene library**, above), so the next template has it too.
+     - Work from what the layout needs, never by tracing the original's image: a hero keeps calm
+       space where its text sits, and a scene shown with `fit="cover"` keeps its subject inside
+       what a phone's crop leaves. A placeholder service's image becomes a scene as well.
+     - Write the favicon, and any logo, as an SVG in `public/`, and record it (**Every image is
+       made for the port**, above).
      - A web font the original names but never loads stays unloaded: the original's real look is
        its fallback stack, so keep that, and say in the README how to load the font.
 5. **Check parity.** Screenshot the original (the manifest's `origin.demo`) and the port side by
@@ -497,8 +523,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
      first. The bestax-theming skill's `examples/dark-mode.tsx` has the script and the app's
      side.
 6. **Finish up.**
-   - Add a `replaces` to each new image's entry in `image-provenance.json`, saying what upstream
-     image it stands in for; drawing the images again keeps it.
+   - Add a `replaces` to each new image's entry in `image-provenance.json` that stands in for
+     an upstream one, saying which. For a scene, which has no entry in the folder, the README's
+     **Images** section says it.
    - Write the template's `template.json` (**The manifest and the taxonomy**, above), and add
      its line to the Templates section of the root `NOTICE`.
    - `git add` the folder, manifest included. The screenshot builds what git tracks, as the
@@ -623,6 +650,8 @@ its own stylesheet:
   scripts run, since StackBlitz installs from it alone. It refuses Tailwind CSS and shadcn in any
   manifest or stylesheet (**Built from bestax-bulma**), and names a template whose code never
   starts the page viewer.
+  It also names a project that can load its own styles ahead of Bulma's (**Bulma's stylesheet
+  first**).
 - **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
   against its schema and the folder it holds, the merge of their packages, each project composed
   from them and each part's own, and the gate the gallery's second phase set: a change to one
@@ -643,6 +672,11 @@ its own stylesheet:
   README, LICENSE) may link anywhere but shows no outside image, no SVG draws anything from
   outside its own file (each `href`, `src` and `url()` points at a `#fragment` of it), and a
   `data:image/` URI fails in any of them.
+- **`scripts/template-icons.test.mjs`**, in `pnpm test:scripts`: each icon a template, a part or
+  the base names in its code is one Font Awesome Free draws, in the style it asks for. A wrong name
+  draws nothing and fails nothing else. The names come from the installed package's stylesheet, and
+  the header of `scripts/lib/template-icons.mjs` lists what it reads. A name built at run time isn't
+  seen, so look at those on the page.
 - **`scripts/template-file-save.test.mjs`**, in `pnpm test:scripts`: the file-save block's
   `saveFile` clicks its link in the page and keeps the file's address a minute, and no other
   template or part sets a link's `download` in its code. So every file a template saves goes

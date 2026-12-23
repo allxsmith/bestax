@@ -33,4 +33,6 @@ bestax template gallery, not part of the app's design.
   only where the template keeps its scheme in `./blocks/color-scheme`'s store, so it never falls
   out of step with a switch of the template's own.
 - It reads the demo accounts and the messages from `/api/demo/*` with `fetch`, and shows them only
-  when a mock answers there, so a real backend needs none of those paths.
+  when a mock answers there, so a real backend needs none of those paths. A mock with
+  messages and no accounts, whose `/api/demo/accounts` answers an empty list, gets the inbox
+  alone.
