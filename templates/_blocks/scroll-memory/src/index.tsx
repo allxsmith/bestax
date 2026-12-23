@@ -137,8 +137,9 @@ function scrollerIn(root: HTMLElement, viewport: string) {
 /**
  * Keeps the place of a page that scrolls in an element of its own, not the
  * window, as ScrollMemory keeps the window's. Give the ref to that element, or
- * to a ChatThread. One to a page, in the page itself or a layout round it, on
- * a site that renders ScrollMemory.
+ * to a ChatThread, in a component drawn once its messages are there. One to a
+ * page, in the page itself or a layout round it, on a site that renders
+ * ScrollMemory.
  */
 export function useScrollPlace<
   T extends HTMLElement = HTMLDivElement,
