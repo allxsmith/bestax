@@ -166,7 +166,11 @@ export const adminHandlers = [
     } = await body<{ name: string; owner: string; email: string; plan: Plan }>(
       request
     );
-    if (!name?.trim() || !owner?.trim() || !email?.includes('@')) {
+    if (
+      !name?.trim() ||
+      !owner?.trim() ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email?.trim() ?? '')
+    ) {
       return fail(
         400,
         'A workspace needs a name, an owner and the owner’s email.'

@@ -209,16 +209,18 @@ describe('the repo', () => {
     );
   });
 
-  it('checks an email for one @, never with the pattern that takes two', () => {
-    const loose = String.raw`\S+@\S+\.\S+`;
+  it('checks an email for one @, never with a check that takes two', () => {
+    // The loose pattern, and a refusal that asks only whether there's an @.
+    // `includes('@')` alone may pick the wording for one already refused.
+    const loose = /\\S\+@|!\s*[\w.?]+\.includes\((['"`])@\1\)/;
     const found = git(REPO, 'ls-files', '-z', '--', 'templates')
       .split('\0')
       .filter(path => /\.[cm]?[jt]sx?$/.test(path))
-      .filter(path => readFileSync(join(REPO, path), 'utf8').includes(loose));
+      .filter(path => loose.test(readFileSync(join(REPO, path), 'utf8')));
     assert.deepEqual(
       found,
       [],
-      `${found.join(', ')}: ${loose} takes an address with two @ signs. ` +
+      `${found.join(', ')}: the email check takes an address with two @ signs. ` +
         String.raw`Use /^[^\s@]+@[^\s@]+\.[^\s@]+$/ instead.`
     );
   });
