@@ -248,6 +248,10 @@ const SCENARIOS = {
         (await shows(form.getByText('Write a few words first.')))
     );
     expect(
+      'and marks each for a screen reader',
+      (await form.locator('[aria-invalid="true"]').count()) === 2
+    );
+    expect(
       'and takes focus to the count of them',
       (await shows(form.getByRole('alert'))) &&
         (await form
@@ -428,6 +432,10 @@ const SCENARIOS = {
     expect(
       'and takes focus there',
       await alert.evaluate(node => node === document.activeElement)
+    );
+    expect(
+      'and marks the two fields to type in for a screen reader',
+      (await page.locator('main input[aria-invalid="true"]').count()) === 2
     );
     const gap = await alert.evaluate(
       node =>

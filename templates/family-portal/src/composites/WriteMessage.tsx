@@ -59,6 +59,7 @@ export function WriteMessage({
             name="subject"
             required
             color={wrong.subject ? 'danger' : undefined}
+            aria-invalid={wrong.subject ? true : undefined}
             message={wrong.subject}
             messageColor="danger"
           />
@@ -68,6 +69,7 @@ export function WriteMessage({
             rows={5}
             required
             color={wrong.text ? 'danger' : undefined}
+            aria-invalid={wrong.text ? true : undefined}
             message={wrong.text}
             messageColor="danger"
           />
