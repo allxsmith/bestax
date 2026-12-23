@@ -26,6 +26,14 @@ export function WriteMessage({
       submitLabel="Send"
       open={open}
       onClose={onClose}
+      check={form => ({
+        ...(!String(form.get('subject')).trim() && {
+          subject: 'Say in a few words what it’s about.',
+        }),
+        ...(!String(form.get('text')).trim() && {
+          text: 'Write a few words first.',
+        }),
+      })}
       send={async form => {
         const { id } = await portalApi.write(
           String(form.get('to')),
@@ -37,15 +45,34 @@ export function WriteMessage({
         await navigate(`/app/messages/${id}`, { state: { sent: true } });
       }}
     >
-      <Select label="To" name="to" isFullwidth defaultValue={to}>
-        {TEACHERS.map(one => (
-          <option key={one.with} value={one.with}>
-            {one.with}, {one.role}
-          </option>
-        ))}
-      </Select>
-      <Input label="Subject" name="subject" required />
-      <TextArea label="Message" name="text" rows={5} required />
+      {wrong => (
+        <>
+          <Select label="To" name="to" isFullwidth defaultValue={to}>
+            {TEACHERS.map(one => (
+              <option key={one.with} value={one.with}>
+                {one.with}, {one.role}
+              </option>
+            ))}
+          </Select>
+          <Input
+            label="Subject"
+            name="subject"
+            required
+            color={wrong.subject ? 'danger' : undefined}
+            message={wrong.subject}
+            messageColor="danger"
+          />
+          <TextArea
+            label="Message"
+            name="text"
+            rows={5}
+            required
+            color={wrong.text ? 'danger' : undefined}
+            message={wrong.text}
+            messageColor="danger"
+          />
+        </>
+      )}
     </FormCard>
   );
 }
