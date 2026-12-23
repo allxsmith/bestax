@@ -319,6 +319,9 @@ A template's own data API goes beside the kit's handlers:
   API refuses a passkey it no longer knows (after a reset, say), the app tells the browser to stop
   offering it. These are WebAuthn signals; a browser without them skips them.
 - Autofill starts again after every failed try, so the list is there for the next one.
+- A passkey prompt closes when the visitor leaves its page or signs in another way: the action
+  hands `signInWithPasskey` or `signUpWithPasskey` its `request.signal`. Autofill waits in the
+  background, so a prompt opening ends it, and nothing else on the page does.
 
 To try passkeys without saving a real one, use a virtual authenticator. In Chrome: DevTools, the ⋮
 menu, More tools, WebAuthn. Tick "Enable virtual authenticator environment", then add one with

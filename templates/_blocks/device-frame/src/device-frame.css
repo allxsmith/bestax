@@ -1,0 +1,92 @@
+/*
+ * The phone. Its case is dark in both schemes, as a phone's is, in the
+ * scheme's own tint. Everything inside takes the page's scheme.
+ */
+.device-frame {
+  --device-frame-case: hsl(var(--bulma-scheme-h), var(--bulma-scheme-s), 6%);
+
+  flex-shrink: 0;
+  width: var(--device-frame-width);
+  height: calc(var(--device-frame-width) * 2.05);
+  padding: var(--device-frame-bezel);
+  border-radius: calc(var(--device-frame-width) * 0.165);
+  background-color: var(--device-frame-case);
+
+  /* A thin light edge keeps the case's outline on a dark page. */
+  box-shadow:
+    0 0 0 1px hsla(var(--bulma-scheme-h), var(--bulma-scheme-s), 60%, 0.35),
+    0 1.75rem 3.5rem -1.25rem
+      hsla(
+        var(--bulma-shadow-h),
+        var(--bulma-shadow-s),
+        var(--bulma-shadow-l),
+        0.45
+      );
+}
+
+.device-frame-glass {
+  overflow: hidden;
+  height: 100%;
+  border-radius: calc(
+    var(--device-frame-width) * 0.165 - var(--device-frame-bezel)
+  );
+  background-color: var(--bulma-scheme-main);
+}
+
+/* Laid out at a phone's width, then scaled to the glass. */
+.device-frame-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: var(--device-frame-screen);
+  height: calc(
+    (var(--device-frame-width) * 2.05 - 2 * var(--device-frame-bezel)) /
+      var(--device-frame-scale)
+  );
+  transform: scale(var(--device-frame-scale));
+  transform-origin: 0 0;
+  text-align: start;
+}
+
+/*
+ * Right to left, the screen overflows the glass on its left, so it scales from
+ * the edge it hangs from. An attribute, since Vite's build rewrites :dir().
+ */
+[dir='rtl'] .device-frame-screen {
+  transform-origin: 100% 0;
+}
+
+.device-frame-status {
+  height: 3.25rem;
+}
+
+.device-frame-island {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  width: 6.5rem;
+  height: 1.9rem;
+  border-radius: var(--bulma-radius-rounded);
+  background-color: var(--device-frame-case);
+  transform: translateX(-50%);
+}
+
+.device-frame-app {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.device-frame-bar {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 50%;
+  width: 8rem;
+  height: 0.3rem;
+  border-radius: var(--bulma-radius-rounded);
+  background-color: var(--bulma-text-strong);
+  opacity: 0.8;
+  transform: translateX(-50%);
+}
