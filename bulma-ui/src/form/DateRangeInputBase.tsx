@@ -98,7 +98,13 @@ export interface DateRangeInputBaseProps
   /**
    * Controlled range, start first. Either end may be `null`, and
    * `[null, null]` is empty. With `granularity`, an end anywhere in a week,
-   * month, quarter or year reads as that period.
+   * month, quarter or year reads as that period. A typed change you turn
+   * down, by leaving `value` as it was, stays on show while the user is in
+   * that input, and the input shows its end of `value` again once they leave
+   * it. Moving to the other input counts as leaving it, though that isn't a
+   * blur of the range. When focus leaves the range from an input, the text
+   * is put right after `onBlur` has run, so the input still holds the typed
+   * text in a blur handler. Go by the `value` you hold there.
    */
   value?: DateRangeValue | undefined;
   /** Initial range for uncontrolled usage. */
