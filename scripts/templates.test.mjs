@@ -21,7 +21,7 @@ import {
   symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 import { afterEach, describe, it } from 'vitest';
@@ -32,6 +32,7 @@ import {
   MANIFEST,
   MANIFEST_SCHEMA,
   TAXONOMY,
+  TEMPLATES_DIR,
   TEMPLATES_REPO,
   TemplateError,
   bestaxRangeProblem,
@@ -135,6 +136,46 @@ const NEEDS_A_FLOW = {
   'account-recovery/cancel': 'the link an email carries',
 };
 
+/** A TypeScript file, parsed. */
+const parse = file =>
+  ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true
+  );
+
+/**
+ * The routes in a router's `file` that only send the visitor on, as
+ * `loader: () => redirect('/app')`: `{ from, to }`, each a path. A redirect
+ * whose address or condition is worked out in code isn't one.
+ */
+function plainRedirects(file) {
+  const found = [];
+  const visit = (node, parent) => {
+    let at = parent;
+    if (ts.isObjectLiteralExpression(node)) {
+      const value = key =>
+        node.properties.find(property => property.name?.getText() === key)
+          ?.initializer;
+      const path = value('path')?.text;
+      if (path) at = posix.resolve(parent, path);
+      const sent = value('loader')?.body;
+      if (
+        sent &&
+        ts.isCallExpression(sent) &&
+        sent.expression.getText() === 'redirect' &&
+        ts.isStringLiteral(sent.arguments[0])
+      ) {
+        found.push({ from: at, to: sent.arguments[0].text });
+      }
+    }
+    ts.forEachChild(node, child => visit(child, at));
+  };
+  visit(parse(file), '/');
+  return found;
+}
+
 /**
  * Every page the auth kit brings, read from the routes in its routes.tsx
  * that `page()` gives a title: `{ list, path, title }`, `list` the array of
@@ -157,13 +198,7 @@ function authKitPages() {
     }
     ts.forEachChild(node, child => visit(child, list));
   };
-  const source = ts.createSourceFile(
-    file,
-    readFileSync(file, 'utf8'),
-    ts.ScriptTarget.Latest,
-    true
-  );
-  for (const statement of source.statements) {
+  for (const statement of parse(file).statements) {
     if (!ts.isVariableStatement(statement)) continue;
     for (const { name, initializer } of statement.declarationList
       .declarations) {
@@ -402,6 +437,29 @@ describe('the repo', () => {
       "these are the kit's own pages, which its showcase lists: leave them " +
         "out of the template's pages, as templates/CLAUDE.md says, or name " +
         'one the template makes its own in SHOWS_THE_TEMPLATE'
+    );
+  });
+
+  it('lists a page that only redirects, or the page it opens, but not both', () => {
+    const redirects = readTemplates(REPO).templates.flatMap(
+      ({ slug, pages }) => {
+        const file = join(REPO, TEMPLATES_DIR, slug, 'src/App.tsx');
+        if (!existsSync(file)) return [];
+        return plainRedirects(file).map(({ from, to }) => ({
+          route: `${slug} ${from} -> ${to}`,
+          both: [from, to].every(path =>
+            pages.some(page => page.path === path)
+          ),
+        }));
+      }
+    );
+    assert.ok(redirects.length > 0, 'no redirect read from any src/App.tsx');
+    assert.deepEqual(
+      redirects.filter(({ both }) => both).map(({ route }) => route),
+      [],
+      'both ends are in `pages`, so the gallery shows the same page twice: ' +
+        'list the first alone, under the name of the page it opens, as ' +
+        'templates/CLAUDE.md says'
     );
   });
 
