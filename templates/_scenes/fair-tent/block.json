@@ -1,0 +1,6 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Fair tent",
+  "description": "A striped fair tent strung with bunting over a table of a pie, cupcakes, lemonade and books, with balloons and kites.",
+  "scenes": ["scene-kit", "meadow-kit"]
+}

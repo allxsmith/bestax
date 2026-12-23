@@ -1,0 +1,67 @@
+/*
+ * The rules the components can't set. Each takes its colors from Bulma's own
+ * variables, so it follows the color scheme.
+ */
+
+/*
+ * Headings in Barlow Condensed, in capitals, the way a rink's scoreboard
+ * reads. Bulma sets a title's family on .title itself, so neither Theme nor
+ * a family helper reaches it, and the brand's name is a title too.
+ */
+.title {
+  font-family: 'Barlow Condensed', var(--bulma-family-primary);
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/*
+ * The rink's red line under the navbar and under the home page's hero: a
+ * border in the danger color, which no border helper draws at this width.
+ */
+.frostmere-redline {
+  border-bottom: 3px solid var(--bulma-danger);
+}
+
+/*
+ * Links, tabs and the breadcrumb in primary's shade for text. Bulma gives
+ * them the link color, which is one town's color here. Its
+ * own rules set the variable for each color scheme, so this does too.
+ */
+:root,
+[data-theme] {
+  --bulma-link-text: var(--bulma-primary-on-scheme);
+  --bulma-link-text-hover: var(--bulma-primary-on-scheme);
+  --bulma-link-text-active: var(--bulma-text);
+}
+
+/* A card's title is a link in the title's own color until it is pointed at. */
+.title a:not(:hover) {
+  color: inherit;
+}
+
+/*
+ * A team's name wraps in a table at any width, since the home page's table
+ * sits in a narrow column on a desktop too. The standings block does this on
+ * a phone and cuts a name short elsewhere. The clipped name's own class is
+ * here so this outranks the league kit's rule, whichever file loads last.
+ */
+.league-standings .league-name.is-clipped .league-name-words > :first-child {
+  overflow: visible;
+  line-height: 1.25;
+  white-space: normal;
+}
+
+/* The last column a phone keeps of a roster keeps the box's own padding. */
+@media screen and (max-width: 768px) {
+  .frostmere-roster .is-phone-edge {
+    padding-right: 1.5rem;
+  }
+}
+
+/*
+ * A panel lines up with the tabs over it: the panels drop the padding the
+ * Tabs give them, which a phone's tables need the room of.
+ */
+.frostmere-panels {
+  --bulma-tabs-content-padding: 1.5rem 0 0;
+}

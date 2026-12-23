@@ -4,7 +4,6 @@ import {
   Box,
   Button,
   CopyButton,
-  Dialog,
   Flex,
   Group,
   Icon,
@@ -17,6 +16,7 @@ import {
   Tag,
 } from '@allxsmith/bestax-bulma';
 import { demoApi, type DemoAccount } from './demo.ts';
+import { ResetBox } from './ResetBox.tsx';
 import type { Demo } from './useDemo.ts';
 
 // One detail of an account, to copy into a form.
@@ -151,7 +151,6 @@ export function AccountsTab({
   onChange(): void;
 }) {
   const [busy, setBusy] = useState<string>();
-  const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string>();
 
   // One change at a time: while one runs, the other buttons wait.
@@ -193,52 +192,11 @@ export function AccountsTab({
           onSignOut={() => void run(account.email, demoApi.signOut)}
         />
       ))}
-      <Box hasShadow={false} bgColor="danger" backgroundColorShade="soft">
-        <Group gap="2" alignItems="center" textColor="danger" mb="1">
-          <Icon name="rotate-left" />
-          <Strong textColor="danger" colorShade="bold">
-            Start over
-          </Strong>
-        </Group>
-        <Paragraph textSize="7" textColor="grey" mb="3">
-          Clears every account you made, with its passkeys, sessions and
-          messages, and puts the demo accounts back.
-        </Paragraph>
-        <Button
-          color="danger"
-          isOutlined
-          size="small"
-          isLoading={busy === 'reset'}
-          isDisabled={busy !== undefined && busy !== 'reset'}
-          onClick={() => setAsking(true)}
-        >
-          <Icon name="rotate-left" />
-          <span>Reset the demo</span>
-        </Button>
-      </Box>
-      <Dialog
-        isOpen={asking}
-        type="danger"
-        title="Reset the demo?"
-        message={
-          <>
-            <Paragraph mb="2">
-              This signs you out and clears every account you made, with its
-              passkeys, sessions and messages. The demo accounts come back as
-              new.
-            </Paragraph>
-            <Paragraph>
-              Passkeys saved in your browser stay there. Signing in with one
-              afterwards says it’s unknown, and the browser forgets it.
-            </Paragraph>
-          </>
-        }
-        confirmText="Reset the demo"
-        onConfirm={() => {
-          setAsking(false);
-          void run('reset', demoApi.reset);
-        }}
-        onCancel={() => setAsking(false)}
+      <ResetBox
+        accounts
+        busy={busy === 'reset'}
+        waiting={busy !== undefined && busy !== 'reset'}
+        onReset={() => void run('reset', demoApi.reset)}
       />
     </Stack>
   );

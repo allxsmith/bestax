@@ -3,12 +3,12 @@
   "images": [
     {
       "path": "test/home-front.svg",
-      "sha256": "20eff3ac0d594ea8537f34866709f9ee0339cf423bc25ae6a37772bdf84a42f4",
+      "sha256": "79a4d43542bb07aa20bf1b534b8c2f206693faf22d050e6ab8c5be97b1068300",
       "origin": "original",
-      "made": "2026-12-20",
+      "made": "2026-12-22",
       "madeBy": "Alex Smith, for the bestax scene library",
       "method": "Drawn by code: templates/_scenes/home-front/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
-      "depicts": "A two-storey house with a gabled roof and a chimney, its front door between windows, a path across the lawn and trees either side.",
+      "depicts": "A two-story house with a gabled roof and a chimney, its front door between windows, a path across the lawn and trees either side.",
       "license": "MIT, under the LICENSE of the bestax repository"
     },
     {

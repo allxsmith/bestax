@@ -270,7 +270,7 @@ export async function cancelRecoveryAction({ request }: ActionFunctionArgs) {
   try {
     await authApi.cancelRecovery(String(form.get('token') ?? ''));
     return {
-      notice: 'Recovery cancelled. Nothing about your account changed.',
+      notice: 'Recovery canceled. Nothing about your account changed.',
     };
   } catch (error) {
     return { error: errorMessage(error) };
@@ -299,7 +299,7 @@ export function CancelRecovery() {
         done ? undefined : <BackLink to="/sign-in">Go to sign in</BackLink>
       }
     >
-      {/* Once cancelled, the loader runs again on a link now spent: its
+      {/* Once canceled, the loader runs again on a link now spent: its
           error isn't news. */}
       <FormError
         error={
@@ -317,7 +317,7 @@ export function CancelRecovery() {
           <Callout
             icon="circle-check"
             tone="success"
-            title="Recovery cancelled"
+            title="Recovery canceled"
             mb="4"
             role="status"
             data-testid="notice"
