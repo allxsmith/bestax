@@ -87,7 +87,8 @@ export function Confirm() {
           Enter the six-digit code we sent to <Strong>{spot.email}</Strong>.
         </PageTitle>
         <form onSubmit={event => void check(event)} noValidate>
-          <Flex justifyContent="center">
+          {/* Not a flex row, whose children can't get narrower than the boxes. */}
+          <div>
             <PinInput
               id={CODE_ID}
               aria-label="Confirmation code"
@@ -100,7 +101,7 @@ export function Confirm() {
                 setProblem('');
               }}
             />
-          </Flex>
+          </div>
           {/* New each time, so the same words are read again. */}
           {problem && (
             <Paragraph
