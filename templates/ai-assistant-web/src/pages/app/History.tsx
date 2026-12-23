@@ -18,6 +18,7 @@ import {
   Paragraph,
   SegmentedControl,
   Span,
+  StatusRegion,
   Tag,
   Toast,
   TreeSelect,
@@ -27,7 +28,12 @@ import { PROJECTS, type ProjectId } from '../../chat/seed.ts';
 import { snippetOf, useChats, wordsOf, type Chat } from '../../chat/store.tsx';
 import { pageOf, useAddress } from '../../composites/useAddress.ts';
 import { useKeepFocus } from '../../composites/useKeepFocus.ts';
-import { DAY_FORMAT, parseDay, useRefused } from '../../composites/typedDay.ts';
+import {
+  DAY_FORMAT,
+  parseDay,
+  sayWhy,
+  useRefused,
+} from '../../composites/typedDay.ts';
 import { MenuPopover } from '../../composites/MenuPopover.tsx';
 import { ProjectTag } from '../../composites/ProjectTag.tsx';
 import { DocPage, PageHead } from '../../composites/app/Page.tsx';
@@ -97,7 +103,7 @@ export function History() {
   const { q: query, from, to } = chosenBy;
   const filter = FILTERS.find(each => each === chosenBy.show) ?? 'all';
   const range = useMemo<Range>(() => [dayOf(from), dayOf(to)], [from, to]);
-  const { refused, settle, onBlur } = useRefused(
+  const { refused, settle, said, onBlur } = useRefused(
     parseDay,
     range,
     (date, end) =>
@@ -272,11 +278,7 @@ export function History() {
             triggerIconName="calendar-day"
             // Always a line here, so one that comes as the field is left
             // doesn't move what's being pressed.
-            message={
-              <Span aria-live="polite">
-                {refused?.why ?? 'Last active, as MM/DD/YYYY'}
-              </Span>
-            }
+            message={refused?.why ?? 'Last active, as MM/DD/YYYY'}
             messageColor={refused ? 'danger' : undefined}
             aria-invalid={refused ? true : undefined}
             size="small"
@@ -291,6 +293,7 @@ export function History() {
               });
             }}
           />
+          <StatusRegion items={said} describe={sayWhy} />
         </Block>
       </Flex>
 

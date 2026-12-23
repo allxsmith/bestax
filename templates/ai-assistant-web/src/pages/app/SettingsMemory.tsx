@@ -16,6 +16,7 @@ import {
   Input,
   Paragraph,
   Span,
+  StatusRegion,
   Switch,
   Taginput,
   TextArea,
@@ -25,6 +26,7 @@ import { MEMORIES, type Memory } from '../../app/data.ts';
 import {
   MOMENT_FORMAT,
   parseMoment,
+  sayWhy,
   useRefused,
 } from '../../composites/typedDay.ts';
 import { Panel, Row } from '../../composites/app/Page.tsx';
@@ -82,7 +84,7 @@ export function SettingsMemory() {
     'projects',
   ]);
   const [paused, setPaused] = useVisitState<Date | null>('memory:paused', null);
-  const { refused, onBlur } = useRefused(parseMoment, [paused], date =>
+  const { refused, said, onBlur } = useRefused(parseMoment, [paused], date =>
     date < new Date() ? 'That time has passed' : undefined
   );
   const [about, setAbout] = useVisitState(
@@ -285,16 +287,15 @@ export function SettingsMemory() {
           triggerIconName="calendar-day"
           onBlur={onBlur}
           message={
-            <Span aria-live="polite">
-              {refused?.why ??
-                (paused
-                  ? 'Nothing new is kept until then.'
-                  : 'Keeps nothing new until then. Type it like 12/31/2026, 5:00 PM.')}
-            </Span>
+            refused?.why ??
+            (paused
+              ? 'Nothing new is kept until then.'
+              : 'Keeps nothing new until then. Type it like 12/31/2026, 5:00 PM.')
           }
           aria-invalid={refused ? true : undefined}
           messageColor={refused ? 'danger' : undefined}
         />
+        <StatusRegion items={said} describe={sayWhy} />
       </Panel>
 
       <Panel

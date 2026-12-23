@@ -1386,8 +1386,21 @@ const SCENARIOS = {
         page.url()
       );
     }
+    const heard = text =>
+      page
+        .getByRole('status')
+        .filter({ hasText: text })
+        .waitFor({ state: 'attached' })
+        .then(
+          () => true,
+          () => false
+        );
     await start.fill('31/12/2026');
     await end.fill('12/20/2026');
+    expect(
+      'why a date was refused is said aloud',
+      await heard("“31/12/2026” isn't a date")
+    );
     await search.focus();
     expect(
       'a date that is none is named, whatever the other end says',
@@ -1404,6 +1417,10 @@ const SCENARIOS = {
       (await says(page, 'as MM/DD/YYYY').isVisible()) &&
         (await comesTo(page, () => from(page), '2026-11-06')),
       page.url()
+    );
+    expect(
+      'and it no longer says it is wrong',
+      (await start.getAttribute('aria-invalid')) === null
     );
     await end.fill('11/01/2026');
     await search.focus();

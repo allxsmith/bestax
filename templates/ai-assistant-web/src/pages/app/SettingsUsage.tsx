@@ -13,6 +13,7 @@ import {
   Progress,
   RingProgress,
   Span,
+  StatusRegion,
   Tag,
 } from '@allxsmith/bestax-bulma';
 import { ChartNote, ChartPanel } from '../../blocks/chart-panel';
@@ -20,7 +21,12 @@ import { DAYS, STORAGE } from '../../app/data.ts';
 import { MODELS, REFILLS_AT } from '../../chat/seed.ts';
 import { usePaid } from '../../account/plans.ts';
 import { useChats } from '../../chat/store.tsx';
-import { DAY_FORMAT, parseDay, useRefused } from '../../composites/typedDay.ts';
+import {
+  DAY_FORMAT,
+  parseDay,
+  sayWhy,
+  useRefused,
+} from '../../composites/typedDay.ts';
 import { Panel } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 
@@ -94,10 +100,13 @@ export function SettingsUsage() {
   const store = useChats();
   const { plan } = usePaid();
   const [picked, setPicked] = useState<Date | null>(LAST);
-  const { refused, settle, onBlur } = useRefused(parseDay, [picked], date =>
-    date < FIRST || date > LAST
-      ? `Only December 1 to ${DAYS.length} is here`
-      : undefined
+  const { refused, settle, said, onBlur } = useRefused(
+    parseDay,
+    [picked],
+    date =>
+      date < FIRST || date > LAST
+        ? `Only December 1 to ${DAYS.length} is here`
+        : undefined
   );
   const day = picked ? dayOf(picked) : undefined;
   const month = DAYS.reduce((sum, each) => sum + total(each), 0);
@@ -263,14 +272,11 @@ export function SettingsUsage() {
               iconLeftName=""
               triggerIconName="calendar-day"
               onBlur={onBlur}
-              message={
-                <Span aria-live="polite">
-                  {refused?.why ?? 'As MM/DD/YYYY'}
-                </Span>
-              }
+              message={refused?.why ?? 'As MM/DD/YYYY'}
               aria-invalid={refused ? true : undefined}
               messageColor={refused ? 'danger' : undefined}
             />
+            <StatusRegion items={said} describe={sayWhy} />
             {day ? (
               <>
                 <Paragraph textSize="4" textWeight="semibold" mb="2">
