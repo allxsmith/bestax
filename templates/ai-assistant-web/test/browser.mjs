@@ -1358,6 +1358,12 @@ const SCENARIOS = {
     const says = (page, text) => page.locator('main .help', { hasText: text });
     const from = async page => new URL(page.url()).searchParams.get('from');
 
+    // Past the calendar's button, which is part of the field.
+    const leaves = async on => {
+      await on.keyboard.press('Tab');
+      await on.keyboard.press('Tab');
+    };
+
     const page = await signedIn(browser, app, SIZES[0]);
     await page.goto(`${app}/app/chats`);
     const start = page.getByLabel('Start date');
@@ -1405,7 +1411,7 @@ const SCENARIOS = {
     await page.goto(`${app}/app/settings/usage`);
     const day = page.getByLabel('Day', { exact: true });
     await day.fill('12/05/2026');
-    await page.keyboard.press('Tab');
+    await leaves(page);
     expect(
       'a typed day is picked in the month beside it',
       await comesTo(
@@ -1420,7 +1426,7 @@ const SCENARIOS = {
       )
     );
     await day.fill('11/05/2026');
-    await page.keyboard.press('Tab');
+    await leaves(page);
     expect(
       'a day outside the month says so',
       await says(page, 'Only December 1 to').isVisible()
@@ -1445,7 +1451,7 @@ const SCENARIOS = {
       await pause.click();
       await page.keyboard.press('ControlOrMeta+a');
       await page.keyboard.type(typed);
-      await page.keyboard.press('Tab');
+      await leaves(page);
       const written = async () =>
         (await pause.inputValue()).replace(/\s/g, ' ');
       expect(
@@ -1456,7 +1462,7 @@ const SCENARIOS = {
       );
     }
     await pause.fill('01/05/2020, 5:00 PM');
-    await page.keyboard.press('Tab');
+    await leaves(page);
     expect(
       'a time gone by says so',
       await says(page, 'That time has passed').isVisible()

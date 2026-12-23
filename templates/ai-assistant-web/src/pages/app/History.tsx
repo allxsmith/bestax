@@ -254,36 +254,41 @@ export function History() {
             Archived
           </SegmentedControl.Segment>
         </SegmentedControl>
-        <DateRangeInput
-          aria-label="Last active between"
-          placeholder="Any date"
-          format={DAY_FORMAT}
-          locale="en-US"
-          parse={parseDay}
-          // The calendar opens from its button, since one that opened with
-          // the field would take the focus from anyone typing.
-          openOnFocus={false}
-          mobileNative={false}
-          iconLeftName=""
-          triggerIconName="calendar-day"
-          onBlur={onBlur}
-          // Always a line here, so one that comes as the field is left
-          // doesn't move what's being pressed.
-          message={refused?.why ?? 'Last active, as MM/DD/YYYY'}
-          messageColor={refused ? 'danger' : undefined}
-          size="small"
-          controlSize="small"
-          value={range}
-          position="bottom-right"
-          onChange={next => {
-            if (
-              refused &&
-              next[refused.end]?.getTime() !== range[refused.end]?.getTime()
-            )
-              settle();
-            choose({ from: dayText(next[0]), to: dayText(next[1]), page: '' });
-          }}
-        />
+        <Block mb="0" onBlur={onBlur}>
+          <DateRangeInput
+            aria-label="Last active between"
+            placeholder="Any date"
+            format={DAY_FORMAT}
+            locale="en-US"
+            parse={parseDay}
+            // The calendar opens from its button, since one that opened with
+            // the field would take the focus from anyone typing.
+            openOnFocus={false}
+            mobileNative={false}
+            iconLeftName=""
+            triggerIconName="calendar-day"
+            // Always a line here, so one that comes as the field is left
+            // doesn't move what's being pressed.
+            message={refused?.why ?? 'Last active, as MM/DD/YYYY'}
+            messageColor={refused ? 'danger' : undefined}
+            size="small"
+            controlSize="small"
+            value={range}
+            position="bottom-right"
+            onChange={next => {
+              if (
+                refused &&
+                next[refused.end]?.getTime() !== range[refused.end]?.getTime()
+              )
+                settle();
+              choose({
+                from: dayText(next[0]),
+                to: dayText(next[1]),
+                page: '',
+              });
+            }}
+          />
+        </Block>
       </Flex>
 
       {chosen.length > 0 && (

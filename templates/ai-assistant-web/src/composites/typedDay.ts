@@ -56,11 +56,13 @@ export function parseMoment(typed: string): Date | null {
  * had as it's left, so the line under it gives the reason. `read` is the
  * field's own `parse`, and `limit` says what's wrong with a date it can read,
  * where `end` is 1 for a range's last date.
- * Pass `onBlur` to the field, and call `settle` when its value changes.
+ * Call `settle` when the field's value changes, and pass `onBlur` to the
+ * field, or for a range to an element around it: a range's own `onBlur` waits
+ * until both its inputs are left, and the first has put its date back by then.
  *
- * A single date's field doesn't take what's typed when focus goes on to its
- * calendar's button, as Tab does, so `take` hands over the date, or null for
- * text that was cleared. A range takes its own, and needs none.
+ * A single date's field can lose what's typed when it's left by its calendar's
+ * button, so `take` hands over the date, or null for text that was cleared. A
+ * range takes its own, and needs none.
  */
 export function useRefused(
   read: (typed: string) => Date | null,
