@@ -1,0 +1,15 @@
+{
+  "scene": "fair-tent",
+  "images": [
+    {
+      "path": "test/fair-tent.svg",
+      "sha256": "711666319b893aa21c5b2cd4590c614c969eb4ebc8dd6e000f64d2542515e935",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/fair-tent/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A striped fair tent strung with bunting over a table of a pie, cupcakes, lemonade and books, with balloons and kites.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

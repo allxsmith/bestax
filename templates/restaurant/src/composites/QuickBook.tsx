@@ -14,7 +14,7 @@ import {
   Select,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { formatDay, formatTime } from '../blocks/booking-form';
+import { formatTime } from '../blocks/booking-form';
 import { isClosed, openTimes } from '../schedule';
 import { PLACE } from '../content';
 
@@ -35,6 +35,17 @@ const freeTimes = (day: Date) =>
     .flatMap(group => group.times)
     .filter(slot => !slot.taken)
     .map(slot => slot.time);
+
+/**
+ * "Sun, Dec 20": short enough for the day select to show whole on a phone,
+ * and in the narrow column the form takes on a laptop.
+ */
+const shortDay = (day: Date) =>
+  day.toLocaleDateString('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+  });
 
 /** The free time nearest half past seven, the evening's busiest. */
 const bestTime = (times: string[]) =>
@@ -118,7 +129,7 @@ export function QuickBook() {
               >
                 {days.map((d, i) => (
                   <option key={d.toDateString()} value={i}>
-                    {formatDay(d)}
+                    {shortDay(d)}
                   </option>
                 ))}
               </Select>

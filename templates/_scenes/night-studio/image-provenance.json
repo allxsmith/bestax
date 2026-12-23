@@ -1,0 +1,15 @@
+{
+  "scene": "night-studio",
+  "images": [
+    {
+      "path": "test/night-studio.svg",
+      "sha256": "717f174d9bb32f8b25140f88b786a96644c567303c35de27bb78a7dbaba8b8fc",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/night-studio/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A home studio with a microphone on a boom arm, headphones hung on it, a lit ON AIR lamp, and a window where a sound wave rises among the stars.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

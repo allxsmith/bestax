@@ -1,0 +1,21 @@
+/*
+ * A rule the components can't set.
+ */
+
+/*
+ * The services' tabs wrap onto more rows where they don't fit on one, so
+ * every kind of care shows: Bulma keeps a tab list on one row that scrolls
+ * sideways with nothing to say it does, and Tabs.List takes no helper props
+ * to change that. On a phone each row's tabs share its width, so every row
+ * is underlined across.
+ */
+.service-tabs > .tabs > ul {
+  flex-shrink: 1;
+  flex-wrap: wrap;
+}
+
+@media screen and (max-width: 768px) {
+  .service-tabs > .tabs li {
+    flex-grow: 1;
+  }
+}

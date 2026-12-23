@@ -1,0 +1,13 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Wild places",
+  "description": "A snowy ridge under northern lights, with a small cabin below it among pines, its windows lit.",
+  "scenes": ["scene-kit"],
+  "kinds": {
+    "aurora-ridge": "A snowy ridge under northern lights, with a small cabin below it among pines, its windows lit.",
+    "mountain-lake": "Snow-topped peaks over a still lake that mirrors them, with a line of pines along the far shore and stones in the shallows.",
+    "sea-stacks": "Tall sea stacks standing off a cliff, with light on the water between them and foam round their feet.",
+    "dunes": "Layers of dunes with curving crests and ripples drawn by the wind, and tufts of grass on the nearest.",
+    "pine-forest": "A forest of tall pines standing in layers of mist, with soft light spreading between them."
+  }
+}

@@ -163,6 +163,12 @@ const ADDONS = [
     desc: 'What a list or a search shows when there is nothing in it, with a real heading and a way forward.',
   },
   {
+    name: 'EventCalendar',
+    icon: 'eventcalendar',
+    link: '/docs/api/components/eventcalendar',
+    desc: 'Events on a month, a week or a day, with a time grid, all-day bars and a line at the current time.',
+  },
+  {
     name: 'Fieldset',
     icon: 'fieldset',
     link: '/docs/api/form/fieldset',

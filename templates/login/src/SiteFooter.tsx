@@ -2,10 +2,9 @@ import { Container, Hero, Link } from '@allxsmith/bestax-bulma';
 
 function SiteFooter() {
   return (
-    <Hero.Foot as="footer" pb="2">
+    <Hero.Foot as="footer" pb="2" className="on-scene">
       <Container textAlign="centered">
         <Link
-          textColor="grey-dark"
           textSize="7"
           href="https://www.aldi.st?utm_source=Github&utm_medium=bulma-login-template"
         >

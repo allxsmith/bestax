@@ -3,7 +3,8 @@
  * fails when the gallery stops using a component it used or uses one its
  * baseline doesn't list, a flagship falls under its target, a manifest's
  * reason for leaving a component out has gone stale, a Uses rule names
- * nothing, or the reader cannot read every template.
+ * nothing, an exception is in use after all, or the reader cannot read
+ * every template.
  *
  * The first test is the check itself, run over the repo against the
  * committed baseline. The rest drive the functions with a small index, and
@@ -17,6 +18,7 @@ import { join } from 'node:path';
 import { afterEach, describe, it } from 'vitest';
 import {
   BASELINE,
+  EXCEPTIONS,
   FLAGSHIP_TARGET,
   UNREAD,
   baselineText,
@@ -340,6 +342,46 @@ describe('coverageProblems', () => {
     );
   });
 
+  it('passes an exception no template uses', () => {
+    const exceptions = { Tag: 'Nothing to label.' };
+    assert.deepEqual(
+      coverageProblems(
+        report([template('a', ['Box'])]),
+        ['Box'],
+        index,
+        {},
+        exceptions
+      ),
+      []
+    );
+  });
+
+  it('fails an exception a template uses, that is no component, or has no reason', () => {
+    const listing = 'EXCEPTIONS in scripts/template-coverage.mjs lists';
+    assert.deepEqual(
+      coverageProblems(
+        report([template('a', ['Box', 'Card'])]),
+        ['Box', 'Card'],
+        index,
+        {},
+        {
+          Card: 'In use after all.',
+          Crad: 'A typo.',
+          BarChart: 'Another package.',
+          Title: ' ',
+        }
+      ),
+      [
+        `${listing} Card, which a template uses; take it out`,
+        `${listing} Crad, which is no component of ${LIB}; name one as its ` +
+          'API page is titled',
+        `${listing} BarChart, which is no component of ${LIB}; name one as ` +
+          'its API page is titled',
+        `${listing} Title with no reason; say why in a sentence`,
+      ]
+    );
+  });
+
   it('fails a Uses rule that names nothing', () => {
     assert.deepEqual(
       coverageProblems(report([]), [], index, {
@@ -413,6 +455,23 @@ describe('renderReport', () => {
   });
 });
 
+describe('renderReport with exceptions', () => {
+  const section = (text, title) =>
+    text.split(`## ${title}\n\n`)[1].split('\n')[0];
+
+  it('lists an exception with its reason, apart from the unused', () => {
+    const text = renderReport(report([template('a', NAMES.slice(0, 8))]), {
+      Tag: 'Nothing to label.',
+      Box: 'In use, so the check fails it.',
+    });
+    assert.equal(section(text, 'Components no template uses'), 'Title');
+    assert.equal(
+      section(text, 'Components no template is expected to use'),
+      'Tag (Nothing to label.)'
+    );
+  });
+});
+
 describe('galleryUsage', () => {
   it('reads each template through the reader, with its manifest', async () => {
     const root = gallery();
@@ -453,16 +512,39 @@ describe('checkCoverage', () => {
     const root = gallery();
     const baseline = join(root, 'baseline.json');
     writeFileSync(baseline, baselineText(['Box', 'Hero']));
-    assert.deepEqual(await checkCoverage(root, { baseline, index }), [
-      "templates/a is a flagship and uses 1 of the library's 10 components " +
-        `(10%), under the ${FLAGSHIP_TARGET}% a flagship aims for; ` +
-        '`node scripts/template-coverage.mjs` lists the ones it leaves out',
-    ]);
+    assert.deepEqual(
+      await checkCoverage(root, { baseline, index, exceptions: {} }),
+      [
+        "templates/a is a flagship and uses 1 of the library's 10 components " +
+          `(10%), under the ${FLAGSHIP_TARGET}% a flagship aims for; ` +
+          '`node scripts/template-coverage.mjs` lists the ones it leaves out',
+      ]
+    );
     writeFileSync(baseline, baselineText(['Box']));
     assert.match(
-      (await checkCoverage(root, { baseline, index }))[0],
+      (await checkCoverage(root, { baseline, index, exceptions: {} }))[0],
       /^the gallery uses Hero, which /
     );
+  });
+
+  it("holds the gallery to the exceptions, the repo's own by default", async () => {
+    const root = gallery();
+    const baseline = join(root, 'baseline.json');
+    writeFileSync(baseline, baselineText(['Box', 'Hero']));
+    const inUse = await checkCoverage(root, {
+      baseline,
+      index,
+      exceptions: { Hero: 'In use after all.' },
+    });
+    assert.match(inUse[0], /lists Hero, which a template uses; take it out$/);
+    // The small index has none of the repo's own, so each is reported.
+    const byDefault = await checkCoverage(root, { baseline, index });
+    for (const name of Object.keys(EXCEPTIONS)) {
+      assert.ok(
+        byDefault.some(problem => problem.includes(`lists ${name}, `)),
+        name
+      );
+    }
   });
 
   it('stops at one line when the reader cannot read a manifest', async () => {

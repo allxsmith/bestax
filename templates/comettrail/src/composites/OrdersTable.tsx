@@ -1,5 +1,6 @@
 // Orders as a table: the open ones with a button that cancels each.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useRevalidator } from 'react-router';
 import {
   Block,
   Flex,
@@ -21,7 +22,7 @@ import { coinOf, writeCoins } from '../data/coins';
 const STATUS = {
   open: { label: 'Open', color: 'info' },
   filled: { label: 'Filled', color: 'success' },
-  cancelled: { label: 'Cancelled', color: undefined },
+  canceled: { label: 'Canceled', color: undefined },
 } as const;
 
 function SideTag({ side }: { side: Side }) {
@@ -46,21 +47,34 @@ export function OrdersTable({
   history?: boolean;
 }) {
   const { error, run } = useChange();
-  const cancellingRef = useRef(new Set<string>());
+  const cancelingRef = useRef(new Set<string>());
   const [said, setSaid] = useState('');
   const boxRef = useRef<HTMLDivElement>(null);
+  const { revalidate } = useRevalidator();
+  // The button of a cancel that was refused, which goes if its order has.
+  const refusedRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!refusedRef.current || refusedRef.current.isConnected) return;
+    refusedRef.current = null;
+    if (document.activeElement === document.body) boxRef.current?.focus();
+  }, [orders]);
   const cancel = async (
     { id, side, amount, symbol }: Order,
     button: HTMLElement
   ) => {
     // Left enabled while it saves, so the focus stays on it.
-    if (cancellingRef.current.has(id)) return;
-    cancellingRef.current.add(id);
+    if (cancelingRef.current.has(id)) return;
+    cancelingRef.current.add(id);
     setSaid('');
     const done = await run(() => exchangeApi.cancel(id));
-    cancellingRef.current.delete(id);
-    if (!done) return;
-    setSaid(`Cancelled the order to ${side} ${writeCoins(amount)} ${symbol}.`);
+    cancelingRef.current.delete(id);
+    if (!done) {
+      // An order that filled first shows as it is now.
+      refusedRef.current = button;
+      await revalidate();
+      return;
+    }
+    setSaid(`Canceled the order to ${side} ${writeCoins(amount)} ${symbol}.`);
     // Its button goes, so the focus it had goes to the orders that are left.
     const at = document.activeElement;
     if (at === button || at === document.body) boxRef.current?.focus();

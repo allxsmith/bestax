@@ -75,6 +75,21 @@ export interface PendingSignUp {
   email: string;
   name: string;
   verified: boolean;
+  // A sign-up an invitation started: the role it gives, who sent it, and
+  // the team's name, if it has one.
+  invitation?: { role: Role; invitedBy: string; team: string | null };
+}
+
+// What an invitation's link is for: who invited which address to what, and
+// until when. `hasAccount` when the address has an account by now, so it's
+// on the team already and there's nothing to accept.
+export interface InvitationLink {
+  email: string;
+  role: Role;
+  invitedBy: string;
+  expiresAt: number;
+  team: { name: string | null; members: number };
+  hasAccount: boolean;
 }
 
 // An account recovery under way: the address its code went to, whether the
@@ -129,6 +144,19 @@ export const authApi = {
 
   finishSignUpWithPassword: (password: string) =>
     post<SignedIn>('/api/sign-up/password', { password }),
+
+  // An invitation to the team: what its link is for, accepting it, which
+  // starts a sign-up that needs no emailed code, and declining it.
+  invitation: (token: string) =>
+    get<InvitationLink>(`/api/invitation?token=${encodeURIComponent(token)}`),
+
+  acceptInvitation: (input: { token: string; name: string; terms: boolean }) =>
+    post<{ email: string }>('/api/invitation/accept', input),
+
+  declineInvitation: (token: string) =>
+    post<{ email: string; invitedBy: string }>('/api/invitation/decline', {
+      token,
+    }),
 
   // Sign in.
   signInWithPassword: (input: { email: string; password: string }) =>

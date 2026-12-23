@@ -6,6 +6,7 @@ import {
   type AreaProps,
   type LineProps,
 } from 'recharts';
+import { useSteadyAnimation } from '../internal/animation';
 import { bandAreas, useBandRanges } from '../internal/bands';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
@@ -201,6 +202,27 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
       ? RechartsComposedChart
       : RechartsLineChart;
 
+    const animation = useSteadyAnimation(data, [
+      dataKey,
+      series,
+      hidden,
+      orientation,
+      width,
+      height,
+      hasXAxis,
+      hasYAxis,
+      xAxisProps,
+      yAxisProps,
+      hasRightYAxis,
+      rightYAxisProps,
+      chartProps,
+      curveType,
+      lineProps,
+      referenceLines,
+      bands,
+      bandProps,
+    ]);
+
     return (
       <ChartFrame
         ref={ref}
@@ -293,6 +315,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
                 yAxisId={seriesAxisId(item, hasRightYAxis, orientation)}
                 hide={hidden.includes(item.name)}
                 {...lineProps}
+                {...animation.animate(item.name, lineProps)}
               >
                 {showLabels
                   ? pointLabels(
@@ -304,6 +327,7 @@ export const LineChart = forwardRef<HTMLElement, LineChartProps>(
                   : null}
               </Line>
             ))}
+            {animation.watch}
             {children}
           </RechartsChart>
         )}

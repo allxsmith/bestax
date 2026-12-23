@@ -128,16 +128,6 @@ body {
   background-color: #f0f0f0;
 }
 
-/*
- * The drawing is composed around its middle, so it is centered where the
- * original's photo hung from its top left corner.
- */
-.main_hero {
-  background-image: url('/media/background.svg');
-  background-size: cover;
-  background-position: center;
-}
-
 a {
   color: #fff;
   text-decoration: none;
@@ -208,7 +198,9 @@ svg #wheel {
     0 1px 2px rgba(0, 0, 0, 0.24);
 }
 
-.reception-image img {
+/* The reception's picture, framed as the original framed its photo, at that photo's width. */
+.reception-picture {
+  max-width: 600px;
   background-color: #fff;
   padding: 10px;
   box-shadow:
@@ -242,8 +234,13 @@ svg #wheel {
   width: 50px;
 }
 
+/*
+ * A hovered button's fill is deeper than the page's cyan, so its white label reads at 4.5:1 or
+ * better. scripts/template-contrast.test.mjs measures it.
+ */
 .reception-item .button:hover {
-  background-color: #03b2e3;
+  background-color: #027fa2;
+  border-color: #027fa2;
   color: #fff;
 }
 
@@ -272,15 +269,6 @@ iframe {
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.12),
     0 1px 2px rgba(0, 0, 0, 0.24);
-}
-
-/*
- * bulma-carousel's rule for its `is-covered` images: the photo fills its
- * frame, cropped rather than stretched.
- */
-.image.is-covered img {
-  object-fit: cover;
-  object-position: center center;
 }
 
 /* bulma-carousel's arrows: white circles at the gallery's edges. */
@@ -332,12 +320,16 @@ footer {
   color: #fff;
 }
 
+/*
+ * The button's orange is deeper than the original's, so its white icon reads at 4.5:1 or better.
+ * scripts/template-contrast.test.mjs measures it.
+ */
 .newsletter-form button {
   width: 50px;
   height: 40px;
   font-size: 16px;
   color: #fff;
-  background-color: #d77b5d;
+  background-color: #c0532f;
   outline: none;
   border: 0;
 }
@@ -360,6 +352,37 @@ footer {
 
 .navbar-item {
   color: #484848;
+}
+
+/*
+ * The navbar's text over the welcome's dusk scene, light where it sits on the
+ * scene: the brand, its icons and the burger always, and the menu's links from
+ * the desktop up. Below that the menu opens on a white panel, and keeps its
+ * dark links. A hovered or focused item keeps its light fill and dark text.
+ * The original marked the current page's link with a darker text, which would
+ * vanish on the scene, so an underline marks it there.
+ */
+.main_hero .navbar {
+  --bulma-navbar-burger-color: #fff;
+}
+
+.main_hero .navbar-brand a.navbar-item:not(:hover):not(:focus) {
+  color: #fff;
+}
+
+.main_hero .wordmark {
+  color: inherit;
+}
+
+@media screen and (min-width: 1024px) {
+  .main_hero .navbar-start a.navbar-item:not(:hover):not(:focus) {
+    color: #fff;
+  }
+
+  .main_hero .navbar-start a.navbar-item.is-active {
+    text-decoration: underline;
+    text-underline-offset: 0.3em;
+  }
 }
 
 /*

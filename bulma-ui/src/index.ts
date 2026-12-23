@@ -8,6 +8,7 @@ export * from './components/Breadcrumb';
 export * from './components/Card';
 export * from './components/Dropdown';
 export * from './components/EmptyState';
+export * from './components/EventCalendar';
 export * from './components/Menu';
 export * from './components/Message';
 export * from './components/Modal';
@@ -243,6 +244,9 @@ export type { StatusRegionProps } from './helpers/statusRegion';
 // Building components of your own: controlled state and forwarded refs
 export { useControlled } from './helpers/useControlled';
 export { mergeRefs, useMergedRef } from './helpers/mergeRefs';
+
+// Focusing a form control through its ref, whatever element the ref holds
+export { focusControl } from './helpers/focusControl';
 
 // Following the reduced-motion preference in script
 export { usePrefersReducedMotion } from './helpers/usePrefersReducedMotion';

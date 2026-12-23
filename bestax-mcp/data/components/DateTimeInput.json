@@ -381,7 +381,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and `min` and `max` judge the picked day at that time. An empty field's day is picked at midnight.",
+          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and an empty field's day is picked at midnight. Where that is earlier than `min` on the day `min` falls on, the pick takes `min`'s own time instead. One later than `max` isn't picked.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -408,7 +408,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Lower bound for the combined date-time. A `min` before year 1 is raised to midnight on 1 January of year 1, where the range starts without one too: HTML's datetime-local input holds no earlier year, so the calendar, the time wheels and typing stop there.",
+          "description": "Lower bound for the combined date-time. The calendar allows the day it falls on, from its time on. A `min` before year 1 is raised to midnight on 1 January of year 1, where the range starts without one too: HTML's datetime-local input holds no earlier year, so the calendar, the time wheels and typing stop there.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -792,6 +792,24 @@
           "required": false,
           "inherited": false,
           "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLInputElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its button and the popover, or the inline picker. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLInputElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its button and the popover, or the inline picker. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
         }
       ],
       "catchAll": "All standard <input> attributes and Bulma helper props",
@@ -1107,7 +1125,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and `min` and `max` judge the picked day at that time. An empty field's day is picked at midnight.",
+          "description": "Fired when either the date or time portion changes. Picking a day keeps the value's whole time of day, down to seconds and milliseconds the field doesn't show, and an empty field's day is picked at midnight. Where that is earlier than `min` on the day `min` falls on, the pick takes `min`'s own time instead. One later than `max` isn't picked.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1134,7 +1152,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Lower bound for the combined date-time. A `min` before year 1 is raised to midnight on 1 January of year 1, where the range starts without one too: HTML's datetime-local input holds no earlier year, so the calendar, the time wheels and typing stop there.",
+          "description": "Lower bound for the combined date-time. The calendar allows the day it falls on, from its time on. A `min` before year 1 is raised to midnight on 1 January of year 1, where the range starts without one too: HTML's datetime-local input holds no earlier year, so the calendar, the time wheels and typing stop there.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1491,7 +1509,26 @@
           "deprecated": false
         }
       ],
-      "extraProps": [],
+      "extraProps": [
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLInputElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its button and the popover, or the inline picker. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLInputElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its button and the popover, or the inline picker. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        }
+      ],
       "catchAll": "All standard <input> attributes and Bulma helper props",
       "helperPropsNote": "Helper props go on the `.datetimeinput-container` `<div>`, with `className` and the other attributes, except that the background helpers go on the `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. Inline they all go on the `<div>`, and on the native mobile input, on the `<input>`. Among the other attributes, `aria-label`, `aria-labelledby` and `aria-describedby` go on the `<div>` too, so they don't name or describe the `<input>`, except the native one `mobileNative` renders. Name it with `DateTimeInput`'s `label`; with a labeled `Field` that isn't `grouped` or `hasAddons`, if you give it no `id`; or with an `id` and a `<label htmlFor>` of your own. Describe it with `DateTimeInput`'s `message`: `DateTimeInputBase` on its own has no way to describe it. Inline there is no `<input>` to name.",
       "types": [],

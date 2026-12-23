@@ -108,6 +108,11 @@
   margin-block-end: 1rem;
 }
 
+.cart-summary-lines {
+  padding-block-end: 1rem;
+  border-block-end: 1px solid var(--bulma-border-weak);
+}
+
 .cart-summary-rows {
   display: grid;
   gap: 0.625rem;

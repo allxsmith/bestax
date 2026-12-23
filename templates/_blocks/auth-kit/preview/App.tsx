@@ -1,5 +1,6 @@
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
 import {
+  PageTitle,
   accountRoutes,
   authRoot,
   authRoutes,
@@ -13,38 +14,53 @@ import { Dashboard, dashboardAction } from './Dashboard.tsx';
 import { Home } from './Home.tsx';
 import { Team, teamAction, teamLoader } from './Team.tsx';
 
+// A new page opens at its top, and Back returns to where it was scrolled,
+// as in the templates that use the kit.
+function Root() {
+  return (
+    <>
+      <PageTitle />
+      <Outlet />
+      <ScrollRestoration />
+    </>
+  );
+}
+
 // The app is its routes. main.tsx hands this to the kit's startApp, which
 // calls it once the mock API answers.
 export function createAppRouter() {
   return createBrowserRouter([
-    authRoot([
-      { index: true, Component: Home, ...page('Home', 'Public') },
-      ...authRoutes,
-      {
-        path: 'app',
-        middleware: [requireSignedIn],
-        Component: AppLayout,
-        // Who may open the pages under it, for the page viewer's locks.
-        handle: { access: 'signed-in' },
-        children: [
-          {
-            index: true,
-            Component: Dashboard,
-            action: dashboardAction,
-            ...page('Dashboard', 'App'),
-          },
-          {
-            path: 'team',
-            middleware: [requireRole('owner', 'admin')],
-            Component: Team,
-            loader: teamLoader,
-            action: teamAction,
-            ...page('Team', 'App', { role: ['owner', 'admin'] }),
-          },
-          ...accountRoutes,
-        ],
-      },
-      ...errorRoutes,
-    ]),
+    authRoot(
+      [
+        { index: true, Component: Home, ...page('Home', 'Public') },
+        ...authRoutes,
+        {
+          path: 'app',
+          middleware: [requireSignedIn],
+          Component: AppLayout,
+          // Who may open the pages under it, for the page viewer's locks.
+          handle: { access: 'signed-in' },
+          children: [
+            {
+              index: true,
+              Component: Dashboard,
+              action: dashboardAction,
+              ...page('Dashboard', 'App'),
+            },
+            {
+              path: 'team',
+              middleware: [requireRole('owner', 'admin')],
+              Component: Team,
+              loader: teamLoader,
+              action: teamAction,
+              ...page('Team', 'App', { role: ['owner', 'admin'] }),
+            },
+            ...accountRoutes,
+          ],
+        },
+        ...errorRoutes,
+      ],
+      { Component: Root }
+    ),
   ]);
 }

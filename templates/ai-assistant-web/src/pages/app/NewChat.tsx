@@ -23,6 +23,7 @@ import {
   DRAFT_KEY,
   DRAFT_MODEL_KEY,
 } from '../../composites/site/PromptBox.tsx';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { COLUMN } from './Chat.tsx';
 
 /** The greeting for the hour: morning to noon, afternoon to six, then evening. */
@@ -58,6 +59,7 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
     if (kept) setModelId(kept);
   }, [setModelId]);
   const capped = store.capped(store.modelId);
+  const keepFocus = useKeepFocus();
   const [touring, setTouring] = useState(false);
   const first = (session?.user.name ?? PERSON.name).split(' ')[0];
   const start = (text: string, files: File[] = []) => {
@@ -94,7 +96,13 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
       </Flex>
       {capped ? (
         <>
-          <CapNotice modelId={store.modelId} onSwitch={store.setModelId} />
+          <CapNotice
+            modelId={store.modelId}
+            onSwitch={picked => {
+              store.setModelId(picked);
+              keepFocus('#new-chat-composer textarea');
+            }}
+          />
           {draft && (
             <Paragraph textSize="7" textColor="grey" mt="3">
               Your question is kept until you switch: “{draft}”

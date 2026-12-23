@@ -6,6 +6,7 @@ import {
 } from '../helpers/classNames';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { Icon } from '../elements/Icon';
 import { useClassPrefix, useIconLibrary } from '../helpers/Config';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
@@ -89,6 +90,8 @@ const defaultStarLabel = (value: number) =>
  * `Field`.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLElement>} [ref] - Ref forwarded to the container element.
+ * @extraProp {React.FocusEventHandler<HTMLElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the group and its stars.
+ * @extraProp {React.FocusEventHandler<HTMLElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the group and its stars.
  */
 export interface RateProps
   extends
@@ -101,7 +104,10 @@ export interface RateProps
   labelProps?: React.LabelHTMLAttributes<HTMLLabelElement> & {
     [key: string]: unknown;
   };
-  /** Form field name. When set, a hidden input is rendered. */
+  /**
+   * Form field name. When set, a hidden input is rendered. It's disabled with
+   * the Rate, so a disabled Rate posts nothing.
+   */
   name?: string | undefined;
   /** Optional id of the form this hidden input belongs to (use when the input lives outside the form element). */
   form?: string | undefined;
@@ -281,6 +287,7 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
       callerProps: props,
     });
     const { bulmaHelperClasses, rest } = useBulmaClasses(props);
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur);
     const formatNumber = useScopedNumberFormat();
     const starBaseId = useId();
     const [currentValue, setOwnValue] = useControlled(
@@ -647,6 +654,7 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
         tabIndex={disabled ? -1 : 0}
         onKeyDown={handleKeyDown}
         {...rest}
+        {...focusWithin}
         aria-describedby={describedBy}
       >
         <div className={rateItemsClass}>{renderIcons()}</div>
@@ -658,7 +666,13 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
           <span className={rateCustomTextClass}>{customText}</span>
         )}
         {name && (
-          <input type="hidden" name={name} value={currentValue} form={form} />
+          <input
+            type="hidden"
+            name={name}
+            value={currentValue}
+            form={form}
+            disabled={disabled}
+          />
         )}
       </div>
     );

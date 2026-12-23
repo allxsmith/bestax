@@ -10,6 +10,7 @@ import React, {
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -20,13 +21,8 @@ import {
   mergeLabels,
 } from './_pickerInternals/pickerTypes';
 import {
-  formatDate,
   parseDate,
   DateFormatOption,
-  DEFAULT_DATE_FORMAT,
-  DEFAULT_MONTH_FORMAT,
-  DEFAULT_QUARTER_FORMAT,
-  DEFAULT_YEAR_FORMAT,
   fromIsoValue,
   toIsoValue,
 } from './_pickerInternals/formatters';
@@ -45,8 +41,13 @@ import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
-import { supportsInputType } from './_pickerInternals/nativeInputSupport';
-import type { SegmentKind } from './_pickerInternals/segmentMap';
+import {
+  DEFAULT_FORMATS,
+  SKIPPED_SEGMENTS,
+  toFormValue,
+  useNativeInputType,
+  usePeriodFormat,
+} from './_pickerInternals/granularity';
 import {
   hasOwnDayNames,
   usePickerFirstDayOfWeek,
@@ -61,42 +62,7 @@ import {
   splitControlState,
   useFieldMessageId,
 } from './useFieldMessage';
-import { useIsHydrated } from '../helpers/useIsHydrated';
 import { Icon } from '../elements/Icon';
-
-// A week is written as its first day.
-const DEFAULT_FORMATS: Record<DateGranularity, string> = {
-  day: DEFAULT_DATE_FORMAT,
-  week: DEFAULT_DATE_FORMAT,
-  month: DEFAULT_MONTH_FORMAT,
-  quarter: DEFAULT_QUARTER_FORMAT,
-  year: DEFAULT_YEAR_FORMAT,
-};
-
-// Segments finer than the granularity render but are never edited. A week
-// has no segment of its own, and each segment's keystroke commits, which
-// would move the date to its week's first day under the next keystroke, so
-// a week picker skips them all and takes its date as free text, read as the
-// field is left.
-const SKIPPED_SEGMENTS: Record<
-  DateGranularity,
-  readonly SegmentKind[] | undefined
-> = {
-  day: undefined,
-  week: ['year', 'month', 'quarter', 'day'],
-  month: ['day'],
-  quarter: ['month', 'day'],
-  year: ['month', 'quarter', 'day'],
-};
-
-// The native input each granularity has, where HTML has one.
-const NATIVE_TYPES: Record<DateGranularity, string | undefined> = {
-  day: 'date',
-  week: 'week',
-  month: 'month',
-  quarter: undefined,
-  year: undefined,
-};
 
 const CHOOSE_LABELS = {
   day: 'chooseDate',
@@ -129,6 +95,8 @@ const CHOOSE_LABELS = {
  * `<label htmlFor>` of your own. Describe it with `DateInput`'s `message`:
  * `DateInputBase` on its own has no way to describe it. Inline there is no
  * `<input>` to name.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its button and the popover, or the inline calendar. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its button and the popover, or the inline calendar. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
  */
 export interface DateInputBaseProps
   extends
@@ -159,9 +127,11 @@ export interface DateInputBaseProps
   /** Fired when the popover closes. */
   onClose?: () => void;
   /**
-   * Earliest selectable date. A `min` before year 1 is raised to 1 January of
-   * year 1, where the range starts without one too: HTML's date and month
-   * inputs hold no earlier year, so the calendar and typing stop there.
+   * Earliest selectable date. Its time of day doesn't count, so
+   * `min={new Date()}` allows today, which commits as today at midnight. A
+   * `min` before year 1 is raised to 1 January of year 1, where the range
+   * starts without one too: HTML's date and month inputs hold no earlier
+   * year, so the calendar and typing stop there.
    */
   min?: Date | undefined;
   /** Latest selectable date. */
@@ -457,12 +427,9 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const t = mergeLabels(labels);
     const isDayGranularity = granularity === 'day';
     const resolvedFormat = format ?? DEFAULT_FORMATS[granularity];
-    // A quarter picker reads `Q` in its format as the quarter, written with
-    // the letter its grid shows.
-    const quarterLetter = granularity === 'quarter' ? t.quarter : undefined;
-    const formatValue = useCallback<typeof formatDate>(
-      (d, fmt, formatLocale) => formatDate(d, fmt, formatLocale, quarterLetter),
-      [quarterLetter]
+    const { formatValue, quarterLetter } = usePeriodFormat(
+      granularity,
+      t.quarter
     );
 
     const [ownValue, setOwnValue] = useControlled<Date | null>(
@@ -540,21 +507,8 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     const { shouldUseNative } = useNativeMobilePicker({
       force: mobileNative === 'auto' ? undefined : mobileNative,
     });
-    // The day picker goes native as it always has. A month picker does only
-    // where the browser implements the month input, asked after hydration so
-    // the server and the first client render agree, and a week picker the
-    // same way, when its week starts on Monday as the week input's does.
-    // HTML has no quarter or year input, so those always render the
-    // calendar.
-    const hydrated = useIsHydrated();
-    const nativeType =
-      granularity === 'week' && firstDayOfWeek !== 1
-        ? undefined
-        : NATIVE_TYPES[granularity];
-    const hasNativeInput =
-      isDayGranularity ||
-      (!!nativeType && hydrated && supportsInputType(nativeType));
-    const useNative = !inline && shouldUseNative && hasNativeInput;
+    const nativeType = useNativeInputType(granularity, firstDayOfWeek);
+    const useNative = !inline && shouldUseNative && !!nativeType;
 
     const inputClass = usePrefixedClassNames('input', {
       [`is-${color}`]: !!color,
@@ -625,15 +579,12 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       ]
     );
 
-    // At a coarser granularity the bounds widen to the periods holding
-    // them, so the week, month, quarter or year containing `min` stays
-    // reachable.
+    // The day, week, month, quarter or year containing `min` stays
+    // reachable, whatever time or day in it `min` is. At a coarser
+    // granularity `max` widens to its period's end the same way.
     const periodMin = useMemo(
-      () =>
-        isDayGranularity
-          ? lowerBound
-          : startOfPeriod(lowerBound, granularity, firstDayOfWeek),
-      [lowerBound, isDayGranularity, granularity, firstDayOfWeek]
+      () => startOfPeriod(lowerBound, granularity, firstDayOfWeek),
+      [lowerBound, granularity, firstDayOfWeek]
     );
     const periodMax = useMemo(
       () =>
@@ -765,10 +716,8 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
       setOpen,
       inputRef,
       containerRef,
-      onFocus,
       onClick,
       onKeyDown,
-      onBlur,
     });
 
     const handlePopoverClose = useCallback(() => setOpen(false), [setOpen]);
@@ -780,6 +729,15 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     // the caller's attributes go on the container.
     const messageId = useFieldMessageId();
 
+    // The field, its button and the popover are one control, wherever the
+    // popover renders: the caller hears focus enter and leave the whole.
+    const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
+      portaledId: popoverId,
+      // The text field, which inline has none of.
+      target: inputRef,
+      currentTarget: inputRef,
+    });
+
     // Native mobile path renders <input type="date"> (type="month" for a
     // month picker, type="week" for a week picker).
     if (useNative) {
@@ -787,6 +745,8 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         <input
           {...localeScope.rootAttrs}
           {...cleanRest}
+          onFocus={onFocus}
+          onBlur={onBlur}
           ref={combinedRef}
           autoComplete={autoComplete}
           aria-describedby={joinIds(cleanRest['aria-describedby'], messageId)}
@@ -854,6 +814,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
           aria-labelledby={ariaLabelledBy}
           {...localeScope.rootAttrs}
           {...cleanRest}
+          {...focusWithin}
           {...(named && {
             'aria-describedby': joinIds(
               cleanRest['aria-describedby'],
@@ -870,16 +831,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
               type="hidden"
               name={name}
               form={form}
-              // A week goes as its first day: only a week that starts on
-              // Monday has an ISO week to write.
-              value={
-                value
-                  ? toIsoValue(
-                      value,
-                      granularity === 'week' ? 'day' : granularity
-                    )
-                  : ''
-              }
+              value={toFormValue(value, granularity)}
               required={required}
             />
           )}
@@ -898,6 +850,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
         )}
         {...localeScope.rootAttrs}
         {...cleanRest}
+        {...focusWithin}
       >
         <input
           ref={combinedRef}

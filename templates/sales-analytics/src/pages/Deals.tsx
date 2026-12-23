@@ -98,21 +98,30 @@ function makeColumns(narrow: boolean): DataTableColumn<Deal>[] {
             displayMobile="none"
             aria-hidden
           />
-          <Block mb="0">
+          <Block mb="0" flexGrow="1">
             <Strong display="block">{d.company}</Strong>
             <Paragraph textSize="7" textColor="grey">
               {narrow
                 ? `${d.product} · closes ${shortDay(d.close)}`
                 : `${d.product} · ${territoryName(d.territory)}`}
             </Paragraph>
+            {/* The warning sits at the end, so it lines up from row to row
+                whatever the stage's width. */}
             {narrow && (
-              <Flex alignItems="center" gap="2" mt="1">
+              <Flex
+                alignItems="center"
+                justifyContent="space-between"
+                gap="2"
+                mt="1"
+              >
                 <StageTag stage={d.stage} />
                 {atRisk(d) && (
                   <Icon
                     name="triangle-exclamation"
                     textColor="warning"
                     colorShade="bold"
+                    aria-label={`${d.daysInStage} days at this stage`}
+                    role="img"
                   />
                 )}
               </Flex>
@@ -141,7 +150,7 @@ function makeColumns(narrow: boolean): DataTableColumn<Deal>[] {
       wide: true,
       filterFn: (d, value) => !value || d.stage === value,
       cell: d => (
-        <Flex alignItems="center" gap="1">
+        <Flex alignItems="center" justifyContent="space-between" gap="1">
           <StageTag stage={d.stage} />
           {atRisk(d) && (
             <Icon

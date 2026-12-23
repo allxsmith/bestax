@@ -1,4 +1,4 @@
-import { Link, Paragraph, Select } from '@allxsmith/bestax-bulma';
+import { Block, Link, Paragraph, Select } from '@allxsmith/bestax-bulma';
 
 function AccountLinks() {
   return (
@@ -6,24 +6,15 @@ function AccountLinks() {
       <Paragraph
         textSize="7"
         textAlign="centered"
-        textColor="grey-dark"
         mt="4"
         mb="2"
+        className="on-scene"
       >
-        <Link textColor="link" href="#">
-          Sign up
-        </Link>{' '}
-        ·{' '}
-        <Link textColor="link" href="#">
-          Forgot password
-        </Link>{' '}
-        ·{' '}
-        <Link textColor="link" href="#">
-          Need help?
-        </Link>
+        <Link href="#">Sign up</Link> · <Link href="#">Forgot password</Link> ·{' '}
+        <Link href="#">Need help?</Link>
       </Paragraph>
       {/* As in the original, picking a language changes nothing yet. */}
-      <div className="has-text-centered">
+      <Block textAlign="centered">
         <Select
           id="language-select"
           name="language"
@@ -39,7 +30,7 @@ function AccountLinks() {
           <option>German</option>
           <option>Italian</option>
         </Select>
-      </div>
+      </Block>
     </>
   );
 }

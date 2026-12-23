@@ -18,6 +18,8 @@ interface GroupFieldsetProps {
   role?: 'radiogroup';
   /** The group's own attributes: they describe the group, so they go on the `<fieldset>`. */
   attributes: object;
+  /** The group's forwarded ref, typed for either element a group renders as; here it holds the `<fieldset>`. */
+  groupRef?: React.Ref<HTMLDivElement | HTMLFieldSetElement>;
   /** The group's help text, after the content. */
   message: React.ReactNode;
   /** The group's content: its `Control` and the box of choices. */
@@ -40,6 +42,7 @@ export const GroupFieldset: React.FC<GroupFieldsetProps> = ({
   fieldClassName,
   role,
   attributes,
+  groupRef,
   message,
   children,
 }) => {
@@ -79,6 +82,7 @@ export const GroupFieldset: React.FC<GroupFieldsetProps> = ({
   return (
     <FieldProvider value={true}>
       <fieldset
+        ref={groupRef as React.Ref<HTMLFieldSetElement>}
         className={classNames(fieldClass, fieldClassName)}
         role={role}
         {...attributes}

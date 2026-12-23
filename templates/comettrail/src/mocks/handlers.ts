@@ -104,7 +104,8 @@ export const exchangeHandlers = [
   }),
 
   // The page calls this when the clock takes the price to an open order's
-  // limit. An order cancelled or filled in the meantime stays as it is.
+  // limit. An order canceled or filled in the meantime stays as it is.
+  // A filled order takes the day it fills, so the day's sums count it.
   http.post('/api/exchange/fill', async ({ request }) => {
     const { id } = await body<{ id: string }>(request);
     await store().update(data => {
@@ -114,7 +115,7 @@ export const exchangeHandlers = [
         ...data,
         ...settled(data, order),
         orders: data.orders.map(o =>
-          o === order ? { ...o, status: 'filled' as const } : o
+          o === order ? { ...o, status: 'filled' as const, when: TODAY } : o
         ),
       };
     });
@@ -123,15 +124,22 @@ export const exchangeHandlers = [
 
   http.post('/api/exchange/cancel', async ({ request }) => {
     const { id } = await body<{ id: string }>(request);
-    await store().update(data => ({
-      ...data,
-      orders: data.orders.map(o =>
-        o.id === id && o.status === 'open'
-          ? { ...o, status: 'cancelled' as const }
-          : o
-      ),
-    }));
-    return json({ ok: true });
+    let was = '' as Order['status'] | '';
+    await store().update(data => {
+      was = data.orders.find(o => o.id === id)?.status ?? '';
+      if (was !== 'open') return data;
+      return {
+        ...data,
+        orders: data.orders.map(o =>
+          o.id === id ? { ...o, status: 'canceled' as const } : o
+        ),
+      };
+    });
+    // The page can be behind: the order may have filled since it was drawn.
+    if (was === 'filled')
+      return fail(409, 'That order filled before it could be canceled.');
+    if (was === 'canceled') return fail(409, 'That order is already canceled.');
+    return was ? json({ ok: true }) : fail(404, "That order isn't here.");
   }),
 
   http.post('/api/exchange/watch', async ({ request }) => {

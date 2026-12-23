@@ -14,6 +14,7 @@ import {
   Input,
   Paragraph,
   Select,
+  StatusRegion,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { Heatmap } from '@allxsmith/bestax-charts';
@@ -240,6 +241,8 @@ function Watch({ coin, saved }: { coin: Coin; saved: boolean }) {
   );
 }
 
+const lineText = ({ text }: { text: string }) => text;
+
 function Ticket({
   coin,
   account,
@@ -261,6 +264,10 @@ function Ticket({
   const [isMost, setIsMost] = useState(false);
   const [checked, setChecked] = useState(false);
   const [said, setSaid] = useState('');
+  const [spoken, setSpoken] = useState<{ id: string; text: string }[]>([]);
+  // A new id each time, so the same words are read out again.
+  const say = (text: string) =>
+    setSpoken(([last]) => [{ id: `${Number(last?.id ?? 0) + 1}`, text }]);
   const price = type === 'Limit' ? typedAmount(limit) : market;
   const badPrice = !(price > 0)
     ? 'Enter a price over zero.'
@@ -360,7 +367,10 @@ function Ticket({
         onSubmit={async () => {
           setChecked(true);
           setSaid('');
-          if (problem || badPrice) return;
+          if (problem || badPrice) {
+            say([badPrice, problem].filter(Boolean).join(' '));
+            return;
+          }
           let words = '';
           const placed = await run(async () => {
             const { order } = await exchangeApi.place({
@@ -380,6 +390,7 @@ function Ticket({
           if (!placed) throw new Error('not placed');
           setAmount('');
           setSaid(words);
+          say(words);
         }}
         notice="Orders fill against the demo's own prices, and the coins are invented."
       >
@@ -398,9 +409,10 @@ function Ticket({
           />
         )}
       </OrderTicket>
+      <StatusRegion items={spoken} describe={lineText} />
       {said && (
         <Block mt="4">
-          <Callout color="success" icon="check" title={said} role="status" />
+          <Callout color="success" icon="check" title={said} />
         </Block>
       )}
     </>

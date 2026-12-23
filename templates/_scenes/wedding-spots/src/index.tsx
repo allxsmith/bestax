@@ -5,9 +5,9 @@
  * it sits on a page of either scheme, and keeps inside the middle band a
  * 16:9 box leaves when it covers one. The kinds: a plan on a clipboard, a
  * gown on a hanger, an open album, two glasses in a toast, a three-tier
- * cake, two rings in a box and a tied bouquet. The sparkles twinkle and,
- * in the toast, bubbles rise. The seed scatters the sparkles and turns the
- * flowers a little.
+ * cake, two rings in a box, a tied bouquet and a mailbox with letters in it.
+ * The sparkles twinkle and, in the toast, bubbles rise. The seed scatters the
+ * sparkles and turns the flowers a little.
  */
 import {
   Glow,
@@ -46,6 +46,8 @@ const KINDS = {
     'Two rings standing in an open ring box, one set with a stone, on a soft glow among sparkles.',
   bouquet:
     'A bouquet of flowers among leaves, its stems tied with a ribbon bow, on a soft glow among sparkles.',
+  mailbox:
+    'A mailbox on a post with its flag up and its door open on two sealed letters, and flowers at its foot, on a soft glow among sparkles.',
 };
 
 export type WeddingSpot = keyof typeof KINDS;
@@ -876,6 +878,169 @@ function Bouquet({ c, seed }: { c: Paint; seed: number }) {
   );
 }
 
+/** A sealed letter centred on (x, y), turned `turn` degrees. */
+function Letter({
+  x,
+  y,
+  turn,
+  c,
+}: {
+  x: number;
+  y: number;
+  turn: number;
+  c: Paint;
+}) {
+  return (
+    <g transform={`translate(${x} ${y}) rotate(${turn})`}>
+      <path
+        d={roundRect(-44, -27, 88, 54, 5)}
+        fill={c.ids.url('paper')}
+        {...rim(c.edge, 1.6, 0.6)}
+      />
+      <path
+        d="M-42 24L-10 0M42 24L10 0"
+        fill="none"
+        stroke={c.line}
+        strokeOpacity={0.3}
+        strokeWidth={1.4}
+      />
+      <path
+        d="M-42 -25L-5 5Q0 9 5 5L42 -25"
+        fill="none"
+        stroke={c.edge}
+        strokeOpacity={0.6}
+        strokeWidth={1.6}
+        strokeLinejoin="round"
+      />
+      <circle cy={5} r={10} fill={c.ids.url('seal')} />
+      <g transform="translate(0 5)">
+        <path d={heart(9)} fill={shade(c.rose, 0.55)} />
+      </g>
+    </g>
+  );
+}
+
+/** The mailbox: on a post, its flag up, letters at its open door, flowers. */
+function Mailbox({ c, seed }: { c: Paint; seed: number }) {
+  const next = random(seed);
+  const { p, ids } = c;
+  const flowers = [
+    [176, 272, 12],
+    [208, 272, 11],
+    [292, 258, 15],
+    [322, 272, 12],
+    [268, 278, 10],
+  ];
+  const hearts = [
+    [122, 122, 16, -14],
+    [146, 88, 22, 10],
+    [118, 74, 12, -6],
+  ];
+  return (
+    <g>
+      <path
+        d={roundRect(238, 184, 24, 120, 4)}
+        fill={shade(p.warm, -0.15)}
+        {...rim(shade(p.warm, -0.45), 1.6, 0.6)}
+      />
+      <path
+        d="M256 192V300"
+        stroke={shade(p.warm, -0.4)}
+        strokeOpacity={0.4}
+        strokeWidth={3}
+      />
+      {/* The box, its open end to the left. */}
+      <path
+        d="M196 88H320Q356 88 356 128V196H196Z"
+        fill={ids.url('board')}
+        {...rim(c.edge, 2, 0.6)}
+      />
+      <path
+        d="M236 99H316Q336 99 342 114"
+        fill="none"
+        stroke={p.pale}
+        strokeOpacity={0.55}
+        strokeWidth={4}
+        strokeLinecap="round"
+      />
+      <path d="M234 180H355V188H234Z" fill={ids.url('gold')} />
+      <g transform="translate(278 142)">
+        <path
+          d={heart(34)}
+          fill={c.rose}
+          {...rim(shade(c.rose, -0.3), 1.2, 0.5)}
+        />
+      </g>
+      <path
+        d="M156 196V128Q156 88 196 88Q236 88 236 128V196Z"
+        fill={mix(p.body[1], p.pale, p.dark ? 0.1 : 0.25)}
+        {...rim(c.edge, 2, 0.6)}
+      />
+      <path
+        d="M166 196V130Q166 98 196 98Q226 98 226 130V196Z"
+        fill={shade(p.body[2], -0.35)}
+      />
+      {/* The door, hanging open below the letters. */}
+      <path
+        d="M158 196H234V206Q234 244 196 244Q158 244 158 206Z"
+        fill={ids.url('board')}
+        {...rim(c.edge, 2, 0.6)}
+      />
+      <circle cx={196} cy={230} r={5} fill={ids.url('gold')} />
+      <Letter x={186} y={146} turn={-20} c={c} />
+      <Letter x={174} y={174} turn={-6} c={c} />
+      <path
+        d="M320 150V56"
+        stroke={shade(c.rose, -0.3)}
+        strokeWidth={6}
+        strokeLinecap="round"
+      />
+      <path
+        d="M320 56H362L352 70L362 84H320Z"
+        fill={c.rose}
+        {...rim(shade(c.rose, -0.3), 1.4, 0.6)}
+      />
+      <circle cx={320} cy={150} r={6} fill={ids.url('gold')} />
+      {hearts.map(([x, y, size, turn]) => (
+        <path
+          key={x}
+          d={heart(size)}
+          transform={`translate(${x} ${y}) rotate(${turn})`}
+          fill={c.rose}
+          opacity={0.85}
+        />
+      ))}
+      {flowers.map(([x, y, r]) => (
+        <g key={x}>
+          <path
+            d={`M${x} ${y}V303`}
+            stroke={c.leaf}
+            strokeWidth={4}
+            strokeLinecap="round"
+          />
+          <Leaf
+            x={x}
+            y={302}
+            turn={-48}
+            length={26}
+            width={13}
+            color={c.leaf}
+          />
+          <Leaf x={x} y={302} turn={48} length={26} width={13} color={c.leaf} />
+          <Blossom
+            x={x}
+            y={y}
+            r={r}
+            petal={pick(next, c.petals)}
+            middle={p.warm}
+            turn={n(between(next, 0, 72))}
+          />
+        </g>
+      ))}
+    </g>
+  );
+}
+
 export function WeddingSpots(props: WeddingSpotsProps) {
   const kind = kindOf(KINDS, props.kind);
   const { seed = 1, label = KINDS[kind] } = props;
@@ -1065,6 +1230,7 @@ export function WeddingSpots(props: WeddingSpotsProps) {
       {kind === 'cake' ? <Cake c={c} seed={subSeed(seed, 14)} /> : null}
       {kind === 'rings' ? <Rings c={c} /> : null}
       {kind === 'bouquet' ? <Bouquet c={c} seed={subSeed(seed, 15)} /> : null}
+      {kind === 'mailbox' ? <Mailbox c={c} seed={subSeed(seed, 16)} /> : null}
 
       <g filter={ids.url('glow')}>
         <Sparkle

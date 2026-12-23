@@ -97,7 +97,10 @@ const SCENARIOS = {
     await page.getByLabel('Order type').selectOption('Market');
     await amount(page).fill('10');
     await submit(page, 'Buy').click();
-    await page.getByText(/^Filled at/).waitFor();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
     const after = await account(page);
     expect('the coins arrive', after.coins.BMTH === before.coins.BMTH + 10);
     expect('and the demo dollars go', after.cash < before.cash);
@@ -118,9 +121,9 @@ const SCENARIOS = {
       .getByRole('button', { name: 'Cancel the order to buy 20 BMTH' })
       .click();
     expect(
-      'cancelling it takes',
+      'canceling it takes',
       await settles(
-        async () => (await account(page)).orders[0].status === 'cancelled'
+        async () => (await account(page)).orders[0].status === 'canceled'
       )
     );
   },
@@ -179,7 +182,10 @@ const SCENARIOS = {
     await page.getByLabel('Order type').selectOption('Market');
     await page.getByRole('button', { name: 'Max', exact: true }).click();
     await place.click();
-    await page.getByText(/^Filled at/).waitFor();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
     const { coins } = await account(page);
     expect('only what the order holds is left', coins.FNNL === 1.05, coins);
   },
@@ -195,7 +201,10 @@ const SCENARIOS = {
       await settles(async () => (await amount(page).inputValue()) !== first)
     );
     await submit(page, 'Buy').click();
-    await page.getByText(/^Filled at/).waitFor();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
   },
 
   async 'the-keyboard-keeps-its-place'({ browser, app, expect }) {
@@ -213,7 +222,7 @@ const SCENARIOS = {
     await page
       .getByRole('button', { name: /^Cancel the order to buy 250/ })
       .press('Enter');
-    await page.getByText('Cancelled the order to buy 250 BMTH.').waitFor();
+    await page.getByText('Canceled the order to buy 250 BMTH.').waitFor();
     const at = await page.evaluate(() =>
       document.activeElement.getAttribute('aria-label')
     );
@@ -226,7 +235,10 @@ const SCENARIOS = {
     const { orders } = await account(page);
     await amount(page).fill('999999');
     await submit(page, 'Buy').click();
-    await page.getByText(/^The most you can buy is/).waitFor();
+    await page
+      .getByText(/^The most you can buy is/)
+      .first()
+      .waitFor();
     expect(
       'no order is placed',
       (await account(page)).orders.length === orders.length
@@ -247,6 +259,44 @@ const SCENARIOS = {
       return answer.status;
     });
     expect('and the mock refuses one as well', status === 400);
+  },
+
+  // A screen reader hears a refusal each time Enter is pressed, and an order
+  // placed, through a status line that is there before it says anything.
+  async 'the-ticket-says-what-happened'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    // The lines written into a status region that was already in the page.
+    await page.evaluate(() => {
+      const heard = (window.heard = []);
+      const there = new Set(document.querySelectorAll('[role="status"]'));
+      new window.MutationObserver(changes => {
+        for (const { target, addedNodes } of changes)
+          if (there.has(target))
+            for (const node of addedNodes) heard.push(node.textContent);
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const times = async words =>
+      (await page.evaluate(() => window.heard)).filter(line =>
+        line.startsWith(words)
+      ).length;
+    await page.getByLabel('Order type').selectOption('Market');
+    await amount(page).press('Enter');
+    expect(
+      'a refused order is read out',
+      await settles(async () => (await times('Enter an amount')) === 1)
+    );
+    await amount(page).press('Enter');
+    expect(
+      'and again when Enter is pressed again',
+      await settles(async () => (await times('Enter an amount')) === 2)
+    );
+    await amount(page).fill('10');
+    await amount(page).press('Enter');
+    expect(
+      'and so is an order that fills',
+      await settles(async () => (await times('Filled at')) === 1)
+    );
   },
 
   // A second press made while the first saves counts.
@@ -273,7 +323,7 @@ const SCENARIOS = {
     const waiting = await cancels.elementHandles();
     await waiting[0].press('Enter');
     await waiting[1].focus();
-    await page.getByText(/^Cancelled the order/).waitFor();
+    await page.getByText(/^Canceled the order/).waitFor();
     expect(
       'a cancel leaves the focus on the order it moved to',
       await waiting[1].evaluate(button => button === document.activeElement)
@@ -283,11 +333,75 @@ const SCENARIOS = {
     for (const cancel of await cancels.elementHandles())
       await cancel.press('Enter');
     expect(
-      'every order cancelled while another saves is cancelled',
+      'every order canceled while another saves is canceled',
       waiting.length > 1 &&
         (await settles(async () =>
           (await account(page)).orders.every(({ status }) => status !== 'open')
         ))
+    );
+  },
+
+  // An order placed on an earlier day fills on the demo's own, the last one.
+  async 'a-fill-counts-for-the-day-it-fills'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const { orders } = await account(page);
+    const today = orders[0].when;
+    const old = orders.find(o => o.status === 'open' && o.when !== today);
+    await page.evaluate(
+      id =>
+        fetch('/api/exchange/fill', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id }),
+        }),
+      old.id
+    );
+    const now = (await account(page)).orders.find(({ id }) => id === old.id);
+    expect(
+      'an order filled today is dated today',
+      now.status === 'filled' && now.when === today,
+      `${now.status}, ${now.when}`
+    );
+  },
+
+  // The page still shows an order as open that has filled since.
+  async 'a-late-cancel-is-refused'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/orders');
+    const { id } = (await account(page)).orders.find(
+      ({ side, amount: count }) => side === 'buy' && count === 250
+    );
+    await page.evaluate(
+      order =>
+        fetch('/api/exchange/fill', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: order }),
+        }),
+      id
+    );
+    const cancel = page.getByRole('button', {
+      name: /^Cancel the order to buy 250/,
+    });
+    await cancel.press('Enter');
+    await page
+      .getByRole('alert')
+      .filter({ hasText: 'That order filled before it could be canceled.' })
+      .waitFor();
+    expect(
+      'nothing says it was canceled',
+      (await page.getByText(/^Canceled the order/).count()) === 0
+    );
+    expect(
+      'the table shows it filled, with no cancel',
+      await settles(async () => (await cancel.count()) === 0)
+    );
+    const at = () =>
+      page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    expect(
+      'and the focus goes to the orders',
+      await settles(async () => (await at()) === 'Every order'),
+      await at()
     );
   },
 

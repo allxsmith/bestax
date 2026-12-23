@@ -1,0 +1,15 @@
+{
+  "template": "magazine",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "d6ffc75b3a81948f993eabf63e59e4896d0d6e196f23a65a4fbb96beb7def371",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and one path, a feather, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white feather on a rounded blue square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

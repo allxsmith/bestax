@@ -1,8 +1,9 @@
 import {
   Card,
+  Column,
+  Columns,
   Flex,
   Icon,
-  IconText,
   Progress,
   Span,
   Strong,
@@ -11,7 +12,12 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 
-/** Who is on the site now: a big count and the pages they're on, each with the source that brought them. */
+/**
+ * Who is on the site now: a big count and the pages they're on, each with
+ * the source that brought them. The sources are a column of their own from
+ * a tablet up, and sit under each page on a phone, where the page needs the
+ * row's width.
+ */
 export function LiveVisitors() {
   const rows: [page: string, count: number, source: string, icon: string][] = [
     ['/books/the-quiet-tide', 9, 'Newsletter', 'envelope'],
@@ -38,8 +44,14 @@ export function LiveVisitors() {
           <Table.Tbody>
             {rows.map(([page, count, source, icon]) => (
               <Table.Tr key={page}>
-                <Table.Td>{page}</Table.Td>
-                <Table.Td textAlign="right">
+                <Table.Td>
+                  <Span display="block">{page}</Span>
+                  <Tag displayTablet="none" mt="1">
+                    <Icon name={icon} size="small" />
+                    <span>{source}</span>
+                  </Tag>
+                </Table.Td>
+                <Table.Td displayMobile="none">
                   <Tag>
                     <Icon name={icon} size="small" />
                     <span>{source}</span>
@@ -57,7 +69,11 @@ export function LiveVisitors() {
   );
 }
 
-/** A trial funnel: each step's count and share of the first, as Progress bars. */
+/**
+ * A trial funnel: each step's count and share of the first, as Progress
+ * bars. The count and the share each take a column of their own, so the
+ * counts line up from step to step, and a long label wraps beside them.
+ */
 export function TrialFunnel() {
   const steps: [icon: string, label: string, count: number, share: number][] = [
     ['eye', 'Visited pricing', 4210, 100],
@@ -77,15 +93,22 @@ export function TrialFunnel() {
         </Flex>
         {steps.map(([icon, label, count, share]) => (
           <Flex key={label} flexDirection="column" mb="4">
-            <Flex justifyContent="space-between">
-              <IconText>
-                <Icon name={icon} textColor="grey" />
-                <span>{label}</span>
-              </IconText>
-              <Span textColor="grey">
-                <Strong>{count.toLocaleString('en-US')}</Strong> · {share}%
-              </Span>
-            </Flex>
+            <Columns isMobile isGapless mb="1">
+              <Column>
+                {/* The icon beside the label, a wrapped label's lines
+                    starting after it rather than under it. */}
+                <Flex alignItems="flex-start" gap="0.5">
+                  <Icon name={icon} textColor="grey" />
+                  <span>{label}</span>
+                </Flex>
+              </Column>
+              <Column sizeMobile="3" sizeTablet="2" textAlign="right">
+                <Strong>{count.toLocaleString('en-US')}</Strong>
+              </Column>
+              <Column sizeMobile="3" sizeTablet="2" textAlign="right">
+                <Span textColor="grey">{share}%</Span>
+              </Column>
+            </Columns>
             <Progress
               value={share}
               max={100}

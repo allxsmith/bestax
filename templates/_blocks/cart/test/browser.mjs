@@ -9,7 +9,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, requestAnimationFrame, window */
 
 const WIDTHS = [320, 390, 768, 1280];
 
@@ -68,6 +68,36 @@ const row = async (page, label) =>
   ).trim();
 const saved = page =>
   page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? '{}'), KEY);
+
+/**
+ * What the page's live regions are given to read from here on: an alert that
+ * is put in the page, and words put in a status that was there already. A
+ * status that comes with its words may not be read, so it isn't counted.
+ */
+const listen = page =>
+  page.evaluate(() => {
+    window.heard = [];
+    new window.MutationObserver(changes => {
+      for (const { target, addedNodes } of changes)
+        for (const node of addedNodes) {
+          const parent = target.nodeType === 1 ? target : target.parentElement;
+          const alert = node.nodeType === 1 && node.closest('[role="alert"]');
+          if (alert || parent.closest('[role="status"]'))
+            window.heard.push(node.textContent.trim());
+        }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+/** How many times words like these were given to read, once they have been `times`. */
+const heard = async (page, words, times) => {
+  const count = () =>
+    page.evaluate(
+      part => window.heard.filter(text => text.includes(part)).length,
+      words
+    );
+  for (let tries = 0; tries < 20 && (await count()) < times; tries += 1)
+    await page.waitForTimeout(100);
+  return count();
+};
 
 const SCENARIOS = {
   'the-page-keeps-its-width': async given => {
@@ -183,6 +213,158 @@ const SCENARIOS = {
     await page.context().close();
   },
 
+  // The Remove pressed goes with its line, so the focus has to go somewhere.
+  async 'the-focus-stays-near-a-removed-line'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const focused = () =>
+      page.evaluate(
+        () =>
+          document.activeElement?.getAttribute('aria-label') ??
+          document.activeElement?.textContent
+      );
+    const fill = async () => {
+      for (const tea of ['Harbor Smoke', 'Meadow Green', 'Dusk Chamomile']) {
+        await add(page, tea);
+        await closeDrawer(page);
+      }
+    };
+    const remove = async (within, name) => {
+      const button = within.getByRole('button', { name: `Remove ${name}` });
+      await button.focus();
+      await page.keyboard.press('Enter');
+      await button.waitFor({ state: 'detached' });
+      // The block moves the focus in the frame after the line goes.
+      await page.evaluate(
+        () =>
+          new Promise(done =>
+            requestAnimationFrame(() => requestAnimationFrame(done))
+          )
+      );
+    };
+    await fill();
+    await remove(lines(page), 'Meadow Green');
+    expect(
+      'a line in the middle hands it to the next',
+      (await focused()) === 'Remove Dusk Chamomile',
+      await focused()
+    );
+    await remove(lines(page), 'Dusk Chamomile');
+    expect(
+      'the last one hands it back',
+      (await focused()) === 'Remove Harbor Smoke',
+      await focused()
+    );
+    await remove(lines(page), 'Harbor Smoke');
+    expect(
+      'an empty cart hands it to the page’s empty heading',
+      (await focused()) === 'Nothing in the basket yet',
+      await focused()
+    );
+    await add(page, 'Harbor Smoke');
+    await closeDrawer(page);
+    await add(page, 'Meadow Green');
+    const inDrawer = drawer(page);
+    await remove(inDrawer, 'Harbor Smoke');
+    expect(
+      'the drawer’s lines do the same',
+      (await focused()) === 'Remove Meadow Green' &&
+        (await inDrawer.evaluate(node =>
+          node.contains(document.activeElement)
+        )),
+      await focused()
+    );
+    await remove(inDrawer, 'Meadow Green');
+    expect(
+      'and an empty drawer hands it to its title',
+      (await focused()) === 'Added to your basket',
+      await focused()
+    );
+    await page.context().close();
+  },
+
+  // The next Remove has the focus while the key that pressed the first is down.
+  async 'enter-held-on-remove-takes-one-line'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    for (const tea of ['Harbor Smoke', 'Meadow Green', 'Dusk Chamomile']) {
+      await add(page, tea);
+      await closeDrawer(page);
+    }
+    await lines(page)
+      .getByRole('button', { name: 'Remove Harbor Smoke' })
+      .focus();
+    await page.keyboard.down('Enter');
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.getAttribute('aria-label') ===
+        'Remove Meadow Green'
+    );
+    await page.keyboard.down('Enter');
+    await page.keyboard.down('Enter');
+    await page.keyboard.up('Enter');
+    const held = await lines(page).getByRole('listitem').count();
+    expect('holding Enter removes one line', held === 2, held);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      () =>
+        document.activeElement?.getAttribute('aria-label') ===
+        'Remove Dusk Chamomile'
+    );
+    const pressed = await lines(page).getByRole('listitem').count();
+    expect('and pressing it again removes the next', pressed === 1, pressed);
+    await page.context().close();
+  },
+
+  // Safari gives a clicked button no focus: it goes to the drawer around it.
+  async 'a-click-that-focuses-the-drawer-finds-the-title'({
+    browser,
+    url,
+    expect,
+  }) {
+    const page = await open(browser, url);
+    await add(page, 'Harbor Smoke');
+    const left = await drawer(page)
+      .getByRole('button', { name: 'Remove Harbor Smoke' })
+      .evaluate(node => {
+        const around = node.closest('[tabindex="-1"]');
+        around?.focus();
+        const took = !!around && document.activeElement === around;
+        node.click();
+        return took;
+      });
+    expect('the drawer takes the focus first', left);
+    const title = await page
+      .waitForFunction(
+        () => document.activeElement?.textContent === 'Added to your basket',
+        null,
+        { timeout: 5000 }
+      )
+      .then(
+        () => true,
+        () => false
+      );
+    expect('the title has it once the drawer is empty', title);
+    await page.context().close();
+  },
+
+  // At one, the button that took it there is off, and still holds its place.
+  async 'the-stepper-keeps-its-place-at-one'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await add(page, 'Harbor Smoke');
+    await closeDrawer(page);
+    const line = lines(page).getByRole('listitem');
+    await line.getByRole('button', { name: 'One more' }).click();
+    const fewer = line.getByRole('button', { name: 'One fewer' });
+    await fewer.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    expect(
+      'Tab goes on from the stepper, not from the top of the page',
+      await line.evaluate(node => node.contains(document.activeElement)),
+      await page.evaluate(() => document.activeElement?.outerHTML.slice(0, 90))
+    );
+    await page.context().close();
+  },
+
   async 'the-cart-outlives-a-reload'({ browser, url, expect }) {
     const page = await open(browser, url);
     await add(page, 'Dusk Chamomile');
@@ -245,6 +427,34 @@ const SCENARIOS = {
       (await summary(page).getByText('$24.00').count()) === 1 &&
         (await summary(page).getByText('Promo TEATIME').count()) === 0
     );
+    expect(
+      'the focus goes to the code field',
+      await field.evaluate(node => node === document.activeElement)
+    );
+    await page.context().close();
+  },
+
+  async 'a-promo-code-is-read-out'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    await add(page, 'Harbor Smoke');
+    await closeDrawer(page);
+    const field = summary(page).getByLabel('Promo code');
+    await listen(page);
+    await field.fill('FREETEA');
+    await field.press('Enter');
+    const once = await heard(page, 'not one of ours', 1);
+    expect('a refusal is read out', once === 1, once);
+    await field.press('Enter');
+    const twice = await heard(page, 'not one of ours', 2);
+    expect('and again when the same code is tried again', twice === 2, twice);
+    // The refusal names the code that works, so what it said is set aside.
+    await page.evaluate(() => {
+      window.heard = [];
+    });
+    await field.fill('teatime');
+    await field.press('Enter');
+    const taken = await heard(page, 'TEATIME', 1);
+    expect('a code that is taken is read out', taken >= 1, taken);
     await page.context().close();
   },
 };

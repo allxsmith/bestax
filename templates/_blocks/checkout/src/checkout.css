@@ -1,0 +1,68 @@
+/*
+ * What no helper prop gives the checkout: the rule between one section and
+ * the next, a shipping card as tall as its neighbor with its price at the
+ * end, links in the problem list that read on its tint, and a line's small
+ * picture with its amount in figures that line up. The classes are
+ * unprefixed, as in the stylesheet every template loads.
+ */
+.checkout-section + .checkout-section {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1.5rem;
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.checkout-option {
+  height: 100%;
+}
+
+.checkout-option-title {
+  gap: 0.75rem;
+}
+
+.checkout-problem-list {
+  padding-inline-start: 1rem;
+  list-style: disc;
+}
+
+.checkout-problem-list a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.checkout-lines,
+.checkout-facts {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  list-style: none;
+}
+
+.checkout-facts {
+  gap: 1.25rem;
+}
+
+.checkout-line-picture {
+  flex-shrink: 0;
+  width: 3rem;
+  overflow: hidden;
+  border-radius: var(--bulma-radius);
+}
+
+.checkout-line-what {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.checkout-amount {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A phone wraps the line the tag would otherwise push past the page. */
+.checkout-demo {
+  height: auto;
+  max-width: 100%;
+  padding-block: 0.25rem;
+  white-space: normal;
+}

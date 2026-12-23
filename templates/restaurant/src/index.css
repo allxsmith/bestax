@@ -1,6 +1,6 @@
 /*
- * Two rules the components can't set. Each takes its values from Bulma's
- * own variables, so it follows the color scheme.
+ * Rules the components can't set, written with Bulma's own variables where
+ * Bulma has one, so the colors follow the color scheme.
  */
 
 /*
@@ -10,6 +10,17 @@
 .title {
   font-family: 'Fraunces Variable', Georgia, serif;
   font-variation-settings: 'SOFT' 50;
+}
+
+/*
+ * The chef's quote, in a roomier card from a tablet up. The spacing helpers
+ * set one padding at every width, and on a phone this card keeps Bulma's,
+ * so its words and its name keep the width.
+ */
+@media screen and (min-width: 769px) {
+  .card.chef-quote {
+    --bulma-card-content-padding: 3rem;
+  }
 }
 
 /*

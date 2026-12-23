@@ -18,6 +18,12 @@ import { hoursOn, isClosed } from '../schedule';
 /** Monday first, as the week reads on a menu. */
 const WEEK = [1, 2, 3, 4, 5, 6, 0];
 
+/**
+ * A time range whose times each stay whole ("5:00 PM", never "5:00" over
+ * "PM"), so a narrow row breaks it between the two times.
+ */
+const whole = (range: string) => range.replace(/(\d)\s?([AP]M)/g, '$1\u00a0$2');
+
 /** The week's hours in a Table, today picked out, with the holiday closure under it. */
 export function HoursCard() {
   const today = new Date();
@@ -29,10 +35,40 @@ export function HoursCard() {
     : hours
       ? 'Closed for tonight'
       : 'Closed today';
+  // Tonight's state, at the header's right from a tablet up and under the
+  // note on a phone, so the clock keeps its place beside the title there,
+  // as the Find us card's pin does.
+  const status = (where: 'phone' | 'wide') => (
+    <Tag
+      isRounded
+      ml={where === 'wide' ? 'auto' : undefined}
+      alignSelf={where === 'wide' ? 'center' : undefined}
+      mt={where === 'phone' ? '2' : undefined}
+      displayMobile={where === 'wide' ? 'none' : undefined}
+      displayTablet={where === 'phone' ? 'none' : undefined}
+      backgroundColor={open ? 'success' : undefined}
+      backgroundColorShade={open ? 'soft' : undefined}
+    >
+      <Icon
+        name={open ? 'circle-check' : 'moon'}
+        size="small"
+        textColor={open ? 'success' : undefined}
+        colorShade={open ? 'on-scheme' : undefined}
+      />
+      <Span
+        textColor={open ? 'success' : undefined}
+        colorShade={open ? 'on-scheme' : undefined}
+      >
+        {tag}
+      </Span>
+    </Tag>
+  );
   return (
     <Card fullHeight>
       <Card.Content>
-        <Flex alignItems="center" gap="3" flexWrap="wrap">
+        {/* Top-aligned, so on a phone the clock stays beside the title while
+            the note and the tag run on under it. */}
+        <Flex alignItems="flex-start" gap="3">
           <IconTile name="clock" />
           <div>
             <Title as="h3" textSize="4" textWeight="semibold" mb="0">
@@ -41,26 +77,9 @@ export function HoursCard() {
             <Paragraph textColor="grey">
               Kitchen closes 30 minutes before
             </Paragraph>
+            {status('phone')}
           </div>
-          <Tag
-            isRounded
-            ml="auto"
-            backgroundColor={open ? 'success' : undefined}
-            backgroundColorShade={open ? 'soft' : undefined}
-          >
-            <Icon
-              name={open ? 'circle-check' : 'moon'}
-              size="small"
-              textColor={open ? 'success' : undefined}
-              colorShade={open ? 'on-scheme' : undefined}
-            />
-            <Span
-              textColor={open ? 'success' : undefined}
-              colorShade={open ? 'on-scheme' : undefined}
-            >
-              {tag}
-            </Span>
-          </Tag>
+          {status('wide')}
         </Flex>
         <Table isFullwidth mt="4">
           <Table.Tbody>
@@ -87,23 +106,28 @@ export function HoursCard() {
                   <Table.Th scope="row" textWeight="normal" {...pick}>
                     <Span {...strong}>{day}</Span>
                     {isToday && (
-                      <Span textSize="7" ml="2" {...strong}>
+                      <Span display="block" textSize="7" {...strong}>
                         Today
                       </Span>
                     )}
                   </Table.Th>
-                  <Table.Td textAlign="right" {...pick}>
+                  {/* No left padding: the day's cell pads the gap between
+                      the two, and the times keep the width. */}
+                  <Table.Td textAlign="right" pl="0" {...pick}>
                     <Span
                       {...strong}
                       textColor={from && !shut ? strong.textColor : 'grey'}
                     >
                       {from && to && !shut
-                        ? `${formatTime(from)} to ${formatTime(to)}`
+                        ? whole(`${formatTime(from)} to ${formatTime(to)}`)
                         : 'Closed'}
                     </Span>
                     {brunch && !shut && (
                       <Span display="block" textSize="7" textColor="grey">
-                        Brunch {brunch}
+                        {/* The range moves to a line of its own before it
+                            breaks, so a narrow row splits it from "Brunch". */}
+                        Brunch{' '}
+                        <Span display="inline-block">{whole(brunch)}</Span>
                       </Span>
                     )}
                   </Table.Td>
