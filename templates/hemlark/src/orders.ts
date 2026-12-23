@@ -3,6 +3,43 @@
 import type { Order } from './blocks/checkout';
 import { RETURN_DAYS, dayWords, daysFrom, workingDaysFrom } from './data/store';
 
+/** A place the parcel has been. */
+export interface Stop {
+  title: string;
+  text: string;
+  at: Date;
+}
+
+/** Where an order's parcel has been by now, the newest first, worked out from the day it was placed. */
+export function parcelStops(order: Order, now = new Date()): Stop[] {
+  if (order.shipping?.id === 'email') return [];
+  const placed = new Date(order.placedAt);
+  const express = order.shipping?.id === 'express';
+  const shipped = workingDaysFrom(placed, express ? 1 : 2);
+  const lands = workingDaysFrom(placed, express ? 2 : 4);
+  const hoursOn = (day: Date, hours: number) =>
+    new Date(day.getTime() + hours * 60 * 60 * 1000);
+  const { city } = order.address;
+  return [
+    { title: 'Order placed', text: 'Receipt sent to your email', at: placed },
+    {
+      title: 'Packed',
+      text: 'Checked and folded by Ines',
+      at: hoursOn(shipped, -4),
+    },
+    { title: 'On the road', text: 'Left the studio, one parcel', at: shipped },
+    { title: 'At the local depot', text: city, at: hoursOn(lands, -11) },
+    {
+      title: 'Out for delivery',
+      text: `With the courier in ${city}`,
+      at: hoursOn(lands, -3),
+    },
+    { title: 'Delivered', text: `To your door in ${city}`, at: lands },
+  ]
+    .filter(({ at }) => at <= now)
+    .reverse();
+}
+
 export interface OrderState {
   label: string;
   color: 'info' | 'success' | 'warning';
@@ -15,6 +52,8 @@ export interface OrderState {
   delivered: boolean;
   /** Whether it can still go back. */
   returnable: boolean;
+  /** The last day it can go back, in words. */
+  until?: string;
 }
 
 export function orderState(order: Order, now = new Date()): OrderState {
@@ -53,6 +92,21 @@ export function orderState(order: Order, now = new Date()): OrderState {
       returnable: false,
     };
   }
+  if (order.shipping?.id === 'email') {
+    return {
+      label: 'Sent by email',
+      color: 'success',
+      icon: 'gift',
+      current: 1,
+      steps: [
+        { label: 'Placed', when: dayWords(placed) },
+        { label: 'Sent by email', when: 'On the day you chose' },
+      ],
+      note: 'Gift cards go by email. There is nothing to mail.',
+      delivered: true,
+      returnable: false,
+    };
+  }
   if (isDelivered) {
     const returnable = now <= until;
     return {
@@ -68,6 +122,7 @@ export function orderState(order: Order, now = new Date()): OrderState {
       }`,
       delivered: true,
       returnable,
+      until: dayWords(until),
     };
   }
   return {

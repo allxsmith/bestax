@@ -428,6 +428,33 @@ function example() {
 
 ---
 
+### With bestax-forms
+
+[`FormAutocomplete`](../forms/formautocomplete.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the text in the field, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Delivery() {
+  const cities = ['Bergen', 'Oslo', 'Stavanger', 'Trondheim'];
+  const schema = z.object({
+    city: z.string().refine(city => cities.includes(city), {
+      message: 'Pick a city from the list',
+    }),
+  });
+  const form = useForm({ schema, defaultValues: { city: '' } });
+
+  return (
+    <Form form={form} aria-label="Delivery" onSubmit={() => {}}>
+      <FormAutocomplete name="city" label="City" data={cities} openOnFocus />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 | Key         | Action                                                                                                                                  |
@@ -575,6 +602,8 @@ Use `keepFirst` combined with `Enter` to quickly select the first matching resul
 | `fieldClassName`         | `string`                                                                        | —         | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `className`              | `string`                                                                        | —         | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `ref`                    | `React.Ref<HTMLInputElement>`                                                   | —         | Ref forwarded to the input element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `onFocus`                | `React.FocusEventHandler<HTMLDivElement>`                                       | —         | Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its clear button and the list.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `onBlur`                 | `React.FocusEventHandler<HTMLDivElement>`                                       | —         | Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its clear button and the list.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `onChange`               | `React.FormEventHandler<HTMLDivElement>`                                        | —         | React's `change` event for the input as it bubbles to the wrapper `<div>`, so it fires on each keystroke, on typing only, and hands you the event. It's silent when an option is picked or Clear is pressed. Use `onInput` to hear every change, with the text.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `...`                    | All standard `<div>` attributes and Bulma helper props                          | —         | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 

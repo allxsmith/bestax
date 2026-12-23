@@ -34,6 +34,10 @@
       "code": "function example() {\n  return (\n    <Field\n      horizontal\n      label=\"Chores\"\n      labelProps={{ id: 'chores-label-control', htmlFor: undefined }}\n    >\n      <Field.Body>\n        <Field>\n          <Control>\n            <Checkboxes aria-labelledby=\"chores-label-control\">\n              <Checkbox> Make the bed </Checkbox>\n              <Checkbox> Brush teeth </Checkbox>\n              <Checkbox> Do homework </Checkbox>\n            </Checkboxes>\n          </Control>\n        </Field>\n      </Field.Body>\n    </Field>\n  );\n}"
     },
     {
+      "title": "With bestax-forms",
+      "code": "import { z } from 'zod';\n\nfunction Topics() {\n  const schema = z.object({\n    topics: z.array(z.string()).min(1, 'Pick at least one topic'),\n  });\n  const form = useForm({ schema, defaultValues: { topics: [] } });\n\n  return (\n    <Form form={form} aria-label=\"Topics\" onSubmit={() => {}}>\n      <FormCheckboxes name=\"topics\" label=\"Topics\">\n        <Checkbox value=\"releases\">Releases</Checkbox>\n        <Checkbox value=\"guides\">Guides</Checkbox>\n      </FormCheckboxes>\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
       "title": "Compound (dot-notation) usage",
       "code": "<Checkboxes name=\"frameworks\" label=\"Frameworks\">\n  <Checkboxes.Checkbox value=\"react\">React</Checkboxes.Checkbox>\n  <Checkboxes.Checkbox value=\"vue\">Vue</Checkboxes.Checkbox>\n</Checkboxes>"
     }

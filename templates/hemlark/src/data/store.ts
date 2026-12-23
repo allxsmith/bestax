@@ -11,6 +11,10 @@ export const SHOP = {
 export const STANDARD_SHIPPING = 800;
 export const FREE_SHIPPING_OVER = 15000;
 export const RETURN_DAYS = 30;
+/** What a cloth bag and a ribbon cost. */
+export const GIFT_WRAP = 600;
+/** The codes that work, each with the percent it takes off. For the demo only. */
+export const PROMOS: Record<string, number> = { WORNIN10: 10 };
 /** What the demo charges for tax, on the pieces after any discount. */
 export const TAX_RATE = 0.08;
 
@@ -76,13 +80,16 @@ export const standardArrival = (from: Date) =>
     .join(' to ');
 
 /** The ways to ship an order placed now. */
-export function shippingOptions(from = new Date()): ShippingOption[] {
+export function shippingOptions(
+  freeOver = FREE_SHIPPING_OVER,
+  from = new Date()
+): ShippingOption[] {
   return [
     {
       id: 'standard',
       label: 'Standard',
       price: STANDARD_SHIPPING,
-      freeOver: FREE_SHIPPING_OVER,
+      freeOver,
       arrives: standardArrival(from),
     },
     {

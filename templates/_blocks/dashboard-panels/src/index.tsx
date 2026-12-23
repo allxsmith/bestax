@@ -33,9 +33,11 @@ import { Sparkline } from '../chart-panel';
 import { usePanel, type PanelData } from '../dashboard-shell';
 import './dashboard-panels.css';
 
+export { firingIn, watch, type WatchOptions } from './watch.ts';
+
 type Tone = 'success' | 'warning' | 'danger' | 'info';
 
-/** Where a figure turns to a warning, and to danger. */
+/** What a figure has to pass to turn to a warning, and to danger. */
 export interface Thresholds {
   warning?: number;
   danger?: number;
@@ -43,12 +45,15 @@ export interface Thresholds {
   below?: boolean;
 }
 
-/** The tone a value takes against its thresholds: success until it crosses one. */
+/**
+ * The tone a value takes against its thresholds: success until it passes one,
+ * as `watch` takes its limit. Give it the figure itself, not a rounded one.
+ */
 export function toneOf(value: number, thresholds?: Thresholds): Tone {
   if (!thresholds) return 'info';
   const { warning, danger, below = false } = thresholds;
   const past = (limit: number | undefined) =>
-    limit !== undefined && (below ? value <= limit : value >= limit);
+    limit !== undefined && (below ? value < limit : value > limit);
   return past(danger) ? 'danger' : past(warning) ? 'warning' : 'success';
 }
 
@@ -121,6 +126,8 @@ export interface GaugeBodyProps {
   max?: number;
   /** @defaultValue '%' */
   unit?: string;
+  /** The value as written in the ring, with its unit, such as a rounded one. */
+  display?: string;
   /** Names the gauge for a screen reader, such as "CPU busy". */
   label: string;
   thresholds?: Thresholds;
@@ -133,6 +140,7 @@ export function GaugeBody({
   value,
   max = 100,
   unit = '%',
+  display = `${value}${unit}`,
   label,
   thresholds,
   note,
@@ -145,15 +153,13 @@ export function GaugeBody({
         value={value}
         max={max}
         label={label}
+        aria-valuetext={display}
         isMeter
         isRounded
         color={tone}
         size={fullScreen ? 'large' : 'medium'}
       >
-        <Strong>
-          {value}
-          {unit}
-        </Strong>
+        <Strong>{display}</Strong>
       </RingProgress>
       {thresholds && !note && (
         <Paragraph textSize="7" textColor="grey" mb="0">
@@ -378,7 +384,7 @@ export interface BarGaugeRow {
   value: number;
   /** @defaultValue 100 */
   max?: number;
-  /** The value as written at the row's end, where it isn't a percentage. */
+  /** The value as written at the row's end, such as a rounded one or one that isn't a percentage. */
   display?: string;
   /** A line under the label, such as `458 of 502 GB`. */
   note?: string;
@@ -401,6 +407,7 @@ export function BarGauge({
     <Flex flexDirection="column" gap="3">
       {rows.map(row => {
         const tone = color ?? toneOf(row.value, thresholds);
+        const written = row.display ?? `${row.value}%`;
         return (
           <Flex key={row.label} alignItems="center" gap="3" textSize="7">
             {/* The labels share one width, so the bars start level. */}
@@ -425,7 +432,7 @@ export function BarGauge({
               size="small"
               color={tone}
               aria-label={row.label}
-              aria-valuetext={row.display}
+              aria-valuetext={written}
               mb="0"
               flexGrow="1"
             />
@@ -434,7 +441,7 @@ export function BarGauge({
               flexShrink="0"
               style={{ minWidth: '3.5rem' }}
             >
-              {row.display ?? `${row.value}%`}
+              {written}
             </Strong>
           </Flex>
         );
@@ -490,12 +497,13 @@ export function HeatGrid({
 export function CellBar({
   value,
   max = 100,
-  display,
+  display = `${value}%`,
   label,
   thresholds,
 }: {
   value: number;
   max?: number;
+  /** The value as written, which a screen reader hears too, even past `max`. */
   display?: string;
   /** Names the bar for a screen reader. */
   label: string;
@@ -503,13 +511,14 @@ export function CellBar({
 }) {
   return (
     <>
-      <Span>{display ?? `${value}%`}</Span>
+      <Span>{display}</Span>
       <Progress
         value={value}
         max={max}
         size="small"
         color={toneOf(value, thresholds)}
         aria-label={label}
+        aria-valuetext={display}
         mb="0"
       />
     </>

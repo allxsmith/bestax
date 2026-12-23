@@ -95,7 +95,7 @@ export function SiteNav() {
                 <Icon name="circle-question" />
                 <span>Help</span>
               </Button>
-              <Button as={Link} to="/help#repairs">
+              <Button as={Link} to="/repairs">
                 <Icon name="scissors" />
                 <span>Repairs</span>
               </Button>

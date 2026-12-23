@@ -312,6 +312,28 @@ function example() {
 }
 ```
 
+### With bestax-forms
+
+[`FormSwitch`](../forms/formswitch.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds `true` or `false`, validates it with a schema, and shows the field's error under the switch.
+
+```tsx live
+import { z } from 'zod';
+
+function Alerts() {
+  const schema = z.object({ alerts: z.boolean() });
+  const form = useForm({ schema, defaultValues: { alerts: true } });
+
+  return (
+    <Form form={form} aria-label="Alerts" onSubmit={() => {}}>
+      <Field>
+        <FormSwitch name="alerts">Email me about sign-ins</FormSwitch>
+      </Field>
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Accessibility
