@@ -181,40 +181,45 @@ function RangeForm({ onDone }: { onDone: () => void }) {
           {/* The calendar opens from its button, since one that opened with
               the field would take the focus from anyone typing. A phone gets
               the same fields: its own write the day and time another way. */}
-          <DateRangeInput
-            value={days}
-            onChange={next => {
-              setDays(next);
-              if (
-                refused &&
-                next[refused.end]?.getTime() !== days[refused.end]?.getTime()
-              )
-                setRefused(null);
-            }}
-            onBlur={event => {
+          <Block
+            mb="0"
+            // Each day is read as its own input is left. The range's `onBlur`
+            // waits until both are, and the first has gone back by then.
+            onBlur={({ target, currentTarget }) => {
               // The start comes first, and the calendar's button isn't one.
-              const { target, currentTarget } = event;
               if (target instanceof HTMLInputElement)
                 readDay(
                   target === currentTarget.querySelector('input') ? 0 : 1,
                   target.value
                 );
             }}
-            max={today}
-            format={DAY_FORMAT}
-            locale="en-US"
-            parse={parseDay}
-            openOnFocus={false}
-            mobileNative={false}
-            iconLeftName=""
-            triggerIconName="calendar-day"
-            // Always a line here, so one that comes as the field is left
-            // doesn't move the button being pressed.
-            message={refused?.why ?? 'Like Dec 5, 2026 or 12/05/2026'}
-            messageColor={refused ? 'danger' : undefined}
-            controlSize="small"
-            size="small"
-          />
+          >
+            <DateRangeInput
+              value={days}
+              onChange={next => {
+                setDays(next);
+                if (
+                  refused &&
+                  next[refused.end]?.getTime() !== days[refused.end]?.getTime()
+                )
+                  setRefused(null);
+              }}
+              max={today}
+              format={DAY_FORMAT}
+              locale="en-US"
+              parse={parseDay}
+              openOnFocus={false}
+              mobileNative={false}
+              iconLeftName=""
+              triggerIconName="calendar-day"
+              // Always a line here, so one that comes as the field is left
+              // doesn't move the button being pressed.
+              message={refused?.why ?? 'Like Dec 5, 2026 or 12/05/2026'}
+              messageColor={refused ? 'danger' : undefined}
+              controlSize="small"
+              size="small"
+            />
+          </Block>
         </Field>
         <Grid isFixed fixedCols={2} gap={2} mb="2">
           <Field label="From" labelProps={SMALL_LABEL}>
