@@ -186,6 +186,13 @@ const categories = [
       { name: 'FormNumberinput', link: '/docs/api/forms/formnumberinput' },
       { name: 'FormSlider', link: '/docs/api/forms/formslider' },
       { name: 'FormRate', link: '/docs/api/forms/formrate' },
+      { name: 'FormDateInput', link: '/docs/api/forms/formdateinput' },
+      {
+        name: 'FormDateRangeInput',
+        link: '/docs/api/forms/formdaterangeinput',
+      },
+      { name: 'FormTimeInput', link: '/docs/api/forms/formtimeinput' },
+      { name: 'FormDateTimeInput', link: '/docs/api/forms/formdatetimeinput' },
     ],
   },
 ];

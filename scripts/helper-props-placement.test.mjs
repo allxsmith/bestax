@@ -153,6 +153,9 @@ const UNRENDERED = new Map([
     'FormCheckboxCard',
     'FormCheckboxes',
     'FormCombobox',
+    'FormDateInput',
+    'FormDateRangeInput',
+    'FormDateTimeInput',
     'FormInput',
     'FormNumberinput',
     'FormPasswordInput',
@@ -163,6 +166,7 @@ const UNRENDERED = new Map([
     'FormSlider',
     'FormSwitch',
     'FormTextArea',
+    'FormTimeInput',
     'FormTreeSelect',
   ].map(bound => [
     bound,

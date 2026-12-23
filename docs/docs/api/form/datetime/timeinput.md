@@ -915,6 +915,30 @@ Inside a `Control` with no `Field` around it, `TimeInput` renders no `Field` of 
 
 ---
 
+### With bestax-forms
+
+[`FormTimeInput`](../../forms/formtimeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function TableForm() {
+  const schema = z.object({
+    at: z.date('Pick a time'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Table" onSubmit={() => {}}>
+      <FormTimeInput name="at" label="Time" />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 ### On the input (segmented entry)

@@ -238,6 +238,9 @@
         "FormCheckboxCard",
         "FormCheckboxes",
         "FormCombobox",
+        "FormDateInput",
+        "FormDateRangeInput",
+        "FormDateTimeInput",
         "FormField",
         "FormInput",
         "FormNumberinput",
@@ -250,6 +253,7 @@
         "FormSubmit",
         "FormSwitch",
         "FormTextArea",
+        "FormTimeInput",
         "FormTreeSelect",
         "useForm",
         "useFormField"
@@ -881,7 +885,7 @@
       "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 54,
-      "exampleCount": 47
+      "exampleCount": 48
     },
     {
       "name": "DateRangeInput",
@@ -893,7 +897,7 @@
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 62,
-      "exampleCount": 14
+      "exampleCount": 15
     },
     {
       "name": "DateTimeInput",
@@ -905,7 +909,7 @@
       "import": "import { DateTimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 63,
-      "exampleCount": 42
+      "exampleCount": 43
     },
     {
       "name": "Delete",
@@ -1208,6 +1212,42 @@
       "exampleCount": 2
     },
     {
+      "name": "FormDateInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormDateInput` component is a `DateInput` bound to a field of a form: the form holds a `Date`, or `null` while nothing is picked, and the field's error…",
+      "slug": "forms/formdateinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormDateInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 57,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormDateRangeInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormDateRangeInput` component is a `DateRangeInput` bound to a field of a form: the form holds the two dates as a pair, start first, and the field's…",
+      "slug": "forms/formdaterangeinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormDateRangeInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 64,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormDateTimeInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormDateTimeInput` component is a `DateTimeInput` bound to a field of a form: the form holds the date and time as one `Date`, or `null` while nothing is…",
+      "slug": "forms/formdatetimeinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormDateTimeInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 66,
+      "exampleCount": 2
+    },
+    {
       "name": "FormField",
       "kind": "component",
       "category": "forms",
@@ -1350,6 +1390,18 @@
       "compound": false,
       "propCount": 31,
       "exampleCount": 3
+    },
+    {
+      "name": "FormTimeInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTimeInput` component is a `TimeInput` bound to a field of a form: the form holds a `Date` whose time of day is the one picked, or `null` while nothing…",
+      "slug": "forms/formtimeinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTimeInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 57,
+      "exampleCount": 2
     },
     {
       "name": "FormTreeSelect",
@@ -2321,7 +2373,7 @@
       "import": "import { TimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 54,
-      "exampleCount": 43
+      "exampleCount": 44
     },
     {
       "name": "Timeline",

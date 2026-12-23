@@ -130,6 +130,9 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ['FormCheckboxCard', ['backgroundColor', 'bgColor']],
     ['FormCheckboxes', ['bgColor', 'color', 'textColor']],
     ['FormCombobox', ['bgColor', 'color', 'textColor']],
+    ['FormDateInput', ['bgColor', 'textColor']],
+    ['FormDateRangeInput', ['bgColor', 'textColor']],
+    ['FormDateTimeInput', ['bgColor', 'textColor']],
     [
       'FormField',
       [
@@ -230,6 +233,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ['FormSubmit', ['backgroundColor']],
     ['FormSwitch', ['backgroundColor', 'bgColor']],
     ['FormTextArea', ['bgColor', 'textColor']],
+    ['FormTimeInput', ['bgColor', 'textColor']],
     ['FormTreeSelect', ['bgColor', 'textColor']],
     ['FunnelChart', ['bgColor', 'textColor']],
     ['Heatmap', ['bgColor', 'textColor']],

@@ -27,10 +27,6 @@ const FORMS = join(REPO, 'bestax-forms', 'src');
  */
 const NOT_BOUND_YET = [
   // Dates and times
-  'DateInput',
-  'DateRangeInput',
-  'TimeInput',
-  'DateTimeInput',
   'TimeGrid',
   // The rest
   'ColorInput',

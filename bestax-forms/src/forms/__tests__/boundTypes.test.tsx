@@ -16,6 +16,9 @@ import { FormCheckbox } from '../FormCheckbox';
 import { FormCheckboxCard } from '../FormCheckboxCard';
 import { FormCheckboxes } from '../FormCheckboxes';
 import { FormCombobox } from '../FormCombobox';
+import { FormDateInput } from '../FormDateInput';
+import { FormDateRangeInput } from '../FormDateRangeInput';
+import { FormDateTimeInput } from '../FormDateTimeInput';
 import { FormInput, type FormInputProps } from '../FormInput';
 import { FormNumberinput } from '../FormNumberinput';
 import { FormPasswordInput } from '../FormPasswordInput';
@@ -26,6 +29,7 @@ import { FormSelect } from '../FormSelect';
 import { FormSlider } from '../FormSlider';
 import { FormSwitch } from '../FormSwitch';
 import { FormTextArea } from '../FormTextArea';
+import { FormTimeInput } from '../FormTimeInput';
 import { FormTreeSelect } from '../FormTreeSelect';
 import { useForm } from '../useForm';
 
@@ -37,6 +41,9 @@ const schema = z.object({
   address: z.object({ city: z.string() }),
   nickname: z.string().optional(),
   middle: z.string().nullable(),
+  day: z.date(),
+  until: z.date().nullable(),
+  stay: z.tuple([z.date(), z.date()]),
   floor: z.number().nullable(),
   price: z.tuple([z.number(), z.number()]),
 });
@@ -48,6 +55,9 @@ const defaults: In = {
   agreed: false,
   address: { city: '' },
   middle: null,
+  day: new Date(2026, 5, 16),
+  until: null,
+  stay: [new Date(2026, 5, 16), new Date(2026, 5, 19)],
   floor: null,
   price: [20, 80],
 };
@@ -104,6 +114,19 @@ describe("a bound control's types", () => {
           {/* @ts-expect-error: `seats` holds a number, not a string */}
           <FormAutocomplete name="seats" control={control} data={[]} />
 
+          <FormDateInput
+            name="day"
+            control={control}
+            onChange={day => expectTypeOf(day).toEqualTypeOf<Date | null>()}
+          />
+          <FormDateInput name="until" control={control} min={new Date()} />
+          <FormTimeInput name="day" control={control} />
+          <FormDateTimeInput name="until" control={control} />
+          <FormDateRangeInput name="stay" control={control} monthsToShow={2} />
+          {/* One end of a range is a date field of its own. */}
+          <FormDateInput name="stay.0" control={control} />
+          {/* @ts-expect-error: not a field of the form */}
+          <FormTimeInput name="at" control={control} />
           <FormNumberinput
             name="seats"
             control={control}
@@ -152,6 +175,24 @@ describe("a bound control's types", () => {
     expect(Unrendered).toBeTypeOf('function');
 
     // Never rendered: each is handed a value of the other shape.
+    function UnrenderedDates() {
+      const { control } = useForm({ schema, defaultValues: defaults });
+      return (
+        <>
+          {/* @ts-expect-error: `email` holds a string, not a date */}
+          <FormDateInput name="email" control={control} />
+          {/* @ts-expect-error: `seats` holds a number, not a date */}
+          <FormDateTimeInput name="seats" control={control} />
+          {/* @ts-expect-error: `day` holds one date, not a pair */}
+          <FormDateRangeInput name="day" control={control} />
+          {/* @ts-expect-error: `stay` holds a pair, not one date */}
+          <FormDateInput name="stay" control={control} />
+        </>
+      );
+    }
+    expect(UnrenderedDates).toBeTypeOf('function');
+
+    // Never rendered, as above.
     function UnrenderedNumbers() {
       const { control } = useForm({ schema, defaultValues: defaults });
       return (
