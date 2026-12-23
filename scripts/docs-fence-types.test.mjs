@@ -529,7 +529,7 @@ const FIXTURES = [
     [
       'function example() {',
       '  const snippet = `',
-      "import { Box } from 'bestax-bulma';\`;",
+      "import { Box } from 'bestax-bulma';`;",
       '  return <Box>{snippet}</Box>;',
       '}',
     ].join('\n')
