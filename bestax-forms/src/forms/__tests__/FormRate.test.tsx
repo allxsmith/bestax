@@ -78,7 +78,6 @@ describe('FormRate', () => {
   });
 
   it('checks on blur as focus leaves the stars, not as it moves between them', async () => {
-    const user = userEvent.setup();
     const schema = z.object({ stars: z.number().min(3, 'Three or more') });
     function Probe() {
       const form = useForm({
@@ -94,8 +93,10 @@ describe('FormRate', () => {
       );
     }
     render(<Probe />);
-    await user.click(screen.getByRole('radio', { name: '1 star' }));
-    await user.click(screen.getByRole('radio', { name: '2 stars' }));
+    act(() => screen.getByRole('radio', { name: '1 star' }).focus());
+    act(() => screen.getByRole('radio', { name: '2 stars' }).focus());
+    // Validation is async, so give an early one time to show its error.
+    await act(() => new Promise(resolve => setTimeout(resolve, 20)));
     expect(screen.queryByText('Three or more')).not.toBeInTheDocument();
     act(() => screen.getByRole('button', { name: 'Send' }).focus());
     expect(await screen.findByText('Three or more')).toBeInTheDocument();

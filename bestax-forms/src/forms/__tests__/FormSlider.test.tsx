@@ -85,6 +85,8 @@ describe('FormSlider with range', () => {
     render(<Probe price={[20, 25]} mode="onBlur" />);
     act(() => low().focus());
     act(() => high().focus());
+    // Validation is async, so give an early one time to show its error.
+    await act(() => new Promise(resolve => setTimeout(resolve, 20)));
     expect(
       screen.queryByText('Leave at least 10 between')
     ).not.toBeInTheDocument();
