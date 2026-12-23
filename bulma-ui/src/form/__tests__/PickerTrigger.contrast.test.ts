@@ -61,6 +61,40 @@ describe.each([
       }
     );
 
+    // An app can tint its field by moving the scheme's own lightness.
+    it.each(['98%', '95%', '90%', '85%', '20%'])(
+      'stands at 3:1 on the field of a theme at %s',
+      lightness => {
+        const vars = {
+          ...(parseFloat(lightness) > 50 ? schemes.light : schemes.dark),
+          ...varsOn(rules, `.${prefix}input`),
+          ...varsOn(rules, `.${prefix}${container}`),
+          '--bulma-scheme-main-l': lightness,
+        };
+        const icon = substitute('var(--bulma-picker-trigger-color)', vars);
+        expect(contrast(icon, substitute(FIELD, vars))).toBeGreaterThanOrEqual(
+          3
+        );
+      }
+    );
+
+    it.each(['light', 'dark'] as const)(
+      'changes color on hover in the %s scheme',
+      scheme => {
+        const vars = {
+          ...schemes[scheme],
+          ...varsOn(rules, `.${prefix}input`),
+          ...varsOn(rules, `.${prefix}${container}`),
+        };
+        const icon = substitute('var(--bulma-picker-trigger-color)', vars);
+        const hover = substitute(
+          'var(--bulma-picker-trigger-hover-color)',
+          vars
+        );
+        expect(contrast(icon, hover)).toBeGreaterThan(1.25);
+      }
+    );
+
     it('sits quieter than the text on the light scheme’s field', () => {
       const vars = {
         ...schemes.light,
