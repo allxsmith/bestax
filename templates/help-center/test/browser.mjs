@@ -134,6 +134,7 @@ const SCENARIOS = {
       ['my bag is late', 'delayed'],
       // Found by its small word too, over the page on checked bags.
       ['check in', 'When does check-in open and close?'],
+      ['when is my refund', 'How do I get a refund for a canceled flight?'],
     ]) {
       const page = await open(
         browser,
