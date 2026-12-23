@@ -258,8 +258,8 @@ const SCENARIOS = {
   },
 
   // The new chat's greeting stops short of the page viewer's button on a
-  // phone, at every hour: the button floats, so a line as wide as the page
-  // would run under it.
+  // phone, at every hour, with room between them: the button floats, so a
+  // line as wide as the page would run under it.
   async 'the-greeting-clears-the-viewer-button'({ browser, app, expect }) {
     for (const size of SIZES.filter(each => each.width < 769)) {
       const page = await signedIn(browser, app, size);
@@ -286,7 +286,7 @@ const SCENARIOS = {
         });
         expect(
           `"${await heading.textContent()}" is clear of the button, ${size.width}`,
-          end < x,
+          x - end >= 16,
           { end, button: x }
         );
       }
