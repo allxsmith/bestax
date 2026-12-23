@@ -1,9 +1,4 @@
-import {
-  createBrowserRouter,
-  Outlet,
-  ScrollRestoration,
-  type Location,
-} from 'react-router';
+import { createBrowserRouter, Outlet } from 'react-router';
 import { ConfigProvider, Theme } from '@allxsmith/bestax-bulma';
 import {
   PageTitle,
@@ -19,6 +14,7 @@ import {
 import { prismHighlighter } from './blocks/code-highlight';
 import { useColorMode } from './blocks/color-scheme';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { ChatLayout } from './ChatLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { PROJECTS, seedChats } from './chat/seed.ts';
@@ -50,16 +46,6 @@ import { Pricing } from './pages/site/Pricing.tsx';
 import { Security } from './pages/site/Security.tsx';
 import { DEFAULTS, SettingsProvider, useSettings } from './settings.tsx';
 import { VisitProvider } from './visit.tsx';
-
-/** What a page's scroll place is kept under, for Back and Forward. */
-function placeOf({ key, pathname, search, hash }: Location) {
-  // Picking another way to confirm a sign-in changes the address, and the
-  // page stays where it is.
-  if (pathname === '/sign-in/two-factor') return pathname;
-  // The router gives the page a tab opened at, and one a plain `#` link made,
-  // the same key, so those go by their address.
-  return key === 'default' ? pathname + search + hash : key;
-}
 
 // Every page sits in the color mode the header's switch sets, held by the
 // color-scheme block, in the accent Settings holds, with one highlighter for
@@ -97,7 +83,7 @@ function Themed() {
       </ConfigProvider>
       {/* Here and not in a layout, since it forgets where each page was
           scrolled to when it leaves the page. */}
-      <ScrollRestoration getKey={placeOf} />
+      <ScrollMemory />
     </Theme>
   );
 }

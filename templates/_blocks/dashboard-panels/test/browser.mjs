@@ -83,6 +83,34 @@ export async function run({
         'a time series draws, named for a screen reader',
         (await cpu.getByRole('figure', { name: 'CPU by mode' }).count()) === 1
       );
+      const mark = await cpu.evaluate(node => {
+        const [text] = [...node.querySelectorAll('svg text')].filter(
+          ({ textContent }) => textContent === 'Release 2.31 of the API'
+        );
+        return {
+          text: text.getBoundingClientRect().right,
+          edge: node
+            .querySelector('svg.recharts-surface')
+            .getBoundingClientRect().right,
+        };
+      });
+      record(
+        "a late mark's label is inside the chart",
+        mark.text < mark.edge,
+        JSON.stringify(mark)
+      );
+      record(
+        "and the alert line's label is at its other end",
+        await cpu.evaluate(node => {
+          const [text] = [...node.querySelectorAll('svg text')].filter(
+            ({ textContent }) => textContent === 'Alert at 80%'
+          );
+          const box = node
+            .querySelector('svg.recharts-surface')
+            .getBoundingClientRect();
+          return text.getBoundingClientRect().right < box.left + box.width / 2;
+        })
+      );
       const legend = cpu.getByRole('columnheader', { name: 'Mean' });
       record(
         'its legend table gives each series a row',

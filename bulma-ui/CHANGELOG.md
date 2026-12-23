@@ -1,3 +1,12 @@
+## [5.93.2](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.1...@allxsmith/bestax-bulma@5.93.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** commit a picker's free text typed again after it was handed over ([2d8fb98](https://github.com/allxsmith/bestax/commit/2d8fb98c042f383213115abce544681ef72f6aa6))
+* **bulma-ui:** don't hand a picker's refused edit to its owner twice ([4c9a497](https://github.com/allxsmith/bestax/commit/4c9a497cf991011b9f29c806c532d0cf3d92036b))
+* **bulma-ui:** show a controlled picker's value again after a refused typed change ([d857958](https://github.com/allxsmith/bestax/commit/d8579580db63c2c9ca8683987828f5f420e25284)), closes [#3054](https://github.com/allxsmith/bestax/issues/3054)
+
 ## [5.93.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.0...@allxsmith/bestax-bulma@5.93.1) (2026-12-23)
 
 

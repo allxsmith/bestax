@@ -371,12 +371,12 @@ export function BookingForm({
                 />
               </Column>
               <Column sizeTablet="half">
-                {/* The calendar's icon is on its button, so a phone's own
-                    date field, which draws one there, doesn't show two. An
-                    Intl format makes the field plain text, read whole as
-                    it's left. A token format would start from today and
-                    read each part as it's typed, so half a birthday would
-                    count as one, and it couldn't be emptied again. */}
+                {/* A phone gets the same field as a laptop. An Intl format
+                    makes it plain text, read whole as it's left, so a
+                    birthday is typed, not paged back to. A token format would
+                    start from today and read each part as it's typed, so half
+                    a birthday would count as one, and it couldn't be emptied
+                    again. */}
                 <DateInput
                   label="Date of birth"
                   format={DAY_FORMAT}
@@ -386,6 +386,7 @@ export function BookingForm({
                   iconLeftName="cake-candles"
                   triggerIconName="calendar-day"
                   openOnFocus={false}
+                  mobileNative={false}
                   autoComplete="bday"
                   value={parseDay(details.birthday)}
                   onChange={day => setBirthday(isoDay(day))}

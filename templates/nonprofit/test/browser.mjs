@@ -1,9 +1,10 @@
 /**
  * Drives Rootward's pages in a browser: a gift from the home page's box to its
  * receipt, a volunteer day signed up for, a full day's waitlist, the filter, a
- * year's figures and its file, a message to the office, the newsletter, Back
- * to a page and between its sections, and every page's width on a phone. The clock stands at a Wednesday morning, so
- * the days are the same on every run.
+ * year's figures and its file, the names and colors of its spending, a
+ * message to the office, the newsletter, Back to a page and between its
+ * sections, and every page's width on a phone. The clock stands at a Wednesday
+ * morning, so the days are the same on every run.
  * `pnpm --filter @allxsmith/bestax-docs browser-test nonprofit` runs it
  * against a build of the template's project.
  */
@@ -16,6 +17,7 @@ const SCENARIOS = [
   'volunteer',
   'waitlist',
   'impact',
+  'spending',
   'message',
   'letter',
   'menu',
@@ -255,6 +257,89 @@ export async function run({
           !saved.includes('2026'),
         file.suggestedFilename()
       );
+      await page.close();
+    }
+
+    if (scenarios.includes('spending')) {
+      const record = recorder('spending');
+      const parts = [
+        ['Programs', 'Trees', 47],
+        ['Programs', 'Creek', 24],
+        ['Programs', 'Schools', 13],
+        ['Raising the next dollar', 'Letters and events', 6],
+        ['Raising the next dollar', 'Grant writing', 3],
+        ['Running the office', 'Rent and insurance', 4],
+        ['Running the office', 'Books and audit', 3],
+      ];
+      for (const scheme of ['light', 'dark']) {
+        const page = await open('impact');
+        await page.emulateMedia({ colorScheme: scheme });
+        const chart = page.getByRole('figure', {
+          name: 'Where each dollar went in 2026',
+        });
+        const drawing = chart.getByRole('img').first();
+        await shows(drawing.locator('path'));
+        await drawing.scrollIntoViewIfNeeded();
+        const list = chart.locator('xpath=following-sibling::ul[1]');
+        const fills = await drawing
+          .locator('path')
+          .evaluateAll(paths => [
+            ...new Set(paths.map(path => getComputedStyle(path).fill)),
+          ]);
+        const swatches = await list
+          .locator('[aria-hidden="true"]')
+          .evaluateAll(marks =>
+            marks.map(mark => getComputedStyle(mark).backgroundColor)
+          );
+        record(
+          `each swatch is its sectors' color in ${scheme} mode`,
+          swatches.length === 3 && swatches.join() === fills.join(),
+          `${swatches.join(' ')} | ${fills.join(' ')}`
+        );
+        const box = await drawing.locator('svg').first().boundingBox();
+        const middle = [box.x + box.width / 2, box.y + box.height / 2];
+        // Near the outer ring's edge, from twelve o'clock around.
+        const reach = Math.min(box.width, box.height) / 2 - 12;
+        let before = 0;
+        for (const [group, name, share] of parts) {
+          const angle = ((before + share / 2) / 100) * 2 * Math.PI;
+          before += share;
+          await page.mouse.move(
+            middle[0] + reach * Math.sin(angle),
+            middle[1] - reach * Math.cos(angle)
+          );
+          const tip = drawing.getByText(name).filter({ hasText: group });
+          record(
+            `${name} is named under the pointer in ${scheme} mode`,
+            await shows(tip)
+          );
+        }
+        await page.close();
+      }
+      const page = await open('impact');
+      const chart = page.getByRole('figure', {
+        name: 'Where each dollar went in 2026',
+      });
+      const table = await chart.getByRole('table').innerText();
+      const list = await chart
+        .locator('xpath=following-sibling::ul[1]')
+        .innerText();
+      for (const [group, name, share] of parts) {
+        // The ring takes no focus, so the list is where a keyboard's user
+        // reads every name, and the table where a screen reader does.
+        record(
+          `${name} is in the list and the table`,
+          list.includes(`${name} ${share}%`) &&
+            table
+              .split('\n')
+              .some(
+                row =>
+                  row.includes(group) &&
+                  row.includes(name) &&
+                  row.includes(`${share}%`)
+              )
+        );
+      }
       await page.close();
     }
 
