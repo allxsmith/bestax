@@ -198,7 +198,11 @@ jobs:
       # A pull request and a push capture what they reach; every other
       # trigger captures everything, and so does a push while storage holds
       # no index yet, so the first index the bucket gets has every template.
-      # The SHAs come from the event, so each is checked before it reaches a
+      # A pull request is compared with the first parent of the test merge
+      # checked out here, the commit of main it was merged into. The event's
+      # base SHA can be older, and then what main changed in between counts
+      # as the PR's. A checkout that isn't a merge of two commits warns and
+      # uses the event's base SHA. Each SHA is checked before it reaches a
       # command line.
       - name: Choose the templates
         id: which
@@ -210,7 +214,16 @@ jobs:
         run: |
           set -euo pipefail
           case "$EVENT" in
-            pull_request) since="$PR_BASE" ;;
+            pull_request)
+              commit=$(git rev-list --parents -n 1 HEAD)
+              read -r -a shas <<< "$commit"
+              if [ "${#shas[@]}" -eq 3 ]; then
+                since="${shas[1]}"
+              else
+                echo "::warning::The checkout is not a merge of two commits, so this run compares with the event's base SHA and may capture templates the pull request doesn't reach."
+                since="$PR_BASE"
+              fi
+              ;;
             push) since="$BEFORE" ;;
             *) since="" ;;
           esac
