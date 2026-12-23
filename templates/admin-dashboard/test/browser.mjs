@@ -6,7 +6,8 @@
  * window, and each part that crowded a phone fits: the team page's tables
  * and role tiles, the dashboard's newest workspaces, plan mix, revenue range,
  * health tiles and rings, a customer's invoices and details, and the
- * settings form's buttons and alerts (#2834). An invoice's button saves the
+ * settings form's buttons and alerts (#2834). The team page shows the demo's
+ * accounts and its pending invitation, and changes them (#2808). An invoice's button saves the
  * invoice (#2814).
  *
  * The header across the top is the app shell block's, whose own test holds
@@ -65,6 +66,23 @@ async function signedIn(browser, app, width) {
   return page;
 }
 
+/** A POST or GET to the mock API from the page. */
+const api = (page, path, body) =>
+  page.evaluate(
+    async ({ path, body }) => {
+      const response = await fetch(
+        path,
+        body && {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      );
+      return response.json();
+    },
+    { path, body }
+  );
+
 /** Opens `path` and waits for its page header, with the app's header hidden. */
 async function open(page, app, path) {
   await page.goto(`${app}${path}`);
@@ -117,6 +135,89 @@ const SCENARIOS = {
       );
       await page.close();
     }
+  },
+
+  // The team page is the auth kit's team: the demo's accounts and an
+  // invitation from the start, and what an owner and an admin may change.
+  async 'the-team-is-the-accounts'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/settings/team');
+    const members = page.getByTestId('members');
+    const invitations = page.getByTestId('invitations');
+    const rows = members.locator('tbody tr');
+    const felix = 'felix.hartmann@example.com';
+    const listed = await rows.allInnerTexts();
+    expect(
+      'three accounts and a pending invitation show from the start',
+      listed.length === 3 &&
+        ['Casey Miller', 'Rosa Lindqvist', 'Mateo Ferreira'].every(name =>
+          listed.some(row => row.includes(name))
+        ) &&
+        (await invitations.innerText()).includes(felix),
+      listed
+    );
+    const told = async () =>
+      (await api(page, '/api/overview')).notices.some(each =>
+        each.text.includes(felix)
+      );
+    const before = await told();
+    await page
+      .getByRole('button', { name: `Revoke the invitation for ${felix}` })
+      .click();
+    await invitations.waitFor({ state: 'detached' });
+    expect(
+      'the bell speaks of the invitation only while it is pending',
+      before && !(await told())
+    );
+
+    await page
+      .getByRole('combobox', { name: "Rosa Lindqvist's role" })
+      .selectOption('admin');
+    await page
+      .getByRole('button', { name: "Save Rosa Lindqvist's role" })
+      .click();
+    await page.getByText('Rosa Lindqvist is now an admin.').waitFor();
+    await page.getByRole('button', { name: 'Remove Mateo Ferreira' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Remove from the team' })
+      .click();
+    await page.getByText('Mateo Ferreira is off the team.').waitFor();
+    const { accounts } = await api(page, '/api/demo/accounts');
+    const { members: left } = await api(page, '/api/team');
+    expect(
+      'a role changes on Save, and a removed account is gone',
+      left.length === 2 &&
+        left.find(each => each.name === 'Rosa Lindqvist')?.role === 'admin' &&
+        !accounts.some(each => each.name === 'Mateo Ferreira'),
+      left.map(each => `${each.name} ${each.role}`)
+    );
+
+    await api(page, '/api/demo/sign-in-as', {
+      email: 'rosa.lindqvist@example.com',
+    });
+    await open(page, app, '/app/settings/team');
+    expect(
+      'an admin sees the team and may invite, not change roles or remove',
+      (await rows.count()) === 2 &&
+        (await members.getByRole('button').count()) === 0 &&
+        (await members.getByRole('combobox').count()) === 0 &&
+        (await page
+          .getByRole('button', { name: 'Invite someone' })
+          .first()
+          .isVisible())
+    );
+
+    // The only owner is sent here from the security center.
+    await api(page, '/api/demo/sign-in-as', { email: 'demo@example.com' });
+    await open(page, app, '/app/account/security');
+    const link = page.locator('main a[href$="/app/settings/team"]');
+    await link.first().waitFor();
+    expect(
+      "the security center links the team's only owner to the team page",
+      (await link.count()) > 0
+    );
+    await page.close();
   },
 
   // The dashboard's panels fit their cards: the newest workspaces with each
