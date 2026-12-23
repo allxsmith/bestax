@@ -395,6 +395,50 @@ const SCENARIOS = {
       await page.close();
     }
   },
+
+  // On the page a tab opened at, a link to a section once took the page's own
+  // place. Each browser restores a place in its own way, so each is tried.
+  async 'back-after-a-section-link'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        await page.goto(new URL('/news/winter-concert', app).href);
+        const link = page.locator('a[href="#main"]').first();
+        await link.waitFor();
+        await leaveAt('the page scrolls', 150);
+        // Pressed where it is, since a mouse would scroll to it first.
+        await link.evaluate(node => node.click());
+        await page.waitForURL(url => url.hash === '#main');
+        // Some browsers go to the section a moment after the address changes.
+        await page.waitForTimeout(300);
+        await leaveAt('and so does its section', 500);
+        await page.goBack();
+        await isAt('Back returns to where the link was followed', 150);
+        await page.goForward();
+        await isAt('and Forward to where the section was left', 500);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -420,7 +464,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         results.push({ scenario: name, step, ok: Boolean(ok), detail: said });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

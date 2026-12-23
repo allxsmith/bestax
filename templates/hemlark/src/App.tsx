@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
+import { createBrowserRouter, Outlet } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import {
   PageTitle,
@@ -10,6 +10,7 @@ import {
 } from './blocks/auth-kit';
 import { useColorMode } from './blocks/color-scheme';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { AccountFrame, CheckoutLayout, Layout } from './Layout.tsx';
 import { About } from './pages/About.tsx';
 import { Addresses } from './pages/Addresses.tsx';
@@ -38,7 +39,7 @@ function Root() {
     <Theme isRoot colorMode={mode}>
       <PageTitle />
       <Outlet />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

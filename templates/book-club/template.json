@@ -34,7 +34,8 @@
     "call-to-action",
     "chart-panel",
     "file-save",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["book-cover", "reading-nook"],
   "dependencies": {

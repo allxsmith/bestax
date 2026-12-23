@@ -9,7 +9,7 @@ each one pays, and how the service is doing. It's built with
   few seconds, and the Live switch in the header pauses them.
 - **Customers:** every workspace in a table with views by status, a search, filters, sorting,
   pages and actions for the rows you select. Each opens a page of its own, with its usage,
-  invoices, contacts and notes.
+  contacts and notes, and its invoices, which download as text files.
 - **Settings:** the workspace's details and alerts, and the team: who can sign in, and as what.
 - **Accounts:** sign up, sign in with a password or a passkey, two-factor and account recovery,
   and the error pages, from the auth kit. Security, under Settings, is each account's security
