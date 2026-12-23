@@ -45,14 +45,57 @@ export const WithColors: Story = {
   ),
 };
 
+/**
+ * `disabled` on the group disables every box in it. A box's own
+ * `disabled={false}` would keep that one enabled.
+ */
 export const DisabledGroup: Story = {
   render: () => (
-    <Checkboxes>
-      <Checkbox disabled>Make the bed</Checkbox>
-      <Checkbox disabled>Brush teeth</Checkbox>
-      <Checkbox disabled>Do homework</Checkbox>
+    <Checkboxes aria-label="Chores" disabled>
+      <Checkbox>Make the bed</Checkbox>
+      <Checkbox>Brush teeth</Checkbox>
+      <Checkbox>Do homework</Checkbox>
     </Checkboxes>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const box of canvas.getAllByRole('checkbox')) {
+      await expect(box).toBeDisabled();
+    }
+  },
+};
+
+/**
+ * `onFocus` and `onBlur` are for the group as a whole: each fires once, as
+ * focus enters and as it leaves, and not as focus moves between the boxes.
+ */
+export const FocusAndBlur: Story = {
+  render: function FocusAndBlurStory() {
+    const [events, setEvents] = useState<string[]>([]);
+    return (
+      <>
+        <Checkboxes
+          label="Chores"
+          onFocus={() => setEvents(seen => [...seen, 'focus'])}
+          onBlur={() => setEvents(seen => [...seen, 'blur'])}
+          message={`Group events: ${events.join(', ') || 'none yet'}`}
+        >
+          <Checkbox>Make the bed</Checkbox>
+          <Checkbox>Brush teeth</Checkbox>
+        </Checkboxes>
+        <Button>After the group</Button>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [first, second] = canvas.getAllByRole('checkbox');
+    first.focus();
+    second.focus();
+    await canvas.findByText('Group events: focus');
+    canvas.getByRole('button', { name: 'After the group' }).focus();
+    await canvas.findByText('Group events: focus, blur');
+  },
 };
 
 // ============================================================

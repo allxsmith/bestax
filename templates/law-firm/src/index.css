@@ -1,0 +1,54 @@
+/*
+ * The rules the components can't set. Colors come from Bulma's own
+ * variables, so they follow the color scheme.
+ */
+
+/*
+ * Titles and initials in Source Serif 4. Bulma sets a title's family on
+ * .title itself, so neither Theme nor a family helper reaches it, and an
+ * Avatar takes no family. The family helper's own font is fixed when
+ * bestax.css is built, so the article block's serif is named here too.
+ */
+:root {
+  --firm-serif: 'Source Serif 4 Variable', georgia, serif;
+}
+
+.title,
+.avatar {
+  font-family: var(--firm-serif);
+}
+
+/* The serif is heavy at Bulma's own title weight. */
+.title {
+  --bulma-title-weight: var(--bulma-weight-semibold);
+}
+
+.is-family-secondary {
+  font-family: var(--firm-serif) !important;
+}
+
+/* A Box with an outline in its shadow's place. No helper draws a border. */
+.box.is-bordered {
+  border: 1px solid var(--bulma-border);
+}
+
+/*
+ * The home page's picture: a band over the words on a phone, and the right
+ * half of the window from a tablet up, whatever the container's width.
+ */
+.opening-scene {
+  aspect-ratio: 16 / 9;
+}
+
+@media screen and (min-width: 769px) {
+  .opening-scene {
+    aspect-ratio: auto;
+    inset: 0 0 0 50%;
+    position: absolute;
+  }
+}
+
+/* An article's headings stop clear of the window's edge when linked to. */
+html {
+  scroll-padding-top: 1.5rem;
+}

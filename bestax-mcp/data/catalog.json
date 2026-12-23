@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.91.0"
+    "version": "5.92.0"
   },
   "packages": [
     {
@@ -284,6 +284,7 @@
         "acceptsFile",
         "classNames",
         "filesFromTransfer",
+        "focusControl",
         "useBulmaClasses",
         "useClipboard",
         "useControlled",
@@ -342,8 +343,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Autocomplete } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 38,
-      "exampleCount": 14
+      "propCount": 39,
+      "exampleCount": 15
     },
     {
       "name": "Avatar",
@@ -594,8 +595,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 22,
-      "exampleCount": 6
+      "propCount": 25,
+      "exampleCount": 8
     },
     {
       "name": "ChoroplethChart",
@@ -1170,7 +1171,7 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { FormNumberinput } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 30,
+      "propCount": 31,
       "exampleCount": 4
     },
     {
@@ -1602,8 +1603,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 27,
-      "exampleCount": 15
+      "propCount": 28,
+      "exampleCount": 16
     },
     {
       "name": "OrderedList",
@@ -1794,8 +1795,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 21,
-      "exampleCount": 6
+      "propCount": 24,
+      "exampleCount": 8
     },
     {
       "name": "Rate",
@@ -2372,6 +2373,18 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 1
+    },
+    {
+      "name": "focusControl",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "focusControl moves focus to a form control through its ref, whatever element the ref holds, such as the first field with an error after a failed submit.",
+      "slug": "helpers/focuscontrol",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { focusControl } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 2
     },
     {
       "name": "useBulmaClasses",

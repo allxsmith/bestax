@@ -121,7 +121,7 @@ export const PROJECTS: Project[] = [
       'Answer for a small north-facing garden in a cool, wet climate. Suggest plants that are safe for cats, and say when to sow.',
     files: [
       { name: 'garden-plan.jpg', size: 1_200_000 },
-      { name: 'seed-catalogue.pdf', size: 4_800_000 },
+      { name: 'seed-catalog.pdf', size: 4_800_000 },
     ],
   },
   {
@@ -362,7 +362,7 @@ const TOMATOES: SkimReply = {
 - **Keep them out of the cat’s reach:** the leaves and stems can make a cat ill, so grow them up a frame rather than along the ground.
 
 Expect a smaller crop than the packet shows. It’s still worth it.`,
-  sources: [{ title: 'seed-catalogue.pdf', page: 14 }],
+  sources: [{ title: 'seed-catalog.pdf', page: 14 }],
 };
 
 const COVER: SkimReply = {

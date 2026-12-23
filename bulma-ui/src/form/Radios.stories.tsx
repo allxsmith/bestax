@@ -50,20 +50,59 @@ export const WithColors: Story = {
   ),
 };
 
+/**
+ * `disabled` on the group disables every radio in it. A radio's own
+ * `disabled={false}` would keep that one enabled.
+ */
 export const DisabledGroup: Story = {
   render: () => (
-    <Radios>
-      <Radio name="disabled-group" disabled>
-        Attend
-      </Radio>
-      <Radio name="disabled-group" disabled>
-        Decline
-      </Radio>
-      <Radio name="disabled-group" disabled>
-        Tentative
-      </Radio>
+    <Radios aria-label="RSVP" name="disabled-group" disabled>
+      <Radio value="attend">Attend</Radio>
+      <Radio value="decline">Decline</Radio>
+      <Radio value="tentative">Tentative</Radio>
     </Radios>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const radio of canvas.getAllByRole('radio')) {
+      await expect(radio).toBeDisabled();
+    }
+  },
+};
+
+/**
+ * `onFocus` and `onBlur` are for the group as a whole: each fires once, as
+ * focus enters and as it leaves, and not as an arrow key moves focus from
+ * one radio to the next.
+ */
+export const FocusAndBlur: Story = {
+  render: function FocusAndBlurStory() {
+    const [events, setEvents] = useState<string[]>([]);
+    return (
+      <>
+        <Radios
+          label="RSVP"
+          name="focus-and-blur"
+          onFocus={() => setEvents(seen => [...seen, 'focus'])}
+          onBlur={() => setEvents(seen => [...seen, 'blur'])}
+          message={`Group events: ${events.join(', ') || 'none yet'}`}
+        >
+          <Radio value="attend">Attend</Radio>
+          <Radio value="decline">Decline</Radio>
+        </Radios>
+        <Button>After the group</Button>
+      </>
+    );
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const [first, second] = canvas.getAllByRole('radio');
+    first.focus();
+    second.focus();
+    await canvas.findByText('Group events: focus');
+    canvas.getByRole('button', { name: 'After the group' }).focus();
+    await canvas.findByText('Group events: focus, blur');
+  },
 };
 
 // ============================================================

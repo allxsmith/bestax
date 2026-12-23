@@ -63,8 +63,8 @@ and starts it.
   bulma-social's current brand colors.
 - The contact form's labels name their fields, the map has a title, and the icon-only links and
   buttons have names, for screen readers.
-- The phone numbers agree: the original's mobile "Call Us" dialled a different number from the
-  desktop one and the footer, and the reservation link showed a digit fewer than it dialled.
+- The phone numbers agree: the original's mobile "Call Us" dialed a different number from the
+  desktop one and the footer, and the reservation link showed a digit fewer than it dialed.
 - "Welcome to Bulma Hotel" is an `h1`, with the same look; the original made it a `<p>`, so it
   was missing from the page's headings.
 - The gallery's pictures have alt text that says what each shows; give your own photos the same.
