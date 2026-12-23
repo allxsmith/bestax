@@ -1019,6 +1019,54 @@ const SCENARIOS = {
     }
   },
 
+  async 'a-section-link-and-back'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await page.goto(`${app}/activity`);
+    const link = page.getByRole('link', { name: 'How a market resolves' });
+    await link.scrollIntoViewIfNeeded();
+    const left = await page.evaluate(() => window.scrollY);
+    const top = () =>
+      page
+        .locator('#resolve')
+        .evaluate(node => Math.round(node.getBoundingClientRect().top));
+    // Whether the section comes to the top of the window, under the bars.
+    const shown = () =>
+      page
+        .waitForFunction(() => {
+          const section = document.getElementById('resolve');
+          const y = section?.getBoundingClientRect().top;
+          return y >= 0 && y < 200;
+        })
+        .then(
+          () => true,
+          () => false
+        );
+    await link.click();
+    expect(
+      'a link to a section opens the page there',
+      await shown(),
+      await top()
+    );
+    await link.scrollIntoViewIfNeeded();
+    await link.click();
+    expect('and goes there again', await shown(), await top());
+    // The second time replaced the first, so this is one step.
+    await page.goBack();
+    await page.waitForURL(`${app}/activity`);
+    expect(
+      'Back returns to where the page was left',
+      left > 0 &&
+        (await page
+          .waitForFunction(y => Math.abs(window.scrollY - y) < 3, left)
+          .then(
+            () => true,
+            () => false
+          )),
+      `${left} -> ${await page.evaluate(() => window.scrollY)}`
+    );
+    await page.close();
+  },
+
   async 'a-resolved-market-is-over'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, '/markets/brindlemoor-harbor-tree');

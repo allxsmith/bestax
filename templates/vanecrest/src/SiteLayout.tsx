@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { Outlet, useLocation, useRevalidator } from 'react-router';
+import { useLayoutEffect, useRef } from 'react';
+import { Outlet, useRevalidator } from 'react-router';
 import {
   Block,
   Container,
@@ -15,14 +15,6 @@ import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand.tsx';
 import { SiteNav } from './composites/SiteNav.tsx';
 import { crossing } from './data/orders.ts';
-
-/** A link to a section, `/how-it-works#resolve`, scrolls to it once the page is there. */
-function useScrollToSection() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
-}
 
 /**
  * Fills an open order once the clock brings its price. A real backend does
@@ -68,7 +60,6 @@ function ResetLink() {
 
 /** Every page: the demo band, which stays in view, the navbar, and the footer. */
 export function SiteLayout() {
-  useScrollToSection();
   useOpenOrders();
   const account = useAccount();
   return (

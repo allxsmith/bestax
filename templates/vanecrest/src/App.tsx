@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
+import { createBrowserRouter, Outlet } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { SITE, siteLoader } from './account.ts';
 import {
@@ -12,6 +12,7 @@ import {
 import { useColorMode } from './blocks/color-scheme';
 import { LiveProvider } from './blocks/live-data';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { TICK_MS } from './data/trades.ts';
 import { AccountPages } from './pages/AccountPages.tsx';
 import { Activity } from './pages/Activity.tsx';
@@ -31,7 +32,7 @@ function Root() {
       <LiveProvider every={TICK_MS}>
         <PageTitle />
         <Outlet />
-        <ScrollRestoration />
+        <ScrollMemory />
       </LiveProvider>
     </Theme>
   );
