@@ -1,14 +1,15 @@
 /**
  * Skimstone's menus, account pages and stand-in controls, at a phone's size
- * and at a laptop's, in Chromium against a build of the project, by
+ * and at a laptop's, against a build of the project, by
  * docs/scripts/part-browser-test.mjs (`browser-test ai-assistant-web`),
- * signed in as the demo's first account. Every menu and popover opens whole
+ * signed in as the demo's first account. All run in Chromium, and the app's
+ * scroll places in Firefox and WebKit too. Every menu and popover opens whole
  * inside the window with room round its content, including the ones at the
  * foot of the nav, in a table's last row and near the top of a page (#2720).
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, requestAnimationFrame, window */
+/* global document, getComputedStyle, requestAnimationFrame, window */
 
 const SIZES = [
   { width: 1280, height: 800 },
@@ -29,7 +30,15 @@ async function signedIn(
   const page = await browser.newPage({ viewport: size, reducedMotion });
   page.setDefaultTimeout(20_000);
   await page.goto(`${app}/`);
+  // The mock API answers a little after its worker has the page.
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return headers.get('content-type')?.includes('json');
+    });
+  for (let i = 0; i < 100 && !(await answers()); i++)
+    await page.waitForTimeout(50);
   const problem = await page.evaluate(async email => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -838,6 +847,131 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // The app's pages scroll inside its frame, not the window. Back and a reload
+  // return to where each was left, and a link opens a page at its top and a
+  // chat at its end. In all three browsers, since they differ in when a page
+  // moves as it comes back.
+  async 'back-returns-inside-the-app'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await signedIn(browser, app, { width: 390, height: 560 });
+        // The page's own scrolling element, which is the frame's tallest.
+        const place = to =>
+          page.evaluate(to => {
+            const [found] = [...document.querySelectorAll('main, main *')]
+              .filter(
+                node =>
+                  /auto|scroll/.test(getComputedStyle(node).overflowY) &&
+                  node.scrollHeight > node.clientHeight + 1
+              )
+              .sort((a, b) => b.clientHeight - a.clientHeight);
+            if (!found) return null;
+            if (to !== undefined) found.scrollTop = to;
+            return {
+              at: Math.round(found.scrollTop),
+              end: found.scrollHeight - found.clientHeight,
+            };
+          }, to);
+        const near = (at, wanted) =>
+          at !== undefined && Math.abs(at - wanted) <= 2;
+        const comes = async test => {
+          let last;
+          for (let i = 0; i < 100; i++) {
+            last = await place();
+            if (test(last)) break;
+            await page.waitForTimeout(50);
+          }
+          // Still there a moment later, so nothing moved it since.
+          await page.waitForTimeout(300);
+          last = await place();
+          return [test(last), last];
+        };
+        const go = async path => {
+          await page
+            .locator(`a[href="${path}"]`)
+            .first()
+            .evaluate(link => link.click());
+          await page.waitForURL(`${app}${path}`);
+        };
+        for (const [path, opens] of [
+          ['/app/settings/billing', 'top'],
+          ['/app/account/security', 'top'],
+          ['/app/chats', 'top'],
+          ['/app/projects/garden', 'top'],
+          ['/app/chats/landlord', 'end'],
+        ]) {
+          const name = `${path} in ${type}`;
+          const opened = last =>
+            last && near(last.at, opens === 'end' ? last.end : 0);
+          await page.goto(`${app}${path}`);
+          const [ok, first] = await comes(opened);
+          expect(`${name} opens at its ${opens}`, ok, first);
+          const left = 120;
+          await place(left);
+          await page.waitForTimeout(100);
+          const to = path === '/app/chats' ? '/app' : '/app/chats';
+          await go(to);
+          await page.goBack();
+          await page.waitForURL(`${app}${path}`);
+          const back = await comes(last => near(last?.at, left));
+          expect(`Back returns to ${name}`, ...back);
+          await page.reload();
+          const reloaded = await comes(last => near(last?.at, left));
+          expect(`a reload keeps ${name}`, ...reloaded);
+        }
+
+        // The project page draws another layout at a laptop's width, which
+        // keeps its place as the first one did.
+        await page.goto(`${app}/app/projects/garden`);
+        await comes(last => last);
+        await page.setViewportSize({ width: 1280, height: 300 });
+        await page.getByRole('separator').first().waitFor();
+        const wide = await comes(last => last?.end > 60);
+        expect(`a wide project scrolls in ${type}`, ...wide);
+        await place(60);
+        await page.waitForTimeout(100);
+        await go('/app/chats');
+        await page.goBack();
+        await page.waitForURL(`${app}/app/projects/garden`);
+        const resized = await comes(last => near(last?.at, 60));
+        expect(`a project made wider keeps its place in ${type}`, ...resized);
+        await page.setViewportSize({ width: 390, height: 560 });
+
+        // A chat left on an earlier, longer take of its last reply. With
+        // reduced motion the new one lands whole, with nothing to stop.
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.goto(`${app}/app/chats/sourdough`);
+        const again = page.getByRole('button', { name: 'Write it again' });
+        await again.last().press('Enter');
+        await page
+          .getByRole('button', { name: /^Stop/ })
+          .first()
+          .press('Enter');
+        await again.last().waitFor();
+        // The new take can be too short to scroll at all.
+        const short = (await place())?.end ?? 0;
+        await page
+          .getByRole('button', { name: 'Earlier take' })
+          .last()
+          .press('Enter');
+        const long = await comes(last => last?.end > short + 100);
+        expect(`the earlier take is longer in ${type}`, ...long);
+        const read = long[1].end - 40;
+        await place(read);
+        await page.waitForTimeout(100);
+        await go('/app/chats');
+        await page.goBack();
+        await page.waitForURL(`${app}/app/chats/sourdough`);
+        const taken = await comes(last => near(last?.at, read));
+        expect(`Back returns to an earlier take in ${type}`, ...taken);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
+
   // What a page was asked to show is in its address, so Back and a link open
   // it the same way.
   async 'the-chats-keep-their-filter'({ browser, app, expect }) {
@@ -1239,7 +1373,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(
           `  failed: runs (${String(error.stack ?? error)
