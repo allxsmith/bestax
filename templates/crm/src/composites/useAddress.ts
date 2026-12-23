@@ -1,7 +1,12 @@
 // A list's choices, such as its search and its sort, kept in its address, so
 // Back, a reload and a shared link all open it as it was.
 import { useEffect, useRef, useState } from 'react';
-import { useLocation, useNavigationType, useSearchParams } from 'react-router';
+import {
+  useLocation,
+  useNavigationType,
+  useRevalidator,
+  useSearchParams,
+} from 'react-router';
 import type { DataTableColumn, DataTableSort } from '@allxsmith/bestax-bulma';
 
 /**
@@ -13,6 +18,7 @@ export function useAddress<Name extends string>(...names: Name[]) {
   type Held = Record<Name, string>;
   const { key, state } = useLocation();
   const type = useNavigationType();
+  const { state: loading } = useRevalidator();
   const [params, setParams] = useSearchParams();
   const read = () =>
     Object.fromEntries(
@@ -44,6 +50,10 @@ export function useAddress<Name extends string>(...names: Name[]) {
       replace: true,
       preventScrollReset: true,
       state: { own: true },
+      // The book is the same whatever a list shows, so it isn't fetched for
+      // each letter typed. One being fetched is started again, since this
+      // cuts it short.
+      defaultShouldRevalidate: loading === 'loading',
     });
   };
   const addressWith = (next: Partial<Held>) =>

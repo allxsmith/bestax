@@ -49,9 +49,11 @@ async function textOf(file) {
 }
 
 /** A signed-in page, with the mock API's worker in charge. */
-async function signedIn(browser, app, width) {
+async function signedIn(browser, app, width, isPhone = false) {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
+    isMobile: isPhone,
+    hasTouch: isPhone,
   });
   const page = await context.newPage();
   await page.goto(`${app}/`);
@@ -270,7 +272,16 @@ const SCENARIOS = {
     const owner = page.getByRole('combobox', { name: 'Owner', exact: true });
     const [first] = await names('#contacts tbody th a');
     await owner.selectOption({ index: 1 });
+    await page.waitForURL(/owner=/);
+    const asked = [];
+    const note = request => {
+      if (new URL(request.url()).pathname === '/api/crm') asked.push(1);
+    };
+    page.on('request', note);
     await search.pressSequentially('co');
+    await page.waitForURL(/q=co/);
+    page.off('request', note);
+    expect('a search fetches nothing', !asked.length, asked.length);
     await page.getByRole('button', { name: /^Last contact/ }).click();
     await page.waitForURL(/owner=.*sort=|sort=.*owner=/);
     const contacts = await thereAndBack(
@@ -341,6 +352,26 @@ const SCENARIOS = {
       pipeline
     );
 
+    const from = page.url();
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('Add a deal');
+    await page.getByRole('option', { name: 'Add a deal' }).waitFor();
+    await page.keyboard.press('Enter');
+    const form = page.getByRole('dialog', { name: 'Add a deal' });
+    await form.getByLabel('Company').fill('Quintrell Freight');
+    await form.getByLabel('Deal name').fill('Depot rethink');
+    await form.getByLabel('Value, in dollars').fill('48000');
+    await form.getByRole('button', { name: 'Add the deal' }).click();
+    await page.waitForURL(from);
+    expect(
+      'adding a deal from the header keeps the list’s filters',
+      (await deals.inputValue()) === 're'
+    );
+    expect(
+      'and the new deal is in it',
+      await shows(page.getByRole('link', { name: 'Depot rethink' }))
+    );
+
     await open(page, app, '/app/companies');
     const companies = page.getByRole('searchbox', { name: 'Search companies' });
     await companies.pressSequentially('a');
@@ -402,6 +433,19 @@ const SCENARIOS = {
       await shows(form.getByText('Say what there is to do.'))
     );
     await page.context().close();
+    // Only a phone's own date field can be emptied.
+    const phone = await signedIn(browser, app, 390, true);
+    await open(phone, app, '/app/tasks');
+    await phone.getByRole('button', { name: 'Add a task' }).click();
+    const task = phone.getByRole('dialog');
+    await task.getByLabel('Due', { exact: true }).fill('');
+    await task.getByRole('button', { name: 'Add the task' }).click();
+    expect(
+      'and marks a day left out for a screen reader with the rest',
+      (await shows(task.getByText('Pick the day it’s due.'))) &&
+        (await task.locator('[aria-invalid="true"]').count()) === 2
+    );
+    await phone.context().close();
   },
 
   async reset({ browser, app, expect }) {
