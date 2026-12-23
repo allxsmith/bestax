@@ -1,8 +1,9 @@
 # bestax-mcp
 
 The first-party MCP server for `@allxsmith/bestax-bulma` and the packages
-beside it that its index documents, the charts (`@allxsmith/bestax-charts`)
-and the AI kit (`@allxsmith/bestax-ai`). Published unscoped as `bestax-mcp`, alongside
+beside it that its index documents, the charts (`@allxsmith/bestax-charts`),
+the AI kit (`@allxsmith/bestax-ai`) and the forms package
+(`@allxsmith/bestax-forms`). Published unscoped as `bestax-mcp`, alongside
 `create-bestax` and `bestax-migrate`.
 
 It answers questions about the library — components, props, examples, CSS
@@ -182,9 +183,10 @@ instead, npm may hoist this
 dependency's copy to the project's top-level `node_modules`, and when the
 project has no copy of its own the probe reports that one.
 
-`@allxsmith/bestax-charts` and `@allxsmith/bestax-ai` are not declared. The
-server reads nothing of either at run time, and an app adds one only when it
-draws a chart or builds a chat, with the command the index gives, so
+`@allxsmith/bestax-charts`, `@allxsmith/bestax-ai` and `@allxsmith/bestax-forms`
+are not declared. The server reads nothing of them at run time, and an app adds
+one only when it draws a chart, builds a chat or binds a form, with the command
+the index gives, so
 `npx bestax-mcp` does not pull Recharts in for everyone.
 
 ## Tests
@@ -208,8 +210,8 @@ workspace's own library is ahead. The index itself stays the committed one.
 
 Released by semantic-release, keyed off the `bestax-mcp` commit scope (`release.config.js`, tag
 `bestax-mcp@x.y.z`), and patched with every bulma-ui and bestax-charts release so the index ships
-with both (VERSIONING.md, "bestax-mcp releases with the packages it documents"). A bestax-ai release
-patches nothing here, so the AI kit's records ship with this package's next release. It publishes with
+with both (VERSIONING.md, "bestax-mcp releases with the packages it documents"). A bestax-ai or
+bestax-forms release patches nothing here, so their records ship with this package's next release. It publishes with
 `pnpm publish`, like every package here (#532) — the command, its flags, and the
 ways that publish fails quietly are documented in `VERSIONING.md` and
 `scripts/lib/pnpm-publish.mjs`.

@@ -11,6 +11,7 @@ import { useMergedRef } from '../helpers/mergeRefs';
 import { useConfig, useIconLibrary } from '../helpers/Config';
 import { DeleteTarget } from '../helpers/deleteTarget';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { getActiveElementInTree, isEventInside } from '../helpers/shadowDom';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import {
@@ -85,6 +86,8 @@ const keepFocus = (e: React.MouseEvent) => e.preventDefault();
  * name on that `Field`.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the input element.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field and its tags.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field and its tags.
  */
 export interface TaginputProps
   extends
@@ -346,6 +349,9 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
     ) => prefixedClassNames(classPrefix, ...args);
     const containerRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur, {
+      target: inputRef,
+    });
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const [internalTags, setInternalTags] =
@@ -805,6 +811,7 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
         className={combinedClasses}
         onClick={handleContainerClick}
         {...rest}
+        {...focusWithin}
       >
         <div className={containerClasses}>
           {icon && (
