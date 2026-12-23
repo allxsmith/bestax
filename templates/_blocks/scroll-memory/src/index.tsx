@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { ScrollRestoration, useLocation, type Location } from 'react-router';
+import { usePrefixedClassNames } from '@allxsmith/bestax-bulma';
 
 /**
  * The plain link to a section, such as `<a href="#main">`, the visitor is
@@ -127,13 +128,10 @@ function keepForReload() {
 const entryOnShow = () =>
   `${window.history.state?.key} ${window.location.href}`;
 
-/**
- * The element that scrolls: the one given, or the ScrollArea in a ChatThread,
- * whose class can carry a prefix.
- */
-function scrollerIn(root: HTMLElement) {
+/** The element that scrolls: the one given, or the ScrollArea in a ChatThread. */
+function scrollerIn(root: HTMLElement, viewport: string) {
   if (/auto|scroll/.test(getComputedStyle(root).overflowY)) return root;
-  return root.querySelector('[class*="scroll-area-viewport"]') ?? root;
+  return root.querySelector(`.${CSS.escape(viewport)}`) ?? root;
 }
 
 /**
@@ -147,10 +145,12 @@ export function useScrollPlace<
 >(): RefObject<T | null> {
   const ref = useRef<T>(null);
   const location = useLocation();
+  // Its name in this app, which may put a prefix on every class.
+  const viewport = usePrefixedClassNames('scroll-area-viewport');
   const shown = useRef<{ element: Element; pathname: string } | null>(null);
   useLayoutEffect(() => {
     if (!ref.current) return;
-    const element = scrollerIn(ref.current);
+    const element = scrollerIn(ref.current, viewport);
     const place = places()[placeOf(location)];
     // Before this effect the page is where it opens: at its top, or at a
     // chat's end. An element that stays while the page in it changes keeps
@@ -180,6 +180,6 @@ export function useScrollPlace<
     if (place === undefined) keep();
     element.addEventListener('scroll', keep, { passive: true });
     return () => element.removeEventListener('scroll', keep);
-  }, [location]);
+  }, [location, viewport]);
   return ref;
 }
