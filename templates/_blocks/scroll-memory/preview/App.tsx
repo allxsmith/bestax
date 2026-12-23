@@ -12,6 +12,7 @@ import {
   Container,
   Content,
   Paragraph,
+  ScrollArea,
   Section,
   Stack,
   Title,
@@ -173,17 +174,22 @@ function Note({ title }: { title: string }) {
   );
 }
 
-/** A thread that goes to its end as it opens, as ChatThread does. */
+/**
+ * A thread that goes to its end as it opens and scrolls in a ScrollArea of its
+ * own, as ChatThread does.
+ */
 function Thread() {
   const thread = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     thread.current?.scrollTo(0, thread.current.scrollHeight);
   }, []);
   return (
-    <Stack ref={thread} id="thread" style={SCROLLS}>
-      <Paragraph style={{ minHeight: '80rem' }}>When do I sow?</Paragraph>
-      <Paragraph>Now is fine.</Paragraph>
-    </Stack>
+    <ScrollArea ref={thread} id="thread" height="20rem" aria-label="Chat">
+      <Stack>
+        <Paragraph style={{ minHeight: '80rem' }}>When do I sow?</Paragraph>
+        <Paragraph>Now is fine.</Paragraph>
+      </Stack>
+    </ScrollArea>
   );
 }
 

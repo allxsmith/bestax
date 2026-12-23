@@ -127,12 +127,10 @@ function keepForReload() {
 const entryOnShow = () =>
   `${window.history.state?.key} ${window.location.href}`;
 
-/** The element that scrolls: the one given, or a ChatThread's own, just in it. */
+/** The element that scrolls: the one given, or the ScrollArea in a ChatThread. */
 function scrollerIn(root: HTMLElement) {
-  const scrolls = (element: Element) =>
-    /auto|scroll/.test(getComputedStyle(element).overflowY);
-  if (scrolls(root)) return root;
-  return [...root.children].find(scrolls) ?? root;
+  if (/auto|scroll/.test(getComputedStyle(root).overflowY)) return root;
+  return root.querySelector('.scroll-area-viewport') ?? root;
 }
 
 /**
