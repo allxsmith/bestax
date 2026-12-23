@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   createBrowserRouter,
   Link,
@@ -175,6 +175,34 @@ function Note({ title }: { title: string }) {
   );
 }
 
+// Kept until the page is loaded again, as an app keeps what it has fetched.
+let fetched = false;
+
+/** A page that is short until its content comes, the first time it opens. */
+function Feed() {
+  const place = useScrollPlace();
+  const [ready, setReady] = useState(fetched);
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => {
+      fetched = true;
+      setReady(true);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [ready]);
+  return (
+    <Stack ref={place} id="feed" style={SCROLLS}>
+      <Title as="h1">Feed</Title>
+      <Paragraph style={{ minHeight: '25rem' }}>Today</Paragraph>
+      {ready && (
+        <Paragraph id="earlier" style={{ minHeight: '80rem' }}>
+          Earlier
+        </Paragraph>
+      )}
+    </Stack>
+  );
+}
+
 /**
  * A thread that goes to its end as it opens and scrolls in a ScrollArea of its
  * own, as ChatThread does.
@@ -220,6 +248,7 @@ const router = createBrowserRouter([
           { path: 'seeds', element: <Note title="Seeds" /> },
         ],
       },
+      { path: '/feed', Component: Feed },
       { path: '/chat', Component: Chat },
       { path: '*', element: <Sections title="A small garden" /> },
     ],

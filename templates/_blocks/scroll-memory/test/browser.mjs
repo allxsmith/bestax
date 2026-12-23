@@ -16,6 +16,8 @@
  *   its line, and a plain link moves the focus.
  * - `own-scroll`: a page that scrolls in an element of its own opens at its
  *   top, and Back, Forward and a reload return to its place.
+ * - `late-content`: a page reloaded before its content is there keeps the place
+ *   it can't reach yet, until it's scrolled.
  * - `chat`: a thread opens at its end, and Back returns to where it was read.
  *
  * The runner hands in Playwright and the build, so this file imports
@@ -33,6 +35,7 @@ export const SCENARIOS = [
   'opened-again',
   'panel',
   'own-scroll',
+  'late-content',
   'chat',
 ];
 
@@ -260,6 +263,28 @@ const scenarios = {
     await follow('Guide');
     await follow('Soil notes');
     check('a link to a page left before opens its top', await notes(), 0);
+    await page.close();
+  },
+
+  async 'late-content'({ visit, check, expect }) {
+    const { inside, follow, back, page } = await visit('/feed');
+    const feed = y => inside('feed', y);
+    const earlier = page.locator('#earlier');
+    await earlier.waitFor();
+    check('a page scrolls once its content is there', await feed(500), 500);
+    await page.reload();
+    const short = await feed();
+    expect('a reload goes as far as it can', short > 0 && short < 500, short);
+    await earlier.waitFor();
+    await follow('Guide');
+    await back();
+    check('Back still returns to the place it had', await feed(), 500);
+    await page.reload();
+    await earlier.waitFor();
+    await feed(300);
+    await follow('Guide');
+    await back();
+    check('or to where it was scrolled since', await feed(), 300);
     await page.close();
   },
 
