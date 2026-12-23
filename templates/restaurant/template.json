@@ -31,7 +31,8 @@
     "menu",
     "booking-form",
     "reservation-form",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["hearth-dining"],
   "dependencies": {

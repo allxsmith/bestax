@@ -84,7 +84,10 @@ export function Calendar() {
           today={TODAY}
           month={month}
           onMonthChange={next =>
-            setParams({ month: next.slice(0, 7) }, { replace: true })
+            setParams(
+              { month: next.slice(0, 7) },
+              { replace: true, preventScrollReset: true }
+            )
           }
         />
       </Box>

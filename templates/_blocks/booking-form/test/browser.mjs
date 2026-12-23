@@ -96,14 +96,14 @@ const SCENARIOS = {
   async 'an-email-has-one-at'({ page, expect }) {
     await pickVisit(page);
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();
     const email = page.getByLabel('Email');
     const send = page.getByRole('button', { name: 'Request this visit' });
     const done = page.locator('.notification[role="status"]');
     for (const typed of [
-      'jordan@avery@example.com',
+      'jordan@merritt@example.com',
       'jordan@example.com@',
       'jordan@example',
     ]) {
@@ -115,7 +115,7 @@ const SCENARIOS = {
           (await email.getAttribute('aria-invalid')) === 'true'
       );
     }
-    await email.fill('jordan.avery+visits@mail.example.com');
+    await email.fill('jordan.merritt+visits@mail.example.com');
     await send.click();
     expect('a longer one goes through', (await done.count()) === 1);
   },
@@ -220,7 +220,7 @@ const SCENARIOS = {
   async 'an-unticked-box-is-invalid'({ page, expect }) {
     await pickVisit(page);
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Email').fill('jordan@example.com');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByRole('button', { name: 'Request this visit' }).click();
@@ -352,7 +352,7 @@ const SCENARIOS = {
     const picked = (await times.first().textContent())?.trim();
     await times.first().click();
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Email').fill('jordan@example.com');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();
@@ -413,7 +413,7 @@ const SCENARIOS = {
   async 'books-with-details'({ page, expect }) {
     await pickVisit(page);
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Email').fill('jordan@example.com');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();
@@ -432,7 +432,7 @@ const SCENARIOS = {
   async 'a-birthday-goes-with-the-booking'({ page, expect }) {
     await pickVisit(page);
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Email').fill('jordan@example.com');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();

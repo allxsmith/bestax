@@ -257,6 +257,43 @@ const SCENARIOS = {
     }
   },
 
+  // The new chat's greeting stops short of the page viewer's button on a
+  // phone, at every hour, with room between them: the button floats, so a
+  // line as wide as the page would run under it.
+  async 'the-greeting-clears-the-viewer-button'({ browser, app, expect }) {
+    for (const size of SIZES.filter(each => each.width < 769)) {
+      const page = await signedIn(browser, app, size);
+      for (const [hour, greeting] of [
+        [9, 'Good morning'],
+        [14, 'Good afternoon'],
+        [20, 'Good evening'],
+      ]) {
+        await page.addInitScript(hour => {
+          Date.prototype.getHours = () => hour;
+        }, hour);
+        await page.goto(`${app}/app`);
+        const heading = page.getByRole('heading', { name: greeting });
+        await heading.waitFor();
+        const button = page.getByRole('button', {
+          name: /^Pages and demo tools/,
+        });
+        const { x } = await button.boundingBox();
+        // Its lines, not its box, which is wider than they are.
+        const end = await heading.evaluate(element => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return Math.max(...[...range.getClientRects()].map(at => at.right));
+        });
+        expect(
+          `"${await heading.textContent()}" is clear of the button, ${size.width}`,
+          x - end >= 16,
+          { end, button: x }
+        );
+      }
+      await page.close();
+    }
+  },
+
   // Two pinned chats can have one name: each line still opens its own chat,
   // and unpinning one leaves the other.
   async 'pinned-chats-can-share-a-name'({ browser, app, expect }) {
@@ -1016,10 +1053,11 @@ const SCENARIOS = {
     );
     await page.goto(`${app}/app/chats?from=2026-11-05`);
     const start = page.getByLabel('Start date');
-    await start.focus();
-    await page.keyboard.press('Escape');
-    await start.press('Home');
-    await start.pressSequentially('2025', { delay: 60 });
+    await start.click();
+    await page.keyboard.press('End');
+    await page.keyboard.press('Backspace');
+    await start.pressSequentially('5', { delay: 60 });
+    await search.focus();
     expect(
       'typing a new year keeps the month and day',
       await comesTo(
@@ -1349,6 +1387,192 @@ const SCENARIOS = {
     );
     expect('no round button on a phone', floating === 0, floating);
     await page.close();
+  },
+
+  // Each date field is typed into as plain text, on a laptop and on a phone,
+  // and says why it left out what it couldn't take.
+  async 'dates-are-typed'({ browser, app, expect }) {
+    const says = (page, text) => page.locator('main .help', { hasText: text });
+    const from = async page => new URL(page.url()).searchParams.get('from');
+
+    // Past the calendar's button, which is part of the field.
+    const leaves = async on => {
+      await on.keyboard.press('Tab');
+      await on.keyboard.press('Tab');
+    };
+
+    const page = await signedIn(browser, app, SIZES[0]);
+    await page.goto(`${app}/app/chats`);
+    const start = page.getByLabel('Start date');
+    const end = page.getByLabel('End date');
+    const search = page.getByLabel('Search every chat');
+    for (const typed of ['11/05/2026', '11052026', '2026-11-05']) {
+      await start.fill('');
+      await search.focus();
+      await comesTo(page, () => from(page), null);
+      await start.click();
+      await page.keyboard.type(typed);
+      expect(
+        `${typed} is typed with the calendar shut`,
+        (await page.getByRole('grid').count()) === 0
+      );
+      await search.focus();
+      expect(
+        `the chats start at ${typed}`,
+        await comesTo(page, () => from(page), '2026-11-05'),
+        page.url()
+      );
+    }
+    const heard = text =>
+      page
+        .getByRole('status')
+        .filter({ hasText: text })
+        .waitFor({ state: 'attached' })
+        .then(
+          () => true,
+          () => false
+        );
+    await start.fill('31/12/2026');
+    await end.fill('12/20/2026');
+    expect(
+      'why a date was refused is said aloud',
+      await heard("“31/12/2026” isn't a date")
+    );
+    await search.focus();
+    expect(
+      'a date that is none is named, whatever the other end says',
+      await says(page, "“31/12/2026” isn't a date").isVisible()
+    );
+    expect(
+      'and the field says it is wrong',
+      (await start.getAttribute('aria-invalid')) === 'true'
+    );
+    await start.fill('11/06/2026');
+    await search.focus();
+    expect(
+      'and a good one clears it',
+      (await says(page, 'as MM/DD/YYYY').isVisible()) &&
+        (await comesTo(page, () => from(page), '2026-11-06')),
+      page.url()
+    );
+    expect(
+      'and it no longer says it is wrong',
+      (await start.getAttribute('aria-invalid')) === null
+    );
+    await end.fill('11/01/2026');
+    await search.focus();
+    expect(
+      'a last day before the first says so',
+      await says(page, 'comes before the first').isVisible()
+    );
+    await start.fill('');
+    await end.fill('');
+    await search.fill('nothing says this');
+    await start.fill('31/12/2026');
+    await search.focus();
+    await says(page, "isn't a date").waitFor();
+    await page.getByRole('button', { name: 'Clear the search' }).click();
+    expect(
+      'clearing the search clears what was wrong',
+      await says(page, 'as MM/DD/YYYY').isVisible()
+    );
+
+    await page.goto(`${app}/app/settings/usage`);
+    const day = page.getByLabel('Day', { exact: true });
+    await day.fill('12/05/2026');
+    await leaves(page);
+    expect(
+      'a typed day is picked in the month beside it',
+      await comesTo(
+        page,
+        () =>
+          page
+            .getByRole('gridcell', { selected: true })
+            .first()
+            .innerText()
+            .then(text => text.trim()),
+        '5'
+      )
+    );
+    await day.fill('11/05/2026');
+    await leaves(page);
+    expect(
+      'a day outside the month says so',
+      await says(page, 'Only December 1 to').isVisible()
+    );
+
+    await page.goto(`${app}/app/settings/memory`);
+    const pause = page.getByLabel('Pause memory until');
+    const soon = await page.evaluate(() => {
+      const date = new Date();
+      date.setDate(date.getDate() + 10);
+      return date.toLocaleDateString('en-US', {
+        month: '2-digit',
+        day: '2-digit',
+        year: 'numeric',
+      });
+    });
+    for (const [typed, shown] of [
+      [`${soon}, 5:00 PM`, `${soon}, 5:00 PM`],
+      [`${soon} 9am`, `${soon}, 9:00 AM`],
+      [`${soon} 17:30`, `${soon}, 5:30 PM`],
+    ]) {
+      await pause.click();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type(typed);
+      await leaves(page);
+      const written = async () =>
+        (await pause.inputValue()).replace(/\s/g, ' ');
+      expect(
+        `memory pauses until ${typed}`,
+        (await comesTo(page, written, shown)) &&
+          (await says(page, 'Nothing new is kept').isVisible()),
+        await written()
+      );
+    }
+    await pause.fill('01/05/2020, 5:00 PM');
+    await leaves(page);
+    expect(
+      'a time gone by says so',
+      await says(page, 'That time has passed').isVisible()
+    );
+    await page.close();
+
+    for (const width of [390, 320]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      });
+      const phone = await signedIn(context, app, { width, height: 844 });
+      for (const [path, label, typed] of [
+        ['chats?from=2026-11-05&to=2026-12-20', 'End date', '12/28/2026'],
+        ['settings/usage', 'Day', '12/05/2026'],
+        ['settings/memory', 'Pause memory until', `${soon}, 10:30 PM`],
+      ]) {
+        await phone.goto(`${app}/app/${path}`);
+        const field = phone.getByLabel(label, { exact: true });
+        await field.fill(typed);
+        await field.blur();
+        const found = await field.evaluate(input => ({
+          type: input.type,
+          value: input.value.replace(/\s/g, ' '),
+          cut: input.scrollWidth > input.clientWidth,
+          wide:
+            document.documentElement.scrollWidth >
+            document.documentElement.clientWidth,
+        }));
+        expect(
+          `${label} is typed and shown whole at ${width}px`,
+          found.type === 'text' &&
+            found.value === typed &&
+            !found.cut &&
+            !found.wide,
+          found
+        );
+      }
+      await context.close();
+    }
   },
 };
 

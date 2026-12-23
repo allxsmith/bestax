@@ -1,7 +1,8 @@
-import { Outlet, ScrollRestoration } from 'react-router';
+import { Outlet } from 'react-router';
 import { ConfigProvider, Theme } from '@allxsmith/bestax-bulma';
 import { prismHighlighter } from './blocks/code-highlight';
 import { useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand';
 import { NAV, PROJECTS, SITE } from './content';
@@ -48,7 +49,7 @@ export function Layout() {
           ]}
           copyright="© 2026 Tamsin Okoro, an invented person. Every project, company and number on this site is made up."
         />
-        <ScrollRestoration />
+        <ScrollMemory />
       </ConfigProvider>
     </Theme>
   );

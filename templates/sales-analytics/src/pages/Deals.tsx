@@ -297,6 +297,7 @@ export function Deals() {
         renderViewLink={(v, children, active) => (
           <Link
             to={v.key === 'open' ? '/app/deals' : `/app/deals?view=${v.key}`}
+            preventScrollReset
             aria-current={active ? 'page' : undefined}
           >
             {children}
@@ -432,7 +433,10 @@ export function Deals() {
         onClose={() => {
           setAddPressed(false);
           if (params.has('add'))
-            setParams(p => (p.delete('add'), p), { replace: true });
+            setParams(p => (p.delete('add'), p), {
+              replace: true,
+              preventScrollReset: true,
+            });
         }}
         onAdded={revalidate}
       />

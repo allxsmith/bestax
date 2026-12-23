@@ -8,7 +8,7 @@ panel's menu says so.
   ring that fills to a value. Both take the tone their `thresholds` give: `toneOf(value,
 thresholds)` is success, then warning, then danger, with `below` for figures where low is bad.
 - `TimeSeries` draws series over time on bestax-charts' `ComposedChart`: lines, areas or bars,
-  stacked by `stackId`, with a `threshold` line and `marks` such as a deploy. Its rows keep
+  stacked by `stackId`, with a `threshold` line and `marks` such as a deploy, whose labels are left out where they'd overlap. Its rows keep
   the time under `time`. `height` is the least it takes: it fills a panel made taller by the one
   beside it. Under it sits a table of each series' mean, highest and latest value.
   `stacked(id, lines)` stacks lines as areas, and `mirrored` draws one below the zero line, as

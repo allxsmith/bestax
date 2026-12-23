@@ -1,3 +1,24 @@
+# [1.3.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.2.0...@allxsmith/bestax-forms@1.3.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bestax-forms:** put FormDropzone's default files back on a reset button ([b262f64](https://github.com/allxsmith/bestax/commit/b262f64a0ab6acbc3117bb4a64d7187485f2ac6d))
+* **bestax-forms:** read only an aria-invalid of true as an error on FormNumberinput ([b1e0264](https://github.com/allxsmith/bestax/commit/b1e02645566ad98c1ce93c7f76997adca6a97cfd))
+* **bestax-forms:** report a first color pick once, with the form updated before onChangeEnd ([181db0f](https://github.com/allxsmith/bestax/commit/181db0f538385b751fe32727c0506e52641c76b8))
+* **bestax-forms:** say FormSlider marks both thumbs invalid in a range ([46c162f](https://github.com/allxsmith/bestax/commit/46c162f73faae36f5fa779c1705945217dd39acc))
+* **bestax-forms:** take black as an answer on an empty FormColorPicker ([a8e57ec](https://github.com/allxsmith/bestax/commit/a8e57ec9e35f691c975a732833e167efaa896790))
+
+
+### Features
+
+* **bestax-forms:** add FormNumberinput, FormSlider and FormRate ([62b434c](https://github.com/allxsmith/bestax/commit/62b434ce780533d4be0484816fea9fa2c6535a5c))
+* **bestax-forms:** add stories and type tests for the number controls ([42876df](https://github.com/allxsmith/bestax/commit/42876dfe2684ecf3a686ba683c03e4ae284c4d87))
+* **bestax-forms:** add stories for the bound color, tag and file controls ([7f41f0c](https://github.com/allxsmith/bestax/commit/7f41f0c6fb04cef76cb3928f4866201dedbf76cb))
+* **bestax-forms:** add the bound color, tag and file controls ([90d564a](https://github.com/allxsmith/bestax/commit/90d564a53e7a4256ffded3b214969b5ba76dc14d))
+* **bestax-forms:** add the bound date, date range, time and date-time inputs ([945b290](https://github.com/allxsmith/bestax/commit/945b290c953aa27e1b0413891761fe96e3c51a33))
+* **bestax-forms:** let a bound number be cleared ([c5e70ff](https://github.com/allxsmith/bestax/commit/c5e70ffaadfab5b4c943a19623c8f06e0d0027ad))
+
 # [1.2.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.1.0...@allxsmith/bestax-forms@1.2.0) (2026-12-23)
 
 

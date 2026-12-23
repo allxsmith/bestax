@@ -231,7 +231,7 @@ export function Contacts() {
         else now.delete('company');
         return now;
       },
-      { replace: true }
+      { replace: true, preventScrollReset: true }
     );
   const filtered = Boolean(table.state.search || owner || company);
   const clear = () => {
@@ -285,6 +285,7 @@ export function Contacts() {
         renderViewLink={(v, children, active) => (
           <Link
             to={v.key === 'all' ? '/app/contacts' : `?view=${v.key}`}
+            preventScrollReset
             aria-current={active ? 'page' : undefined}
           >
             {children}

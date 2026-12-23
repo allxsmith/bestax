@@ -131,6 +131,18 @@ and the fix.
   what can't convert, for the library.
 - A project's `CLAUDE.md` says the same to an agent working on it, from `_base/CLAUDE.project.md`.
 
+## Naming demo people
+
+The people a template shows are invented, and so are their names. Two rules hold for them:
+
+- **The signed-in person is one person.** The auth kit's demo owner is Casey Miller, initials CM
+  (`_blocks/auth-kit/src/mocks/seed.ts`). A template that names them again, on a team page, an
+  order or a letter, uses the same name and initials.
+- **The name the owner had before Casey isn't used for anyone.** `scripts/templates.test.mjs`
+  refuses it in any file here, tests and comments included, apart from the address the owner was
+  first seeded with, which the auth kit's mock looks for in a returning visitor's browser. The
+  mock renames that visitor's owner too (`renameDemoOwner` in the kit's `mocks/db.ts`).
+
 ## The manifest and the taxonomy
 
 `templates/<slug>/template.json` says what a template is, and `templates/taxonomy.json` holds
@@ -650,6 +662,7 @@ its own stylesheet:
   scripts run, since StackBlitz installs from it alone. It refuses Tailwind CSS and shadcn in any
   manifest or stylesheet (**Built from bestax-bulma**), and names a template whose code never
   starts the page viewer.
+  It refuses the name the demo owner had before in any file (**Naming demo people**).
   It also names a project that can load its own styles ahead of Bulma's (**Bulma's stylesheet
   first**).
 - **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
