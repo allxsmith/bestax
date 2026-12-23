@@ -27,7 +27,7 @@ Resolves #
 ## Checklist
 
 - [ ] I have added a test that fails without the fix
-- [ ] I ran my change and `pnpm all` on my own machine, and all of it passes
+- [ ] I ran my change on my own machine, and `pnpm format` and then `pnpm all` pass, or I say below which checks I ran
 - [ ] I have documented the fix if necessary
 
 ## Origin and references
