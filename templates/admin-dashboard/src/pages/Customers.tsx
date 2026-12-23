@@ -236,6 +236,7 @@ export function Customers() {
                 ? '/app/customers'
                 : `/app/customers?status=${v.key}`
             }
+            preventScrollReset
             aria-current={active ? 'page' : undefined}
           >
             {children}
@@ -359,7 +360,10 @@ export function Customers() {
         onClose={() => {
           setAdding(false);
           if (params.has('add'))
-            setParams(p => (p.delete('add'), p), { replace: true });
+            setParams(p => (p.delete('add'), p), {
+              replace: true,
+              preventScrollReset: true,
+            });
         }}
         onAdded={revalidate}
       />

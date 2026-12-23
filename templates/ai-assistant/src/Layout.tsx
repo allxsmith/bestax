@@ -1,13 +1,8 @@
 import { useEffect } from 'react';
-import {
-  Link,
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-  useMatches,
-} from 'react-router';
+import { Link, Outlet, useMatches } from 'react-router';
 import { Button, Icon, Span, Theme } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteNavbar } from './blocks/site-navbar';
 import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand';
@@ -28,23 +23,10 @@ function usePageTitle() {
   }, [title]);
 }
 
-/**
- * A link to a section of a page, `/#faq`, scrolls to it once the page is
- * there, each time it's followed, the same address again included.
- */
-function useScrollToSection() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (!hash) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
-}
-
 /** Every page: the navbar, the page, then the footer. */
 export function Layout() {
   const { mode } = useColorMode();
   usePageTitle();
-  useScrollToSection();
   return (
     <Theme isRoot colorMode={mode}>
       <SiteNavbar
@@ -97,7 +79,7 @@ export function Layout() {
         ]}
         copyright={`© 2026 ${PRODUCT.company}. An invented company, made for a bestax template.`}
       />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

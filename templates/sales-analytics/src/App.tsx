@@ -11,6 +11,7 @@ import {
   requireSignedIn,
 } from './blocks/auth-kit';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { Deals, dealsLoader } from './pages/Deals.tsx';
 import { Forecast, forecastLoader } from './pages/Forecast.tsx';
@@ -28,6 +29,7 @@ function Root() {
     <Theme isRoot colorMode={mode}>
       <LiveProvider>
         <PageTitle />
+        <ScrollMemory />
         <Outlet />
       </LiveProvider>
     </Theme>

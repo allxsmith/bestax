@@ -130,8 +130,6 @@ body {
   --bulma-section-padding-desktop: 4rem 1.5rem;
 }
 
-/* On a phone the steps' columns overhang the screen, which let the original's
-   page pan sideways. */
 .wedding-steps {
   background: linear-gradient(
     180deg,
@@ -139,7 +137,6 @@ body {
     var(--wedding-lilac) 26%,
     var(--bulma-white) 100%
   );
-  overflow-x: clip;
 }
 
 .wedding-art-wide {

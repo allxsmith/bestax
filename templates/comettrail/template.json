@@ -63,7 +63,8 @@
     "price-history",
     "section-box",
     "site-footer",
-    "site-navbar"
+    "site-navbar",
+    "scroll-memory"
   ],
   "scenes": ["card-art", "comet-coin"],
   "dependencies": {

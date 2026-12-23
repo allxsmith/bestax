@@ -63,7 +63,10 @@ export function Reviews() {
             them.
           </Paragraph>
         </div>
-        <Button color="primary" onClick={() => setAsked({ write: '' })}>
+        <Button
+          color="primary"
+          onClick={() => setAsked({ write: '' }, { preventScrollReset: true })}
+        >
           <Icon name="pen" />
           <span>Write a review</span>
         </Button>
@@ -158,7 +161,9 @@ export function Reviews() {
       </Columns>
       <WriteReview
         open={asked.has('write')}
-        onClose={() => setAsked({}, { replace: true })}
+        onClose={() =>
+          setAsked({}, { replace: true, preventScrollReset: true })
+        }
         onSubmit={() => {
           // A real store would send the review here.
         }}

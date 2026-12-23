@@ -16,12 +16,19 @@ import {
   Input,
   Paragraph,
   Span,
+  StatusRegion,
   Switch,
   Taginput,
   TextArea,
   type TaginputTag,
 } from '@allxsmith/bestax-bulma';
 import { MEMORIES, type Memory } from '../../app/data.ts';
+import {
+  MOMENT_FORMAT,
+  parseMoment,
+  sayWhy,
+  useRefused,
+} from '../../composites/typedDay.ts';
 import { Panel, Row } from '../../composites/app/Page.tsx';
 import { SettingsShell } from '../../composites/app/SettingsShell.tsx';
 import { useSettings } from '../../settings.tsx';
@@ -77,6 +84,9 @@ export function SettingsMemory() {
     'projects',
   ]);
   const [paused, setPaused] = useVisitState<Date | null>('memory:paused', null);
+  const { refused, said, onBlur } = useRefused(parseMoment, [paused], date =>
+    date < new Date() ? 'That time has passed' : undefined
+  );
   const [about, setAbout] = useVisitState(
     'memory:about',
     'I design for print and web. I like plain answers with the reasoning shown.'
@@ -265,12 +275,27 @@ export function SettingsMemory() {
           onChange={setPaused}
           min={new Date()}
           position="top-left"
+          format={MOMENT_FORMAT}
+          locale="en-US"
+          hourFormat="12"
+          parse={parseMoment}
+          // The calendar opens from its button, since one that opened with
+          // the field would take the focus from anyone typing.
+          openOnFocus={false}
+          mobileNative={false}
+          iconLeftName=""
+          triggerIconName="calendar-day"
+          onBlur={onBlur}
+          message={
+            refused?.why ??
+            (paused
+              ? 'Nothing new is kept until then.'
+              : 'Keeps nothing new until then. Type it like 12/31/2026, 5:00 PM.')
+          }
+          aria-invalid={refused ? true : undefined}
+          messageColor={refused ? 'danger' : undefined}
         />
-        <Paragraph textSize="7" textColor="grey" mt="2" mb="0">
-          {paused
-            ? 'Nothing new is kept until then.'
-            : 'Pick a time to stop keeping anything new for a while.'}
-        </Paragraph>
+        <StatusRegion items={said} describe={sayWhy} />
       </Panel>
 
       <Panel

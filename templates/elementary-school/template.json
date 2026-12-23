@@ -40,7 +40,8 @@
     "contact-form",
     "call-to-action",
     "file-save",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["schoolhouse-hill", "school-story"],
   "dependencies": {

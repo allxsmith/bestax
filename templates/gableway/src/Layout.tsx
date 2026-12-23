@@ -1,15 +1,9 @@
 import { useEffect } from 'react';
-import {
-  Link,
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-  useMatches,
-  useNavigate,
-} from 'react-router';
+import { Link, Outlet, useMatches, useNavigate } from 'react-router';
 import { Button, Flex, Icon, Theme } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
 import { SavedCount, useSaved } from './blocks/saved-items';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
@@ -36,21 +30,12 @@ function usePageTitle() {
   }, [title]);
 }
 
-/** A link to a section of a page, `/#neighborhoods`, scrolls to it once the page is there. */
-function useScrollToSection() {
-  const { pathname, hash } = useLocation();
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [pathname, hash]);
-}
-
 /** Every page: the demo notice, the navbar, the page and the footer. */
 export function Layout() {
   const { mode } = useColorMode();
   const saved = useSaved(savedHomes);
   const navigate = useNavigate();
   usePageTitle();
-  useScrollToSection();
   const count = (
     <Flex alignItems="center" gap="0.5">
       <SavedCount
@@ -127,7 +112,7 @@ export function Layout() {
         ]}
         copyright={`© 2026 ${SITE.name} Realty. An invented brokerage, with invented homes and people.`}
       />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

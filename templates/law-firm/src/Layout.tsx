@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { Outlet, ScrollRestoration, useMatches } from 'react-router';
+import { Outlet, useMatches } from 'react-router';
 import {
   Block,
   Button,
@@ -12,6 +12,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
 import { NoticeBar } from './blocks/notice-bar';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
@@ -144,7 +145,7 @@ export function Layout() {
         ]}
         copyright={`© 2026 ${FIRM.name}. An invented firm, made for a bestax template.`}
       />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

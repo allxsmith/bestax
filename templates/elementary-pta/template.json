@@ -31,7 +31,8 @@
     "doc-list",
     "team-grid",
     "file-save",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["fair-tent"],
   "dependencies": {

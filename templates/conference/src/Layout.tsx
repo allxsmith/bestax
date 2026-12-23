@@ -1,13 +1,8 @@
 import { useEffect } from 'react';
-import {
-  Link as RouterLink,
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-  useMatches,
-} from 'react-router';
+import { Link as RouterLink, Outlet, useMatches } from 'react-router';
 import { Button, Icon, Theme } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
@@ -28,15 +23,6 @@ function usePageTitle() {
   }, [title]);
 }
 
-/** A link to a section of a page, `/conduct#getting-help`, scrolls to it. */
-function useScrollToSection() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (!hash) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
-}
-
 /**
  * Every page: the navbar, the page, then the footer, in the conference's
  * colors. Theme sets a harbor blue primary and link and cool grays from
@@ -45,7 +31,6 @@ function useScrollToSection() {
 export function Layout() {
   const { mode } = useColorMode();
   usePageTitle();
-  useScrollToSection();
   return (
     <Theme
       isRoot
@@ -121,7 +106,7 @@ export function Layout() {
         ]}
         copyright={`© ${EVENT.year} ${EVENT.name}. An invented conference, made for a bestax template.`}
       />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

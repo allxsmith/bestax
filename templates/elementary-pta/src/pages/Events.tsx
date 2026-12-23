@@ -56,7 +56,10 @@ export function Events() {
             hasAddons={false}
             value={kind}
             onChange={next =>
-              setParams(next === ALL ? {} : { kind: next }, { replace: true })
+              setParams(next === ALL ? {} : { kind: next }, {
+                replace: true,
+                preventScrollReset: true,
+              })
             }
           >
             {[ALL, ...Object.keys(KINDS)].map(name => (
