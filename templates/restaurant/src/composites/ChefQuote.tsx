@@ -9,11 +9,16 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 
-/** The chef's own words in a Card, in the display face's italic, with who said them. */
+/**
+ * The chef's own words in a Card, in the display face's italic, with who
+ * said them. The card is roomier from a tablet up (`.chef-quote` in
+ * index.css) and keeps Bulma's padding on a phone, where the words and the
+ * name need the width.
+ */
 export function ChefQuote() {
   return (
-    <Card>
-      <Card.Content p="6">
+    <Card className="chef-quote">
+      <Card.Content>
         <Icon
           name="quote-left"
           size="large"

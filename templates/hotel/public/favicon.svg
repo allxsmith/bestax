@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="field" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a1f4f"/>
+      <stop offset="1" stop-color="#1a1030"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="0.5" cy="0.6" r="0.5">
+      <stop offset="0" stop-color="#ffd38a" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#ffd38a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="brass" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#fff0c8"/>
+      <stop offset="0.45" stop-color="#f2c264"/>
+      <stop offset="1" stop-color="#a8701f"/>
+    </linearGradient>
+    <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b57a4e"/>
+      <stop offset="1" stop-color="#6b3d22"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="url(#field)"/>
+  <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="13.25" fill="none" stroke="#ffb3a0" stroke-opacity="0.5" stroke-width="1.5"/>
+  <ellipse cx="32" cy="38" rx="27" ry="22" fill="url(#halo)"/>
+  <rect x="29.5" y="12.5" width="5" height="8" rx="1.5" fill="#c58a2a"/>
+  <ellipse cx="32" cy="12.5" rx="7" ry="3.6" fill="url(#brass)" stroke="#fff3cf" stroke-opacity="0.7" stroke-width="1"/>
+  <path d="M10.5 44C10.5 30 19.5 20 32 20C44.5 20 53.5 30 53.5 44Z" fill="url(#brass)" stroke="#fff3cf" stroke-opacity="0.7" stroke-width="1.25" stroke-linejoin="round"/>
+  <path d="M17 40C17 32 21.5 26.5 27 24.5" fill="none" stroke="#ffffff" stroke-opacity="0.7" stroke-width="3" stroke-linecap="round"/>
+  <rect x="6.5" y="43" width="51" height="9" rx="4" fill="url(#base)" stroke="#ffb3a0" stroke-opacity="0.55" stroke-width="1"/>
+  <path d="M50 8.5q0.6 2.9 3.5 3.5q-2.9 0.6-3.5 3.5q-0.6-2.9-3.5-3.5q2.9-0.6 3.5-3.5z" fill="#fff4ee"/>
+</svg>

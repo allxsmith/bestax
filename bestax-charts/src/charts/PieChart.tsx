@@ -10,6 +10,7 @@ import {
   type PieLabelRenderProps,
   type PieProps,
 } from 'recharts';
+import { useSteadyAnimation } from '../internal/animation';
 import { ChartFrame, chartSize } from '../internal/ChartFrame';
 import { chartTokens } from '../internal/colors';
 import {
@@ -222,6 +223,10 @@ interface SlicePieProps extends Required<
   texts: string[];
   centerLabel: string | undefined;
   pieProps: PieChartProps['pieProps'];
+  animation: Pick<
+    PieProps,
+    'isAnimationActive' | 'onAnimationStart' | 'onAnimationEnd'
+  >;
 }
 
 /**
@@ -243,6 +248,7 @@ function SlicePie({
   labelsPosition,
   strokeWidth,
   pieProps,
+  animation,
 }: SlicePieProps) {
   // Recharts draws its chart's parts only once the chart has a size, so
   // there's a plot area whenever this draws.
@@ -324,6 +330,7 @@ function SlicePie({
       label={showLabels ? renderLabel : false}
       labelLine={outside}
       {...pieProps}
+      {...animation}
     >
       {shown.map(slice => (
         <Cell key={slice.name} fill={slice.fill} />
@@ -420,6 +427,20 @@ export const PieChart = forwardRef<HTMLElement, PieChartProps>(
         : format(slice.value)
     );
 
+    const animation = useSteadyAnimation(entries, [
+      isDonut,
+      thickness,
+      paddingAngle,
+      startAngle,
+      endAngle,
+      showLabels,
+      labelsPosition,
+      width,
+      height,
+      pieProps,
+      chartProps,
+    ]);
+
     return (
       <ChartFrame
         ref={ref}
@@ -449,9 +470,11 @@ export const PieChart = forwardRef<HTMLElement, PieChartProps>(
               labelsPosition={labelsPosition}
               strokeWidth={strokeWidth}
               pieProps={pieProps}
+              animation={animation.animate('slices', pieProps)}
             />
             {tooltip}
             {children}
+            {animation.watch}
           </RechartsPieChart>
         )}
       </ChartFrame>

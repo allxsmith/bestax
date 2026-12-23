@@ -15,13 +15,10 @@ import {
   sessionLive,
   text,
 } from '../http.ts';
+import { checkedFresh, signedOut, stepUpFirst } from '../freshCheck.ts';
 import { rpID } from '../rp.ts';
-import {
-  checkedFresh,
-  ownerCount,
-  signedOut,
-  stepUpFirst,
-} from './security.ts';
+import { pendingInvitations, rolesToGrant } from './invitations.ts';
+import { ownerCount } from './security.ts';
 
 // The team, and leaving it. The mock keeps no team record: every account is
 // on the one team, and its role says what it may do there. The team always
@@ -41,7 +38,8 @@ const lastOwner = () =>
   );
 
 export const teamHandlers = [
-  // Owners and admins see the team; only owners change roles.
+  // Owners and admins see the team, with its pending invitations, and
+  // invite people; only owners change roles.
   http.get('/api/team', async ({ cookies }) => {
     const current = await currentSession(cookies);
     if (!current) return signedOut();
@@ -52,8 +50,11 @@ export const teamHandlers = [
       (a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name)
     );
     return HttpResponse.json({
+      team: { name: authConfig.teamName ?? null },
       members: members.map(publicUser),
       canChangeRoles: user.role === 'owner',
+      inviteRoles: rolesToGrant(user.role),
+      invitations: await pendingInvitations(),
     });
   }),
 
@@ -136,7 +137,11 @@ export const teamHandlers = [
       asking.credentialsVersion !== (stored.credentialsVersion ?? 0)
     )
       refused = 'signed_out';
-    else if (stored.role === 'owner' && (await ownerCount(users)) <= 1)
+    else if (
+      !authConfig.personalAccounts &&
+      stored.role === 'owner' &&
+      (await ownerCount(users)) <= 1
+    )
       refused = 'last_owner';
     else {
       await users.delete(user.id);

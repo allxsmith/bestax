@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import {
+  Block,
   Button,
   Column,
   Columns,
   Container,
+  Divider,
   Hero,
   Navbar,
   Paragraph,
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { SaveTheDate } from './scenes/save-the-date';
 
 /** The menu's items, each pointing at its section of the page. */
 const menu = [
@@ -27,7 +30,7 @@ const offers = [
   'Ante metus dictum at tempor commodo',
 ];
 
-/** The hero: the navbar, the opening lines and the wedding illustration. */
+/** The hero: the navbar, the opening lines and the save-the-date picture. */
 function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -38,7 +41,14 @@ function Header() {
           <Container>
             <Navbar.Brand>
               <Navbar.Item href="#">
-                <img src="/img/logo.svg" width={30} height={30} alt="Home" />
+                {/* From the site's base, so the logo still loads when the
+                    page is served under a path of its own. */}
+                <img
+                  src={`${import.meta.env.BASE_URL}img/logo.svg`}
+                  width={30}
+                  height={30}
+                  alt="Home"
+                />
               </Navbar.Item>
               <Navbar.Item>
                 <h3 className="is-size-4">Wedding Planner</h3>
@@ -76,14 +86,14 @@ function Header() {
                 Gravida rutrum quisque non tellus orci ac auctor. Quis enim
                 lobortis scelerisque fermentum.
               </Paragraph>
-              <hr className="rounded" />
-              <SubTitle as="p" size="3" className="offers-title">
+              <Divider className="wedding-rule" />
+              <SubTitle as="p" size="3" className="wedding-offers">
                 What we offer
               </SubTitle>
               {offers.map(offer => (
                 <Paragraph key={offer} textAlignMobile="centered">
                   <i
-                    className="fa-solid fa-check offer-check"
+                    className="fa-solid fa-check wedding-check"
                     aria-hidden="true"
                   />{' '}
                   {offer}
@@ -95,7 +105,7 @@ function Header() {
                 type="button"
                 textSize="6"
                 isRounded
-                className="learn-more"
+                className="wedding-learn-more"
                 onClick={() =>
                   document.getElementById('features')?.scrollIntoView()
                 }
@@ -104,7 +114,12 @@ function Header() {
               </Button>
             </Column>
             <Column>
-              <img src="/img/hero-invitation.svg" alt="" />
+              {/* The invitation the original showed here, now a scene. It is
+                  decoration, as the original's image was, so screen readers
+                  pass over it. */}
+              <Block mb="0" aria-hidden>
+                <SaveTheDate />
+              </Block>
             </Column>
           </Columns>
         </Container>

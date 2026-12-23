@@ -101,7 +101,10 @@ export interface RateProps
   labelProps?: React.LabelHTMLAttributes<HTMLLabelElement> & {
     [key: string]: unknown;
   };
-  /** Form field name. When set, a hidden input is rendered. */
+  /**
+   * Form field name. When set, a hidden input is rendered. It's disabled with
+   * the Rate, so a disabled Rate posts nothing.
+   */
   name?: string | undefined;
   /** Optional id of the form this hidden input belongs to (use when the input lives outside the form element). */
   form?: string | undefined;
@@ -658,7 +661,13 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
           <span className={rateCustomTextClass}>{customText}</span>
         )}
         {name && (
-          <input type="hidden" name={name} value={currentValue} form={form} />
+          <input
+            type="hidden"
+            name={name}
+            value={currentValue}
+            form={form}
+            disabled={disabled}
+          />
         )}
       </div>
     );

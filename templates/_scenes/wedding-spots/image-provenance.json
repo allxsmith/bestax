@@ -70,6 +70,16 @@
       "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
       "depicts": "A bouquet of flowers among leaves, its stems tied with a ribbon bow, on a soft glow among sparkles.",
       "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wedding-spots-mailbox.svg",
+      "sha256": "c0fb5e971c498b2a624850c4e33de70b32a2425a4b4d4821df171e0c83c04e2c",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wedding-spots/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A mailbox on a post with its flag up and its door open on two sealed letters, and flowers at its foot, on a soft glow among sparkles.",
+      "license": "MIT, under the LICENSE of the bestax repository"
     }
   ]
 }

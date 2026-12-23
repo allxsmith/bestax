@@ -481,6 +481,24 @@ export const Controlled: Story = {
 };
 
 /**
+ * `defaultValue` sets the text the input starts with, and the Autocomplete
+ * keeps it from there.
+ */
+export const DefaultValue: Story = {
+  render: () => (
+    <ResponsiveWrapper>
+      <Autocomplete
+        label="Fruit"
+        data={fruits}
+        defaultValue="Banana"
+        placeholder="Search for a fruit..."
+        clearable
+      />
+    </ResponsiveWrapper>
+  ),
+};
+
+/**
  * Async data loading with debounce simulation.
  */
 export const AsyncData: Story = {

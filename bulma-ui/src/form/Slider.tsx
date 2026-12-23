@@ -31,7 +31,7 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { splitControlState, useFieldMessage } from './useFieldMessage';
 
 /** Valid sizes for the Slider component. */
 export type SliderSize = 'small' | 'medium' | 'large';
@@ -214,7 +214,7 @@ export interface SliderRangeProps extends SliderBaseProps {
  * `Field`.
  * @helperProps Helper props go on the `.slider` wrapper `<div>`, with
  * `className`. The other attributes go on the `<input>`, the low thumb's in
- * range mode.
+ * range mode, where `aria-invalid` and `aria-errormessage` go on both thumbs.
  * @extraProp {boolean} [disabled=false] - Whether the slider is disabled.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the `<input>`, the low thumb's in range mode.
@@ -1194,6 +1194,9 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           aria-orientation={isVertical ? 'vertical' : undefined}
           {...highThumb.aria}
           {...getAriaProps(currentRange[1])}
+          // The state a caller reports is the whole range's, so the high
+          // thumb says it too (#2930).
+          {...splitControlState(thumbRest).control}
           aria-describedby={messageId}
           name={nameHigh}
         />

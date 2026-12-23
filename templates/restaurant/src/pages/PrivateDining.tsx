@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import {
   Avatar,
   Box,
@@ -10,7 +10,6 @@ import {
   Divider,
   Flex,
   Icon,
-  IconText,
   Paragraph,
   Span,
   Strong,
@@ -75,6 +74,18 @@ function Rooms() {
   );
 }
 
+/**
+ * Text that may break after an @ and before a dot, where an address breaks
+ * by convention, so a long one wraps rather than widening its row.
+ */
+const breakable = (text: string) =>
+  text.split(/(?<=@)|(?=\.)/).map((part, i) => (
+    <Fragment key={part + i}>
+      {i > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
+
 /** Who plans the event, and how to reach him. */
 function Host() {
   return (
@@ -99,10 +110,12 @@ function Host() {
             gap="2"
             mb="2"
           >
-            <IconText>
+            {/* The text beside its icon, an address breaking where the
+                row is narrow, so each copy button keeps its right edge. */}
+            <Flex alignItems="center" gap="0.5">
               <Icon name={icon} textColor="grey" />
-              <span>{text}</span>
-            </IconText>
+              <span>{breakable(text)}</span>
+            </Flex>
             <CopyButton
               value={text}
               aria-label={label}

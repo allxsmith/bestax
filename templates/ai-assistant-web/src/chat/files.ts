@@ -8,6 +8,10 @@ export interface FileExcerpt {
   /** Its words, as Markdown, tables included. */
   text?: string;
   image?: { src: string; alt: string };
+  /** Its words as they are, for a file that isn't Markdown. */
+  code?: string;
+  /** Where the file itself is, for one attached in the visit. */
+  url?: string;
 }
 
 const EXCERPTS: Record<string, FileExcerpt> = {
@@ -28,7 +32,7 @@ const EXCERPTS: Record<string, FileExcerpt> = {
       alt: 'A paper receipt lying on a wooden table',
     },
   },
-  'seed-catalogue.pdf': {
+  'seed-catalog.pdf': {
     note: 'Page 14',
     text: `### Tomatoes for less sun
 
@@ -59,7 +63,7 @@ Twelve slides at most.
   },
   'cover-letter.docx': {
     note: 'The first paragraph',
-    text: `I redrew the timetable at my own bus stop because nobody could read it, and the council kept it. You are looking for a designer who is organised and works well in a team. Last year I led a rebrand across 40 shops, on time and 8% under budget.`,
+    text: `I redrew the timetable at my own bus stop because nobody could read it, and the council kept it. You are looking for a designer who is organized and works well in a team. Last year I led a rebrand across 40 shops, on time and 8% under budget.`,
   },
 };
 

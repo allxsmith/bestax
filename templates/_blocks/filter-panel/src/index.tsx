@@ -3,7 +3,14 @@
 // them. Below a desktop the column becomes a sheet a Filters button opens,
 // and the bar keeps its first choices and folds the rest behind More
 // filters. `./filters` holds what the filters mean; this file draws them.
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import {
   Block,
   Button,
@@ -459,6 +466,11 @@ export function ActiveFilters({
       flexWrap="wrap"
       gap="1"
       aria-label="Filters set"
+      // Enter held down presses again, and focus has moved to the next button
+      // by then: one press takes off one filter.
+      onKeyDown={(event: KeyboardEvent) => {
+        if (event.key === 'Enter' && event.repeat) event.preventDefault();
+      }}
     >
       {active.map((filter, index) => (
         <li key={filter.key}>

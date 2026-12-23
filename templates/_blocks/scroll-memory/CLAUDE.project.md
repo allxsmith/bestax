@@ -1,0 +1,19 @@
+## Back, Forward and links to a section: scroll-memory
+
+`src/blocks/scroll-memory/` holds `ScrollMemory`, which draws nothing. It takes the place of React
+Router's `ScrollRestoration`, which mixes up the page a tab opened at with the ones a plain
+`<a href="#pricing">` leads to, so Back could open a page at another one's place.
+
+- A new page opens at its top, and Back and Forward return to where each one was left.
+- A link to a section goes there each time it's followed, whether it's a plain `#pricing` or a
+  router `Link` to `/plans#pricing`. The browser follows a plain one itself, so a link that skips
+  to the page's content still moves the keyboard's focus.
+- Render it once, in the layout every page shares, and don't render `ScrollRestoration` as well.
+  In a layout that some pages leave, it forgets every place when it goes.
+- It keeps the window's place. A panel that scrolls on its own keeps its own only while it stays
+  on the page.
+- To stay put when a choice on the page changes its address, such as a filter, use the router's own
+  `preventScrollReset` on that link or navigation.
+- A link to the top is `#top`. A bare `#` isn't a section, and may open the page at an old place.
+- A plain link's page is kept by its address, so one address reached twice that way has one
+  place: the last.

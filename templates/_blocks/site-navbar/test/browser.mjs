@@ -63,6 +63,33 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // On a page under one of the links, that link is marked as the section the
+  // reader is in, and not as the page itself.
+  async 'marks-the-section-of-a-page-under-it'({ browser, url, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 800 },
+    });
+    await page.goto(`${url}?at=/events/poetry`);
+    const marked = await page
+      .locator('nav a[aria-current]')
+      .evaluateAll(links =>
+        links.map(link => [
+          link.textContent.trim(),
+          link.getAttribute('aria-current'),
+          getComputedStyle(link).fontWeight,
+        ])
+      );
+    expect(
+      'Events alone, as the section, and bold',
+      marked.length === 1 &&
+        marked[0][0] === 'Events' &&
+        marked[0][1] === 'true' &&
+        Number(marked[0][2]) >= 600,
+      marked
+    );
+    await page.close();
+  },
+
   // Over a dark hero, the current page's link reads at rest, hovered and
   // focused: 4.5:1 against whatever is behind it, the fill the hero gives a
   // hovered or focused item included.

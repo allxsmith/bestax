@@ -13,6 +13,7 @@ import {
   type RadarProps,
   type TooltipProps,
 } from 'recharts';
+import { useSteadyAnimation } from '../internal/animation';
 import { ChartFrame, chartSize, useHiddenSeries } from '../internal/ChartFrame';
 import {
   legendItems,
@@ -184,6 +185,18 @@ export const RadarChart = forwardRef<HTMLElement, RadarChartProps>(
     const colors = seriesColors(series);
     const axisLine = { stroke: chartTokens.axis };
 
+    const animation = useSteadyAnimation(data, [
+      dataKey,
+      series,
+      hidden,
+      width,
+      height,
+      angleAxisProps,
+      radiusAxisProps,
+      radarProps,
+      chartProps,
+    ]);
+
     return (
       <ChartFrame
         ref={ref}
@@ -263,6 +276,7 @@ export const RadarChart = forwardRef<HTMLElement, RadarChartProps>(
                 activeDot={{ stroke: chartTokens.stroke }}
                 hide={hidden.includes(item.name)}
                 {...radarProps}
+                {...animation.animate(item.name, radarProps)}
               >
                 {showLabels ? (
                   <LabelList
@@ -273,6 +287,7 @@ export const RadarChart = forwardRef<HTMLElement, RadarChartProps>(
                 ) : null}
               </Radar>
             ))}
+            {animation.watch}
             {children}
           </RechartsRadarChart>
         )}

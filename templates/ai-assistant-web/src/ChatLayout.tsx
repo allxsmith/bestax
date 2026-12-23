@@ -257,6 +257,8 @@ export function ChatLayout() {
                 ? () => {
                     store.remove(chat.id);
                     navigate('/app');
+                    // The menu it was pressed in is gone with the chat.
+                    document.querySelector<HTMLElement>('main')?.focus();
                   }
                 : undefined
             }

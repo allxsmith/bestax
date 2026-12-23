@@ -413,7 +413,7 @@
           "name": "name",
           "type": "string",
           "default": null,
-          "description": "Form field name. When set, one hidden input per tag is rendered.",
+          "description": "Form field name. When set, one hidden input per tag is rendered. They're disabled with the Taginput, so a disabled Taginput posts nothing.",
           "required": false,
           "inherited": false,
           "deprecated": false

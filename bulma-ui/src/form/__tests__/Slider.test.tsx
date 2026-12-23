@@ -3207,3 +3207,98 @@ describe('Escape puts away a value bubble (#2458)', () => {
     expect(bubble()).toHaveClass('is-visible');
   });
 });
+
+// #2930: the error a caller reports is the range's, so both thumbs say it.
+describe('Range error state', () => {
+  it('puts aria-invalid and aria-errormessage on both thumbs', () => {
+    render(
+      <Slider
+        range
+        label="Price"
+        defaultValue={[20, 80]}
+        aria-invalid
+        aria-errormessage="price-error"
+      />
+    );
+    const thumbs = screen.getAllByRole('slider');
+    expect(thumbs).toHaveLength(2);
+    thumbs.forEach(thumb => {
+      expect(thumb).toHaveAttribute('aria-invalid', 'true');
+      expect(thumb).toHaveAttribute('aria-errormessage', 'price-error');
+    });
+  });
+
+  it.each([false, 'grammar'] as const)(
+    'passes aria-invalid=%s to both thumbs as given',
+    invalid => {
+      render(
+        <Slider
+          range
+          label="Price"
+          defaultValue={[20, 80]}
+          aria-invalid={invalid}
+        />
+      );
+      screen.getAllByRole('slider').forEach(thumb => {
+        expect(thumb).toHaveAttribute('aria-invalid', String(invalid));
+      });
+    }
+  );
+
+  it('keeps the message describing both thumbs beside the error', () => {
+    render(
+      <Slider
+        range
+        label="Price"
+        defaultValue={[20, 80]}
+        message="Pick a wider range."
+        aria-invalid
+      />
+    );
+    const message = screen.getByText('Pick a wider range.');
+    screen.getAllByRole('slider').forEach(thumb => {
+      expect(thumb).toHaveAttribute('aria-invalid', 'true');
+      expect(thumb).toHaveAttribute('aria-describedby', message.id);
+    });
+  });
+
+  it('marks the only thumb of a single Slider', () => {
+    render(
+      <Slider
+        label="Price"
+        defaultValue={20}
+        aria-invalid
+        aria-errormessage="price-error"
+      />
+    );
+    const thumb = screen.getByRole('slider');
+    expect(thumb).toHaveAttribute('aria-invalid', 'true');
+    expect(thumb).toHaveAttribute('aria-errormessage', 'price-error');
+  });
+
+  it('sets neither on a thumb when the caller gives neither', () => {
+    render(<Slider range label="Price" defaultValue={[20, 80]} />);
+    screen.getAllByRole('slider').forEach(thumb => {
+      expect(thumb).not.toHaveAttribute('aria-invalid');
+      expect(thumb).not.toHaveAttribute('aria-errormessage');
+    });
+  });
+
+  it('keeps the other attributes on the low thumb alone', () => {
+    render(
+      <Slider
+        range
+        label="Price"
+        defaultValue={[20, 80]}
+        aria-invalid
+        data-testid="low"
+        title="Low"
+      />
+    );
+    const [low, high] = screen.getAllByRole('slider');
+    expect(low).toHaveAttribute('data-testid', 'low');
+    expect(low).toHaveAttribute('title', 'Low');
+    expect(high).not.toHaveAttribute('data-testid');
+    expect(high).not.toHaveAttribute('title');
+  });
+});

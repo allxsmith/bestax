@@ -14,10 +14,14 @@ import {
 import { SoftTag } from '../blocks/marketing-kit';
 import { CATALOG } from '../content';
 
-/** Every service, a tab per kind of care, each with its time, its price and a way to book it. */
+/**
+ * Every service, a tab per kind of care, each with its time, its price and
+ * a way to book it. The tabs wrap onto a second row on a phone
+ * (`.service-tabs` in index.css), so every kind of care shows.
+ */
 export function ServiceCatalog() {
   return (
-    <Tabs defaultValue={0}>
+    <Tabs defaultValue={0} className="service-tabs">
       <Tabs.List>
         {CATALOG.map((tab, index) => (
           <Tabs.Tab key={tab.label} index={index} icon={tab.icon}>
@@ -33,16 +37,21 @@ export function ServiceCatalog() {
                 <Cell key={title}>
                   <Card fullHeight display="flex" flexDirection="column">
                     <Card.Content flexGrow="1">
+                      {/* The price drops under the title where the two don't
+                          fit side by side, so the title keeps its words. */}
                       <Flex
                         justifyContent="space-between"
                         alignItems="flex-start"
-                        gap="4"
+                        flexWrap="wrap"
+                        columnGap="4"
+                        rowGap="2"
+                        mb="2"
                       >
                         <Title
                           as="h3"
                           textSize="5"
                           textWeight="semibold"
-                          mb="2"
+                          mb="0"
                         >
                           {title}
                         </Title>

@@ -1,0 +1,149 @@
+/*
+ * What no helper prop gives the board: columns that share its width down to a
+ * least one, the gray they stand on, the dashed edge of the one a card would
+ * land in, and a phone's one column at a time. The classes are unprefixed, as
+ * in the stylesheet every template loads.
+ */
+.board-columns {
+  display: grid;
+  grid-template-columns: repeat(
+    var(--board-count),
+    minmax(var(--board-min), 1fr)
+  );
+  gap: 1rem;
+}
+
+.board-column {
+  min-width: 0;
+  padding: 0.75rem 0.625rem;
+  border: 1px dashed transparent;
+  border-radius: var(--bulma-radius-large);
+  background-color: var(--bulma-scheme-main-ter);
+}
+
+.board-column.is-target {
+  border-color: var(--bulma-link);
+  background-color: var(--bulma-link-soft);
+}
+
+.board-dot {
+  flex-shrink: 0;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+}
+
+.board-dot:not([class*='has-background']) {
+  background-color: var(--bulma-text-weak);
+}
+
+/* Bulma lets a title break inside a word. A stage's name keeps whole. */
+.board .board-title {
+  word-break: normal;
+}
+
+/* A tag's own gray is the column's, so the count takes the page's. */
+.board .board-count {
+  background-color: var(--bulma-scheme-main);
+}
+
+.board-figure {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.board-cards {
+  display: grid;
+  gap: 0.625rem;
+  margin: 0;
+  list-style: none;
+}
+
+.board-item {
+  min-width: 0;
+}
+
+.board-item[draggable='true'] {
+  cursor: grab;
+}
+
+.board-item.is-dragged {
+  opacity: 0.5;
+}
+
+.board-card {
+  overflow-wrap: break-word;
+}
+
+/* The button floats at the end of the card's first line, so the card's own
+   words need no room kept for it, and pulls out toward the corner. */
+.board-menu {
+  float: inline-end;
+  margin-block: -0.5rem 0;
+  margin-inline: 0.25rem -0.5rem;
+}
+
+.board-menu .dropdown-trigger .button:not(:focus-visible) {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.board-menu .dropdown-menu {
+  min-width: 11rem;
+}
+
+/* Bulma puts this menu's edge on the right whichever way the page reads. */
+.board-menu .dropdown.is-right .dropdown-menu {
+  inset-inline: auto 0;
+}
+
+.board-menu .dropdown-item {
+  padding-inline-end: 1rem;
+  white-space: normal;
+}
+
+.board-menu-label {
+  padding: 0.25rem 1rem 0;
+}
+
+.board-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 5rem;
+  border: 2px dashed var(--bulma-link);
+  border-radius: var(--bulma-radius);
+  color: var(--bulma-link-bold);
+  font-size: var(--bulma-size-7);
+}
+
+@media screen and (max-width: 768px) {
+  .board-columns {
+    display: block;
+  }
+
+  .board-column {
+    padding: 0;
+    background-color: transparent;
+  }
+
+  .board-column:not(.is-shown) {
+    display: none;
+  }
+
+  /* The tab above says these. The heading stays for a screen reader. */
+  .board-column .board-dot:not(.board-menu .board-dot),
+  .board .board-count {
+    display: none;
+  }
+
+  .board .board-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
