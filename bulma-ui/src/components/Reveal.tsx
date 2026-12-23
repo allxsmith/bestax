@@ -406,7 +406,7 @@ function RevealImpl(revealProps: RevealProps) {
   );
 
   const wrapperStyle: React.CSSProperties =
-    cascade || !isAnimated || style?.transition !== undefined
+    cascade || (!isAnimated && !style?.transition)
       ? { ...style }
       : {
           ...style,

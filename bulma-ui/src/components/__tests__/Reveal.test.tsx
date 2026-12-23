@@ -1244,24 +1244,22 @@ describe('Reveal', () => {
       expect(el.style.transitionDuration).toBe('');
 
       const { container: customContainer } = render(
-        <Reveal
-          delay={200}
-          duration={1000}
-          style={{ transition: 'color 2s' }}
-        >
+        <Reveal delay={200} duration={1000} style={{ transition: 'color 2s' }}>
           Custom
         </Reveal>
       );
       const customEl = customContainer.querySelector('.reveal') as HTMLElement;
       expect(customEl.style.transition).toBe('color 2s');
+      expect(customEl.style.transitionDelay).toBe('200ms');
+      expect(customEl.style.transitionDuration).toBe('1000ms');
 
       act(() => {
         listeners.forEach(listener => listener({ matches: true }));
       });
 
       expect(customEl.style.transition).toBe('color 2s');
-      expect(customEl.style.transitionDelay).not.toBe('200ms');
-      expect(customEl.style.transitionDuration).not.toBe('1000ms');
+      expect(customEl.style.transitionDelay).toBe('200ms');
+      expect(customEl.style.transitionDuration).toBe('1000ms');
     });
   });
 
