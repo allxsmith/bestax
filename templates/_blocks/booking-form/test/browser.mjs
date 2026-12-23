@@ -404,7 +404,7 @@ const SCENARIOS = {
   async 'a-birthday-goes-with-the-booking'({ page, expect }) {
     await pickVisit(page);
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Email').fill('jordan@example.com');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();
