@@ -13,7 +13,8 @@ The official [MCP](https://modelcontextprotocol.io) server for
 [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma) —
 React components for Bulma v1 — and the packages beside it, its charts,
 [`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts),
-and its AI kit, [`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai).
+its AI kit, [`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai),
+and its forms, [`@allxsmith/bestax-forms`](https://www.npmjs.com/package/@allxsmith/bestax-forms).
 
 It gives a coding agent the whole library: every component's props (including
 compound sub-parts like `Navbar.Brand`), ~900 working examples, the `--bulma-*`

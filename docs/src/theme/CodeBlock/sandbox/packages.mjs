@@ -1,6 +1,6 @@
 /**
  * The bestax packages beside the library that a live example can use by
- * name: the charts and the AI kit. Each publishes on its own, so a sandbox
+ * name: the charts, the AI kit and the forms package. Each publishes on its own, so a sandbox
  * installs one only for an example that imports from it, along with `peers`,
  * the peers it needs that the create-bestax template does not already have.
  *
@@ -14,7 +14,8 @@
  * `peerNames` lists names from one of those peers that the live scope holds
  * bare as well, for an example to use as an app does once it imports them
  * from the peer: the Recharts elements a chart takes as `children`, such as a
- * `ReferenceLine` or a `Brush`. The scope takes those names rather than the
+ * `ReferenceLine` or a `Brush`, and zod's `z`, which the forms examples write
+ * their schemas with. The scope takes those names rather than the
  * whole module, since Recharts' chart names are the charts' own (`LineChart`)
  * and its `Cell` and `Tooltip` are the library's, and `scope.js` stops the
  * build on a name two sources give (`exportClashes`). A sandbox writes them
@@ -75,6 +76,14 @@ export const EXTRA_PACKAGES = [
       'useChat',
       'useConvos',
     ],
+  },
+  {
+    name: '@allxsmith/bestax-forms',
+    dir: 'bestax-forms',
+    // React Hook Form, which the package takes as a peer, and zod, which it
+    // doesn't depend on and every example writes its schema with.
+    peers: ['react-hook-form', 'zod'],
+    peerNames: { zod: ['z'] },
   },
 ];
 

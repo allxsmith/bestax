@@ -218,7 +218,8 @@ either one is fixed.
   deletes the story's exemption and its entry. The same test pins the project-wide
   setting in `.storybook/preview.ts`, where axe's `color-contrast` rule is off for every story
   until #2188 settles Bulma's stock colors.
-- This Storybook also shows `bestax-charts`' stories, under Charts, and `bestax-ai`'s, under AI.
+- This Storybook also shows `bestax-charts`' stories, under Charts, `bestax-ai`'s, under AI, and
+  `bestax-forms`', under Forms.
   `.storybook/main.ts` loads them from each package's `src` and points the library's package name
   at `src/index.ts`, so their stories and the library's share one copy of each component and no
   build is needed. The argType and axe tests above read them too, from every directory a
