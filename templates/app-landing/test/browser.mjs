@@ -60,6 +60,16 @@ async function scan(code, dist) {
   return decode({ width, height: width, data });
 }
 
+/** Presses a plain link to a section, as a visitor does. */
+const pressLink = (page, hash) =>
+  page.evaluate(to => {
+    const link = document.createElement('a');
+    link.href = to;
+    document.querySelector('main').append(link);
+    link.click();
+    link.remove();
+  }, hash);
+
 export async function run({
   playwright,
   url,
@@ -375,9 +385,7 @@ export async function run({
       await page.goto(`${base}pricing`);
       await goTo('/');
       await page.locator('#reviews').waitFor();
-      await page.evaluate(() => {
-        window.location.hash = '#reviews';
-      });
+      await pressLink(page, '#reviews');
       await page.waitForFunction(() => window.scrollY > 0);
       await page.evaluate(() => window.scrollTo(0, 150));
       await page.waitForFunction(() => window.scrollY === 150);
