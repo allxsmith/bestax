@@ -406,7 +406,7 @@ function RevealImpl(revealProps: RevealProps) {
   );
 
   const wrapperStyle: React.CSSProperties =
-    cascade || !isAnimated
+    cascade || !isAnimated || style?.transition !== undefined
       ? { ...style }
       : {
           ...style,
@@ -428,14 +428,16 @@ function RevealImpl(revealProps: RevealProps) {
             child
           )
         ) {
+          const childStyle = child.props.style;
           return cloneElement(child, {
             // Children.toArray always assigns a key, generating one from
             // the position when the element doesn't already have one.
             key: child.key,
             className: classNames(itemAnimationClasses, child.props.className),
-            style: isAnimated
-              ? { ...itemStyle, ...child.props.style }
-              : child.props.style,
+            style:
+              isAnimated && childStyle?.transition === undefined
+                ? { ...itemStyle, ...childStyle }
+                : childStyle,
           });
         }
 
