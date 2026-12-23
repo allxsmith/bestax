@@ -36,6 +36,13 @@ import {
   EmailLink,
   emailLinkAction,
 } from './pages/EmailLink.tsx';
+import {
+  Invitation,
+  invitationAction,
+  InvitationJoined,
+  invitationJoinedLoader,
+  invitationLoader,
+} from './pages/Invitation.tsx';
 import { Privacy, Terms } from './pages/Legal.tsx';
 import {
   AccountDeleted,
@@ -298,19 +305,19 @@ export const authRoutes: RouteObject[] = [
   },
   // Signed out by SessionTimeout, the session is over or going, so the page
   // goes on to sign in even when the API can't take the sign-out; signing
-  // in again goes back where the visitor was, and after inactivity the
-  // sign-in page says so.
+  // in again goes back where the visitor was, and after inactivity, or once
+  // the account is off the team, the sign-in page says so.
   {
     path: 'sign-out',
     action: async ({ request }: ActionFunctionArgs) => {
       const form = await request.formData();
       const reason = form.get('reason');
+      const why =
+        reason === 'idle' || reason === 'removed' ? reason : undefined;
       await authApi.signOut().catch((error: unknown) => {
-        if (reason !== 'idle' && reason !== 'ended') throw error;
+        if (reason !== 'ended' && !why) throw error;
       });
-      return redirect(
-        signedOutUrl(String(form.get('next') ?? ''), reason === 'idle')
-      );
+      return redirect(signedOutUrl(String(form.get('next') ?? ''), why));
     },
   },
   // The link an email change sends the old address works signed in or out:
@@ -321,6 +328,23 @@ export const authRoutes: RouteObject[] = [
     loader: undoEmailLoader,
     action: undoEmailAction,
     ...page('Undo the email change', 'Account'),
+  },
+  // An invitation's link works signed in or out: signed in as someone else
+  // (whoever sent it, opening it from the demo inbox), the page offers to
+  // sign out and carry on.
+  {
+    path: 'invitation',
+    Component: Invitation,
+    loader: invitationLoader,
+    action: invitationAction,
+    ...page('Join the team', 'Account'),
+  },
+  // Where an invited sign-up lands, signed in.
+  {
+    path: 'invitation/joined',
+    Component: InvitationJoined,
+    loader: invitationJoinedLoader,
+    ...page('You’ve joined the team', 'Account'),
   },
   // The owner may be signed in when the email's cancel link arrives.
   {

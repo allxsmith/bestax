@@ -1,0 +1,15 @@
+{
+  "template": "oakfurrow",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "ef4140a26fcf1e4111c36a555c8e506e7b2824b9c06127a08921372a445def5a",
+      "origin": "original",
+      "made": "2026-12-21",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, a stem and two leaves, written as code. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Oakfurrow's mark: a seedling on a rounded square.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

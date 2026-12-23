@@ -11,8 +11,9 @@
 
 ESLint rules for [`@allxsmith/bestax-bulma`](https://www.npmjs.com/package/@allxsmith/bestax-bulma),
 and for the packages built on it whose components take its helper props:
-[`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts) and
-[`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai).
+[`@allxsmith/bestax-charts`](https://www.npmjs.com/package/@allxsmith/bestax-charts),
+[`@allxsmith/bestax-ai`](https://www.npmjs.com/package/@allxsmith/bestax-ai) and
+[`@allxsmith/bestax-forms`](https://www.npmjs.com/package/@allxsmith/bestax-forms).
 
 Every rule here reports code that does not do what it looks like it does. The
 library's helper props validate by membership and emit nothing for a value they

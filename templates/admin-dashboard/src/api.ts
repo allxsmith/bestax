@@ -3,9 +3,9 @@
 // real backend does.
 import { get, post } from './blocks/auth-kit';
 import type { Contact, Customer, Invoice, Plan } from './data/seed';
-import type { Member, Settings, TeamRole } from './mocks/store';
+import type { Settings } from './mocks/store';
 
-export type { Contact, Customer, Invoice, Member, Plan, Settings, TeamRole };
+export type { Contact, Customer, Invoice, Plan, Settings };
 export type { Status } from './data/seed';
 
 export type Tone =
@@ -74,13 +74,6 @@ export const adminApi = {
   settings: () => get<{ settings: Settings }>('/api/settings'),
   saveSettings: (settings: Partial<Settings>) =>
     post<{ settings: Settings }>('/api/settings', settings),
-  team: () => get<{ team: Member[] }>('/api/team'),
-  invite: (email: string, role: TeamRole) =>
-    post<{ member: Member }>('/api/team/invite', { email, role }),
-  setRole: (email: string, role: TeamRole) =>
-    post<{ ok: true }>('/api/team/role', { email, role }),
-  removeMember: (email: string) =>
-    post<{ ok: true }>('/api/team/remove', { email }),
   resetData: () => post<{ ok: true }>('/api/demo-data/reset'),
 };
 

@@ -3,7 +3,7 @@ import type { WebAuthnCredential } from '@simplewebauthn/server';
 import { authConfig } from '../config.ts';
 import type { Role } from '../api/auth.ts';
 import { hashPassword, verifyPassword } from './password.ts';
-import { DEMO_ACCOUNTS, demoUsers } from './seed.ts';
+import { DEMO_ACCOUNTS, demoUsers, demoInvitations } from './seed.ts';
 
 // The mock API's storage. Everything the "server" knows lives in IndexedDB,
 // so accounts, passkeys and sessions survive a reload. Only the mock opens
@@ -100,7 +100,28 @@ export interface SignUpRecord {
   codeSentAt: number;
   attempts: number;
   verifiedAt?: number;
+  // A sign-up an invitation started: the invitation, and its link's hash as
+  // it was when accepted. The account is made only while that link is still
+  // the invitation's, and takes the role the invitation has then.
+  invitation?: { id: string; tokenHash: string };
   createdAt: number;
+}
+
+// An invitation to the team, from when it's sent until it's accepted,
+// declined, revoked or past its week. It is for one address, and one
+// address has at most one. Like a token, it keeps only its link's hash,
+// which a resend replaces, so the link sent before stops working.
+export interface InvitationRecord {
+  id: string;
+  tokenHash: string;
+  email: string;
+  role: Role;
+  // Who sent it, and their name as it was, for an inviter since deleted.
+  invitedBy: string;
+  invitedByName: string;
+  createdAt: number;
+  sentAt: number;
+  expiresAt: number;
 }
 
 // A message the API would have sent: what the demo inbox shows.
@@ -169,7 +190,7 @@ export interface TokenRecord {
   expiresAt: number;
 }
 
-interface MockApiSchema extends DBSchema {
+export interface MockApiSchema extends DBSchema {
   users: { key: string; value: UserRecord; indexes: { email: string } };
   credentials: {
     key: string;
@@ -186,6 +207,11 @@ interface MockApiSchema extends DBSchema {
   outbox: { key: number; value: OutboxRecord; indexes: { to: string } };
   events: { key: number; value: EventRecord; indexes: { userId: string } };
   tokens: { key: string; value: TokenRecord };
+  invitations: {
+    key: string;
+    value: InvitationRecord;
+    indexes: { email: string; tokenHash: string };
+  };
   meta: { key: string; value: { key: string; value: unknown } };
 }
 
@@ -199,6 +225,7 @@ export type StoreName =
   | 'outbox'
   | 'events'
   | 'tokens'
+  | 'invitations'
   | 'meta';
 
 export const STORES: StoreName[] = [
@@ -210,6 +237,7 @@ export const STORES: StoreName[] = [
   'outbox',
   'events',
   'tokens',
+  'invitations',
   'meta',
 ];
 
@@ -221,7 +249,7 @@ let dbPromise: Promise<MockDb> | undefined;
 // adds what it needs to the one before, so a visitor's data from an older
 // version of the app carries over.
 export function db() {
-  dbPromise ??= openDB<MockApiSchema>(dbName(), 2, {
+  dbPromise ??= openDB<MockApiSchema>(dbName(), 3, {
     // A newer version of the app, opened in another tab, can only upgrade
     // the database once this tab lets go of it, so this tab reloads into
     // the newer version.
@@ -239,11 +267,20 @@ export function db() {
       if (oldVersion < 2) {
         database.createObjectStore('tokens', { keyPath: 'id' });
       }
+      if (oldVersion < 3) {
+        const invitations = database.createObjectStore('invitations', {
+          keyPath: 'id',
+        });
+        // One invitation an address, which the index holds the store to.
+        invitations.createIndex('email', 'email', { unique: true });
+        invitations.createIndex('tokenHash', 'tokenHash', { unique: true });
+      }
     },
   }).then(async database => {
     // The move goes first, so the seed finds the owner at the new address
     // and doesn't add a second one.
     await moveDemoOwner(database);
+    await renameDemoOwner(database);
     await seedOnce(database);
     return database;
   });
@@ -280,12 +317,20 @@ function createFirstStores(database: IDBPDatabase<MockApiSchema>) {
 async function seedOnce(database: MockDb) {
   if (await database.get('meta', 'seeded')) return;
   const users = await demoUsers();
-  const tx = database.transaction(['users', 'meta'], 'readwrite');
+  const invited = await demoInvitations(users[0]);
+  const tx = database.transaction(
+    ['users', 'invitations', 'meta'],
+    'readwrite'
+  );
   const store = tx.objectStore('users');
   if (!(await tx.objectStore('meta').get('seeded'))) {
     for (const user of users)
       if (!(await store.index('email').getKey(user.email)))
         await store.put(user);
+    // The owner's own record, and not one an older build seeded, sent these.
+    if (await store.get(users[0].id))
+      for (const invitation of invited)
+        await tx.objectStore('invitations').put(invitation);
     await tx.objectStore('meta').put({ key: 'seeded', value: Date.now() });
   }
   await tx.done;
@@ -338,6 +383,39 @@ async function moveDemoOwner(database: MockDb) {
   await tx.done;
 }
 
+// The demo owner's first name was the one in that address. A database seeded
+// with it gets the name the demo has now, once, on the account and on the
+// invitations it sent, and only where it is still exactly the seeded one, so
+// a name the visitor chose stands. The marker is apart from the move's, which
+// a browser that already has the short address holds.
+const FIRST_OWNER_NAME = FIRST_OWNER.email
+  .split('@')[0]
+  .split('.')
+  .map(part => part[0].toUpperCase() + part.slice(1))
+  .join(' ');
+const OWNER_RENAMED = 'demo-owner-renamed';
+
+async function renameDemoOwner(database: MockDb) {
+  if (await database.get('meta', OWNER_RENAMED)) return;
+  const { name } = DEMO_ACCOUNTS[0];
+  const tx = database.transaction(
+    ['users', 'invitations', 'meta'],
+    'readwrite'
+  );
+  const users = tx.objectStore('users');
+  const invitations = tx.objectStore('invitations');
+  const meta = tx.objectStore('meta');
+  if (!(await meta.get(OWNER_RENAMED))) {
+    for (const user of await users.getAll())
+      if (user.name === FIRST_OWNER_NAME) await users.put({ ...user, name });
+    for (const invitation of await invitations.getAll())
+      if (invitation.invitedByName === FIRST_OWNER_NAME)
+        await invitations.put({ ...invitation, invitedByName: name });
+    await meta.put({ key: OWNER_RENAMED, value: Date.now() });
+  }
+  await tx.done;
+}
+
 // While an email change can be undone, the old address is held for the
 // account it came from: sign-up, single sign-on and other accounts' email
 // changes treat it as taken, so nobody can claim it and break the undo. A
@@ -374,6 +452,51 @@ export async function addUserOnce(user: UserRecord) {
   return existing || held
     ? { user: existing, created: false }
     : { user, created: true };
+}
+
+// Whether an account with role `by` may invite someone as `role`: an owner
+// as anything, an admin as a member or an admin, a member as nothing.
+export const mayGrant = (by: Role | undefined, role: Role) =>
+  by === 'owner' || (by === 'admin' && role !== 'owner');
+
+// Makes the account an invitation is for, and spends the invitation, in one
+// transaction: the invitation is read, checked and deleted where the
+// account is added, so a link works once however many sign-ups it started,
+// and a revoke, a resend or a decline that landed first leaves no account.
+// The account takes the role the invitation has now. `taken` when the
+// address has an account or is held for one, as addUserOnce says it.
+export async function addInvitedUser(
+  user: Omit<UserRecord, 'role'>,
+  invitation: { id: string; tokenHash: string }
+) {
+  const tx = (await db()).transaction(
+    ['users', 'meta', 'invitations'],
+    'readwrite'
+  );
+  const users = tx.objectStore('users');
+  const invitations = tx.objectStore('invitations');
+  const stored = await invitations.get(invitation.id);
+  // Whoever sent it must still be able to: an invitation from an account
+  // that has since been demoted or deleted grants nothing.
+  const inviter = stored && (await users.get(stored.invitedBy));
+  const live =
+    stored &&
+    stored.tokenHash === invitation.tokenHash &&
+    stored.email === user.email &&
+    stored.expiresAt >= Date.now() &&
+    mayGrant(inviter?.role, stored.role);
+  const taken =
+    Boolean(await users.index('email').getKey(user.email)) ||
+    Boolean(await holderOf(tx.objectStore('meta'), user.email));
+  let created: UserRecord | undefined;
+  if (live && !taken) {
+    created = { ...user, role: stored.role };
+    await users.add(created);
+    await invitations.delete(stored.id);
+  }
+  await tx.done;
+  if (created) return { user: created, invitation: stored! };
+  return { refused: live ? ('taken' as const) : ('invitation' as const) };
 }
 
 // Empties every store and puts the demo accounts back.

@@ -66,12 +66,17 @@ const changedRaw = (await readFile(changedFilesPath, 'utf8'))
   .map(l => l.trim())
   .filter(Boolean);
 // The source trees whose stories this Storybook holds: the library's, and the
-// charts' and AI kit's beside it (.storybook/main.ts). index.json's paths are
+// charts', AI kit's and forms package's beside it (.storybook/main.ts). index.json's paths are
 // relative to bulma-ui, so "bulma-ui/src/x" is "./src/x" and
 // "bestax-charts/src/x" is "../bestax-charts/src/x". story-screenshots.yml's
 // "Changed files" step greps for the same trees, and
 // scripts/story-screenshots.test.mjs holds them together.
-const STORY_ROOTS = ['bulma-ui/src/', 'bestax-charts/src/', 'bestax-ai/src/'];
+const STORY_ROOTS = [
+  'bulma-ui/src/',
+  'bestax-charts/src/',
+  'bestax-ai/src/',
+  'bestax-forms/src/',
+];
 const changed = new Set(
   changedRaw
     .filter(f => STORY_ROOTS.some(rootDir => f.startsWith(rootDir)))

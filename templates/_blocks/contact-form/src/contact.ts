@@ -70,6 +70,33 @@ export function toDate(day: string) {
   return new Date(year, month - 1, date, 12);
 }
 
+/** The `format` that shows a DateInput's day as `MM/DD/YYYY`, in `en-US`. */
+export const DAY_FORMAT: Intl.DateTimeFormatOptions = {
+  month: '2-digit',
+  day: '2-digit',
+  year: 'numeric',
+};
+
+/** What to say under a date field whose text isn't a day. */
+export const NOT_A_DAY = 'That isn’t a day. Write it as MM/DD/YYYY.';
+
+/**
+ * A day from what a visitor types, `01/15/2027` or `01152027`, or from
+ * `2027-01-15`, as a browser fills one in. Null when it's none of them, or no
+ * such day.
+ */
+export function parseDay(typed: string) {
+  // The year goes last, so one check covers both orders.
+  const words = typed.trim().replace(/^(\d{4})-(\d{2})-(\d{2})$/, '$2/$3/$1');
+  const parts = /^(?=\d{8}$|\d+\/\d+\/)(\d{1,2})\/?(\d{1,2})\/?(\d{4})$/.exec(
+    words
+  );
+  if (!parts) return null;
+  const [month, date, year] = parts.slice(1).map(Number);
+  const day = new Date(year, month - 1, date);
+  return day.getMonth() === month - 1 && day.getDate() === date ? day : null;
+}
+
 /** Midnight, so today itself is a day a date field can take. */
 export function startOfToday() {
   const now = new Date();
@@ -123,7 +150,7 @@ export function findProblems(
   if (topicFirst) topic();
   if (!values.name.trim()) say('name', WORDING.name);
   if (!values.email.trim()) say('email', WORDING.email);
-  else if (!/^\S+@\S+\.\S+$/.test(values.email.trim()))
+  else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()))
     found.email = words.emailShape ?? WORDING.emailShape;
   if (!topicFirst) topic();
   for (const field of fields) {

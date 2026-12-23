@@ -184,7 +184,7 @@ export const STARTERS: Starter[] = [
             ['Ran', 'Running', 'pnpm test totals (6 passed)'],
           ]),
           {
-            text: "The loop does two jobs at once: it skips cancelled orders and it adds up the rest. Splitting them makes each one plain:\n\n```ts\nexport function sumOrderTotals(orders: Order[]) {\n  const counted = orders.filter(order => order.status !== 'cancelled');\n  return {\n    total: counted.reduce((sum, order) => sum + order.totalCents, 0),\n    count: counted.length,\n  };\n}\n```",
+            text: "The loop does two jobs at once: it skips canceled orders and it adds up the rest. Splitting them makes each one plain:\n\n```ts\nexport function sumOrderTotals(orders: Order[]) {\n  const counted = orders.filter(order => order.status !== 'canceled');\n  return {\n    total: counted.reduce((sum, order) => sum + order.totalCents, 0),\n    count: counted.length,\n  };\n}\n```",
           },
           fileChange({
             path: 'src/orders/totals.ts',

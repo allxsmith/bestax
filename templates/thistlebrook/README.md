@@ -1,0 +1,62 @@
+# Thistlebrook
+
+An invented bank and its credit cards: the public site, a card application, and the banking app
+behind a sign-in. It's built with [bestax](https://bestax.io), React components for Bulma v1, and
+its charts with bestax-charts.
+
+**It's a demo, with no real money.** Thistlebrook isn't a bank. Every name, person, rate and
+figure is made up, nothing is an offer or advice, and nothing you type leaves your browser. Don't
+type your own details: the application starts filled in with an invented applicant, and the one
+form that takes a card accepts only the demo's test numbers, which start `0000`, a range no card
+network issues from.
+
+- **Home**, **the Everyday card** and **Apply:** what the bank offers, the card's demo rates beside
+  a calculator of what it earns, and the three cards compared.
+- **The application:** five steps, from a name to a card design. A mock decides from the income
+  alone: under $15,000 is declined, $15,000 up to $30,000 gets a closer look, and anything from
+  there is approved. A half-filled application waits in the tab.
+- **The bank's home:** balances over 30 or 90 days, the card, when it's used, budgets, the latest
+  payments and what's due next.
+- **Cards:** freeze and unfreeze, spending limits, where the card works, a replacement, travel
+  notices, and the virtual card's number, which shows after a fresh check that it's you and hides
+  itself a minute later.
+- **Rewards**, **Statements** and **Autopay:** points to redeem, where each month went, and how
+  the card is paid.
+- **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
+  pages, from the auth kit.
+
+What you change stays in your browser, in IndexedDB, until **Reset the data** in the app's sidebar
+puts it back. The demo's today is always December 16, 2026.
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+Inside the bestax repository, the folder doesn't run on its own: run
+`pnpm --filter @allxsmith/bestax-docs template dev thistlebrook`, which writes the project out with
+its blocks and scenes, installs it and starts it.
+
+The sign-in page offers the demo's accounts.
+
+## A real backend
+
+The app calls `/api/...` with `fetch`, through `src/api.ts`, and a mock answers in the browser:
+the auth kit's handlers for accounts and `src/mocks/handlers.ts` for the bank. To use a server,
+answer the same paths there, check the session on each, and set `VITE_API_MOCK=off` in a `.env`
+file, which leaves the mock out of the build. The card number's path answers `step_up` until the
+session has confirmed it's its owner, as the auth kit's README, in `src/blocks/auth-kit/`,
+describes. A real card form is a payment provider's: don't turn this one into it.
+
+## Images
+
+The cards are the card-art scene and the sign-in's picture is the shine-card scene, both from the
+bestax scene library and drawn as code. The favicon is a hand-written SVG drawn for this template.
+`image-provenance.json` records them. The charts are drawn by bestax-charts from the data, and the
+icons are Font Awesome's free set.
+
+## License
+
+MIT, as `LICENSE` says.

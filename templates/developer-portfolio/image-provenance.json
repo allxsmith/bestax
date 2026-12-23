@@ -1,0 +1,15 @@
+{
+  "template": "developer-portfolio",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "8edd4bdb630b09ecafed352a442e03794af0c196e52b6e5764843983cda63222",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and two strokes, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white terminal prompt on a blue rounded square, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

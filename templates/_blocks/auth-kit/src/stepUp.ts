@@ -38,7 +38,7 @@ export const STEP_UP_INTENT = 'step-up';
 // when that arrives. Checks are numbered, and Cancel marks every one started
 // so far, so a later submission can't unmark one still running.
 let checksStarted = 0;
-let checksCancelled = 0;
+let checksCanceled = 0;
 // The passkey checks running now. Once the check has passed, the change is
 // on its way and Cancel can't stop it, so the dialog offers Cancel only
 // while this is above zero.
@@ -54,7 +54,7 @@ export const watchChecks = (watcher: () => void) => {
 };
 export const canCancelCheck = () => checksRunning > 0;
 export function cancelStepUp() {
-  checksCancelled = checksStarted;
+  checksCanceled = checksStarted;
   WebAuthnAbortService.cancelCeremony();
 }
 
@@ -68,20 +68,20 @@ export async function confirmItsYou(
 ) {
   if (fields.method === 'passkey') {
     const check = (checksStarted += 1);
-    const stopIfCancelled = () => {
-      if (signal?.aborted || check <= checksCancelled)
-        throw new Error('The passkey request was cancelled.');
+    const stopIfCanceled = () => {
+      if (signal?.aborted || check <= checksCanceled)
+        throw new Error('The passkey request was canceled.');
     };
     const closePrompt = () => WebAuthnAbortService.cancelCeremony();
     signal?.addEventListener('abort', closePrompt);
     running(1);
     try {
       const { options } = await accountApi.stepUpOptions();
-      stopIfCancelled();
+      stopIfCanceled();
       const response = await startAuthentication({ optionsJSON: options });
-      stopIfCancelled();
+      stopIfCanceled();
       const passed = await accountApi.stepUp({ method: 'passkey', response });
-      stopIfCancelled();
+      stopIfCanceled();
       return passed;
     } finally {
       signal?.removeEventListener('abort', closePrompt);
@@ -93,7 +93,7 @@ export async function confirmItsYou(
       ? { method: 'code', code: fields.code }
       : { method: 'password', password: fields.password }
   );
-  if (signal?.aborted) throw new Error('The check was cancelled.');
+  if (signal?.aborted) throw new Error('The check was canceled.');
   return passed;
 }
 

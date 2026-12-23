@@ -133,7 +133,10 @@ react (#1012), so restore them on its PR; when the peer range itself moves, chan
   from the create-vite release npm calls `latest` (`node scripts/check-create-vite-drift.mjs
 --report` prints the same comparison). To catch up, scaffold both starters with and without
   `--eslint`, compare their tsconfigs, devDependencies, `vite.config` and `src/main` with the
-  templates and the constants, and close the issue from the PR (#1049, #1304). The App, its
+  templates and the constants, and close the issue from the PR (#1049, #1304). Keep the `build`
+  option `vite.config` has and create-vite's doesn't: it keeps Bulma's CSS ahead of the app's own
+  in a build that splits (#3026), and `src/__tests__/templates.test.ts` runs a real build to hold
+  it there. `templates/_base/vite.config.ts` is the same file, byte for byte. The App, its
   assets, the README and `_gitignore` differ on purpose, and the script doesn't compare them. TypeScript follows create-vite too: 7 under
   Oxlint, and 6 under ESLint, since typescript-eslint can't load 7 yet (#394). A file the
   catch-up adds or removes has to reach the docs sandboxes too, and

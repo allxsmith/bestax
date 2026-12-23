@@ -20,9 +20,12 @@
     { "path": "/app/account/two-factor", "title": "Two-factor sign-in" },
     { "path": "/app/team", "title": "Team" },
     { "path": "/sign-in/locked", "title": "Account locked" },
+    { "path": "/account-deleted", "title": "Account deleted" },
     { "path": "/errors/401", "title": "Sign in to continue" },
     { "path": "/errors/403", "title": "No access" },
-    { "path": "/legal/terms", "title": "Terms of service" }
+    { "path": "/nowhere", "title": "Page not found" },
+    { "path": "/legal/terms", "title": "Terms of service" },
+    { "path": "/legal/privacy", "title": "Privacy policy" }
   ],
   "blocks": [
     "auth-kit",
@@ -32,7 +35,8 @@
     "feature-grid",
     "faq",
     "call-to-action",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["key-shield", "scene-kit"],
   "tags": [

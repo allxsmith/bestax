@@ -142,6 +142,7 @@ function Panels({ host }: { host: string }) {
               id="errors"
               title="Errors"
               compact
+              status="firing"
               data={{
                 columns: [
                   { key: 'handler', label: 'Handler' },

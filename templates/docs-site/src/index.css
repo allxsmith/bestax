@@ -1,0 +1,21 @@
+/*
+ * What no component or helper sets, from Bulma's own variables, so it
+ * follows the color scheme.
+ */
+
+/* The sidebar on the scheme's second shade, which no helper of the frame's
+   nav sets. */
+.app-frame {
+  --bulma-app-frame-nav-background: var(--bulma-scheme-main-bis);
+}
+
+/* The line under the part of the site on show, in the bar. */
+.navbar-start > .navbar-item[aria-current] {
+  box-shadow: inset 0 -2px 0 var(--bulma-primary);
+}
+
+/* The words of a page stop at a length that is easy to read. */
+.doc-page {
+  max-width: 46rem;
+  margin-inline: auto;
+}

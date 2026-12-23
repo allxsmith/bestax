@@ -6,10 +6,15 @@
  * window, and each part that crowded a phone fits: the team page's tables
  * and role tiles, the dashboard's newest workspaces, plan mix, revenue range,
  * health tiles and rings, a customer's invoices and details, and the
- * settings form's buttons and alerts (#2834).
+ * settings form's buttons and alerts (#2834). The team page shows the demo's
+ * accounts and its pending invitation, and changes them (#2808). An invoice's button saves the
+ * invoice (#2814).
  *
  * The header across the top is the app shell block's, whose own test holds
  * it to the window, so each page is measured with it hidden.
+ *
+ * Back, Forward, a reload and the page's own filters are tried in Firefox and
+ * WebKit too.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -49,6 +54,14 @@ async function signedIn(browser, app, width) {
   });
   await page.goto(`${app}/`);
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock API answers a little after its worker has the page.
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return headers.get('content-type')?.includes('json');
+    });
+  for (let i = 0; i < 100 && !(await answers()); i++)
+    await page.waitForTimeout(50);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -63,6 +76,23 @@ async function signedIn(browser, app, width) {
   if (problem) throw new Error(problem);
   return page;
 }
+
+/** A POST or GET to the mock API from the page. */
+const api = (page, path, body) =>
+  page.evaluate(
+    async ({ path, body }) => {
+      const response = await fetch(
+        path,
+        body && {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      );
+      return response.json();
+    },
+    { path, body }
+  );
 
 /** Opens `path` and waits for its page header, with the app's header hidden. */
 async function open(page, app, path) {
@@ -116,6 +146,94 @@ const SCENARIOS = {
       );
       await page.close();
     }
+  },
+
+  // The team page is the auth kit's team: the demo's accounts and an
+  // invitation from the start, and what an owner and an admin may change.
+  async 'the-team-is-the-accounts'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/settings/team');
+    const members = page.getByTestId('members');
+    const invitations = page.getByTestId('invitations');
+    const rows = members.locator('tbody tr');
+    const felix = 'felix.hartmann@example.com';
+    const listed = await rows.allInnerTexts();
+    expect(
+      'three accounts and a pending invitation show from the start',
+      listed.length === 3 &&
+        ['Casey Miller', 'Rosa Lindqvist', 'Mateo Ferreira'].every(name =>
+          listed.some(row => row.includes(name))
+        ) &&
+        (await invitations.innerText()).includes(felix),
+      listed
+    );
+    const told = async () =>
+      (await api(page, '/api/overview')).notices.some(each =>
+        each.text.includes(felix)
+      );
+    const before = await told();
+    await api(page, '/api/demo/sign-in-as', {
+      email: 'rosa.lindqvist@example.com',
+    });
+    const toMember = await told();
+    await api(page, '/api/demo/sign-in-as', { email: 'demo@example.com' });
+    await page
+      .getByRole('button', { name: `Revoke the invitation for ${felix}` })
+      .click();
+    await invitations.waitFor({ state: 'detached' });
+    expect(
+      'the bell speaks of a pending invitation, and to no member',
+      before && !toMember && !(await told())
+    );
+
+    await page
+      .getByRole('combobox', { name: "Rosa Lindqvist's role" })
+      .selectOption('admin');
+    await page
+      .getByRole('button', { name: "Save Rosa Lindqvist's role" })
+      .click();
+    await page.getByText('Rosa Lindqvist is now an admin.').waitFor();
+    await page.getByRole('button', { name: 'Remove Mateo Ferreira' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Remove from the team' })
+      .click();
+    await page.getByText('Mateo Ferreira is off the team.').waitFor();
+    const { accounts } = await api(page, '/api/demo/accounts');
+    const { members: left } = await api(page, '/api/team');
+    expect(
+      'a role changes on Save, and a removed account is gone',
+      left.length === 2 &&
+        left.find(each => each.name === 'Rosa Lindqvist')?.role === 'admin' &&
+        !accounts.some(each => each.name === 'Mateo Ferreira'),
+      left.map(each => `${each.name} ${each.role}`)
+    );
+
+    await api(page, '/api/demo/sign-in-as', {
+      email: 'rosa.lindqvist@example.com',
+    });
+    await open(page, app, '/app/settings/team');
+    expect(
+      'an admin sees the team and may invite, not change roles or remove',
+      (await rows.count()) === 2 &&
+        (await members.getByRole('button').count()) === 0 &&
+        (await members.getByRole('combobox').count()) === 0 &&
+        (await page
+          .getByRole('button', { name: 'Invite someone' })
+          .first()
+          .isVisible())
+    );
+
+    // The only owner is sent here from the security center.
+    await api(page, '/api/demo/sign-in-as', { email: 'demo@example.com' });
+    await open(page, app, '/app/account/security');
+    const link = page.locator('main a[href$="/app/settings/team"]');
+    await link.first().waitFor();
+    expect(
+      "the security center links the team's only owner to the team page",
+      (await link.count()) > 0
+    );
+    await page.close();
   },
 
   // The dashboard's panels fit their cards: the newest workspaces with each
@@ -223,6 +341,70 @@ const SCENARIOS = {
     }
   },
 
+  // Each invoice's button saves that invoice, from the overview's short list
+  // and from the Invoices tab's whole one, on a phone too.
+  async 'an-invoice-downloads'({ browser, app, expect }) {
+    for (const width of [320, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app/customers/cedar-analytics');
+      for (const tab of ['Overview', 'Invoices']) {
+        await page.getByRole('tab', { name: tab }).click();
+        const rows = page
+          .getByRole('table', { name: 'Invoices' })
+          .locator('tbody tr:visible');
+        await rows.first().waitFor();
+        for (const row of [rows.first(), rows.last()]) {
+          const [id, date, , amount] = await row
+            .getByRole('cell')
+            .allInnerTexts();
+          const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            row.getByRole('button', { name: `Download ${id}` }).click(),
+          ]);
+          const chunks = [];
+          for await (const chunk of await download.createReadStream())
+            chunks.push(chunk);
+          const text = chunks.map(chunk => chunk.toString('utf8')).join('');
+          expect(
+            `${id} saves from ${tab} as a file of its own, ${width}`,
+            download.suggestedFilename() === `${id}.txt` &&
+              [id, date, amount, 'Cedar Analytics'].every(part =>
+                text.includes(part)
+              ),
+            { file: download.suggestedFilename(), text }
+          );
+        }
+      }
+      await page.close();
+    }
+  },
+
+  // The browser's own check stops most of these in the form, so they go
+  // straight to the mock API, which a real server would stand in for.
+  async 'a-customer-needs-a-real-email'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    const add = email =>
+      page.evaluate(async email => {
+        const sent = await fetch('/api/customers', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            name: 'Quillmoor Pottery',
+            owner: 'Ada',
+            email,
+          }),
+        });
+        return sent.status;
+      }, email);
+    for (const email of ['ada@quillmoor@example.com', 'ada@', 'ada']) {
+      const status = await add(email);
+      expect(`${email} is refused`, status === 400, status);
+    }
+    const status = await add('ada@quillmoor.example');
+    expect('a real one is taken', status >= 200 && status < 300, status);
+    await page.close();
+  },
+
   // The settings form's Cancel starts no further left than the fields, and
   // an alert's title takes two lines at most.
   async 'settings-line-up'({ browser, app, expect }) {
@@ -258,6 +440,77 @@ const SCENARIOS = {
       await page.close();
     }
   },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-returns-to-the-place'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await signedIn(browser, app, 1280);
+        await page.setViewportSize({ width: 1280, height: 400 });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.includes(address));
+        };
+
+        const [from, to] = ['/app/customers', '/app/settings'];
+        await open(page, app, from);
+        await leaveAt('the first page scrolls', 150);
+        await press(`a[href="${to}"]`, to);
+        await isAt('a link opens a page at its top', 0);
+        await leaveAt('the second page scrolls', 90);
+        await page.goBack();
+        await isAt('Back returns to the place', 150);
+        await page.goForward();
+        await isAt('and so does Forward', 90);
+        await page.reload();
+        await isAt('and a reload', 90);
+
+        for (const [path, name, selector, address] of [
+          [
+            '/app/customers',
+            'a view',
+            'main a[href="/app/customers?status=trial"]',
+            'status=trial',
+          ],
+        ]) {
+          await open(page, app, path);
+          await leaveAt(`${path} scrolls`, 60);
+          await press(selector, address);
+          await isAt(`${name} keeps ${path} where it is`, 60);
+        }
+
+        // The header's search opens the page's own form without moving it.
+        await open(page, app, '/app/customers');
+        await leaveAt('/app/customers scrolls again', 60);
+        await page.keyboard.press('Control+k');
+        await page.keyboard.type('Add a customer');
+        await page.getByRole('option', { name: 'Add a customer' }).waitFor();
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.search === '?add=1');
+        await isAt('adding from the search keeps the page where it is', 60);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -281,7 +534,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

@@ -16,10 +16,7 @@ import {
   useSubmit,
   type ActionFunctionArgs,
 } from 'react-router';
-import {
-  startRegistration,
-  WebAuthnAbortService,
-} from '@simplewebauthn/browser';
+import { WebAuthnAbortService } from '@simplewebauthn/browser';
 import {
   Button,
   Card,
@@ -55,7 +52,7 @@ import { DemoInbox } from '../components/DemoInbox.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { StepUpDialog } from '../components/StepUpDialog.tsx';
 import { errorMessage } from '../errors.ts';
-import { syncPasskeys } from '../passkeys.ts';
+import { makePasskey, syncPasskeys } from '../passkeys.ts';
 import {
   confirmItsYou,
   needsStepUp,
@@ -78,9 +75,9 @@ type Fields = Record<string, string>;
 // one is open. While a check still runs before it, there's no prompt yet,
 // so the add is marked to stop before it opens one. Each submission starts
 // unmarked.
-let addingCancelled = false;
+let addingCanceled = false;
 function cancelAdding() {
-  addingCancelled = true;
+  addingCanceled = true;
   WebAuthnAbortService.cancelCeremony();
 }
 
@@ -92,14 +89,9 @@ async function perform(fields: Fields, signal: AbortSignal) {
   switch (fields.intent) {
     case 'add-passkey': {
       const { options } = await accountApi.addPasskeyOptions();
-      if (addingCancelled || signal.aborted)
-        throw new Error('The passkey request was cancelled.');
+      if (addingCanceled) throw new Error('The passkey request was canceled.');
       // Leaving the page closes the browser's prompt, as Cancel does.
-      const closePrompt = () => WebAuthnAbortService.cancelCeremony();
-      signal.addEventListener('abort', closePrompt);
-      const response = await startRegistration({
-        optionsJSON: options,
-      }).finally(() => signal.removeEventListener('abort', closePrompt));
+      const response = await makePasskey(options, signal);
       const { passkey, passkeys } = await accountApi.addPasskey(response);
       syncPasskeys(passkeys);
       return { added: passkey };
@@ -210,26 +202,26 @@ async function attempt(fields: Fields, request: Request) {
     return { intent: fields.intent, ...outcome };
   } catch (error) {
     signInAgainIf(error, request);
-    // An add cancelled while it waited doesn't go on to ask for a check.
-    const cancelled = () =>
-      fields.intent === 'add-passkey' && addingCancelled
+    // An add canceled while it waited doesn't go on to ask for a check.
+    const canceled = () =>
+      fields.intent === 'add-passkey' && addingCanceled
         ? {
             intent: fields.intent,
-            error: 'The passkey request was cancelled.',
+            error: 'The passkey request was canceled.',
           }
         : undefined;
     if (needsStepUp(error)) {
-      const before = cancelled();
+      const before = canceled();
       if (before) return before;
       const offer = await offerStepUp(fields, request);
-      return cancelled() ?? { intent: fields.intent, ...offer };
+      return canceled() ?? { intent: fields.intent, ...offer };
     }
     return { intent: fields.intent, error: errorMessage(error) };
   }
 }
 
 export async function securityAction({ request }: ActionFunctionArgs) {
-  addingCancelled = false;
+  addingCanceled = false;
   const form = Object.fromEntries(await request.formData()) as Fields;
   // A change that needs the check before its own dialog (a new password)
   // asks for it first.

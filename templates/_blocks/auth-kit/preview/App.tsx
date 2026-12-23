@@ -1,4 +1,4 @@
-import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
+import { createBrowserRouter, Outlet } from 'react-router';
 import {
   PageTitle,
   accountRoutes,
@@ -9,6 +9,7 @@ import {
   requireSignedIn,
 } from './blocks/auth-kit';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout } from './AppLayout.tsx';
 import { Dashboard, dashboardAction } from './Dashboard.tsx';
 import { Home } from './Home.tsx';
@@ -21,7 +22,7 @@ function Root() {
     <>
       <PageTitle />
       <Outlet />
-      <ScrollRestoration />
+      <ScrollMemory />
     </>
   );
 }

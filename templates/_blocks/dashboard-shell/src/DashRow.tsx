@@ -185,6 +185,8 @@ export function DashRow({
         trigger={
           <Flex
             alignItems="center"
+            // On the narrowest phones a long title and its tags don't fit one line.
+            flexWrap="wrap"
             gap="2"
             py="2"
             // Room for the buttons that move the row, which sit over its end.
@@ -258,7 +260,7 @@ export interface DashLineProps {
   sizes?: number[];
   /**
    * A line of small tiles, which sit two across on a phone and three on a
-   * tablet in place of stacking.
+   * tablet in place of stacking. On the narrowest phones they stack too.
    */
   tiles?: boolean;
   /** The panels: `DashPanel`s, each with an `id`. */

@@ -1,4 +1,4 @@
-import { Button, Buttons, Icon } from '@allxsmith/bestax-bulma';
+import { Buttons, Icon, IconButton } from '@allxsmith/bestax-bulma';
 
 /**
  * The brand colors come from bulma-social (imported in main.tsx): its
@@ -36,20 +36,21 @@ const links = [
 /** The round social buttons under the title. */
 function SocialLinks() {
   return (
-    <Buttons isCentered>
+    <Buttons isCentered className="soon-social">
       {links.map(link => (
-        <Button
+        <IconButton
           key={link.className}
           as="a"
           href={link.href}
           target="_blank"
           rel="noopener noreferrer"
           size="medium"
+          isRounded
           className={link.className}
           aria-label={link.label}
         >
           <Icon name={link.icon} variant="brands" features="fa-lg" />
-        </Button>
+        </IconButton>
       ))}
     </Buttons>
   );
