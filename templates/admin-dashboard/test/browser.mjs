@@ -350,6 +350,16 @@ const SCENARIOS = {
           await press(selector, address);
           await isAt(`${name} keeps ${path} where it is`, 60);
         }
+
+        // The header's search opens the page's own form without moving it.
+        await open(page, app, '/app/customers');
+        await leaveAt('/app/customers scrolls again', 60);
+        await page.keyboard.press('Control+k');
+        await page.keyboard.type('Add a customer');
+        await page.getByRole('option', { name: 'Add a customer' }).waitFor();
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.search === '?add=1');
+        await isAt('adding from the search keeps the page where it is', 60);
         await page.close();
       } finally {
         await browser.close();

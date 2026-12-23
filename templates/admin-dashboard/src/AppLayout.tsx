@@ -3,6 +3,7 @@ import {
   Link,
   Outlet,
   useLoaderData,
+  useLocation,
   useNavigate,
   useRevalidator,
   useSubmit,
@@ -129,6 +130,7 @@ export function AppLayout() {
   const { counts, search, notices } = useLoaderData<typeof layoutLoader>();
   const session = useSession();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const submit = useSubmit();
   const role = session?.user.role ?? 'member';
   // The workspace's settings and team are for an owner or an admin (App.tsx
@@ -233,7 +235,10 @@ export function AppLayout() {
               hint: <Tag>{c.plan}</Tag>,
             })),
           ]}
-          onSelect={to => navigate(to)}
+          // An action on the page already open shows its form over it, where it is.
+          onSelect={to =>
+            navigate(to, { preventScrollReset: to === `${pathname}?add=1` })
+          }
         />
       }
       actions={
