@@ -195,6 +195,57 @@ function assertOne(problems, pattern) {
 const taxonomyCopy = () =>
   JSON.parse(readFileSync(join(REPO, TAXONOMY), 'utf8'));
 
+/** A regex literal with an @ in it that's tested, or kept in a constant. */
+const AT_PATTERN =
+  /\/((?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+)\/([a-z]*)(?=\s*(?:\.test\(|;))/g;
+
+/** A refusal that asks only whether there's an @. */
+const AT_ONLY =
+  /!\s*[\w.?()[\]'"`]+\.includes\((['"`])@\1\)|\.indexOf\((['"`])@\2\)\s*(?:<\s*0|===?\s*-1)/;
+
+/** Whether `source` checks an email in a way that takes a bad one. */
+function looseEmail(source) {
+  if (AT_ONLY.test(source)) return true;
+  return [...source.matchAll(AT_PATTERN)].some(([, body, flags]) => {
+    if (!body.includes('@')) return false;
+    let pattern;
+    try {
+      pattern = new RegExp(body, flags.replace(/[gy]/g, ''));
+    } catch {
+      return false; // Slashes that weren't a regex.
+    }
+    return (
+      pattern.test('ana@example.com') &&
+      ['ana@reyes@example.com', 'ana@', 'ana@example'].some(bad =>
+        pattern.test(bad)
+      )
+    );
+  });
+}
+
+describe('looseEmail', () => {
+  for (const source of [
+    String.raw`/^\S+@\S+\.\S+$/.test(email)`,
+    String.raw`/^[^\s@]+@\S+$/.test(email)`,
+    String.raw`const EMAIL = /^.+@.+\..+$/i;`,
+    '!/@/.test(email)',
+    "!email?.includes('@')",
+    "!email.trim().includes('@')",
+    "!form['email'].includes('@')",
+    "email.indexOf('@') < 0",
+  ])
+    it(`finds ${source}`, () => assert.equal(looseEmail(source), true));
+
+  for (const source of [
+    String.raw`/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)`,
+    String.raw`/^(?!.*@.*@)\S+@\S+\.\S+$/.test(email)`,
+    String.raw`/^[=+\-@\t\r]/.test(cell)`,
+    "email.includes('@') ? 'Check the domain' : 'Add an @'",
+    "import { Box } from '@allxsmith/bestax-bulma';",
+  ])
+    it(`passes ${source}`, () => assert.equal(looseEmail(source), false));
+});
+
 describe('the repo', () => {
   it('holds every template, manifest and screenshot to the rules', () => {
     assert.deepEqual(checkTemplates(REPO), []);
@@ -209,19 +260,17 @@ describe('the repo', () => {
     );
   });
 
-  it('checks an email for one @, never with a check that takes two', () => {
-    // The loose pattern, and a refusal that asks only whether there's an @.
-    // `includes('@')` alone may pick the wording for one already refused.
-    const loose = /\\S\+@|!\s*[\w.?]+\.includes\((['"`])@\1\)/;
+  it('checks an email for one @ and a domain with a dot', () => {
     const found = git(REPO, 'ls-files', '-z', '--', 'templates')
       .split('\0')
       .filter(path => /\.[cm]?[jt]sx?$/.test(path))
-      .filter(path => loose.test(readFileSync(join(REPO, path), 'utf8')));
+      .filter(path => looseEmail(readFileSync(join(REPO, path), 'utf8')));
     assert.deepEqual(
       found,
       [],
-      `${found.join(', ')}: the email check takes an address with two @ signs. ` +
-        String.raw`Use /^[^\s@]+@[^\s@]+\.[^\s@]+$/ instead.`
+      `${found.join(', ')}: the email check takes "ana@reyes@example.com", "ana@" or ` +
+        String.raw`"ana@example". Use /^[^\s@]+@[^\s@]+\.[^\s@]+$/ instead. ` +
+        "To pick a message for an address already refused, write includes('@') with no !."
     );
   });
 
