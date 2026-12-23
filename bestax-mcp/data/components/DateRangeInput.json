@@ -296,7 +296,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Earliest selectable date, for either end. A `min` before year 1 is raised to 1 January of year 1, where the range starts without one too.",
+          "description": "Earliest selectable date, for either end. Its time of day doesn't count, so `min={new Date()}` allows today, which commits as today at midnight. A `min` before year 1 is raised to 1 January of year 1, where the range starts without one too.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1001,7 +1001,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Earliest selectable date, for either end. A `min` before year 1 is raised to 1 January of year 1, where the range starts without one too.",
+          "description": "Earliest selectable date, for either end. Its time of day doesn't count, so `min={new Date()}` allows today, which commits as today at midnight. A `min` before year 1 is raised to 1 January of year 1, where the range starts without one too.",
           "required": false,
           "inherited": false,
           "deprecated": false

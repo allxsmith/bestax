@@ -55,6 +55,47 @@ This example demonstrates the `Radios` component wrapping multiple `Radio` child
 
 ---
 
+### Disabling the Group
+
+`disabled` on the group disables every radio in it, the way a disabled [`Fieldset`](./fieldset.md) does. Each radio takes it as the default for its own `disabled`, so one with `disabled={false}` stays enabled. With `as="fieldset"` the `<fieldset>` gets the native attribute too, and the browser then disables every radio whatever its own prop says.
+
+```tsx live
+<Radios label="Delivery" name="delivery-disabled" disabled>
+  <Radio value="standard">Standard</Radio>
+  <Radio value="express">Express</Radio>
+  <Radio value="pickup">Pick up</Radio>
+</Radios>
+```
+
+---
+
+### Focus and Blur
+
+`onFocus` and `onBlur` are for the group as a whole. Each fires once, as focus comes into the group and as it leaves, and not as focus moves from one radio to the next, as an arrow key moves it. That's what a form needs to mark the field touched and validate it when the user is done with it. That holds for a click from one radio to the next too: while either handler is set, the group cancels the mouse press on a radio's label, which would otherwise take focus off the group for a moment. Dragging to select a label's text doesn't start there then. The `ref` holds the group element: the `<div>`, or the `<fieldset>` with `as="fieldset"`.
+
+```tsx live
+function TouchedGroup() {
+  const [touched, setTouched] = useState(false);
+  return (
+    <>
+      <Radios
+        label="Delivery"
+        name="delivery-touched"
+        onBlur={() => setTouched(true)}
+        message={touched ? 'You left the group.' : 'Tab through the group.'}
+      >
+        <Radio value="standard">Standard</Radio>
+        <Radio value="express">Express</Radio>
+        <Radio value="pickup">Pick up</Radio>
+      </Radios>
+      <Button onClick={() => setTouched(false)}>Reset</Button>
+    </>
+  );
+}
+```
+
+---
+
 ### Context-Aware Rendering
 
 The `Radios` component is context-aware: it detects whether it is already inside a `Field` or `Control` and adjusts its rendering accordingly. This means you can use it standalone with a `label` prop (it wraps itself in Field+Control), inside a `Field` (it skips its own Field), or inside both `Field` and `Control` (it renders only the raw radio group).
@@ -308,6 +349,8 @@ function RadiosWrappedFormDemo() {
 - Each child should be a `Radio` for proper labeling and accessibility.
 - The radios share the group's `name`, or one the group generates when you give it none, so the browser treats them as one group: one Tab stop, the arrow keys move and pick, and only one is checked. A checked radio is sent with a form under that name, so pass `name` to choose the key it's sent under.
 - The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it. That holds with `as="fieldset"` too.
+- `onFocus` and `onBlur` on the group fire once as focus enters and leaves it, not for each radio or arrow key, so an error shown on blur appears when the user has left the group and not while they're still choosing.
+- A disabled group disables each radio natively, so they leave the Tab order and are announced as unavailable. As a `<div>` the group itself carries no disabled state. With `as="fieldset"` the `<fieldset>` is disabled too.
 
 ---
 
@@ -338,6 +381,9 @@ function RadiosWrappedFormDemo() {
 | `value`          | `string`                                                                        | —       | Currently-selected value (controlled mode).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `defaultValue`   | `string`                                                                        | —       | Initial selected value (uncontrolled mode).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `onChange`       | `(value: string) => void`                                                       | —       | Fires when the selection changes; receives the value picked. Passed without `value` or `defaultValue`, it still has the group manage the selection, starting from the radio with `defaultChecked`.                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `disabled`       | `boolean`                                                                       | `false` | Disables every radio in the group, the way a disabled `Fieldset` does: each takes it as the default for its own `disabled`, so one given `disabled={false}` stays enabled. Unset, the group follows a disabled `Fieldset` around it, and `false` keeps its radios enabled inside one, though the browser still disables them there. With `as="fieldset"` the `<fieldset>` gets the native attribute too, and the browser then disables every radio whatever its own prop says.                                                                                                                                                                         |
+| `onFocus`        | `React.FocusEventHandler<HTMLDivElement \| HTMLFieldSetElement>`                | —       | Fires when focus comes into the group from outside it, once, and not as it moves from one radio to the next. The event's `target` is the radio that took focus.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `onBlur`         | `React.FocusEventHandler<HTMLDivElement \| HTMLFieldSetElement>`                | —       | Fires when focus leaves the group as a whole, once, and not as it moves from one radio to the next, as an arrow key moves it. The event's `target` is the radio that lost focus. While this or `onFocus` is set, the group cancels the mouse press on a radio's label, which would otherwise take focus off the group before the click puts it on that radio, so a click from one radio to the next fires neither. A drag can't start a text selection on a label then.                                                                                                                                                                                |
 | `children`       | `React.ReactNode`                                                               | —       | **Required.** Radio elements to render in the group.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `as`             | `'div'` \| `'fieldset'`                                                         | `'div'` | The element the group renders as. With `fieldset` it's a native `<fieldset>` that keeps `role="radiogroup"`. Where the group renders a `Field` of its own, that `Field` is the `<fieldset>` and the `label` is its `<legend>`, in the label column when `horizontal`, so the legend names the group with no ids to wire. Your other attributes then go on the `<fieldset>`, while `className` and the helper props stay on the box that lays out the radios. Inside an outer `Field` there's no legend: the group element itself is the `<fieldset>`, named by that `Field`'s label as before. `div`, the default, renders the group as it always has. |
 | `labelSize`      | `'small'` \| `'normal'` \| `'medium'` \| `'large'`                              | —       | Size for the label (used in horizontal layouts).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
@@ -345,6 +391,7 @@ function RadiosWrappedFormDemo() {
 | `message`        | `React.ReactNode`                                                               | —       | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `messageColor`   | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `fieldClassName` | `string`                                                                        | —       | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `ref`            | `React.Ref<HTMLDivElement \| HTMLFieldSetElement>`                              | —       | Ref forwarded to the group element: the `<div>`, or the `<fieldset>` with `as="fieldset"`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | `...`            | Bulma helper props                                                              | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 **Subcomponents:**

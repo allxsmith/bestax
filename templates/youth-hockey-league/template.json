@@ -1,0 +1,139 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Frostmere Valley",
+  "description": "A youth hockey league's site, with teams by age group, a schedule, rinks, game sheets, standings, tournaments, news, and registration for families.",
+  "kind": "sports/league",
+  "industries": ["sports/youth-sports"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar", "full-bleed-hero"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/teams/u12",
+      "title": "Teams"
+    },
+    {
+      "path": "/teams/u12/kettle-bend",
+      "title": "A team"
+    },
+    {
+      "path": "/schedule/u12",
+      "title": "Schedule"
+    },
+    {
+      "path": "/results/u12",
+      "title": "Results"
+    },
+    {
+      "path": "/results/u12/game-40",
+      "title": "A game sheet"
+    },
+    {
+      "path": "/standings/u12",
+      "title": "Standings"
+    },
+    {
+      "path": "/standings/u10",
+      "title": "The youngest group, with no standings"
+    },
+    {
+      "path": "/rinks",
+      "title": "Rinks"
+    },
+    {
+      "path": "/tournaments",
+      "title": "Tournaments"
+    },
+    {
+      "path": "/tournaments/harvest-cup",
+      "title": "A tournament"
+    },
+    {
+      "path": "/news",
+      "title": "News"
+    },
+    {
+      "path": "/news/holiday-cup-schedule",
+      "title": "A news article"
+    },
+    {
+      "path": "/sign-in",
+      "title": "Sign in"
+    },
+    {
+      "path": "/register",
+      "title": "Register a player"
+    },
+    {
+      "path": "/register/check",
+      "title": "Registration with things to fix"
+    },
+    {
+      "path": "/register/done",
+      "title": "Registered"
+    },
+    {
+      "path": "/family",
+      "title": "Your family"
+    },
+    {
+      "path": "/account/security",
+      "title": "Security"
+    }
+  ],
+  "blocks": [
+    "auth-kit",
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "call-to-action",
+    "site-footer",
+    "section-box",
+    "leaderboard",
+    "chart-panel",
+    "file-save",
+    "league-kit",
+    "standings",
+    "fixtures",
+    "scoreboard",
+    "bracket",
+    "team-header"
+  ],
+  "scenes": ["night-rink", "paper-desk", "cafe-counter", "medal"],
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "sports",
+    "league",
+    "youth-hockey",
+    "standings",
+    "schedule",
+    "game-sheet",
+    "bracket",
+    "rosters",
+    "rinks",
+    "tournaments",
+    "news",
+    "registration-form",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}

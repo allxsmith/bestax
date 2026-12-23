@@ -19,11 +19,11 @@ function SiteNavbar({ route }: { route: Route }) {
   const close = () => setOpen(false);
 
   return (
-    <Container id="navbar-container">
-      <Navbar>
+    <Container>
+      <Navbar className="tropico-navbar">
         <Navbar.Brand>
           <Navbar.Item href="https://bulma.io">
-            <span className="wordmark">Bulma</span>
+            <span className="tropico-wordmark">Bulma</span>
           </Navbar.Item>
           <Navbar.Burger active={open} onClick={() => setOpen(!open)} />
         </Navbar.Brand>
@@ -47,8 +47,7 @@ function SiteNavbar({ route }: { route: Route }) {
                 <Button
                   as="a"
                   href={routes.contact}
-                  color="primary"
-                  className="is-orange"
+                  className="tropico-orange"
                   onClick={close}
                 >
                   <strong>Get a quote</strong>
