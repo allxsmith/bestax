@@ -11,14 +11,26 @@ import { expectTypeOf } from 'vitest';
 import { z } from 'zod';
 import { Form } from '../Form';
 import { FormAutocomplete } from '../FormAutocomplete';
+import { FormCascader } from '../FormCascader';
+import { FormCheckbox } from '../FormCheckbox';
+import { FormCheckboxCard } from '../FormCheckboxCard';
+import { FormCheckboxes } from '../FormCheckboxes';
+import { FormCombobox } from '../FormCombobox';
 import { FormDateInput } from '../FormDateInput';
 import { FormDateRangeInput } from '../FormDateRangeInput';
 import { FormDateTimeInput } from '../FormDateTimeInput';
 import { FormInput, type FormInputProps } from '../FormInput';
+import { FormNumberinput } from '../FormNumberinput';
 import { FormPasswordInput } from '../FormPasswordInput';
 import { FormPinInput } from '../FormPinInput';
+import { FormRadios } from '../FormRadios';
+import { FormRate } from '../FormRate';
+import { FormSelect } from '../FormSelect';
+import { FormSlider } from '../FormSlider';
+import { FormSwitch } from '../FormSwitch';
 import { FormTextArea } from '../FormTextArea';
 import { FormTimeInput } from '../FormTimeInput';
+import { FormTreeSelect } from '../FormTreeSelect';
 import { useForm } from '../useForm';
 
 const schema = z.object({
@@ -32,6 +44,8 @@ const schema = z.object({
   day: z.date(),
   until: z.date().nullable(),
   stay: z.tuple([z.date(), z.date()]),
+  floor: z.number().nullable(),
+  price: z.tuple([z.number(), z.number()]),
 });
 type In = z.input<typeof schema>;
 const defaults: In = {
@@ -44,6 +58,8 @@ const defaults: In = {
   day: new Date(2026, 5, 16),
   until: null,
   stay: [new Date(2026, 5, 16), new Date(2026, 5, 19)],
+  floor: null,
+  price: [20, 80],
 };
 
 describe("a bound control's types", () => {
@@ -111,6 +127,40 @@ describe("a bound control's types", () => {
           <FormDateInput name="stay.0" control={control} />
           {/* @ts-expect-error: not a field of the form */}
           <FormTimeInput name="at" control={control} />
+          <FormNumberinput
+            name="seats"
+            control={control}
+            min={1}
+            onChange={seats =>
+              expectTypeOf(seats).toEqualTypeOf<number | null>()
+            }
+          />
+          <FormNumberinput name="floor" control={control} />
+          {/* @ts-expect-error: `allowEmpty` is always on, so it isn't a prop */}
+          <FormNumberinput name="floor" control={control} allowEmpty />
+          {/* @ts-expect-error: `email` holds a string, not a number */}
+          <FormNumberinput name="email" control={control} />
+          <FormRate name="seats" control={control} max={10} />
+          {/* @ts-expect-error: not a field of the form */}
+          <FormRate name="stars" control={control} />
+          <FormSlider
+            name="seats"
+            control={control}
+            onChange={seats => expectTypeOf(seats).toEqualTypeOf<number>()}
+          />
+          <FormSlider
+            name="price"
+            control={control}
+            range
+            minDistance={5}
+            onChange={pair =>
+              expectTypeOf(pair).toEqualTypeOf<[number, number]>()
+            }
+          />
+          {/* One end of a pair is a number field of its own. */}
+          <FormSlider name="price.0" control={control} />
+          {/* @ts-expect-error: `minDistance` is a range Slider's */}
+          <FormSlider name="seats" control={control} minDistance={5} />
         </Form>
       );
     }
@@ -141,6 +191,22 @@ describe("a bound control's types", () => {
       );
     }
     expect(UnrenderedDates).toBeTypeOf('function');
+
+    // Never rendered, as above.
+    function UnrenderedNumbers() {
+      const { control } = useForm({ schema, defaultValues: defaults });
+      return (
+        <>
+          {/* @ts-expect-error: `email` holds a string, not a number */}
+          <FormRate name="email" control={control} />
+          {/* @ts-expect-error: `price` holds a pair, which takes `range` */}
+          <FormSlider name="price" control={control} />
+          {/* @ts-expect-error: `seats` holds a number, not a pair */}
+          <FormSlider name="seats" control={control} range />
+        </>
+      );
+    }
+    expect(UnrenderedNumbers).toBeTypeOf('function');
   });
 
   it('checks `name` against explicit type arguments', () => {
@@ -170,6 +236,90 @@ describe("a bound control's types", () => {
       );
     }
     render(<Probe />);
+  });
+
+  it('holds each choice control to the fields it can show', () => {
+    const choices = z.object({
+      agreed: z.boolean(),
+      maybe: z.boolean().optional(),
+      plan: z.enum(['free', 'team']),
+      city: z.string().nullable(),
+      tags: z.array(z.string()),
+      seats: z.number(),
+      size: z.coerce.number<string>(),
+    });
+
+    // Never rendered: only the types are read here.
+    function Unrendered() {
+      const { control } = useForm({ schema: choices });
+      return (
+        <>
+          <FormCheckbox name="agreed" control={control} message="Help" />
+          <FormSwitch name="maybe" control={control} value="yes" />
+          <FormCheckboxCard name="agreed" control={control} title="Card" />
+          {/* @ts-expect-error: `plan` holds a string, not a boolean */}
+          <FormCheckbox name="plan" control={control} />
+          {/* @ts-expect-error: the form owns `checked` */}
+          <FormSwitch name="agreed" control={control} checked />
+          {/* @ts-expect-error: `tags` holds an array, not a boolean */}
+          <FormCheckboxCard name="tags" control={control} />
+
+          <FormCheckboxes name="tags" control={control} />
+          {/* @ts-expect-error: `plan` holds one string, not an array */}
+          <FormCheckboxes name="plan" control={control} />
+          <FormRadios name="plan" control={control}>
+            {null}
+          </FormRadios>
+          {/* @ts-expect-error: `tags` holds an array, not one string */}
+          <FormRadios name="tags" control={control}>
+            {null}
+          </FormRadios>
+
+          <FormSelect name="plan" control={control} />
+          {/* A number to `onSubmit`, and a string to the field. */}
+          <FormSelect name="size" control={control} />
+          <FormSelect name="tags" control={control} multiple />
+          {/* @ts-expect-error: an array field needs `multiple` */}
+          <FormSelect name="tags" control={control} />
+          {/* @ts-expect-error: `multiple` needs an array field */}
+          <FormSelect name="plan" control={control} multiple />
+
+          <FormCombobox
+            name="city"
+            control={control}
+            data={['Oslo']}
+            onChange={city => expectTypeOf(city).toEqualTypeOf<string | null>()}
+          />
+          <FormCombobox
+            name="tags"
+            control={control}
+            data={['new']}
+            multiple
+            onChange={tags => expectTypeOf(tags).toEqualTypeOf<string[]>()}
+          />
+          {/* @ts-expect-error: an array field needs `multiple` */}
+          <FormCombobox name="tags" control={control} data={[]} />
+          {/* @ts-expect-error: `data` is required: parts bind with FormField */}
+          <FormCombobox name="city" control={control} />
+
+          <FormTreeSelect name="city" control={control} data={[]} clearable />
+          <FormTreeSelect
+            name="tags"
+            control={control}
+            data={[]}
+            selectionMode="checkbox"
+            checkedStrategy="parent"
+          />
+          {/* @ts-expect-error: an array field needs a checkbox mode */}
+          <FormTreeSelect name="tags" control={control} data={[]} />
+
+          <FormCascader name="city" control={control} data={[]} />
+          {/* @ts-expect-error: `seats` holds a number, not a string */}
+          <FormCascader name="seats" control={control} data={[]} />
+        </>
+      );
+    }
+    expect(Unrendered).toBeTypeOf('function');
   });
 
   it("matches the component's props to its props interface", () => {

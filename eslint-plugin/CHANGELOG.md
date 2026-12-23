@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.5.0...@allxsmith/eslint-plugin-bestax@1.6.0) (2026-12-23)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on the bound text controls ([520df72](https://github.com/allxsmith/bestax/commit/520df729edfcf8306710dcbb8964a15368ad1188))
+
 # [1.5.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.4.1...@allxsmith/eslint-plugin-bestax@1.5.0) (2026-12-23)
 
 

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "App download",
+  "description": "The ways to get a mobile app: a button for each store with its name in words, a QR code for a phone's camera, and a form that emails the link.",
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "qr": "^0.7.2"
+  }
+}

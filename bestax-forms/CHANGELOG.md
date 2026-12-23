@@ -1,3 +1,23 @@
+# [1.1.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.0.0...@allxsmith/bestax-forms@1.1.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bestax-forms:** disable a bound control's field in the form inside a disabled Fieldset ([c7a8e13](https://github.com/allxsmith/bestax/commit/c7a8e1389db46d4214e8c8811963e8e19e25ca6f))
+* **bestax-forms:** drop the stale note that Autocomplete reads no defaultValue ([46ed941](https://github.com/allxsmith/bestax/commit/46ed9415db470d05f14a57f996efb917b242f91f))
+* **bestax-forms:** say a disabled Fieldset wins over a bound control's own disabled ([de2d8da](https://github.com/allxsmith/bestax/commit/de2d8daaad0e2d2df680d6c6d468ab0a3d10b1d4))
+* **bestax-forms:** say a form with a schema still reads rules.deps ([6dc218b](https://github.com/allxsmith/bestax/commit/6dc218baf038039d81fc37e0b56487b439ba32b0))
+* **bestax-forms:** say what a schema does with a disabled bound field ([c79ac6a](https://github.com/allxsmith/bestax/commit/c79ac6a549c246fcba09fec005b37de18511db40))
+* **bestax-forms:** say which rules a form with a schema still reads ([fbbd6c2](https://github.com/allxsmith/bestax/commit/fbbd6c268112b1b575e5a6b26bb4e03bf4cb8c9c))
+
+
+### Features
+
+* **bestax-forms:** add FormInput and FormPinInput, the first bound controls ([4883454](https://github.com/allxsmith/bestax/commit/4883454096afa7775caaa81f6d5914d54a1d4599))
+* **bestax-forms:** add FormTextArea, FormPasswordInput and FormAutocomplete ([0405266](https://github.com/allxsmith/bestax/commit/04052664bf956e1b0841e7c0897d7b275be31362))
+* **bestax-forms:** add stories for FormInput and FormPinInput ([3f39400](https://github.com/allxsmith/bestax/commit/3f394002ba008ac1866d6ac612c1d4b5a4e88f86))
+* **bestax-forms:** add stories for FormTextArea, FormPasswordInput and FormAutocomplete ([38fd486](https://github.com/allxsmith/bestax/commit/38fd486158d4a7399962422d5a26f01c6633bdfa))
+
 # 1.0.0 (2026-12-23)
 
 

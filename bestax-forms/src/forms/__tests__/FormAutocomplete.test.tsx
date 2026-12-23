@@ -1,5 +1,5 @@
 import type React from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -89,6 +89,10 @@ describe('FormAutocomplete', () => {
     expect(form.getValues('fruit')).toBe('');
     expect(input).toHaveValue('');
     expect(onSelect).toHaveBeenLastCalledWith(null);
+    // Moving to the button isn't leaving the control, and leaving it is.
+    expect(form.getFieldState('fruit').isTouched).toBe(false);
+    act(() => screen.getByRole('button', { name: 'Save' }).focus());
+    expect(form.getFieldState('fruit').isTouched).toBe(true);
   });
 
   it("leaves onChange the DOM event it is on Autocomplete, which the form doesn't read", async () => {
