@@ -7,6 +7,18 @@
  */
 /* global document, window, getComputedStyle */
 
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Pick a reason, the second day the Calendar allows, and its first open time. */
 async function pickVisit(page) {
   await page.getByText('A haircut').first().click();
@@ -515,6 +527,18 @@ const SCENARIOS = {
       half === "“0517” isn't a date. Use MM/DD/YYYY" &&
         (await birthday.evaluate(input => document.activeElement === input)),
       half
+    );
+    await birthday.fill('30/11/1988');
+    await page.getByLabel('Mobile phone').focus();
+    expect(
+      'a bad date is said aloud as the field is left',
+      (await saidAloud(page, "“30/11/1988” isn't a date")) &&
+        (await birthday.getAttribute('aria-invalid')) === 'true'
+    );
+    await type('11/30/1988');
+    expect(
+      'and a good one clears the mark',
+      (await birthday.getAttribute('aria-invalid')) === null
     );
     await type('01/01/2999');
     await send.click();

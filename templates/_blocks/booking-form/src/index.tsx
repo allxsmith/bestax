@@ -153,8 +153,11 @@ export function BookingForm({
   const [problems, setProblems] = useState<Problems>({});
 
   // What the form says when it's sent with something to fix. Enter leaves focus
-  // in the field, and one that has it already gives a screen reader no news.
+  // in the field, and one that has it already gives a screen reader no news. It
+  // says why a birthday was refused too, since the focus has left it by then.
   const [said, setSaid] = useState<Said[]>([]);
+  const say = (text: string) =>
+    setSaid(([last]) => [{ id: String(Number(last?.id ?? 0) + 1), text }]);
 
   const reason = reasons.find(r => r.value === reasonValue) ?? null;
   const provider = providers.find(p => p.value === providerValue) ?? null;
@@ -185,6 +188,7 @@ export function BookingForm({
         ...current,
         birthday: notADate(typed.trim()),
       }));
+      say(notADate(typed.trim()));
     }
   };
 
@@ -209,13 +213,8 @@ export function BookingForm({
       const target = document.getElementById(`${id}-${firstProblem}`);
       // Focus moving there reads the problem out. Where it is already, the
       // region does, with a new id so the same words are said again.
-      if (target === document.activeElement)
-        setSaid(([last]) => [
-          {
-            id: String(Number(last?.id ?? 0) + 1),
-            text: found[firstProblem] ?? '',
-          },
-        ]);
+      if (target === document.activeElement) say(found[firstProblem] ?? '');
+      else setSaid([]);
       target?.focus();
       return;
     }
