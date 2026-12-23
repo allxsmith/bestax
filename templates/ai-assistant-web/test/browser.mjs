@@ -232,6 +232,43 @@ const SCENARIOS = {
     }
   },
 
+  // The new chat's greeting stops short of the page viewer's button on a
+  // phone, at every hour: the button floats, so a line as wide as the page
+  // would run under it.
+  async 'the-greeting-clears-the-viewer-button'({ browser, app, expect }) {
+    for (const size of SIZES.filter(each => each.width < 769)) {
+      const page = await signedIn(browser, app, size);
+      for (const [hour, greeting] of [
+        [9, 'Good morning'],
+        [14, 'Good afternoon'],
+        [20, 'Good evening'],
+      ]) {
+        await page.addInitScript(hour => {
+          Date.prototype.getHours = () => hour;
+        }, hour);
+        await page.goto(`${app}/app`);
+        const heading = page.getByRole('heading', { name: greeting });
+        await heading.waitFor();
+        const button = page.getByRole('button', {
+          name: /^Pages and demo tools/,
+        });
+        const { x } = await button.boundingBox();
+        // Its lines, not its box, which is wider than they are.
+        const end = await heading.evaluate(element => {
+          const range = document.createRange();
+          range.selectNodeContents(element);
+          return Math.max(...[...range.getClientRects()].map(at => at.right));
+        });
+        expect(
+          `"${await heading.textContent()}" is clear of the button, ${size.width}`,
+          end < x,
+          { end, button: x }
+        );
+      }
+      await page.close();
+    }
+  },
+
   // Two pinned chats can have one name: each line still opens its own chat,
   // and unpinning one leaves the other.
   async 'pinned-chats-can-share-a-name'({ browser, app, expect }) {
