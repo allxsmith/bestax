@@ -293,7 +293,7 @@ export function SettingsMemory() {
             refused?.why ??
             (paused
               ? 'Nothing new is kept until then.'
-              : 'A day and time, like 12/31/2026, 5:00 PM.')
+              : 'Keeps nothing new until then. Type it like 12/31/2026, 5:00 PM.')
           }
           messageColor={refused ? 'danger' : undefined}
         />
