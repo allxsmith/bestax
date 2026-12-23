@@ -1,0 +1,78 @@
+/* The pictures' corners, which the drawings don't round themselves. */
+.picture {
+  border-radius: var(--bulma-radius-large);
+  overflow: hidden;
+}
+
+/* The brand's mark, a tile around the couch icon, and its name in the heading
+   color, inside a link too. No color helper gives that one. */
+.brand {
+  color: var(--bulma-text-strong);
+  gap: 0.5rem;
+}
+
+.brand-mark {
+  align-items: center;
+  border-radius: var(--bulma-radius);
+  display: inline-flex;
+  height: 2rem;
+  justify-content: center;
+  width: 2rem;
+}
+
+/* The fabric rows' names share one width, so their swatches line up. */
+.weave-name {
+  flex: 0 0 6.5rem;
+}
+
+/* The section links stay at the top while the sections go by. */
+.section-links {
+  background-color: var(--bulma-scheme-main);
+  padding-inline: 0.75rem;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+html {
+  scroll-padding-top: 4rem;
+}
+
+/* The pictures stay in view beside the options, which run longer. */
+@media screen and (min-width: 769px) {
+  .gallery {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* A swatch's card leads with its picture, edge to edge, over its name and the
+   checkbox. CheckboxCard draws the picture last, inside its padding. */
+.swatch-card .checkbox-card-content {
+  padding: 0;
+}
+
+.swatch-card .checkbox-card-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding-bottom: 0.75rem;
+}
+
+.swatch-card .swatch-picture {
+  border-radius: var(--bulma-card-radius) var(--bulma-card-radius) 0 0;
+  margin-bottom: 0.75rem;
+  order: -1;
+  overflow: hidden;
+}
+
+.swatch-card .checkbox-card-title,
+.swatch-card .checkbox-card-description {
+  padding-inline: 0.75rem 2.75rem;
+}
+
+.swatch-card .checkbox-card-check {
+  bottom: 0.75rem;
+  inset-inline-end: 0.75rem;
+  position: absolute;
+}

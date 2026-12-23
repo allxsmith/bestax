@@ -14,6 +14,12 @@ test-card-field block's numbers and no others, so nothing here can charge anyone
 - **A section of the store's own**, such as a delivery day or a gift note, is a `CheckoutSection`
   between the others. Return its problems from `check`, each with the DOM id of its field, call
   `clearProblem(id)` when that field changes, and pass its value in `data`, which the order keeps.
+- **`extras`** are what is paid for beside the goods, such as gift wrap: `{ id, label, amount }` in
+  cents, worked out from the store's own section. Each is a row of the sums and the order keeps it.
+  They are taxed only if your `tax` function uses the `extras` it is given.
+- **Saved addresses** go in `CheckoutAddress`'s `before`, with the picked one's id as
+  `saved`, which leaves the fields out. Set every key with `setAddress` on a pick.
+  `addressProblems(address)` checks an address in a form of your own in the same words.
 - **A problem** is `{ field, message, detail }`. `CheckoutProblems` lists them all, each a link that
   moves the focus to its field, and takes the focus itself on each try that finds one. `placeOrder`
   answers with the same shape, so a server's "sold out" shows the same way. A `detail` on

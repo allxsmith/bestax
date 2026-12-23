@@ -206,7 +206,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Earliest day that can be picked. Days before it show disabled, and a `value` before it opens on its month rather than the value's, unless `month` or `defaultMonth` says otherwise. One before year 1, or none, counts as the start of year 1.",
+          "description": "Earliest day that can be picked. Its time of day doesn't count, so `min={new Date()}` allows today. Days before it show disabled, and a `value` before it opens on its month rather than the value's, unless `month` or `defaultMonth` says otherwise. One before year 1, or none, counts as the start of year 1.",
           "required": false,
           "inherited": true,
           "deprecated": false

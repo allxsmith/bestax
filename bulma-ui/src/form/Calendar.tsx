@@ -141,7 +141,8 @@ interface CalendarBaseProps
   /** Stretches the grid to the width of its container (Bulma's `is-fullwidth`). */
   isFullwidth?: boolean;
   /**
-   * Earliest day that can be picked. Days before it show disabled, and a
+   * Earliest day that can be picked. Its time of day doesn't count, so
+   * `min={new Date()}` allows today. Days before it show disabled, and a
    * `value` before it opens on its month rather than the value's, unless
    * `month` or `defaultMonth` says otherwise. One before year 1, or none,
    * counts as the start of year 1.
