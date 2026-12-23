@@ -927,6 +927,23 @@ const rows: Row[] = [
   },
   {
     control: 'Numberinput',
+    mode: 'default',
+    render: p => <Numberinput {...p} />,
+    field: true,
+    value: { sample: 5 },
+    change: {
+      shape: 'value',
+      drive: press(() =>
+        screen.getByRole('button', { name: 'Increase value' })
+      ),
+      to: 6,
+    },
+    posts: [['f', '5']],
+    known: { empty: na('noEmptyValue'), reset: gap(2920) },
+  },
+  {
+    control: 'Numberinput',
+    mode: 'allowEmpty',
     // `allowEmpty` is what lets a form hold it empty. Without it the field
     // always holds a number.
     render: p => <Numberinput allowEmpty {...p} />,
