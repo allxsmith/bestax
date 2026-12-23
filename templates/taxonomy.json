@@ -230,7 +230,8 @@
         {
           "id": "crm",
           "label": "CRM",
-          "description": "Contacts, deals and a pipeline board."
+          "description": "Contacts, deals and a pipeline board.",
+          "intro": "Who to call next, and why. A CRM keeps each deal, person and promise in one place, so a pipeline of cards moves by dragging or from a Dropdown, a DataTable finds anyone by name, a Timeline tells what was said and when, and Checkboxes tick off what's owed today."
         },
         {
           "id": "project-tracker",
@@ -451,7 +452,8 @@
         {
           "id": "consulting",
           "label": "Consulting",
-          "description": "Advice for businesses, by the project or the hour."
+          "description": "Advice for businesses, by the project or the hour.",
+          "intro": "Consulting runs on relationships and proposals. A site leads with the problems it solves and the people who solve them, and the tools behind it keep the pipeline honest: Steps for where a deal stands, a DescriptionList of its terms, and Tags for who owns it."
         },
         {
           "id": "legal",
