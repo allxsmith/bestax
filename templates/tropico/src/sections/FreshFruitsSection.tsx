@@ -1,10 +1,12 @@
 import {
+  Block,
   Button,
   Buttons,
   Column,
   Columns,
   Container,
   Image,
+  Paragraph,
   Section,
   SubTitle,
   Title,
@@ -29,13 +31,13 @@ function FreshFruitsSection() {
   return (
     <Section>
       <Container>
-        <div className="has-text-centered pb-6">
+        <Block textAlign="centered" pb="6" mb="0">
           <Title size="1">Fresh Fruits</Title>
           <SubTitle as="h3">
             There are many variations of passages of Lorem Ipsum available, but
             the majority have
           </SubTitle>
-        </div>
+        </Block>
         {fruits.map((fruit, index) => (
           <Columns key={index}>
             <Column
@@ -45,15 +47,14 @@ function FreshFruitsSection() {
               flexDirection="column"
             >
               <Title size="3">{fruit.name}</Title>
-              <p>
+              <Paragraph mb="5">
                 but the majority have suffered alteration in some form, by
                 injected humour, or randomised words which don't look even
                 slightly believable. If you are going to use a passage of Lorem
                 Ipsum, you need to be
-              </p>
-              <br />
+              </Paragraph>
               <Buttons>
-                <Button size="medium" color="black" isLight>
+                <Button size="medium" className="tropico-black">
                   Buy Now
                 </Button>
               </Buttons>
