@@ -1123,15 +1123,15 @@ describe("the repo's templates on the base", () => {
   });
 });
 
-describe("the repo's templates on React Router", () => {
+describe("the repo's templates and parts on React Router", () => {
   it("keep scroll places with the scroll-memory block, not the router's ScrollRestoration", () => {
+    const BLOCK = 'templates/_blocks/scroll-memory/';
     const own = trackedTemplates(REPO)
-      .filter(path => /^templates\/[^_][^/]*\/src\/.*\.[jt]sx?$/.test(path))
+      .filter(path => /\.[jt]sx?$/.test(path) && !path.startsWith(BLOCK))
       .filter(path =>
         /\bScrollRestoration\b/.test(readFileSync(join(REPO, path), 'utf8'))
-      )
-      .map(path => path.split('/')[1]);
-    assert.deepEqual([...new Set(own)], []);
+      );
+    assert.deepEqual(own, []);
   });
 });
 
