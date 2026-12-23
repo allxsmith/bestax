@@ -3302,3 +3302,53 @@ describe('Range error state', () => {
     expect(high).not.toHaveAttribute('title');
   });
 });
+
+// #3145: the form a caller names is the range's, and so are the read-only and
+// disabled states it reports, so both thumbs take them.
+describe('Range attributes both thumbs take', () => {
+  it('posts both values to a form the Slider sits outside of', () => {
+    render(
+      <>
+        <form id="filters" data-testid="filters" />
+        <Slider
+          range
+          label="Price"
+          form="filters"
+          nameLow="min"
+          nameHigh="max"
+          defaultValue={[20, 80]}
+        />
+      </>
+    );
+    const form = screen.getByTestId<HTMLFormElement>('filters');
+    expect([...new FormData(form).entries()]).toEqual([
+      ['min', '20'],
+      ['max', '80'],
+    ]);
+  });
+
+  it('puts aria-readonly and aria-disabled on both thumbs', () => {
+    render(
+      <Slider
+        range
+        label="Price"
+        defaultValue={[20, 80]}
+        aria-readonly
+        aria-disabled
+      />
+    );
+    screen.getAllByRole('slider').forEach(thumb => {
+      expect(thumb).toHaveAttribute('aria-readonly', 'true');
+      expect(thumb).toHaveAttribute('aria-disabled', 'true');
+    });
+  });
+
+  it('sets none of them on a thumb when the caller gives none', () => {
+    render(<Slider range label="Price" defaultValue={[20, 80]} />);
+    screen.getAllByRole('slider').forEach(thumb => {
+      expect(thumb).not.toHaveAttribute('form');
+      expect(thumb).not.toHaveAttribute('aria-readonly');
+      expect(thumb).not.toHaveAttribute('aria-disabled');
+    });
+  });
+});
