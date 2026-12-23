@@ -47,6 +47,8 @@ describe.each([
       await user.click(input);
       const dialog = await screen.findByRole('dialog');
       act(() => within(dialog).getAllByRole('button')[0].focus());
+      // Validation is async, so give an early one time to show its error.
+      await act(() => new Promise(resolve => setTimeout(resolve, 20)));
       expect(screen.queryByText('Pick one')).not.toBeInTheDocument();
       expect(screen.getByRole('status')).toBeEmptyDOMElement();
       act(() => after().focus());
@@ -64,6 +66,8 @@ describe.each([
       );
       act(() => parts[0].focus());
       act(() => parts[1].focus());
+      // Validation is async, so give an early one time to show its error.
+      await act(() => new Promise(resolve => setTimeout(resolve, 20)));
       expect(screen.queryByText('Pick one')).not.toBeInTheDocument();
       act(() => after().focus());
       expect(await screen.findByText('Pick one')).toBeInTheDocument();
