@@ -1,5 +1,4 @@
 import {
-  Block,
   Column,
   Columns,
   Container,
@@ -7,6 +6,7 @@ import {
   SubTitle,
   Title,
 } from '@allxsmith/bestax-bulma';
+import Picture from './composites/Picture.tsx';
 import { HomeFront } from './scenes/home-front';
 
 /** "All marketplaces", beside a home for rent. */
@@ -19,7 +19,7 @@ function Marketplaces() {
             <Column size="7">
               <Columns>
                 <Column>
-                  <Title className="m-t-60">All marketplaces</Title>
+                  <Title className="rent-marketplaces">All marketplaces</Title>
                   <SubTitle as="h2">
                     Bulma Rent provides you insights into all marketplaces.
                   </SubTitle>
@@ -27,15 +27,9 @@ function Marketplaces() {
                 <Column textAlign="centered">
                   {/* A row of townhouses, drawn by the scene library at the
                       size of the original's picture. */}
-                  <Block
-                    className="m-t-50"
-                    mx="auto"
-                    radius="large"
-                    overflow="hidden"
-                    style={{ maxWidth: 200 }}
-                  >
+                  <Picture maxWidth={200}>
                     <HomeFront kind="townhouse" label="Rental marketplaces" />
-                  </Block>
+                  </Picture>
                 </Column>
               </Columns>
             </Column>

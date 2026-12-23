@@ -1,3 +1,10 @@
+## [2.41.8](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.7...bestax-migrate@2.41.8) (2026-12-22)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** name EventCalendar among the components that forward a ref ([33a8c38](https://github.com/allxsmith/bestax/commit/33a8c3849a3dd380a209dc0814c43446f036eb51)), closes [#2908](https://github.com/allxsmith/bestax/issues/2908)
+
 ## [2.41.7](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.6...bestax-migrate@2.41.7) (2026-12-22)
 
 

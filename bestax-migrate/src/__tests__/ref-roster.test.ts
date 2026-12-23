@@ -126,6 +126,7 @@ const SUMMARISED_AS_FORM_CONTROLS = [
   'Cascader',
   'Checkbox',
   'CheckboxCard',
+  'Checkboxes',
   'ColorInput',
   'ColorInputBase',
   'ColorPicker',
@@ -154,6 +155,7 @@ const SUMMARISED_AS_FORM_CONTROLS = [
   'PinInput',
   'Radio',
   'RadioCard',
+  'Radios',
   'Rate',
   'Select',
   'SelectBase',
@@ -180,8 +182,6 @@ const CARVED_OUT_FORM_WRAPPERS = [
   'Field',
   'Field.Label',
   'Field.Body',
-  'Checkboxes',
-  'Radios',
 ] as const;
 
 /** Everything these surfaces name as forwarding no ref, wrappers included. */
@@ -393,7 +393,7 @@ describe('the ref-forwarding roster', () => {
   // The other direction, and the one that was missing: a form control that
   // forwards a ref has to be IN the summarised bucket, or "the form controls"
   // promises a reader something the library does not do. `Field`, its `Label`
-  // and `Body`, `Checkboxes` and `Radios` live in the folder and forward
+  // and `Body` live in the folder and forward
   // nothing, which is why the surfaces carve them out by name rather than
   // leaving the summary to cover the whole folder.
   it('summarises every form control that forwards a ref', () => {

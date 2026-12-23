@@ -42,7 +42,16 @@ export function AccountDialog({
       onClose={onClose}
       closeOnEscape={Boolean(onClose)}
       modalCardTitle={
-        <Group gap="2" alignItems="center" textSize="5" textWeight="semibold">
+        // Bulma's card title never shrinks, so a long one pushed the close
+        // button off a phone. This takes the title's room and wraps in it.
+        <Group
+          gap="2"
+          alignItems="center"
+          flexWrap="nowrap"
+          textSize="5"
+          textWeight="semibold"
+          style={{ width: 0, minWidth: '100%' }}
+        >
           <Icon name={icon} textColor={tone ?? 'primary'} />
           <span>{title}</span>
         </Group>

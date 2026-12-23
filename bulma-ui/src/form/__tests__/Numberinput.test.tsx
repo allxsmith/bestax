@@ -1,7 +1,11 @@
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Numberinput, NumberInput } from '../Numberinput';
+import {
+  Numberinput,
+  NumberInput,
+  type NumberinputProps,
+} from '../Numberinput';
 import { Field } from '../Field';
 import { Control } from '../Control';
 import { resetDevWarnings } from '../../helpers/devWarnings';
@@ -669,6 +673,273 @@ describe('Numberinput', () => {
         />
       );
       expect(screen.getByRole('spinbutton')).not.toHaveAttribute('readonly');
+    });
+  });
+
+  // #2926: the opt-in that lets the field be empty.
+  describe('allowEmpty', () => {
+    const clear = (input: HTMLElement) =>
+      fireEvent.change(input, { target: { value: '' } });
+
+    it('keeps a cleared field empty and reports null', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={5}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole('spinbutton');
+      clear(input);
+      expect(handleChange).toHaveBeenCalledTimes(1);
+      expect(handleChange).toHaveBeenCalledWith(null);
+      fireEvent.blur(input);
+      expect(input).toHaveValue(null);
+      expect(input).not.toHaveAttribute('aria-valuenow');
+      expect(handleChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('puts the last value back without it, and reports nothing', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput label="Age" defaultValue={5} onChange={handleChange} />
+      );
+      const input = screen.getByRole('spinbutton');
+      clear(input);
+      fireEvent.blur(input);
+      expect(input).toHaveValue(5);
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
+    it('shows a null value as empty and takes a number after it', () => {
+      const Controlled = () => {
+        const [value, setValue] = React.useState<number | null>(null);
+        return (
+          <>
+            <Numberinput
+              label="Age"
+              allowEmpty
+              value={value}
+              onChange={setValue}
+            />
+            <output>{String(value)}</output>
+          </>
+        );
+      };
+      render(<Controlled />);
+      const input = screen.getByRole('spinbutton');
+      expect(input).toHaveValue(null);
+      fireEvent.change(input, { target: { value: '7' } });
+      expect(input).toHaveValue(7);
+      expect(screen.getByText('7')).toBeInTheDocument();
+      clear(input);
+      expect(input).toHaveValue(null);
+      expect(screen.getByText('null')).toBeInTheDocument();
+    });
+
+    it('reports null for a number typed outside min and max, then cleared', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={15}
+          min={10}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole('spinbutton');
+      fireEvent.change(input, { target: { value: '2' } });
+      clear(input);
+      expect(handleChange).toHaveBeenCalledTimes(1);
+      expect(handleChange).toHaveBeenCalledWith(null);
+      fireEvent.blur(input);
+      expect(input).toHaveValue(null);
+    });
+
+    // A lone `-` typed and deleted: the field reads '' for both, so the
+    // delete fires no change, and leaving the field is where it's caught.
+    it('reports null on blur for a lone minus that was deleted', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={5}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole<HTMLInputElement>('spinbutton');
+      Object.defineProperty(input, 'validity', {
+        configurable: true,
+        value: { badInput: true },
+      });
+      clear(input);
+      Object.defineProperty(input, 'validity', {
+        configurable: true,
+        value: { badInput: false },
+      });
+      fireEvent.blur(input);
+      expect(handleChange).toHaveBeenCalledTimes(1);
+      expect(handleChange).toHaveBeenCalledWith(null);
+      expect(input).toHaveValue(null);
+    });
+
+    it('keeps the props of the component a single object type', () => {
+      // Both compiled before `allowEmpty`, and a union would break them.
+      interface Wrapped extends React.ComponentProps<typeof Numberinput> {
+        extra?: string;
+      }
+      type Picked = Omit<React.ComponentProps<typeof Numberinput>, 'label'>;
+      const wrapped: Wrapped = { label: 'A', defaultValue: 1 };
+      const picked: Picked = { defaultValue: 2 };
+      const asProps: NumberinputProps = wrapped;
+      render(
+        <>
+          <Numberinput {...asProps} />
+          <Numberinput label="B" {...picked} />
+        </>
+      );
+      expect(screen.getAllByRole('spinbutton')).toHaveLength(2);
+    });
+
+    it('takes null only with allowEmpty, in its types', () => {
+      const onNumber = (value: number) => value;
+      render(
+        <>
+          {/* @ts-expect-error null is an empty field, which needs allowEmpty */}
+          <Numberinput label="A" value={null} />
+          {/* @ts-expect-error onChange may get null under allowEmpty */}
+          <Numberinput label="B" allowEmpty onChange={onNumber} />
+          <Numberinput label="C" onChange={onNumber} />
+        </>
+      );
+      expect(screen.getAllByRole('spinbutton')).toHaveLength(3);
+    });
+
+    // The owner clears a value it had given, with `null` or by dropping it.
+    it.each([null, undefined])(
+      'stays empty when a controlled value goes to %s',
+      cleared => {
+        const { rerender } = render(
+          <Numberinput label="Age" allowEmpty defaultValue={9} value={5} />
+        );
+        const input = screen.getByRole('spinbutton');
+        expect(input).toHaveValue(5);
+        rerender(
+          <Numberinput
+            label="Age"
+            allowEmpty
+            defaultValue={9}
+            value={cleared}
+          />
+        );
+        expect(input).toHaveValue(null);
+        rerender(
+          <Numberinput label="Age" allowEmpty defaultValue={9} value={7} />
+        );
+        expect(input).toHaveValue(7);
+      }
+    );
+
+    it('leaves the value to the Numberinput when none was ever given', () => {
+      render(<Numberinput label="Age" allowEmpty defaultValue={9} />);
+      expect(screen.getByRole('spinbutton')).toHaveValue(9);
+    });
+
+    it('starts empty from a null defaultValue', () => {
+      render(<Numberinput label="Age" allowEmpty defaultValue={null} />);
+      expect(screen.getByRole('spinbutton')).toHaveValue(null);
+    });
+
+    it('reports nothing for a field that is already empty', () => {
+      const handleChange = vi.fn();
+      render(<Numberinput label="Age" allowEmpty onChange={handleChange} />);
+      clear(screen.getByRole('spinbutton'));
+      expect(handleChange).not.toHaveBeenCalled();
+    });
+
+    it('holds text that is not a number yet as a draft, not as empty', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={5}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole<HTMLInputElement>('spinbutton');
+      // What a number input reports for a lone `-`: no value, and bad input.
+      Object.defineProperty(input, 'validity', {
+        configurable: true,
+        value: { badInput: true },
+      });
+      clear(input);
+      expect(handleChange).not.toHaveBeenCalled();
+      fireEvent.blur(input);
+      expect(input).toHaveValue(5);
+    });
+
+    it('still clamps and reports a number typed outside min and max', () => {
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={15}
+          min={10}
+          onChange={handleChange}
+        />
+      );
+      const input = screen.getByRole('spinbutton');
+      fireEvent.change(input, { target: { value: '2' } });
+      fireEvent.blur(input);
+      expect(handleChange).toHaveBeenCalledWith(10);
+      expect(input).toHaveValue(10);
+    });
+
+    // An empty field isn't at a limit: `null <= 0` is true in JavaScript.
+    it.each([
+      ['an allowEmpty null', { allowEmpty: true as const, value: null }],
+      ['a null from untyped code', { value: null as unknown as number }],
+    ])('leaves both buttons enabled for %s with a min of 0', (_name, props) => {
+      render(<Numberinput label="Age" min={0} max={10} {...props} />);
+      expect(
+        screen.getByRole('button', { name: 'Decrease value' })
+      ).toBeEnabled();
+      expect(
+        screen.getByRole('button', { name: 'Increase value' })
+      ).toBeEnabled();
+    });
+
+    it('steps from an empty field to a number inside min and max', async () => {
+      const user = userEvent.setup();
+      const handleChange = vi.fn();
+      render(
+        <Numberinput
+          label="Age"
+          allowEmpty
+          defaultValue={null}
+          min={3}
+          onChange={handleChange}
+        />
+      );
+      await user.click(screen.getByRole('button', { name: 'Decrease value' }));
+      expect(handleChange).toHaveBeenCalledWith(3);
+      expect(screen.getByRole('spinbutton')).toHaveValue(3);
+    });
+
+    it('posts an empty string for an empty field', () => {
+      render(
+        <form data-testid="form">
+          <Numberinput label="Age" name="age" allowEmpty defaultValue={null} />
+        </form>
+      );
+      const data = new FormData(screen.getByTestId<HTMLFormElement>('form'));
+      expect(data.get('age')).toBe('');
     });
   });
 

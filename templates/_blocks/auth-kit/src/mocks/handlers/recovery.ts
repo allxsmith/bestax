@@ -188,7 +188,7 @@ export const recoveryHandlers = [
     // It lasts past the hold as long as it would have from the start, so a
     // code confirmed late still leaves time to finish.
     const expiresAt = readyAt + RECOVERY_TTL_MS - RECOVERY_HOLD_MS;
-    // Only while the recovery is still there: one the owner cancelled
+    // Only while the recovery is still there: one the owner canceled
     // meanwhile doesn't come back. And only once: of two right codes at
     // once, one starts the hold and sends the warnings, and the other
     // answers with that hold.
@@ -347,13 +347,13 @@ export const recoveryHandlers = [
         ? await database.get('users', record.userId)
         : undefined;
     if (!user)
-      return fail(410, 'expired', 'This request is already over or cancelled.');
+      return fail(410, 'expired', 'This request is already over or canceled.');
     return HttpResponse.json({ email: user.email });
   }),
 
   // One transaction uses the link and ends the recovery it names, so a
   // recovery already over (finished, or dropped for another email) isn't
-  // reported cancelled.
+  // reported canceled.
   http.post('/api/recovery/cancel', async ({ request }) => {
     const token = (await body(request)).token;
     const id = typeof token === 'string' && token ? await hashCode(token) : '';
@@ -372,14 +372,14 @@ export const recoveryHandlers = [
     if (recovery && user) await tokens.delete(recovery.id);
     await tx.done;
     if (!recovery || !user)
-      return fail(410, 'expired', 'This request is already over or cancelled.');
-    await logEvent(user, 'Account recovery cancelled', request);
+      return fail(410, 'expired', 'This request is already over or canceled.');
+    await logEvent(user, 'Account recovery canceled', request);
     return HttpResponse.json({ ok: true });
   }),
 
   // The demo can't wait a day, so it can end the hold at once.
-  // On the recovery as it is now, in one transaction, so one cancelled
-  // meanwhile stays cancelled.
+  // On the recovery as it is now, in one transaction, so one canceled
+  // meanwhile stays canceled.
   http.post('/api/demo/recovery/skip-hold', async ({ cookies }) => {
     const record = await peekToken(cookies[RECOVERY_COOKIE], 'recovery');
     if (!record) return startOver();
