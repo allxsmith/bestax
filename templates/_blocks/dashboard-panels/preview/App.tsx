@@ -13,6 +13,7 @@ import {
 import {
   AlertList,
   BarGauge,
+  CellBar,
   GaugeBody,
   HeatGrid,
   LogList,
@@ -151,7 +152,7 @@ function Panels() {
   );
   return (
     <DashRows>
-      <DashRow id="figures" title="Figures" count={4}>
+      <DashRow id="figures" title="Figures" count={6}>
         <DashLine id="figures-line">
           <DashPanel id="busy" title="CPU busy">
             <GaugeBody
@@ -186,6 +187,25 @@ function Panels() {
                 },
                 { label: '/home', value: 34, note: '34 of 100 GB' },
               ]}
+            />
+          </DashPanel>
+        </DashLine>
+        {/* A share of what was asked for can pass 100%: the bar is full, and the figure is not cut. */}
+        <DashLine id="requests-line">
+          <DashPanel id="requests" title="CPU of request">
+            <BarGauge
+              thresholds={{ warning: 85, danger: 100 }}
+              rows={[
+                { label: 'ledger', value: 118 },
+                { label: 'index', value: 64 },
+              ]}
+            />
+          </DashPanel>
+          <DashPanel id="request" title="Memory of request">
+            <CellBar
+              value={104.5}
+              label="Memory ledger uses of its request"
+              thresholds={{ warning: 90, danger: 97 }}
             />
           </DashPanel>
         </DashLine>

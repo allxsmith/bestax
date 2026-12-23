@@ -238,6 +238,34 @@ export async function run({
         (await nearly.getAttribute('class')).includes('is-warning') &&
           (await nearly.getAttribute('aria-valuetext')) === '90%'
       );
+      const said = await page
+        .locator('#mounts')
+        .getByRole('progressbar')
+        .evaluateAll(bars =>
+          bars.map(bar => [
+            bar.getAttribute('aria-valuetext'),
+            bar.parentElement.querySelector('strong').textContent,
+          ])
+        );
+      record(
+        'a screen reader hears each bar as it is written',
+        said.length === 3 &&
+          said.every(([heard, written]) => heard === written),
+        said.map(pair => pair.join(' for ')).join(', ')
+      );
+      const past = await Promise.all(
+        [
+          page
+            .locator('#requests')
+            .getByRole('progressbar', { name: 'ledger' }),
+          page.locator('#request').getByRole('progressbar'),
+        ].map(bar => bar.getAttribute('aria-valuetext'))
+      );
+      record(
+        'and hears the real value of one past its maximum',
+        past.join() === '118%,104.5%',
+        past.join()
+      );
       await page.close();
     },
 

@@ -7,9 +7,9 @@ sidebar_position: 12
 # ESLint Plugin
 
 `@allxsmith/eslint-plugin-bestax` reports bestax-bulma code that does not do
-what it looks like it does. It reads the charts in `@allxsmith/bestax-charts`
-and the AI kit's components in `@allxsmith/bestax-ai` too, since they take the
-same helper props.
+what it looks like it does. It reads the charts in `@allxsmith/bestax-charts`,
+the AI kit's components in `@allxsmith/bestax-ai` and the forms package's in
+`@allxsmith/bestax-forms` too, since they take the same helper props.
 
 The helper props validate by membership: `useBulmaClasses` checks a value
 against the list it accepts and emits nothing when it does not match. There is

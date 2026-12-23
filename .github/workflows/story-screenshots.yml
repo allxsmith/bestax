@@ -110,11 +110,11 @@ jobs:
           gh api --paginate "repos/$REPO/compare/$BASE_SHA...$HEAD_SHA" \
             --jq '.files[].filename' > /tmp/changed-files.txt
           # The source trees whose stories this Storybook holds: the
-          # library's, and the charts' and AI kit's beside it
-          # (bulma-ui/.storybook/main.ts). STORY_ROOTS in
+          # library's, and the charts', AI kit's and forms package's beside
+          # it (bulma-ui/.storybook/main.ts). STORY_ROOTS in
           # bulma-ui/scripts/capture-stories.mjs maps the same trees, and
           # scripts/story-screenshots.test.mjs holds them together.
-          if grep -qE '^(bulma-ui|bestax-charts|bestax-ai)/src/' /tmp/changed-files.txt; then
+          if grep -qE '^(bulma-ui|bestax-charts|bestax-ai|bestax-forms)/src/' /tmp/changed-files.txt; then
             echo "any=true" >> "$GITHUB_OUTPUT"
           else
             echo "no changes under a source tree with stories — writing empty manifest"
