@@ -188,9 +188,8 @@ With `control={form.control}`, `name` is held to the form's string fields, as
   `openOnFocus`, that opens the suggestions too.
 - **Picking a suggestion with the mouse keeps focus in the input,** so the field isn't marked
   touched, or validated on blur, until focus leaves it for real.
-- **Moving focus to the clear button counts as a blur today,** since `Autocomplete` reports
-  `onBlur` from its wrapper. With `mode: 'onBlur'` or `'onTouched'`, pressing Clear can show an
-  error for the text it's about to remove, until the field is next validated.
+- **The field counts as touched once focus leaves the whole control,** not as it moves to the clear
+  button. This needs a `@allxsmith/bestax-bulma` release newer than 5.93.0.
 - **Say in the label or the help text when the value has to come from the list,** so the error
   isn't the first place it's said.
 - Everything on the [`Autocomplete` page](../form/autocomplete.md#accessibility) applies.

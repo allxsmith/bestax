@@ -39,9 +39,9 @@ export interface FormAutocompleteProps<
  * (`z.enum(options)`). `onSelect` still reports the picked item, for a
  * form that keeps an id beside the text.
  *
- * `onBlur` goes where `Autocomplete` puts it, on the wrapper, so the field
- * is marked touched when focus moves from the input to the clear button
- * too, not only when it leaves the control (#2918).
+ * The field is marked touched once focus leaves the control as a whole, and
+ * not as it moves to the clear button. This needs a bestax-bulma release
+ * newer than 5.93.0.
  *
  * @function
  * @param {FormAutocompleteProps} props - Props for FormAutocomplete.
