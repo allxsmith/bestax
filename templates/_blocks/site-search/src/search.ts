@@ -27,9 +27,34 @@ export interface SearchHit {
 const fold = (words: string): string =>
   words.toLowerCase().replace(/[‘’]/g, "'");
 
-/** The words of a query, folded, each of which a hit has to have. */
-export const termsOf = (query: string): string[] =>
-  fold(query).split(/\s+/).filter(Boolean);
+/**
+ * The words a question is asked with, which say nothing about its answer.
+ * They're English: a site in another language has its own.
+ */
+const SMALL_WORDS = new Set(
+  (
+    "a an and are at be by can can't could did do does for from had has have " +
+    "how i i'd i'm i've if in is it it's me my of on or our should that the " +
+    "there this to was we what what's when where which who why will with " +
+    'would you your'
+  ).split(' ')
+);
+
+/** The words of a query, folded, without the marks a sentence has. */
+const wordsOf = (query: string): string[] => {
+  const typed = fold(query).split(/\s+/).filter(Boolean);
+  const words = typed
+    .map(word => word.replace(/[?!.,;:]+$/, ''))
+    .filter(Boolean);
+  return words.length ? words : typed;
+};
+
+/** The words of a query that say what it's about, or all of a query without any. */
+export const termsOf = (query: string): string[] => {
+  const words = wordsOf(query);
+  const telling = words.filter(word => !SMALL_WORDS.has(word));
+  return telling.length ? telling : words;
+};
 
 /** The words around the first match of any term, cut at spaces. */
 function around(words: string, terms: string[]): string | undefined {
@@ -57,34 +82,54 @@ function rankOf(entry: SearchEntry, term: string): number {
   return -1;
 }
 
+/** The entries with any of `terms`, the ones with the most first. */
+function matching(entries: SearchEntry[], terms: string[], query: string) {
+  const telling = termsOf(query);
+  const asked = telling.join(' ');
+  return entries
+    .flatMap(entry => {
+      const ranks = terms.map(term => rankOf(entry, term));
+      const has = ranks.filter(rank => rank >= 0);
+      if (!has.length) return [];
+      // The words around a match only where nothing shorter has it.
+      const deep = telling.filter(term => rankOf(entry, term) === 4);
+      return [
+        {
+          count: has.length,
+          rank:
+            termsOf(entry.title).join(' ') === asked
+              ? -1
+              : has.reduce((sum, rank) => sum + rank, 0) / has.length,
+          hit: { entry, text: around(entry.body ?? '', deep) ?? entry.text },
+        },
+      ];
+    })
+    .sort((a, b) => b.count - a.count || a.rank - b.rank);
+}
+
 /**
- * The entries that have every word of the query, the best matches first:
- * in the title, then the keywords, the line, and the page's own words. It
- * runs in the page. For a site too big for that, swap it for your search
- * service and keep the shape of what it returns.
+ * The entries that have every word of the query. Where none do, its small
+ * words are left out, and the entries with the most of the others come
+ * first, down to those with half as many. None has fewer than a third of
+ * them, so a search about something else finds nothing. Of two with as
+ * many, a title that is the query is first, then a match in a title, the
+ * keywords, the line, and the page's own words. It runs in the page. For a
+ * site too big for that, swap it for your search service and keep the shape
+ * of what it returns.
  */
 export function searchEntries(
   entries: SearchEntry[],
   query: string
 ): SearchHit[] {
-  const terms = termsOf(query);
-  if (!terms.length) return [];
-  return entries
-    .flatMap(entry => {
-      const ranks = terms.map(term => rankOf(entry, term));
-      if (ranks.includes(-1)) return [];
-      // The words around a match only where nothing shorter has it.
-      const deep = terms.filter((_, at) => ranks[at] === 4);
-      return [
-        {
-          rank: ranks.reduce((sum, rank) => sum + rank, 0) / ranks.length,
-          hit: {
-            entry,
-            text: around(entry.body ?? '', deep) ?? entry.text,
-          },
-        },
-      ];
-    })
-    .sort((a, b) => a.rank - b.rank)
-    .map(({ hit }) => hit);
+  const words = wordsOf(query);
+  if (!words.length) return [];
+  let found = matching(entries, words, query);
+  let least = words.length;
+  if (found[0]?.count !== least) {
+    const terms = termsOf(query);
+    found = matching(entries, terms, query);
+    const most = found[0]?.count ?? 0;
+    least = most === terms.length ? most : Math.max(most / 2, terms.length / 3);
+  }
+  return found.filter(({ count }) => count >= least).map(({ hit }) => hit);
 }

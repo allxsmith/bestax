@@ -14,4 +14,6 @@
   is an icon for a phone.
 - For a page of results, call `searchEntries(entries, query)` and mark each line with
   `<Marked text={...} query={...} />`. To use a search service, replace `searchEntries`.
+- A search can be a question. Where no entry has every word of it, the small words in `SMALL_WORDS`
+  in `search.ts` are left out, which are English, and the entries with the most others come first.
 - `site-search.css` sets the highlighted result to primary and draws the match's mark.
