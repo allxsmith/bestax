@@ -210,7 +210,18 @@ overrides:
 # and re-run `pnpm audit --audit-level=high` once its package publishes a fix
 # or GitHub withdraws the advisory.
 auditConfig:
-  ignoreGhsas: []
+  ignoreGhsas:
+    # bestax:review 2027-02-13 — quarterly sweep; drop once Docusaurus moves to a
+    # cheerio that works with domutils 4, or a 3.x release carries the fix.
+    # domutils: slow removeSubsets() on many nested nodes. Patched only on the 4
+    # line, and forcing 4 makes the cheerio under Docusaurus' blog plugin throw
+    # "adapter.isTag is not a function". Only the docs build reaches domutils,
+    # through cheerio, css-select and htmlparser2, and it reads our own content.
+    # No published package depends on it.
+    - GHSA-42h4-gpjh-8xhf
+    # bestax:review 2027-02-13 — quarterly sweep; same package and same exposure.
+    # domutils: getFeed() multiplies media objects on nested feed items.
+    - GHSA-67qx-9g9r-35qr
 
 # Strict, symlinked node_modules prevents phantom dependencies (using packages
 # we never declared). Narrow public hoists only for tooling that needs a flat
