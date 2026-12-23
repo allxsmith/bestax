@@ -7,6 +7,7 @@ This project is a modern, flexible React component library built on top of Bulma
 
 ## Table of Contents
 
+- [Before You Open a Pull Request](#before-you-open-a-pull-request)
 - [Requirements](#requirements)
 - [Setting Up & Running the Project](#setting-up--running-the-project)
 - [Local Development Commands](#local-development-commands)
@@ -19,6 +20,23 @@ This project is a modern, flexible React component library built on top of Bulma
 - [Component Scope](#component-scope)
 - [Documentation](#documentation)
 - [Contact](#contact)
+
+---
+
+## Before You Open a Pull Request
+
+A short list of what to do first. The sections below have the details. If you work with an AI tool,
+point it at [`AGENTS.md`](./AGENTS.md), which has more for it to follow.
+
+- **Test every fix.** Take the fix out and check that the test fails, then put it back.
+- **For a CSS fix, test the class-prefixed build too.** Some people use the library with a prefix on
+  every class.
+- **Type-check the tests** with `pnpm typecheck:tests`. The test run doesn't check types.
+- **Run `pnpm format`, then `pnpm all`.** A first-time contributor's checks on GitHub wait for a
+  maintainer to start them, so this is how you find a failure first.
+- **Give the PR title and each commit a type and a scope**, such as `fix(bulma-ui): …` for the
+  library or `fix(docs): …` for the docs site and the templates. The
+  [commit message guidelines](#commit-message-guidelines) list the scopes.
 
 ---
 
