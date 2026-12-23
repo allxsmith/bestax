@@ -216,6 +216,11 @@ a strong:hover {
   vertical-align: middle;
 }
 
+/* Two quick taps on a button press it twice, and don't zoom the page. */
+.button {
+  touch-action: manipulation;
+}
+
 /* The confirm button, which no prop gives a gradient, a glow or a lift. */
 .event-confirm {
   --bulma-button-border-width: max(1px, 0.0625em);
