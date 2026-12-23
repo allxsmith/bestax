@@ -868,7 +868,7 @@ describe.each(published)('panel placement in %s', file => {
         )
         .map(rule => rule.style.getPropertyValue('--bulma-input-icon-color'))
         .filter(Boolean);
-      expect(own.at(-1)?.trim()).toBe('currentColor');
+      expect(own[own.length - 1]?.trim()).toBe('currentColor');
     });
   });
 });
