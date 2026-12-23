@@ -34,6 +34,7 @@ export const KINDS: Record<string, EventColor> = {
 const event = (
   kind: string,
   item: Omit<EventItem, 'tag'>,
+  /** For an event with shifts to sign up for, in SHIFTS below. */
   needsHelp = false
 ): EventItem => ({
   ...item,
@@ -97,18 +98,14 @@ export const EVENTS: EventItem[] = [
     },
     true
   ),
-  event(
-    'Fundraiser',
-    {
-      id: 'kite-run',
-      title: 'The Kite Run',
-      date: '2027-04-17',
-      time: '9 AM to noon',
-      place: 'The field',
-      text: 'Our spring fun run, with kites, music and a pancake breakfast.',
-    },
-    true
-  ),
+  event('Fundraiser', {
+    id: 'kite-run',
+    title: 'The Kite Run',
+    date: '2027-04-17',
+    time: '9 AM to noon',
+    place: 'The field',
+    text: 'Our spring fun run, with kites, music and a pancake breakfast.',
+  }),
 ];
 
 export const NEXT_MEETING = EVENTS.find(({ id }) => id === 'meeting')!;

@@ -43,10 +43,11 @@ const EMPTY = {
 
 type Values = typeof EMPTY;
 
-/** The gift in dollars, or NaN while it isn't an amount of money. */
+/** The gift in dollars, or NaN while it isn't from $1 to $99,999.99. */
 function giftOf({ amount, other }: Values) {
   const text = amount === OTHER ? other.trim().replace(/^\$/, '') : amount;
-  return /^\d+(\.\d{1,2})?$/.test(text) ? Number(text) : NaN;
+  const gift = /^\d+(\.\d{1,2})?$/.test(text) ? Number(text) : NaN;
+  return gift >= 1 && gift < 100_000 ? gift : NaN;
 }
 
 function GiveForm({ onSent }: { onSent: (values: Values) => void }) {
@@ -71,7 +72,8 @@ function GiveForm({ onSent }: { onSent: (values: Values) => void }) {
     event.preventDefault();
     if (isSending) return;
     const found: Problems = {};
-    if (!(gift >= 1)) found.other = 'Enter at least $1, such as 15 or 15.50.';
+    if (Number.isNaN(gift))
+      found.other = 'Enter $1 to $99,999, such as 15 or 15.50.';
     if (!values.name.trim()) found.name = 'Add your name.';
     if (!isEmail(values.email))
       found.email = 'We need an email for the receipt.';
@@ -200,7 +202,7 @@ function GiveForm({ onSent }: { onSent: (values: Values) => void }) {
           isLoading={isSending}
         >
           <Icon name="heart" />
-          <span>{gift >= 1 ? `Give ${dollars(gift)}` : 'Give'}</span>
+          <span>{Number.isNaN(gift) ? 'Give' : `Give ${dollars(gift)}`}</span>
         </Button>
       </form>
     </Box>

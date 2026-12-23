@@ -65,9 +65,10 @@ export function Volunteer() {
   const [shift, setShift] = useState<EventItem>();
   const [values, setValues] = useState(EMPTY);
   const [problems, setProblems] = useState<Problems>({});
-  // The shifts they're on the list for. One can answer after the dialog has
-  // moved on to another.
-  const [sentIds, setSentIds] = useState<string[]>([]);
+  // What was sent for each shift they're on the list for, by its id. One can
+  // answer after the fields have changed, or the dialog has moved on.
+  const [sent, setSent] = useState<Partial<Record<string, typeof EMPTY>>>({});
+  const thanks = shift && sent[shift.id];
 
   const open = groups
     .flatMap(({ items }) => items)
@@ -87,7 +88,7 @@ export function Volunteer() {
     setShift(event);
     setProblems({});
     // Picked again, a shift starts over, for somebody else to join it.
-    setSentIds(now => now.filter(id => id !== event.id));
+    setSent(now => ({ ...now, [event.id]: undefined }));
   };
 
   const submit = async () => {
@@ -111,7 +112,7 @@ export function Volunteer() {
         ),
       }))
     );
-    setSentIds(now => [...now, shift.id]);
+    setSent(now => ({ ...now, [shift.id]: values }));
   };
 
   return (
@@ -186,17 +187,17 @@ export function Volunteer() {
             : undefined
         }
         sent={
-          shift && sentIds.includes(shift.id)
+          thanks
             ? {
                 title: 'You’re on the list',
                 children: (
                   <>
                     <Paragraph textSize="5">
-                      See you there, <Strong>{values.name.trim()}</Strong>.
+                      See you there, <Strong>{thanks.name.trim()}</Strong>.
                     </Paragraph>
                     <Paragraph>
-                      {values.remind
-                        ? `A reminder goes to ${values.email.trim()} the day before.`
+                      {thanks.remind
+                        ? `A reminder goes to ${thanks.email.trim()} the day before.`
                         : 'We won’t send a reminder, so put it on your calendar.'}
                     </Paragraph>
                   </>

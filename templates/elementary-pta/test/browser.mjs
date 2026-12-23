@@ -51,6 +51,35 @@ const breakSends = page =>
     };
   });
 
+/** Holds the page's stand-in requests, each a timer of 600ms, until `release`. */
+const holdSends = page =>
+  page.addInitScript(() => {
+    const real = window.setTimeout;
+    window.held = [];
+    window.setTimeout = (run, wait, ...rest) =>
+      wait === 600 ? window.held.push(run) : real(run, wait, ...rest);
+  });
+
+/** Lets the held requests through, in order, and says how many there were. */
+const release = page =>
+  page.evaluate(() => {
+    const held = window.held.splice(0);
+    for (const run of held) run();
+    return held.length;
+  });
+
+/** The open spots, as the page's head counts them. */
+const spots = async page =>
+  Number(await page.locator('p', { hasText: /^\d+$/ }).first().innerText());
+
+/** Waits for that count to reach `want` and hold there. */
+async function spotsAre(page, want) {
+  for (let i = 0; i < 20 && (await spots(page)) !== want; i++)
+    await page.waitForTimeout(100);
+  await page.waitForTimeout(200);
+  return (await spots(page)) === want;
+}
+
 /** The words each section with no name opens with, but for the one with the h1 and a dialog's. */
 const unnamed = page =>
   page
@@ -146,6 +175,27 @@ const SCENARIOS = {
       download.suggestedFilename() === 'pta-events.ics',
       download.suggestedFilename()
     );
+    await page.goto(`${app}/events`);
+    const helps = page.getByRole('link', { name: /^Volunteer: / });
+    await helps.first().waitFor();
+    const asking = (
+      await helps.evaluateAll(all =>
+        all.map(one => one.ariaLabel.replace('Volunteer: ', ''))
+      )
+    ).sort();
+    await page.goto(`${app}/volunteer`);
+    const days = page
+      .getByRole('region', { name: 'Shifts' })
+      .getByRole('heading', { name: /day, [A-Z][a-z]{2} \d+$/ });
+    await days.first().waitFor();
+    const shifts = await days.allInnerTexts();
+    expect(
+      'only an event with shifts asks for volunteers',
+      asking.length === shifts.length &&
+        !asking.includes('The Kite Run') &&
+        asking.includes('Family movie night'),
+      { asking, shifts }
+    );
     await page.goto(`${app}/events?kind=toString`);
     await page.getByRole('heading', { name: 'April' }).waitFor();
     expect(
@@ -157,9 +207,7 @@ const SCENARIOS = {
 
   async volunteer({ browser, app, expect }) {
     const page = await open(browser, app, '/volunteer');
-    const spots = async () =>
-      Number(await page.locator('p', { hasText: /^\d+$/ }).first().innerText());
-    const before = await spots();
+    const before = await spots(page);
     await page
       .getByRole('button', { name: /^Sign up:/ })
       .first()
@@ -175,35 +223,103 @@ const SCENARIOS = {
     await page.getByText('See you there').waitFor();
     expect(
       'a sign-up takes one of the open spots',
-      (await spots()) === before - 1,
+      (await spots(page)) === before - 1,
       {
         before,
-        after: await spots(),
+        after: await spots(page),
       }
     );
     await page.close();
   },
 
   async 'two shifts'({ browser, app, expect }) {
-    const page = await open(browser, app, '/volunteer');
+    const page = await open(browser, app, '/volunteer', 1280, holdSends);
     const buttons = page.getByRole('button', { name: /^Sign up:/ });
-    await buttons.first().click();
     const dialog = page.getByRole('dialog');
+    const send = dialog.getByRole('button', { name: 'Sign me up' });
+    const before = await spots(page);
+    await buttons.first().click();
     await dialog.getByLabel('Your name').fill('Sam Rivera');
     await dialog
       .getByRole('textbox', { name: 'Email' })
       .fill('sam.rivera@example.com');
-    await dialog.getByRole('button', { name: 'Sign me up' }).click();
+    await send.click();
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     await buttons.last().click();
     await dialog.waitFor();
-    await page.waitForTimeout(1200);
+    expect('the first send is still on its way', (await release(page)) === 1);
     expect(
-      'a sign-up that lands late doesn’t thank them for the next shift',
-      await dialog.getByRole('button', { name: 'Sign me up' }).isVisible()
+      'a sign-up that lands late takes its spot',
+      await spotsAre(page, before - 1)
+    );
+    expect('and doesn’t thank them for the next shift', await send.isVisible());
+    await page.close();
+  },
+
+  async 'one shift twice'({ browser, app, expect }) {
+    const page = await open(browser, app, '/volunteer', 1280, holdSends);
+    const buttons = page.getByRole('button', { name: /^Sign up:/ });
+    const dialog = page.getByRole('dialog');
+    const name = dialog.getByLabel('Your name');
+    const before = await spots(page);
+    await buttons.first().click();
+    await name.fill('Sam Rivera');
+    await dialog
+      .getByRole('textbox', { name: 'Email' })
+      .fill('sam.rivera@example.com');
+    await name.press('Enter');
+    for (const next of [buttons.last(), buttons.first()]) {
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      await next.click();
+      await name.press('Enter');
+    }
+    const sends = await release(page);
+    expect('a shift still on its way isn’t sent again', sends === 2, sends);
+    await page.getByText('See you there').waitFor();
+    expect(
+      'and takes one spot, as the other shift does',
+      await spotsAre(page, before - 2),
+      { before, after: await spots(page) }
     );
     await page.close();
+  },
+
+  async 'edits while it sends'({ browser, app, expect }) {
+    for (const [path, button, thanks] of [
+      ['/volunteer', 'Sign me up', 'See you there'],
+      ['/join', 'Join for $10', 'Welcome to the PTA'],
+      ['/fundraisers', 'Give $25', 'Thank you'],
+    ]) {
+      const page = await open(browser, app, path, 1280, holdSends);
+      const form =
+        path === '/volunteer'
+          ? page.getByRole('dialog')
+          : page.getByRole('main');
+      if (path === '/volunteer')
+        await page
+          .getByRole('button', { name: /^Sign up:/ })
+          .first()
+          .click();
+      const name = form.getByLabel('Your name');
+      const email = form.getByRole('textbox', { name: /^Email/ });
+      await name.fill('Sam Rivera');
+      await email.fill('sam.rivera@example.com');
+      await form.getByRole('button', { name: button }).click();
+      await name.fill('');
+      await email.fill('');
+      await release(page);
+      await form.getByText(thanks).waitFor();
+      const words = await form.innerText();
+      expect(
+        `the thanks on ${path} are for what was sent`,
+        /Sam Rivera/.test(words) &&
+          (path === '/fundraisers' || /sam\.rivera@example\.com/.test(words)),
+        words.slice(0, 400)
+      );
+      await page.close();
+    }
   },
 
   async join({ browser, app, expect }) {
@@ -237,8 +353,13 @@ const SCENARIOS = {
     const other = page.getByLabel(/Another amount/);
     await other.fill('abc');
     await page.getByRole('button', { name: 'Give', exact: true }).click();
-    await page.getByText('Enter at least $1').waitFor();
+    await page.getByText('Enter $1 to $99,999').waitFor();
     expect('an amount that isn’t money is caught', true);
+    await other.fill('9'.repeat(309));
+    expect(
+      'nor is one too large to be a gift',
+      await page.getByRole('button', { name: 'Give', exact: true }).isVisible()
+    );
     await other.fill('15.50');
     await page.getByLabel('Your name').fill('Sam Rivera');
     await page

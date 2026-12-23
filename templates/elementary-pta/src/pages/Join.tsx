@@ -187,7 +187,9 @@ export function Join() {
   const [problems, setProblems] = useState<Problems>({});
   const [tries, setTries] = useState(0);
   const [failed, setFailed] = useState(false);
-  const [status, setStatus] = useState<'open' | 'sending' | 'sent'>('open');
+  const [isSending, setIsSending] = useState(false);
+  // What was sent, since the fields can change while it's on its way.
+  const [sent, setSent] = useState<Values>();
   const plan = planOf(values);
 
   const set = (change: Partial<Values>) => {
@@ -201,7 +203,7 @@ export function Join() {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (status === 'sending') return;
+    if (isSending) return;
     const found: Problems = {};
     if (!values.name.trim()) found.name = 'Add your name.';
     if (!isEmail(values.email))
@@ -214,18 +216,19 @@ export function Join() {
       setTries(count => count + 1);
       return;
     }
-    setStatus('sending');
+    setIsSending(true);
     try {
       await send();
-      setStatus('sent');
+      setSent(values);
     } catch {
       setFailed(true);
       setTries(count => count + 1);
-      setStatus('open');
+    } finally {
+      setIsSending(false);
     }
   };
 
-  if (status === 'sent') return <Welcome values={values} />;
+  if (sent) return <Welcome values={sent} />;
   return (
     <>
       <PageHead
@@ -337,7 +340,7 @@ export function Join() {
                 type="submit"
                 color="primary"
                 size="medium"
-                isLoading={status === 'sending'}
+                isLoading={isSending}
               >
                 <Icon name="user-plus" />
                 <span>Join for {dollars(plan.dues)}</span>
