@@ -40,8 +40,8 @@ function past(
     placedAt: placed.toISOString(),
     email: 'demo@example.com',
     address: {
-      firstName: 'Avery',
-      lastName: 'Okonjo',
+      firstName: 'Casey',
+      lastName: 'Miller',
       street: '48 Tanner Street, Apt 3B',
       city: 'Juniper Flats',
       region: 'OR',

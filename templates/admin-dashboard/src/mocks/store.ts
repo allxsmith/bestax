@@ -33,7 +33,7 @@ const DEFAULT_SETTINGS: Settings = {
 
 const DEFAULT_TEAM: Member[] = [
   {
-    name: 'Avery Okonjo',
+    name: 'Casey Miller',
     email: 'demo@example.com',
     role: 'Owner',
     lastSeen: 0,
@@ -94,7 +94,14 @@ export const store = {
   saveNotes: (notes: Record<string, string>) => write('notes', notes),
   settings: () => read<Settings>('settings', () => DEFAULT_SETTINGS),
   saveSettings: (settings: Settings) => write('settings', settings),
-  team: () => read<Member[]>('team', () => DEFAULT_TEAM),
+  // The one owner is the demo's and nothing here changes who that is, so the
+  // name and address come from the seed, over the ones a browser kept from an
+  // older demo.
+  team: async () => {
+    const { name, email } = DEFAULT_TEAM[0];
+    const team = await read<Member[]>('team', () => DEFAULT_TEAM);
+    return team.map(m => (m.role === 'Owner' ? { ...m, name, email } : m));
+  },
   saveTeam: (team: Member[]) => write('team', team),
   /** Empties the store, so each read fills it from the seed again. */
   reset: async () => (await db()).clear('kv'),

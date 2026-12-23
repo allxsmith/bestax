@@ -23,7 +23,7 @@ type SeedAccount = DemoAccount & {
 export const DEMO_ACCOUNTS: SeedAccount[] = [
   {
     email: 'demo@example.com',
-    name: 'Avery Okonjo',
+    name: 'Casey Miller',
     role: 'owner',
     password: 'demo1234',
     about: 'Owns the workspace, so every page is open to them.',

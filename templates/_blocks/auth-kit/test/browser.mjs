@@ -51,6 +51,11 @@ const OWNER = {
 // still has until the mock moves it.
 const FIRST_OWNER_EMAIL = 'avery.okonjo@example.com';
 const FIRST_OWNER_PASSWORD = 'lantern-harbor-42';
+// The name the owner was first seeded with, which is the address's.
+const FIRST_OWNER_NAME = FIRST_OWNER_EMAIL.split('@')[0]
+  .split('.')
+  .map(part => part[0].toUpperCase() + part.slice(1))
+  .join(' ');
 // The short address single sign-on's hint offers.
 const SSO_DEMO = 'demo@sso.example';
 const MEMBER = {
@@ -547,10 +552,11 @@ async function movedOwner(scenario, { frame, go, record }) {
   await frame.getByTestId('sign-out').click();
   await waitForPath(frame, u => u.pathname === '/sign-in');
   // Puts the owner back at the first address with `password`, hashed as
-  // the mock hashes one, and forgets that the move ever ran.
-  const seedAsBefore = password =>
+  // the mock hashes one, under `named`, and forgets that the move and the
+  // rename ever ran.
+  const seedAsBefore = (password, named = FIRST_OWNER_NAME) =>
     frame.evaluate(
-      async ({ name, from, to, password }) => {
+      async ({ name, from, to, password, named }) => {
         const encode = bytes =>
           btoa(String.fromCharCode(...bytes))
             .replace(/\+/g, '-')
@@ -580,11 +586,13 @@ async function movedOwner(scenario, { frame, go, record }) {
         const user = await ask(users.index('email').get(from));
         users.put({
           ...user,
+          name: named,
           email: to,
           passwordHash: encode(new Uint8Array(bits)),
           passwordSalt: encode(salt),
         });
         tx.objectStore('meta').delete('demo-owner-moved');
+        tx.objectStore('meta').delete('demo-owner-renamed');
         await new Promise(resolve => (tx.oncomplete = resolve));
         database.close();
       },
@@ -593,8 +601,64 @@ async function movedOwner(scenario, { frame, go, record }) {
         from: OWNER.email,
         to: FIRST_OWNER_EMAIL,
         password,
+        named,
       }
     );
+  // A database from after the move and before the rename: the owner at the
+  // short address, under `named`, with the move's marker and not the
+  // rename's, and an invitation of theirs under that name.
+  const nameAsBefore = named =>
+    frame.evaluate(
+      async ({ name, email, named }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction(
+          ['users', 'invitations', 'meta'],
+          'readwrite'
+        );
+        const users = tx.objectStore('users');
+        const user = await ask(users.index('email').get(email));
+        users.put({ ...user, name: named });
+        tx.objectStore('invitations').put({
+          id: 'sent-before-the-rename',
+          tokenHash: 'sent-before-the-rename',
+          email: 'sent.before@example.com',
+          role: 'member',
+          invitedBy: user.id,
+          invitedByName: named,
+          createdAt: Date.now(),
+          sentAt: Date.now(),
+          expiresAt: Date.now() + 60_000,
+        });
+        const meta = tx.objectStore('meta');
+        meta.put({ key: 'demo-owner-moved', value: Date.now() });
+        meta.delete('demo-owner-renamed');
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      { name: `${APP_ID}-mock-api`, email: OWNER.email, named }
+    );
+  // The name on that invitation now, which is then taken out.
+  const inviterName = () =>
+    frame.evaluate(async name => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const store = database
+        .transaction('invitations', 'readwrite')
+        .objectStore('invitations');
+      const { invitedByName } = await ask(store.get('sent-before-the-rename'));
+      await ask(store.delete('sent-before-the-rename'));
+      database.close();
+      return invitedByName;
+    }, `${APP_ID}-mock-api`);
   // The home page, not sign-in, where the passkey from above would sign
   // in by autofill before anything else.
   const reopen = async () => {
@@ -611,6 +675,18 @@ async function movedOwner(scenario, { frame, go, record }) {
       const body = await response.json();
       if (response.ok) await fetch('/api/sign-out', { method: 'POST' });
       return `${response.status} ${body.user?.email ?? body.error?.code}`;
+    }, account);
+  // The name the owner's account has, read by signing in to it.
+  const nameOf = account =>
+    frame.evaluate(async account => {
+      const response = await fetch('/api/sign-in/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(account),
+      });
+      const body = await response.json();
+      if (response.ok) await fetch('/api/sign-out', { method: 'POST' });
+      return body.user?.name ?? body.error?.code;
     }, account);
 
   await seedAsBefore(FIRST_OWNER_PASSWORD);
@@ -633,6 +709,36 @@ async function movedOwner(scenario, { frame, go, record }) {
       offered.email === OWNER.email &&
       offered.password === OWNER.password,
     `${before}, ${moved}`
+  );
+  const renamed = await nameOf(OWNER);
+  record(
+    scenario,
+    "an owner seeded with the first name and address gets the demo account's name",
+    renamed === 'Casey Miller',
+    renamed
+  );
+
+  await nameAsBefore(FIRST_OWNER_NAME);
+  await reopen();
+  const renamedLater = await nameOf(OWNER);
+  const invitedBy = await inviterName();
+  record(
+    scenario,
+    'an owner moved to the short address before the rename gets the name too, on their invitations as well',
+    renamedLater === 'Casey Miller' && invitedBy === 'Casey Miller',
+    `${renamedLater}, ${invitedBy}`
+  );
+
+  const OWN_NAME = 'Someone Else';
+  await nameAsBefore(OWN_NAME);
+  await reopen();
+  const keptName = await nameOf(OWNER);
+  const keptInviter = await inviterName();
+  record(
+    scenario,
+    'the rename keeps a name the visitor chose',
+    keptName === OWN_NAME && keptInviter === OWN_NAME,
+    `${keptName}, ${keptInviter}`
   );
 
   const own = 'a password of my own 7';
@@ -1215,7 +1321,7 @@ async function passwordFlows(
     scenario,
     'the demo account as filled in signs in',
     filledIn.pathname === '/app' &&
-      (await frame.getByTestId('welcome').textContent()).includes('Avery'),
+      (await frame.getByTestId('welcome').textContent()).includes('Casey'),
     filledIn.pathname
   );
   await frame.getByTestId('sign-out').click();
@@ -4815,9 +4921,9 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
       refused.body?.error?.code === 'last_owner',
     String(refused.status)
   );
-  const averyId = team.members.find(each => each.email === OWNER.email)?.id;
+  const ownerId = team.members.find(each => each.email === OWNER.email)?.id;
   const self = await api(frame, '/api/team/role', {
-    id: averyId,
+    id: ownerId,
     role: 'member',
   });
   record(
@@ -5338,7 +5444,7 @@ async function invitationFlows(scenario, { browser, app, record }) {
       'the Team page sends an invitation, shows its email and lists it',
       emailed.includes(`invited you to ${TEAM} on ${APP_NAME}`) &&
         listed.includes(noor) &&
-        listed.includes('Invited by Avery Okonjo'),
+        listed.includes('Invited by Casey Miller'),
       listed
     );
     record(
@@ -5445,7 +5551,7 @@ async function invitationFlows(scenario, { browser, app, record }) {
     await waitForPath(frame, u => u.pathname === '/invitation/joined');
     await heading(`You've joined ${TEAM}`).waitFor();
     const names = await frame
-      .getByText('Avery Okonjo can see you on the team')
+      .getByText('Casey Miller can see you on the team')
       .count();
     const joined = (await api(frame, '/api/session')).body.user;
     const mail = await frame.evaluate(
@@ -5822,9 +5928,9 @@ async function pageViewer(scenario, { browser, app, record }) {
     await panel.getByText('Signed out', { exact: true }).waitFor();
     await waitForPath(frame, u => u.pathname === '/sign-in');
 
-    await panel.getByRole('button', { name: 'Sign in as Avery' }).click();
+    await panel.getByRole('button', { name: 'Sign in as Casey' }).click();
     await waitForPath(frame, u => u.pathname === '/app');
-    await signedInAs('Avery Okonjo').waitFor();
+    await signedInAs('Casey Miller').waitFor();
     record(
       scenario,
       'signs in as a demo account, and the guard moves on to the app',

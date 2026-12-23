@@ -63,7 +63,7 @@ export interface Contact {
 export const TODAY = '2026-12-15';
 
 const FIRST = [
-  'Avery',
+  'Casey',
   'Priya',
   'Mateo',
   'Hana',

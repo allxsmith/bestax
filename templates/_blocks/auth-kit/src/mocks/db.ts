@@ -280,6 +280,7 @@ export function db() {
     // The move goes first, so the seed finds the owner at the new address
     // and doesn't add a second one.
     await moveDemoOwner(database);
+    await renameDemoOwner(database);
     await seedOnce(database);
     return database;
   });
@@ -371,6 +372,39 @@ async function moveDemoOwner(database: MockDb) {
     await users.put(user);
   }
   await meta.put({ key: OWNER_MOVED, value: Date.now() });
+  await tx.done;
+}
+
+// The demo owner's first name was the one in that address. A database seeded
+// with it gets the name the demo has now, once, on the account and on the
+// invitations it sent, and only where it is still exactly the seeded one, so
+// a name the visitor chose stands. The marker is apart from the move's, which
+// a browser that already has the short address holds.
+const FIRST_OWNER_NAME = FIRST_OWNER.email
+  .split('@')[0]
+  .split('.')
+  .map(part => part[0].toUpperCase() + part.slice(1))
+  .join(' ');
+const OWNER_RENAMED = 'demo-owner-renamed';
+
+async function renameDemoOwner(database: MockDb) {
+  if (await database.get('meta', OWNER_RENAMED)) return;
+  const { name } = DEMO_ACCOUNTS[0];
+  const tx = database.transaction(
+    ['users', 'invitations', 'meta'],
+    'readwrite'
+  );
+  const users = tx.objectStore('users');
+  const invitations = tx.objectStore('invitations');
+  const meta = tx.objectStore('meta');
+  if (!(await meta.get(OWNER_RENAMED))) {
+    for (const user of await users.getAll())
+      if (user.name === FIRST_OWNER_NAME) await users.put({ ...user, name });
+    for (const invitation of await invitations.getAll())
+      if (invitation.invitedByName === FIRST_OWNER_NAME)
+        await invitations.put({ ...invitation, invitedByName: name });
+    await meta.put({ key: OWNER_RENAMED, value: Date.now() });
+  }
   await tx.done;
 }
 

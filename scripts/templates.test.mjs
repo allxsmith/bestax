@@ -209,6 +209,28 @@ describe('the repo', () => {
     );
   });
 
+  it('keeps the name the demo owner had before out of templates/', () => {
+    // The auth kit's mock looks for the owner's first address in a returning
+    // visitor's browser, so the address is the one place the name may stay.
+    const FIRST_ADDRESS = 'avery.okonjo@example.com';
+    const uses = trackedTemplates(REPO).flatMap(path => [
+      ...(/(?<![a-z])avery/i.test(path) ? [path] : []),
+      ...readFileSync(join(REPO, path), 'utf8')
+        .split('\n')
+        .flatMap((line, i) =>
+          /(?<![a-z])avery/i.test(line.replaceAll(FIRST_ADDRESS, ''))
+            ? [`${path}:${i + 1}`]
+            : []
+        ),
+    ]);
+    assert.deepEqual(
+      uses,
+      [],
+      'the signed-in demo person is Casey Miller, and anyone else takes ' +
+        'another plain name, as templates/CLAUDE.md says'
+    );
+  });
+
   it('ignores what a local install writes, in its root .gitignore', () => {
     // The root file, not a template's own, which ships to the mirror.
     for (const name of LOCAL_INSTALL_FILES) {

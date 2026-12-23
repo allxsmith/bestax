@@ -93,9 +93,9 @@ export const USED: Record<string, number> = {
 // ---- The person and their projects ----------------------------------------
 
 export const PERSON = {
-  name: 'Avery Okonjo',
-  first: 'Avery',
-  initials: 'AO',
+  name: 'Casey Miller',
+  first: 'Casey',
+  initials: 'CM',
   team: 'Halyard Studio',
 };
 
@@ -248,7 +248,7 @@ I reported it by phone on December 11 and again on December 15.
 Please confirm by Tuesday, December 22, when an engineer will come.
 
 Yours sincerely,
-Avery Okonjo
+Casey Miller
 `;
 
 const LETTER_V2 = `Dear Mr Haldane,
@@ -263,7 +263,7 @@ If I haven't heard by then, I will arrange the repair myself and
 send you the invoice, as the tenancy agreement allows in clause 9.
 
 Yours sincerely,
-Avery Okonjo
+Casey Miller
 `;
 
 const LETTER: SkimReply = {

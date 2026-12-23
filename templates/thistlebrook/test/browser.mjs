@@ -342,10 +342,10 @@ const SCENARIOS = {
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify(body),
         });
-      await post('/api/bank/applications', { name: 'Avery', income: 30000 });
+      await post('/api/bank/applications', { name: 'Tessa', income: 30000 });
       await post('/api/bank/applications/card', {
         design: 'night',
-        holder: 'Avery',
+        holder: 'Tessa',
       });
       return (await (await fetch('/api/bank/card')).json()).card.limit;
     });

@@ -178,7 +178,7 @@ function AccountCard({
   );
 }
 
-/** First names in a list: "Avery, Rosa and Mateo". */
+/** First names in a list: "Casey, Rosa and Mateo". */
 function namesOf(accounts: DemoAccount[]) {
   const names = accounts.map(account => account.name.split(' ')[0]);
   return names.length > 1
