@@ -31,13 +31,14 @@ async function signedIn(
   page.setDefaultTimeout(20_000);
   await page.goto(`${app}/`);
   // The mock API answers a little after its worker has the page.
-  await page.waitForFunction(
-    async () =>
-      navigator.serviceWorker?.controller &&
-      (await fetch('/api/demo/accounts')).headers
-        .get('content-type')
-        ?.includes('json')
-  );
+  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return headers.get('content-type')?.includes('json');
+    });
+  for (let i = 0; i < 100 && !(await answers()); i++)
+    await page.waitForTimeout(50);
   const problem = await page.evaluate(async email => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
