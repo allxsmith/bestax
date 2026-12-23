@@ -95,7 +95,7 @@ function ConversationView({
       threadRef.current
         ?.querySelector<HTMLElement>(`[data-message="${CSS.escape(coming)}"]`)
         ?.focus({ preventScroll: true });
-  }, [coming]);
+  }, [coming, threadRef]);
   const deliver = useCallback(
     (message: { text: string; files: File[] }) => {
       count(modelId);

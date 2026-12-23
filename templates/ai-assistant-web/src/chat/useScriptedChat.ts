@@ -69,6 +69,26 @@ function parentsOf(list: ChatMessage[]) {
   return parents;
 }
 
+/** The first take a chat was left showing that isn't on show, if there is one. */
+function takeToRestore(
+  left: { all: ChatMessage[]; shown: string[] },
+  messages: ChatMessage[]
+) {
+  const parents = parentsOf(left.all);
+  const showing = new Set(messages.map(message => message.id));
+  const missing = left.shown.find(id => !showing.has(id) && parents.has(id));
+  if (!missing) return undefined;
+  const parent = parents.get(missing);
+  // The take on show in the missing one's place has the same parent.
+  const inPlace = messages.find(message => parents.get(message.id) === parent);
+  if (!inPlace) return undefined;
+  const takes = left.all.filter(message => parents.get(message.id) === parent);
+  return {
+    from: inPlace.id,
+    index: takes.findIndex(message => message.id === missing),
+  };
+}
+
 export function useScriptedChat(chat: Chat) {
   const store = useChats();
   const reduced = usePrefersReducedMotion();
@@ -113,35 +133,14 @@ export function useScriptedChat(chat: Chat) {
     shown: store.threadOf(chat.id).map(message => message.id),
   }));
   const [ready, setReady] = useState(false);
+  const next = ready ? undefined : takeToRestore(left, messages);
+  if (!ready && !next) setReady(true);
   useLayoutEffect(() => {
-    if (!ready) {
-      const parents = parentsOf(left.all);
-      const showing = new Set(messages.map(message => message.id));
-      const missing = left.shown.find(
-        id => !showing.has(id) && parents.has(id)
-      );
-      // The take on show in the missing one's place has the same parent.
-      const inPlace =
-        missing &&
-        messages.find(
-          message => parents.get(message.id) === parents.get(missing)
-        );
-      if (missing && inPlace) {
-        const takes = left.all.filter(
-          message => parents.get(message.id) === parents.get(missing)
-        );
-        switchBranch(
-          inPlace.id,
-          takes.findIndex(message => message.id === missing)
-        );
-        return;
-      }
-      setReady(true);
-    }
-    show(chat.id, ids ? ids.split(',') : []);
-    // `messages` is read as `ids` names it, so the effect runs when the
-    // takes on show change and not at every word of a reply.
+    if (next) switchBranch(next.from, next.index);
+    else show(chat.id, ids ? ids.split(',') : []);
+    // `next` is made anew at each render and `messages` at every word of a
+    // reply. Both change with `ids`, which is when the takes on show do.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [show, chat.id, ids, left, ready, switchBranch]);
+  }, [show, chat.id, ids, ready, switchBranch]);
   return { ...chatState, ready };
 }
