@@ -587,6 +587,24 @@
           "required": false,
           "inherited": false,
           "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLInputElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its button and the popover, or the inline wheels. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLInputElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its button and the popover, or the inline wheels. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
         }
       ],
       "catchAll": "All standard <input> attributes and Bulma helper props",

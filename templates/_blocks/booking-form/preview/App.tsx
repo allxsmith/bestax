@@ -52,7 +52,8 @@ export default function App() {
         {booked && (
           <Notification color="success" isLight role="status">
             Booked: {booked.reason.title} on {formatDay(booked.day)} at{' '}
-            {formatTime(booked.time)}, for {booked.details.firstName}.
+            {formatTime(booked.time)}, for {booked.details.firstName}
+            {booked.details.birthday && `, born ${booked.details.birthday}`}.
           </Notification>
         )}
         <BookingForm

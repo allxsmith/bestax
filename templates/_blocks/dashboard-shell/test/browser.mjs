@@ -12,6 +12,22 @@
 
 export const SCENARIOS = ['bar', 'rows', 'layout', 'panel', 'phone'];
 
+/** The words of the panels' titles that are broken across two lines. */
+const brokenWords = page =>
+  page.locator('.dashboard-panel h3').evaluateAll(titles =>
+    titles.flatMap(title => {
+      const text = title.firstChild;
+      return [...text.data.matchAll(/\S+/g)]
+        .filter(({ 0: word, index }) => {
+          const range = document.createRange();
+          range.setStart(text, index);
+          range.setEnd(text, index + word.length);
+          return range.getClientRects().length > 1;
+        })
+        .map(([word]) => word);
+    })
+  );
+
 export async function run({
   playwright,
   url,
@@ -128,7 +144,44 @@ export async function run({
       );
 
       await page.getByRole('button', { name: /Last hour/ }).click();
-      await dialog.getByRole('button', { name: 'Apply the range' }).click();
+      const applyRange = dialog.getByRole('button', {
+        name: 'Apply the range',
+      });
+      const to = dialog.getByLabel('To', { exact: true });
+      const written = await to.inputValue();
+      const writeEnd = async time => {
+        await to.click();
+        await to.press('ControlOrMeta+a');
+        await to.pressSequentially(time);
+        // Leaving the field closes its wheels.
+        await applyRange.focus();
+      };
+      await writeEnd('23:59');
+      await applyRange.press('Enter');
+      const alert = dialog.getByRole('alert');
+      const problem = await alert.innerText();
+      // A screen reader says an alert that's added or changed. The same one
+      // left standing says nothing.
+      await alert.evaluate(node => {
+        window.changed = 0;
+        new window.MutationObserver(found => {
+          window.changed += found.length;
+        }).observe(node.parentElement, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      });
+      await applyRange.press('Enter');
+      await page.waitForTimeout(100);
+      record(
+        'a range that is still wrong is said again',
+        (await page.evaluate(() => window.changed)) > 0 &&
+          (await alert.innerText()) === problem,
+        problem
+      );
+      await writeEnd(written);
+      await applyRange.press('Enter');
       record(
         'a range of your own that ends now applies',
         (await dialog.count()) === 0 &&
@@ -508,6 +561,28 @@ export async function run({
       record(
         'small tiles sit two across',
         tiles.length === 2 && tiles[0] === tiles[1]
+      );
+      const split = [];
+      for (const width of [360, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        split.push(...(await brokenWords(page)));
+      }
+      record(
+        "no panel's title breaks inside a word on the narrowest phones",
+        split.length === 0,
+        split.join(', ')
+      );
+      record(
+        'where small tiles stack, inside the page',
+        await page
+          .locator('#traffic .dashboard-panel')
+          .evaluateAll(
+            panels =>
+              panels[0].getBoundingClientRect().bottom <=
+                panels[1].getBoundingClientRect().top &&
+              document.documentElement.scrollWidth <=
+                document.documentElement.clientWidth
+          )
       );
       await page.context().close();
     },

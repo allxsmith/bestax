@@ -1,0 +1,15 @@
+{
+  "template": "rolestead",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "d0beaebcb3f29d15b922c171eb6d22887ef1e382b25c9a0e1d15bb15461a0868",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square and three paths, a post and two pointed boards, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white signpost with two boards on a rounded blue square, Rolestead's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}
