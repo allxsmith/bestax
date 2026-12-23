@@ -51,7 +51,7 @@
         { "name": "react-hook-form", "range": "^7.88.0" }
       ],
       "needs": [
-        { "name": "@allxsmith/bestax-bulma", "range": "^5.90.1" },
+        { "name": "@allxsmith/bestax-bulma", "range": "^5.93.0" },
         { "name": "react", "range": "^18.0.0 || ^19.0.0" },
         { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
       ]
@@ -1171,7 +1171,7 @@
       "package": "@allxsmith/bestax-forms",
       "import": "import { FormNumberinput } from '@allxsmith/bestax-forms';",
       "compound": false,
-      "propCount": 31,
+      "propCount": 30,
       "exampleCount": 4
     },
     {
