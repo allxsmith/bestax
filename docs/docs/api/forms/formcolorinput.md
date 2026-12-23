@@ -103,10 +103,7 @@ function BrandForm() {
 ```
 
 Typed text reaches the form when it's committed, on Enter or on leaving the field, and only once
-`ColorInput` can read it as a color. Leaving the field blurs it before it commits
-([#2967](https://github.com/allxsmith/bestax/issues/2967)), so in a form with
-`mode: 'onBlur'` that blur checks the color from before the typing. `mode: 'onTouched'` checks the
-new one too.
+`ColorInput` can read it as a color. A form that validates on blur checks the color just typed.
 
 ### Typing the Name
 
@@ -123,9 +120,8 @@ With `control={form.control}`, `name` is held to the form's string fields, as
 - **`aria-invalid` is set on that input while the field has an error.**
 - **A failed submit moves focus to the input** when it's the first field with an error. With
   `openOnFocus` that opens the panel too.
-- **Moving to the launcher counts as leaving the field**
-  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur
-  checks it before a color is picked in the panel.
+- **A form that validates on blur checks once focus leaves the whole control,** not as it moves to the
+  launcher or into the panel. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.
 - Everything on the [`ColorInput` page](../form/colorinput.md#accessibility) applies.
 
 ---

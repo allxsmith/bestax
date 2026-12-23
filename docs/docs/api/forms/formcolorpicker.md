@@ -138,9 +138,8 @@ With `control={form.control}`, `name` is held to the form's string fields, as
   `ColorPicker` has no `color`, so the message is what turns red.
 - **A failed submit moves focus to the picker's color area** when it's the first field with an
   error.
-- **Moving between the picker's own parts counts as a blur**
-  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur
-  checks the field before the user is done with it.
+- **A form that validates on blur checks once focus leaves the picker,** not as it moves between the
+  picker's own parts. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.
 - Everything on the [`ColorPicker` page](../form/colorpicker.md#accessibility) applies.
 
 ---

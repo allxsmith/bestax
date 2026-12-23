@@ -155,9 +155,8 @@ tag objects, as [`FormInput`](./forminput.md#typing-the-name)'s is to its string
 - **`aria-invalid` is set on that input while the field, or one of its tags, has an error.**
 - **A failed submit moves focus to the text input** when it's the first field with an error, and
   Backspace there takes the last tag off.
-- **Moving from the input to a tag's remove button counts as a blur**
-  ([#2918](https://github.com/allxsmith/bestax/issues/2918)), so a form that validates on blur
-  checks the tags then.
+- **A form that validates on blur checks once focus leaves the whole control,** not as it moves from
+  the input to a tag's remove button. This needs `@allxsmith/bestax-bulma` 5.93.1 or later.
 - Everything on the [`Taginput` page](../form/taginput.md#accessibility) applies.
 
 ---
