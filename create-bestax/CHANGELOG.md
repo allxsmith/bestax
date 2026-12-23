@@ -1,3 +1,10 @@
+## [4.7.12](https://github.com/allxsmith/bestax/compare/create-bestax@4.7.11...create-bestax@4.7.12) (2026-12-23)
+
+
+### Bug Fixes
+
+* **create-bestax:** load an app's own styles after Bulma's in a build ([aa6df35](https://github.com/allxsmith/bestax/commit/aa6df355693a899c30ff0dafab2a428da320c46c)), closes [#3026](https://github.com/allxsmith/bestax/issues/3026)
+
 ## [4.7.11](https://github.com/allxsmith/bestax/compare/create-bestax@4.7.10...create-bestax@4.7.11) (2026-12-21)
 
 
