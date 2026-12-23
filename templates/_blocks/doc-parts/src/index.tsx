@@ -27,7 +27,7 @@ import {
   type TableOfContentsItem,
 } from '@allxsmith/bestax-bulma';
 
-export { CodeTabs, type CodeSample } from './CodeTabs';
+export { CodeTabs, pickCode, type CodeSample } from './CodeTabs';
 export { Feedback, type FeedbackAnswer } from './Feedback';
 
 export type CalloutKind = 'note' | 'tip' | 'warning' | 'danger';

@@ -41,12 +41,12 @@ const SPOTS = [
   {
     template: 'hotel',
     name: "the reception buttons' hover",
-    rules: [{ selector: '.reception-item .button:hover' }],
+    rules: [{ selector: '.hotel-line .button:hover' }],
   },
   {
     template: 'hotel',
     name: 'the newsletter button',
-    rules: [{ selector: '.newsletter-form button' }],
+    rules: [{ selector: '.hotel-newsletter .button' }],
   },
   {
     template: 'login',

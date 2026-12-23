@@ -119,7 +119,8 @@
         {
           "id": "podcast",
           "label": "Podcast",
-          "description": "A show's episodes, each with notes and a player."
+          "description": "A show's episodes, each with notes and a player.",
+          "intro": "A show on the web: the latest episode with a player on the home page, every episode in a list to search and filter by season, and a page per episode with chapters, show notes and a transcript in Tabs, built from Slider, SegmentedControl, Pagination, Tabs and a Modal for following the feed."
         }
       ]
     },
@@ -127,21 +128,25 @@
       "id": "docs",
       "label": "Docs and knowledge",
       "description": "Sites people read to learn a product: guides, references and answers.",
+      "intro": "Sites people come to with a question and leave once it's answered. They live or die by how fast a page is found and how well it reads, so a Command search opens from anywhere, a Menu keeps the whole site in view, a TableOfContents tracks the page, and the words sit in a column of a comfortable width.",
       "children": [
         {
           "id": "documentation",
           "label": "Documentation",
-          "description": "Guides and references with a sidebar, search and code blocks."
+          "description": "Guides and references with a sidebar, search and code blocks.",
+          "intro": "The docs of a library, a tool or an API: guides that teach and a reference to look things up in. An AppFrame holds the sidebar, the page and its contents, CodeBlock shows the code with its Tabs for each language, and Table and Tag lay out the options a function takes."
         },
         {
           "id": "help-center",
           "label": "Help center",
-          "description": "Answers grouped by topic, with search and a way to contact support."
+          "description": "Answers grouped by topic, with search and a way to contact support.",
+          "intro": "Where a customer goes before they write to anyone: topics, short answers and a search that shows results by topic. Cards lay out the topics, a Collapse opens the quick answers in place, and when the page isn't enough, a form with RadioCard and Dropzone sends the question to a person."
         },
         {
           "id": "changelog",
           "label": "Changelog",
-          "description": "What changed in each release, newest first."
+          "description": "What changed in each release, newest first.",
+          "intro": "A product's own news, for people who already use it and want to know what moved. A Timeline runs the releases newest first with a Tag for each kind of change, SegmentedControl and Select narrow them, and each release gets a page of its own with its code in a CodeBlock."
         },
         {
           "id": "wiki",
@@ -593,6 +598,7 @@
       "id": "travel",
       "label": "Travel and outdoors",
       "description": "Trips, places to stay away from home, and time outside.",
+      "intro": "Trips, stays and flights, sold to people who are picturing themselves there. The pages lead with a scene of the place, then get practical: dates, prices, what's included and what happens when plans change, in tables and lists a phone can show at the gate.",
       "children": [
         {
           "id": "tours",
@@ -607,7 +613,8 @@
         {
           "id": "airlines",
           "label": "Airlines",
-          "description": "Airlines and the services around flying."
+          "description": "Airlines and the services around flying.",
+          "intro": "Airlines and the services around flying, where most visits start with a worry: a bag, a delay, a changed plan. A Table shows today's flights with a Tag for each status, a booking opens from a code and a name, and the rules on bags and refunds are given up front."
         },
         {
           "id": "camping",

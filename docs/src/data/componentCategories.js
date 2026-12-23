@@ -183,6 +183,9 @@ const categories = [
       { name: 'FormCombobox', link: '/docs/api/forms/formcombobox' },
       { name: 'FormTreeSelect', link: '/docs/api/forms/formtreeselect' },
       { name: 'FormCascader', link: '/docs/api/forms/formcascader' },
+      { name: 'FormNumberinput', link: '/docs/api/forms/formnumberinput' },
+      { name: 'FormSlider', link: '/docs/api/forms/formslider' },
+      { name: 'FormRate', link: '/docs/api/forms/formrate' },
     ],
   },
 ];

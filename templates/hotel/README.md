@@ -30,10 +30,11 @@ and starts it.
 - The navbar's burger is bestax's `Navbar.Burger`, and the gallery is bestax's `Carousel`, several
   pictures in view on wider screens and one at a time on a phone, in place of the original's script
   and bulma-carousel.
-- `src/index.css` is the original's stylesheet, ported, with what Bulma 1 changed from the Bulma
-  0.9 the original was made for set back: the turquoise primary, the font, the radius, the neutral
-  greys, the heading and button weights, and the navbar's colors. `src/scenes/` holds the pictures,
-  scenes from the bestax scene library, and `public/` the favicon (see [Images](#images)).
+- `src/index.css` names the original's colors once, at the top, sets back what Bulma 1 changed from
+  the Bulma 0.9 the original was made for, and holds the rules that stay its own. What it sets back
+  is the turquoise primary, the font, the radius, the neutral greys, the heading and button weights,
+  and the navbar's colors. `src/scenes/` holds the pictures, scenes from the bestax scene library,
+  and `public/` the favicon (see [Images](#images)).
 - The social buttons take their brand colors from aldi's
   [bulma-social](https://github.com/aldi/bulma-social), as the original does: its classes go on
   bestax's `Button` through `className`.
