@@ -884,6 +884,63 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // On a clock the test moves.
+  async 'the-page-keeps-up-with-the-clock'({ browser, app, expect }) {
+    const TICK = 3000;
+    const visit = async () => {
+      const page = await browser.newPage({
+        viewport: { width: 1280, height: 900 },
+      });
+      await page.clock.install();
+      return page;
+    };
+
+    let page = await visit();
+    await signIn(page, app);
+    await open(page, app, '/');
+    await page.getByRole('button', { name: /^Alerts/ }).click();
+    const alert = page.getByRole('button', { name: /points since yesterday/ });
+    await alert.first().focus();
+    const focused = () =>
+      page.evaluate(
+        () => document.activeElement.closest('button')?.textContent ?? ''
+      );
+    const first = await focused();
+    let now = first;
+    for (let step = 0; step < 200 && now === first; step++) {
+      await page.clock.runFor(TICK);
+      now = await focused();
+    }
+    expect(
+      'an alert whose number moves keeps the focus',
+      now !== first && now.includes('since yesterday'),
+      `${first} -> ${now.slice(0, 120)}`
+    );
+
+    await page.close();
+
+    // Signed out, since the time that follows would end a session.
+    page = await visit();
+    await open(page, app, '/?sort=movers&view=list');
+    // The order is worked out again every 40 ticks, so it's exact now.
+    await page.clock.runFor(400 * TICK);
+    const points = async () =>
+      (await page.locator('main').innerText())
+        .match(/(\d+|No change) today/g)
+        ?.map(text => parseInt(text) || 0);
+    expect(
+      'the big movers go by the points shown',
+      await settles(async () => {
+        const shown = await points();
+        return (
+          shown?.length > 2 && shown.every((by, k) => !k || by <= shown[k - 1])
+        );
+      }),
+      await points()
+    );
+    await page.close();
+  },
+
   // Half past midnight, the day after the clocks went forward.
   async 'dates-hold-when-the-clocks-change'({ browser, app, expect }) {
     const context = await browser.newContext({
