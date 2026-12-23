@@ -119,6 +119,17 @@ test('a push is compared with the commit before it', () => {
   assert.equal(choose({ ...env, MISSING: 'true' }).args, 'args=--all');
 });
 
+test('a push that read the index in storage also captures what is behind it', () => {
+  const env = { EVENT: 'push', BEFORE: shas.oldBase, STORED: 'success' };
+  assert.equal(choose(env).args, `args=--since ${shas.oldBase} --stale`);
+  assert.equal(choose({ ...env, BEFORE: ZERO }).args, 'args=--all');
+  assert.equal(choose({ ...env, MISSING: 'true' }).args, 'args=--all');
+  assert.equal(
+    choose({ ...env, STORED: 'skipped' }).args,
+    `args=--since ${shas.oldBase}`
+  );
+});
+
 test('a scheduled run and a dispatch capture every template', () => {
   for (const EVENT of ['schedule', 'workflow_dispatch']) {
     assert.equal(choose({ EVENT, STORED: 'success' }).args, 'args=--all');

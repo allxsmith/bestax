@@ -14,8 +14,9 @@ name: Template previews
 #   pull_request touching a template or the capture code: the templates the
 #     PR reaches, captured and kept as an artifact a reviewer can open. It
 #     uploads nothing.
-#   push to main, the same paths: the templates the push reaches, captured
-#     and uploaded.
+#   push to main, the same paths: the templates the push reaches, and those
+#     the indexes in storage lack or record another source for, captured and
+#     uploaded.
 #   schedule, weekly: every template, against the newest releases its
 #     ranges admit, so a template a release broke fails here rather than in
 #     front of a visitor.
@@ -122,10 +123,11 @@ permissions: {}
 # Runs that write the index go one at a time, since each merges its
 # captures into the index the last one uploaded, and a running one is never
 # cancelled. GitHub keeps one run waiting behind it and cancels an older
-# waiting run for a newer one, whose --since starts at its own push, so the
-# templates only the cancelled push reached wait for the weekly run of every
-# template. A pull request's runs take a group of their own, and a newer
-# push to it supersedes one.
+# waiting run for a newer one, whose --since starts at its own push. The
+# templates only the cancelled push reached are still behind the indexes, so
+# the newer run captures them with --stale (see Choose the templates). A pull
+# request's runs take a group of their own, and a newer push to it
+# supersedes one.
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('template-previews-pr-{0}', github.event.pull_request.number) || 'template-previews-main' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -200,6 +202,11 @@ jobs:
       # A pull request and a push capture what they reach; every other
       # trigger captures everything, and so does a push while storage holds
       # no index yet, so the first index the bucket gets has every template.
+      # A push that read the index also passes --stale, for what the indexes
+      # are behind on, such as the push of a run GitHub cancelled while it
+      # waited. Without an index --stale would take every template, so a push
+      # with TEMPLATE_SHOTS_BASE unset leaves it off. So does a pull request,
+      # whose artifact shows what the PR reaches.
       # A pull request is compared with the first parent of the test merge
       # checked out here, the commit of main it was merged into. The event's
       # base SHA can be older, and then what main changed in between counts
@@ -213,6 +220,7 @@ jobs:
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           BEFORE: ${{ github.event.before }}
           MISSING: ${{ steps.stored.outputs.missing }}
+          STORED: ${{ steps.stored.outcome }}
         run: |
           set -euo pipefail
           case "$EVENT" in
@@ -233,7 +241,11 @@ jobs:
             since=""
           fi
           if [[ "$since" =~ ^[0-9a-f]{40}$ && "$since" != 0000000000000000000000000000000000000000 ]]; then
-            echo "args=--since $since" >> "$GITHUB_OUTPUT"
+            args="--since $since"
+            if [[ "$EVENT" == push && "$STORED" == success ]]; then
+              args="$args --stale"
+            fi
+            echo "args=$args" >> "$GITHUB_OUTPUT"
           else
             echo "args=--all" >> "$GITHUB_OUTPUT"
           fi
@@ -293,7 +305,7 @@ jobs:
           DEMOS_ENABLED: ${{ vars.TEMPLATE_DEMOS_ENABLED }}
           DEMO_INDEX_FAILED: ${{ steps.demo-index.outputs.failed }}
           npm_config_prefer_offline: 'true'
-        # $ARGS is one of the two shapes the step above writes, and splits
+        # $ARGS is one of the shapes "Choose the templates" writes, and splits
         # into its words on purpose.
         run: |
           demos=()
