@@ -132,8 +132,6 @@ const NA = {
   inlineNoField: 'inline there is no field to empty: the owner sets the value',
   uncontrolledOnly: 'it takes no value: the browser holds the files',
   noName: 'it takes no name and posts nothing',
-  generatedName:
-    'with no name it generates one, so the radios are one group, and posts under it: the `name` TSDoc says so (#2931)',
   jsdomFiles:
     "jsdom keeps a file input's files through a reset: File.test and Dropzone.test cover it",
 } as const;
@@ -177,6 +175,12 @@ interface Row {
   names?: Props;
   /** What the sample posts under those names. */
   posts?: [string, string][];
+  /**
+   * Set where it posts with no name too, and says so. `Radios` does: with no
+   * `name` it generates one, so the browser treats its radios as one group,
+   * and the picked one posts under it, as the `name` TSDoc says (#2931).
+   */
+  postsUnnamed?: true;
   /** Extra props for the `blur` line, to bring every tab stop out. */
   blurProps?: Props;
   /** Whether it takes `message` and `label`. */
@@ -752,9 +756,9 @@ const rows: Row[] = [
     change: { shape: 'value', drive: press(() => field(1)), to: 'b' },
     moveInside: user => user.keyboard('{ArrowDown}'),
     posts: [['f', 'a']],
+    postsUnnamed: true,
     known: {
       empty: na('neverUnpicked'),
-      name: na('generatedName'),
       reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
@@ -1257,6 +1261,8 @@ const watch = (row: Row) => {
   };
 };
 
+const REPORTS_STATE = 'input, select, textarea, button, [role]';
+
 const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
   async ref(row) {
     const ref = React.createRef<HTMLElement>();
@@ -1382,6 +1388,9 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
     flow.rerender(frame(row, fed(last.value)));
     await user.click(one('[data-contract-after]'));
     await settle();
+    if (same(display(), whenBlank)) {
+      problems.push("after a change, the value fed back doesn't show");
+    }
     flow.rerender(frame(row, fed(row.value.empty)));
     await settle();
     if (!same(display(), whenBlank)) {
@@ -1399,6 +1408,7 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
       problems.push(`it posts ${show(posted())}`);
     }
     named.unmount();
+    if (row.postsUnnamed) return problems;
     const { sample } = row.value;
     mount(row, sample === undefined ? {} : { [defaultProp(row)]: sample });
     if (posted().length > 0) {
@@ -1455,11 +1465,20 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
   async error(row) {
     mount(row, {
       'aria-invalid': true,
-      ...(row.field && { label: 'Field', message: 'Bad value' }),
+      // A base has no label of its own, so it's named the way a caller names
+      // one. An inline picker is a group only once something names it.
+      ...(row.field
+        ? { label: 'Field', message: 'Bad value' }
+        : { 'aria-label': 'Field' }),
     });
     const problems: string[] = [];
     const marked = all('[data-contract-root] [aria-invalid="true"]');
     if (marked.length === 0) problems.push('nothing is marked invalid');
+    // A field, or an element with a role, is what a screen reader reports
+    // the state of. A plain wrapper around the field isn't.
+    else if (!marked.some(mark => mark.matches(REPORTS_STATE))) {
+      problems.push('only a wrapper with no role is marked invalid');
+    }
     for (const target of row.invalid?.() ?? []) {
       if (!marked.includes(target)) {
         problems.push('a part of the control is not marked invalid');
