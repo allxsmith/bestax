@@ -136,6 +136,20 @@ const SCENARIOS = {
         found
       );
     }
+    for (const [question, title] of [
+      ['how do I retry a failed job', 'job.retry()'],
+      ['what is a dead letter queue?', 'Dead-letter queue'],
+      ['what is a worker', 'worker'],
+    ]) {
+      await field.fill(question);
+      await page.waitForTimeout(150);
+      const found = await dialog.getByRole('option').allTextContents();
+      expect(
+        `the question "${question}" finds its page first`,
+        Boolean(found[0]?.includes(title)),
+        found
+      );
+    }
     await field.fill('uptime');
     await field.press('Enter');
     await page.waitForURL('**/help#status');
