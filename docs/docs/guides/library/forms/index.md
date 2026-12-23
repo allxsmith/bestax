@@ -254,6 +254,11 @@ function TeamForm() {
 The bound controls don't trim, coerce or read an empty string as "no value". That's the schema's
 job, so the rule lives in one place and the server can run the same one.
 
+[`FormNumberinput`](../../../api/forms/formnumberinput.md) is the other way to take a number. The
+form holds a number there, so the schema is `z.number()` with nothing to coerce, and an input the
+user clears holds `null`. A number that may be left out is `z.number().nullable()`, since
+`.optional()` alone turns down the `null`.
+
 ### Checks Across Two Fields
 
 A rule that reads more than one field goes on the object, with `refine`. Its `path` names the

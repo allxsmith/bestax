@@ -18,16 +18,23 @@ import { FormCheckboxes } from '../FormCheckboxes';
 import { FormColorInput } from '../FormColorInput';
 import { FormColorPicker } from '../FormColorPicker';
 import { FormCombobox } from '../FormCombobox';
+import { FormDateInput } from '../FormDateInput';
+import { FormDateRangeInput } from '../FormDateRangeInput';
+import { FormDateTimeInput } from '../FormDateTimeInput';
 import { FormDropzone } from '../FormDropzone';
 import { FormFile } from '../FormFile';
 import { FormInput, type FormInputProps } from '../FormInput';
+import { FormNumberinput } from '../FormNumberinput';
 import { FormPasswordInput } from '../FormPasswordInput';
 import { FormPinInput } from '../FormPinInput';
 import { FormRadios } from '../FormRadios';
+import { FormRate } from '../FormRate';
 import { FormSelect } from '../FormSelect';
+import { FormSlider } from '../FormSlider';
 import { FormSwitch } from '../FormSwitch';
 import { FormTaginput } from '../FormTaginput';
 import { FormTextArea } from '../FormTextArea';
+import { FormTimeInput } from '../FormTimeInput';
 import { FormTreeSelect } from '../FormTreeSelect';
 import { useForm } from '../useForm';
 
@@ -41,6 +48,11 @@ const schema = z.object({
   middle: z.string().nullable(),
   tags: z.array(z.string()),
   photos: z.array(z.file()),
+  day: z.date(),
+  until: z.date().nullable(),
+  stay: z.tuple([z.date(), z.date()]),
+  floor: z.number().nullable(),
+  price: z.tuple([z.number(), z.number()]),
 });
 type In = z.input<typeof schema>;
 const defaults: In = {
@@ -52,6 +64,11 @@ const defaults: In = {
   middle: null,
   tags: [],
   photos: [],
+  day: new Date(2026, 5, 16),
+  until: null,
+  stay: [new Date(2026, 5, 16), new Date(2026, 5, 19)],
+  floor: null,
+  price: [20, 80],
 };
 
 describe("a bound control's types", () => {
@@ -132,6 +149,53 @@ describe("a bound control's types", () => {
           />
           {/* @ts-expect-error: the form owns the files */}
           <FormDropzone name="photos" control={control} files={[]} />
+          <FormDateInput
+            name="day"
+            control={control}
+            onChange={day => expectTypeOf(day).toEqualTypeOf<Date | null>()}
+          />
+          <FormDateInput name="until" control={control} min={new Date()} />
+          <FormTimeInput name="day" control={control} />
+          <FormDateTimeInput name="until" control={control} />
+          <FormDateRangeInput name="stay" control={control} monthsToShow={2} />
+          {/* One end of a range is a date field of its own. */}
+          <FormDateInput name="stay.0" control={control} />
+          {/* @ts-expect-error: not a field of the form */}
+          <FormTimeInput name="at" control={control} />
+          <FormNumberinput
+            name="seats"
+            control={control}
+            min={1}
+            onChange={seats =>
+              expectTypeOf(seats).toEqualTypeOf<number | null>()
+            }
+          />
+          <FormNumberinput name="floor" control={control} />
+          {/* @ts-expect-error: `allowEmpty` is always on, so it isn't a prop */}
+          <FormNumberinput name="floor" control={control} allowEmpty />
+          {/* @ts-expect-error: `email` holds a string, not a number */}
+          <FormNumberinput name="email" control={control} />
+          <FormRate name="seats" control={control} max={10} />
+          {/* @ts-expect-error: not a field of the form */}
+          <FormRate name="stars" control={control} />
+          <FormSlider
+            name="seats"
+            control={control}
+            onChange={seats => expectTypeOf(seats).toEqualTypeOf<number>()}
+          />
+          <FormSlider
+            name="price"
+            control={control}
+            range
+            minDistance={5}
+            onChange={pair =>
+              expectTypeOf(pair).toEqualTypeOf<[number, number]>()
+            }
+          />
+          {/* One end of a pair is a number field of its own. */}
+          <FormSlider name="price.0" control={control} />
+          {/* @ts-expect-error: `minDistance` is a range Slider's */}
+          <FormSlider name="seats" control={control} minDistance={5} />
         </Form>
       );
     }
@@ -162,6 +226,39 @@ describe("a bound control's types", () => {
       );
     }
     expect(UnrenderedLists).toBeTypeOf('function');
+    // Never rendered: each is handed a value of the other shape.
+    function UnrenderedDates() {
+      const { control } = useForm({ schema, defaultValues: defaults });
+      return (
+        <>
+          {/* @ts-expect-error: `email` holds a string, not a date */}
+          <FormDateInput name="email" control={control} />
+          {/* @ts-expect-error: `seats` holds a number, not a date */}
+          <FormDateTimeInput name="seats" control={control} />
+          {/* @ts-expect-error: `day` holds one date, not a pair */}
+          <FormDateRangeInput name="day" control={control} />
+          {/* @ts-expect-error: `stay` holds a pair, not one date */}
+          <FormDateInput name="stay" control={control} />
+        </>
+      );
+    }
+    expect(UnrenderedDates).toBeTypeOf('function');
+
+    // Never rendered, as above.
+    function UnrenderedNumbers() {
+      const { control } = useForm({ schema, defaultValues: defaults });
+      return (
+        <>
+          {/* @ts-expect-error: `email` holds a string, not a number */}
+          <FormRate name="email" control={control} />
+          {/* @ts-expect-error: `price` holds a pair, which takes `range` */}
+          <FormSlider name="price" control={control} />
+          {/* @ts-expect-error: `seats` holds a number, not a pair */}
+          <FormSlider name="seats" control={control} range />
+        </>
+      );
+    }
+    expect(UnrenderedNumbers).toBeTypeOf('function');
   });
 
   it('checks `name` against explicit type arguments', () => {

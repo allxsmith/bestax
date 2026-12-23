@@ -3,6 +3,7 @@
  * invented bookshop), by docs/scripts/part-browser-test.mjs
  * (`browser-test block:site-navbar`): the current page is marked, and on a
  * phone the burger opens the menu and a link followed from it closes it.
+ * A button pressed in that menu leaves the keyboard on the burger.
  * Over a dark hero, the current page's link reads hovered and focused, and
  * a contained navbar lines its brand up with the hero's Container. On a
  * narrow phone a brand too wide for the row gives way to the call button and
@@ -88,6 +89,39 @@ const SCENARIOS = {
       marked
     );
     await page.close();
+  },
+
+  // The burger's menu closes over a button pressed in it, so the burger takes
+  // the keyboard, and a dialog the button opened hands it back there.
+  async 'the-burger-takes-the-keyboard'({ browser, url, expect }) {
+    for (const width of [390, 800, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 800 } });
+      await page.goto(`${url}?book=dialog`);
+      const burger = page.locator('nav .navbar-burger');
+      const small = width < 1024;
+      if (small) await burger.click();
+      const button = page
+        .locator('nav')
+        .getByRole('button', { name: 'Book a seat' });
+      await button.click();
+      const dialog = page.getByRole('dialog', { name: 'Book a seat' });
+      await dialog.waitFor();
+      if (small)
+        expect(
+          `the menu has closed at ${width}`,
+          (await burger.getAttribute('aria-expanded')) === 'false'
+        );
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      await page.waitForTimeout(100);
+      expect(
+        `the ${small ? 'burger' : 'button'} has the keyboard at ${width}`,
+        await (small ? burger : button).evaluate(
+          node => node === document.activeElement
+        )
+      );
+      await page.close();
+    }
   },
 
   // Over a dark hero, the current page's link reads at rest, hovered and

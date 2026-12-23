@@ -1,0 +1,45 @@
+/*
+ * What no component or helper prop sets: the school's title font, the
+ * brand's name on the narrowest phones, a rule between a panel's rows, and a
+ * column of a row that may shrink so its words wrap.
+ */
+
+/* Titles in Lexend, as on the school's own site. */
+.title {
+  font-family: 'Lexend Variable', sans-serif;
+}
+
+.ruled-row + .ruled-row {
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.shrinks {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* A link among other words, underlined, so it doesn't rest on color alone. */
+main p a:not(.button) {
+  text-decoration: underline;
+}
+
+/* The page a breadcrumb ends on, in the text color. */
+.breadcrumb {
+  --bulma-breadcrumb-item-active-color: var(--bulma-text);
+}
+
+/* The narrowest phones have room for the mark, and the name is still read. */
+@media screen and (max-width: 359px) {
+  .brand-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* A white check on primary, which is too dark for the stock black one. */
+.checkbox {
+  --bulma-checkbox-check-color: var(--bulma-white);
+}

@@ -58,11 +58,11 @@ export function SignUpDialog({
 }: SignUpDialogProps) {
   const formId = useId();
   const { locale } = useLocale();
-  // Which event's sign-up is on its way, and which one's failed. The dialog
-  // can move to another event before either settles.
-  const [sending, setSending] = useState<string>();
+  // Which events' sign-ups are on their way, and which one's failed. The
+  // dialog can move to another event, and back, before any settles.
+  const [sending, setSending] = useState<string[]>([]);
   const [failed, setFailed] = useState<string>();
-  const busy = event !== undefined && sending === event.id;
+  const busy = event !== undefined && sending.includes(event.id);
   const problem =
     error ??
     (event && failed === event.id
@@ -97,14 +97,14 @@ export function SignUpDialog({
     // Enter in a field sends the form as the button does, while it's still sending too.
     if (busy || !event) return;
     const { id } = event;
-    setSending(id);
+    setSending(now => [...now, id]);
     setFailed(undefined);
     try {
       await onSubmit();
     } catch {
       if (shownIdRef.current === id) setFailed(id);
     }
-    setSending(now => (now === id ? undefined : now));
+    setSending(now => now.filter(other => other !== id));
     if (shownIdRef.current === id) setTries(n => n + 1);
   };
 

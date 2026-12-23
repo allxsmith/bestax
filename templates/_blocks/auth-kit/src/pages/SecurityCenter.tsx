@@ -16,10 +16,7 @@ import {
   useSubmit,
   type ActionFunctionArgs,
 } from 'react-router';
-import {
-  startRegistration,
-  WebAuthnAbortService,
-} from '@simplewebauthn/browser';
+import { WebAuthnAbortService } from '@simplewebauthn/browser';
 import {
   Button,
   Card,
@@ -55,7 +52,7 @@ import { DemoInbox } from '../components/DemoInbox.tsx';
 import { CardTitle, PageHeading } from '../components/PageHeading.tsx';
 import { StepUpDialog } from '../components/StepUpDialog.tsx';
 import { errorMessage } from '../errors.ts';
-import { syncPasskeys } from '../passkeys.ts';
+import { makePasskey, syncPasskeys } from '../passkeys.ts';
 import {
   confirmItsYou,
   needsStepUp,
@@ -92,14 +89,9 @@ async function perform(fields: Fields, signal: AbortSignal) {
   switch (fields.intent) {
     case 'add-passkey': {
       const { options } = await accountApi.addPasskeyOptions();
-      if (addingCanceled || signal.aborted)
-        throw new Error('The passkey request was canceled.');
+      if (addingCanceled) throw new Error('The passkey request was canceled.');
       // Leaving the page closes the browser's prompt, as Cancel does.
-      const closePrompt = () => WebAuthnAbortService.cancelCeremony();
-      signal.addEventListener('abort', closePrompt);
-      const response = await startRegistration({
-        optionsJSON: options,
-      }).finally(() => signal.removeEventListener('abort', closePrompt));
+      const response = await makePasskey(options, signal);
       const { passkey, passkeys } = await accountApi.addPasskey(response);
       syncPasskeys(passkeys);
       return { added: passkey };

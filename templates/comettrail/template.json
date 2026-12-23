@@ -1,0 +1,91 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Comettrail",
+  "description": "An invented exchange for invented coins, on live mock prices: a public site, and an app with a candlestick chart, an order book and orders that fill.",
+  "kind": "dashboard/finance",
+  "industries": ["finance/investing", "finance/fintech"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["top-navbar", "sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/sign-in",
+      "title": "Sign in"
+    },
+    {
+      "path": "/sign-up",
+      "title": "Sign up"
+    },
+    {
+      "path": "/app",
+      "title": "Dashboard"
+    },
+    {
+      "path": "/app/markets",
+      "title": "Markets"
+    },
+    {
+      "path": "/app/trade/BMTH",
+      "title": "Trade"
+    },
+    {
+      "path": "/app/orders",
+      "title": "Orders"
+    },
+    {
+      "path": "/app/card",
+      "title": "Card"
+    },
+    {
+      "path": "/app/account/security",
+      "title": "Security"
+    }
+  ],
+  "card": "/app/trade/BMTH",
+  "blocks": [
+    "app-shell",
+    "auth-kit",
+    "chart-panel",
+    "color-scheme",
+    "fintech-kit",
+    "hero",
+    "kpi-tile",
+    "live-data",
+    "market-data",
+    "marketing-kit",
+    "order-book",
+    "order-ticket",
+    "price-history",
+    "section-box",
+    "site-footer",
+    "site-navbar"
+  ],
+  "scenes": ["card-art", "comet-coin"],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "exchange",
+    "trading",
+    "order-book",
+    "candlestick",
+    "live-prices",
+    "heatmap",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-21"
+}

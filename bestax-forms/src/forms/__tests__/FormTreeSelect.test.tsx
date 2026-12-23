@@ -49,6 +49,31 @@ describe('FormTreeSelect', () => {
     folder: z.string('Pick a folder').nullable(),
   });
 
+  it('is touched once focus leaves it, not as the panel opens', async () => {
+    const user = userEvent.setup();
+    let form!: UseFormReturn<{ folder: string | null }>;
+    function Probe() {
+      const made = useForm<{ folder: string | null }>({
+        defaultValues: { folder: null },
+      });
+      form = made;
+      return (
+        <Form form={made} onSubmit={() => {}}>
+          <FormTreeSelect name="folder" label="Folder" data={data} />
+        </Form>
+      );
+    }
+    render(<Probe />);
+    await user.click(field('Folder'));
+    expect(screen.getByRole('dialog')).toContainElement(
+      document.activeElement as HTMLElement
+    );
+    expect(form.getFieldState('folder').isTouched).toBe(false);
+    await user.keyboard('{Escape}');
+    await user.tab();
+    expect(form.getFieldState('folder').isTouched).toBe(true);
+  });
+
   it('holds null once it is cleared', async () => {
     const user = userEvent.setup();
     let form!: UseFormReturn<z.input<typeof single>, unknown, unknown>;

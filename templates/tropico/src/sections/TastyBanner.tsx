@@ -10,16 +10,18 @@ import { FruitSlices } from '../scenes/fruit-slices';
  */
 function TastyBanner() {
   return (
-    <Section id="tasty-fruits-section" pos="relative" overflow="hidden">
+    <Section
+      display="flex"
+      alignItems="center"
+      justifyContent="center"
+      overflow="hidden"
+      pos="relative"
+      className="tropico-band"
+    >
       <Block overlay mb="0" aria-hidden>
         <FruitSlices fit="cover" />
       </Block>
-      <Title
-        size="1"
-        textAlign="centered"
-        pos="relative"
-        className="is-white-text-title"
-      >
+      <Title size="1" textAlign="centered" textColor="white" pos="relative">
         VERY TASTY FRUITS
       </Title>
     </Section>
