@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DateInput } from '@allxsmith/bestax-bulma';
+import { Block, DateInput } from '@allxsmith/bestax-bulma';
 
 /** The `format` that shows a day as `MM/DD/YYYY`, in `en-US`. */
 const FORMAT: Intl.DateTimeFormatOptions = {
@@ -96,30 +96,40 @@ export function DayField({
     // An Intl format makes the field plain text, read whole as it's left. The
     // earliest day lifts while someone types, since the field would put the
     // last day back without a word. A phone's own date field keeps it.
-    <DateInput
-      id={id}
-      label={label}
-      format={FORMAT}
-      locale="en-US"
-      parse={parseDay}
-      placeholder="MM/DD/YYYY"
-      iconLeftName={icon}
-      triggerIconName="calendar-day"
-      openOnFocus={false}
-      min={typing ? undefined : (parseDay(dayFromNow(0)) ?? undefined)}
-      value={parseDay(value)}
-      onChange={day => onChange(isoOf(day))}
-      onFocus={event => setTyping(event.target.type !== 'date')}
-      onBlur={event => {
-        setTyping(false);
-        read(event.target.value);
+    <Block
+      mb="0"
+      // The text alone, since the field's own `onBlur` waits until its
+      // calendar is left as well.
+      onFocus={({ target }) => {
+        if (target instanceof HTMLInputElement)
+          setTyping(target.type !== 'date');
       }}
-      // Always a line here: one that came as the field is left would move the
-      // form's button out from under the click that left it.
-      message={problem ?? 'Today or later.'}
-      messageColor={problem ? 'danger' : undefined}
-      color={problem ? 'danger' : undefined}
-      aria-invalid={problem ? true : undefined}
-    />
+      onBlur={({ target }) => {
+        if (!(target instanceof HTMLInputElement)) return;
+        setTyping(false);
+        read(target.value);
+      }}
+    >
+      <DateInput
+        id={id}
+        label={label}
+        format={FORMAT}
+        locale="en-US"
+        parse={parseDay}
+        placeholder="MM/DD/YYYY"
+        iconLeftName={icon}
+        triggerIconName="calendar-day"
+        openOnFocus={false}
+        min={typing ? undefined : (parseDay(dayFromNow(0)) ?? undefined)}
+        value={parseDay(value)}
+        onChange={day => onChange(isoOf(day))}
+        // Always a line here: one that came as the field is left would move the
+        // form's button out from under the click that left it.
+        message={problem ?? 'Today or later.'}
+        messageColor={problem ? 'danger' : undefined}
+        color={problem ? 'danger' : undefined}
+        aria-invalid={problem ? true : undefined}
+      />
+    </Block>
   );
 }
