@@ -15,8 +15,9 @@ import {
   type Customer,
   type Plan,
 } from '../data/seed';
-import { send } from '../blocks/auth-kit/mocks/http.ts';
-import { store, type Member, type Settings, type TeamRole } from './store';
+import { pendingInvitations } from '../blocks/auth-kit/mocks/handlers/invitations.ts';
+import { currentSession } from '../blocks/auth-kit/mocks/http.ts';
+import { store, type Settings } from './store';
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -30,7 +31,7 @@ async function body<T>(request: Request): Promise<Partial<T>> {
 const DAY = 60 * 24;
 
 /** What the overview shows, worked out from the customers. */
-async function overview() {
+async function overview(managesTeam: boolean) {
   const customers = await store.customers();
   const byPlan = (plan: Plan) => customers.filter(c => c.plan === plan);
   const mrrOf = (list: Customer[]) => list.reduce((sum, c) => sum + c.mrr, 0);
@@ -81,6 +82,9 @@ async function overview() {
         minutes: [2, 9, 24, 70, 190, 1500][k],
       }))
     : [];
+  // The oldest invitation to the team that nobody has answered, for whoever
+  // may see the team.
+  const [waiting] = managesTeam ? await pendingInvitations() : [];
   const declined = nameAt(37);
   const movedUp = nameAt(0);
   return {
@@ -124,14 +128,18 @@ async function overview() {
             },
           ]
         : []),
-      {
-        id: 'n3',
-        icon: 'user-plus',
-        color: 'link',
-        text: 'Felix Hartmann hasn’t taken his invite yet.',
-        minutes: 1500,
-        unread: true,
-      },
+      ...(waiting
+        ? [
+            {
+              id: 'n3',
+              icon: 'user-plus',
+              color: 'link',
+              text: `${waiting.email} hasn’t answered the team’s invitation yet.`,
+              minutes: Math.round((Date.now() - waiting.sentAt) / 60000),
+              unread: true,
+            },
+          ]
+        : []),
       {
         id: 'n4',
         icon: 'file-invoice-dollar',
@@ -144,10 +152,13 @@ async function overview() {
 }
 
 export const adminHandlers = [
-  http.get('/api/overview', async () => json(await overview())),
+  http.get('/api/overview', async ({ cookies }) => {
+    const role = (await currentSession(cookies))?.user.role;
+    return json(await overview(role === 'owner' || role === 'admin'));
+  }),
 
-  // Puts the customers, notes, settings and team back as the seed made
-  // them. The accounts are the auth kit's, and stay.
+  // Puts the customers, notes and settings back as the seed made
+  // them. The accounts and the team are the auth kit's, and stay.
   http.post('/api/demo-data/reset', async () => {
     await store.reset();
     return json({ ok: true });
@@ -268,62 +279,5 @@ export const adminHandlers = [
     const settings = { ...(await store.settings()), ...update };
     await store.saveSettings(settings);
     return json({ settings });
-  }),
-
-  http.get('/api/team', async () => json({ team: await store.team() })),
-
-  http.post('/api/team/invite', async ({ request }) => {
-    const { email = '', role = 'Viewer' } = await body<{
-      email: string;
-      role: TeamRole;
-    }>(request);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
-      return fail(400, 'That doesn’t look like an email address.');
-    const team = await store.team();
-    if (team.some(m => m.email === email.toLowerCase()))
-      return fail(409, 'They’re on the team already.');
-    const member: Member = {
-      name: email
-        .split('@')[0]
-        .replace(/[._-]+/g, ' ')
-        .replace(/\b\w/g, c => c.toUpperCase()),
-      email: email.toLowerCase(),
-      role: role === 'Owner' ? 'Admin' : role,
-      lastSeen: null,
-    };
-    await store.saveTeam([...team, member]);
-    // Into the auth kit's demo outbox, so the page can show the email.
-    await send({
-      channel: 'email',
-      to: member.email,
-      subject: 'You’re invited to the Mossgate admin',
-      text: `You’re invited to the Mossgate admin, with the ${member.role} role. Make an account with this address to join.`,
-      link: '/sign-up',
-    });
-    return json({ member }, 201);
-  }),
-
-  http.post('/api/team/role', async ({ request }) => {
-    const { email, role } = await body<{ email: string; role: TeamRole }>(
-      request
-    );
-    const team = await store.team();
-    if (!role || role === 'Owner')
-      return fail(400, 'A workspace keeps its one owner.');
-    await store.saveTeam(
-      team.map(m =>
-        m.email === email && m.role !== 'Owner' ? { ...m, role } : m
-      )
-    );
-    return json({ ok: true });
-  }),
-
-  http.post('/api/team/remove', async ({ request }) => {
-    const { email } = await body<{ email: string }>(request);
-    const team = await store.team();
-    await store.saveTeam(
-      team.filter(m => m.email !== email || m.role === 'Owner')
-    );
-    return json({ ok: true });
   }),
 ];

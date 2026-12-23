@@ -26,6 +26,7 @@ blocks and scene, installs it and starts it.
 - `/spot` and `/spot/k7x2-9qmd-41vt`: a link to your spot by email, and the spot it opens. A link nobody
   has goes back to `/spot`, which says it has run out.
 - `/w/7f3a9c2e`: where an invite link leads. Joining there moves the friend who shared it up the line.
+  A link nobody has says so, and you can still join.
 - `/build-log`: what changed in the beta each week. `/build-log#release-week-8` opens at one.
 - `/why`: why it's being built, what the team believes, and who they are.
 - `/leave`: your email and your place, deleted.
@@ -37,8 +38,8 @@ blocks and scene, installs it and starts it.
   Bulma's own link color.
 - `src/content.tsx` holds everything the site says. Swap it for your own product's.
 - `src/line.ts` is the line: who is in it, how big a wave is, and how far a friend moves you up. It
-  keeps the line in memory until the page is loaded again, so swap each function for a request to
-  your server. `OPENS` is when the next wave opens, twelve days from today so the demo always has
+  keeps the line in the browser's `sessionStorage` until the tab is closed, so swap each function for
+  a request to your server. `OPENS` is when the next wave opens, twelve days from today so the demo always has
   time to count. Put your own date there.
   An invite's code is public and a spot's key is private, so keep the two apart on your server too.
 - `src/dates.ts` writes the dates, in UTC.

@@ -517,16 +517,9 @@ const SCENARIOS = {
     });
     await admin.goto(`${app}/app/settings/team`);
     await admin.getByText('Mateo Ferreira (you)').waitFor();
-    await press(admin, /^Rosa Lindqvist:/).click();
-    const choices = await admin
-      .locator(PANEL)
-      .getByRole('button')
-      .allInnerTexts();
-    expect(
-      'an admin can remove a member and sets no roles',
-      choices.join() === 'Remove from the team',
-      choices
-    );
+    await admin.getByText('petra@halyard.example').waitFor();
+    const menus = await admin.locator('[data-role-menu]').count();
+    expect('an admin sets no roles and removes nobody', menus === 0, menus);
     await admin.goto(`${app}/plan?plan=pro`);
     await admin.getByText('Your team has you covered').waitFor();
     expect('an admin is told the team pays', true);
@@ -555,6 +548,34 @@ const SCENARIOS = {
     await owner.locator('main h1').first().waitFor();
     await owner.getByRole('button', { name: /Delete account/ }).waitFor();
     expect('with a second owner, the first can leave', true);
+    // The team is the API's, so a reload finds it as it was left, and a
+    // removed account can't sign in.
+    await owner.goto(`${app}/app/settings/team`);
+    await owner.getByText('someone@example.com', { exact: true }).waitFor();
+    await press(owner, /^Mateo Ferreira:/).click();
+    await owner
+      .locator(PANEL)
+      .getByRole('button', { name: 'Remove from the team' })
+      .click();
+    await owner
+      .getByRole('alertdialog')
+      .or(owner.getByRole('dialog'))
+      .getByRole('button', { name: 'Remove' })
+      .click();
+    await owner.getByText('Mateo Ferreira was removed').waitFor();
+    const refused = await owner.evaluate(async () => {
+      const answer = await fetch('/api/demo/sign-in-as', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email: 'mateo.ferreira@example.com' }),
+      });
+      return answer.status;
+    });
+    expect(
+      'invitations outlast a reload, and a removed account is gone',
+      refused === 404,
+      refused
+    );
     await owner.close();
   },
 

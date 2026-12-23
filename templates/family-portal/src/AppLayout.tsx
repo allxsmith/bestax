@@ -37,7 +37,7 @@ function Brand() {
 // The office's numbers, and the note that the data is made up, with the
 // button that puts it back as it started.
 function NavFoot() {
-  const [send, problem] = useSend();
+  const [send, toast] = useSend();
   const [busy, setBusy] = useState(false);
   return (
     <Box hasShadow={false} bgColor="scheme-main-bis" p="3" mt="5" mb="0">
@@ -58,14 +58,14 @@ function NavFoot() {
         isLoading={busy}
         onClick={async () => {
           setBusy(true);
-          await send(portalApi.reset);
+          await send(portalApi.reset, 'The data is back as it started.');
           setBusy(false);
         }}
       >
         <Icon name="rotate-left" />
         <Span>Reset the data</Span>
       </Button>
-      {problem}
+      {toast}
     </Box>
   );
 }
