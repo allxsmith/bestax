@@ -136,6 +136,14 @@ const UNRENDERED = new Map([
     `ColorPicker.${part}`,
     'it renders only inside a ColorPicker, which holds its color',
   ]),
+  // The forms package's two take a form that only a hook makes. Form puts
+  // both on its <form>, and FormSubmit on the <button> its Button renders,
+  // as their tests show.
+  ['Form', 'it renders only with a form, which the useForm hook returns'],
+  [
+    'FormSubmit',
+    "it renders only inside a Form, or with a form's control, both from a hook",
+  ],
   // Whether it shows hangs on a scroll position only the browser has. It
   // puts both on its <button>, as the FloatButton tests show.
   [

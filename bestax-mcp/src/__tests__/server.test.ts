@@ -3113,10 +3113,14 @@ describe('the charts', () => {
       /^## charts\nFrom `@allxsmith\/bestax-charts`, a package of its own \(`npm install @allxsmith\/bestax-charts recharts react-is@\d+`\)/m
     );
     expect(out).toContain('**BarChart**');
-    // On the unfiltered listing too, and on no library category: the charts'
-    // and the AI kit's.
+    // On the unfiltered listing too, and on no library category: the charts',
+    // the AI kit's and the forms package's.
     const all = text(await call('list_components'));
-    expect(all.match(/^From `/gm)).toHaveLength(2);
+    expect(all.match(/^From `/gm)).toHaveLength(3);
+    expect(all).toContain(
+      '## forms\nFrom `@allxsmith/bestax-forms`, a package of its own ' +
+        '(`npm install @allxsmith/bestax-forms react-hook-form`)'
+    );
   });
 
   it("gives a chart's import from its own package, and what to install", async () => {
@@ -3237,8 +3241,9 @@ describe('the AI kit', () => {
 
   it('names the package in the instructions beside the charts', () => {
     expect(client.getInstructions()).toContain(
-      '@allxsmith/bestax-charts (category "charts") and @allxsmith/bestax-ai ' +
-        '(category "ai"), which are packages of their own beside it'
+      '@allxsmith/bestax-charts (category "charts"), @allxsmith/bestax-ai ' +
+        '(category "ai") and @allxsmith/bestax-forms (category "forms"), ' +
+        'which are packages of their own beside it'
     );
   });
 
@@ -3248,7 +3253,8 @@ describe('the AI kit', () => {
     );
     expect(tool?.description).toContain(
       'Every documented component of @allxsmith/bestax-bulma, ' +
-        '@allxsmith/bestax-charts and @allxsmith/bestax-ai,'
+        '@allxsmith/bestax-charts, @allxsmith/bestax-ai and ' +
+        '@allxsmith/bestax-forms,'
     );
     const category = tool?.inputSchema.properties?.category as {
       description: string;

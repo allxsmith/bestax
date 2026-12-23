@@ -2435,6 +2435,7 @@ const PNPM_PUBLISHED = new Set([
   'eslint-plugin',
   'bestax-charts',
   'bestax-ai',
+  'bestax-forms',
 ]);
 
 /**
