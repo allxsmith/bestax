@@ -132,6 +132,11 @@ row props instead.
   its `<legend>`, in the label column when `horizontal`, naming the group with no ids. Inside an
   outer `Field` the group element itself is the `<fieldset>`, named by that `Field`'s label.
   Attributes go on the `<fieldset>`; `className` and helper props stay on the box of choices.
+- Both take `disabled`, which disables every choice the way a disabled `Fieldset` does (a choice's
+  own `disabled={false}` keeps it enabled, except under `as="fieldset"`, where the browser
+  disables them all). Their `onFocus` and `onBlur` are for the group as a whole: each fires once as
+  focus enters or leaves, not per choice or arrow key, so mark a group touched from its `onBlur`.
+  A `ref` holds the group element, the `<div>` or the `<fieldset>`.
 - `CheckboxCard` / `RadioCard`: a checkbox or radio drawn as a card, a `<label>` around the
   real input, so a click anywhere toggles it and it sends its `value` with a form. `title` names
   the input and `description` describes it; children (a price, a link) follow but aren't read on
