@@ -38,12 +38,20 @@ export interface VolunteerDay {
 
 export type Year = '2025' | '2026';
 
+/** What a share of each dollar went to, and what that was made up of. */
+export interface Spending {
+  label: string;
+  color: Tone;
+  /** What the group's own share is the sum of. */
+  parts: { label: string; share: number }[];
+}
+
 /** What a year came to, for the impact page. */
 export interface YearReport {
   figures: { icon: string; value: string; label: string; change: string }[];
   /** What was spent, in millions of dollars. */
   spent: string;
   /** Shares of each dollar spent, and of each dollar given, out of 100. */
-  spending: { label: string; share: number; color: Tone }[];
+  spending: Spending[];
   income: { label: string; share: number }[];
 }

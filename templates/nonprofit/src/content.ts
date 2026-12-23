@@ -478,12 +478,30 @@ export const REPORTS: Record<Year, YearReport> = {
     spent: '1.4',
     spending: [
       {
-        label: 'Programs: trees, creek and schools',
-        share: 84,
+        label: 'Programs',
         color: 'success',
+        parts: [
+          { label: 'Trees', share: 47 },
+          { label: 'Creek', share: 24 },
+          { label: 'Schools', share: 13 },
+        ],
       },
-      { label: 'Raising the next dollar', share: 9, color: 'primary' },
-      { label: 'Running the office', share: 7, color: 'warning' },
+      {
+        label: 'Raising the next dollar',
+        color: 'primary',
+        parts: [
+          { label: 'Letters and events', share: 6 },
+          { label: 'Grant writing', share: 3 },
+        ],
+      },
+      {
+        label: 'Running the office',
+        color: 'warning',
+        parts: [
+          { label: 'Rent and insurance', share: 4 },
+          { label: 'Books and audit', share: 3 },
+        ],
+      },
     ],
     income: [
       { label: 'Gifts from neighbors', share: 58 },
@@ -522,12 +540,30 @@ export const REPORTS: Record<Year, YearReport> = {
     spent: '1.2',
     spending: [
       {
-        label: 'Programs: trees, creek and schools',
-        share: 83,
+        label: 'Programs',
         color: 'success',
+        parts: [
+          { label: 'Trees', share: 49 },
+          { label: 'Creek', share: 22 },
+          { label: 'Schools', share: 12 },
+        ],
       },
-      { label: 'Raising the next dollar', share: 10, color: 'primary' },
-      { label: 'Running the office', share: 7, color: 'warning' },
+      {
+        label: 'Raising the next dollar',
+        color: 'primary',
+        parts: [
+          { label: 'Letters and events', share: 7 },
+          { label: 'Grant writing', share: 3 },
+        ],
+      },
+      {
+        label: 'Running the office',
+        color: 'warning',
+        parts: [
+          { label: 'Rent and insurance', share: 4 },
+          { label: 'Books and audit', share: 3 },
+        ],
+      },
     ],
     income: [
       { label: 'Gifts from neighbors', share: 55 },
