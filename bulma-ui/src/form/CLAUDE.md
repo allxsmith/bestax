@@ -2,8 +2,12 @@
 
 Bulma's Field/Control composition model: `Field` wraps label + control + help text; `Control`
 wraps a single input and handles icons/loading. Inputs compose inside them — there is **no form
-library** and none should be added; validation is userland (`skills/bestax-form` teaches the
-pattern).
+library** in bestax-bulma and none should be added here; validation is userland
+(`skills/bestax-form` teaches the pattern). The binding to a form library is a package of its
+own, `@allxsmith/bestax-forms` (`bestax-forms/`), which connects React Hook Form to these
+controls through props they already take: `value`, `onChange`, `onBlur`, the ref, `name`,
+`disabled`, and `color`, `aria-invalid` and `message` for a field's error. So a control here stays
+bindable by keeping those props to their usual meanings, and takes no dependency for it.
 
 **Belongs here?** Anything a user types into or selects with. Display widgets go in
 `../components/`.
@@ -48,6 +52,14 @@ Conventions:
   renders no input. A base that is a group, as `DateRangeInputBase` is, calls
   `useAutoLabelledBy` with no label of its own and puts `ariaLabelledBy` on its group in
   every mode, `inline` too, so a labeled `Field` names it as it names the wrapper (#1005).
+- A control's `onFocus` and `onBlur` are the control's, not its parts': each is called once, as
+  focus enters the control and as it leaves, because a form marks a field touched and validates
+  it on blur (#2918). A control with more than one part that takes focus puts the caller's two
+  handlers through `useFocusWithin` (`../helpers/useFocusWithin.ts`) on the element around the
+  parts, with `portaledId` for a popover that may render in the body, `target` for its field, so
+  the event's `target` has the field's `name` and `value` whichever part focus left from, and
+  `currentTarget` when the handlers were on another element before.
+  `__tests__/control-focus.test.tsx` has a case per control and mode, and a new one joins it.
 - Basic inputs (Input, Select, TextArea, …) ship no CSS, but more of this folder has SCSS
   than you'd guess: even Checkbox and Radio have themed partials, File has one for its keyboard
   focus ring and a boxed CTA's corners, and every extended input (Autocomplete, DateInput,

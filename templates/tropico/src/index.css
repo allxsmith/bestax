@@ -1,22 +1,32 @@
 /*
- * The original's stylesheet (css/styles.css), ported, after what sets back
- * the look of the Bulma 0.9 it was made for. The page is light only:
- * index.html pins Bulma's light scheme with data-theme="light".
+ * The original's look (css/styles.css). The template's colors are named once
+ * here, every rule below uses the names, and what Bulma 1 has a variable for
+ * is a value for it. The page is light only: index.html pins Bulma's light
+ * scheme with data-theme="light".
  *
- * Its rules on `#carousel-demo` and `#card-product-description` are on
- * classes here, since those ids were on several elements, and its
- * `#fresh-fruits-section` rule, which matched nothing, is left out. The banner
- * and the contact section take scenes from the bestax scene library, where
- * the original loads photos from another site, so their background pictures
- * are components now; README.md says what each draws.
+ * The banner and the contact section take scenes from the bestax scene
+ * library, where the original loads photos from another site, so their
+ * background pictures are components; README.md says what each draws.
  */
 
 /*
- * Bulma 0.9's defaults, which Bulma 1 changed, and its turquoise primary.
- * Bulma 1 rounds a medium button with a radius of its own, where 0.9 gave
- * every size but the small one the same radius.
+ * The template's own colors, and then Bulma 0.9's defaults, which Bulma 1
+ * changed, and its turquoise primary. Bulma 1 rounds a medium button with a
+ * radius of its own, where 0.9 gave every size but the small one the same
+ * radius.
  */
 :root {
+  --tropico-orange: #fc5d35;
+  /* The buttons' orange is deeper than the page's, so their white labels, and
+     the orange label a hovered one takes on white, read at 4.5:1 or better.
+     scripts/template-contrast.test.mjs measures it. */
+  --tropico-orange-deep: #df3003;
+  --tropico-fruit: orange;
+  --tropico-black: black;
+  --tropico-ink: #363636;
+  --tropico-line: #252525;
+  --tropico-ground: #f7f7f7;
+
   --bulma-family-primary:
     BlinkMacSystemFont, -apple-system, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
     'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', 'Helvetica',
@@ -70,21 +80,31 @@
   --bulma-burger-item-width: 16px;
 }
 
-/* The original's stylesheet. */
-.navbar-item {
-  padding-right: 40px !important;
-  font-size: large !important;
+/* The navbar's links: large, black, and white behind under the pointer. */
+.tropico-navbar .navbar-item {
+  font-size: large;
+  padding-right: 40px;
 }
 
-.navbar-item:hover {
-  background-color: white !important;
-  color: black !important;
+.tropico-navbar .navbar-item:hover {
+  background-color: var(--bulma-white);
+  color: var(--tropico-black);
 }
 
-#carousel-section {
-  background-color: #f7f7f7 !important;
-  padding: 50px 0;
+/* Bulma's name in text in the navbar's brand, where the original shows its logo. */
+.tropico-wordmark {
+  font-family: var(--bulma-family-primary);
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 28px;
+  letter-spacing: -0.03em;
+  color: var(--tropico-ink);
+}
+
+.tropico-opening {
+  background-color: var(--tropico-ground);
   margin-bottom: 50px;
+  padding: 50px 0;
 }
 
 .tropico-carousel {
@@ -103,15 +123,15 @@
   --bulma-carousel-arrow-radius: 9999px;
   --bulma-carousel-arrow-offset: 0;
   --bulma-carousel-arrow-offset-mobile: 0;
-  --bulma-carousel-overlay-arrow-background: #fff;
-  --bulma-carousel-overlay-arrow-background-hover: #fff;
+  --bulma-carousel-overlay-arrow-background: var(--bulma-white);
+  --bulma-carousel-overlay-arrow-background-hover: var(--bulma-white);
   --bulma-carousel-overlay-arrow-color: var(--bulma-text);
   --bulma-carousel-indicator-size: 10px;
   --bulma-carousel-indicator-size-mobile: 10px;
   --bulma-carousel-indicator-gap: 6px;
-  --bulma-carousel-overlay-indicator-background: #fff;
-  --bulma-carousel-overlay-indicator-background-hover: #fff;
-  --bulma-carousel-overlay-indicator-background-active: #fff;
+  --bulma-carousel-overlay-indicator-background: var(--bulma-white);
+  --bulma-carousel-overlay-indicator-background-hover: var(--bulma-white);
+  --bulma-carousel-overlay-indicator-background-active: var(--bulma-white);
 }
 
 .tropico-carousel .carousel-arrow,
@@ -143,47 +163,32 @@
   }
 }
 
-.title.card-product-description {
-  color: orange;
-}
-
-/*
- * The services cards' icon, in the box the original's picture of an orange
- * took, and in the cards' orange.
- */
-.card-product-icon {
-  width: 75px;
+/* The services cards: their fruit and its name in orange, the fruit in the box
+   the original's picture took, and a lift under the pointer. */
+.tropico-fruit {
+  color: var(--tropico-fruit);
   height: 74px;
-  color: orange;
+  width: 75px;
 }
 
-#tasty-fruits-section {
-  height: 400px;
-  align-items: center;
-  justify-content: center;
-  display: flex;
-  margin-top: 50px;
-  margin-bottom: 100px;
+.tropico-fruit-name {
+  --bulma-title-color: var(--tropico-fruit);
 }
 
-.card:hover {
+.tropico-card:hover {
+  border-top: 5px solid var(--tropico-orange);
   transform: scale(1.02);
-  border-top: 5px solid #fc5d35;
 }
 
-.is-white-text-title {
-  color: white !important;
-  text-transform: uppercase;
-}
-
-#contact-section {
-  height: 500px;
-  align-items: center;
-  justify-content: center;
-  display: flex;
-  margin-top: 50px;
+/* The fruit banner and the contact section, each a band of its own height. */
+.tropico-band {
+  height: 400px;
   margin-bottom: 100px;
-  overflow: hidden;
+  margin-top: 50px;
+}
+
+.tropico-contact {
+  height: 500px;
 }
 
 /*
@@ -192,7 +197,7 @@
  * Below the tablet width it is as wide as the plate showed, and narrows with a
  * phone, so its sparkles stay clear of the heading.
  */
-.contact-plate {
+.tropico-plate {
   top: 50%;
   right: 0;
   width: 624px;
@@ -200,103 +205,79 @@
 }
 
 @media screen and (max-width: 768px) {
-  .contact-plate {
+  .tropico-plate {
     width: min(520px, 87vw);
   }
 }
 
-/*
- * The bowl holds still behind the form. Its `still` leaves out its own motion
- * rules, but the home page's moving bowls bring them to the page, and they
- * reach this one too (#2850), so its animations stop here.
- */
-.contact-plate .bxs,
-.contact-plate .bxs * {
-  animation: none !important;
-}
-
-input.is-custom-field {
-  border-bottom: 0.8px solid #252525 !important;
+/* The contact form's fields: a line under each, which turns orange on the one
+   with focus. The original's show no focus at all. The message keeps its box. */
+.tropico-contact .input,
+.tropico-contact .textarea {
+  border-bottom: 0.8px solid var(--tropico-line);
+  box-shadow: none;
   outline: none;
-  border: none;
-  box-shadow: none !important;
-  border-radius: unset;
 }
 
-textarea {
-  border-bottom: 0.8px solid #252525 !important;
-  outline: none !important;
-  border: none;
-  box-shadow: none !important;
-  border-radius: unset;
+.tropico-contact .input {
+  border-radius: 0;
+  border-width: 0 0 0.8px;
 }
 
-/*
- * The original's text inputs show no focus at all: their outline and shadow are
- * gone and their bottom border is fixed. The focused one takes the orange of
- * the buttons on its bottom border.
- */
-input.is-custom-field:focus,
-textarea:focus {
-  border-bottom-color: #fc5d35 !important;
+.tropico-contact .input:focus,
+.tropico-contact .textarea:focus {
+  border-bottom-color: var(--tropico-orange);
 }
 
-#map {
-  width: 100% !important;
-  height: 400px;
+.tropico-map {
   margin-bottom: 50px;
 }
 
-.footer-main {
-  background-color: white !important;
-  padding: 0 !important;
+.tropico-map iframe {
+  height: 400px;
+  width: 100%;
 }
 
-.footer-secondary {
-  padding: 20px;
+/* The template's buttons, which trade their fill and label under the pointer. */
+.tropico-orange {
+  background-color: var(--tropico-orange-deep);
+  color: var(--bulma-white);
+}
+
+.tropico-orange:hover {
+  background-color: var(--bulma-white);
+  color: var(--tropico-orange-deep);
+}
+
+/* Subscribe, on the footer's white, keeps Bulma's border, so it has an edge
+   once its fill turns white under the pointer. `:where` leaves Bulma's focus
+   border in place on the others. */
+:where(.tropico-navbar, .tropico-opening) .tropico-orange {
+  border-color: transparent;
+}
+
+.tropico-black {
+  background-color: var(--tropico-black);
+  border-color: transparent;
+  color: var(--bulma-white);
+}
+
+.tropico-black:hover {
+  background-color: var(--bulma-white);
+  color: var(--tropico-black);
+}
+
+/* The footer's social icons, black in place of bulma-social's brand colors. */
+.buttons .button.tropico-social {
+  color: var(--tropico-black);
+}
+
+.buttons .button.tropico-social:hover {
+  background-color: var(--bulma-white);
+  color: var(--tropico-orange);
+}
+
+.tropico-credit {
   margin-top: 20px;
-}
-
-.button.is-black {
-  background-color: black !important;
-  color: white !important;
-}
-
-/*
- * The orange buttons' fill is deeper than the page's orange, so their white labels, and the
- * orange label a hovered one takes on white, read at 4.5:1 or better.
- * scripts/template-contrast.test.mjs measures it.
- */
-.button.is-orange {
-  background-color: #df3003 !important;
-  color: white !important;
-}
-
-.button.is-orange:hover {
-  background-color: white !important;
-  color: #df3003 !important;
-}
-
-.button.is-black:hover {
-  background-color: white !important;
-  color: black !important;
-}
-
-.is-black-social {
-  color: black !important;
-}
-
-.is-black-social:hover {
-  background-color: white !important;
-  color: #fc5d35 !important;
-}
-
-/* Bulma's name in text in the navbar's brand, where the original shows its logo. */
-.wordmark {
-  font-family: var(--bulma-family-primary);
-  font-size: 1.75rem;
-  font-weight: 800;
-  line-height: 28px;
-  letter-spacing: -0.03em;
-  color: #363636;
+  padding: 20px;
 }

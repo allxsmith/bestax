@@ -2,7 +2,7 @@
 
 ## A complete multi-field form (controlled + manual validation)
 
-No form library — state is plain React, validation is a function, errors surface through
+No form library (for React Hook Form and zod, `SKILL.md` has **With bestax-forms**) — state is plain React, validation is a function, errors surface through
 `color` + `message` + `messageColor`.
 
 ```tsx
