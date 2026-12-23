@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.91.0"
+    "version": "5.92.0"
   },
   "packages": [
     {
@@ -232,13 +232,8 @@
       "label": "Forms",
       "components": [
         "Form",
-        "FormAutocomplete",
         "FormField",
-        "FormInput",
-        "FormPasswordInput",
-        "FormPinInput",
         "FormSubmit",
-        "FormTextArea",
         "useForm",
         "useFormField"
       ]
@@ -281,6 +276,7 @@
         "acceptsFile",
         "classNames",
         "filesFromTransfer",
+        "focusControl",
         "useBulmaClasses",
         "useClipboard",
         "useControlled",
@@ -339,7 +335,7 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Autocomplete } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 38,
+      "propCount": 39,
       "exampleCount": 14
     },
     {
@@ -591,8 +587,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 22,
-      "exampleCount": 6
+      "propCount": 25,
+      "exampleCount": 8
     },
     {
       "name": "ChoroplethChart",
@@ -1123,18 +1119,6 @@
       "exampleCount": 8
     },
     {
-      "name": "FormAutocomplete",
-      "kind": "component",
-      "category": "forms",
-      "purpose": "The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field, whether typed or picked from the…",
-      "slug": "forms/formautocomplete",
-      "package": "@allxsmith/bestax-forms",
-      "import": "import { FormAutocomplete } from '@allxsmith/bestax-forms';",
-      "compound": false,
-      "propCount": 41,
-      "exampleCount": 3
-    },
-    {
       "name": "FormField",
       "kind": "component",
       "category": "forms",
@@ -1147,42 +1131,6 @@
       "exampleCount": 11
     },
     {
-      "name": "FormInput",
-      "kind": "component",
-      "category": "forms",
-      "purpose": "The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form, and shows the field's…",
-      "slug": "forms/forminput",
-      "package": "@allxsmith/bestax-forms",
-      "import": "import { FormInput } from '@allxsmith/bestax-forms';",
-      "compound": false,
-      "propCount": 34,
-      "exampleCount": 7
-    },
-    {
-      "name": "FormPasswordInput",
-      "kind": "component",
-      "category": "forms",
-      "purpose": "The `FormPasswordInput` component is a `PasswordInput` bound to a field of a form: it shows the field's value behind its show and hide toggle, reports each…",
-      "slug": "forms/formpasswordinput",
-      "package": "@allxsmith/bestax-forms",
-      "import": "import { FormPasswordInput } from '@allxsmith/bestax-forms';",
-      "compound": false,
-      "propCount": 34,
-      "exampleCount": 3
-    },
-    {
-      "name": "FormPinInput",
-      "kind": "component",
-      "category": "forms",
-      "purpose": "The `FormPinInput` component is a `PinInput` bound to a field of a form: it shows the field's code, reports each change and blur to the form, and shows the…",
-      "slug": "forms/formpininput",
-      "package": "@allxsmith/bestax-forms",
-      "import": "import { FormPinInput } from '@allxsmith/bestax-forms';",
-      "compound": false,
-      "propCount": 22,
-      "exampleCount": 3
-    },
-    {
       "name": "FormSubmit",
       "kind": "component",
       "category": "forms",
@@ -1193,18 +1141,6 @@
       "compound": false,
       "propCount": 20,
       "exampleCount": 4
-    },
-    {
-      "name": "FormTextArea",
-      "kind": "component",
-      "category": "forms",
-      "purpose": "The `FormTextArea` component is a `TextArea` bound to a field of a form: it shows the field's text, reports each change and blur to the form, and shows the…",
-      "slug": "forms/formtextarea",
-      "package": "@allxsmith/bestax-forms",
-      "import": "import { FormTextArea } from '@allxsmith/bestax-forms';",
-      "compound": false,
-      "propCount": 31,
-      "exampleCount": 3
     },
     {
       "name": "FunnelChart",
@@ -1336,7 +1272,7 @@
       "import": "import { Input, Field, Control, Button, Select, Icon } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 33
+      "exampleCount": 32
     },
     {
       "name": "Kbd",
@@ -1563,8 +1499,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 27,
-      "exampleCount": 14
+      "propCount": 28,
+      "exampleCount": 15
     },
     {
       "name": "OrderedList",
@@ -1624,7 +1560,7 @@
       "import": "import { PasswordInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 12
+      "exampleCount": 11
     },
     {
       "name": "PieChart",
@@ -1648,7 +1584,7 @@
       "import": "import { PinInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 19,
-      "exampleCount": 13
+      "exampleCount": 12
     },
     {
       "name": "Popover",
@@ -1755,8 +1691,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 21,
-      "exampleCount": 6
+      "propCount": 24,
+      "exampleCount": 8
     },
     {
       "name": "Rate",
@@ -2116,7 +2052,7 @@
       "import": "import { TextArea, Field, Control } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 26,
-      "exampleCount": 15
+      "exampleCount": 14
     },
     {
       "name": "Theme",
@@ -2333,6 +2269,18 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 1
+    },
+    {
+      "name": "focusControl",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "focusControl moves focus to a form control through its ref, whatever element the ref holds, such as the first field with an error after a failed submit.",
+      "slug": "helpers/focuscontrol",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { focusControl } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 2
     },
     {
       "name": "useBulmaClasses",

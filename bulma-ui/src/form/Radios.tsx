@@ -1,4 +1,10 @@
-import React, { useCallback, useId, useMemo, useState } from 'react';
+import React, {
+  forwardRef,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+} from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { withSubComponents } from '../helpers/withSubComponents';
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
@@ -8,6 +14,8 @@ import {
   rendersOwnField,
   rendersOwnControl,
   RadiosProvider,
+  FieldsetDisabledProvider,
+  useFieldsetDisabled,
   RadiosGroupContextValue,
 } from './FormContext';
 import { Field } from './Field';
@@ -17,6 +25,7 @@ import { useAutoLabelledBy } from './useAutoLabelId';
 import { Radio } from './Radio';
 import { GroupFieldset } from './groupFieldset';
 import { useFieldMessage } from './useFieldMessage';
+import { useChoiceGroupFocus } from './useChoiceGroupFocus';
 
 /**
  * Props for the Radios component.
@@ -27,6 +36,8 @@ import { useFieldMessage } from './useFieldMessage';
  * nested in the `.control`, and warns in development. Wrap the `Control` in a
  * `Field` instead, and set the `label`, `horizontal` and class name on that
  * `Field`.
+ *
+ * @extraProp {React.Ref<HTMLDivElement | HTMLFieldSetElement>} [ref] - Ref forwarded to the group element: the `<div>`, or the `<fieldset>` with `as="fieldset"`.
  */
 export interface RadiosProps
   extends Omit<BulmaClassesProps, 'color'>, FormFieldProps {
@@ -60,6 +71,34 @@ export interface RadiosProps
    * selection, starting from the radio with `defaultChecked`.
    */
   onChange?: ((value: string) => void) | undefined;
+  /**
+   * Disables every radio in the group, the way a disabled `Fieldset` does:
+   * each takes it as the default for its own `disabled`, so one given
+   * `disabled={false}` stays enabled. Unset, the group follows a disabled
+   * `Fieldset` around it, and `false` keeps its radios enabled inside one,
+   * though the browser still disables them there. With `as="fieldset"` the
+   * `<fieldset>` gets the native attribute too, and the browser then
+   * disables every radio whatever its own prop says.
+   */
+  disabled?: boolean | undefined;
+  /**
+   * Fires when focus comes into the group from outside it, once, and not as
+   * it moves from one radio to the next. The event's `target` is the radio
+   * that took focus.
+   */
+  onFocus?:
+    React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement> | undefined;
+  /**
+   * Fires when focus leaves the group as a whole, once, and not as it moves
+   * from one radio to the next, as an arrow key moves it. The event's `target` is the radio that
+   * lost focus.
+   * While this or `onFocus` is set, the group cancels the mouse press on a
+   * radio's label, which would otherwise take focus off the group before
+   * the click puts it on that radio, so a click from one radio to the next
+   * fires neither. A drag can't start a text selection on a label then.
+   */
+  onBlur?:
+    React.FocusEventHandler<HTMLDivElement | HTMLFieldSetElement> | undefined;
   /** Radio elements to render in the group. */
   children: React.ReactNode;
   /**
@@ -101,166 +140,206 @@ export interface RadiosProps
  *   <Radio value="green">Green</Radio>
  * </Radios>
  */
-const RadiosComponent: React.FC<RadiosProps> = ({
-  label,
-  labelSize,
-  labelProps,
-  horizontal,
-  message,
-  messageColor,
-  fieldClassName,
-  name,
-  value,
-  defaultValue,
-  onChange,
-  children,
-  className,
-  as,
-  ...props
-}) => {
-  const insideField = useInsideField();
-  const insideControl = useInsideControl();
-  const ownField = rendersOwnField('Radios', {
-    insideField,
-    insideControl,
-    label,
-    message,
-    horizontal,
-    fieldClassName,
-  });
-  // As a fieldset with a Field of its own, the group's label is its legend,
-  // which names it with no id, so nothing points `aria-labelledby` at it.
-  const asFieldset = as === 'fieldset';
-  const fieldsetField = asFieldset && ownField;
-  const { ariaLabelledBy, fieldLabelProps } = useAutoLabelledBy({
-    label,
-    labelProps,
-    rendersLabel: ownField && !fieldsetField,
-    callerProps: props,
-  });
-  const { bulmaHelperClasses, rest } = useBulmaClasses({
-    ...props,
-  });
-
-  const mainClass = usePrefixedClassNames('radios');
-  const wrapperClass = classNames(mainClass, bulmaHelperClasses, className);
-
-  const { messageEl, describedBy } = useFieldMessage(
-    message,
-    messageColor,
-    (props as React.AriaAttributes)['aria-describedby']
-  );
-
-  // The group is "active" (manages child selection) when the user opted in by
-  // passing value, defaultValue, or onChange. Otherwise it's name-only and
-  // children manage their own checked state (Stage 1 behavior). With only
-  // onChange it holds no value until the first change, and the radios show
-  // their own defaultChecked until then.
-  const groupActive =
-    value !== undefined || defaultValue !== undefined || onChange !== undefined;
-
-  const [internalValue, setInternalValue] = useState<string | null | undefined>(
-    defaultValue
-  );
-  const isControlled = value !== undefined;
-  const currentValue = isControlled ? value : internalValue;
-
-  const handleChange = useCallback(
-    (newValue: string) => {
-      if (!isControlled) setInternalValue(newValue);
-      onChange?.(newValue);
+const RadiosComponent = forwardRef<
+  HTMLDivElement | HTMLFieldSetElement,
+  RadiosProps
+>(
+  (
+    {
+      label,
+      labelSize,
+      labelProps,
+      horizontal,
+      message,
+      messageColor,
+      fieldClassName,
+      name,
+      value,
+      defaultValue,
+      onChange,
+      children,
+      className,
+      as,
+      disabled: disabledProp,
+      onFocus,
+      onBlur,
+      ...props
     },
-    [isControlled, onChange]
-  );
-
-  // A radio without a value, sharing the group's name, was picked, and the
-  // browser unchecked the radio showing checked. A group with no value yet
-  // holds `null`, which no radio's value matches, so React leaves that radio
-  // unchecked instead of undoing the pick. A group that holds a value keeps
-  // it, as it always has.
-  const pickWithoutValue = useCallback(() => {
-    setInternalValue(current => (current === undefined ? null : current));
-  }, []);
-
-  // A browser groups radios by name, so with none the radios would each be a
-  // group of their own: a Tab stop each, and, unmanaged, any number checked.
-  // The group names them itself when the caller gives no name. A name the
-  // caller gives, even an empty one, keeps its meaning.
-  const generatedName = useId();
-  const groupName = name ?? generatedName;
-
-  const ctx = useMemo<RadiosGroupContextValue>(
-    () => ({
-      name: groupName,
-      ...(groupActive
-        ? { value: currentValue, onChange: handleChange, pickWithoutValue }
-        : {}),
-    }),
-    [groupName, groupActive, currentValue, handleChange, pickWithoutValue]
-  );
-
-  const choices = <RadiosProvider value={ctx}>{children}</RadiosProvider>;
-  // ARIA in HTML allows `radiogroup` on a fieldset, so it keeps the role.
-  const Group = asFieldset ? 'fieldset' : 'div';
-  const radiosElement = fieldsetField ? (
-    <div className={wrapperClass}>{choices}</div>
-  ) : (
-    <Group
-      className={wrapperClass}
-      role="radiogroup"
-      aria-labelledby={ariaLabelledBy}
-      {...rest}
-      aria-describedby={describedBy}
-    >
-      {choices}
-    </Group>
-  );
-
-  let content = radiosElement;
-
-  if (rendersOwnControl('Radios', { insideControl })) {
-    content = <Control>{content}</Control>;
-  }
-
-  if (fieldsetField) {
-    return (
-      <GroupFieldset
-        label={label}
-        labelSize={labelSize}
-        labelProps={labelProps}
-        horizontal={horizontal}
-        fieldClassName={fieldClassName}
-        role="radiogroup"
-        attributes={{ ...rest, 'aria-describedby': describedBy }}
-        message={messageEl}
-      >
-        {content}
-      </GroupFieldset>
+    ref
+  ) => {
+    const disabled = useFieldsetDisabled(disabledProp);
+    // `onMouseDown` isn't a declared prop, but one passed anyway has always
+    // reached the group element, so it still runs, ahead of the group's own.
+    const focusHandlers = useChoiceGroupFocus(
+      onFocus,
+      onBlur,
+      (props as { onMouseDown?: React.MouseEventHandler<HTMLElement> })
+        .onMouseDown
     );
-  }
+    const insideField = useInsideField();
+    const insideControl = useInsideControl();
+    const ownField = rendersOwnField('Radios', {
+      insideField,
+      insideControl,
+      label,
+      message,
+      horizontal,
+      fieldClassName,
+    });
+    // As a fieldset with a Field of its own, the group's label is its legend,
+    // which names it with no id, so nothing points `aria-labelledby` at it.
+    const asFieldset = as === 'fieldset';
+    const fieldsetField = asFieldset && ownField;
+    const { ariaLabelledBy, fieldLabelProps } = useAutoLabelledBy({
+      label,
+      labelProps,
+      rendersLabel: ownField && !fieldsetField,
+      callerProps: props,
+    });
+    const { bulmaHelperClasses, rest } = useBulmaClasses({
+      ...props,
+    });
 
-  if (ownField) {
-    return (
-      <Field
-        label={label}
-        labelSize={labelSize}
-        labelProps={fieldLabelProps}
-        horizontal={horizontal}
-        className={fieldClassName}
+    const mainClass = usePrefixedClassNames('radios');
+    const wrapperClass = classNames(mainClass, bulmaHelperClasses, className);
+
+    const { messageEl, describedBy } = useFieldMessage(
+      message,
+      messageColor,
+      (props as React.AriaAttributes)['aria-describedby']
+    );
+
+    // The group is "active" (manages child selection) when the user opted in by
+    // passing value, defaultValue, or onChange. Otherwise it's name-only and
+    // children manage their own checked state (Stage 1 behavior). With only
+    // onChange it holds no value until the first change, and the radios show
+    // their own defaultChecked until then.
+    const groupActive =
+      value !== undefined ||
+      defaultValue !== undefined ||
+      onChange !== undefined;
+
+    const [internalValue, setInternalValue] = useState<
+      string | null | undefined
+    >(defaultValue);
+    const isControlled = value !== undefined;
+    const currentValue = isControlled ? value : internalValue;
+
+    const handleChange = useCallback(
+      (newValue: string) => {
+        if (!isControlled) setInternalValue(newValue);
+        onChange?.(newValue);
+      },
+      [isControlled, onChange]
+    );
+
+    // A radio without a value, sharing the group's name, was picked, and the
+    // browser unchecked the radio showing checked. A group with no value yet
+    // holds `null`, which no radio's value matches, so React leaves that radio
+    // unchecked instead of undoing the pick. A group that holds a value keeps
+    // it, as it always has.
+    const pickWithoutValue = useCallback(() => {
+      setInternalValue(current => (current === undefined ? null : current));
+    }, []);
+
+    // A browser groups radios by name, so with none the radios would each be a
+    // group of their own: a Tab stop each, and, unmanaged, any number checked.
+    // The group names them itself when the caller gives no name. A name the
+    // caller gives, even an empty one, keeps its meaning.
+    const generatedName = useId();
+    const groupName = name ?? generatedName;
+
+    const ctx = useMemo<RadiosGroupContextValue>(
+      () => ({
+        name: groupName,
+        ...(groupActive
+          ? { value: currentValue, onChange: handleChange, pickWithoutValue }
+          : {}),
+      }),
+      [groupName, groupActive, currentValue, handleChange, pickWithoutValue]
+    );
+
+    // The group's own attributes, which go on the group element: the box of
+    // choices, or the `<fieldset>` around the `Field`'s markup. A `<div>` takes
+    // no `disabled`, so only the fieldset gets the native attribute.
+    const groupAttributes = {
+      ...rest,
+      ...focusHandlers,
+      ...(asFieldset && { disabled: disabled || undefined }),
+      'aria-describedby': describedBy,
+    };
+
+    const choices = (
+      <RadiosProvider value={ctx}>
+        <FieldsetDisabledProvider value={disabled}>
+          {children}
+        </FieldsetDisabledProvider>
+      </RadiosProvider>
+    );
+    // ARIA in HTML allows `radiogroup` on a fieldset, so it keeps the role.
+    const Group = asFieldset ? 'fieldset' : 'div';
+    const radiosElement = fieldsetField ? (
+      <div className={wrapperClass}>{choices}</div>
+    ) : (
+      <Group
+        // One ref for either element: the caller's holds whichever renders.
+        ref={ref as React.Ref<HTMLDivElement & HTMLFieldSetElement>}
+        className={wrapperClass}
+        role="radiogroup"
+        aria-labelledby={ariaLabelledBy}
+        {...groupAttributes}
       >
+        {choices}
+      </Group>
+    );
+
+    let content = radiosElement;
+
+    if (rendersOwnControl('Radios', { insideControl })) {
+      content = <Control>{content}</Control>;
+    }
+
+    if (fieldsetField) {
+      return (
+        <GroupFieldset
+          label={label}
+          labelSize={labelSize}
+          labelProps={labelProps}
+          horizontal={horizontal}
+          fieldClassName={fieldClassName}
+          role="radiogroup"
+          groupRef={ref}
+          attributes={groupAttributes}
+          message={messageEl}
+        >
+          {content}
+        </GroupFieldset>
+      );
+    }
+
+    if (ownField) {
+      return (
+        <Field
+          label={label}
+          labelSize={labelSize}
+          labelProps={fieldLabelProps}
+          horizontal={horizontal}
+          className={fieldClassName}
+        >
+          {content}
+          {messageEl}
+        </Field>
+      );
+    }
+
+    return (
+      <>
         {content}
         {messageEl}
-      </Field>
+      </>
     );
   }
-
-  return (
-    <>
-      {content}
-      {messageEl}
-    </>
-  );
-};
+);
 
 export const Radios = withSubComponents(RadiosComponent, { Radio }, 'Radios');
 

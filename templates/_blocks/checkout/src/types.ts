@@ -41,6 +41,14 @@ export interface ShippingOption {
   description?: string;
 }
 
+/** Something paid for beside the goods, such as gift wrap. */
+export interface OrderExtra {
+  id: string;
+  label: string;
+  /** In whole cents. */
+  amount: number;
+}
+
 export interface OrderTotals {
   count: number;
   subtotal: number;
@@ -49,6 +57,8 @@ export interface OrderTotals {
   discount: number;
   /** Absent for a store that names no shipping options. */
   shipping?: number;
+  /** What was paid for beside the goods, a row each. */
+  extras?: OrderExtra[];
   /** Absent for a store that names no tax. */
   tax?: number;
   total: number;

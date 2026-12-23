@@ -1,4 +1,4 @@
-import { Container } from '@allxsmith/bestax-bulma';
+import { Container, Divider } from '@allxsmith/bestax-bulma';
 import Browse from './Browse.tsx';
 import Landlords from './Landlords.tsx';
 import Listings from './Listings.tsx';
@@ -14,7 +14,7 @@ function App() {
         <SearchHero />
         <Listings />
         <Container>
-          <hr />
+          <Divider />
         </Container>
         <Marketplaces />
         <Browse />
