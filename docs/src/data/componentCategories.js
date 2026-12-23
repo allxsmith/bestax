@@ -186,6 +186,18 @@ const categories = [
       { name: 'FormNumberinput', link: '/docs/api/forms/formnumberinput' },
       { name: 'FormSlider', link: '/docs/api/forms/formslider' },
       { name: 'FormRate', link: '/docs/api/forms/formrate' },
+      { name: 'FormDateInput', link: '/docs/api/forms/formdateinput' },
+      {
+        name: 'FormDateRangeInput',
+        link: '/docs/api/forms/formdaterangeinput',
+      },
+      { name: 'FormTimeInput', link: '/docs/api/forms/formtimeinput' },
+      { name: 'FormDateTimeInput', link: '/docs/api/forms/formdatetimeinput' },
+      { name: 'FormColorInput', link: '/docs/api/forms/formcolorinput' },
+      { name: 'FormColorPicker', link: '/docs/api/forms/formcolorpicker' },
+      { name: 'FormTaginput', link: '/docs/api/forms/formtaginput' },
+      { name: 'FormFile', link: '/docs/api/forms/formfile' },
+      { name: 'FormDropzone', link: '/docs/api/forms/formdropzone' },
     ],
   },
 ];
