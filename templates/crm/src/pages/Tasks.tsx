@@ -65,6 +65,7 @@ export function Tasks() {
               onChange={value =>
                 setParams(value === 'team' ? { who: 'team' } : {}, {
                   replace: true,
+                  preventScrollReset: true,
                 })
               }
               mb="0"

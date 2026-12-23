@@ -97,7 +97,8 @@ export function AppLayout() {
   const submit = useSubmit();
   // The board's five columns need the room, so the nav starts folded there.
   // Whoever folds it or opens it by hand has it their way from then on.
-  const onBoard = useLocation().pathname === '/app/pipeline';
+  const { pathname } = useLocation();
+  const onBoard = pathname === '/app/pipeline';
   const [folded, setFolded] = useState<boolean>();
   const mine = crm.tasks.filter(
     t => t.owner === 'me' && !t.done && t.due <= TODAY
@@ -201,7 +202,10 @@ export function AppLayout() {
               hint: crm.companyName(d.company),
             })),
           ]}
-          onSelect={to => navigate(to)}
+          // An action on the page already open shows its form over it, where it is.
+          onSelect={to =>
+            navigate(to, { preventScrollReset: to === `${pathname}?add=1` })
+          }
         />
       }
       actions={

@@ -251,7 +251,7 @@ export function Pipeline() {
         else now.delete(key);
         return now;
       },
-      { replace: true }
+      { replace: true, preventScrollReset: true }
     );
   return (
     <>
