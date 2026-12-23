@@ -702,6 +702,24 @@ describe('DateRangeInput', () => {
       vi.restoreAllMocks();
     });
 
+    it('go to the nearer input right to left, where the start is on the right', () => {
+      render(<DateRangeInput openOnFocus={false} />);
+      const box = (left: number, right: number) =>
+        ({ left, right, top: 0, bottom: 30 }) as DOMRect;
+      vi.spyOn(startInput(), 'getBoundingClientRect').mockReturnValue(
+        box(120, 210)
+      );
+      vi.spyOn(endInput(), 'getBoundingClientRect').mockReturnValue(
+        box(10, 100)
+      );
+      fireEvent.mouseDown(field(), { clientX: 2 });
+      expect(endInput()).toHaveFocus();
+      fireEvent.mouseDown(field(), { clientX: 215 });
+      expect(startInput()).toHaveFocus();
+      fireEvent.mouseDown(separator(), { clientX: 108 });
+      expect(endInput()).toHaveFocus();
+    });
+
     it('go to the nearer input, as a press on it would', () => {
       render(<DateRangeInput openOnFocus={false} />);
       layOut();
