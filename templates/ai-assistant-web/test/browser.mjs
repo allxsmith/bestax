@@ -1261,6 +1261,12 @@ const SCENARIOS = {
         (await comesTo(page, () => from(page), '2026-11-06')),
       page.url()
     );
+    await end.fill('11/01/2026');
+    await search.focus();
+    expect(
+      'a last day before the first says so',
+      await says(page, 'comes before the first').isVisible()
+    );
 
     await page.goto(`${app}/app/settings/usage`);
     const day = page.getByLabel('Day', { exact: true });

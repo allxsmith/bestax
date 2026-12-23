@@ -97,7 +97,11 @@ export function History() {
   const { q: query, from, to } = chosenBy;
   const filter = FILTERS.find(each => each === chosenBy.show) ?? 'all';
   const range = useMemo<Range>(() => [dayOf(from), dayOf(to)], [from, to]);
-  const { refused, settle, onBlur } = useRefused(parseDay);
+  const { refused, settle, onBlur } = useRefused(parseDay, (date, end) =>
+    end === 1 && range[0] && date < range[0]
+      ? 'The last day comes before the first'
+      : undefined
+  );
   const [picked, setPicked] = useState<string[]>([]);
   const [toast, setToast] = useState<{ key: number; text: string }>();
   const [deleting, setDeleting] = useState<string[]>();

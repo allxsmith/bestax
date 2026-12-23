@@ -54,7 +54,8 @@ export function parseMoment(typed: string): Date | null {
 /**
  * Why a date field didn't take what was typed. The field puts back what it
  * had as it's left, so the line under it gives the reason. `read` is the
- * field's own `parse`, and `limit` says what's wrong with a date it can read.
+ * field's own `parse`, and `limit` says what's wrong with a date it can read,
+ * where `end` is 1 for a range's last date.
  * Pass `onBlur` to the field, and call `settle` when its value changes.
  *
  * A single date's field doesn't take what's typed when focus goes on to its
@@ -63,7 +64,7 @@ export function parseMoment(typed: string): Date | null {
  */
 export function useRefused(
   read: (typed: string) => Date | null,
-  limit?: (date: Date) => string | undefined,
+  limit?: (date: Date, end: number) => string | undefined,
   take?: (date: Date | null) => void
 ) {
   // Which of the field's inputs it was: a range has two, the start first.
@@ -84,7 +85,7 @@ export function useRefused(
       const why = !typed
         ? undefined
         : date
-          ? limit?.(date)
+          ? limit?.(date, end)
           : `“${typed}” isn't a date`;
       if (why) return setRefused({ end, why });
       take?.(date);
