@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import * as BestaxBulma from '@allxsmith/bestax-bulma';
 import * as BestaxCharts from '@allxsmith/bestax-charts';
 import * as BestaxAI from '@allxsmith/bestax-ai';
+import * as BestaxForms from '@allxsmith/bestax-forms';
 import {
   Area,
   Bar,
@@ -15,6 +16,7 @@ import {
   ReferenceLine,
   Scatter,
 } from 'recharts';
+import { z } from 'zod';
 import { ProfileCard } from '@site/src/components/SkillExamples';
 import SmartTheme from './ShadowTheme';
 import {
@@ -39,6 +41,7 @@ import { DOCS_ONLY_NAMES, REACT_SCOPE_NAMES } from './sandbox/scope-names.mjs';
 const IMPORTED = {
   '@allxsmith/bestax-charts': BestaxCharts,
   '@allxsmith/bestax-ai': BestaxAI,
+  '@allxsmith/bestax-forms': BestaxForms,
 };
 
 /**
@@ -59,6 +62,7 @@ const PEER_VALUES = {
     ReferenceLine,
     Scatter,
   },
+  zod: { z },
 };
 
 /** Picks exactly the named values, so a listed name without a value fails here. */

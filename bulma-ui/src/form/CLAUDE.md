@@ -2,8 +2,12 @@
 
 Bulma's Field/Control composition model: `Field` wraps label + control + help text; `Control`
 wraps a single input and handles icons/loading. Inputs compose inside them — there is **no form
-library** and none should be added; validation is userland (`skills/bestax-form` teaches the
-pattern).
+library** in bestax-bulma and none should be added here; validation is userland
+(`skills/bestax-form` teaches the pattern). The binding to a form library is a package of its
+own, `@allxsmith/bestax-forms` (`bestax-forms/`), which connects React Hook Form to these
+controls through props they already take: `value`, `onChange`, `onBlur`, the ref, `name`,
+`disabled`, and `color`, `aria-invalid` and `message` for a field's error. So a control here stays
+bindable by keeping those props to their usual meanings, and takes no dependency for it.
 
 **Belongs here?** Anything a user types into or selects with. Display widgets go in
 `../components/`.
