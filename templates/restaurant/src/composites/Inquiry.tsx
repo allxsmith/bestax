@@ -17,6 +17,7 @@ import {
   Numberinput,
   Paragraph,
   Select,
+  StatusRegion,
   SubTitle,
   TextArea,
   Title,
@@ -71,6 +72,13 @@ function check(inquiry: Inquiry): Problems {
   return problems;
 }
 
+/** What the form says aloud, with a new `id` each time. */
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 /**
  * The private dining inquiry: who is asking, the day, the party, the room
  * and the set menu, and what they're celebrating. `menu` is the set menu
@@ -105,6 +113,11 @@ export function InquiryForm({
     setInquiry(current => ({ ...current, [key]: value }));
     setProblems(current => ({ ...current, [key]: undefined }));
   };
+  // Why a date was refused, said as its field is left, since the focus has gone
+  // by then. A try to send takes the focus to what's wrong, so it clears this.
+  const [said, setSaid] = useState<Said[]>([]);
+  const say = (text: string) =>
+    setSaid(([last]) => [{ id: String(Number(last?.id ?? 0) + 1), text }]);
   // The day as focus leaves its text. The field drops text that isn't a date,
   // so the line under it says what to type.
   const readDate = (typed: string) => {
@@ -112,14 +125,15 @@ export function InquiryForm({
     const same = day?.getTime() === inquiry.date?.getTime();
     if (same && (day || !typed.trim())) return;
     set('date', day);
-    if (!day && typed.trim())
-      setProblems(current => ({
-        ...current,
-        date: 'Enter the day as MM/DD/YYYY',
-      }));
+    if (!day && typed.trim()) {
+      const date = 'Enter the day as MM/DD/YYYY';
+      setProblems(current => ({ ...current, date }));
+      say(date);
+    }
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setSaid([]);
     const full = { ...inquiry, menu };
     const found = check(full);
     setProblems(found);
@@ -141,6 +155,7 @@ export function InquiryForm({
           Theo replies within one business day with dates, a menu and a quote.
         </Paragraph>
         <form onSubmit={submit} noValidate aria-label="Private dining inquiry">
+          <StatusRegion items={said} describe={sayText} />
           <Columns isMultiline gap="4">
             <Column sizeTablet="half">
               <Input

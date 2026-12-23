@@ -24,6 +24,18 @@
 
 const PHONES = [320, 360, 375, 390, 768];
 
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A Wednesday and a Sunday evening, open both nights. */
 const EVENINGS = {
   wednesday: '2026-12-23T18:00:00',
@@ -326,9 +338,20 @@ const SCENARIOS = {
     expect(
       'a day that is not one is refused beside the field',
       (await date.getAttribute('aria-invalid')) === 'true' &&
-        (await form.getByText('Enter the day as MM/DD/YYYY').count()) === 1
+        (await form
+          .locator('.help')
+          .filter({ hasText: 'Enter the day as MM/DD/YYYY' })
+          .count()) === 1
+    );
+    expect(
+      'and said aloud',
+      await saidAloud(form, 'Enter the day as MM/DD/YYYY')
     );
     await leave('02/14/2027');
+    expect(
+      'until a day is read',
+      (await date.getAttribute('aria-invalid')) === null
+    );
     await form.getByLabel('Your name').fill('Ruth Adebayo');
     await form.getByRole('textbox', { name: 'Email' }).fill('ruth@example.com');
     await form.getByRole('button', { name: /send|inquir/i }).click();
