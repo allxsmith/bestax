@@ -1,0 +1,32 @@
+/*
+ * What no helper prop gives the CRM: a rule between a panel's rows, a column
+ * of a row that may shrink so its words wrap, and a finished task's line
+ * through it.
+ */
+.ruled-row + .ruled-row {
+  border-block-start: 1px solid var(--bulma-border-weak);
+}
+
+.shrinks {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.is-done {
+  text-decoration: line-through;
+}
+
+/* A link among other words, underlined, so it doesn't rest on color alone. */
+main p a:not(.button) {
+  text-decoration: underline;
+}
+
+/* The page a breadcrumb ends on, in the text color. */
+.breadcrumb {
+  --bulma-breadcrumb-item-active-color: var(--bulma-text);
+}
+
+/* A white check on primary, which is too dark for the stock black one. */
+.checkbox {
+  --bulma-checkbox-check-color: var(--bulma-white);
+}

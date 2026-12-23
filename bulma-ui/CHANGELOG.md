@@ -1,3 +1,36 @@
+## [5.93.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.93.0...@allxsmith/bestax-bulma@5.93.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** call a form control's onBlur and onFocus once, as focus leaves and enters it ([d216bb7](https://github.com/allxsmith/bestax/commit/d216bb77e15cbb7d8f8683ceb44a2e901a29edb4))
+* **bulma-ui:** call TimeGrid's onBlur and onFocus once, not on every arrow key ([80eff4a](https://github.com/allxsmith/bestax/commit/80eff4a45d20cded9b5cad413252b7da18880627))
+* **bulma-ui:** commit a ColorInput's typed color before it calls onBlur ([2dc61f7](https://github.com/allxsmith/bestax/commit/2dc61f7808de4afd70b41927cc165c7b860fc2c9))
+* **bulma-ui:** count a TreeSelect's tags as part of it, and hand on a focus event that spreads ([6aa9635](https://github.com/allxsmith/bestax/commit/6aa963594d420ec0b5044517773e08e5959fe8b5))
+* **bulma-ui:** keep defaultPrevented true on the focus event a caller is handed ([0f936b5](https://github.com/allxsmith/bestax/commit/0f936b5b822190490afcd23b46ff59dbe9e4ab76))
+* **bulma-ui:** name a control's field in its focus events, and let a handler stop them ([4f8e47f](https://github.com/allxsmith/bestax/commit/4f8e47fddb61545769b4aff74291f0a5db0caafd))
+
+# [5.93.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.92.0...@allxsmith/bestax-bulma@5.93.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** cancel a label press only while focus is in the group, and skip portaled moves ([92d374a](https://github.com/allxsmith/bestax/commit/92d374a3a7e74fbb7162b93f788a0312808111bf)), closes [#2923](https://github.com/allxsmith/bestax/issues/2923)
+* **bulma-ui:** have focusControl try a wrapper's parts before the wrapper ([ac3088d](https://github.com/allxsmith/bestax/commit/ac3088d24f884a6226a9ac9fd253bffd642c09db)), closes [#2924](https://github.com/allxsmith/bestax/issues/2924)
+* **bulma-ui:** keep a click between choices from firing the group's onBlur and onFocus ([f8a2b9c](https://github.com/allxsmith/bestax/commit/f8a2b9c7fd494ff7908f8c01e2225e88c20b904d)), closes [#2923](https://github.com/allxsmith/bestax/issues/2923)
+* **bulma-ui:** keep the props of Numberinput a single type, and catch a deleted minus ([2efe1d7](https://github.com/allxsmith/bestax/commit/2efe1d7519b1308792dbaec482a9007cd1fce732))
+* **bulma-ui:** let the date pickers pick the day min falls on ([#3056](https://github.com/allxsmith/bestax/issues/3056)) ([fa70423](https://github.com/allxsmith/bestax/commit/fa704238aed3087beb6d49833915aa60d82ac3c8)), closes [#2995](https://github.com/allxsmith/bestax/issues/2995)
+* **bulma-ui:** name Numberinput's props union so its API page reads it ([4578a2a](https://github.com/allxsmith/bestax/commit/4578a2aadf6c1a57298e7279ac53f8af35def7a7))
+* **bulma-ui:** read a dropped Numberinput value as empty under allowEmpty ([ac835d6](https://github.com/allxsmith/bestax/commit/ac835d66556b3b3858679bf5467864287bada13c))
+
+
+### Features
+
+* **bulma-ui:** add focusControl, which focuses a form control through its ref ([30f0a8e](https://github.com/allxsmith/bestax/commit/30f0a8e7eeb47e51585419e2d47182a80fc88011)), closes [#2924](https://github.com/allxsmith/bestax/issues/2924)
+* **bulma-ui:** give Autocomplete a defaultValue ([61b2eb5](https://github.com/allxsmith/bestax/commit/61b2eb5a01d044e64a5e4586517f3e11d6525d7d)), closes [#2928](https://github.com/allxsmith/bestax/issues/2928)
+* **bulma-ui:** give Checkboxes and Radios a ref, group onFocus and onBlur, and disabled ([39ede77](https://github.com/allxsmith/bestax/commit/39ede77cc39d1ca7c76d780794916fdb7bc37b7b)), closes [#2923](https://github.com/allxsmith/bestax/issues/2923)
+* **bulma-ui:** let a Numberinput be empty with allowEmpty ([7feb3dd](https://github.com/allxsmith/bestax/commit/7feb3ddbded107d7f6377163607c7b0cf920c98a)), closes [#2926](https://github.com/allxsmith/bestax/issues/2926)
+
 # [5.92.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.91.0...@allxsmith/bestax-bulma@5.92.0) (2026-12-22)
 
 

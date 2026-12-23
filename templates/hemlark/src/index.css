@@ -90,6 +90,13 @@
   display: block;
 }
 
+/* A picture wider than it is tall, cut to fit. */
+.framed.is-wide svg {
+  aspect-ratio: 4 / 3;
+  height: auto;
+  width: 100%;
+}
+
 /* The repairs card on the front page, on the scheme's second shade. */
 .mended-card {
   background: var(--bulma-scheme-main-bis);
@@ -136,6 +143,24 @@
   width: 2.5rem;
 }
 
+/* The piece whose costs the About page counts, beside its name. */
+.cost-picture {
+  flex: none;
+  width: 8rem;
+}
+
+/* A piece's picture in a form. */
+.return-picture {
+  border-radius: var(--bulma-radius);
+  flex: none;
+  overflow: hidden;
+  width: 4rem;
+}
+
+.return-piece {
+  border: 1px solid var(--bulma-border);
+}
+
 /* Small pictures in a row, as an order lists its pieces. */
 .order-pictures > * {
   border-radius: var(--bulma-radius);
@@ -175,4 +200,57 @@
 /* An order list's tabs line up with the page's title. */
 .tabs-root {
   --bulma-tabs-content-padding: 1rem 0;
+}
+
+/* Gift cards: on a phone the heading, the card, the amounts, then the
+   balance. On a wider screen the card and the balance share the left side,
+   an order Columns can't give both. */
+.gift-page {
+  display: grid;
+  gap: 2rem;
+}
+
+@media (min-width: 769px) {
+  .gift-page {
+    column-gap: 3.5rem;
+    grid-template:
+      'card head' auto
+      'card form' auto
+      'balance form' 1fr / 1fr 1fr;
+  }
+
+  .gift-head {
+    grid-area: head;
+  }
+
+  .gift-card {
+    grid-area: card;
+  }
+
+  .gift-form {
+    grid-area: form;
+  }
+
+  .gift-balance {
+    grid-area: balance;
+  }
+}
+
+/* Whose card it is, across the foot of its picture. */
+.gift-label {
+  background-color: var(--bulma-scheme-main);
+  bottom: 0;
+  left: 0;
+  position: absolute;
+  right: 0;
+}
+
+/* The head of a collection's page, a shade off the page. */
+.collection-head {
+  background-color: var(--bulma-scheme-main-ter);
+}
+
+/* A field the dialog scrolls to keeps its message clear of the buttons. */
+.modal-card-body {
+  scroll-padding-bottom: 4rem;
 }

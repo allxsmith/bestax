@@ -207,7 +207,7 @@ function Mended() {
                   </Flex>
                 ))}
               </Stack>
-              <Button as={Link} to="/help#repairs">
+              <Button as={Link} to="/repairs">
                 <span>How repairs work</span>
                 <Icon name="arrow-right" />
               </Button>

@@ -1,0 +1,11 @@
+{
+  // Type-checks the tests and stories, which `tsconfig.json` leaves out
+  // because it is also the build's program. bulma-ui/tsconfig.test.json says
+  // why the two are separate projects.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "."
+  },
+  "include": ["src/**/*", "types/**/*", "vitest.config.ts", "vitest.setup.ts"],
+  "exclude": ["node_modules", "dist", "coverage"]
+}

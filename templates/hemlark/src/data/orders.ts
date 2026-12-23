@@ -9,6 +9,7 @@ import {
   TAX_RATE,
   daysFrom,
   standardArrival,
+  workingDaysFrom,
 } from './store';
 
 const line = (id: string, color: string, size: string): CartLine => {
@@ -67,8 +68,16 @@ function past(
   };
 }
 
+/** The days since an order was placed that has shipped and lands on the next working day. */
+function onTheRoad() {
+  const now = new Date();
+  let daysAgo = 1;
+  while (workingDaysFrom(daysFrom(now, -daysAgo), 3) > now) daysAgo += 1;
+  return daysAgo;
+}
+
 export const SEED_ORDERS: Order[] = [
-  past('HL-24816', 1, [
+  past('HL-24816', onTheRoad(), [
     line('fieldwork-overshirt', 'Clay', 'M'),
     line('brackenrib-crew-knit', 'Cream', 'S'),
     line('fisherman-beanie', 'Rust', 'One size'),
