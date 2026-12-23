@@ -378,6 +378,17 @@ const SCENARIOS = {
       (await saidAloud(trip, '22/01/2027')) &&
         (await trip.getByRole('alert').innerText()).includes('15/01/2027')
     );
+    await typeAtOnce(
+      [
+        [start, '15/01/2027'],
+        [end, '15/01/2027'],
+      ],
+      button(trip, 'Save the notice')
+    );
+    expect(
+      'even when both were typed the same',
+      await saidAloud(trip, '15/01/2027')
+    );
     const calendar = page.getByRole('grid');
     const openCalendar = async () => {
       await trip.getByRole('button', { name: /^Choose date/ }).click();

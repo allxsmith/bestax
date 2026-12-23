@@ -156,7 +156,7 @@ function RangeForm({ onDone }: { onDone: () => void }) {
             : null;
     setProblem(found);
     // The alert gives this one, and not the other end's.
-    setSaid(now => now.filter(({ text }) => text !== wrong));
+    setSaid(now => now.filter(({ end }) => end !== (refused[0] ? 0 : 1)));
     setPresses(count => count + 1);
     if (found || fromTime === null || toTime === null) return;
     setWindow({

@@ -377,6 +377,17 @@ export async function run({
         (await saidAloud(dialog, '30/12/2026')) &&
           (await dialog.getByRole('alert').innerText()).includes('31/12/2026')
       );
+      await typeAtOnce(
+        [
+          [start, '31/12/2026'],
+          [end, '31/12/2026'],
+        ],
+        apply
+      );
+      record(
+        'even when both were typed the same',
+        await saidAloud(dialog, '31/12/2026')
+      );
       const calendar = page.getByRole('grid');
       const openCalendar = async () => {
         await dialog.getByRole('button', { name: /^Choose date/ }).click();

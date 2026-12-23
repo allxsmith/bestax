@@ -119,7 +119,7 @@ export function TravelDialog({
       to: to ? isoDay(to) : '',
     };
     // The alert gives this one, and not the other end's.
-    setSaid(now => now.filter(({ text }) => text !== wrong));
+    setSaid(now => now.filter(({ end }) => end !== (refused[0] ? 0 : 1)));
     const saved = await run(async () => {
       if (wrong) throw new Error(`${wrong}. Type that day again, then save.`);
       await bankApi.addTravel(notice);
