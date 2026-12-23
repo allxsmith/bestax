@@ -757,6 +757,58 @@ test('rootGit names a failed command and a root it cannot resolve', async t => {
   );
 });
 
+// Git for Windows prints long names where os.tmpdir() can hold a short one, so
+// git's path for a repository need not be the path node has for it. A `git`
+// stub that prints its top another way stands in for that. Windows doesn't run
+// the stub, and this test then holds only that its own git passes the gate.
+test('rootGit takes a repository whose path git spells its own way', async t => {
+  const { mkdtempSync, mkdirSync, rmSync, writeFileSync } =
+    await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const os = await import('node:os');
+  const path = await import('node:path');
+
+  const root = mkdtempSync(path.join(os.tmpdir(), 'bestax-spelling-'));
+  t.onTestFinished(() => rmSync(root, { recursive: true, force: true }));
+  const own = path.join(root, 'own');
+  const below = path.join(own, 'below');
+  mkdirSync(below, { recursive: true });
+  execFileSync('git', ['-C', own, 'init', '-q'], { stdio: 'ignore' });
+
+  const bin = path.join(root, 'bin');
+  mkdirSync(bin);
+  const savedPath = process.env.PATH;
+  writeFileSync(
+    path.join(bin, 'git'),
+    '#!/bin/sh\n' +
+      'PATH="$GIT_STUB_PATH"\n' +
+      'case "$*" in\n' +
+      '  *--show-toplevel*) git "$@" | sed \'s|^/|/long-name/|\' ;;\n' +
+      '  *) exec git "$@" ;;\n' +
+      'esac\n',
+    { mode: 0o755 }
+  );
+  process.env.GIT_STUB_PATH = savedPath;
+  process.env.PATH = `${bin}${path.delimiter}${savedPath}`;
+  try {
+    const inside = ['rev-parse', '--is-inside-work-tree'];
+    assert.match(rootGit(own, own, inside), /^true/);
+    assert.match(rootGit(below, own, inside), /^true/);
+    // A directory below the top is still not the top.
+    assert.throws(
+      () => rootGit(below, below, inside),
+      err =>
+        isSkillRefusal(err) &&
+        /^git reads .*below as part of the repository at .*own, not .*below$/.test(
+          err.message
+        )
+    );
+  } finally {
+    process.env.PATH = savedPath;
+    delete process.env.GIT_STUB_PATH;
+  }
+});
+
 test('an adjacent fence with no blank line cannot merge into the scope', () => {
   // fenceMask marks delimiters and interiors alike, so back-to-back fences
   // form one continuous masked run; the close-scan must stop at the tree
