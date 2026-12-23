@@ -506,6 +506,8 @@ const SCENARIOS = {
         };
         await page.goto(new URL('/', app).href);
         await press('a[href$="/#stocks"]', '/#stocks');
+        await page.waitForFunction(() => window.scrollY > 0);
+        await page.waitForTimeout(300);
         const section = await page.evaluate(() => window.scrollY);
         expect(`the link goes to its section in ${type}`, section > 0, section);
         await leaveAt('the page is read on from there', section + 120);
