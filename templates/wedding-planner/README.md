@@ -48,8 +48,9 @@ installs it and starts it.
   fields after it sat inside it, without the space between fields. Each label now names its
   field, the checkbox is bestax's `Checkbox`, which draws its own box, and the fields sit in a
   form: Submit stays on the page, and Cancel clears it. Send the message from the form's
-  `onSubmit` in `src/Contact.tsx`. The text above the form, its terms link and the gallery are
-  the original's placeholders: replace them with your own, and give your photos alt text, which
+  `onSubmit` in `src/Contact.tsx`. The "terms and conditions" are plain words, which the original
+  links nowhere: link them once you have a page. The text above the form and the gallery are the
+  original's placeholders: replace them with your own, and give your photos alt text, which
   the original's leave empty.
 - On a phone, the steps keep the margin the other sections have. In the original their text ran to
   the screen's edges, and their columns past them, which let the page pan sideways.
