@@ -533,6 +533,18 @@ const SCENARIOS = {
       .waitFor();
     expect('half a date sends nothing', sent.length === 0, sent);
     await type('01/20/2027');
+    await close.fill('1152027');
+    const spot = await page
+      .getByRole('button', { name: 'Add the deal' })
+      .boundingBox();
+    await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(
+      'and says why aloud to someone who goes straight to the button',
+      await saidAloud(modal, 'Use MM/DD/YYYY')
+    );
+    await type('01/20/2027');
 
     await page.getByRole('button', { name: 'Choose date' }).click();
     await calendar.waitFor();

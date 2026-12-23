@@ -122,8 +122,8 @@ export function AddDeal({
   };
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSaid([]);
     if (!close) return;
+    setSaid([]);
     if (close < EARLIEST) {
       setCloseProblem(
         `${EARLIEST.toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} or later`
