@@ -33,7 +33,8 @@
     "faq",
     "call-to-action",
     "file-save",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["reading-room"],
   "dependencies": {
