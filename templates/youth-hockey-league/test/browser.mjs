@@ -44,6 +44,46 @@ const PUBLIC = [
 
 const FAMILY = ['/register', '/register/check', '/register/done', '/family'];
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Opens `path` and waits for its heading. */
 async function open(page, app, path) {
   await page.goto(`${app}${path}`);
@@ -510,9 +550,31 @@ const SCENARIOS = {
     // It reads MM/DD/YYYY. Half a date isn't one, and is said.
     const birthDate = page.getByRole('combobox', { name: 'Birth date' });
     await birthDate.fill('0514');
+    await page.getByLabel('Last name').focus();
+    expect(
+      'half a birth date is said aloud and marked',
+      (await saidAloud(page, 'Enter a birth date as MM/DD/YYYY.')) &&
+        (await birthDate.getAttribute('aria-invalid')) === 'true'
+    );
+    // Lets the last line go, so it can't pass for this one.
+    await page.waitForTimeout(1200);
+    await birthDate.fill('0514');
     const send = page.getByRole('button', { name: 'Register Wren' });
     await send.click();
-    await page.getByText('Enter a birth date as MM/DD/YYYY.').waitFor();
+    await page
+      .locator('.help')
+      .filter({ hasText: 'Enter a birth date as MM/DD/YYYY.' })
+      .waitFor();
+    // The summary takes the focus and says only to check the date.
+    expect(
+      'a send straight from it still says how to write it',
+      await saidAloud(page, 'Enter a birth date as MM/DD/YYYY.')
+    );
+    await leaveThenFill(birthDate, '0514', born);
+    expect(
+      'a birth date filled in at once leaves nothing to say',
+      await staysQuiet(page, 'Enter a birth date as MM/DD/YYYY.')
+    );
     await birthDate.fill(`0514${born.slice(0, 4)}`);
     await send.click();
     await page
@@ -527,7 +589,8 @@ const SCENARIOS = {
     }
     expect(
       'a birth date places the player',
-      shown === `05/14/${born.slice(0, 4)}`,
+      shown === `05/14/${born.slice(0, 4)}` &&
+        (await birthDate.getAttribute('aria-invalid')) === null,
       { born, shown }
     );
     await page

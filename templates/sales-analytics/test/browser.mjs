@@ -32,6 +32,46 @@ const PAGES = [
   '/app/account/security',
 ];
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * A signed-in page at `width`, with the mock API's worker in charge, and
  * `window.linesOf(element)`: how many lines an element's text takes,
@@ -501,23 +541,53 @@ const SCENARIOS = {
       await close.fill(typed);
       await page.getByLabel('Company').focus();
       const named = await modal
-        .getByText('Use MM/DD/YYYY')
+        .locator('.help')
+        .filter({ hasText: 'Use MM/DD/YYYY' })
         .waitFor({ timeout: 3000 })
         .then(
           () => true,
           () => false
         );
       expect(`${typed} is no day`, named, await close.inputValue());
+      expect(
+        `${typed} is refused aloud`,
+        (await saidAloud(modal, 'Use MM/DD/YYYY')) &&
+          (await close.getAttribute('aria-invalid')) === 'true'
+      );
       await type('01/20/2027');
+      expect(
+        'and a day that is read clears the mark',
+        (await close.getAttribute('aria-invalid')) === null
+      );
     }
+    await leaveThenFill(close, '02/30/2027', '2027-01-20');
+    expect(
+      'a day filled in at once leaves nothing to say',
+      await staysQuiet(modal, 'Use MM/DD/YYYY')
+    );
     // Seven digits could be January 15 or November 5.
     await close.fill('1152027');
     const moved = await pressAndMeasure(
       page.getByRole('button', { name: 'Add the deal' })
     );
     expect('leaving a bad date keeps the button still', moved === 0, moved);
-    await modal.getByText('Use MM/DD/YYYY').waitFor();
+    await modal
+      .locator('.help')
+      .filter({ hasText: 'Use MM/DD/YYYY' })
+      .waitFor();
     expect('half a date sends nothing', sent.length === 0, sent);
+    await type('01/20/2027');
+    await close.fill('1152027');
+    const spot = await page
+      .getByRole('button', { name: 'Add the deal' })
+      .boundingBox();
+    await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(
+      'and says why aloud to someone who goes straight to the button',
+      await saidAloud(modal, 'Use MM/DD/YYYY')
+    );
     await type('01/20/2027');
 
     await page.getByRole('button', { name: 'Choose date' }).click();

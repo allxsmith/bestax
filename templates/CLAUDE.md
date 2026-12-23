@@ -672,6 +672,21 @@ its own stylesheet:
     button a `--bulma-button-border-width` of `0px` and so pads it for none: set that variable to
     the border's width beside it.
 
+## A typed day a field refuses
+
+A form that takes a typed day follows this rule, so a refusal is neither missed nor stuck:
+
+- **Set** as the input is left with text that isn't a day, or with a day the form can't take, such as
+  an end before its start. The line under the field says why, and the field has `aria-invalid`.
+- **Said once** through a `StatusRegion` that is always on the page, since the focus has gone by then.
+  It isn't said if the refusal goes first, or if a send moves the focus to something that gives the
+  same reason. An alert that gives only one of two reasons leaves the other to be said.
+- **Cleared** when that input is left with a day that reads, or takes one, typed or picked from the
+  calendar, even the day it already had. Closing the calendar with nothing picked clears nothing.
+- **A range keeps a refusal for each end.** It puts back the day it had, so the form stops while
+  either end has one, however often it's sent. dashboard-shell's `RangePicker` is the example.
+  `onChange` gives back the same `Date` for an end it left alone, which tells the two ends apart.
+
 ## The checks
 
 - **`scripts/templates.test.mjs`**, in `pnpm test:scripts`: the taxonomy, each `template.json`

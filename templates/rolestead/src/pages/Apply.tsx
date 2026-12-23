@@ -333,7 +333,7 @@ export function Apply() {
                           icon="briefcase"
                           value={form.start}
                           onChange={set('start')}
-                          isWrong={Boolean(problem('start'))}
+                          problems={problems}
                         />
                       </Cell>
                     </Grid>

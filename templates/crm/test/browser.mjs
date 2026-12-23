@@ -126,6 +126,35 @@ const SCENARIOS = {
     }
   },
 
+  // A phone's own date field can be emptied, which the form then points out.
+  async 'a-deal-needs-its-day'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390, true);
+    await open(page, app, '/app/pipeline');
+    await page.getByRole('button', { name: 'Add a deal' }).click();
+    const form = page.getByRole('dialog');
+    const close = form.getByLabel('Expected close');
+    const marked = async () =>
+      (await close.getAttribute('aria-invalid')) === 'true';
+    const send = form.getByRole('button', { name: 'Add the deal' });
+    await send.click();
+    await form.getByRole('alert').waitFor();
+    expect('a day there is has no mark', !(await marked()));
+    await close.fill('');
+    await send.click();
+    expect(
+      'a day left out is named and marked',
+      (await shows(form.getByText('Pick the day you expect to sign it.'))) &&
+        (await marked())
+    );
+    await close.fill('2027-02-19');
+    await send.click();
+    await form
+      .getByText('Pick the day you expect to sign it.')
+      .waitFor({ state: 'detached' });
+    expect('and a day given clears both', !(await marked()));
+    await page.context().close();
+  },
+
   async pipeline({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
     await open(page, app, '/app/pipeline');

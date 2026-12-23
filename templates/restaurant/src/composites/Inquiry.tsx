@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import {
   Box,
@@ -17,6 +17,7 @@ import {
   Numberinput,
   Paragraph,
   Select,
+  StatusRegion,
   SubTitle,
   TextArea,
   Title,
@@ -71,6 +72,13 @@ function check(inquiry: Inquiry): Problems {
   return problems;
 }
 
+/** What the form says aloud, with a new `id` each time. */
+interface Said {
+  id: string;
+  text: string;
+}
+const sayText = ({ text }: Said) => text;
+
 /**
  * The private dining inquiry: who is asking, the day, the party, the room
  * and the set menu, and what they're celebrating. `menu` is the set menu
@@ -105,26 +113,40 @@ export function InquiryForm({
     setInquiry(current => ({ ...current, [key]: value }));
     setProblems(current => ({ ...current, [key]: undefined }));
   };
+  // Why a date was refused, said as its field is left, since the focus has gone
+  // by then. A send that takes the focus to the date reads it out,
+  // so that clears this.
+  const [said, setSaid] = useState<Said[]>([]);
+  const linesRef = useRef(0);
+  const say = (text: string) =>
+    setSaid([{ id: String(++linesRef.current), text }]);
+  const setDate = (date: Date | null) => {
+    set('date', date);
+    setSaid([]);
+  };
   // The day as focus leaves its text. The field drops text that isn't a date,
   // so the line under it says what to type.
   const readDate = (typed: string) => {
     const day = parseDay(typed);
     const same = day?.getTime() === inquiry.date?.getTime();
     if (same && (day || !typed.trim())) return;
-    set('date', day);
-    if (!day && typed.trim())
-      setProblems(current => ({
-        ...current,
-        date: 'Enter the day as MM/DD/YYYY',
-      }));
+    setDate(day);
+    if (!day && typed.trim()) {
+      const date = 'Enter the day as MM/DD/YYYY';
+      setProblems(current => ({ ...current, date }));
+      say(date);
+    }
   };
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const full = { ...inquiry, menu };
     const found = check(full);
+    // A date that couldn't be read keeps its reason, since the field is empty now.
+    if (found.date) found.date = problems.date ?? found.date;
     setProblems(found);
     const first = Object.keys(found)[0];
     if (first) {
+      if (first === 'date') setSaid([]);
       document.getElementById(`${id}-${first}`)?.focus();
       return;
     }
@@ -141,6 +163,7 @@ export function InquiryForm({
           Theo replies within one business day with dates, a menu and a quote.
         </Paragraph>
         <form onSubmit={submit} noValidate aria-label="Private dining inquiry">
+          <StatusRegion items={said} describe={sayText} />
           <Columns isMultiline gap="4">
             <Column sizeTablet="half">
               <Input
@@ -186,7 +209,7 @@ export function InquiryForm({
                 min={firstDay()}
                 required
                 value={inquiry.date}
-                onChange={date => set('date', date)}
+                onChange={setDate}
                 onBlur={event => readDate(event.target.value)}
                 {...problemProps(`${id}-date`, problems.date)}
                 // Always a line here: one that came as the field is left

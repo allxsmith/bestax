@@ -11,6 +11,46 @@
 
 /* global document, getComputedStyle, window */
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Types over each of `ends` in turn, then does `last`, before a word is said. */
+async function typeAtOnce(ends, last) {
+  // Lets the last line go, so it can't pass for a new one.
+  await last.page().waitForTimeout(1200);
+  const button = await last.elementHandle();
+  for (const [field, text] of ends) {
+    await field.focus();
+    await field.evaluate((input, typed) => {
+      Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(input),
+        'value'
+      ).set.call(input, typed);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, text);
+  }
+  await button.evaluate(async node => {
+    node.focus();
+    await new Promise(done => setTimeout(done));
+    node.click();
+  });
+}
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const SCENARIOS = ['bar', 'typed', 'rows', 'layout', 'panel', 'phone'];
 
 /** The words of the panels' titles that are broken across two lines. */
@@ -299,19 +339,123 @@ export async function run({
           ? await dialog.getByRole('alert').innerText()
           : 'the range applied';
         record(`${text} stops Apply, which says why`, says.test(alert), alert);
+        if (await dialog.count()) await apply.click();
+        record(
+          'and stops it again when nothing has changed',
+          (await dialog.count()) === 1 &&
+            says.test(await dialog.getByRole('alert').innerText())
+        );
         await start.fill(text);
         await end.focus();
         record(
           `the line under the days says so of ${text}`,
           await dialog.locator('.help').filter({ hasText: says }).isVisible()
         );
+        record(
+          'and it is said aloud, with the days marked wrong',
+          (await saidAloud(dialog, says)) &&
+            (await start.getAttribute('aria-invalid')) === 'true'
+        );
         await start.fill(want);
         await end.focus();
         record(
           'and goes back to the example once a day is read',
-          await dialog.getByText('Like Dec 5, 2026').isVisible()
+          (await dialog.getByText('Like Dec 5, 2026').isVisible()) &&
+            (await start.getAttribute('aria-invalid')) === null
         );
       }
+      await start.fill('31/12/2026');
+      await end.fill('30/12/2026');
+      await apply.focus();
+      await end.fill(await dayAt(1, 'en-US', words));
+      await apply.focus();
+      record(
+        'putting the end right leaves the start marked',
+        await dialog.locator('.help').filter({ hasText: '31/12' }).isVisible()
+      );
+      const held = await dayAt(1, 'en-US', words);
+      const heldDate = await dayAt(1, 'en-US', { day: 'numeric' });
+
+      // The day each end holds is one the calendar can pick again.
+      await start.fill(held);
+      await end.fill(held);
+      await apply.focus();
+      await typeAtOnce(
+        [
+          [start, '31/12/2026'],
+          [end, '30/12/2026'],
+        ],
+        apply
+      );
+      record(
+        'an alert that gives one reason leaves the other to be said',
+        (await saidAloud(dialog, '30/12/2026')) &&
+          (await dialog.getByRole('alert').innerText()).includes('31/12/2026')
+      );
+      await typeAtOnce(
+        [
+          [start, '31/12/2026'],
+          [end, '31/12/2026'],
+        ],
+        apply
+      );
+      record(
+        'even when both were typed the same',
+        await saidAloud(dialog, '31/12/2026')
+      );
+      const calendar = page.getByRole('grid');
+      const openCalendar = async () => {
+        await dialog.getByRole('button', { name: /^Choose date/ }).click();
+        await calendar.waitFor();
+      };
+      const pick = date =>
+        calendar
+          .locator('button:not([class*="outside"])')
+          .filter({ hasText: new RegExp(`^${date}$`) })
+          .click();
+      await openCalendar();
+      await page.keyboard.press('Escape');
+      await calendar.waitFor({ state: 'detached' });
+      record(
+        'closing the calendar with nothing picked clears nothing',
+        await dialog
+          .locator('.help')
+          .filter({ hasText: '“31/12/2026”' })
+          .isVisible()
+      );
+      await openCalendar();
+      await pick(heldDate);
+      await pick(heldDate);
+      await calendar.waitFor({ state: 'detached' });
+      record(
+        'picking the days it already had clears both',
+        (await start.getAttribute('aria-invalid')) === null &&
+          !(await dialog
+            .locator('.help')
+            .filter({ hasText: "isn't a day" })
+            .isVisible())
+      );
+      await start.fill('31/12/2026');
+      await end.focus();
+      await start.focus();
+      await apply.focus();
+      record(
+        'and so does leaving the day the field put back',
+        (await start.getAttribute('aria-invalid')) === null
+      );
+      await typeAtOnce(
+        [
+          [start, '31/12/2026'],
+          [end, held],
+          [start, held],
+        ],
+        end
+      );
+      record(
+        'a day put right at once leaves nothing to say',
+        await staysQuiet(dialog, '31/12/2026')
+      );
+      await start.fill(want);
       const early = await dayAt(12, 'en-US', words);
       const before = /comes before the start/;
       await end.fill(early);
