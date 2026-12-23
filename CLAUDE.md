@@ -195,7 +195,7 @@ as for a feature. CI catches some of these and not others, so a green run doesn'
   PR body itself, under Screenshots / Demos. A preview link alone, or a comment added later,
   doesn't count, since the body is what the reviewer reads. Scroll each example into view before
   capturing it, since it mounts only near the viewport. A change to prose, a heading or a plain
-  fence needs none. These three rules are for AI contributors; the PR template asks people for a
+  fence needs none. These rules are for AI contributors; the PR template asks people for a
   shorter version.
 - **Changed more than one package:** one commit per package, each with that package's scope (see
   "Commits" below).
