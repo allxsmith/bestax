@@ -288,6 +288,28 @@ Inside a `Control` with no `Field` around it, `Rate` renders no `Field` of its o
 
 ---
 
+### With bestax-forms
+
+[`FormRate`](../forms/formrate.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the rating, validates it with a schema, and shows the field's error as the rating's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Review() {
+  const schema = z.object({ stars: z.number().min(1, 'Pick a rating') });
+  const form = useForm({ schema, defaultValues: { stars: 0 } });
+
+  return (
+    <Form form={form} aria-label="Review" onSubmit={() => {}}>
+      <FormRate name="stars" label="Rating" />
+      <FormSubmit>Send</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Controlled vs Uncontrolled
 
 ### Controlled Mode
