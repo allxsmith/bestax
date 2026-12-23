@@ -119,7 +119,8 @@
         {
           "id": "podcast",
           "label": "Podcast",
-          "description": "A show's episodes, each with notes and a player."
+          "description": "A show's episodes, each with notes and a player.",
+          "intro": "A show on the web: the latest episode with a player on the home page, every episode in a list to search and filter by season, and a page per episode with chapters, show notes and a transcript in Tabs, built from Slider, SegmentedControl, Pagination, Tabs and a Modal for following the feed."
         }
       ]
     },
