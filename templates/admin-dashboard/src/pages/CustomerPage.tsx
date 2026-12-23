@@ -42,6 +42,7 @@ import { adminApi, ago, day, money } from '../api';
 import { PlanPicker } from '../composites/CustomerForms';
 import { InvoiceTag, PlanTag, StatusTag } from '../composites/Tags';
 import { useNarrow } from '../composites/useNarrow';
+import { saveInvoice } from '../invoice';
 
 export async function customerLoader({ params }: LoaderFunctionArgs) {
   try {
@@ -247,6 +248,7 @@ function Invoices({ data, all = false }: { data: Data; all?: boolean }) {
                     aria-label={`Download ${i.id}`}
                     size="small"
                     color="text"
+                    onClick={() => saveInvoice(i, data.customer)}
                   />
                 </Table.Td>
               </Table.Tr>

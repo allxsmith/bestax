@@ -1,7 +1,8 @@
 /**
  * Drives Glasspier's pages in a browser: the checkout from its mistakes to
  * the ticket, a workshop bought alone, the saved schedule, the speakers'
- * search, the call for proposals, and every page's width on a phone.
+ * search, the call for proposals, every page's width on a phone, and Back
+ * after a link to a section, in three browsers.
  * `pnpm --filter @allxsmith/bestax-docs browser-test conference` runs it
  * against a build of the template's project.
  */
@@ -16,6 +17,7 @@ const SCENARIOS = [
   'proposal',
   'venue',
   'phone',
+  'section-link',
 ];
 
 const PAGES = [
@@ -354,6 +356,55 @@ export async function run({
         await shows(page.getByText('$2,200'))
       );
       await page.close();
+    }
+    if (scenarios.includes('section-link')) {
+      const record = recorder('section-link');
+      // On the page a tab opened at, a link to a section once took the page's
+      // own place. Each browser restores a place in its own way, so each is
+      // tried.
+      for (const type of ['chromium', 'firefox', 'webkit']) {
+        const own = await playwright[type].launch();
+        try {
+          const page = await own.newPage({
+            viewport: { width: 1000, height: 400 },
+            reducedMotion: 'reduce',
+          });
+          /** Checks the window comes to `y` and is still there a moment later. */
+          const isAt = async (step, y) => {
+            const at = () => page.evaluate(() => window.scrollY);
+            const near = async () => Math.abs((await at()) - y) <= 2;
+            for (let i = 0; i < 100 && !(await near()); i++)
+              await page.waitForTimeout(50);
+            await page.waitForTimeout(300);
+            record(
+              `${step} in ${type}`,
+              await near(),
+              `${await at()}, for ${y}`
+            );
+          };
+          const leaveAt = async (step, y) => {
+            await page.evaluate(top => window.scrollTo(0, top), y);
+            await isAt(step, y);
+          };
+          await page.goto(`${base}speakers`);
+          const link = page.locator('a[href="#main"]').first();
+          await link.waitFor();
+          await leaveAt('the page scrolls', 150);
+          // Pressed where it is, since a mouse would scroll to it first.
+          await link.evaluate(node => node.click());
+          await page.waitForURL(url => url.hash === '#main');
+          // Some browsers go to the section a moment after the address changes.
+          await page.waitForTimeout(300);
+          await leaveAt('and so does its section', 500);
+          await page.goBack();
+          await isAt('Back returns to where the link was followed', 150);
+          await page.goForward();
+          await isAt('and Forward to where the section was left', 500);
+          await page.close();
+        } finally {
+          await own.close();
+        }
+      }
     }
   } catch (error) {
     results.push({

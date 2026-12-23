@@ -6,7 +6,8 @@
  * window, and each part that crowded a phone fits: the team page's tables
  * and role tiles, the dashboard's newest workspaces, plan mix, revenue range,
  * health tiles and rings, a customer's invoices and details, and the
- * settings form's buttons and alerts (#2834).
+ * settings form's buttons and alerts (#2834). An invoice's button saves the
+ * invoice (#2814).
  *
  * The header across the top is the app shell block's, whose own test holds
  * it to the window, so each page is measured with it hidden.
@@ -219,6 +220,44 @@ const SCENARIOS = {
         found.values.length > 0 && found.values.every(lines => lines === 1),
         found.values
       );
+      await page.close();
+    }
+  },
+
+  // Each invoice's button saves that invoice, from the overview's short list
+  // and from the Invoices tab's whole one, on a phone too.
+  async 'an-invoice-downloads'({ browser, app, expect }) {
+    for (const width of [320, 1280]) {
+      const page = await signedIn(browser, app, width);
+      await open(page, app, '/app/customers/cedar-analytics');
+      for (const tab of ['Overview', 'Invoices']) {
+        await page.getByRole('tab', { name: tab }).click();
+        const rows = page
+          .getByRole('table', { name: 'Invoices' })
+          .locator('tbody tr:visible');
+        await rows.first().waitFor();
+        for (const row of [rows.first(), rows.last()]) {
+          const [id, date, , amount] = await row
+            .getByRole('cell')
+            .allInnerTexts();
+          const [download] = await Promise.all([
+            page.waitForEvent('download'),
+            row.getByRole('button', { name: `Download ${id}` }).click(),
+          ]);
+          const chunks = [];
+          for await (const chunk of await download.createReadStream())
+            chunks.push(chunk);
+          const text = chunks.map(chunk => chunk.toString('utf8')).join('');
+          expect(
+            `${id} saves from ${tab} as a file of its own, ${width}`,
+            download.suggestedFilename() === `${id}.txt` &&
+              [id, date, amount, 'Cedar Analytics'].every(part =>
+                text.includes(part)
+              ),
+            { file: download.suggestedFilename(), text }
+          );
+        }
+      }
       await page.close();
     }
   },

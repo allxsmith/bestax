@@ -36,7 +36,8 @@
     "testimonials",
     "faq",
     "stats-band",
-    "call-to-action"
+    "call-to-action",
+    "scroll-memory"
   ],
   "scenes": ["home-street", "home-front", "home-room", "town-map"],
   "dependencies": {
