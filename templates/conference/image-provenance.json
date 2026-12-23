@@ -1,0 +1,15 @@
+{
+  "template": "conference",
+  "images": [
+    {
+      "path": "public/favicon.svg",
+      "sha256": "5e6976bcb315a8a5edf61e5b2dcefd0a97aaaae325e18453fe279e035f72466c",
+      "origin": "original",
+      "made": "2026-12-20",
+      "madeBy": "Alex Smith, for this bestax template",
+      "method": "Hand-written SVG: a rounded square, four rectangles, a wavy line and a circle, typed as coordinates. No photograph, icon set, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A white pier on three legs over a wave, with a moon above, on a blue tile, the site's icon in a browser tab.",
+      "license": "MIT, under this template's LICENSE"
+    }
+  ]
+}

@@ -1,11 +1,26 @@
 /*
- * The original's stylesheet, ported, with the Bulma 0.9 defaults it was made
- * on set back where Bulma 1 changed them. The page is light only: index.html
- * pins Bulma's light scheme with data-theme="light".
+ * The original's look. The template's colors are named once here, every rule
+ * below uses the names, and the Bulma 0.9 defaults it was made on are set back
+ * where Bulma 1 changed them. The page is light only: index.html pins Bulma's
+ * light scheme with data-theme="light".
  */
 
-/* Bulma 0.9's font for controls, its link blue, corners and untinted greys. */
+/*
+ * The template's own colors and font, then Bulma 0.9's font for controls, its
+ * link blue, corners, burger and untinted greys.
+ */
 :root {
+  --wedding-lavender: #c7b8ea;
+  --wedding-lilac: #c8b3d7;
+  --wedding-rose: rgb(238 174 202 / 79.73%);
+  --wedding-blush: #fdf1f5;
+  --wedding-sky: #72ddf7;
+  --wedding-heart: red;
+  --wedding-github: black;
+  --wedding-family:
+    'Nunito Sans', sans-serif, 'Segoe UI', 'Fira Sans', 'Droid Sans',
+    'Helvetica Neue', Helvetica, Arial, sans-serif;
+
   --bulma-family-primary:
     BlinkMacSystemFont, -apple-system, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
     'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', 'Helvetica',
@@ -21,6 +36,9 @@
   --bulma-text-h: 0deg;
   --bulma-text-s: 0%;
   --bulma-strong-weight: 700;
+  --bulma-burger-h: 0deg;
+  --bulma-burger-s: 0%;
+  --bulma-burger-l: 0%;
 }
 
 .title {
@@ -61,13 +79,7 @@
   --bulma-section-padding-desktop: 3rem 1.5rem;
 }
 
-/* The burger's lines take the text grey, and its hover a grey tint. */
-:root {
-  --bulma-burger-h: 0deg;
-  --bulma-burger-s: 0%;
-  --bulma-burger-l: 0%;
-}
-
+/* The burger's lines take the text grey. */
 .navbar {
   --bulma-navbar-burger-color: var(--bulma-text);
 }
@@ -84,129 +96,116 @@ html {
 }
 
 body {
-  font-family:
-    'Nunito Sans', sans-serif, 'Segoe UI', 'Fira Sans', 'Droid Sans',
-    'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: var(--wedding-family);
 }
 
 /* Carousel's arrows are buttons too, which bulma-carousel's were not. */
 .button:not(.carousel-arrow):hover {
-  text-shadow: 0 0 6px rgba(255, 255, 255, 1);
+  text-shadow: 0 0 6px var(--bulma-white);
   box-shadow: 0 5px 40px -10px rgba(0, 0, 0, 0.57);
   transition: all 0.4s ease 0s;
 }
 
-hr.rounded {
-  border-top: 2px solid #c7b8ea;
+/* The hero: the rule, the offers and the one plain button. */
+.wedding-rule {
+  border-top: 2px solid var(--wedding-lavender);
   border-radius: 2px;
 }
 
-/*
- * The original colored every `.button` lavender, which Bulma 1's colored
- * buttons would lose to, so the rule is on the one plain button.
- */
-.learn-more {
-  background-color: #c7b8ea;
-  margin-top: 15px;
-}
-
-#features {
-  background: linear-gradient(
-    180deg,
-    rgba(238, 174, 202, 0.7973390039609594) 0%,
-    rgba(200, 179, 215, 1) 26%,
-    rgb(255 255 255) 100%
-  );
-  padding-top: 3rem;
-  padding-bottom: 3rem;
-  /* On a phone the steps' columns overhang the screen, which let the
-     original's page pan sideways. */
-  overflow-x: clip;
-}
-
-#footer {
-  padding: 0.5rem;
-}
-
-#users-feed {
-  padding: 4rem 1.5rem;
-}
-
-/* What the original set inline. */
-.offers-title {
+.wedding-offers {
   margin-top: 20px;
 }
 
-.offer-check {
-  color: #72ddf7;
+.wedding-check {
+  color: var(--wedding-sky);
 }
 
-.step-art-wide {
+.wedding-learn-more {
+  background-color: var(--wedding-lavender);
+  margin-top: 15px;
+}
+
+.wedding-quotes {
+  --bulma-section-padding: 4rem 1.5rem;
+  --bulma-section-padding-desktop: 4rem 1.5rem;
+}
+
+/* On a phone the steps' columns overhang the screen, which let the original's
+   page pan sideways. */
+.wedding-steps {
+  background: linear-gradient(
+    180deg,
+    var(--wedding-rose) 0%,
+    var(--wedding-lilac) 26%,
+    var(--bulma-white) 100%
+  );
+  overflow-x: clip;
+}
+
+.wedding-art-wide {
   width: 70%;
 }
 
-.step-art {
+.wedding-art {
   width: 50%;
 }
 
-#gallery {
+.wedding-gallery {
   margin-top: 6rem;
-  margin-bottom: 3rem;
 }
 
 /*
  * A blush behind each card's picture: the cake, the rings and the bouquet have
  * no background of their own, and the white arrows need one to show against.
  */
-#gallery .image {
-  background-color: #fdf1f5;
+.wedding-gallery .image {
+  background-color: var(--wedding-blush);
 }
 
 /*
  * bulma-carousel's `is-covered`: a photo put in a card fills its 16:9 frame,
  * cropped rather than stretched. The scenes the cards draw cover it already.
  */
-#gallery .image img {
+.wedding-gallery .image img {
   object-fit: cover;
-  object-position: center center;
 }
 
 /* bulma-carousel's arrows: round, white and at the edges. */
-.carousel.gallery-carousel {
+.carousel.wedding-carousel {
   --bulma-carousel-arrow-size: 42px;
   --bulma-carousel-arrow-size-mobile: 42px;
   --bulma-carousel-arrow-radius: 9999px;
-  --bulma-carousel-arrow-background: #fff;
-  --bulma-carousel-arrow-background-hover: #fff;
+  --bulma-carousel-arrow-background: var(--bulma-white);
+  --bulma-carousel-arrow-background-hover: var(--bulma-white);
   --bulma-carousel-arrow-offset: 0;
   --bulma-carousel-arrow-offset-mobile: 0;
   --bulma-carousel-arrow-icon-size: 18px;
   --bulma-carousel-arrow-icon-size-mobile: 18px;
 }
 
-.gallery-carousel .carousel-arrow {
+.wedding-carousel .carousel-arrow {
   box-shadow: 0 2px 5px rgba(50, 50, 50, 0.1);
 }
 
-.gallery-carousel .carousel-arrow i {
+.wedding-carousel .carousel-arrow i {
   font-size: 1.5rem;
 }
 
 /* The original showed its dots from 800px up. */
 @media screen and (max-width: 799px) {
-  .gallery-carousel .carousel-indicator {
+  .wedding-carousel .carousel-indicator {
     display: none;
   }
 }
 
-.contact-note {
+.wedding-note {
   padding-top: 10px;
 }
 
-.heart {
-  color: red;
+.wedding-heart {
+  color: var(--wedding-heart);
 }
 
-.github {
-  color: black;
+.wedding-github {
+  color: var(--wedding-github);
 }

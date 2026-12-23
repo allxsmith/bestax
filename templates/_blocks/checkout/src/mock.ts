@@ -99,6 +99,9 @@ export function orderReceipt(
     subject: `Your ${store} order ${order.id}`,
     text: [
       `Thank you, ${address.firstName}. Your order is in: ${lines.join('; ')}.`,
+      ...(totals.extras ?? []).map(
+        ({ label, amount }) => `${label}: ${write(amount)}.`
+      ),
       `Total ${write(totals.total)}.`,
       ...(totals.credit ? [`Already covered: ${write(totals.credit)}.`] : []),
       ...(payment.lastFour

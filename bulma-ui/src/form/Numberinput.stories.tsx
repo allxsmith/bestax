@@ -401,6 +401,30 @@ export const ReadOnly: Story = {
   },
 };
 
+const AllowEmptyDemo = () => {
+  const [value, setValue] = useState<number | null>(3);
+  return (
+    <>
+      <Numberinput
+        label="Guests (optional)"
+        allowEmpty
+        min={0}
+        value={value}
+        onChange={setValue}
+      />
+      <p className="mt-2">Value: {value === null ? 'null' : value}</p>
+    </>
+  );
+};
+
+/**
+ * `allowEmpty` lets the field be cleared: it stays empty, and `onChange` is
+ * called with `null`. Without it, the last number comes back.
+ */
+export const AllowEmpty: Story = {
+  render: () => <AllowEmptyDemo />,
+};
+
 /**
  * Non-editable (buttons only, no typing).
  */

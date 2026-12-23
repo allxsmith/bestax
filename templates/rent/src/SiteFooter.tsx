@@ -1,10 +1,12 @@
 import { Fragment } from 'react';
 import {
+  Block,
   Column,
   Columns,
   Container,
   Hero,
   Link,
+  Paragraph,
 } from '@allxsmith/bestax-bulma';
 
 const LINKS = ['About us', 'Our story', 'Post a listing', 'Contact us'];
@@ -17,7 +19,7 @@ function SiteFooter() {
         <Container textAlign="centered">
           {/* A text link where the original shows Bulma's "made with Bulma"
               badge, a trademark the port draws no copy of. */}
-          <p>
+          <Paragraph>
             <Link
               href="https://bulma.io"
               textWeight="semibold"
@@ -25,10 +27,10 @@ function SiteFooter() {
             >
               Made with Bulma
             </Link>
-          </p>
-          <Columns className="m-t-10">
-            <Column>
-              <nav className="has-text-grey-light" aria-label="Site">
+          </Paragraph>
+          <Columns className="rent-links">
+            <Column textColor="grey-light">
+              <nav aria-label="Site">
                 {LINKS.map(label => (
                   <Fragment key={label}>
                     <Link href="#" textColor="primary" colorShade="on-scheme">
@@ -40,7 +42,7 @@ function SiteFooter() {
               </nav>
             </Column>
           </Columns>
-          <div className="b-t m-t-30 p-t-30 has-text-grey-light is-size-7">
+          <Block textColor="grey-light" textSize="7" className="rent-terms">
             Rent Template 2020 &copy; aldi
             <br />
             <Link href="#" textColor="primary" colorShade="on-scheme">
@@ -54,7 +56,7 @@ function SiteFooter() {
             <Link href="#" textColor="primary" colorShade="on-scheme">
               Fair Housing
             </Link>
-          </div>
+          </Block>
         </Container>
       </Hero.Body>
     </Hero>

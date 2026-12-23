@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.91.0"
+    "version": "5.93.0"
   },
   "packages": [
     {
@@ -51,7 +51,7 @@
         { "name": "react-hook-form", "range": "^7.88.0" }
       ],
       "needs": [
-        { "name": "@allxsmith/bestax-bulma", "range": "^5.90.1" },
+        { "name": "@allxsmith/bestax-bulma", "range": "^5.93.0" },
         { "name": "react", "range": "^18.0.0 || ^19.0.0" },
         { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
       ]
@@ -349,8 +349,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Autocomplete } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 38,
-      "exampleCount": 14
+      "propCount": 39,
+      "exampleCount": 15
     },
     {
       "name": "Avatar",
@@ -1681,8 +1681,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 27,
-      "exampleCount": 14
+      "propCount": 28,
+      "exampleCount": 15
     },
     {
       "name": "OrderedList",

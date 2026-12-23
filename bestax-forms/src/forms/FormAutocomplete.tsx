@@ -14,8 +14,7 @@ import type { FormFieldName } from './useFormField';
  * `disabled` are the form's here), plus the form's own.
  *
  * `defaultValue` is the form's default for the field, as on every bound
- * control. `Autocomplete` itself reads no `defaultValue`, and here it has
- * no need to: the form holds the text.
+ * control: the form holds the text.
  */
 export interface FormAutocompleteProps<
   TFieldValues extends FieldValues = FieldValues,
