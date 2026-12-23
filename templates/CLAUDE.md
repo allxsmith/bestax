@@ -528,7 +528,7 @@ mascot or hero object per template, seeded scatters of small lights, still under
    in the README.
    - **Links to `#`.** An original's placeholder links go to the top of the page. Point each at a
      section, or at the page it names, and leave the `href` off one whose page doesn't exist, so
-     it stays put. `scripts/templates.test.mjs` fails on a bare `#`.
+     it stays put. Inside a checkbox's label, make it plain words, or a press on it ticks the box. `scripts/templates.test.mjs` fails on a bare `#`.
    - **The look.** Compare what **Setting back the original's look** (below) lists.
    - **Sideways panning.** A screenshot can't show a page that pans sideways under touch. At
      phone width, compare `document.documentElement.scrollWidth` with its `clientWidth` in the
