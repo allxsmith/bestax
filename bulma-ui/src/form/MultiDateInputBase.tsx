@@ -212,7 +212,7 @@ export const MultiDateInputBase = forwardRef<
     maxSelected,
     onOpen,
     onClose,
-    min: minProp,
+    min,
     max,
     disabled: disabledProp,
     readOnly,
@@ -284,9 +284,6 @@ export const MultiDateInputBase = forwardRef<
     .map(d => formatValue(d, resolvedFormat, locale))
     .join(t.dateSeparator);
 
-  // The dates picked are midnights, so a `min` of `new Date()` has to be one
-  // too, or today couldn't be picked.
-  const min = useMemo(() => minProp && startOfDay(minProp), [minProp]);
   // The day the keys move from, with no time of day, which would put the last
   // day of `max` past it.
   const reachable = (d: Date) =>
