@@ -149,6 +149,19 @@ export async function wentIdle(cookies: Record<string, string>) {
   );
 }
 
+// Where a session that ended because its account was taken off the team
+// leaves a note, by the session's id: when that session would have expired,
+// after which there's nothing left to explain.
+export const removedKey = (sessionId: string) => `removed-session:${sessionId}`;
+
+// Whether the cookie's session ended that way, so the pages say the right
+// thing.
+export async function wasRemoved(cookies: Record<string, string>) {
+  const id = cookies[SESSION_COOKIE];
+  const note = id && (await (await db()).get('meta', removedKey(id)));
+  return Boolean(note && (note.value as number) > Date.now());
+}
+
 // Counts activity on a session that still stands, checked in the same
 // transaction, so a session signed out or reset in another tab meanwhile
 // isn't written back. Resolves to the session as touched, or null.
