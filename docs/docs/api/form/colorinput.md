@@ -198,6 +198,30 @@ those yourself.
 
 ---
 
+### With bestax-forms
+
+[`FormColorInput`](../forms/formcolorinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the color, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function ThemeForm() {
+  const schema = z.object({
+    accent: z.string().min(1, 'Pick an accent color'),
+  });
+  const form = useForm({ schema, defaultValues: { accent: '' } });
+
+  return (
+    <Form form={form} aria-label="Theme" onSubmit={() => {}}>
+      <FormColorInput name="accent" label="Accent color" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Accessibility
 
 - **The field is a combobox that opens a dialog**, as the date pickers' is: `role="combobox"`,

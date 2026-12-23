@@ -2,6 +2,7 @@
 // it, its stage, its amount and when it should close.
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
+  Block,
   Button,
   Buttons,
   Column,
@@ -223,34 +224,43 @@ export function AddDeal({
                 checked before its year. The earliest day holds for the
                 calendar and lifts for typing, since the field would put back
                 the last day without a word. Adding the deal checks it. */}
-            <DateInput
-              label="Expected to close"
-              ref={closeRef}
-              format={DAY_FORMAT}
-              locale="en-US"
-              parse={parseDay}
-              iconLeftName="handshake"
-              triggerIconName="calendar-day"
-              openOnFocus={false}
-              mobileNative={false}
-              appendToBody
-              min={typing ? undefined : EARLIEST}
-              onFocus={() => setTyping(true)}
-              onBlur={event => {
-                setTyping(false);
-                readClose(event.target.value);
+            <Block
+              mb="0"
+              // The text alone, since the field's own `onBlur` waits until
+              // its calendar is left as well.
+              onFocus={({ target }) => {
+                if (target instanceof HTMLInputElement) setTyping(true);
               }}
-              value={close}
-              onChange={pickClose}
-              // Always a line here, and short enough to stay one: a line that
-              // came as the field is left would move the button out from under
-              // the click that left it.
-              message={closeProblem ?? 'MM/DD/YYYY'}
-              messageColor={closeProblem ? 'danger' : undefined}
-              color={closeProblem ? 'danger' : undefined}
-              aria-invalid={closeProblem ? true : undefined}
-              required
-            />
+              onBlur={({ target }) => {
+                if (!(target instanceof HTMLInputElement)) return;
+                setTyping(false);
+                readClose(target.value);
+              }}
+            >
+              <DateInput
+                label="Expected to close"
+                ref={closeRef}
+                format={DAY_FORMAT}
+                locale="en-US"
+                parse={parseDay}
+                iconLeftName="handshake"
+                triggerIconName="calendar-day"
+                openOnFocus={false}
+                mobileNative={false}
+                appendToBody
+                min={typing ? undefined : EARLIEST}
+                value={close}
+                onChange={pickClose}
+                // Always a line here, and short enough to stay one: a line that
+                // came as the field is left would move the button out from under
+                // the click that left it.
+                message={closeProblem ?? 'MM/DD/YYYY'}
+                messageColor={closeProblem ? 'danger' : undefined}
+                color={closeProblem ? 'danger' : undefined}
+                aria-invalid={closeProblem ? true : undefined}
+                required
+              />
+            </Block>
           </Column>
         </Columns>
       </form>
