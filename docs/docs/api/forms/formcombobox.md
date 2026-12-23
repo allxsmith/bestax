@@ -138,8 +138,8 @@ With `control={form.control}`, `name` is held to the form's string fields, nulla
   description too.
 - **A failed submit moves focus to the text field** when it's the first field with an error.
 - **An error shows in the message, not on the text field:** `Combobox` has no `color`.
-- **With `multiple`, moving focus to a tag's remove button counts as a blur today,** so with
-  `mode: 'onBlur'` or `'onTouched'` the field is validated then, before the user has left it.
+- **The field counts as touched once focus leaves the whole control,** not as it moves to the list or
+  to a tag's remove button.
 - Everything on the [`Combobox` page](../form/combobox.md#accessibility) applies.
 
 ---

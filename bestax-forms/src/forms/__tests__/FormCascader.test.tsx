@@ -42,6 +42,31 @@ describeBoundControl({
 });
 
 describe('FormCascader', () => {
+  it('is touched once focus leaves it, not as the panel opens', async () => {
+    const user = userEvent.setup();
+    let form!: UseFormReturn<{ city: string | null }>;
+    function Probe() {
+      const made = useForm<{ city: string | null }>({
+        defaultValues: { city: null },
+      });
+      form = made;
+      return (
+        <Form form={made} onSubmit={() => {}}>
+          <FormCascader name="city" label="City" data={data} />
+        </Form>
+      );
+    }
+    render(<Probe />);
+    await user.click(field('City'));
+    expect(screen.getByRole('dialog')).toContainElement(
+      document.activeElement as HTMLElement
+    );
+    expect(form.getFieldState('city').isTouched).toBe(false);
+    await user.keyboard('{Escape}');
+    await user.tab();
+    expect(form.getFieldState('city').isTouched).toBe(true);
+  });
+
   const schema = z.object({
     city: z
       .string()

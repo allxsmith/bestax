@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { UseFormReturn } from 'react-hook-form';
 import { z } from 'zod';
@@ -121,6 +121,34 @@ describe('FormCombobox', () => {
     await user.click(screen.getByRole('button', { name: 'Remove Japan' }));
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(onSubmit).toHaveBeenCalledWith({ countries: ['ca'] });
+  });
+
+  it("is touched once focus leaves it, not on a tag's remove button", async () => {
+    const user = userEvent.setup();
+    let form!: UseFormReturn<{ countries: string[] }>;
+    function Probe() {
+      const made = useForm<{ countries: string[] }>({
+        defaultValues: { countries: ['jp'] },
+      });
+      form = made;
+      return (
+        <Form form={made} onSubmit={() => {}}>
+          <FormCombobox
+            name="countries"
+            label="Countries"
+            data={data}
+            multiple
+          />
+          <button type="submit">Save</button>
+        </Form>
+      );
+    }
+    render(<Probe />);
+    await user.click(field('Countries'));
+    act(() => screen.getByRole('button', { name: 'Remove Japan' }).focus());
+    expect(form.getFieldState('countries').isTouched).toBe(false);
+    act(() => screen.getByRole('button', { name: 'Save' }).focus());
+    expect(form.getFieldState('countries').isTouched).toBe(true);
   });
 
   it('reads `""` as nothing picked, through text typed and deleted', async () => {

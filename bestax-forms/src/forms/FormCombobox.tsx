@@ -67,8 +67,8 @@ export type FormComboboxProps<TFieldValues extends FieldValues = FieldValues> =
  * so an error doesn't redraw the field. It shows as the message, in Bulma's
  * danger color.
  *
- * With `multiple`, moving focus from the text to a tag's remove button is
- * reported as a blur, so the field is marked touched then (#2918).
+ * The field is marked touched once focus leaves the control as a whole, and
+ * not as it moves to the list or to a tag's remove button.
  *
  * @function
  * @param {FormComboboxProps} props - Props for FormCombobox.
