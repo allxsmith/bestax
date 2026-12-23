@@ -61,8 +61,8 @@ const SPOTS = [
     template: 'tropico',
     name: 'the orange buttons',
     rules: [
-      { selector: '.button.is-orange' },
-      { selector: '.button.is-orange:hover' },
+      { selector: '.tropico-orange' },
+      { selector: '.tropico-orange:hover' },
     ],
   },
 ];

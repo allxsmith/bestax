@@ -26,8 +26,15 @@ const fields = ['Name', 'Phone Number', 'Email'];
 function ContactSection() {
   return (
     <>
-      <Section id="contact-section" pos="relative">
-        <Block pos="absolute" mb="0" className="contact-plate" aria-hidden>
+      <Section
+        display="flex"
+        alignItems="center"
+        justifyContent="center"
+        overflow="hidden"
+        pos="relative"
+        className="tropico-band tropico-contact"
+      >
+        <Block pos="absolute" mb="0" className="tropico-plate" aria-hidden>
           <FruitBowl still />
         </Block>
         <Container pos="relative">
@@ -38,7 +45,6 @@ function ContactSection() {
                 {fields.map(field => (
                   <Field key={field}>
                     <InputBase
-                      className="is-custom-field"
                       type="text"
                       placeholder={field}
                       aria-label={field}
@@ -57,10 +63,9 @@ function ContactSection() {
         </Container>
       </Section>
 
-      <section className="map-section">
+      <section className="tropico-map">
         <iframe
           src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d10499.966498430253!2d2.2944813!3d48.8583701!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x8ddca9ee380ef7e0!2zz4DPjc-BzrPOv8-CIM-Ezr_PhSDOkc6Qz4bOtc67!5e0!3m2!1sel!2sgr!4v1609878476869!5m2!1sel!2sgr"
-          id="map"
           title="Map"
           loading="lazy"
         />

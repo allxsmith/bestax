@@ -366,7 +366,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
     to its box by its viewBox, with `fit="cover"` to fill a box of another shape, whose height the
     template sets. `label=""` marks a scene as decoration, which hides it from screen readers. It
     carries the motion rules, scoped to `.bxs`, since a `<style>` inside an inline SVG reaches the
-    whole page.
+    whole page. A still scene's root carries `bxs-still` instead of `bxs` and `bxs-<name>`, so a
+    moving scene's rules pass it by. Start every selector of a scene's own rules at `.bxs-<name>`,
+    which the test checks.
   - `kindOf(kinds, kind)`, the kind a scene with kinds draws: the one asked for, or its first.
   - `useSceneIds(name, idPrefix)`, which gives `id('sky')` to define a gradient and `url('sky')`
     to paint with it. Each copy of a scene on a page gets ids of its own.

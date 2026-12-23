@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import {
+  Column,
+  Columns,
   Flex,
   Group,
   Icon,
@@ -9,21 +11,25 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { IconTile } from './AuthLayout.tsx';
 
-// A signed-in page's heading: an icon on a tile, the title, a line under it.
+// A signed-in page's heading: an icon on a tile, the title, a line under
+// it, and the page's main action at its end, if it has one.
 // The kit's account pages use it, and so can the app's own.
 export function PageHeading({
   icon,
   title,
+  action,
   children,
   ...rest
 }: {
   icon: string;
   title: ReactNode;
+  // The page's main action, a button at the heading's end.
+  action?: ReactNode;
   children?: ReactNode;
   'data-testid'?: string;
 }) {
-  return (
-    <Media mb="5">
+  const heading = (
+    <Media mb={action ? '0' : '5'}>
       <Media.Left>
         <IconTile icon={icon} />
       </Media.Left>
@@ -34,6 +40,14 @@ export function PageHeading({
         {children && <Paragraph textColor="grey">{children}</Paragraph>}
       </Media.Content>
     </Media>
+  );
+  if (!action) return heading;
+  // The action sits at the heading's end, and under it on a phone.
+  return (
+    <Columns mb="3">
+      <Column>{heading}</Column>
+      <Column isNarrow>{action}</Column>
+    </Columns>
   );
 }
 

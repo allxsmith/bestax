@@ -1,0 +1,105 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Conference",
+  "description": "A web conference's site, with a schedule by room that folds to a list on a phone, speakers, tickets with a demo checkout, and a call for proposals.",
+  "kind": "event/conference",
+  "industries": ["events/conferences", "technology"],
+  "style": ["bold"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Home"
+    },
+    {
+      "path": "/schedule",
+      "title": "Schedule"
+    },
+    {
+      "path": "/schedule/tokens-all-the-way-down",
+      "title": "A session"
+    },
+    {
+      "path": "/speakers",
+      "title": "Speakers"
+    },
+    {
+      "path": "/speakers/amara-okafor",
+      "title": "A speaker"
+    },
+    {
+      "path": "/tickets",
+      "title": "Tickets"
+    },
+    {
+      "path": "/tickets/checkout",
+      "title": "Checkout"
+    },
+    {
+      "path": "/tickets/confirmed",
+      "title": "You’re coming"
+    },
+    {
+      "path": "/venue",
+      "title": "Venue and travel"
+    },
+    {
+      "path": "/speak",
+      "title": "Call for proposals"
+    },
+    {
+      "path": "/conduct",
+      "title": "Code of conduct"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "stats-band",
+    "testimonials",
+    "logo-row",
+    "faq",
+    "call-to-action",
+    "pricing",
+    "countdown",
+    "timetable",
+    "team-grid",
+    "test-card-field",
+    "file-save",
+    "saved-items",
+    "chart-panel",
+    "site-footer"
+  ],
+  "scenes": ["city-skyline"],
+  "dependencies": {
+    "@allxsmith/bestax-charts": "^1.10.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "conference",
+    "schedule",
+    "timetable",
+    "speakers",
+    "tickets",
+    "checkout",
+    "countdown",
+    "call-for-proposals",
+    "code-of-conduct",
+    "venue",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-20"
+}

@@ -1,5 +1,6 @@
 import { demoHandlers } from './demo.ts';
 import { emailHandlers } from './email.ts';
+import { invitationHandlers } from './invitations.ts';
 import { linkHandlers } from './links.ts';
 import { mfaHandlers } from './mfa.ts';
 import { recoveryHandlers } from './recovery.ts';
@@ -27,5 +28,6 @@ export const authHandlers = [
   ...securityHandlers,
   ...emailHandlers,
   ...teamHandlers,
+  ...invitationHandlers,
   ...demoHandlers,
 ];
