@@ -1,12 +1,8 @@
 import { useEffect } from 'react';
-import {
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-  useMatches,
-} from 'react-router';
+import { Outlet, useMatches } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand';
 import { NAV, PRODUCT } from './content';
@@ -27,23 +23,10 @@ function usePageTitle() {
   }, [title]);
 }
 
-/**
- * A link to a section of a page, `/#faq`, scrolls to it once the page is
- * there, each time it's followed, the same address again included.
- */
-function useScrollToSection() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (!hash) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
-}
-
 /** Every page: its own night band and sections, then the footer. Each page draws its band, since its words differ. */
 export function Layout() {
   const { mode } = useColorMode();
   usePageTitle();
-  useScrollToSection();
   return (
     <Theme isRoot colorMode={mode}>
       <TrialProvider>
@@ -81,7 +64,7 @@ export function Layout() {
           ]}
           copyright={`© 2026 ${PRODUCT.company}. An invented company, made for a bestax template.`}
         />
-        <ScrollRestoration />
+        <ScrollMemory />
       </TrialProvider>
     </Theme>
   );

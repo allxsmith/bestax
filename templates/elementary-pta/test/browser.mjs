@@ -136,8 +136,11 @@ const SCENARIOS = {
   async buttons({ browser, app, expect }) {
     for (const path of PAGES) {
       const page = await open(browser, app, path, 390);
+      // The page viewer's tab has a shape of its own, and it mounts in a root
+      // outside the template's.
       const square = await page.locator('.button').evaluateAll(all =>
         all
+          .filter(one => !one.closest('[data-page-viewer-root]'))
           .filter(one => !one.closest('.has-addons, .field.is-grouped'))
           .filter(
             one =>
@@ -434,6 +437,57 @@ const SCENARIOS = {
       await page.close();
     }
   },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-after-a-section-link'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.endsWith(address));
+          // Some browsers go to the section a moment after the address changes.
+          await page.waitForTimeout(300);
+        };
+        await page.goto(new URL('/events', app).href);
+        await page.locator('a[href="#main"]').first().waitFor();
+        await leaveAt('the page scrolls', 150);
+        await press('a[href="#main"]', '#main');
+        await leaveAt('and so does its section', 500);
+        await page.goBack();
+        await isAt('Back returns to where the link was followed', 150);
+        await page.goForward();
+        await isAt('and Forward to where the section was left', 500);
+        // Keeps its place: the filter changes only the list.
+        await leaveAt('the page scrolls again', 60);
+        await press('main [role="radio"]:text-is("Meeting")', 'kind=Meeting');
+        await isAt('a filter leaves the page where it is', 60);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -459,7 +513,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         results.push({ scenario: name, step, ok: Boolean(ok), detail: said });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

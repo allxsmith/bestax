@@ -68,8 +68,7 @@ export default function App() {
         }
         foot={
           <>
-            Followed a link on our site?{' '}
-            <Link href="#">Tell us it’s broken</Link>.
+            Followed a link on our site? <Link>Tell us it’s broken</Link>.
           </>
         }
       >

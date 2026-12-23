@@ -10,6 +10,7 @@ import {
   requireSignedIn,
 } from './blocks/auth-kit';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { crmApi } from './api.ts';
 import { AppLayout } from './AppLayout.tsx';
 import { CRM_ROUTE } from './composites/useCrm.ts';
@@ -28,6 +29,7 @@ function Root() {
   return (
     <Theme isRoot colorMode={mode}>
       <PageTitle />
+      <ScrollMemory />
       <Outlet />
     </Theme>
   );

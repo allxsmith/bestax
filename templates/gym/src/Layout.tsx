@@ -1,14 +1,8 @@
-import { useEffect, useRef } from 'react';
-import {
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-  useMatches,
-  useNavigationType,
-  type Location,
-} from 'react-router';
+import { useEffect } from 'react';
+import { Outlet, useMatches } from 'react-router';
 import { Theme } from '@allxsmith/bestax-bulma';
 import { useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand';
 import { CLUB } from './content';
@@ -28,39 +22,10 @@ function usePageTitle() {
   }, [title]);
 }
 
-/**
- * What a page's scroll place is kept under. The router gives the page a tab
- * opened at, and each one a plain `#main` link reached, the same key, so
- * those go by their address.
- */
-function placeOf({ key, pathname, search, hash }: Location) {
-  return key === 'default' ? pathname + search + hash : key;
-}
-
-/**
- * A link to a section of a page, `/memberships#passes`, scrolls to it. Back
- * and Forward return to where the visitor was, which ScrollRestoration does.
- */
-function useScrollToSection() {
-  const { hash, key, pathname } = useLocation();
-  const type = useNavigationType();
-  const lastRef = useRef(pathname);
-  useEffect(() => {
-    // A plain link to a section, `#main`, is a POP too, on its own page, but
-    // the router has no key for it.
-    const returning =
-      type === 'POP' && (lastRef.current !== pathname || key !== 'default');
-    lastRef.current = pathname;
-    if (!hash || returning) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key, pathname, type]);
-}
-
 /** Every page: its own dark band and sections, then the footer. */
 export function Layout() {
   const { mode } = useColorMode();
   usePageTitle();
-  useScrollToSection();
   return (
     <Theme isRoot colorMode={mode}>
       <main id="main">
@@ -103,7 +68,7 @@ export function Layout() {
         ]}
         copyright={`© 2026 ${CLUB.name} ${CLUB.kind}. An invented gym, made for a bestax template.`}
       />
-      <ScrollRestoration getKey={placeOf} />
+      <ScrollMemory />
     </Theme>
   );
 }

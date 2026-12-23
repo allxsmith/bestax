@@ -46,7 +46,8 @@
     "pricing",
     "faq",
     "chart-panel",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": [
     "lighthouse",

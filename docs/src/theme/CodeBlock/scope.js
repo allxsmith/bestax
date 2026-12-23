@@ -16,6 +16,12 @@ import {
   ReferenceLine,
   Scatter,
 } from 'recharts';
+import {
+  useFieldArray,
+  useFormContext,
+  useFormState,
+  useWatch,
+} from 'react-hook-form';
 import { z } from 'zod';
 import { ProfileCard } from '@site/src/components/SkillExamples';
 import SmartTheme from './ShadowTheme';
@@ -63,6 +69,7 @@ const PEER_VALUES = {
     Scatter,
   },
   zod: { z },
+  'react-hook-form': { useFieldArray, useFormContext, useFormState, useWatch },
 };
 
 /** Picks exactly the named values, so a listed name without a value fails here. */

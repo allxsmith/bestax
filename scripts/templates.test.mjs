@@ -21,8 +21,9 @@ import {
   symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import { afterEach, describe, it } from 'vitest';
 import {
   BASE_DIR,
@@ -31,6 +32,7 @@ import {
   MANIFEST,
   MANIFEST_SCHEMA,
   TAXONOMY,
+  TEMPLATES_DIR,
   TEMPLATES_REPO,
   TemplateError,
   bestaxRangeProblem,
@@ -107,6 +109,118 @@ const SOURCES = {
   ].join('\n'),
   'src/index.css': '',
 };
+
+const AUTH_KIT = 'block:auth-kit';
+const AUTH_KIT_SHOWCASE = 'auth-kit-showcase';
+
+/** The kit's pages a template may list, and what each shows of its own. */
+const SHOWS_THE_TEMPLATE = {
+  'sign-in': "the template's art, brand and tagline beside the form",
+  'sign-up': "the template's art, brand and tagline beside the form",
+  'account/security': "the template's app frame around the account pages",
+};
+
+/** The kit's pages its showcase leaves out, and what each needs to open. */
+const NEEDS_A_FLOW = {
+  'sign-up/verify': 'a sign-up under way',
+  'sign-up/finish': 'a sign-up whose email is verified',
+  'sign-in/two-factor': 'a sign-in waiting for its second factor',
+  'sign-in/link/confirm': 'the link an email carries',
+  'sso/authorize': 'a single sign-on under way',
+  'sso/callback': 'a single sign-on under way',
+  'reset-password': 'the link an email carries',
+  'sign-in/unlock': 'the link an email carries',
+  'email/undo': 'the link an email carries',
+  invitation: 'the link an email carries',
+  'invitation/joined': 'an invitation just accepted',
+  'account-recovery/cancel': 'the link an email carries',
+};
+
+/** A TypeScript file, parsed. */
+const parse = file =>
+  ts.createSourceFile(
+    file,
+    readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true
+  );
+
+/**
+ * The routes in a router's `file` that only send the visitor on, as
+ * `loader: () => redirect('/app')`: `{ from, to }`, each a path. A redirect
+ * whose address or condition is worked out in code isn't one.
+ */
+function plainRedirects(file) {
+  const found = [];
+  const visit = (node, parent) => {
+    let at = parent;
+    if (ts.isObjectLiteralExpression(node)) {
+      const value = key =>
+        node.properties.find(property => property.name?.getText() === key)
+          ?.initializer;
+      const path = value('path')?.text;
+      if (path) at = posix.resolve(parent, path);
+      const sent = value('loader')?.body;
+      if (
+        sent &&
+        ts.isCallExpression(sent) &&
+        sent.expression.getText() === 'redirect' &&
+        ts.isStringLiteral(sent.arguments[0])
+      ) {
+        found.push({ from: at, to: sent.arguments[0].text });
+      }
+    }
+    ts.forEachChild(node, child => visit(child, at));
+  };
+  visit(parse(file), '/');
+  return found;
+}
+
+/**
+ * Every page the auth kit brings, read from the routes in its routes.tsx
+ * that `page()` gives a title: `{ list, path, title }`, `list` the array of
+ * routes it is in.
+ */
+function authKitPages() {
+  const file = join(REPO, partDir(AUTH_KIT), 'src/routes.tsx');
+  const pages = [];
+  const visit = (node, list) => {
+    if (ts.isObjectLiteralExpression(node)) {
+      const path = node.properties.find(
+        property => property.name?.getText() === 'path'
+      )?.initializer.text;
+      const [title] = node.properties
+        .filter(ts.isSpreadAssignment)
+        .map(({ expression }) => expression)
+        .filter(call => call.expression?.getText() === 'page')
+        .map(call => call.arguments[0].text);
+      if (path && title) pages.push({ list, path, title });
+    }
+    ts.forEachChild(node, child => visit(child, list));
+  };
+  for (const statement of parse(file).statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const { name, initializer } of statement.declarationList
+      .declarations) {
+      if (/^(auth|account|error)Routes$/.test(name.getText())) {
+        visit(initializer, name.getText());
+      }
+    }
+  }
+  return pages;
+}
+
+/**
+ * Whether a template's `listed` page is the kit's `page`. The account pages
+ * go wherever a template mounts them, and the kit's `*` answers any address
+ * nothing else does, so its title says which page it is.
+ */
+const isKitPage = (listed, { list, path, title }) =>
+  path === '*'
+    ? listed.title === title
+    : list === 'accountRoutes'
+      ? listed.path.endsWith(`/${path}`)
+      : listed.path === `/${path}`;
 
 const roots = [];
 afterEach(() => {
@@ -282,6 +396,73 @@ describe('the repo', () => {
     );
   });
 
+  it("lists the auth kit's own pages in its showcase, and elsewhere only the ones a template makes its own", () => {
+    const kit = authKitPages();
+    for (const list of ['authRoutes', 'accountRoutes', 'errorRoutes']) {
+      assert.ok(
+        kit.some(page => page.list === list),
+        `no page read from ${list} in the kit's routes.tsx`
+      );
+    }
+    const paths = kit.map(page => page.path);
+    for (const path of Object.keys({ ...SHOWS_THE_TEMPLATE, ...NEEDS_A_FLOW }))
+      assert.ok(paths.includes(path), `the kit has no page at ${path}`);
+
+    const { templates } = readTemplates(REPO);
+    const showcase = templates.find(t => t.slug === AUTH_KIT_SHOWCASE);
+    assert.deepEqual(
+      kit
+        .filter(page => !showcase.pages.some(listed => isKitPage(listed, page)))
+        .map(page => page.path)
+        .sort(),
+      Object.keys(NEEDS_A_FLOW).sort(),
+      `${AUTH_KIT_SHOWCASE} lists every page of the kit but the ones ` +
+        'NEEDS_A_FLOW names, as templates/CLAUDE.md says'
+    );
+    assert.deepEqual(
+      templates
+        .filter(t => t !== showcase && t.parts.includes(AUTH_KIT))
+        .flatMap(t =>
+          t.pages
+            .filter(listed =>
+              kit.some(
+                page =>
+                  !Object.hasOwn(SHOWS_THE_TEMPLATE, page.path) &&
+                  isKitPage(listed, page)
+              )
+            )
+            .map(listed => `${t.slug} ${listed.path}`)
+        ),
+      [],
+      "these are the kit's own pages, which its showcase lists: leave them " +
+        "out of the template's pages, as templates/CLAUDE.md says, or name " +
+        'one the template makes its own in SHOWS_THE_TEMPLATE'
+    );
+  });
+
+  it('lists a page that only redirects, or the page it opens, but not both', () => {
+    const redirects = readTemplates(REPO).templates.flatMap(
+      ({ slug, pages }) => {
+        const file = join(REPO, TEMPLATES_DIR, slug, 'src/App.tsx');
+        if (!existsSync(file)) return [];
+        return plainRedirects(file).map(({ from, to }) => ({
+          route: `${slug} ${from} -> ${to}`,
+          both: [from, to].every(path =>
+            pages.some(page => page.path === path)
+          ),
+        }));
+      }
+    );
+    assert.ok(redirects.length > 0, 'no redirect read from any src/App.tsx');
+    assert.deepEqual(
+      redirects.filter(({ both }) => both).map(({ route }) => route),
+      [],
+      'both ends are in `pages`, so the gallery shows the same page twice: ' +
+        'list the first alone, under the name of the page it opens, as ' +
+        'templates/CLAUDE.md says'
+    );
+  });
+
   it('checks an email for one @ and a domain with a dot', () => {
     const found = git(REPO, 'ls-files', '-z', '--', 'templates')
       .split('\0')
@@ -303,6 +484,25 @@ describe('the repo', () => {
       const [source] = git(REPO, 'check-ignore', '--verbose', path).split(':');
       assert.equal(source, '.gitignore', `${path} is ignored at the root`);
     }
+  });
+
+  it('links to no bare #, which goes to the top and not to a section', () => {
+    const bare = trackedTemplates(REPO)
+      .filter(path => /\.(?:[jt]sx?|html)$/.test(path))
+      .flatMap(path =>
+        readFileSync(join(REPO, path), 'utf8')
+          .split('\n')
+          .flatMap((line, i) =>
+            /\b(?:href|to)\s*[=:]\s*\{?\s*["'`]#["'`]/.test(line)
+              ? [`${path}:${i + 1}`]
+              : []
+          )
+      );
+    assert.deepEqual(
+      bare,
+      [],
+      'link to a section or a page, and leave the href off until there is one'
+    );
   });
 });
 
@@ -920,6 +1120,18 @@ describe("the repo's templates on the base", () => {
         );
       }
     }
+  });
+});
+
+describe("the repo's templates on React Router", () => {
+  it("keep scroll places with the scroll-memory block, not the router's ScrollRestoration", () => {
+    const own = trackedTemplates(REPO)
+      .filter(path => /^templates\/[^_][^/]*\/src\/.*\.[jt]sx?$/.test(path))
+      .filter(path =>
+        /\bScrollRestoration\b/.test(readFileSync(join(REPO, path), 'utf8'))
+      )
+      .map(path => path.split('/')[1]);
+    assert.deepEqual([...new Set(own)], []);
   });
 });
 

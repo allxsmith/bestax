@@ -16,6 +16,7 @@ import {
   type Plan,
 } from '../data/seed';
 import { pendingInvitations } from '../blocks/auth-kit/mocks/handlers/invitations.ts';
+import { currentSession } from '../blocks/auth-kit/mocks/http.ts';
 import { store, type Settings } from './store';
 
 const json = (body: unknown, status = 200) =>
@@ -30,7 +31,7 @@ async function body<T>(request: Request): Promise<Partial<T>> {
 const DAY = 60 * 24;
 
 /** What the overview shows, worked out from the customers. */
-async function overview() {
+async function overview(managesTeam: boolean) {
   const customers = await store.customers();
   const byPlan = (plan: Plan) => customers.filter(c => c.plan === plan);
   const mrrOf = (list: Customer[]) => list.reduce((sum, c) => sum + c.mrr, 0);
@@ -81,8 +82,9 @@ async function overview() {
         minutes: [2, 9, 24, 70, 190, 1500][k],
       }))
     : [];
-  // The oldest invitation to the team that nobody has answered.
-  const [waiting] = await pendingInvitations();
+  // The oldest invitation to the team that nobody has answered, for whoever
+  // may see the team.
+  const [waiting] = managesTeam ? await pendingInvitations() : [];
   const declined = nameAt(37);
   const movedUp = nameAt(0);
   return {
@@ -150,7 +152,10 @@ async function overview() {
 }
 
 export const adminHandlers = [
-  http.get('/api/overview', async () => json(await overview())),
+  http.get('/api/overview', async ({ cookies }) => {
+    const role = (await currentSession(cookies))?.user.role;
+    return json(await overview(role === 'owner' || role === 'admin'));
+  }),
 
   // Puts the customers, notes and settings back as the seed made
   // them. The accounts and the team are the auth kit's, and stay.
