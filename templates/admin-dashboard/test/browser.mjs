@@ -172,13 +172,18 @@ const SCENARIOS = {
         each.text.includes(felix)
       );
     const before = await told();
+    await api(page, '/api/demo/sign-in-as', {
+      email: 'rosa.lindqvist@example.com',
+    });
+    const toMember = await told();
+    await api(page, '/api/demo/sign-in-as', { email: 'demo@example.com' });
     await page
       .getByRole('button', { name: `Revoke the invitation for ${felix}` })
       .click();
     await invitations.waitFor({ state: 'detached' });
     expect(
-      'the bell speaks of the invitation only while it is pending',
-      before && !(await told())
+      'the bell speaks of a pending invitation, and to no member',
+      before && !toMember && !(await told())
     );
 
     await page
