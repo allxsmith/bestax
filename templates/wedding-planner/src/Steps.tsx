@@ -29,7 +29,7 @@ const steps: { title: string; art: WeddingSpot; wide?: boolean }[] = [
 /** The features section the "Learn more" button scrolls to. */
 function Steps() {
   return (
-    <Section id="features" px="0" py="6" className="wedding-steps">
+    <Section id="features" className="wedding-steps">
       {steps.map((step, index) => {
         const textFirst = index % 2 === 0;
         const copy = (
