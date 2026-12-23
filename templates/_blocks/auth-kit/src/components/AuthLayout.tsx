@@ -402,9 +402,18 @@ export function Callout({
 }
 
 // An account as a row: its initials, its name and its email, beside the
-// middle of the initials when there is no name. A long name or email wraps
+// middle of the initials when there is no name, and something at its end,
+// such as its role, if `trailing` gives it. A long name or email wraps
 // inside the row.
-export function AccountRow({ name, email }: { name?: string; email: string }) {
+export function AccountRow({
+  name,
+  email,
+  trailing,
+}: {
+  name?: string;
+  email: string;
+  trailing?: ReactNode;
+}) {
   return (
     <Box p="3" mb="4" data-testid="account-row">
       <Media display="flex" alignItems="center">
@@ -420,6 +429,7 @@ export function AccountRow({ name, email }: { name?: string; email: string }) {
           {name && <Paragraph textWeight="semibold">{name}</Paragraph>}
           <Paragraph textColor="grey">{breakable(email)}</Paragraph>
         </Media.Content>
+        {trailing && <Media.Right>{trailing}</Media.Right>}
       </Media>
     </Box>
   );

@@ -10,7 +10,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document */
+/* global document, window */
 
 const WIDTHS = [320, 390, 768, 1280];
 
@@ -51,6 +51,36 @@ async function write(page) {
   await dialog.waitFor();
   return dialog;
 }
+
+/**
+ * What the page's live regions are given to read from here on: an alert that
+ * is put in the page, and words put in a status that was there already. A
+ * status that comes with its words may not be read, so it isn't counted.
+ */
+const listen = page =>
+  page.evaluate(() => {
+    window.heard = [];
+    new window.MutationObserver(changes => {
+      for (const { target, addedNodes } of changes)
+        for (const node of addedNodes) {
+          const parent = target.nodeType === 1 ? target : target.parentElement;
+          const alert = node.nodeType === 1 && node.closest('[role="alert"]');
+          if (alert || parent.closest('[role="status"]'))
+            window.heard.push(node.textContent.trim());
+        }
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+/** How many times words like these were given to read, once they have been `times`. */
+const heard = async (page, words, times) => {
+  const count = () =>
+    page.evaluate(
+      part => window.heard.filter(text => text.includes(part)).length,
+      words
+    );
+  for (let tries = 0; tries < 20 && (await count()) < times; tries += 1)
+    await page.waitForTimeout(100);
+  return count();
+};
 
 const SCENARIOS = {
   'the-page-keeps-its-width': async given => {
@@ -252,6 +282,31 @@ const SCENARIOS = {
       'the next one starts empty',
       (await again.getByLabel('Headline').inputValue()) === ''
     );
+    await page.context().close();
+  },
+
+  async 'the-form-is-read-out'({ browser, url, expect }) {
+    const page = await open(browser, url);
+    const dialog = await write(page);
+    await listen(page);
+    await dialog.getByRole('radio', { name: '4 stars' }).click();
+    await dialog.getByText(/my own honest view/).click();
+    await dialog
+      .getByLabel('Your review')
+      .fill('Even grounds every morning, and it is quiet too.');
+    // Enter in the only field with a problem, which keeps the focus.
+    const headline = dialog.getByLabel('Headline');
+    await headline.press('Enter');
+    const once = await heard(page, 'One thing is missing', 1);
+    expect('what is missing is read out', once === 1, once);
+    await headline.press('Enter');
+    const twice = await heard(page, 'One thing is missing', 2);
+    expect('and again when it is sent the same again', twice === 2, twice);
+    await headline.fill('Good burrs');
+    await headline.press('Enter');
+    await dialog.getByRole('heading', { name: 'Thank you' }).waitFor();
+    const thanks = await heard(page, 'Thank you', 1);
+    expect('the thank-you is read out', thanks >= 1, thanks);
     await page.context().close();
   },
 };
