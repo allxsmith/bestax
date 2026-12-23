@@ -15,7 +15,7 @@
 import { between, seeded } from '../blocks/live-data';
 import { candles, priceAt, type Instrument } from '../blocks/market-data';
 import type { BookLevel } from '../blocks/order-book';
-import { dateAndHour, dateAndTime, shortDate } from './dates.ts';
+import { shortDate, stepTime } from './dates.ts';
 
 export type Side = 'yes' | 'no';
 
@@ -140,9 +140,7 @@ export function history(
   const write =
     range.minutes >= 1440
       ? shortDate
-      : range.days <= 1
-        ? dateAndTime
-        : dateAndHour;
+      : (days: number) => stepTime(days, range.days <= 1);
   const series = outcomes.map(({ odds }) =>
     candles(odds, { count, minutes: range.minutes })
   );

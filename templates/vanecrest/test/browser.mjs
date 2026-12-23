@@ -967,6 +967,24 @@ const SCENARIOS = {
         )),
       wanted
     );
+    await open(page, app, '/');
+    await page.getByRole('article').getByRole('link').first().click();
+    await page.getByText('1D', { exact: true }).first().click();
+    const chart = page.getByRole('table', { name: /over time/ });
+    const steps = async () =>
+      (await chart.getByRole('row').allInnerTexts())
+        .map(text => /(\w+ \d+, )(\d+:\d+ [AP]M)/.exec(text))
+        .filter(Boolean)
+        .map(([, date, time]) => Date.parse(`${date}2027 ${time} UTC`));
+    // The clocks went from 2 to 3, so one step is an hour and a quarter.
+    const even = list =>
+      list.length > 90 &&
+      list.every((at, k) => !k || [15, 75].includes((at - list[k - 1]) / 6e4));
+    expect(
+      "the day's chart never steps back",
+      await settles(async () => even(await steps())),
+      (await steps()).slice(0, 3).map(at => new Date(at).toISOString())
+    );
     await context.close();
   },
 

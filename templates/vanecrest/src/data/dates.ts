@@ -30,16 +30,22 @@ export const shortDate = (days: number) =>
 export const longDate = (days: number) =>
   written(moment(days), { month: 'long', day: 'numeric', year: 'numeric' });
 
-/** "Jan 9, 3:15 PM" */
-export const dateAndTime = (days: number) =>
-  `${shortDate(days)}, ${moment(days).toLocaleTimeString('en-US', {
-    hour: 'numeric',
-    minute: '2-digit',
-  })}`;
+const HOUR: Intl.DateTimeFormatOptions = { hour: 'numeric' };
+const withTime = (date: Date, time: Intl.DateTimeFormatOptions) =>
+  `${written(date, { month: 'short', day: 'numeric' })}, ${date.toLocaleTimeString('en-US', time)}`;
 
 /** "Jan 9, 3 PM" */
-export const dateAndHour = (days: number) =>
-  `${shortDate(days)}, ${moment(days).toLocaleTimeString('en-US', { hour: 'numeric' })}`;
+export const dateAndHour = (days: number) => withTime(moment(days), HOUR);
+
+/**
+ * A chart's steps finer than a day, by the clock alone, so they stay even on
+ * a day the clocks change: "Jan 9, 3 PM", or "Jan 9, 3:15 PM" with `minutes`.
+ */
+export const stepTime = (days: number, minutes = false) =>
+  withTime(
+    new Date(OPENED.getTime() + days * DAY_MS),
+    minutes ? { ...HOUR, minute: '2-digit' } : HOUR
+  );
 
 /** How far off a day to come is: "In 3 hours", "12 days". */
 export function until(days: number): string {
