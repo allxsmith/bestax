@@ -112,9 +112,13 @@ function RangeForm({ onDone }: { onDone: () => void }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [presses, setPresses] = useState(0);
   // What was typed for each day, when the field can't take it: it puts back the
-  // day it had, so the line under it says why, and Apply stops until that day is
-  // typed again or another is picked.
+  // day it had, so the line under it says why, and Apply stops while either end
+  // has one. An end's goes when that end is left with a day that reads, or takes
+  // one, typed or picked, even the day it had. Nothing else clears it, such as
+  // the other end, or the calendar closed with nothing picked.
   const [refused, setRefused] = useState<[string?, string?]>([]);
+  // Each said once, soon after the end is left, unless it goes before then or an
+  // alert gives it first.
   const [said, setSaid] = useState<Said[]>([]);
   const linesRef = useRef(0);
   const settle = (end: 0 | 1, why?: string) => {
@@ -151,8 +155,8 @@ function RangeForm({ onDone }: { onDone: () => void }) {
             ? "The range can't end in the future."
             : null;
     setProblem(found);
-    // The alert says it.
-    setSaid([]);
+    // The alert gives this one, and not the other end's.
+    setSaid(now => now.filter(({ text }) => text !== wrong));
     setPresses(count => count + 1);
     if (found || fromTime === null || toTime === null) return;
     setWindow({
@@ -220,9 +224,10 @@ function RangeForm({ onDone }: { onDone: () => void }) {
               value={days}
               onChange={next => {
                 setDays(next);
+                // An end this left alone is the same Date, and a day picked
+                // again is a new one.
                 for (const end of [0, 1] as const)
-                  if (next[end]?.getTime() !== days[end]?.getTime())
-                    settle(end);
+                  if (next[end] !== days[end]) settle(end);
               }}
               max={today}
               format={DAY_FORMAT}

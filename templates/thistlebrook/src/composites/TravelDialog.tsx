@@ -81,9 +81,13 @@ export function TravelDialog({
   const [countries, setCountries] = useState<string[]>([]);
   const [[from, to], setDays] = useState<DateRangeValue>([null, null]);
   // What was typed for each day, when the field can't take it: it puts back the
-  // day it had, so the line under it says why, and saving stops until that day is
-  // typed again or another is picked.
+  // day it had, so the line under it says why, and saving stops while either end
+  // has one. An end's goes when that end is left with a day that reads, or takes
+  // one, typed or picked, even the day it had. Nothing else clears it, such as
+  // the other end, or the calendar closed with nothing picked.
   const [refused, setRefused] = useState<[string?, string?]>([]);
+  // Each said once, soon after the end is left, unless it goes before then or an
+  // alert gives it first.
   const [said, setSaid] = useState<Said[]>([]);
   const linesRef = useRef(0);
   const settle = (end: 0 | 1, why?: string) => {
@@ -114,8 +118,8 @@ export function TravelDialog({
       from: from ? isoDay(from) : '',
       to: to ? isoDay(to) : '',
     };
-    // The alert says it.
-    setSaid([]);
+    // The alert gives this one, and not the other end's.
+    setSaid(now => now.filter(({ text }) => text !== wrong));
     const saved = await run(async () => {
       if (wrong) throw new Error(`${wrong}. Type that day again, then save.`);
       await bankApi.addTravel(notice);
@@ -188,9 +192,10 @@ export function TravelDialog({
             value={[from, to]}
             onChange={next => {
               setDays(next);
-              for (const [end, held] of [from, to].entries())
-                if (next[end]?.getTime() !== held?.getTime())
-                  settle(end === 0 ? 0 : 1);
+              // An end this left alone is the same Date, and a day picked again
+              // is a new one.
+              if (next[0] !== from) settle(0);
+              if (next[1] !== to) settle(1);
             }}
             message={wrong ?? 'The first and last day, as MM/DD/YYYY'}
             messageColor={wrong ? 'danger' : undefined}

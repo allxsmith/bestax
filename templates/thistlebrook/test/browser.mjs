@@ -20,6 +20,34 @@ const SIGNED_IN = [
   '/app/statements',
 ];
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Types over each of `ends` in turn, then does `last`, before a word is said. */
+async function typeAtOnce(ends, last) {
+  // Lets the last line go, so it can't pass for a new one.
+  await last.page().waitForTimeout(1200);
+  const button = await last.elementHandle();
+  for (const [field, text] of ends) {
+    await field.focus();
+    await field.evaluate((input, typed) => {
+      Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(input),
+        'value'
+      ).set.call(input, typed);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, text);
+  }
+  await button.evaluate(async node => {
+    node.focus();
+    await new Promise(done => setTimeout(done));
+    node.click();
+  });
+}
+
 /** Whether a status region in `where` comes to say `text`, and is then cleared. */
 async function saidAloud(where, text) {
   const line = where.getByRole('status').filter({ hasText: text });
@@ -332,6 +360,69 @@ const SCENARIOS = {
     expect(
       'a good day clears it',
       (await line('as MM/DD/YYYY').isVisible()) && !(await marked())
+    );
+
+    // The day each end holds is one the calendar can pick again.
+    await start.fill('01/15/2027');
+    await end.fill('01/22/2027');
+    await button(trip, 'Save the notice').focus();
+    await typeAtOnce(
+      [
+        [start, '15/01/2027'],
+        [end, '22/01/2027'],
+      ],
+      button(trip, 'Save the notice')
+    );
+    expect(
+      'an alert that gives one reason leaves the other to be said',
+      (await saidAloud(trip, '22/01/2027')) &&
+        (await trip.getByRole('alert').innerText()).includes('15/01/2027')
+    );
+    const calendar = page.getByRole('grid');
+    const openCalendar = async () => {
+      await trip.getByRole('button', { name: /^Choose date/ }).click();
+      await calendar.waitFor();
+    };
+    const pick = date =>
+      calendar
+        .locator('button:not([class*="outside"])')
+        .filter({ hasText: new RegExp(`^${date}$`) })
+        .click();
+    await openCalendar();
+    await page.keyboard.press('Escape');
+    await calendar.waitFor({ state: 'detached' });
+    expect(
+      'closing the calendar with nothing picked clears nothing',
+      await line('“15/01/2027”').isVisible()
+    );
+    await openCalendar();
+    await pick(15);
+    await pick(22);
+    await calendar.waitFor({ state: 'detached' });
+    expect(
+      'picking the days it already had clears both',
+      (await start.getAttribute('aria-invalid')) === null &&
+        !(await line("isn't a date").isVisible())
+    );
+    await start.fill('15/01/2027');
+    await end.focus();
+    await start.focus();
+    await button(trip, 'Save the notice').focus();
+    expect(
+      'and so does leaving the day the field put back',
+      (await start.getAttribute('aria-invalid')) === null
+    );
+    await typeAtOnce(
+      [
+        [start, '15/01/2027'],
+        [end, '01/22/2027'],
+        [start, '01/15/2027'],
+      ],
+      end
+    );
+    expect(
+      'a day put right at once leaves nothing to say',
+      await staysQuiet(trip, '15/01/2027')
     );
     await page.close();
   },
