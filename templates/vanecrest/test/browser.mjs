@@ -800,6 +800,119 @@ const SCENARIOS = {
     expect('and so does the mock', status === 401, status);
   },
 
+  // Another tab's claim, a reset that fails, a comment typed while one goes,
+  // and a position sold down to a share that cost nothing.
+  async 'what-went-otherwise-is-said'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/portfolio');
+    const claim = page.getByRole('button', { name: 'Claim $96.00' });
+    await claim.waitFor();
+    await post(page, '/api/markets/claims', {});
+    await claim.click();
+    expect(
+      'a claim another tab made first is said to be made',
+      await isSaid(page, /^That was claimed already/)
+    );
+
+    const buy = { action: 'buy', side: 'yes', outcome: 'yes', tick: 0 };
+    const market = 'port-wrenna-night-ferry';
+    const held = async () =>
+      (await account(page)).entries.filter(entry => entry.market === market);
+    await post(page, '/api/markets/orders', { ...buy, market, amount: 100 });
+    const [bought] = await held();
+    await post(page, '/api/markets/orders', {
+      ...buy,
+      action: 'sell',
+      market,
+      amount: Number((bought.shares - 0.01).toFixed(2)),
+    });
+    await open(page, app, '/portfolio');
+    const row = page.getByRole('row', { name: /night crossing/ });
+    await row.waitFor();
+    const words = await row.innerText();
+    expect(
+      'a share that cost nothing has no return to show',
+      (await held()).length === 2 &&
+        /\u2014/.test(words) &&
+        !/NaN|Inf/.test(words),
+      words
+    );
+
+    // Lets a request to the mock fail, or wait until it's let go.
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = async (to, sent) => {
+        const path = String(to?.url ?? to);
+        if (path.includes('/reset')) throw new TypeError('No connection.');
+        if (path.includes('/comments'))
+          await new Promise(done => (window.letGo = done));
+        return real(to, sent);
+      };
+    });
+    const failed = page.getByText("The demo wasn't reset.");
+    await page.getByRole('button', { name: 'Reset the demo' }).first().click();
+    expect(
+      'a reset that fails says so',
+      await settles(() => failed.isVisible())
+    );
+    await failed.waitFor({ state: 'hidden' });
+    await page.getByRole('button', { name: /your account$/ }).click();
+    await page.getByRole('button', { name: 'Reset the demo' }).last().click();
+    expect(
+      'and so does one from the menu, once it has closed',
+      await settles(() => failed.isVisible())
+    );
+
+    await page.getByRole('link', { name: 'Markets', exact: true }).click();
+    await page
+      .getByRole('link', { name: /see snow by/ })
+      .first()
+      .click();
+    await page.getByRole('tab', { name: /^Discussion/ }).click();
+    const box = page.getByRole('textbox', { name: 'Say something' });
+    await box.fill('First');
+    await page.getByRole('button', { name: 'Post', exact: true }).click();
+    await box.fill('Second');
+    await page.waitForFunction(() => window.letGo);
+    await page.evaluate(() => window.letGo());
+    await page.getByText('First', { exact: true }).waitFor();
+    expect(
+      'what is typed while a comment goes stays',
+      (await box.inputValue()) === 'Second',
+      await box.inputValue()
+    );
+    await page.close();
+  },
+
+  // Half past midnight, the day after the clocks went forward.
+  async 'dates-hold-when-the-clocks-change'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      timezoneId: 'America/New_York',
+      viewport: { width: 1280, height: 900 },
+    });
+    const page = await context.newPage();
+    await page.clock.install({ time: new Date('2027-03-15T00:30:00-04:00') });
+    await signIn(page, app);
+    await open(page, app, '/portfolio');
+    await page.getByRole('tab', { name: 'History' }).click();
+    const { entries } = await account(page);
+    const { day } = entries.reduce((a, b) => (a.day < b.day ? a : b));
+    const wanted = new Date(2027, 2, 15 - day).toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+    });
+    const rows = page.getByRole('tabpanel').getByRole('row');
+    expect(
+      'the newest trade keeps its date',
+      day > 0 &&
+        (await settles(async () =>
+          (await rows.allInnerTexts()).some(text => text.includes(wanted))
+        )),
+      wanted
+    );
+    await context.close();
+  },
+
   async 'markets-filter-and-search'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await open(page, app, '/');

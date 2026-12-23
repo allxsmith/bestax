@@ -8,9 +8,16 @@ export const TODAY = Math.round(
   Date.UTC(OPENED.getFullYear(), OPENED.getMonth(), OPENED.getDate()) / DAY_MS
 );
 
-/** The moment `days` from when the page was opened. */
-export const moment = (days: number) =>
-  new Date(OPENED.getTime() + days * DAY_MS);
+/**
+ * The moment `days` from when the page was opened: whole days by the calendar,
+ * since a day the clocks change isn't 24 hours long, and the rest by the clock.
+ */
+export const moment = (days: number) => {
+  const whole = Math.trunc(days);
+  const date = new Date(OPENED);
+  date.setDate(date.getDate() + whole);
+  return new Date(date.getTime() + (days - whole) * DAY_MS);
+};
 
 const written = (date: Date, options: Intl.DateTimeFormatOptions) =>
   date.toLocaleDateString('en-US', options);

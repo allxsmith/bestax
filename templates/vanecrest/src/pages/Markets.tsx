@@ -21,7 +21,7 @@ import {
   Strong,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { useAccount, useChances } from '../account.ts';
+import { useAccount, useChances, useSlowTick } from '../account.ts';
 import { StatusTag } from '../blocks/fintech-kit';
 import { useLive } from '../blocks/live-data';
 import { SectionBox } from '../blocks/section-box';
@@ -201,9 +201,7 @@ const biggest = (market: Market, tick: number) =>
   Math.max(...moved(market, tick).map(Math.abs));
 
 function Side() {
-  const { tick } = useLive();
-  // The ones that moved most, as the day stands every few minutes.
-  const slow = Math.floor(tick / 40) * 40;
+  const slow = useSlowTick();
   const movers = useMemo(
     () =>
       OPEN.filter(market => !isGroup(market))
@@ -282,13 +280,13 @@ const byStatus: Record<Status, (watched: string[]) => Market[]> = {
   watched: watched => MARKETS.filter(({ id }) => watched.includes(id)),
 };
 
-function sorted(markets: Market[], sort: Sort) {
+function sorted(markets: Market[], sort: Sort, tick = 0) {
   const order: Record<Sort, (a: Market, b: Market) => number> = {
     trending: (a, b) => heat(b) - heat(a),
     new: (a, b) => a.opened - b.opened,
     closing: (a, b) => a.closes - b.closes,
     volume: (a, b) => volumeOf(b) - volumeOf(a),
-    movers: (a, b) => biggest(b, 0) - biggest(a, 0),
+    movers: (a, b) => biggest(b, tick) - biggest(a, tick),
   };
   return [...markets].sort(order[sort]);
 }
@@ -326,6 +324,7 @@ const PAGE = 9;
 export function Markets() {
   const [query, setQuery] = useSearchParams();
   const account = useAccount();
+  const slow = useSlowTick();
   const [more, setMore] = useState(false);
   const askedTopic = query.get('topic');
   const askedSort = query.get('sort');
@@ -352,7 +351,8 @@ export function Markets() {
       market =>
         (!topic || market.topic === topic) && (!words || matches(market, words))
     ),
-    sort
+    sort,
+    slow
   );
   const shown = more ? found : found.slice(0, PAGE);
   // The front of the page is for a visitor who hasn't asked for anything yet.

@@ -130,7 +130,8 @@ function Discussion({ market }: { market: Market }) {
   async function send(event: FormEvent) {
     event.preventDefault();
     if (await run(() => marketApi.comment(market.id, text))) {
-      setText('');
+      // What was typed while it went stays.
+      setText(now => (now === text ? '' : now));
       say('Posted.');
     }
   }

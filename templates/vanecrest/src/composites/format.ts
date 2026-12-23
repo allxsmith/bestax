@@ -21,8 +21,9 @@ export const volume = (dollars: number) =>
     maximumFractionDigits: 1,
   }).format(dollars);
 
-/** +12.7%, with a minus sign rather than a hyphen. */
+/** +12.7%, with a minus sign rather than a hyphen, and a dash for a share of nothing. */
 export const percent = (share: number) => {
+  if (!Number.isFinite(share)) return '—';
   const size = Math.abs(share * 100).toFixed(1);
   // What rounds to nothing has no direction.
   const sign = size === '0.0' ? '' : share < 0 ? '\u2212' : '+';

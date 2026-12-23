@@ -13,6 +13,7 @@ import { DemoBand, NotReal, useChange } from './blocks/fintech-kit';
 import { LiveToggle, useLive } from './blocks/live-data';
 import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand.tsx';
+import { ResetFailed } from './composites/ResetFailed.tsx';
 import { SiteNav } from './composites/SiteNav.tsx';
 import { crossing } from './data/orders.ts';
 
@@ -42,19 +43,22 @@ function useOpenOrders() {
 
 /** Puts the demo's account back as it was. */
 function ResetLink() {
-  const { busy, run } = useChange();
+  const { busy, error, run } = useChange();
   return (
-    <LinkButton
-      type="button"
-      variant="underline"
-      textColor="warning"
-      colorShade="bold"
-      textSize="7"
-      disabled={busy}
-      onClick={() => void run(() => marketApi.reset())}
-    >
-      Reset the demo
-    </LinkButton>
+    <>
+      <LinkButton
+        type="button"
+        variant="underline"
+        textColor="warning"
+        colorShade="bold"
+        textSize="7"
+        disabled={busy}
+        onClick={() => void run(() => marketApi.reset())}
+      >
+        Reset the demo
+      </LinkButton>
+      <ResetFailed why={error} />
+    </>
   );
 }
 

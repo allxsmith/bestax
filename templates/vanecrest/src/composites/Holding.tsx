@@ -95,9 +95,17 @@ export function ResultCard({ market }: { market: Market }) {
   const gain = settled.reduce((sum, position) => sum + position.gain, 0);
   const cost = pays - gain;
   const claim = async () => {
-    if (await run(() => marketApi.claim(market.id))) {
-      say(`Claimed ${play(pays)}. It went back to your play balance.`);
-    }
+    let cents = 0;
+    const done = await run(async () => {
+      ({ cents } = await marketApi.claim(market.id));
+    });
+    // Another tab may have claimed it first.
+    if (done)
+      say(
+        cents || !pays
+          ? `Claimed ${play(cents)}. It went back to your play balance.`
+          : 'That was claimed already.'
+      );
   };
 
   return (

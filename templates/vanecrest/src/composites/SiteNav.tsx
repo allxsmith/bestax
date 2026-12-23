@@ -33,6 +33,7 @@ import { MARKETS, TOPICS, TOPIC_IDS, marketOf } from '../data/markets.ts';
 import { Brand } from './Brand.tsx';
 import { play } from './format.ts';
 import { marketPath } from './marks.tsx';
+import { ResetFailed } from './ResetFailed.tsx';
 
 const PAGES = [
   { to: '/', label: 'Markets', icon: 'chart-simple' },
@@ -108,6 +109,7 @@ const Balance = ({ account }: { account: Summary }) => (
 );
 
 interface Alert {
+  key: string;
   to: string;
   icon: string;
   text: string;
@@ -131,6 +133,7 @@ function useAlerts(): Alert[] {
     if (Math.abs(most) < 5) return [];
     return [
       {
+        key: `move-${id}`,
         to: marketPath(market),
         icon: most > 0 ? 'arrow-trend-up' : 'arrow-trend-down',
         text: `${market.title} ${most > 0 ? 'Up' : 'Down'} ${Math.abs(most)} points since yesterday.`,
@@ -142,6 +145,7 @@ function useAlerts(): Alert[] {
     if (!market || market.result || market.closes > 5) return [];
     return [
       {
+        key: `soon-${id}`,
         to: marketPath(market),
         icon: 'hourglass-half',
         text: `${market.title} Closes: ${until(market.closes).toLowerCase()}.`,
@@ -150,7 +154,8 @@ function useAlerts(): Alert[] {
   });
   const won = sums.settled
     .filter(({ value }) => value > 0)
-    .map(({ market, value }) => ({
+    .map(({ key, market, value }) => ({
+      key: `won-${key}`,
       to: marketPath(market),
       icon: 'trophy',
       text: `${market.title} It went your way: ${play(value)} to claim.`,
@@ -177,8 +182,8 @@ function Bell() {
       }
     >
       <Flex as="ul" role="list" flexDirection="column" gap="0.5">
-        {alerts.map(({ to, icon, text }) => (
-          <li key={text}>
+        {alerts.map(({ key, to, icon, text }) => (
+          <li key={key}>
             <Block mb="0">
               <Button
                 color="text"
@@ -214,7 +219,7 @@ function Bell() {
 function AccountMenu({ name }: { name: string }) {
   const navigate = useNavigate();
   const submit = useSubmit();
-  const { run } = useChange();
+  const { error, run } = useChange();
   const items = [
     { label: 'Portfolio', icon: 'wallet', go: () => navigate('/portfolio') },
     {
@@ -239,22 +244,25 @@ function AccountMenu({ name }: { name: string }) {
     },
   ];
   return (
-    <Dropdown
-      right
-      label={
-        <>
-          <Avatar name={name} size="24x24" color="primary" aria-hidden />
-          <Span visibility="sr-only">{name}, your account</Span>
-        </>
-      }
-    >
-      {items.map(({ label, icon, go }) => (
-        <Dropdown.Item as="button" key={label} onClick={() => void go()}>
-          <Icon name={icon} mr="2" />
-          {label}
-        </Dropdown.Item>
-      ))}
-    </Dropdown>
+    <>
+      <Dropdown
+        right
+        label={
+          <>
+            <Avatar name={name} size="24x24" color="primary" aria-hidden />
+            <Span visibility="sr-only">{name}, your account</Span>
+          </>
+        }
+      >
+        {items.map(({ label, icon, go }) => (
+          <Dropdown.Item as="button" key={label} onClick={() => void go()}>
+            <Icon name={icon} mr="2" />
+            {label}
+          </Dropdown.Item>
+        ))}
+      </Dropdown>
+      <ResetFailed why={error} />
+    </>
   );
 }
 

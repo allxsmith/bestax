@@ -90,10 +90,8 @@ export function Activity() {
       ? []
       : news()
           .filter(item => kind === 'all' || item.kind === kind)
-          .map(item => ({
-            minutes: item.minutes + lag,
-            event: newsEvent(item),
-          }))),
+          .map(item => ({ ...item, minutes: item.minutes + lag }))
+          .map(item => ({ minutes: item.minutes, event: newsEvent(item) }))),
   ]
     .sort((a, b) => a.minutes - b.minutes)
     .map(({ event }) => event);

@@ -187,9 +187,17 @@ type Say = (text: string) => void;
 function Claim({ sums, say }: { sums: Summary; say: Say }) {
   const { busy, error, run } = useChange();
   const claim = async () => {
-    if (await run(() => marketApi.claim())) {
-      say(`Claimed ${play(sums.toClaim)}. It went to your play cash.`);
-    }
+    let cents = 0;
+    const done = await run(async () => {
+      ({ cents } = await marketApi.claim());
+    });
+    // Another tab may have claimed it first.
+    if (done)
+      say(
+        cents
+          ? `Claimed ${play(cents)}. It went to your play cash.`
+          : 'That was claimed already.'
+      );
   };
   const won = sums.settled.filter(({ value }) => value > 0);
   if (!won.length) return null;

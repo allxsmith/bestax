@@ -38,6 +38,12 @@ export function useMoved(market: Market): number[] {
   return useMemo(() => moved(market, tick), [market, tick]);
 }
 
+/** The tick as it stands every few minutes, for an order that shouldn't keep changing. */
+export function useSlowTick(): number {
+  const { tick } = useLive();
+  return Math.floor(tick / 40) * 40;
+}
+
 /** The sign-in page, which comes back to where the visitor is. */
 export function useSignIn(page: 'sign-in' | 'sign-up' = 'sign-in') {
   const { pathname, search } = useLocation();
