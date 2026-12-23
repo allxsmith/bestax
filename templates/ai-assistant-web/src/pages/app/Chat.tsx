@@ -12,6 +12,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import type { FrameControls } from '../../ChatLayout.tsx';
 import { textOf, normalize } from '../../blocks/chat-demo';
+import { useScrollPlace } from '../../blocks/scroll-memory';
 import { useScriptedChat } from '../../chat/useScriptedChat.ts';
 import { useChats, type Chat } from '../../chat/store.tsx';
 import { ChatComposer } from '../../composites/ChatComposer.tsx';
@@ -63,7 +64,8 @@ function Conversation({ chat }: { chat: Chat }) {
   const sentRef = useRef<number[]>([]);
   // Takes the focus when the button that had it goes: a starting point's
   // page, or "Write it again" while the reply is written.
-  const threadRef = useRef<HTMLDivElement>(null);
+  // Back returns to where the chat was read. Any other way in opens its end.
+  const threadRef = useScrollPlace();
   const { count, takeFirst, settle, patch } = store;
   // A press that asks for a reply takes its own button away, so the thread
   // holds the focus until the reply is there to have it.

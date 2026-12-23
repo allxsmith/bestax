@@ -21,6 +21,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { ProjectIcon, whenLabel } from '../../blocks/chat-sidebar';
+import { useScrollPlace } from '../../blocks/scroll-memory';
 import { PROJECTS } from '../../chat/seed.ts';
 import { snippetOf, useChats } from '../../chat/store.tsx';
 import { CapNotice } from '../../composites/Notices.tsx';
@@ -80,6 +81,7 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
   const store = useChats();
   const navigate = useNavigate();
   const narrow = useNarrow();
+  const place = useScrollPlace();
 
   // What was saved stays for the visit, so it is here after a chat.
   const at = `project:${project.id}`;
@@ -324,17 +326,25 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
 
   if (narrow)
     return (
-      <Block mb="0" style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto' }}>
+      <Flex
+        ref={place}
+        flexDirection="column"
+        style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto' }}
+      >
         {main}
         {side}
-      </Block>
+      </Flex>
     );
   return (
     <Splitter height="100%" style={{ flexGrow: 1, minHeight: 0 }}>
       <Splitter.Pane label="Chats" defaultSize={62} minSize={40}>
-        <Block mb="0" style={{ height: '100%', overflowY: 'auto' }}>
+        <Flex
+          ref={place}
+          flexDirection="column"
+          style={{ height: '100%', overflowY: 'auto' }}
+        >
           {main}
-        </Block>
+        </Flex>
       </Splitter.Pane>
       <Splitter.Pane label="Instructions and files" minSize={24}>
         <Block mb="0" style={{ height: '100%', overflowY: 'auto' }}>
