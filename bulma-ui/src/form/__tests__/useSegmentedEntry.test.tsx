@@ -1148,7 +1148,7 @@ describe('useSegmentedEntry', () => {
       const { getByTestId } = render(
         <Harness
           format="YYYY-MM-DD"
-          value={new Date(2024, 5, 7)}
+          initial={new Date(2024, 5, 7)}
           onChange={handler}
         />
       );
@@ -1165,7 +1165,7 @@ describe('useSegmentedEntry', () => {
       const { getByTestId } = render(
         <Harness
           format="YYYY-MM-DD"
-          value={new Date(2024, 5, 7)}
+          initial={new Date(2024, 5, 7)}
           onChange={handler}
         />
       );
@@ -1179,6 +1179,66 @@ describe('useSegmentedEntry', () => {
       fireEvent.keyDown(input, { key: '1' });
       fireEvent.keyDown(input, { key: '5' });
       expect(input.value).toBe('2027-07-15');
+    });
+
+    it('clears the auto-advance flag after a paste', () => {
+      const { getByTestId } = render(
+        <Harness
+          format="HH:mm:ss"
+          initial={new Date(2024, 5, 7, 10, 30, 0)}
+        />
+      );
+      const input = getByTestId('seg') as HTMLInputElement;
+      focusSeg(input);
+      for (const key of '14') {
+        fireEvent.keyDown(input, { key });
+      }
+      fireEvent.paste(input, {
+        clipboardData: { getData: () => '09:20:15' },
+      });
+      for (const key of ':45') {
+        fireEvent.keyDown(input, { key });
+      }
+      expect(input.value).toBe('09:20:45');
+    });
+
+    it('clears the auto-advance flag when clicking the active segment', () => {
+      const { getByTestId } = render(
+        <Harness
+          format="HH:mm:ss"
+          initial={new Date(2024, 5, 7, 10, 30, 0)}
+        />
+      );
+      const input = getByTestId('seg') as HTMLInputElement;
+      focusSeg(input);
+      for (const key of '14') {
+        fireEvent.keyDown(input, { key });
+      }
+      input.setSelectionRange(3, 3);
+      fireEvent.click(input);
+      for (const key of ':45') {
+        fireEvent.keyDown(input, { key });
+      }
+      expect(input.value).toBe('14:30:45');
+    });
+
+    it('clears the auto-advance flag on Enter', () => {
+      const { getByTestId } = render(
+        <Harness
+          format="HH:mm:ss"
+          initial={new Date(2024, 5, 7, 10, 30, 0)}
+        />
+      );
+      const input = getByTestId('seg') as HTMLInputElement;
+      focusSeg(input);
+      for (const key of '14') {
+        fireEvent.keyDown(input, { key });
+      }
+      fireEvent.keyDown(input, { key: 'Enter' });
+      for (const key of ':45') {
+        fireEvent.keyDown(input, { key });
+      }
+      expect(input.value).toBe('14:30:45');
     });
   });
 });

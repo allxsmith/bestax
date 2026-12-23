@@ -326,6 +326,7 @@ export function useSegmentedEntry(
       }
       if (!isAllowed(next)) return false;
       typedDigitsRef.current = '';
+      justAutoAdvancedRef.current = false;
       seedRef.current = null;
       setText(formatFn(next, format, locale));
       commitValue(next);
@@ -499,10 +500,12 @@ export function useSegmentedEntry(
       if (segmentEditable && segmentMap && inputRef.current) {
         const caret = inputRef.current.selectionStart ?? 0;
         const idx = segmentIndexAtCaret(segmentMap, caret);
-        if (idx !== null && idx !== activeSegmentIdx) {
-          typedDigitsRef.current = '';
+        if (idx !== null) {
           justAutoAdvancedRef.current = false;
-          setActiveSegmentIdx(idx);
+          if (idx !== activeSegmentIdx) {
+            typedDigitsRef.current = '';
+            setActiveSegmentIdx(idx);
+          }
         }
       }
       onClick?.(e);
@@ -585,11 +588,13 @@ export function useSegmentedEntry(
             return;
           case 'Enter':
             e.preventDefault();
+            justAutoAdvancedRef.current = false;
             if (closeOnSelect) setOpen(false);
             return;
           case 'Tab':
             setActiveSegmentIdx(null);
             typedDigitsRef.current = '';
+            justAutoAdvancedRef.current = false;
             return;
           default:
             // AM/PM keys.
