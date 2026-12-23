@@ -29,6 +29,18 @@ const PAGES = [
   '/app/account/security',
 ];
 
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * A signed-in page at `width`, with the mock API's worker in charge, and
  * `window.linesOf(element)`: how many lines an element's text takes,
@@ -490,14 +502,24 @@ const SCENARIOS = {
       await close.fill(typed);
       await page.getByLabel('Company').focus();
       const named = await modal
-        .getByText('Use MM/DD/YYYY')
+        .locator('.help')
+        .filter({ hasText: 'Use MM/DD/YYYY' })
         .waitFor({ timeout: 3000 })
         .then(
           () => true,
           () => false
         );
       expect(`${typed} is no day`, named, await close.inputValue());
+      expect(
+        `${typed} is refused aloud`,
+        (await saidAloud(modal, 'Use MM/DD/YYYY')) &&
+          (await close.getAttribute('aria-invalid')) === 'true'
+      );
       await type('01/20/2027');
+      expect(
+        'and a day that is read clears the mark',
+        (await close.getAttribute('aria-invalid')) === null
+      );
     }
     // Seven digits could be January 15 or November 5.
     await close.fill('1152027');
@@ -505,7 +527,10 @@ const SCENARIOS = {
       page.getByRole('button', { name: 'Add the deal' })
     );
     expect('leaving a bad date keeps the button still', moved === 0, moved);
-    await modal.getByText('Use MM/DD/YYYY').waitFor();
+    await modal
+      .locator('.help')
+      .filter({ hasText: 'Use MM/DD/YYYY' })
+      .waitFor();
     expect('half a date sends nothing', sent.length === 0, sent);
     await type('01/20/2027');
 
