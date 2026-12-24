@@ -85,7 +85,6 @@ export function MoveMoney() {
   const [reviewing, setReviewing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [said, setSaid] = useState('');
-  const { busy, error, run } = useChange();
   const navigate = useNavigate();
   const submit = useSubmit();
   const sending = useNavigation().state !== 'idle';
@@ -130,19 +129,7 @@ export function MoveMoney() {
       document.getElementById('move-day')?.focus();
     } else setReviewing(true);
   };
-  const send = async () => {
-    const gone = await run(() =>
-      bankApi.move({
-        kind: draft.kind,
-        from: draft.from,
-        to: to.id,
-        amount,
-        date: draft.date,
-        every: draft.every,
-        note: own ? '' : draft.note,
-      })
-    );
-    if (!gone) return;
+  const sentIt = () => {
     setReviewing(false);
     setTried(false);
     setDraft(was => ({ ...EMPTY, kind: was.kind, payee: payee.id }));
@@ -257,6 +244,11 @@ export function MoveMoney() {
                     value={draft.date}
                     min={TODAY}
                     max={dayAfter(TODAY, 365)}
+                    problem={
+                      tried && !draft.date
+                        ? 'Pick the day to send it.'
+                        : undefined
+                    }
                     onChange={date => change({ date })}
                     onRefused={setRefused}
                   />
@@ -319,68 +311,14 @@ export function MoveMoney() {
       </Columns>
 
       {reviewing && (
-        <AccountDialog
-          icon="paper-plane"
-          title={`Send ${money(amount)}?`}
-          onClose={busy ? undefined : () => setReviewing(false)}
-          footer={
-            <DialogActions
-              cancel="Go back"
-              onCancel={busy ? undefined : () => setReviewing(false)}
-            >
-              <Button
-                color="primary"
-                isLoading={busy}
-                onClick={() => void send()}
-              >
-                Send {money(amount)}
-              </Button>
-            </DialogActions>
-          }
-        >
-          {error && (
-            <Callout
-              color="danger"
-              icon="circle-exclamation"
-              title={error}
-              role="alert"
-            />
-          )}
-          <DescriptionList hasDividers orientation="horizontal" mb="4">
-            <DescriptionList.Item
-              label="To"
-              value={`${to.name} ${ending(to.last4)}`}
-            />
-            <DescriptionList.Item
-              label="From"
-              value={`${from.name} ${ending(from.last4)}`}
-            />
-            <DescriptionList.Item
-              label="When"
-              value={
-                draft.date === TODAY
-                  ? 'Today, as soon as you send it'
-                  : fullDay(draft.date)
-              }
-            />
-            <DescriptionList.Item
-              label="How often"
-              value={HOW_OFTEN[draft.every]}
-            />
-            {!own && draft.note.trim() && (
-              <DescriptionList.Item label="For" value={draft.note.trim()} />
-            )}
-            <DescriptionList.Item
-              label={`Left in ${from.name}`}
-              value={money(from.balance - amount)}
-            />
-          </DescriptionList>
-          <Paragraph textSize="7" textColor="grey">
-            {draft.date === TODAY
-              ? "It can't be called back once it's sent."
-              : `You can cancel it until the end of ${shortDay(dayAfter(draft.date, -1))}.`}
-          </Paragraph>
-        </AccountDialog>
+        <ReviewDialog
+          draft={draft}
+          amount={amount}
+          from={from}
+          to={to}
+          onClose={() => setReviewing(false)}
+          onSent={sentIt}
+        />
       )}
       {adding &&
         (answer && 'stepUp' in answer ? (
@@ -401,6 +339,81 @@ export function MoveMoney() {
           />
         ))}
     </>
+  );
+}
+
+/** What's about to be sent, in full, before it goes. */
+function ReviewDialog({
+  draft,
+  amount,
+  from,
+  to,
+  onClose,
+  onSent,
+}: {
+  draft: Draft;
+  amount: number;
+  from: MoveData['accounts'][number];
+  to: { id: string; name: string; last4: string };
+  onClose: () => void;
+  onSent: () => void;
+}) {
+  const { busy, error, run } = useChange();
+  const { kind, date, every } = draft;
+  const note = kind === 'payee' ? draft.note.trim() : '';
+  const send = async () => {
+    const move = { kind, from: from.id, to: to.id, amount, date, every, note };
+    if (await run(() => bankApi.move(move))) onSent();
+  };
+  return (
+    <AccountDialog
+      icon="paper-plane"
+      title={`Send ${money(amount)}?`}
+      onClose={busy ? undefined : onClose}
+      footer={
+        <DialogActions cancel="Go back" onCancel={busy ? undefined : onClose}>
+          <Button color="primary" isLoading={busy} onClick={() => void send()}>
+            Send {money(amount)}
+          </Button>
+        </DialogActions>
+      }
+    >
+      {error && (
+        <Callout
+          color="danger"
+          icon="circle-exclamation"
+          title={error}
+          role="alert"
+        />
+      )}
+      <DescriptionList hasDividers orientation="horizontal" mb="4">
+        <DescriptionList.Item
+          label="To"
+          value={`${to.name} ${ending(to.last4)}`}
+        />
+        <DescriptionList.Item
+          label="From"
+          value={`${from.name} ${ending(from.last4)}`}
+        />
+        <DescriptionList.Item
+          label="When"
+          value={
+            date === TODAY ? 'Today, as soon as you send it' : fullDay(date)
+          }
+        />
+        <DescriptionList.Item label="How often" value={HOW_OFTEN[every]} />
+        {note && <DescriptionList.Item label="For" value={note} />}
+        <DescriptionList.Item
+          label={`Left in ${from.name}`}
+          value={money(from.balance - amount)}
+        />
+      </DescriptionList>
+      <Paragraph textSize="7" textColor="grey">
+        {date === TODAY
+          ? "It can't be called back once it's sent."
+          : `You can cancel it until the end of ${shortDay(dayAfter(date, -1))}.`}
+      </Paragraph>
+    </AccountDialog>
   );
 }
 
@@ -453,7 +466,14 @@ function Coming({
             detail={
               item.tag === 'Autopay' ? (
                 <>
-                  {when} · <Link to="/app/bills">on autopay</Link>
+                  {when} ·{' '}
+                  <Link
+                    to={
+                      item.id === 'card' ? '/app/cards/autopay' : '/app/bills'
+                    }
+                  >
+                    on autopay
+                  </Link>
                 </>
               ) : (
                 when

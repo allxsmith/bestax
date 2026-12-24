@@ -116,9 +116,18 @@ export function Bills() {
     void navigate('.', { replace: true, preventScrollReset: true });
   };
   const month = today.slice(0, 7);
+  // What's still to go out this month: what no one has paid or scheduled yet,
+  // and what's scheduled and hasn't gone.
   const dueNow = bills.filter(
     ({ due, left }) => left > 0 && due.startsWith(month)
   );
+  const waiting = data.scheduled.filter(({ date }) => date.startsWith(month));
+  const toGo = new Set([
+    ...dueNow.map(({ id }) => id),
+    ...waiting.map(({ biller }) => biller),
+  ]).size;
+  const toGoAmount =
+    dueNow.reduce((sum, { left }) => sum + left, 0) + total(waiting);
   const paidNow = paid.filter(({ date }) => date.startsWith(month));
   const automatic = bills.filter(({ autopay }) => autopay).length;
   const shown = bills.find(({ id }) => id === open?.id);
@@ -132,9 +141,9 @@ export function Bills() {
       <PageHeader
         title="Pay bills"
         description={
-          dueNow.length
-            ? `${count(dueNow.length)} still to go out before the new year.`
-            : 'Nothing else is due before the new year.'
+          toGo
+            ? `${count(toGo)} still to go out before the new year.`
+            : 'Every bill is paid until the new year.'
         }
         actions={
           <Button color="primary" onClick={() => setAdding(true)}>
@@ -151,9 +160,9 @@ export function Bills() {
           <Box style={{ height: '100%' }}>
             <Figure
               label="Left this month"
-              value={money(dueNow.reduce((sum, { left }) => sum + left, 0))}
+              value={money(toGoAmount)}
               size="3"
-              note={count(dueNow.length)}
+              note={count(toGo)}
             />
           </Box>
         </Column>

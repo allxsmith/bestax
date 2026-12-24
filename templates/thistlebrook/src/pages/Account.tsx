@@ -85,6 +85,8 @@ function makeColumns(narrow: boolean): DataTableColumn<Entry>[] {
     align: 'right',
     sortable: true,
     sortDescFirst: true,
+    // The search reads what's shown.
+    format: value => money(Number(value), { sign: true }),
     cell: ({ amount: value }) => <Amount amount={value} />,
   };
   // A phone's row holds the day and the category under what it was.
@@ -94,6 +96,8 @@ function makeColumns(narrow: boolean): DataTableColumn<Entry>[] {
         id: 'title',
         header: 'What',
         isRowHeader: true,
+        accessor: ({ title, category, date: day }) =>
+          `${title} ${category} ${shortDay(day)}`,
         cell: ({ title, category, date: day }) => (
           <>
             <Span display="block">{title}</Span>
@@ -159,19 +163,32 @@ function AccountPage({ data }: { data: AccountData }) {
     setFlow('all');
     setCategory('');
     table.setSearch('');
+    table.setPage(1);
+  };
+  // A filter starts from the first page of what it finds.
+  const pickFlow = (next: string) => {
+    setFlow(next);
+    table.setPage(1);
+  };
+  const pickCategory = (next: string) => {
+    setCategory(next);
+    table.setPage(1);
   };
   const name = `${data.name} ${ending(data.last4)}`;
   const save = () => {
     const quoted = (text: string) => `"${text.replace(/"/g, '""')}"`;
-    const lines = rows.map(entry =>
-      [
-        entry.date,
-        quoted(entry.title),
-        entry.category,
-        entry.amount.toFixed(2),
-        entry.balance.toFixed(2),
-      ].join(',')
-    );
+    // What the table shows, on every page of it: searched, filtered, sorted.
+    const lines = table
+      .getRows()
+      .map(entry =>
+        [
+          entry.date,
+          quoted(entry.title),
+          entry.category,
+          entry.amount.toFixed(2),
+          entry.balance.toFixed(2),
+        ].join(',')
+      );
     saveFile(
       `thistlebrook-${data.id}.csv`,
       ['Date,What,Category,Amount,Balance', ...lines].join('\n'),
@@ -318,7 +335,7 @@ function AccountPage({ data }: { data: AccountData }) {
             <SegmentedControl
               aria-label="Which way"
               value={flow}
-              onChange={setFlow}
+              onChange={pickFlow}
             >
               {FLOWS.map(({ value, label }) => (
                 <SegmentedControl.Segment key={value} value={value}>
@@ -330,7 +347,7 @@ function AccountPage({ data }: { data: AccountData }) {
               aria-label="Category"
               fieldClassName="mb-0"
               value={category}
-              onChange={event => setCategory(event.target.value)}
+              onChange={event => pickCategory(event.target.value)}
             >
               <option value="">Every category</option>
               {categories.map(one => (

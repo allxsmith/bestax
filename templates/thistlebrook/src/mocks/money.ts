@@ -10,9 +10,9 @@ import {
   TODAY,
   billOf,
   cents,
-  comingUp,
   dayAfter,
   isSent,
+  type Coming,
   movedEntries,
   nameOf,
   statementOf,
@@ -56,6 +56,8 @@ interface Bank<State> {
   update: (change: (state: State) => State) => Promise<State>;
   /** Both balances, after everything the visitor has done. */
   held: (state: State) => Record<AccountId, number>;
+  /** Every payment on its way, the card's included. */
+  coming: (state: State) => Coming[];
   /** What the rest of the bank did to an account today: the card, rewards. */
   others: (state: State, account: AccountId) => Entry[];
 }
@@ -69,6 +71,7 @@ export function moneyHandlers<State extends MoneyState>({
   read,
   update,
   held,
+  coming: comingUp,
   others,
 }: Bank<State>) {
   const accountsOf = (state: State) =>
@@ -80,7 +83,11 @@ export function moneyHandlers<State extends MoneyState>({
     }));
 
   /** Adds a move, or says why it can't. The check and the write are one. */
-  const move = async (asked: Partial<Omit<Move, 'id'>>, latest: string) => {
+  const move = async (
+    asked: Partial<Omit<Move, 'id'>>,
+    latest: string,
+    autopay?: boolean
+  ) => {
     const { from, kind, to, amount, date } = asked;
     if (!isAccount(from)) return fail(400, 'Pick the account it leaves.');
     if (typeof amount !== 'number' || !(amount >= 0.01)) {
@@ -124,7 +131,16 @@ export function moneyHandlers<State extends MoneyState>({
           .trim()
           .slice(0, 60),
       };
-      return { ...state, moves: [...state.moves, made] };
+      return {
+        ...state,
+        moves: [...state.moves, made],
+        billers:
+          autopay === undefined
+            ? state.billers
+            : state.billers.map(biller =>
+                biller.id === to ? { ...biller, autopay } : biller
+              ),
+      };
     });
     return refused ? fail(409, refused) : json({ move: made });
   };
@@ -197,16 +213,13 @@ export function moneyHandlers<State extends MoneyState>({
         payees: state.payees,
         coming: comingUp(state)
           .filter(({ amount }) => amount < 0)
-          .map(({ id, date, title, amount, tag }) => ({
-            id,
-            date,
-            title,
-            amount,
-            tag,
+          .map(item => ({
+            ...item,
             every:
-              tag === 'Autopay'
+              item.tag === 'Autopay'
                 ? 'month'
-                : (state.moves.find(made => made.id === id)?.every ?? 'once'),
+                : (state.moves.find(made => made.id === item.id)?.every ??
+                  'once'),
           })),
         sent,
       };
@@ -304,6 +317,7 @@ export function moneyHandlers<State extends MoneyState>({
             date: made.date,
             title: nameOf(state, made),
             amount: made.amount,
+            biller: made.to,
           })),
       };
       return json(data);
@@ -315,13 +329,15 @@ export function moneyHandlers<State extends MoneyState>({
         from: AccountId;
         amount: number;
         date: string;
+        autopay: boolean;
       }>(request);
       const state = await read();
       const biller = state.billers.find(({ id }) => id === asked.id);
       if (!biller) return fail(404, "That biller isn't on your list.");
       return move(
         { ...asked, kind: 'biller', to: biller.id, every: 'once' },
-        biller.due
+        biller.due,
+        asked.autopay === true
       );
     }),
 

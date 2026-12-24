@@ -143,8 +143,8 @@ export interface Coming {
   title: string;
   amount: number;
   tag: 'Autopay' | 'Scheduled' | 'Expected';
-  /** The account it leaves or lands in. */
-  account: AccountId;
+  /** The account it leaves or lands in, or the card autopay takes it from. */
+  account: AccountId | 'debit';
 }
 
 /** The same day a month on, or that month's last when it's shorter. */

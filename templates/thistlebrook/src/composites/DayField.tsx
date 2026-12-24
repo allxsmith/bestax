@@ -16,6 +16,7 @@ export function DayField({
   min,
   max,
   hint = 'As MM/DD/YYYY',
+  problem,
   onChange,
   onRefused,
 }: {
@@ -26,6 +27,8 @@ export function DayField({
   min: string;
   max: string;
   hint?: string;
+  /** What's wrong with it once the form has checked, such as no day at all. */
+  problem?: string;
   onChange: (day: string) => void;
   /**
    * Told why a typed day was refused, and `undefined` once the field has one
@@ -35,6 +38,7 @@ export function DayField({
 }) {
   const [why, setWhy] = useState<string>();
   const [said, setSaid] = useState<Said[]>([]);
+  const wrong = why ?? problem;
   const linesRef = useRef(0);
   const settle = (next?: string) => {
     setWhy(next);
@@ -79,9 +83,9 @@ export function DayField({
           onChange(day ? isoDay(day) : '');
           settle();
         }}
-        message={why ?? hint}
-        messageColor={why ? 'danger' : undefined}
-        aria-invalid={why ? true : undefined}
+        message={wrong ?? hint}
+        messageColor={wrong ? 'danger' : undefined}
+        aria-invalid={wrong ? true : undefined}
       />
       <StatusRegion items={said} describe={sayText} />
     </Block>

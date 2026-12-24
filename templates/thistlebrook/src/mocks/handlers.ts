@@ -18,6 +18,7 @@ import {
   movedEntries,
   movedIn,
   type AccountId,
+  type Coming,
   type Entry,
 } from '../data/moves';
 import { seedMoney } from '../data/payees';
@@ -191,11 +192,36 @@ const NEXT_TITLES = {
   fixed: 'Everyday card, set amount',
 };
 
+/** Every payment on its way, soonest first, with what autopay pays the card. */
+function comingOf(state: BankState): Coming[] {
+  const { next } = cardOf(state);
+  const card: Coming[] = next
+    ? [
+        {
+          id: 'card',
+          date: next.date,
+          title: NEXT_TITLES[state.autopay.amount],
+          amount: -next.amount,
+          tag: 'Autopay',
+          account: state.autopay.from,
+        },
+      ]
+    : [];
+  return [...comingUp(state), ...card].sort((a, b) =>
+    a.date.localeCompare(b.date)
+  );
+}
+
+/** The latest payments, as the home page lists them and the search finds them. */
+const activityOf = (state: BankState) =>
+  [...movedToday(state), ...ACTIVITY].slice(0, 6);
+
 export const bankHandlers = [
   ...moneyHandlers<BankState>({
     read: () => store().read(),
     update: change => store().update(change),
     held: balancesOf,
+    coming: comingOf,
     others: cardEntries,
   }),
 
@@ -205,7 +231,7 @@ export const bankHandlers = [
     const layout: Layout = {
       cards: 2,
       frozen: state.frozen,
-      payees: ACTIVITY.map(({ id, title }) => ({ id, title })),
+      payees: activityOf(state).map(({ id, title }) => ({ id, title })),
       notices: [
         {
           id: 'n1',
@@ -265,21 +291,8 @@ export const bankHandlers = [
         const category = CATEGORIES.find(c => c.id === budget.id)!;
         return { ...budget, name: category.name, icon: category.icon };
       }),
-      activity: [...movedToday(state), ...ACTIVITY].slice(0, 6),
-      upcoming: [
-        ...comingUp(state),
-        ...(card.next
-          ? [
-              {
-                id: 'card',
-                date: card.next.date,
-                title: NEXT_TITLES[state.autopay.amount],
-                amount: -card.next.amount,
-                tag: 'Autopay',
-              },
-            ]
-          : []),
-      ].sort((a, b) => a.date.localeCompare(b.date)),
+      activity: activityOf(state),
+      upcoming: comingOf(state),
     };
     return json(overview);
   }),

@@ -177,7 +177,7 @@ export type NewMove = Omit<Move, 'id'> & { kind: 'account' | 'payee' };
 export interface MoveData {
   accounts: AccountChoice[];
   payees: Payee[];
-  coming: (Omit<Coming, 'account'> & { every: Move['every'] })[];
+  coming: (Coming & { every: Move['every'] })[];
   sent: {
     id: string;
     date: string;
@@ -202,7 +202,7 @@ export interface BillsData {
   accounts: AccountChoice[];
   bills: Bill[];
   paid: BillPayment[];
-  scheduled: BillPayment[];
+  scheduled: (BillPayment & { biller: string })[];
 }
 
 export type Decision = 'approved' | 'review' | 'declined';
@@ -261,6 +261,8 @@ export const bankApi = {
     from: AccountId;
     amount: number;
     date: string;
+    /** Whether the biller is on autopay after this. */
+    autopay: boolean;
   }) => post<{ move: Move }>('/api/bank/bills/pay', payment),
   setBillAutopay: (id: string, on: boolean) =>
     post<{ ok: true }>('/api/bank/bills/autopay', { id, on }),

@@ -82,8 +82,13 @@ export function PayDialog({
     const paid = await run(async () => {
       if (refused) throw new Error(`${refused}. Type that day again.`);
       if (!date) throw new Error('Pick the day to pay it.');
-      await bankApi.payBill({ id: bill.id, from, amount, date });
-      if (auto !== bill.autopay) await bankApi.setBillAutopay(bill.id, auto);
+      await bankApi.payBill({
+        id: bill.id,
+        from,
+        amount,
+        date,
+        autopay: auto,
+      });
     });
     if (paid) {
       onSaved(
@@ -206,7 +211,9 @@ export function AutopayDialog({
       intro={
         bill.status === 'paid'
           ? `Paid ${shortDay(bill.when)}.`
-          : `${money(bill.amount)}, due ${fullDay(bill.due)}.`
+          : bill.status === 'scheduled'
+            ? `The rest goes out ${fullDay(bill.when)}.`
+            : `${money(bill.left)}, due ${fullDay(bill.due)}.`
       }
       onClose={busy ? undefined : onClose}
       footer={

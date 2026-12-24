@@ -117,6 +117,10 @@ async function open(page, app, path) {
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
+// The account's list, and not the table of figures under its chart.
+const payments = page =>
+  page.getByRole('table', { name: /^Payments in and out/ });
+
 /**
  * Turns on a switch, a radio card or a checkbox by keyboard: its input is
  * drawn over, so Playwright calls it hidden and won't click it.
@@ -762,7 +766,7 @@ const SCENARIOS = {
       (await page.getByLabel('Amount', { exact: true }).inputValue()) === ''
     );
     await open(page, app, '/app/accounts/checking');
-    const first = page.getByRole('table').getByRole('row').nth(1);
+    const first = payments(page).getByRole('row').nth(1);
     const row = await first.innerText();
     expect(
       'the account lists it, over the balance it left',
@@ -777,6 +781,13 @@ const SCENARIOS = {
       (await page.getByText('$3,434.00').count()) > 0 &&
         (await page.getByText('To Teodor Achterberg').count()) > 0
     );
+    const found = await page.evaluate(async () => {
+      const { payees } = await (await fetch('/api/bank/layout')).json();
+      return payees.filter(({ id }) => !document.getElementById(id));
+    });
+    expect('every payment the search finds is on the page', !found.length, {
+      found,
+    });
     await button(page, 'Reset the data').click();
     await page.getByText('$3,434.00').first().waitFor({ state: 'detached' });
     expect(
@@ -790,8 +801,15 @@ const SCENARIOS = {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app/move');
     await press(page.getByRole('radio', { name: 'My accounts' }));
+    expect(
+      "the card's autopay is on its way too",
+      (await page.getByText('Everyday card, statement balance').count()) === 1
+    );
     await page.getByLabel('Amount', { exact: true }).fill('25');
     const when = page.getByRole('combobox', { name: 'When' });
+    await when.fill('');
+    await button(page, 'Review').click();
+    await page.getByText('Pick the day to send it.').waitFor();
     await when.fill('01/20/2027');
     await when.press('Tab');
     await button(page, 'Review').click();
@@ -917,16 +935,64 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // A bill set for later has still to go out, and a part paid is off it.
+  async 'a-bill-in-parts-adds-up'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/bills');
+    await button(page, 'Pay Dunmarrow Water').click();
+    const dialog = page.getByRole('dialog');
+    await press(dialog.getByRole('radio', { name: /Another amount/ }));
+    await dialog.getByLabel('Amount', { exact: true }).fill('20');
+    const day = dialog.getByRole('combobox', { name: 'On' });
+    await day.fill('12/19/2026');
+    await day.press('Tab');
+    await press(dialog.getByLabel('Pay it by itself from now on'));
+    await button(dialog, 'Pay $20.00').click();
+    await page.getByText('$20.00 goes to Dunmarrow Water on Dec 19.').waitFor();
+    expect(
+      'what is still to go out is the same three bills and amount',
+      (await page.getByText('$1,530.75').count()) === 1 &&
+        (await page
+          .getByText('3 bills still to go out before the new year.')
+          .count()) === 1
+    );
+    expect(
+      'autopay went on with the payment',
+      await page.getByText('5 of 6').isVisible()
+    );
+    await button(page, 'Change Dunmarrow Water').click();
+    expect(
+      'and has only the rest to pay',
+      await dialog.getByText('$21.75, due Sunday, December 20.').isVisible()
+    );
+    await page.close();
+  },
+
   async 'an-account-filters-and-saves'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app/accounts/checking');
     await page.getByLabel('Category').selectOption('Income');
-    const rows = page.getByRole('table').getByRole('row');
+    const rows = payments(page).getByRole('row');
     await settles(async () => (await rows.count()) === 7);
     expect(
       'only paydays are left',
       (await rows.count()) === 7 &&
         (await rows.filter({ hasText: 'Payroll' }).count()) === 6
+    );
+    await page.getByLabel('Category').selectOption('');
+    await page.getByRole('button', { name: /next/i }).click();
+    await page.getByLabel('Category').selectOption('Bills');
+    await page.getByLabel('Category').selectOption('');
+    expect(
+      'a filter starts from the newest again',
+      await settles(async () =>
+        /Quillhaven Mutual/.test(await rows.nth(1).innerText())
+      )
+    );
+    await page.getByLabel('Search payments').fill('1,450');
+    expect(
+      'the search finds an amount as it is written',
+      await settles(async () => (await rows.count()) === 4)
     );
     const [file] = await Promise.all([
       page.waitForEvent('download'),
@@ -935,6 +1001,19 @@ const SCENARIOS = {
     expect(
       'the file is named after the account',
       file.suggestedFilename() === 'thistlebrook-checking.csv'
+    );
+    const saved = await new Promise((done, fail) => {
+      let text = '';
+      file.createReadStream().then(stream => {
+        stream.on('data', part => (text += part));
+        stream.on('end', () => done(text));
+        stream.on('error', fail);
+      }, fail);
+    });
+    expect(
+      'and holds the rows the search left',
+      saved.trim().split('\n').length === 4 && /Brannock/.test(saved),
+      saved
     );
     await page
       .getByRole('link', { name: 'Savings', exact: true })
