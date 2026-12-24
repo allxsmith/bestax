@@ -1,21 +1,26 @@
 // Logs a note, a call, an email or a meeting on a contact's page, with a
 // follow-up task when it's wanted, and an Undo for a slip.
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { z } from 'zod';
 import {
   Box,
-  Button,
-  Checkbox,
   Column,
   Columns,
   Flex,
   Icon,
-  Input,
   SegmentedControl,
-  Select,
   Span,
-  TextArea,
   Toast,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormCheckbox,
+  FormInput,
+  FormSelect,
+  FormSubmit,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { crmApi } from '../api';
 import type { Contact, Kind } from '../data/seed';
 import { KIND } from './Tags';
@@ -34,51 +39,65 @@ const WORDS: Record<Kind, { did: string; outcomes?: string[] }> = {
   note: { did: 'Left a note on' },
 };
 
+const schema = z.object({
+  outcome: z.string(),
+  length: z.string().trim(),
+  deal: z.string(),
+  detail: z
+    .string()
+    .trim()
+    .min(1, 'Write a line, so the team knows what was said.'),
+  follow: z.boolean(),
+});
+
 export function Composer({ contact }: { contact: Contact }) {
   const { deals } = useCrm();
   const [send, problem] = useSend();
   const [kind, setKind] = useState<Kind>('call');
-  const [busy, setBusy] = useState(false);
-  const [missing, setMissing] = useState(false);
   const [logged, setLogged] = useState<{ undo: string; label: string }>();
   const words = useRef<HTMLTextAreaElement>(null);
-  // Once the message is on the page, so a screen reader reads it with the field.
-  const [misses, setMisses] = useState(0);
-  useEffect(() => {
-    if (misses) words.current?.focus();
-  }, [misses]);
   const about = deals.filter(d => d.company === contact.company && !d.lost);
+  /** The form with nothing in it, for one kind of activity. */
+  const blank = (one: Kind) => ({
+    outcome: WORDS[one].outcomes?.[0] ?? '',
+    length: '',
+    deal: about[0]?.id ?? '',
+    detail: '',
+    follow: true,
+  });
+  const form = useForm({
+    schema,
+    defaultValues: blank(kind),
+    shouldFocusError: false,
+  });
+  // Once the message is on the page, so a screen reader reads it with the field.
+  const { submitCount } = form.formState;
+  useEffect(() => {
+    if (submitCount && form.getFieldState('detail').invalid)
+      words.current?.focus();
+  }, [form, submitCount]);
   const { did, outcomes } = WORDS[kind];
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (busy) return;
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const text = (name: string) => String(data.get(name) ?? '').trim();
-    if (!text('detail')) {
-      setMissing(true);
-      setMisses(n => n + 1);
-      return;
-    }
-    setMissing(false);
-    setBusy(true);
-    const extra = [text('length'), text('outcome').toLowerCase()].filter(
-      Boolean
-    );
+  const submit = async ({
+    outcome,
+    length,
+    deal,
+    detail,
+    follow,
+  }: z.output<typeof schema>) => {
+    const extra = [length, outcome.toLowerCase()].filter(Boolean);
     const done = await send(async () => {
       const { undo } = await crmApi.log({
         contact: contact.id,
-        deal: text('deal') || undefined,
+        deal: deal || undefined,
         kind,
         title: [`${did} ${contact.name}`, ...extra].join(', '),
-        detail: text('detail'),
-        followUp: data.get('follow') === 'on',
+        detail,
+        followUp: follow,
       });
       setLogged({ undo, label: KIND[kind].label });
     });
-    setBusy(false);
-    if (done) form.reset();
+    if (done) form.reset(blank(kind));
   };
 
   return (
@@ -87,8 +106,13 @@ export function Composer({ contact }: { contact: Contact }) {
         aria-label="What to log"
         value={kind}
         onChange={value => {
-          setKind(value as Kind);
-          setMissing(false);
+          const next = value as Kind;
+          setKind(next);
+          // Each kind has its own outcomes, and some have none and no length.
+          const { outcome, length } = blank(next);
+          form.setValue('outcome', outcome);
+          if (!outcome) form.setValue('length', length);
+          form.clearErrors();
         }}
         size="small"
         mb="4"
@@ -99,19 +123,19 @@ export function Composer({ contact }: { contact: Contact }) {
           </SegmentedControl.Segment>
         ))}
       </SegmentedControl>
-      <form onSubmit={submit} noValidate>
+      <Form form={form} onSubmit={submit}>
         <Columns mb="0">
           {outcomes && (
             <>
               <Column>
-                <Select label="Outcome" name="outcome" isFullwidth key={kind}>
+                <FormSelect label="Outcome" name="outcome" isFullwidth>
                   {outcomes.map(outcome => (
                     <option key={outcome}>{outcome}</option>
                   ))}
-                </Select>
+                </FormSelect>
               </Column>
               <Column>
-                <Input
+                <FormInput
                   label="How long"
                   name="length"
                   placeholder="Such as 15 min"
@@ -120,30 +144,22 @@ export function Composer({ contact }: { contact: Contact }) {
             </>
           )}
           <Column>
-            <Select label="About" name="deal" isFullwidth>
+            <FormSelect label="About" name="deal" isFullwidth>
               {about.map(d => (
                 <option key={d.id} value={d.id}>
                   {d.name}
                 </option>
               ))}
               <option value="">Nothing in particular</option>
-            </Select>
+            </FormSelect>
           </Column>
         </Columns>
-        <TextArea
+        <FormTextArea
           ref={words}
           label="What you talked about"
           name="detail"
           rows={3}
           placeholder="And what happens next"
-          color={missing ? 'danger' : undefined}
-          aria-invalid={missing ? true : undefined}
-          message={
-            missing
-              ? 'Write a line, so the team knows what was said.'
-              : undefined
-          }
-          messageColor="danger"
         />
         <Flex
           alignItems="center"
@@ -151,15 +167,13 @@ export function Composer({ contact }: { contact: Contact }) {
           flexWrap="wrap"
           gap="2"
         >
-          <Checkbox name="follow" defaultChecked>
-            Add a follow-up for Friday
-          </Checkbox>
-          <Button color="primary" type="submit" isLoading={busy}>
+          <FormCheckbox name="follow">Add a follow-up for Friday</FormCheckbox>
+          <FormSubmit color="primary">
             <Icon name="check" />
             <Span>Log the {KIND[kind].label.toLowerCase()}</Span>
-          </Button>
+          </FormSubmit>
         </Flex>
-      </form>
+      </Form>
       {logged && (
         <Toast
           key={logged.undo}

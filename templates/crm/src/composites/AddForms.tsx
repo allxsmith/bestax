@@ -1,130 +1,18 @@
-// The two shorter forms, each in a modal card: a task, and a contact. What's
-// wrong shows beside each field and in a line over the form, which takes focus
-// so it's heard.
-import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Button, Buttons, Input, Modal, Select } from '@allxsmith/bestax-bulma';
-import { errorMessage } from '../blocks/auth-kit';
+// The two shorter forms, each in a modal card: a task, and a contact.
+import { z } from 'zod';
+import { FormInput, FormSelect, useForm } from '@allxsmith/bestax-forms';
 import { crmApi } from '../api';
-import { TODAY, type Contact, type Relationship } from '../data/seed';
-import { DayInput } from './DayInput';
-import { ErrorNote } from './ErrorNote';
+import { TODAY, type Contact } from '../data/seed';
+import { DayInput, dayPicked, toDate } from './DayInput';
+import { FormCard } from './FormCard';
 import { useCrm } from './useCrm';
 
-/** Reads a field, without the spaces round it. */
-type Read = (name: string) => string;
-/** What's wrong with each field that needs a look, by its name. */
-type Wrong = Partial<Record<string, string>>;
-
-/** The props that mark a field and say what's wrong with it. */
-const marked = (message: string | undefined) =>
-  ({
-    color: message ? 'danger' : undefined,
-    'aria-invalid': message ? true : undefined,
-    message,
-    messageColor: 'danger',
-  }) as const;
-
-/** A form in a modal card, which closes once `send` has gone through. */
-function FormCard({
-  id,
-  title,
-  submitLabel,
-  open,
-  onClose,
-  check,
-  send,
-  children,
-}: {
-  id: string;
-  title: string;
-  submitLabel: string;
-  open: boolean;
-  onClose: () => void;
-  /** What needs a look before it's sent. Nothing found, it goes. */
-  check: (text: Read) => Wrong;
-  send: (text: Read) => Promise<unknown>;
-  /** The fields, given what's wrong with them. */
-  children: (wrong: Wrong) => ReactNode;
-}) {
-  const { refresh } = useCrm();
-  const [wrong, setWrong] = useState<Wrong>({});
-  const [failed, setFailed] = useState<string>();
-  // Each try shows its own error, so each moves focus to it.
-  const [tries, setTries] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const sending = useRef(false);
-  const [opening, setOpening] = useState(0);
-  const [wasOpen, setWasOpen] = useState(open);
-  if (open !== wasOpen) {
-    setWasOpen(open);
-    if (open) {
-      setOpening(n => n + 1);
-      setWrong({});
-      setFailed(undefined);
-    }
-  }
-  const count = Object.keys(wrong).length;
-  // A form that's sending stays open, so what comes back has a place to show.
-  const close = () => {
-    if (!busy) onClose();
-  };
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (sending.current) return;
-    const form = new FormData(event.currentTarget);
-    const text = (name: string) => String(form.get(name) ?? '').trim();
-    const found = check(text);
-    setWrong(found);
-    setFailed(undefined);
-    if (Object.keys(found).length) {
-      setTries(n => n + 1);
-      return;
-    }
-    sending.current = true;
-    setBusy(true);
-    try {
-      await send(text);
-      onClose();
-      await refresh();
-    } catch (problem) {
-      setFailed(errorMessage(problem));
-      setTries(n => n + 1);
-    } finally {
-      sending.current = false;
-      setBusy(false);
-    }
-  };
-  return (
-    <Modal
-      type="card"
-      active={open}
-      onClose={close}
-      modalCardTitle={title}
-      modalCardFoot={
-        <Buttons>
-          <Button color="primary" type="submit" form={id} isLoading={busy}>
-            {submitLabel}
-          </Button>
-          <Button onClick={close} disabled={busy}>
-            Cancel
-          </Button>
-        </Buttons>
-      }
-    >
-      <form id={id} key={opening} onSubmit={submit} noValidate>
-        {(count > 0 || failed) && (
-          <ErrorNote tries={tries}>
-            {failed ??
-              (count === 1
-                ? 'One field needs a look before this can be added.'
-                : `${count} fields need a look before this can be added.`)}
-          </ErrorNote>
-        )}
-        {children(wrong)}
-      </form>
-    </Modal>
-  );
-}
+const taskSchema = z.object({
+  title: z.string().trim().min(1, 'Say what there is to do.'),
+  due: dayPicked('Pick the day it’s due.'),
+  contact: z.string(),
+  company: z.string(),
+});
 
 export function AddTask({
   open,
@@ -139,70 +27,83 @@ export function AddTask({
   /** Whom it could be with, to pick from. */
   people?: Contact[];
 }) {
-  const { companies } = useCrm();
+  const { companies, refresh } = useCrm();
+  const form = useForm({
+    schema: taskSchema,
+    defaultValues: {
+      title: '',
+      due: toDate(TODAY),
+      contact: '',
+      company: companies[0]?.id ?? '',
+    },
+    // The line over the form takes the focus, not the first field.
+    shouldFocusError: false,
+  });
   return (
     <FormCard
       id="add-task"
       title="Add a task"
       submitLabel="Add the task"
+      until="this can be added"
+      form={form}
       open={open}
       onClose={onClose}
-      check={text => ({
-        ...(!text('title') && { title: 'Say what there is to do.' }),
-        ...(!text('due') && { due: 'Pick the day it’s due.' }),
-      })}
-      send={text =>
-        crmApi.addTask({
-          title: text('title'),
-          due: text('due'),
-          company: about?.company ?? text('company'),
+      send={async ({ title, due, contact, company }) => {
+        await crmApi.addTask({
+          title,
+          due,
+          company: about?.company ?? company,
           deal: about?.deal,
-          contact: about?.contact ?? (text('contact') || undefined),
-        })
-      }
+          contact: about?.contact ?? (contact || undefined),
+        });
+        onClose();
+        await refresh();
+      }}
     >
-      {wrong => (
-        <>
-          <Input
-            label="What there is to do"
-            name="title"
-            placeholder="Such as: Call Owen about the kickoff"
-            required
-            {...marked(wrong.title)}
-          />
-          <DayInput
-            label="Due"
-            name="due"
-            from={TODAY}
-            start={TODAY}
-            required
-            color={wrong.due ? 'danger' : undefined}
-            message={wrong.due}
-          />
-          {people && (
-            <Select label="Who it’s with" name="contact" isFullwidth>
-              <option value="">Nobody in particular</option>
-              {people.map(p => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </Select>
-          )}
-          {!about && (
-            <Select label="About" name="company" isFullwidth>
-              {companies.map(c => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </Select>
-          )}
-        </>
+      <FormInput
+        label="What there is to do"
+        name="title"
+        placeholder="Such as: Call Owen about the kickoff"
+        required
+      />
+      <DayInput label="Due" name="due" from={TODAY} required />
+      {people && (
+        <FormSelect label="Who it’s with" name="contact" isFullwidth>
+          <option value="">Nobody in particular</option>
+          {people.map(p => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </FormSelect>
+      )}
+      {!about && (
+        <FormSelect label="About" name="company" isFullwidth>
+          {companies.map(c => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </FormSelect>
       )}
     </FormCard>
   );
 }
+
+const contactSchema = z.object({
+  name: z.string().trim().min(1, 'Enter their name.'),
+  // Trimmed first, since a phone can fill in an address with a space after it.
+  email: z
+    .string()
+    .trim()
+    .pipe(z.email('Enter an email address, such as owen@example.com.')),
+  role: z.string().trim(),
+  company: z
+    .string()
+    .trim()
+    .min(1, 'Pick a company, or type a new one’s name.'),
+  relationship: z.enum(['Lead', 'Prospect', 'Client']),
+});
 
 export function AddContact({
   open,
@@ -211,75 +112,62 @@ export function AddContact({
   open: boolean;
   onClose: () => void;
 }) {
-  const { companies } = useCrm();
+  const { companies, refresh } = useCrm();
+  const form = useForm({
+    schema: contactSchema,
+    defaultValues: {
+      name: '',
+      email: '',
+      role: '',
+      company: '',
+      relationship: 'Lead',
+    },
+    // The line over the form takes the focus, not the first field.
+    shouldFocusError: false,
+  });
   return (
     <FormCard
       id="add-contact"
       title="Add a contact"
       submitLabel="Add the contact"
+      until="this can be added"
+      form={form}
       open={open}
       onClose={onClose}
-      check={text => ({
-        ...(!text('name') && { name: 'Enter their name.' }),
-        ...(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text('email')) && {
-          email: 'Enter an email address, such as owen@example.com.',
-        }),
-        ...(!text('company') && {
-          company: 'Pick a company, or type a new one’s name.',
-        }),
-      })}
-      send={text =>
-        crmApi.addContact({
-          name: text('name'),
-          email: text('email'),
-          role: text('role'),
-          company: text('company'),
-          relationship: text('relationship') as Relationship,
-        })
-      }
+      send={async contact => {
+        await crmApi.addContact(contact);
+        onClose();
+        await refresh();
+      }}
     >
-      {wrong => (
-        <>
-          <Input
-            label="Name"
-            name="name"
-            required
-            iconLeftName="user"
-            {...marked(wrong.name)}
-          />
-          <Input
-            label="Email"
-            name="email"
-            type="email"
-            required
-            iconLeftName="envelope"
-            {...marked(wrong.email)}
-          />
-          <Input label="Role" name="role" placeholder="Such as: COO" />
-          <Input
-            label="Company"
-            name="company"
-            list="contact-companies"
-            autoComplete="off"
-            required
-            iconLeftName="building"
-            color={wrong.company ? 'danger' : undefined}
-            aria-invalid={wrong.company ? true : undefined}
-            message={wrong.company ?? 'Pick one, or type a new name to add it.'}
-            messageColor={wrong.company ? 'danger' : undefined}
-          />
-          <datalist id="contact-companies">
-            {companies.map(c => (
-              <option key={c.id} value={c.name} />
-            ))}
-          </datalist>
-          <Select label="Relationship" name="relationship" defaultValue="Lead">
-            <option>Lead</option>
-            <option>Prospect</option>
-            <option>Client</option>
-          </Select>
-        </>
-      )}
+      <FormInput label="Name" name="name" required iconLeftName="user" />
+      <FormInput
+        label="Email"
+        name="email"
+        type="email"
+        required
+        iconLeftName="envelope"
+      />
+      <FormInput label="Role" name="role" placeholder="Such as: COO" />
+      <FormInput
+        label="Company"
+        name="company"
+        list="contact-companies"
+        autoComplete="off"
+        required
+        iconLeftName="building"
+        message="Pick one, or type a new name to add it."
+      />
+      <datalist id="contact-companies">
+        {companies.map(c => (
+          <option key={c.id} value={c.name} />
+        ))}
+      </datalist>
+      <FormSelect label="Relationship" name="relationship">
+        {contactSchema.shape.relationship.options.map(one => (
+          <option key={one}>{one}</option>
+        ))}
+      </FormSelect>
     </FormCard>
   );
 }
