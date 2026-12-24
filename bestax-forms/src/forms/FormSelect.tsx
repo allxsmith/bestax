@@ -70,8 +70,9 @@ export type FormSelectProps<TFieldValues extends FieldValues = FieldValues> =
  * (`<option value="">Pick one</option>`) when the field can start empty:
  * without one, a browser shows the first option while the form still holds
  * nothing.
- * An enum field takes no `""` as its default, so leave it out of
- * `defaultValues` to start there.
+ * An enum field takes no `""` as its default, so give it `undefined` in
+ * `defaultValues` to start there. A field with no entry there leaves the
+ * form dirty after `form.reset()`.
  *
  * Your own `onChange` gets the event, as on `Select`, before the form does.
  *
