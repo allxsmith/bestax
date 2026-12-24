@@ -591,11 +591,12 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
     // turns it.
     const { noteOwn, noteReset } = useFollowValue({
       dates: [ownValue],
+      unitOf: d => startOfPeriod(d, granularity, firstDayOfWeek),
       inline,
       open,
       containerRef,
       turnTo: date => {
-        focusOn(clampDate(date, lowerBound, max));
+        setFocusedDate(clampDate(date, lowerBound, max));
         setPresetPicks(n => n + 1);
       },
     });
@@ -646,7 +647,7 @@ export const DateInputBase = forwardRef<HTMLInputElement, DateInputBaseProps>(
           ).getTime();
         if (!Object.is(periodOf(back), periodOf(value))) {
           commitValue(back);
-          noteReset();
+          noteReset([back]);
         }
       },
       { otherRef: inputRef, form }

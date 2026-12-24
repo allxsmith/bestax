@@ -671,7 +671,7 @@ export const DateTimeInputBase = forwardRef<
       const back = defaultValue ?? null;
       if (!Object.is(back?.getTime(), value?.getTime())) {
         commitValue(back);
-        noteReset();
+        noteReset([back]);
       }
     },
     { otherRef: inputRef, form }

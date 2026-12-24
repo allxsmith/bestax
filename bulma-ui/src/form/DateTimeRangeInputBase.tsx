@@ -520,18 +520,16 @@ export const DateTimeRangeInputBase = forwardRef<
   const [turns, countTurn] = useReducer((count: number) => count + 1, 0);
   // The calendar turns to a date the user didn't pick or type, as typing one
   // turns it: a start as the first month on show, and an end as the last.
-  const { noteOwn, noteReset } = useFollowValue({
+  const { noteOwn, noteStart, noteReset } = useFollowValue({
     dates: range,
+    isRange: true,
     inline,
     open,
     containerRef,
-    turnTo: date => {
+    turnTo: (date, place) => {
       const shown = clampDate(date, lowerBound, max);
       setFocusedDate(shown);
-      showTypedDay(
-        shown,
-        range[0] && isSameDay(range[0], date) ? 'first' : 'last'
-      );
+      showTypedDay(shown, place === 0 ? 'first' : 'last');
       countTurn();
     },
   });
@@ -838,7 +836,7 @@ export const DateTimeRangeInputBase = forwardRef<
         !Object.is(back[1]?.getTime(), end?.getTime())
       ) {
         commitRange(back);
-        noteReset();
+        noteReset(back);
       }
     },
     { form }
@@ -1035,6 +1033,7 @@ export const DateTimeRangeInputBase = forwardRef<
             // DateRangeInput.
             range={range}
             onRangeSelect={handleRangeSelect}
+            onRangeStart={noteStart}
             allowDisabledInRange={allowDisabledInRange}
             focusedDate={focusedDate}
             onFocusedDateChange={setFocusedDate}

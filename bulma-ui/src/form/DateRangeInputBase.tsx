@@ -44,7 +44,6 @@ import {
   floorMin,
   isDayUnselectable,
   isPeriodUnselectable,
-  isSameDay,
   isWithin,
   startOfDay,
   startOfPeriod,
@@ -663,24 +662,17 @@ export const DateRangeInputBase = forwardRef<
 
   // The calendar turns to a date the user didn't pick or type, as typing one
   // turns it: a start as the first month on show, and an end as the last.
-  const { noteOwn, noteReset } = useFollowValue({
+  const { noteOwn, noteStart, noteReset } = useFollowValue({
     dates: range,
+    isRange: true,
+    unitOf,
     inline,
     open,
     containerRef,
-    turnTo: date => {
+    turnTo: (date, place) => {
       const shown = clampDate(startOfDay(date), lowerBound, max);
-      setFocusedDate(prev =>
-        // A week begins in the month before at times, so focus already in it
-        // stays.
-        !isDayGranularity && unitOf(prev).getTime() === unitOf(shown).getTime()
-          ? prev
-          : shown
-      );
-      showTypedDay(
-        shown,
-        range[0] && isSameDay(range[0], date) ? 'first' : 'last'
-      );
+      setFocusedDate(shown);
+      showTypedDay(shown, place === 0 ? 'first' : 'last');
       setPresetPicks(n => n + 1);
     },
   });
@@ -720,7 +712,7 @@ export const DateRangeInputBase = forwardRef<
         !Object.is(back[1]?.getTime(), end?.getTime())
       ) {
         commitRange(back);
-        noteReset();
+        noteReset([from, to]);
       }
     },
     { form }
@@ -1082,6 +1074,7 @@ export const DateRangeInputBase = forwardRef<
         granularity={granularity}
         range={range}
         onRangeSelect={handleRangeSelect}
+        onRangeStart={noteStart}
         allowDisabledInRange={allowDisabledInRange}
         focusedDate={focusedDate}
         onFocusedDateChange={setFocusedDate}

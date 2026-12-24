@@ -284,6 +284,19 @@ describe.each(PICKERS)('$name', ({ show, own, isRange }) => {
     shows('March 2026');
   });
 
+  it('counts a date it turned down as its own once it has cleared', async () => {
+    const { rerender } = render(show(MARCH, inline));
+    act(() => day(20).focus());
+    pick(20);
+    act(() => nextMonth().focus());
+    fireEvent.click(nextMonth());
+    rerender(show(null, inline));
+    rerender(show(new Date(2026, 2, 20), inline));
+    act(() => nextMonth().blur());
+    await settle();
+    shows('March 2026');
+  });
+
   it('drops a waiting turn once the user picks', async () => {
     // The app keeps its own value, so the pick changes nothing it holds.
     const { rerender } = render(show(MARCH, inline));
@@ -325,6 +338,23 @@ describe('MultiDateInput, with several dates', () => {
     shows('December 2026');
     rerender(multi(JAN, AUG));
     shows('December 2026');
+  });
+
+  it('still turns after the user takes another date away', () => {
+    const onChange = vi.fn();
+    const picker = (...value: Date[]) => (
+      <MultiDateInput value={value} onChange={onChange} />
+    );
+    const { rerender } = render(picker(MARCH));
+    toggle();
+    rerender(picker(MARCH, JUNE));
+    fireEvent.click(day(12));
+    expect(onChange).toHaveBeenLastCalledWith([JUNE]);
+    shows('March 2026');
+    rerender(picker(JUNE));
+    toggle();
+    toggle();
+    shows('June 2027');
   });
 
   it('forgets a waiting date the app takes away again', async () => {
@@ -404,6 +434,49 @@ describe.each([
     expect(months()).toEqual(['January 2026', 'February 2026']);
   });
 
+  it('turns to a start that was the end before', () => {
+    const { rerender } = render(range(at(0, 1), at(1, 1)));
+    rerender(range(at(1, 1), at(2, 1)));
+    shows('February 2026');
+  });
+
+  it('turns to the start of a range set an end at a time', async () => {
+    const { rerender } = render(range(at(0, 5), at(0, 8)));
+    act(() => nextMonth().focus());
+    rerender(range(at(4, 5), null));
+    rerender(range(at(4, 5), at(9, 8)));
+    act(() => nextMonth().blur());
+    await settle();
+    shows('May 2026');
+  });
+
+  it('keeps a start picked while a turn waits', async () => {
+    const onChange = vi.fn();
+    const at20 = (to: Date) => (
+      <Picker inline value={[to, to]} onChange={onChange} />
+    );
+    const { rerender } = render(at20(at(2, 12)));
+    act(() => day(12).focus());
+    rerender(at20(at(5, 10)));
+    fireEvent.click(day(20));
+    act(() => (document.activeElement as HTMLElement).blur());
+    await settle();
+    shows('March 2026');
+    fireEvent.click(day(25));
+    const [[[from, to]]] = onChange.mock.calls as [[[Date, Date]]];
+    expect([from.getDate(), to.getDate()]).toEqual([20, 25]);
+  });
+
+  it('still turns a popover closed on a start picked while a turn waits', () => {
+    const { rerender } = render(<Picker value={[MARCH, MARCH]} />);
+    toggle();
+    rerender(<Picker value={[JUNE, JUNE]} />);
+    fireEvent.click(day(20));
+    toggle();
+    toggle();
+    shows('June 2027');
+  });
+
   it('closes the year list opened from the header', () => {
     const { rerender } = render(range(at(0, 5), at(0, 8)));
     fireEvent.click(screen.getByRole('button', { name: /January 2026/ }));
@@ -471,6 +544,96 @@ it('closes the year list opened from the header with a form reset', () => {
     vi.useRealTimers();
   }
 });
+
+it('still turns after the time of day is changed while a turn waits', () => {
+  const onChange = vi.fn();
+  const picker = (from: Date, to: Date) => (
+    <DateTimeRangeInput value={[from, to]} onChange={onChange} />
+  );
+  const { rerender } = render(picker(MARCH, MARCH));
+  toggle();
+  rerender(picker(JUNE, new Date(2027, 5, 12)));
+  fireEvent.click(document.querySelector('.datetimeinput-footer-time')!);
+  fireEvent.keyDown(screen.getAllByRole('spinbutton')[0], { key: 'ArrowUp' });
+  expect(onChange).toHaveBeenCalledOnce();
+  const [[[from, to]]] = onChange.mock.calls as [[[Date, Date]]];
+  expect(from.getDate()).toBe(JUNE.getDate());
+  rerender(picker(from, to));
+  toggle();
+  toggle();
+  shows('June 2027');
+});
+
+it.each([
+  [
+    'DateInput',
+    (from: Date) => <DateInput inline defaultValue={from} granularity="week" />,
+    1,
+  ],
+  [
+    'MultiDateInput',
+    (from: Date) => (
+      <MultiDateInput inline defaultValue={[from]} granularity="week" />
+    ),
+    1,
+  ],
+  [
+    'DateRangeInput',
+    (from: Date) => (
+      <DateRangeInput
+        inline
+        defaultValue={[from, new Date(2026, 4, 8)]}
+        granularity="week"
+      />
+    ),
+    2,
+  ],
+])(
+  '%s goes back to the month a week of its default names',
+  (_name, make, picks) => {
+    vi.useFakeTimers();
+    try {
+      // Friday 1 May 2026, in the week of Sunday 26 April.
+      render(<form>{make(new Date(2026, 4, 1))}</form>);
+      fireEvent.click(nextMonth());
+      fireEvent.click(day(10));
+      if (picks > 1) fireEvent.click(day(17));
+      fireEvent.click(nextMonth());
+      act(() => document.querySelector('form')!.reset());
+      act(() => void vi.runAllTimers());
+      shows('May 2026');
+    } finally {
+      vi.useRealTimers();
+    }
+  }
+);
+
+it.each([
+  [
+    'DateInput',
+    (d: Date) => <DateInput inline granularity="month" value={d} />,
+  ],
+  [
+    'MultiDateInput',
+    (d: Date) => <MultiDateInput inline granularity="month" value={[d]} />,
+  ],
+  [
+    'DateRangeInput',
+    (d: Date) => (
+      <DateRangeInput inline granularity="month" value={[null, d]} />
+    ),
+  ],
+])(
+  '%s takes a month given by its last day as the one it was',
+  (_name, make) => {
+    const { rerender } = render(make(new Date(2027, 1, 1)));
+    fireEvent.click(screen.getByRole('button', { name: 'Next year' }));
+    rerender(make(new Date(2027, 1, 28)));
+    shows('2028');
+    rerender(make(new Date(2027, 2, 31)));
+    shows('2027');
+  }
+);
 
 it('stays put for a time of day that changes on the same day', () => {
   const { rerender } = render(<DateTimeInput inline value={MARCH} />);

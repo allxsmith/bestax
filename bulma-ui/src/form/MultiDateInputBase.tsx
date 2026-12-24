@@ -29,6 +29,7 @@ import {
   clampFocus,
   pickedPeriods,
   startOfDay,
+  startOfPeriod,
   togglePicked,
   isPickRuledOut,
 } from './_pickerInternals/dateUtils';
@@ -355,6 +356,7 @@ export const MultiDateInputBase = forwardRef<
   const { noteOwn, noteReset } = useFollowValue({
     // Each date itself, since its period can start in the month before.
     dates: pickedPeriods(held),
+    unitOf: d => startOfPeriod(d, granularity, firstDayOfWeek),
     inline,
     open,
     containerRef,
@@ -420,7 +422,7 @@ export const MultiDateInputBase = forwardRef<
         back.every((d, i) => d.getTime() === dates[i]?.getTime());
       if (unchanged) return;
       setHeld(back);
-      noteReset();
+      noteReset(pickedPeriods(defaultValue ?? NO_DATES));
       onChange?.(back);
     },
     { form }
