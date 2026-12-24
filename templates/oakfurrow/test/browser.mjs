@@ -1018,6 +1018,13 @@ const SCENARIOS = {
       (await inside.getByText('WREN TOLLIVER').count()) > 0
     );
     expect(
+      'and is the first one, with nothing on its way',
+      state.card.last4 === '0001' &&
+        !state.card.replacement &&
+        !state.card.limits.blocked.length,
+      state.card
+    );
+    expect(
       'the first list is empty, and nothing waits or repeats',
       state.lists.length === 1 &&
         !state.lists[0].symbols.length &&
@@ -1859,6 +1866,124 @@ const SCENARIOS = {
       'and Reset thaws it',
       await settles(async () => !(await account(page)).frozen)
     );
+  },
+
+  async 'the-card-keeps-its-limits'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    await page.getByRole('button', { name: 'Edit limits' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Spending limits' });
+    const month = dialog.getByLabel('A month, in dollars');
+    const each = dialog.getByLabel('Each purchase, in dollars');
+    const save = dialog.getByRole('button', { name: 'Save limits' });
+    await month.fill('600');
+    await each.fill('700');
+    await save.click();
+    await dialog.getByText("That's more than the month's limit.").waitFor();
+    expect(
+      "a purchase over the month's limit is not saved",
+      (await account(page)).card.limits.monthly === 2000
+    );
+    await each.fill('300');
+    await dialog.locator('label', { hasText: 'Restaurants' }).click();
+    await save.click();
+    await page.getByText('Spending limits saved.').first().waitFor();
+    const { limits } = (await account(page)).card;
+    expect(
+      'the limits are kept',
+      limits.monthly === 600 &&
+        limits.perPurchase === 300 &&
+        limits.blocked.join() === 'travel,restaurants',
+      limits
+    );
+    await page.getByText('Travel, Restaurants', { exact: true }).waitFor();
+    expect(
+      'and the page says the month is over its new one',
+      (await page.getByText('over the $600 limit').count()) === 1
+    );
+    for (const asked of [
+      { monthly: 100, perPurchase: 50, blocked: [] },
+      { monthly: 2000, perPurchase: 2500, blocked: [] },
+      { monthly: 9000, perPurchase: 50, blocked: [] },
+      { monthly: null, perPurchase: 50, blocked: [] },
+      { monthly: 2000, perPurchase: 500, blocked: 'travel,cash' },
+      { monthly: 2000, perPurchase: 500, blocked: 1 },
+    ]) {
+      const { status } = await ask(page, 'card/limits', asked);
+      expect(`the mock refuses ${JSON.stringify(asked)}`, status === 400);
+    }
+    await page.close();
+  },
+
+  async 'a-lost-card-gets-a-new-number'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 320);
+    await ask(page, 'card/freeze', { frozen: true });
+    await open(page, app, '/app/card');
+    const replace = async reason => {
+      await page.getByRole('button', { name: 'Replace', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Replace the card' });
+      await dialog.locator('label', { hasText: reason }).click();
+      await dialog.getByRole('button', { name: 'Replace card' }).click();
+      await dialog.waitFor({ state: 'detached' });
+    };
+    const face = ending =>
+      page.getByRole('img', { name: `Oakfurrow card, ending ${ending}` });
+    await replace("It's damaged");
+    await page.getByText(/^Ending 0001, ordered /).waitFor();
+    const damaged = await account(page);
+    expect(
+      'a damaged card keeps its number, and stays frozen',
+      damaged.card.last4 === '0001' && damaged.frozen,
+      damaged.card
+    );
+    await replace("It's lost");
+    await page.getByText(/^Ending 0005, ordered /).waitFor();
+    await face('0005').waitFor();
+    const lost = await account(page);
+    expect(
+      'a lost one has a new number, and nothing left to freeze',
+      lost.card.last4 === '0005' && !lost.frozen,
+      lost.card
+    );
+    expect(
+      'and its limits',
+      lost.card.limits.monthly === 2000 &&
+        lost.card.limits.blocked.join() === 'travel',
+      lost.card
+    );
+    expect(
+      'the page still fits the phone',
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth
+      )
+    );
+    const { status } = await ask(page, 'card/replace', { reason: 'bored' });
+    expect('the mock wants a reason it knows', status === 400, status);
+    await page.close();
+  },
+
+  async 'a-new-card-is-on-its-way-for-a-week'({ browser, app, expect }) {
+    const context = await browser.newContext({ locale: 'en-US' });
+    await context.clock.setFixedTime(new Date('2026-12-01T17:00:00Z'));
+    const page = await signedIn(context, app);
+    await ask(page, 'card/replace', { reason: 'lost' });
+    for (const [day, words] of [
+      ['2026-12-08', 1],
+      ['2026-12-09', 0],
+    ]) {
+      await context.clock.setFixedTime(new Date(`${day}T17:00:00Z`));
+      // The session has ended by then, so they sign in again.
+      const later = await signedIn(context, app);
+      await open(later, app, '/app/card');
+      await later
+        .getByRole('img', { name: 'Oakfurrow card, ending 0005' })
+        .waitFor();
+      const said = await later.getByText('A new card is on its way').count();
+      expect(`on ${day} the page says so ${words} times`, said === words, said);
+    }
+    await context.close();
   },
 
   // Each browser restores a page's place in its own way, so each is tried.
