@@ -14,6 +14,8 @@ and nothing you type leaves your browser.
   made of, and what its cost comes to in a year.
 - **Pricing:** three plans, how much room each has, and which one fits what you'd use.
 - **Card:** how a purchase buys a sliver of a share, a year of them, and the terms.
+- **Open an account:** a form in steps, from a name to a first deposit. It starts the demo over with
+  the account it opens, and it never asks for a number that opens a real one.
 - **Portfolio:** what the shares are worth now and were worth over the last months, how they're
   split, what each cost, and your first watchlist.
 - **Stocks in the app:** every company and fund, or only the funds, or the ones you watch or hold.

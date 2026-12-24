@@ -11,7 +11,7 @@
 /* global document, NodeFilter, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
-const PUBLIC = ['/', '/stocks', '/funds', '/pricing', '/card'];
+const PUBLIC = ['/', '/stocks', '/funds', '/pricing', '/card', '/apply'];
 const SIGNED_IN = [
   '/app',
   '/app/stocks',
@@ -774,6 +774,105 @@ const SCENARIOS = {
       'a year that is over is final',
       (await page.getByText('Final', { exact: true }).count()) > 0
     );
+  },
+
+  async 'opening-an-account-starts-one'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+    });
+    const page = await context.newPage();
+    // A form left half filled, on the plan it starts on.
+    await open(page, app, '/apply');
+    await page.getByLabel('First name').fill('Wren');
+    await open(page, app, '/pricing');
+    await page.getByRole('link', { name: 'Start with Orchard' }).click();
+    const next = page.locator('form button[type="submit"]');
+    await next.click();
+    await page.getByText('2 things need a look').waitFor();
+    await page.getByLabel('First name').fill('Wren');
+    await page.getByLabel('Last name').fill('Tolliver');
+    await page.getByLabel('Email').fill('wren@example.com');
+    expect(
+      'the card prints the name as it is typed',
+      (await page.getByText('WREN TOLLIVER').count()) > 0
+    );
+    await next.click();
+    await page.getByRole('heading', { name: 'Pick a plan' }).waitFor();
+    expect(
+      "the pricing page's plan is picked already",
+      await page.getByRole('radio', { name: /^Orchard/ }).isChecked()
+    );
+    expect(
+      'and the address lets go of it',
+      !new URL(page.url()).search,
+      page.url()
+    );
+    await page.getByText(/^Grove, /).click();
+    await page.waitForTimeout(300);
+    expect(
+      'so another plan stays picked',
+      await page.getByRole('radio', { name: /^Grove/ }).isChecked()
+    );
+    await page.getByText(/^Orchard, /).click();
+    await next.click();
+    await page.getByRole('heading', { name: 'Your first deposit' }).waitFor();
+    await page.getByText('$5,000', { exact: true }).click();
+    // A reload keeps what's answered so far, in this tab.
+    await page.reload();
+    await page.getByText('WREN TOLLIVER').first().waitFor();
+    await next.click();
+    await page
+      .getByRole('heading', { name: 'What should the card plant?' })
+      .waitFor();
+    await page.getByText('Harrowgate Robotics', { exact: true }).click();
+    await next.click();
+    await page.getByRole('button', { name: 'Open the account' }).click();
+    await page.getByText('Your demo account is open').waitFor();
+    await page.getByRole('link', { name: 'Make a sign-in' }).waitFor();
+    const inside = await signedIn(context, app);
+    await open(inside, app, '/app');
+    const state = await account(inside);
+    expect(
+      'the account is the one asked for',
+      state.plan === 'orchard' &&
+        state.cash === 5000 &&
+        state.rewardsBuy === 'HRWG' &&
+        !state.trades.length &&
+        !Object.keys(state.holdings).length,
+      state
+    );
+    // A new account has nothing in it, and no page trips over that.
+    for (const path of SIGNED_IN) await open(inside, app, path);
+    await open(inside, app, '/app/tax');
+    expect(
+      'and no years it never had',
+      (await inside.getByRole('radio').count()) <= 1
+    );
+    await context.close();
+  },
+
+  async 'an-open-account-is-not-replaced'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      viewport: { width: 1280, height: 900 },
+    });
+    const page = await signedIn(context, app);
+    await open(page, app, '/app');
+    const before = await account(page);
+    await open(page, app, '/pricing');
+    expect(
+      'a customer is not offered a new account beside a plan',
+      (await page.getByRole('link', { name: /^Start with/ }).count()) === 0
+    );
+    await page.getByRole('link', { name: 'See Orchard in the app' }).click();
+    await page.waitForURL(/\/app\/plan$/);
+    await page.goto(`${app}/apply`);
+    await page.waitForURL(url => url.pathname === '/app');
+    const after = await account(page);
+    expect(
+      'and the application sends them back to the one they have',
+      after.plan === before.plan && after.trades.length === before.trades.length
+    );
+    await context.close();
   },
 
   async 'the-clock-pauses'({ browser, app, expect }) {

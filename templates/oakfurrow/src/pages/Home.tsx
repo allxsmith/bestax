@@ -76,7 +76,7 @@ export function Home() {
         text="Shares on mock prices, a portfolio that moves on a timer, and a card whose rewards buy shares. None of it is money."
         actions={
           <Buttons>
-            <Button as={Link} to="/sign-up" color="primary" size="medium">
+            <Button as={Link} to="/apply" color="primary" size="medium">
               <Span>Open an account</Span>
               <Icon name="arrow-right" />
             </Button>

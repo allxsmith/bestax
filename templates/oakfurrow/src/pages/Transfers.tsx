@@ -357,36 +357,43 @@ function Before({ account: { transfers } }: { account: BrokerState }) {
       overflow="hidden"
       pb="3"
     >
-      <Table isResponsive isFullwidth aria-label="Moved before" mb="0">
-        <Thead>
-          <Tr>
-            <Th scope="col">Day</Th>
-            <Th scope="col">What</Th>
-            <Th scope="col" textAlign="right">
-              Amount
-            </Th>
-          </Tr>
-        </Thead>
-        <Tbody>
-          {transfers.map(({ id, when, way, amount, isMonthly }) => (
-            <Tr key={id}>
-              <Td style={{ whiteSpace: 'nowrap' }}>{when}</Td>
-              <Td>
-                Money {way}
-                {isMonthly && ', every month'}
-              </Td>
-              <Td
-                textAlign="right"
-                textWeight="semibold"
-                style={{ fontVariantNumeric: 'tabular-nums' }}
-              >
-                {way === 'in' ? '+' : '−'}
-                {money(amount)}
-              </Td>
+      {!transfers.length && (
+        <Paragraph px="5" textColor="grey">
+          Nothing yet.
+        </Paragraph>
+      )}
+      {transfers.length > 0 && (
+        <Table isResponsive isFullwidth aria-label="Moved before" mb="0">
+          <Thead>
+            <Tr>
+              <Th scope="col">Day</Th>
+              <Th scope="col">What</Th>
+              <Th scope="col" textAlign="right">
+                Amount
+              </Th>
             </Tr>
-          ))}
-        </Tbody>
-      </Table>
+          </Thead>
+          <Tbody>
+            {transfers.map(({ id, when, way, amount, isMonthly }) => (
+              <Tr key={id}>
+                <Td style={{ whiteSpace: 'nowrap' }}>{when}</Td>
+                <Td>
+                  Money {way}
+                  {isMonthly && ', every month'}
+                </Td>
+                <Td
+                  textAlign="right"
+                  textWeight="semibold"
+                  style={{ fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {way === 'in' ? '+' : '−'}
+                  {money(amount)}
+                </Td>
+              </Tr>
+            ))}
+          </Tbody>
+        </Table>
+      )}
     </SectionBox>
   );
 }

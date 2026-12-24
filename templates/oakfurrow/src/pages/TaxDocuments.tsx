@@ -188,18 +188,22 @@ function Dividends({ year }: { year: TaxYear }) {
       note={`${year.year}, in demo dollars`}
       style={{ height: '100%' }}
     >
-      <BarChart
-        label={`Dividends by quarter, ${year.year}`}
-        data={byQuarter(year)}
-        dataKey="quarter"
-        series={[{ name: 'paid', label: 'Dividends', color: 'primary' }]}
-        hasLegend={false}
-        grid="horizontal"
-        showLabels
-        valueFormatter={value => money(value)}
-        yAxisProps={{ width: 64 }}
-        height={240}
-      />
+      {year.dividends.length ? (
+        <BarChart
+          label={`Dividends by quarter, ${year.year}`}
+          data={byQuarter(year)}
+          dataKey="quarter"
+          series={[{ name: 'paid', label: 'Dividends', color: 'primary' }]}
+          hasLegend={false}
+          grid="horizontal"
+          showLabels
+          valueFormatter={value => money(value)}
+          yAxisProps={{ width: 64 }}
+          height={240}
+        />
+      ) : (
+        <Paragraph textColor="grey">None paid in {year.year}.</Paragraph>
+      )}
     </ChartPanel>
   );
 }
