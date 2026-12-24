@@ -18,7 +18,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, NodeFilter, window, getComputedStyle */
+/* global document, getComputedStyle, MutationObserver, NodeFilter, window */
 
 const PHONES = [320, 360, 390, 768];
 const PAGES = [
@@ -162,7 +162,56 @@ async function settled(field, want) {
   return field.inputValue();
 }
 
+/**
+ * Watches for the page to say `words`. The answer is whether `shows`, a test
+ * run in the page with `given`, held at that moment.
+ */
+async function whenSaid(page, words, shows, given) {
+  const watch = (words, shows, given) => {
+    window.wasShown = undefined;
+    new MutationObserver((_, watching) => {
+      if (!document.body.textContent.includes(words)) return;
+      watching.disconnect();
+      window.wasShown = Boolean(shows(given));
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  };
+  const args = `${JSON.stringify(words)}, ${shows}, ${JSON.stringify(given)}`;
+  await page.evaluate(`(${watch})(${args})`);
+  return async () => {
+    await page.waitForFunction(() => window.wasShown !== undefined);
+    return page.evaluate(() => window.wasShown);
+  };
+}
+
 const SCENARIOS = {
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    // The team's call goes once every rep has sent theirs.
+    const left = await page.evaluate(async () => {
+      const { calls } = await (await fetch('/api/sales/forecast')).json();
+      for (const { id, commit, best } of calls)
+        await fetch('/api/sales/forecast/calls', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ rep: id, commit, best }),
+        });
+      return (await (await fetch('/api/sales/forecast')).json()).waiting;
+    });
+    expect('every rep has sent a call', left.length === 0, left);
+    await page.goto(`${app}/app/forecast`);
+    const isShown = await whenSaid(page, 'call went to the board', () =>
+      document.querySelector('main').textContent.includes('Sent to the board')
+    );
+    await page.getByRole('button', { name: 'Submit the call' }).click();
+    expect('the call is sent once the page says so', await isShown());
+    await page.close();
+  },
+
   // Every page is no wider than the window, at a phone's widths and at a
   // laptop's, where the sidebar takes its share.
   async 'pages-fit-the-window'({ browser, app, expect }) {

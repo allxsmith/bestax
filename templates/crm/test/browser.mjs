@@ -11,7 +11,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, MutationObserver, window */
 
 const PAGES = [
   '/app',
@@ -96,7 +96,54 @@ const shows = locator =>
       () => false
     );
 
+/**
+ * Watches for the page to say `words`. The answer is whether `shows`, a test
+ * run in the page with `given`, held at that moment.
+ */
+async function whenSaid(page, words, shows, given) {
+  const watch = (words, shows, given) => {
+    window.wasShown = undefined;
+    new MutationObserver((_, watching) => {
+      if (!document.body.textContent.includes(words)) return;
+      watching.disconnect();
+      window.wasShown = Boolean(shows(given));
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  };
+  const args = `${JSON.stringify(words)}, ${shows}, ${JSON.stringify(given)}`;
+  await page.evaluate(`(${watch})(${args})`);
+  return async () => {
+    await page.waitForFunction(() => window.wasShown !== undefined);
+    return page.evaluate(() => window.wasShown);
+  };
+}
+
 const SCENARIOS = {
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/tasks');
+    const main = page.locator('main');
+    const before = await main.textContent();
+    await main.getByRole('checkbox').first().press('Space');
+    await page.waitForFunction(
+      was => document.querySelector('main').textContent !== was,
+      before
+    );
+    const isShown = await whenSaid(
+      page,
+      'The data is back as it started.',
+      was => document.querySelector('main').textContent === was,
+      before
+    );
+    await page.getByRole('button', { name: 'Reset the data' }).click();
+    expect('the tasks are back once the page says so', await isShown());
+    await page.context().close();
+  },
+
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of [320, 390, 768, 1280]) {
       const page = await signedIn(browser, app, width);

@@ -142,6 +142,10 @@ and the fix.
   fits. The coverage report lists each template's custom pieces beside the components it uses
   (**The checks**), as does its page in the gallery, apart from its components, and #2744 reviews
   what can't convert, for the library.
+- **A page says a change is made only once the change shows.** Await the router's `revalidate()`
+  before setting the words, wait for `useNavigation().state` to be `idle` before speaking on an
+  action's answer, and give `startApp` `useTransitions: false`, since React Router otherwise draws
+  what it loaded in a transition that the words can overtake.
 - A project's `CLAUDE.md` says the same to an agent working on it, from `_base/CLAUDE.project.md`.
 
 ## Naming demo people

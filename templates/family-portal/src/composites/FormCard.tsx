@@ -80,11 +80,11 @@ export function FormCard({
     try {
       await send(form);
       onClose();
+      await refresh();
       if (sent)
         setSaid(([last]) => [
           { id: String(Number(last?.id ?? 0) + 1), text: sent },
         ]);
-      await refresh();
     } catch (problem) {
       setFailed(errorMessage(problem));
       setTries(n => n + 1);
