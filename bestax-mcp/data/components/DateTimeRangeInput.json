@@ -378,7 +378,7 @@
           "name": "unselectableTimes",
           "type": "(d: Date) => boolean",
           "default": null,
-          "description": "Predicate returning `true` for times neither end can be, given the whole date and time when typed and a time on today's date by the wheels, as in `DateTimeInput`. The wheels skip them and typing rejects them. A day picked in the calendar keeps the time its end had without asking.",
+          "description": "Predicate returning `true` for times neither end can be. It's given the whole date and time an end would have, by typing and by the wheels. The wheels skip them and typing rejects them. A day picked in the calendar keeps the time its end had without asking.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -496,15 +496,6 @@
           "type": "boolean",
           "default": "true",
           "description": "Open the popover when focus arrives in the field. Moving focus between the two inputs, or back from the launcher, leaves it closed, and so does the focus a closing popover hands back. A click on either input opens it. With it off, the launcher or Alt+ArrowDown opens it.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "presets",
-          "type": "PickerPreset<DateRangeValue>[]",
-          "default": null,
-          "description": "Ready-made ranges to pick from a list of buttons, such as \"This week\". The `value` of each is a `[start, end]` pair, start first. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen, so native inputs (`mobileNative`) have none. A click picks both ends at once: it goes through `onChange` and follows `closeOnSelect`. One with a single end leaves the popover open for the other. `[null, null]` clears the field. With `granularity`, an end anywhere in a period picks that period. One the calendar can't pick, with an end outside `min` and `max` or a disabled day the range can't include, is disabled. Give `value` a function for a range that moves, so it's worked out on the click.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1229,7 +1220,7 @@
           "name": "unselectableTimes",
           "type": "(d: Date) => boolean",
           "default": null,
-          "description": "Predicate returning `true` for times neither end can be, given the whole date and time when typed and a time on today's date by the wheels, as in `DateTimeInput`. The wheels skip them and typing rejects them. A day picked in the calendar keeps the time its end had without asking.",
+          "description": "Predicate returning `true` for times neither end can be. It's given the whole date and time an end would have, by typing and by the wheels. The wheels skip them and typing rejects them. A day picked in the calendar keeps the time its end had without asking.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1347,15 +1338,6 @@
           "type": "boolean",
           "default": "true",
           "description": "Open the popover when focus arrives in the field. Moving focus between the two inputs, or back from the launcher, leaves it closed, and so does the focus a closing popover hands back. A click on either input opens it. With it off, the launcher or Alt+ArrowDown opens it.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "presets",
-          "type": "PickerPreset<DateRangeValue>[]",
-          "default": null,
-          "description": "Ready-made ranges to pick from a list of buttons, such as \"This week\". The `value` of each is a `[start, end]` pair, start first. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen, so native inputs (`mobileNative`) have none. A click picks both ends at once: it goes through `onChange` and follows `closeOnSelect`. One with a single end leaves the popover open for the other. `[null, null]` clears the field. With `granularity`, an end anywhere in a period picks that period. One the calendar can't pick, with an end outside `min` and `max` or a disabled day the range can't include, is disabled. Give `value` a function for a range that moves, so it's worked out on the click.",
           "required": false,
           "inherited": true,
           "deprecated": false
