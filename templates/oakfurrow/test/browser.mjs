@@ -11,19 +11,35 @@
 /* global document, NodeFilter, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
-const PUBLIC = ['/', '/stocks', '/funds', '/pricing', '/card', '/apply'];
-const SIGNED_IN = [
-  '/app',
-  '/app/stocks',
-  '/app/stocks/HRWG',
-  '/app/stocks/OFKL',
-  '/app/watchlists',
-  '/app/activity',
-  '/app/plan',
-  '/app/transfers',
-  '/app/tax',
-  '/app/card',
-];
+// The pages, each by its own heading. The page for an error has one too, so
+// any heading at all says nothing.
+const PUBLIC = {
+  '/': 'Invest in invented companies from a single demo dollar.',
+  '/stocks': 'Six companies that were never founded.',
+  '/funds': 'A basket of companies, bought as one.',
+  '/pricing': 'Trading is free. Pay only for more room around it.',
+  '/card': 'Buy a coffee. Plant a sliver of a share.',
+  '/apply': 'Open an account',
+};
+const SIGNED_IN = {
+  '/app': 'Portfolio',
+  '/app/stocks': 'Stocks',
+  '/app/stocks/HRWG': 'Harrowgate Robotics',
+  '/app/stocks/OFKL': 'Even Keel',
+  '/app/watchlists': 'Watchlists',
+  '/app/activity': 'Activity',
+  '/app/plan': 'Plan',
+  '/app/transfers': 'Transfers',
+  '/app/tax': 'Tax documents',
+  '/app/card': 'Card',
+};
+/** The ones a scenario opens that aren't in the lists above. */
+const OTHERS = {
+  '/app/account/security': 'Security',
+  '/sign-in': 'Sign in',
+  '/forgot-password': 'Reset your password',
+};
+const HEADINGS = { ...PUBLIC, ...SIGNED_IN, ...OTHERS };
 
 /** A page signed in as the demo's first account. */
 async function signedIn(browser, app, width = 1280) {
@@ -48,9 +64,16 @@ async function signedIn(browser, app, width = 1280) {
   return page;
 }
 
+/** Goes to a page and waits for it, and not for one it was sent on to. */
 async function open(page, app, path) {
   await page.goto(`${app}${path}`);
-  await page.locator('h1').first().waitFor();
+  const [, symbol] = path.match(/^\/app\/stocks\/(\w+)$/) ?? [];
+  const own = HEADINGS[path]
+    ? page.getByRole('heading', { level: 1, name: HEADINGS[path], exact: true })
+    : page.locator('.breadcrumb [aria-current="page"]', { hasText: symbol });
+  await own.first().waitFor();
+  const { pathname } = new URL(page.url());
+  if (pathname !== path) throw new Error(`${path} went to ${pathname}`);
 }
 
 /** Waits until `read` answers true, and says whether it did. */
@@ -93,23 +116,31 @@ const ask = (page, path, asked) =>
 
 const SCENARIOS = {
   async 'pages-fit-the-window'({ browser, app, expect }) {
+    const fits = async (page, path, width) => {
+      await open(page, app, path);
+      const [scroll, client] = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.clientWidth,
+      ]);
+      expect(`${path} fits ${width}px`, scroll <= client);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll('.table-container')]
+          .filter(box => box.scrollWidth > box.clientWidth)
+          .map(box => box.querySelector('table').getAttribute('aria-label'))
+      );
+      expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
+    };
     for (const width of WIDTHS) {
-      const page = await signedIn(browser, app, width);
-      for (const path of [...PUBLIC, ...SIGNED_IN]) {
-        await open(page, app, path);
-        const [scroll, client] = await page.evaluate(() => [
-          document.documentElement.scrollWidth,
-          document.documentElement.clientWidth,
-        ]);
-        expect(`${path} fits ${width}px`, scroll <= client);
-        const cut = await page.evaluate(() =>
-          [...document.querySelectorAll('.table-container')]
-            .filter(box => box.scrollWidth > box.clientWidth)
-            .map(box => box.querySelector('table').getAttribute('aria-label'))
-        );
-        expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
-      }
-      await page.close();
+      // Signed out, since the application sends a customer to the app.
+      const visitor = await browser.newPage({
+        viewport: { width, height: 900 },
+      });
+      for (const path of Object.keys(PUBLIC)) await fits(visitor, path, width);
+      await visitor.close();
+      const customer = await signedIn(browser, app, width);
+      for (const path of ['/', ...Object.keys(SIGNED_IN)])
+        await fits(customer, path, width);
+      await customer.close();
     }
   },
 
@@ -940,7 +971,7 @@ const SCENARIOS = {
       state
     );
     // A new account has nothing in it, and no page trips over that.
-    for (const path of SIGNED_IN) await open(inside, app, path);
+    for (const path of Object.keys(SIGNED_IN)) await open(inside, app, path);
     const { years } = await inside.evaluate(async () =>
       (await fetch('/api/broker/tax')).json()
     );
@@ -1240,8 +1271,10 @@ const SCENARIOS = {
     const first = (await account(page)).trades.map(({ when }) => when);
     expect('their own is dated today', first[0] === 'Dec 23', first);
     await context.clock.setFixedTime(new Date('2027-01-13T17:00:00Z'));
-    await open(page, app, '/app/activity');
-    const { trades } = await account(page);
+    // The session ended long before, so they sign in again.
+    const later = await signedIn(context, app);
+    await open(later, app, '/app/activity');
+    const { trades } = await account(later);
     const own = trades.find(({ symbol }) => symbol === 'TZBT');
     expect('three weeks on, it keeps its date', own.when === 'Dec 23', own);
     expect(
