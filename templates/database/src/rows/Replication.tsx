@@ -35,7 +35,9 @@ const COLUMNS: DataTableColumn<InstanceRow>[] = [
     sortable: true,
     cell: row => (
       <Flex alignItems="center" gap="2">
-        <Span fontFamily="monospace">{row.name}</Span>
+        <Span fontFamily="monospace" style={{ whiteSpace: 'nowrap' }}>
+          {row.name}
+        </Span>
         <Tag isRounded>{row.role}</Tag>
       </Flex>
     ),

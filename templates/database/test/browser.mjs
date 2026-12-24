@@ -274,6 +274,15 @@ export async function run({
           widths[0] <= widths[1],
           widths.join(' in ')
         );
+        const cut = await page
+          .locator('.dashboard-panel [role="progressbar"]')
+          .evaluateAll(bars =>
+            bars
+              .map(bar => bar.previousElementSibling?.firstElementChild)
+              .filter(label => label && label.scrollWidth > label.clientWidth)
+              .map(label => label.textContent)
+          );
+        record("and no bar's label is cut there", cut.length === 0, cut.join());
         const broken = await brokenWords(page);
         record(
           "and no panel's title breaks inside a word there",
