@@ -35,6 +35,7 @@ import {
   money,
   typedAmount,
 } from '../blocks/fintech-kit';
+import { useAnswer } from '../composites/useAnswer';
 import { useQuote } from '../blocks/market-data';
 import { OrderTicket } from '../blocks/order-ticket';
 import { SectionBox } from '../blocks/section-box';
@@ -134,16 +135,15 @@ function Send({
   const navigate = useNavigate();
   const { search } = useLocation();
   const navigation = useNavigation();
-  const latest = useActionData<typeof withdrawAction>();
   // An answer whose dialog was closed counts no more, however long the page
   // takes to forget it: a check it asked for would send the old amount.
-  const [dropped, setDropped] = useState<typeof latest>();
-  const answer = latest === dropped ? undefined : latest;
-  // Another coin starts the amount and the address again. The form itself
-  // stays, so the list that picked it keeps the focus.
+  const { answer, drop } = useAnswer<typeof withdrawAction>();
+  // Another coin starts the amount and the address again, and drops a check that
+  // was asked for the last one. The form itself stays, so the list that picked it keeps the focus.
   const [shown, setShown] = useState(symbol);
   if (shown !== symbol) {
     setShown(symbol);
+    drop();
     setText('');
     setTyped('');
     setChecked(false);
@@ -192,7 +192,7 @@ function Send({
   // Going to the page again forgets the action's answer.
   const stay = () => {
     setConfirming(false);
-    setDropped(latest);
+    drop();
     void navigate({ search }, { replace: true, preventScrollReset: true });
   };
 

@@ -614,6 +614,75 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // The twelfth country is the last, and the field says why.
+  async 'a-trip-takes-twelve-countries'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    const where = trip.getByRole('combobox').first();
+    const why = "That's 12 countries, the most a notice takes.";
+    const add = async at => {
+      await where.fill(`Place ${at}`);
+      await where.press('Enter');
+    };
+    for (let at = 1; at < 12; at++) await add(at);
+    expect(
+      'eleven leave room for one more',
+      (await trip.getByText(why).count()) === 0
+    );
+    // Said once, and then gone from the page.
+    const aloud = trip
+      .getByRole('status')
+      .filter({ hasText: why })
+      .first()
+      .waitFor({ state: 'attached', timeout: 5000 })
+      .then(
+        () => true,
+        () => false
+      );
+    await add(12);
+    const line = trip.locator('.help').filter({ hasText: why });
+    await line.waitFor();
+    expect(
+      'at twelve it says why it takes no more, aloud too',
+      (await aloud) &&
+        (await where.getAttribute('aria-describedby'))?.includes(
+          (await line.getAttribute('id')) ?? 'none'
+        ),
+      await where.getAttribute('aria-describedby')
+    );
+    await where.press('Backspace');
+    expect(
+      'and with one gone it takes another',
+      await settles(async () => (await line.count()) === 0)
+    );
+    await page.close();
+  },
+
+  // A country typed, with no Enter after it, is saved with the rest.
+  async 'a-trip-takes-the-last-country-typed'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    const where = trip.getByRole('combobox').first();
+    await where.fill('Japan');
+    await where.press('Enter');
+    await where.fill('Norway');
+    await trip.getByLabel('Start date').fill('01/15/2027');
+    await trip.getByLabel('End date').fill('01/22/2027');
+    await button(trip, 'Save the notice').click();
+    expect(
+      'both are on the notice',
+      await settles(
+        async () =>
+          (await page.getByText('Traveling: Japan, Norway').count()) === 1
+      )
+    );
+    await page.close();
+  },
+
   // A day that can't be read, or a last one before the first, is named.
   async 'a-trip-names-a-day-it-refuses'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
@@ -1628,7 +1697,15 @@ const SCENARIOS = {
       await button(page, 'Confirm with your password').click();
     }
     await number.first().waitFor();
-    expect('the number shows after it', true);
+    const names = await dialog
+      .getByRole('button', { name: /^Copy/ })
+      .evaluateAll(all => all.map(one => one.getAttribute('aria-label')));
+    expect(
+      'the number shows after it, each part with its own copy button',
+      names.join() ===
+        'Copy the card number,Copy the expiry date,Copy the security code',
+      names
+    );
     await button(page, 'Hide now').click();
     await dialog.waitFor({ state: 'detached' });
     expect(

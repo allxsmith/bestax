@@ -5,6 +5,8 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
 import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
+import type { TravelNotice } from '../blocks/card-dialogs';
+import { parseDay } from '../blocks/card-dialogs/days';
 import { demoStore } from '../blocks/fintech-kit';
 import { FEE, coinOf, onStep, wholeCoins } from '../data/coins';
 import { dateBack } from '../data/days';
@@ -15,6 +17,7 @@ import {
   MOST,
   REASONS,
   SPEEDS,
+  VIRTUAL,
   cashback,
   seedState,
   type CardLimits,
@@ -398,6 +401,39 @@ export const exchangeHandlers = [
         },
       };
     });
+    return json({ ok: true });
+  }),
+
+  // The number goes only to a visitor who has just said who they are.
+  http.post('/api/exchange/card/number', async ({ cookies }) => {
+    const asking = await requireFreshCheck(cookies);
+    return 'refused' in asking ? asking.refused : json(VIRTUAL);
+  }),
+
+  http.post('/api/exchange/card/travel', async ({ request }) => {
+    const asked = await body<TravelNotice>(request);
+    const countries = (Array.isArray(asked.countries) ? asked.countries : [])
+      .map(country => String(country).trim())
+      .filter(Boolean);
+    const { from, to } = asked;
+    const isDay = (day: unknown): day is string =>
+      typeof day === 'string' && /^\d{4}-/.test(day) && parseDay(day) !== null;
+    if (!countries.length) return fail(400, "Say where you're going.");
+    if (countries.length > 12 || countries.some(name => name.length > 40))
+      return fail(400, 'Name 12 countries at most, each in 40 letters.');
+    if (!isDay(from) || !isDay(to))
+      return fail(400, 'Give the first and the last day of the trip.');
+    if (to < from)
+      return fail(400, "The last day can't be before the first one.");
+    if (to < dateBack(0))
+      return fail(400, 'That trip is over. Give a last day from today on.');
+    const travel = { countries, from, to };
+    await store().update(data => ({ ...data, travel }));
+    return json({ ok: true });
+  }),
+
+  http.post('/api/exchange/card/travel/remove', async () => {
+    await store().update(data => ({ ...data, travel: undefined }));
     return json({ ok: true });
   }),
 
