@@ -111,6 +111,7 @@ export function Incidents({ id }: { id: RowId }) {
         >
           <Block mb="0" textSize="7">
             <DataTable
+              aria-label="What happened"
               columns={COLUMNS}
               data={rows}
               getRowId={row => row.id}
