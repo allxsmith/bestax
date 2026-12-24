@@ -29,6 +29,16 @@ described below), regenerating:
 - `/llms.txt` (curated index) and `/llms-full.txt` (full concatenation)
 - a per-page `.md` twin for every doc page (so `llms.txt` links resolve)
 
+The templates join them, from the gallery's own data, so a new template needs nothing done for it:
+
+- `llms.txt` ends with a section that lists each template, which `plugins/llms.js` adds. It is a
+  heading and a list of links, all that llmstxt.org allows a section.
+- each template has a `.md` beside its page (`/templates/<slug>.md`) with its main code, the
+  blocks and components it uses and its license, and each block has one too
+  (`/templates/blocks/<name>.md`), so a block's code is written once. `plugins/templates.js`
+  writes them through `plugins/template-text.mjs`, whose header says which code is shown and
+  which is linked. `llms-full.txt` holds none of it.
+
 The plugin reads **source** markdown, and since 0.5.0 it strips PascalCase JSX tags while
 keeping their **inner text**. That single rule decides how components must be authored if their
 content is to reach an agent:
@@ -47,7 +57,7 @@ bold line ahead of the tab's body, so a `<Tabs>` block keeps which option is whi
 
 A fence keeps its code, and with it a live example's `/img/...` paths, which name a file the
 reader's own app does not have once an agent copies the example there. So the plugin runs
-through `plugins/llms-site-images.js`, which, once the plugin has written its files, puts a note
+through `plugins/llms.js`, which, once the plugin has written its files, puts a note
 in the twins and `llms-full.txt` above the first `jsx` or `tsx` example on each page that uses
 one, saying the path stands for a picture the reader's app serves. The path is not pointed at
 bestax.io, for the reason `skills/CLAUDE.md` gives for a skill's pictures: an agent copies it

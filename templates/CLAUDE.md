@@ -102,6 +102,11 @@ parity decisions, show the recipes below worked out.
   bytes differ from one machine to the next. `design/` holds only the sources of exports.
   saas-launch's `apple-touch-icon` shows the shape.
 
+The docs site also publishes a template's main code as text, for AI models to learn from:
+`/templates/<slug>.md`, listed in `llms.txt`, and `/templates/blocks/<name>.md` for a block. The
+docs build writes both from what git tracks (`docs/plugins/template-text.mjs`), so neither needs
+anything done here.
+
 Its screenshot in `docs/static/img/templates/` belongs to it too. `scripts/templates.test.mjs`
 holds the folder, the manifest and the screenshot to each other, and its failures name the file
 and the fix.
