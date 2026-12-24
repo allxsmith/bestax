@@ -1,10 +1,18 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { useWatch } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router';
+import { z } from 'zod';
 import {
   Avatar,
   Block,
   Box,
-  Button,
   Checkbox,
   Column,
   Columns,
@@ -16,21 +24,28 @@ import {
   Flex,
   Icon,
   IconText,
-  Input,
   Link,
   Paragraph,
   RadioCard,
   Radios,
   Section,
   SegmentedControl,
-  Select,
   Span,
   StatusRegion,
   Strong,
   Tag,
-  TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormCheckbox,
+  FormField,
+  FormInput,
+  FormSelect,
+  FormSubmit,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { Callout, useSession } from '../blocks/auth-kit';
 import { NightPanel } from '../composites/NightPanel.tsx';
 import { PageHead } from '../composites/PageHead.tsx';
@@ -99,25 +114,49 @@ const HELPS = [
 const money = (amount: number) =>
   amount < 0 ? `−$${-amount}` : `$${amount.toLocaleString('en-US')}`;
 
-interface Form {
-  first: string;
-  last: string;
-  born: string;
-  town: string;
-  plays: string;
-  jersey: string;
-  guardian: string;
-  guardianPhone: string;
-  health: string;
-  helps: string[];
-  pay: string;
-  conduct: boolean;
-  financialHelp: boolean;
-}
+// One line, as the line it takes the place of is.
+const ENTER_BORN = 'Enter a birth date as MM/DD/YYYY.';
 
-type Problems = Partial<Record<keyof Form, string>>;
+/** What a registration has to have, with what to say beside the field when it doesn't. */
+const schema = z
+  .object({
+    first: z.string().trim().min(1, "Enter the player's first name."),
+    last: z.string().trim().min(1, "Enter the player's last name."),
+    born: z.string().superRefine((born, context) => {
+      if (programFor(born)) return;
+      context.addIssue({
+        code: 'custom',
+        message: born
+          ? `Check the year: we take ${START - 13} to ${START - 5}.`
+          : ENTER_BORN,
+      });
+    }),
+    town: z.string(),
+    plays: z.string(),
+    jersey: z.string(),
+    guardian: z.string().trim(),
+    guardianPhone: z.string().trim(),
+    health: z.string().trim(),
+    helps: z.array(z.string()),
+    pay: z.string(),
+    conduct: z
+      .boolean()
+      .refine(yes => yes, 'Agree to the code of conduct to register.'),
+    financialHelp: z.boolean(),
+  })
+  .superRefine(({ guardian, guardianPhone }, context) => {
+    const digits = guardianPhone.replace(/\D/g, '').length;
+    if ((!guardian && !guardianPhone) || digits >= 10) return;
+    context.addIssue({
+      code: 'custom',
+      path: ['guardianPhone'],
+      message: 'Enter a full phone number, like (555) 017-9902.',
+    });
+  });
 
-const BLANK: Form = {
+type Values = z.output<typeof schema>;
+
+const BLANK: Values = {
   first: '',
   last: '',
   born: '',
@@ -134,7 +173,7 @@ const BLANK: Form = {
 };
 
 /** What the form starts with: the family's player it is for, or nothing. */
-function starting(player: string | null, saved: Registration[]): Form {
+function starting(player: string | null, saved: Registration[]): Values {
   const child = CHILDREN.find(one => one.id === player);
   const earlier = saved.find(one => one.child === player);
   if (earlier) return { ...BLANK, ...earlier, conduct: false };
@@ -154,33 +193,11 @@ function starting(player: string | null, saved: Registration[]): Form {
   };
 }
 
-// One line, as the line it takes the place of is.
-const ENTER_BORN = 'Enter a birth date as MM/DD/YYYY.';
-
-function check(form: Form): Problems {
-  const problems: Problems = {};
-  if (!form.first.trim()) problems.first = "Enter the player's first name.";
-  if (!form.last.trim()) problems.last = "Enter the player's last name.";
-  if (!form.born) {
-    problems.born = ENTER_BORN;
-  } else if (!programFor(form.born)) {
-    problems.born = `Check the year: we take ${START - 13} to ${START - 5}.`;
-  }
-  const digits = form.guardianPhone.replace(/\D/g, '').length;
-  if ((form.guardian.trim() || form.guardianPhone.trim()) && digits < 10) {
-    problems.guardianPhone = 'Enter a full phone number, like (555) 017-9902.';
-  }
-  if (!form.conduct) {
-    problems.conduct = 'Agree to the code of conduct to register.';
-  }
-  return problems;
-}
-
 /** What the error summary calls each problem, in the form's order. */
-const SUMMARY: [keyof Form, (form: Form) => string][] = [
+const SUMMARY: [key: keyof Values, words: (first: string) => string][] = [
   ['first', () => "Add the player's first name"],
   ['last', () => "Add the player's last name"],
-  ['born', form => `Check ${form.first.trim() || 'the player'}'s birth date`],
+  ['born', first => `Check ${first || 'the player'}'s birth date`],
   ['guardianPhone', () => "Check the second guardian's phone number"],
   ['conduct', () => 'Agree to the code of conduct'],
 ];
@@ -279,30 +296,37 @@ function RegisterForm({
   const navigate = useNavigate();
   const session = useSession();
   const saved = useRegistrations(session?.user.id);
-  const [form, setForm] = useState<Form>(() =>
-    checked
+  const form = useForm({
+    schema,
+    defaultValues: checked
       ? { ...starting(player, []), born: '', guardianPhone: '555 01' }
-      : starting(player, saved)
-  );
-  const [problems, setProblems] = useState<Problems>(() =>
-    checked ? check(form) : {}
-  );
+      : starting(player, saved),
+    // The page that opens with things to fix clears each as it's fixed, as a
+    // form that has been sent does.
+    mode: checked ? 'onChange' : 'onSubmit',
+    // The summary takes the focus, not the first field.
+    shouldFocusError: false,
+  });
+  const { errors, submitCount } = form.formState;
+  const [first, last, born, townId, pay] = useWatch({
+    control: form.control,
+    name: ['first', 'last', 'born', 'town', 'pay'],
+  });
 
   // What the summary lists: the problems found on opening or on sending. It
   // keeps them until the next try, so the form doesn't move as one is fixed.
-  const [listed, setListed] = useState(problems);
-
-  const set = <K extends keyof Form>(key: K, value: Form[K]) => {
-    setForm(current => ({ ...current, [key]: value }));
-    setProblems(current => ({ ...current, [key]: undefined }));
-  };
-  const field = (key: keyof Form) => ({
-    id: `${id}-${key}`,
-    message: problems[key],
-    messageColor: 'danger' as const,
-    color: problems[key] ? ('danger' as const) : undefined,
-    'aria-invalid': problems[key] ? (true as const) : undefined,
-  });
+  const [listed, setListed] = useState<typeof SUMMARY>([]);
+  const list = useCallback(
+    () => setListed(SUMMARY.filter(([key]) => form.getFieldState(key).invalid)),
+    [form]
+  );
+  useEffect(() => {
+    if (checked) void form.trigger().then(list);
+  }, [checked, form, list]);
+  // The summary takes focus, so a screen reader starts from it.
+  useEffect(() => {
+    if (submitCount) document.getElementById(`${id}-summary`)?.focus();
+  }, [id, submitCount]);
 
   // Why a date was refused, said as its field is left, since the focus has gone
   // by then. A send with things to fix doesn't clear it: the summary
@@ -312,31 +336,26 @@ function RegisterForm({
   const say = (text: string) =>
     setSaid([{ id: String(++linesRef.current), text }]);
 
-  const setBorn = (born: string) => {
-    set('born', born);
-    setSaid([]);
-  };
-
   // The birth date as focus leaves its text, on the way to the calendar's
   // button too, which the field itself doesn't read.
-  const readBorn = (typed: string) => {
+  const readBorn = (typed: string, setBorn: (born: string) => void) => {
     const day = parseDay(typed);
-    const born = day ? toField(day) : '';
-    if (born === form.born && (born || !typed.trim())) return;
-    setBorn(born);
-    if (!born && typed.trim()) {
-      setProblems(current => ({ ...current, born: ENTER_BORN }));
+    const next = day ? toField(day) : '';
+    if (next === born && (next || !typed.trim())) return;
+    setBorn(next);
+    if (!next && typed.trim()) {
+      form.setError('born', { message: ENTER_BORN });
       say(ENTER_BORN);
     }
   };
 
-  const program = programFor(form.born);
+  const program = programFor(born);
   const placed = program && `Plays ${program.label} in ${NEXT_SEASON}`;
-  const name = form.first.trim();
+  const name = first.trim();
   const short = name
-    ? `${name}${form.last.trim() ? ` ${form.last.trim()[0].toUpperCase()}.` : ''}`
+    ? `${name}${last.trim() ? ` ${last.trim()[0].toUpperCase()}.` : ''}`
     : 'Your player';
-  const town = TOWNS.find(one => one.id === form.town)!;
+  const town = TOWNS.find(one => one.id === townId)!;
   // A new player's id is a count, so fixing a name later keeps the same one.
   const child = player === 'new' ? `new-${saved.length + 1}` : player;
   // The family's first player signed up pays the whole fee, and each after it less.
@@ -349,36 +368,14 @@ function RegisterForm({
       ]
     : [];
   const total = lines.reduce((sum, [, amount]) => sum + amount, 0);
-  const found = SUMMARY.filter(([key]) => listed[key]);
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const next = check(form);
-    setProblems(next);
-    setListed(next);
-    if (Object.keys(next).length > 0 || !program) {
-      // The summary takes focus, so a screen reader starts from it.
-      requestAnimationFrame(() =>
-        document.getElementById(`${id}-summary`)?.focus()
-      );
-      return;
-    }
+  const submit = ({ conduct: _agreed, ...values }: Values) => {
+    if (!program) return;
     saveRegistration({
+      ...values,
       account: session?.user.id ?? '',
       child,
-      first: form.first.trim(),
-      last: form.last.trim(),
-      born: form.born,
-      town: form.town,
-      plays: form.plays,
-      jersey: form.jersey,
       program: program.label,
-      guardian: form.guardian.trim(),
-      guardianPhone: form.guardianPhone.trim(),
-      health: form.health.trim(),
-      helps: form.helps,
-      pay: form.pay,
-      financialHelp: form.financialHelp,
       total,
     });
     void navigate(`/register/done?player=${child}`);
@@ -393,10 +390,15 @@ function RegisterForm({
           title="Register a player"
           text="One form for each child. We place players on their town's team after the evaluation skate."
         />
-        <form onSubmit={submit} noValidate aria-label="Register a player">
+        <Form
+          form={form}
+          onSubmit={submit}
+          onInvalid={list}
+          aria-label="Register a player"
+        >
           <Columns isDesktop gap="5">
             <Column>
-              {found.length > 0 && (
+              {listed.length > 0 && (
                 <Box
                   id={`${id}-summary`}
                   tabIndex={-1}
@@ -414,19 +416,19 @@ function RegisterForm({
                     textWeight="semibold"
                     iconProps={{ name: 'circle-exclamation' }}
                   >
-                    {COUNTS[found.length]} to fix before we can save this
+                    {COUNTS[listed.length]} to fix before we can save this
                     registration
                   </IconText>
                   <Content mt="2">
                     <ul>
-                      {found.map(([key, words]) => (
+                      {listed.map(([key, words]) => (
                         <li key={key}>
                           <Link
                             href={`#${id}-${key}`}
                             textColor="danger"
                             colorShade="bold"
                           >
-                            {words(form)}
+                            {words(name)}
                           </Link>
                         </li>
                       ))}
@@ -441,21 +443,19 @@ function RegisterForm({
               >
                 <Columns isMultiline gap="4">
                   <Column sizeTablet="half">
-                    <Input
+                    <FormInput
                       label="First name"
                       required
-                      value={form.first}
-                      onChange={event => set('first', event.target.value)}
-                      {...field('first')}
+                      id={`${id}-first`}
+                      name="first"
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <Input
+                    <FormInput
                       label="Last name"
                       required
-                      value={form.last}
-                      onChange={event => set('last', event.target.value)}
-                      {...field('last')}
+                      id={`${id}-last`}
+                      name="last"
                     />
                   </Column>
                   <Column sizeTablet="half">
@@ -463,44 +463,67 @@ function RegisterForm({
                         format makes it plain text, read whole as it's left,
                         so a leap day comes out right and half a date isn't
                         one. */}
-                    <DateInput
-                      label="Birth date"
-                      format={DAY_FORMAT}
-                      locale="en-US"
-                      placeholder="MM/DD/YYYY"
-                      parse={parseDay}
-                      iconLeftName="cake-candles"
-                      triggerIconName="calendar-day"
-                      openOnFocus={false}
-                      mobileNative={false}
-                      required
-                      value={parseDay(form.born)}
-                      onChange={day => setBorn(day ? toField(day) : '')}
-                      onBlur={event => readBorn(event.target.value)}
-                      {...field('born')}
-                      // Always a line here: one that came as the field is
-                      // left would move the button out from under the click
-                      // that left it.
-                      message={problems.born ?? placed ?? 'As MM/DD/YYYY'}
-                      messageColor={
-                        problems.born
-                          ? 'danger'
-                          : placed
-                            ? 'success'
-                            : undefined
-                      }
+                    <FormField
+                      name="born"
+                      control={form.control}
+                      render={({
+                        field: {
+                          value,
+                          onChange,
+                          onBlur: _onBlur,
+                          message,
+                          ...field
+                        },
+                      }) => {
+                        const setBorn = (next: string) => {
+                          form.clearErrors('born');
+                          onChange(next);
+                          setSaid([]);
+                        };
+                        return (
+                          <DateInput
+                            label="Birth date"
+                            format={DAY_FORMAT}
+                            locale="en-US"
+                            placeholder="MM/DD/YYYY"
+                            parse={parseDay}
+                            iconLeftName="cake-candles"
+                            triggerIconName="calendar-day"
+                            openOnFocus={false}
+                            mobileNative={false}
+                            required
+                            {...field}
+                            id={`${id}-born`}
+                            value={parseDay(value)}
+                            onChange={day => setBorn(day ? toField(day) : '')}
+                            onBlur={event =>
+                              readBorn(event.target.value, setBorn)
+                            }
+                            // Always a line here: one that came as the field is
+                            // left would move the button out from under the click
+                            // that left it.
+                            message={message ?? placed ?? 'As MM/DD/YYYY'}
+                            messageColor={
+                              message
+                                ? 'danger'
+                                : placed
+                                  ? 'success'
+                                  : undefined
+                            }
+                          />
+                        );
+                      }}
                     />
                     <StatusRegion items={said} describe={sayText} />
                     <Span className="is-sr-only" role="status">
-                      {!problems.born && placed}
+                      {!errors.born && placed}
                     </Span>
                   </Column>
                   <Column sizeTablet="half">
-                    <Select
+                    <FormSelect
                       label="Town"
                       isFullwidth
-                      value={form.town}
-                      onChange={event => set('town', event.target.value)}
+                      name="town"
                       message="Players join the team for the town they live in."
                       id={`${id}-town`}
                     >
@@ -509,41 +532,48 @@ function RegisterForm({
                           {one.name}
                         </option>
                       ))}
-                    </Select>
+                    </FormSelect>
                   </Column>
                   <Column sizeTablet="half">
                     <Paragraph id={`${id}-plays`} textWeight="semibold" mb="2">
                       Plays as
                     </Paragraph>
-                    <SegmentedControl
-                      aria-labelledby={`${id}-plays`}
-                      color="primary"
-                      value={form.plays}
-                      onChange={value => set('plays', value)}
-                    >
-                      <SegmentedControl.Segment value="skater">
-                        Skater
-                      </SegmentedControl.Segment>
-                      <SegmentedControl.Segment value="goalie">
-                        Goalie
-                      </SegmentedControl.Segment>
-                      <SegmentedControl.Segment value="unsure">
-                        Not sure yet
-                      </SegmentedControl.Segment>
-                    </SegmentedControl>
+                    <FormField
+                      name="plays"
+                      control={form.control}
+                      render={({ field: { value, onChange, onBlur, ref } }) => (
+                        <SegmentedControl
+                          ref={ref}
+                          aria-labelledby={`${id}-plays`}
+                          color="primary"
+                          value={value}
+                          onChange={onChange}
+                          onBlur={onBlur}
+                        >
+                          <SegmentedControl.Segment value="skater">
+                            Skater
+                          </SegmentedControl.Segment>
+                          <SegmentedControl.Segment value="goalie">
+                            Goalie
+                          </SegmentedControl.Segment>
+                          <SegmentedControl.Segment value="unsure">
+                            Not sure yet
+                          </SegmentedControl.Segment>
+                        </SegmentedControl>
+                      )}
+                    />
                   </Column>
                   <Column sizeTablet="half">
-                    <Select
+                    <FormSelect
                       label="Jersey size"
                       isFullwidth
-                      value={form.jersey}
-                      onChange={event => set('jersey', event.target.value)}
+                      name="jersey"
                       id={`${id}-jersey`}
                     >
                       {JERSEYS.map(size => (
                         <option key={size}>{size}</option>
                       ))}
-                    </Select>
+                    </FormSelect>
                   </Column>
                 </Columns>
               </Step>
@@ -622,35 +652,33 @@ function RegisterForm({
                 </Box>
                 <Columns isMultiline gap="4">
                   <Column sizeTablet="half">
-                    <Input
+                    <FormInput
                       label="Second guardian"
                       iconLeftName="user"
                       autoComplete="off"
-                      value={form.guardian}
-                      onChange={event => set('guardian', event.target.value)}
-                      {...field('guardian')}
+                      id={`${id}-guardian`}
+                      name="guardian"
+                      control={form.control}
+                      // The phone number is only asked for beside a name.
+                      rules={{ deps: ['guardianPhone'] }}
                     />
                   </Column>
                   <Column sizeTablet="half">
-                    <Input
+                    <FormInput
                       label="Their phone"
                       type="tel"
                       iconLeftName="phone"
                       autoComplete="off"
-                      value={form.guardianPhone}
-                      onChange={event =>
-                        set('guardianPhone', event.target.value)
-                      }
-                      {...field('guardianPhone')}
+                      id={`${id}-guardianPhone`}
+                      name="guardianPhone"
                     />
                   </Column>
                   <Column size="full">
-                    <TextArea
+                    <FormTextArea
                       label="Health notes for the coaches"
                       rows={3}
                       placeholder="Allergies or anything a coach should know"
-                      value={form.health}
-                      onChange={event => set('health', event.target.value)}
+                      name="health"
                       message="Seen only by the head coach and the team manager."
                       id={`${id}-health`}
                     />
@@ -662,88 +690,79 @@ function RegisterForm({
                 <Paragraph textWeight="semibold" mb="2">
                   We can help with
                 </Paragraph>
-                <Columns isMultiline gap="2">
-                  {HELPS.map(help => (
-                    <Column key={help} sizeTablet="half">
-                      <Checkbox
-                        checked={form.helps.includes(help)}
-                        onChange={event =>
-                          set(
-                            'helps',
-                            event.target.checked
-                              ? [...form.helps, help]
-                              : form.helps.filter(one => one !== help)
-                          )
-                        }
-                      >
-                        {' '}
-                        {help}
-                      </Checkbox>
-                    </Column>
-                  ))}
-                </Columns>
+                <FormField
+                  name="helps"
+                  control={form.control}
+                  render={({ field: { value, onChange, onBlur } }) => (
+                    <Columns isMultiline gap="2">
+                      {HELPS.map(help => (
+                        <Column key={help} sizeTablet="half">
+                          <Checkbox
+                            checked={value.includes(help)}
+                            onBlur={onBlur}
+                            onChange={event =>
+                              onChange(
+                                event.target.checked
+                                  ? [...value, help]
+                                  : value.filter(one => one !== help)
+                              )
+                            }
+                          >
+                            {' '}
+                            {help}
+                          </Checkbox>
+                        </Column>
+                      ))}
+                    </Columns>
+                  )}
+                />
                 <Paragraph id={`${id}-pay`} textWeight="semibold" mb="2">
                   Pay
                 </Paragraph>
-                <SegmentedControl
-                  aria-labelledby={`${id}-pay`}
-                  color="primary"
-                  value={form.pay}
-                  onChange={value => set('pay', value)}
-                >
-                  <SegmentedControl.Segment value="rink">
-                    At the rink
-                  </SegmentedControl.Segment>
-                  <SegmentedControl.Segment value="later">
-                    Pay later
-                  </SegmentedControl.Segment>
-                </SegmentedControl>
+                <FormField
+                  name="pay"
+                  control={form.control}
+                  render={({ field: { value, onChange, onBlur, ref } }) => (
+                    <SegmentedControl
+                      ref={ref}
+                      aria-labelledby={`${id}-pay`}
+                      color="primary"
+                      value={value}
+                      onChange={onChange}
+                      onBlur={onBlur}
+                    >
+                      <SegmentedControl.Segment value="rink">
+                        At the rink
+                      </SegmentedControl.Segment>
+                      <SegmentedControl.Segment value="later">
+                        Pay later
+                      </SegmentedControl.Segment>
+                    </SegmentedControl>
+                  )}
+                />
                 <Paragraph textSize="7" textColor="grey" mt="2">
-                  {form.pay === 'rink'
+                  {pay === 'rink'
                     ? 'In full at the office window on the day of the evaluation skate.'
                     : 'In three parts through the season. The office sends the dates.'}{' '}
                   This form takes no card.
                 </Paragraph>
                 <Divider />
                 <Block mb="2">
-                  <Checkbox
-                    id={`${id}-conduct`}
-                    required
-                    checked={form.conduct}
-                    onChange={event => set('conduct', event.target.checked)}
-                    aria-invalid={problems.conduct ? true : undefined}
-                    aria-describedby={
-                      problems.conduct ? `${id}-conduct-problem` : undefined
-                    }
-                  >
+                  <FormCheckbox id={`${id}-conduct`} required name="conduct">
                     {' '}
                     We agree to the league's code of conduct for players and
                     families.
-                  </Checkbox>
-                  {problems.conduct && (
-                    <Paragraph
-                      id={`${id}-conduct-problem`}
-                      textSize="7"
-                      textColor="danger"
-                      colorShade="on-scheme"
-                      mt="1"
-                    >
-                      {problems.conduct}
-                    </Paragraph>
-                  )}
+                  </FormCheckbox>
                 </Block>
-                <Checkbox
-                  checked={form.financialHelp}
-                  onChange={event => set('financialHelp', event.target.checked)}
-                >
+                <FormCheckbox name="financialHelp">
                   {' '}
                   Tell us about financial help; we'll write to you privately.
-                </Checkbox>
+                </FormCheckbox>
                 <Flex alignItems="center" flexWrap="wrap" gap="3" mt="5">
-                  <Button type="submit" color="primary" size="medium">
+                  <FormSubmit color="primary" size="medium">
                     <Icon name="check" />
                     <span>Register {name || 'this player'}</span>
-                  </Button>
+                  </FormSubmit>
                   <Span textSize="7" textColor="grey">
                     Nothing is charged today.
                   </Span>
@@ -789,7 +808,7 @@ function RegisterForm({
                         <Strong data-testid="total">{money(total)}</Strong>
                       </Flex>
                       <Paragraph textSize="7" textColor="grey">
-                        {form.pay === 'rink'
+                        {pay === 'rink'
                           ? `Paid at the rink on ${fullMonthDay(NEXT.evaluation)}, by card or check at the office window.`
                           : `Pay later: three parts of $${(total / 3).toFixed(2)}, on dates the office sends.`}
                       </Paragraph>
@@ -814,7 +833,7 @@ function RegisterForm({
               </Callout>
             </Column>
           </Columns>
-        </form>
+        </Form>
       </Container>
     </Section>
   );
