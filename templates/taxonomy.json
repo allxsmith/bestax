@@ -722,7 +722,8 @@
         {
           "id": "online-course",
           "label": "Online course",
-          "description": "Courses taught on the web."
+          "description": "Courses taught on the web.",
+          "intro": "A course is two sites in one: the pages that sell it, and the place a student comes back to. The first needs a syllabus open to read, a free lesson and one price a plan. The second needs the next lesson within a tap, a record of what's done, notes that keep their place, practice that says what went wrong, and an EventCalendar for the classes that happen live."
         },
         {
           "id": "tutoring",
