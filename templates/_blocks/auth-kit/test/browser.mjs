@@ -1389,6 +1389,8 @@ async function resultsInView(scenario, { browser, app, record }) {
     await added.getByLabel('Name').fill('Desk key');
     await added.getByRole('button', { name: 'Done' }).click();
     await added.waitFor({ state: 'hidden' });
+    // Once the change has settled, the page keeps the scroll it's given.
+    await page.getByTestId('notice').waitFor();
 
     const actions = page.getByRole('button', { name: 'Actions for' }).last();
     await use(actions);
