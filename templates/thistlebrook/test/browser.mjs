@@ -1084,7 +1084,6 @@ const SCENARIOS = {
     await page.close();
   },
 
-  // A figure changed on one page is the same figure on the others.
   async 'a-budget-is-added-changed-and-removed'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app/budgets');
@@ -1236,6 +1235,7 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // A figure changed on one page is the same figure on the others.
   async 'the-pages-agree'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
     await open(page, app, '/app/rewards');
