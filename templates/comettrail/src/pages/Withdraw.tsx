@@ -74,7 +74,13 @@ export const withdrawAction = ({ request }: ActionFunctionArgs) =>
 
 /** Sends demo dollars or a coin out, checked over first. */
 export function Withdraw() {
-  const account = useLoaderData<typeof withdrawLoader>();
+  const loaded = useLoaderData<typeof withdrawLoader>();
+  // A withdrawal answers with what it left, which stands in for the page's own
+  // figures until they have loaded again.
+  const answer = useActionData<typeof withdrawAction>();
+  const isLoading = useNavigation().state === 'loading';
+  const account =
+    isLoading && answer && 'done' in answer ? answer.done : loaded;
   const [asked, ask] = useSearchParams();
   const isCash = asked.get('of') === 'dollars';
   const symbol = isCash ? DDLR : askedCoin(asked.get('coin')).symbol;
@@ -167,8 +173,7 @@ function Send({
     isCash || where === 'other' ? undefined : addressProblem(coin, typed);
   const share = Math.min(100, ((sent + worth) / DAY_LIMIT) * 100);
 
-  // Said as soon as it's sent, while the form still holds what went. The
-  // account's new figures may take a moment more.
+  // Said as soon as it's sent, while the form still holds what went.
   const [heard, setHeard] = useState(answer);
   if (answer !== heard) {
     setHeard(answer);

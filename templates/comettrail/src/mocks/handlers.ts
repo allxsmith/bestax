@@ -281,7 +281,7 @@ export const exchangeHandlers = [
     if (refused) return fail(400, refused);
     const asking = await requireFreshCheck(cookies);
     if ('refused' in asking) return asking.refused;
-    await store().update(data => {
+    const account = await store().update(data => {
       refused = problem(data);
       if (refused) return data;
       const move: Move = {
@@ -301,7 +301,7 @@ export const exchangeHandlers = [
         moves: [move, ...data.moves],
       };
     });
-    return refused ? fail(400, refused) : json({ ok: true });
+    return refused ? fail(400, refused) : json(account);
   }),
 
   // Every application is approved, and nothing comes of it: the account

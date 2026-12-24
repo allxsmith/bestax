@@ -797,9 +797,12 @@ const SCENARIOS = {
     await page.evaluate(() => {
       const real = window.fetch;
       window.fetch = async (...asked) => {
+        const isAfter = Boolean(window.shown);
         const answer = await real(...asked);
-        if (String(asked[0].url ?? asked[0]).endsWith('/exchange/account'))
+        if (String(asked[0].url ?? asked[0]).endsWith('/exchange/account')) {
           await new Promise(done => setTimeout(done, 2000));
+          window.landed = isAfter;
+        }
         return answer;
       };
     });
@@ -830,8 +833,15 @@ const SCENARIOS = {
     await confirm(page);
     await page.getByText('10 BMTH is on its way.').waitFor();
     expect('the form is clear', (await amount(page).inputValue()) === '');
+    const free = await page.getByText(/^Free .* BMTH/).innerText();
+    expect(
+      'over what is left, before the figures have loaded',
+      free === 'Free 830 BMTH' && !(await page.evaluate(() => window.landed)),
+      free
+    );
     // What is typed while the figures load is the next one's.
     await amount(page).fill('50');
+    await settles(() => page.evaluate(() => window.landed === true));
     await page.getByText(/^Free 830 BMTH/).waitFor();
     expect(
       'and what is typed next is kept',
