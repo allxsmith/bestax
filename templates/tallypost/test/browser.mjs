@@ -15,7 +15,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, MutationObserver, window */
 
 const PAGES = [
   '/app/inbox',
@@ -110,7 +110,52 @@ const row = (page, id) => page.locator(`[data-mail="${id}"]`);
 const heading = (page, name) => page.getByRole('heading', { name });
 const toast = (page, text) => page.locator('.toast').getByText(text);
 
+/**
+ * Watches for the page to say `words`. The answer is whether `shows`, a test
+ * run in the page with `given`, held at that moment.
+ */
+async function whenSaid(page, words, shows, given) {
+  const watch = (words, shows, given) => {
+    window.wasShown = undefined;
+    new MutationObserver((_, watching) => {
+      if (!document.body.textContent.includes(words)) return;
+      watching.disconnect();
+      window.wasShown = Boolean(shows(given));
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  };
+  const args = `${JSON.stringify(words)}, ${shows}, ${JSON.stringify(given)}`;
+  await page.evaluate(`(${watch})(${args})`);
+  return async () => {
+    await page.waitForFunction(() => window.wasShown !== undefined);
+    return page.evaluate(() => window.wasShown);
+  };
+}
+
 const SCENARIOS = {
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    await open(page, app, '/app/inbox/saturday-to-sunday');
+    await row(page, 'saturday-to-sunday').waitFor();
+    let isShown = await whenSaid(
+      page,
+      'Marked done',
+      () => !document.querySelector('[data-mail="saturday-to-sunday"]')
+    );
+    await page.getByRole('button', { name: 'Mark done', exact: true }).click();
+    expect('a conversation is off the list once it says so', await isShown());
+    isShown = await whenSaid(page, 'Undone', () =>
+      document.querySelector('[data-mail="saturday-to-sunday"]')
+    );
+    await page.getByRole('button', { name: 'Undo' }).click();
+    expect('and back on it once it says so', await isShown());
+    await page.context().close();
+  },
+
   async 'what-is-written-goes-where-it-should'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1360);
     const note = page.getByRole('textbox', { name: 'Team note' });

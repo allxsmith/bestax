@@ -11,7 +11,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, MutationObserver, window */
 
 const PAGES = [
   '/app',
@@ -100,7 +100,87 @@ const shows = locator =>
       () => false
     );
 
+/**
+ * Watches for the page to say `words`. The answer is whether `shows`, a test
+ * run in the page with `given`, held at that moment.
+ */
+async function whenSaid(page, words, shows, given) {
+  const watch = (words, shows, given) => {
+    window.wasShown = undefined;
+    new MutationObserver((_, watching) => {
+      if (!document.body.textContent.includes(words)) return;
+      watching.disconnect();
+      window.wasShown = Boolean(shows(given));
+    }).observe(document.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+  };
+  const args = `${JSON.stringify(words)}, ${shows}, ${JSON.stringify(given)}`;
+  await page.evaluate(`(${watch})(${args})`);
+  return async () => {
+    await page.waitForFunction(() => window.wasShown !== undefined);
+    return page.evaluate(() => window.wasShown);
+  };
+}
+
 const SCENARIOS = {
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app/homework/diorama');
+    const steps = page.getByRole('list', { name: 'To check off at home' });
+    const ticked = () => steps.locator('input:checked').count();
+    const before = await ticked();
+    await steps.locator('input:not(:checked)').first().press('Space');
+    for (let i = 0; i < 40 && (await ticked()) === before; i++)
+      await page.waitForTimeout(50);
+    let isShown = await whenSaid(
+      page,
+      'The data is back as it started.',
+      count =>
+        document.querySelectorAll('main ul input:checked').length === count,
+      before
+    );
+    await page.getByRole('button', { name: 'Reset the data' }).click();
+    expect('the steps are back once the page says so', await isShown());
+
+    // An empty calendar opens on the clock's month.
+    await page.clock.setFixedTime(SEED_NOW);
+    await open(page, app, '/app');
+    // A server that takes its time.
+    await page.evaluate(() => {
+      const { fetch } = window;
+      window.fetch = async (...args) => {
+        const answer = await fetch(...args);
+        const { method } =
+          args[0] instanceof Request ? args[0] : (args[1] ?? {});
+        if (!method || method === 'GET')
+          await new Promise(done => setTimeout(done, 500));
+        return answer;
+      };
+    });
+    isShown = await whenSaid(page, 'Absence sent.', () =>
+      document
+        .querySelector('main [role=region][aria-label=Mila]')
+        .textContent.includes('The office knows.')
+    );
+    await page.getByRole('button', { name: 'Report an absence' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
+    await form.getByLabel('Days', { exact: true }).click();
+    await page
+      .getByRole('dialog', { name: 'Choose dates' })
+      .getByRole('gridcell', { name: '17', exact: true })
+      .first()
+      .click();
+    await page.keyboard.press('Escape');
+    await form.getByRole('button', { name: 'Send to the office' }).click();
+    expect('the day away is there once the page says so', await isShown());
+    await page.context().close();
+  },
+
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of [320, 390, 768, 1280]) {
       const page = await signedIn(browser, app, width);
