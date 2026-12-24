@@ -199,6 +199,7 @@ const BESTAX = {
   '@allxsmith/bestax-charts': '/docs/guides/library/charts',
   'RadialBarChart (DORA metrics demo)':
     '/docs/guides/library/charts/gallery/devops-delivery#dora-metrics',
+  Form: 'forms/form',
   ChatEntry: 'ai/chatentry',
   FileCard: 'ai/filecard',
   Markdown: 'ai/markdown',
@@ -245,6 +246,7 @@ const MANTINE = {
   'baseline.css': 'styles/global-styles',
   Schedule: 'schedule/schedule',
   DirectionProvider: 'styles/rtl',
+  useForm: 'form/use-form',
   useClickOutside: 'hooks/use-click-outside',
   useMounted: 'hooks/use-mounted',
   useInViewport: 'hooks/use-in-viewport',
@@ -388,6 +390,8 @@ const CHAKRA = {
     'https://chakra-ui.com/docs/components/listbox#emoji-grid',
   'CodeBlock (diff lines)':
     'https://chakra-ui.com/docs/components/code-block#diff',
+  'Input (React Hook Form example)':
+    'https://chakra-ui.com/docs/components/input#hook-form',
   // Exported from @chakra-ui/react without a docs page; link the source.
   Toggle:
     'https://github.com/chakra-ui/chakra-ui/tree/main/packages/react/src/components/toggle',
@@ -422,6 +426,8 @@ const SHADCN = {
   ThemeProvider: 'https://ui.shadcn.com/docs/dark-mode',
   cn: 'https://ui.shadcn.com/docs/installation/manual#add-a-cn-helper',
   'CodeBlock (diff lines)': 'code-block#diff',
+  'Field (React Hook Form guide)':
+    'https://ui.shadcn.com/docs/forms/react-hook-form',
 };
 const shadcnHref = name => {
   const v = SHADCN[name];
@@ -444,6 +450,7 @@ const RB = {
   'Form.Range': 'forms/range',
   'Form.Group': 'forms/layout',
   'Form.Label visuallyHidden': 'forms/layout',
+  'Form (Formik example)': 'forms/validation',
   FloatingLabel: 'forms/floating-labels',
   InputGroup: 'forms/input-group',
   Navbar: 'components/navbar',
@@ -1178,6 +1185,17 @@ export const categories = [
         'Field',
         'Field',
         'Form.Item',
+      ],
+      [
+        'Form state & validation',
+        'Form',
+        '~useForm',
+        '~Form (Formik example)',
+        0,
+        0,
+        '~Input (React Hook Form example)',
+        '~Field (React Hook Form guide)',
+        'Form',
       ],
       [
         'Input addons / adornments',

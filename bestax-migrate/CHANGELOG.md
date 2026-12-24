@@ -1,3 +1,10 @@
+## [2.41.10](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.9...bestax-migrate@2.41.10) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bestax-migrate:** know TimeRangeInput as a Field-scoped control ([9597967](https://github.com/allxsmith/bestax/commit/959796714581f50550d74e72df77a38f44d665b6)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
 ## [2.41.9](https://github.com/allxsmith/bestax/compare/bestax-migrate@2.41.8...bestax-migrate@2.41.9) (2026-12-23)
 
 

@@ -11,10 +11,12 @@ import { execFile } from 'child_process';
 import { promisify } from 'util';
 import { fileURLToPath } from 'url';
 import ts from 'typescript';
+import semver from 'semver';
 
 const { ProjectCreator, entryFile } = await import('../project-creator.js');
 const { updatePackageJson } = await import('../file-system.js');
-const { LIBRARY, libraryRange } = await import('../library-range.js');
+const { LIBRARY, libraryRange, formsRange } =
+  await import('../library-range.js');
 const {
   BULMA_FLAVORS,
   CSS_ORDER_COMMENT,
@@ -30,6 +32,9 @@ const {
   NEXT_ESLINT_CONFIG,
   NEXT_ESLINT_DEV_DEPENDENCIES,
   NEXT_STARTER_EDITS,
+  FORMS_PACKAGE,
+  FORMS_DEPENDENCIES,
+  FORMS_README,
   MESSAGES,
 } = await import('../constants.js');
 
@@ -1025,5 +1030,196 @@ describe('icon library versions', () => {
     const [armMajor, armMinor] = newestArm.replace(/^\^/, '').split('.');
     expect(pinMajor).toBe(armMajor);
     if (armMajor === '0') expect(pinMinor).toBe(armMinor);
+  });
+});
+
+// --forms adds a file and edits the starter page by pattern, so it runs here
+// against each real template, on its own and after the steps that edit the
+// same page before it.
+describe.each(TEMPLATES)('%s template forms example', template => {
+  const ext = template.includes('-ts') ? 'tsx' : 'jsx';
+  const next = isNextTemplate(template);
+  const read = (target: string, file: string) =>
+    fs.readFile(path.join(target, file), 'utf8');
+
+  it('writes the form, shows it on the starter page, and adds its packages', async () => {
+    const target = await scaffold(template);
+    const before = await read(target, `src/App.${ext}`);
+    await projectCreator.setupForms(target, template, '^1.3.0');
+
+    const app = await read(target, `src/App.${ext}`);
+    const form = await read(target, `src/ContactForm.${ext}`);
+    // A Vite app imports its own files with their extension, and a Next.js
+    // one without, as each imports App.
+    const specifier = next ? './ContactForm' : `./ContactForm.${ext}`;
+    expect(app).toBe(
+      before
+        .replace(
+          "import './App.css';",
+          `import ContactForm from '${specifier}';\nimport './App.css';`
+        )
+        .replace(
+          /^([ \t]*)<\/Box>\n([ \t]*)<\/Container>$/m,
+          '$1</Box>\n\n$1<ContactForm />\n$2</Container>'
+        )
+    );
+    expect(app.match(/<ContactForm \/>/g)).toHaveLength(1);
+    const source = await fs.readFile(
+      path.join(
+        templatesDir,
+        'overlays',
+        'forms',
+        ext === 'tsx' ? 'vite-ts' : 'vite',
+        'src',
+        `ContactForm.${ext}`
+      ),
+      'utf8'
+    );
+    // It keeps state, so a Next.js app gets it as a client component.
+    expect(form).toBe(next ? `'use client';\n\n${source}` : source);
+
+    const pkg = await fs.readJson(path.join(target, 'package.json'));
+    expect(pkg.dependencies).toMatchObject({
+      [FORMS_PACKAGE]: '^1.3.0',
+      ...FORMS_DEPENDENCIES,
+    });
+    expect(Object.keys(pkg.dependencies)).toEqual(
+      Object.keys(pkg.dependencies).sort()
+    );
+    expect(await read(target, 'README.md')).toContain(
+      FORMS_README(ext).trimEnd()
+    );
+  });
+
+  it('imports only what the scaffold installs', async () => {
+    const target = await scaffold(template);
+    await projectCreator.setupForms(target, template, '^1.3.0');
+
+    const form = await read(target, `src/ContactForm.${ext}`);
+    const pkg = await fs.readJson(path.join(target, 'package.json'));
+    const imported = [...form.matchAll(/from '([^'.][^']*)'/g)].map(m => m[1]);
+    expect(imported).toEqual(
+      expect.arrayContaining([LIBRARY, FORMS_PACKAGE, 'zod'])
+    );
+    for (const name of imported) {
+      expect(Object.keys(pkg.dependencies)).toContain(name);
+    }
+  });
+
+  // The flavor, icon and provider steps run first and edit the same page.
+  it.each(BULMA_FLAVORS.map(f => f.name))(
+    'still lands after the flavor and icon steps (%s)',
+    async flavor => {
+      const target = await scaffold(template);
+      await projectCreator.setupBulmaFlavor(target, flavor, template);
+      await projectCreator.setupIconLibrary(target, 'mdi', template);
+      await projectCreator.setupConfigProvider(target, flavor, 'mdi', template);
+      await projectCreator.setupForms(target, template, '^1.3.0');
+
+      const app = await read(target, `src/App.${ext}`);
+      expect(app.match(/<ContactForm \/>/g)).toHaveLength(1);
+      expect(app).toContain('IconText');
+    }
+  );
+
+  it('uses no helper prop, so a no-helpers flavor renders it as written', async () => {
+    const target = await scaffold(template);
+    await projectCreator.setupForms(target, template, '^1.3.0');
+
+    expect(helperPropsIn(await read(target, `src/ContactForm.${ext}`))).toEqual(
+      []
+    );
+  });
+
+  it('stops, naming the edit, when the starter page no longer matches one', async () => {
+    const target = await scaffold(template);
+    const appPath = path.join(target, 'src', `App.${ext}`);
+    const app = await fs.readFile(appPath, 'utf8');
+    await fs.writeFile(appPath, app.replace("import './App.css';", ''));
+
+    await expect(
+      projectCreator.setupForms(target, template, '^1.3.0')
+    ).rejects.toThrow(
+      MESSAGES.FORMS_NOT_ADDED(
+        `src/App.${ext}`,
+        String(/^import '\.\/App\.css';$/m)
+      )
+    );
+    // Nothing is half-written: no form file, and the page as it was.
+    expect(
+      await fs.pathExists(path.join(target, `src/ContactForm.${ext}`))
+    ).toBe(false);
+    expect(await fs.readFile(appPath, 'utf8')).not.toContain('ContactForm');
+  });
+
+  it('adds no README section to an app that has no README', async () => {
+    const target = await scaffold(template);
+    await fs.remove(path.join(target, 'README.md'));
+    await projectCreator.setupForms(target, template, '^1.3.0');
+
+    expect(await fs.pathExists(path.join(target, 'README.md'))).toBe(false);
+  });
+});
+
+describe('the forms example files', () => {
+  const read = (directory: string, ext: string) =>
+    fs.readFile(
+      path.join(
+        templatesDir,
+        'overlays',
+        'forms',
+        directory,
+        'src',
+        `ContactForm.${ext}`
+      ),
+      'utf8'
+    );
+
+  // The JavaScript one is the TypeScript one, which has no type syntax of its
+  // own to drop: the schema types the values.
+  it('are the same form in both languages', async () => {
+    const code = (source: string) =>
+      withoutLineComments(source).replace(/\n+/g, '\n');
+    expect(code(await read('vite', 'jsx'))).toBe(
+      code(await read('vite-ts', 'tsx'))
+    );
+  });
+});
+
+describe('the forms ranges', () => {
+  const require = createRequire(import.meta.url);
+  const formsPkg = require('../../../bestax-forms/package.json') as {
+    version: string;
+    peerDependencies: Record<string, string>;
+    devDependencies: Record<string, string>;
+  };
+  const bulmaUiPkg = require('../../../bulma-ui/package.json') as {
+    version: string;
+  };
+
+  it('floor a scaffold from this checkout at the bestax-forms release it links', () => {
+    expect(formsRange()).toBe(`^${formsPkg.version}`);
+  });
+
+  it('keep React Hook Form inside the peer range bestax-forms asks for', () => {
+    expect(
+      semver.subset(
+        FORMS_DEPENDENCIES['react-hook-form'],
+        formsPkg.peerDependencies['react-hook-form']
+      )
+    ).toBe(true);
+  });
+
+  it('keep zod on the major bestax-forms writes its examples for', () => {
+    expect(semver.minVersion(FORMS_DEPENDENCIES.zod)?.major).toBe(
+      semver.minVersion(formsPkg.devDependencies.zod)?.major
+    );
+  });
+
+  // The app's library comes from the CLI's own floor, the checkout's release.
+  it('scaffold a library the forms package accepts as its peer', () => {
+    expect(
+      semver.satisfies(bulmaUiPkg.version, formsPkg.peerDependencies[LIBRARY])
+    ).toBe(true);
   });
 });
