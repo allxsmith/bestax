@@ -12,4 +12,6 @@ export {
   type DeliverySpeed,
   type ReplaceReason,
 } from './ReplaceDialog';
-export { TravelDialog, type TravelNotice } from './TravelDialog';
+export { TravelDialog } from './TravelDialog';
+export { readNotice, type TravelNotice } from './notice';
+export { useToday } from './useToday';

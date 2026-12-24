@@ -111,8 +111,8 @@ export function Cards() {
             </Button>
           }
         >
-          New purchases and cash withdrawals are declined. Autopay, refunds and
-          payments to the card still go through.
+          New purchases and cash withdrawals are declined, and so is the virtual
+          card. Autopay, refunds and payments to the card still go through.
         </Callout>
       )}
       {said && (
@@ -180,7 +180,7 @@ export function Cards() {
             <Callout icon="truck" title="A new card is on its way">
               Ending {card.replacement.last4}, in{' '}
               {card.replacement.speed === 'express' ? '2 days' : '5 to 7 days'}.
-              The virtual card works in the meantime.
+              {!card.frozen && ' The virtual card works in the meantime.'}
             </Callout>
           )}
           {card.travel.map(trip => (
@@ -232,7 +232,7 @@ export function Cards() {
           <SectionBox
             icon="snowflake"
             title="Freeze this card"
-            note="Can't find it? Freeze it now and unfreeze it when it turns up."
+            note="Can't find it? Freeze it now and unfreeze it when it turns up. The virtual card stops and starts with it."
             actions={
               <FreezeSwitch frozen={card.frozen} onFreeze={bankApi.freeze} />
             }
@@ -241,7 +241,7 @@ export function Cards() {
           <SectionBox
             icon="sliders"
             title="Spending limits"
-            note="The month starts again on the 1st"
+            note="For the card and the virtual one together. The month starts again on the 1st"
             actions={
               <Button size="small" onClick={() => setOpen('limits')}>
                 <Icon name="pen" />
@@ -369,6 +369,7 @@ export function Cards() {
         <LimitsDialog
           limits={limits}
           most={card.limit}
+          intro="They count the card and the virtual one together. A purchase over a limit is declined, and the month starts again on the 1st."
           kinds={CATEGORIES}
           onSave={bankApi.setLimits}
           onClose={() => setOpen(undefined)}
@@ -378,6 +379,7 @@ export function Cards() {
       {open === 'replace' && (
         <ReplaceDialog
           last4={card.last4}
+          moves="Autopay moves to the new number on its own. The virtual card has its own number, and goes on working."
           onReplace={bankApi.replace}
           onClose={() => setOpen(undefined)}
           onSaved={() => done('A new card is on its way.')}

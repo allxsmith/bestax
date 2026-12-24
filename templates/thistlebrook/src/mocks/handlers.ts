@@ -6,6 +6,7 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
 import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
+import { readNotice, type TravelNotice } from '../blocks/card-dialogs/notice';
 import { demoStore, money, shortDay } from '../blocks/fintech-kit';
 import { checkTestCard } from '../blocks/test-card-field';
 import { CARD_DESIGNS } from '../scenes/card-art';
@@ -351,32 +352,11 @@ export const bankHandlers = [
   }),
 
   http.post('/api/bank/card/travel', async ({ request }) => {
-    const asked = await body<{ countries: string[]; from: string; to: string }>(
-      request
-    );
-    const countries = (asked.countries ?? [])
-      .map(country => String(country).trim())
-      .filter(Boolean)
-      .slice(0, 12);
-    const day = /^\d{4}-\d{2}-\d{2}$/;
-    if (!countries.length) return fail(400, "Say where you're going.");
-    if (!day.test(asked.from ?? '') || !day.test(asked.to ?? '')) {
-      return fail(400, 'Give the day you leave and the day you come back.');
-    }
-    if (asked.to! < asked.from!) {
-      return fail(400, "The day you come back can't be before you leave.");
-    }
+    const trip = readNotice(await body<TravelNotice>(request));
+    if (typeof trip === 'string') return fail(400, trip);
     const state = await store().update(data => ({
       ...data,
-      travel: [
-        ...data.travel,
-        {
-          id: `t${data.travel.length + 1}`,
-          countries,
-          from: asked.from!,
-          to: asked.to!,
-        },
-      ],
+      travel: [...data.travel, { id: `t${data.travel.length + 1}`, ...trip }],
     }));
     return json({ card: cardOf(state) });
   }),

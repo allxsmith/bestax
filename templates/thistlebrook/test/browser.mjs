@@ -1570,6 +1570,79 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // One rule, in each place the choice is made, and in what the mock keeps.
+  async 'the-virtual-card-goes-with-the-main-one'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    const dialog = page.getByRole('dialog');
+    const press = name =>
+      page.getByRole('button', { name, exact: true }).click();
+    const freeze = on =>
+      page.evaluate(
+        frozen =>
+          fetch('/api/bank/card/freeze', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ frozen }),
+          }),
+        on
+      );
+    const shown = () =>
+      page.evaluate(
+        async () =>
+          (
+            await (
+              await fetch('/api/bank/card/number', { method: 'POST' })
+            ).json()
+          ).number
+      );
+    const works = page.getByText('The virtual card works in the meantime.');
+    await page.getByText(/The virtual card stops and starts with it/).waitFor();
+    await press('Edit limits');
+    await dialog
+      .getByText(/^They count the card and the virtual one together\./)
+      .waitFor();
+    await press('Cancel');
+    await press('Show the virtual card');
+    await dialog.getByLabel('Your password').fill(password);
+    await press('Confirm with your password');
+    await dialog.getByText('Security code').waitFor();
+    await press('Hide now');
+    await dialog.waitFor({ state: 'detached' });
+    const number = await shown();
+    await freeze(true);
+    await open(page, app, '/app/cards');
+    await page.getByText(/declined, and so is the virtual card/).waitFor();
+    const replace = async reason => {
+      await press('Replace');
+      await dialog.getByText(reason).click();
+      const said = await dialog
+        .getByText('The virtual card has its own number, and goes on working.')
+        .count();
+      await press('Replace card');
+      await dialog.waitFor({ state: 'detached' });
+      return said;
+    };
+    await replace("It's damaged");
+    await page.getByText('A new card is on its way').first().waitFor();
+    expect(
+      'frozen, the virtual one is not said to work',
+      (await works.count()) === 0
+    );
+    expect(
+      'a lost one says what happens to it',
+      (await replace("It's lost")) === 1
+    );
+    await works.waitFor();
+    const kept = await shown();
+    expect(
+      'and the virtual one has the number it had',
+      kept.startsWith('0000 0000 0000 ') && kept === number,
+      kept
+    );
+    await page.close();
+  },
+
   // The number shows after a fresh check, and is gone once it's hidden.
   async 'the-number-needs-a-fresh-check'({ browser, app, expect }) {
     const { page, password } = await signedIn(browser, app);

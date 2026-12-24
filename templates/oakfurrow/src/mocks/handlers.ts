@@ -6,11 +6,13 @@ import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
 import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
 import { currentSession } from '../blocks/auth-kit/mocks/http.ts';
+import { readNotice, type TravelNotice } from '../blocks/card-dialogs/notice';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
   KINDS,
   MOST,
+  VIRTUAL,
   buyingPower,
   dated,
   freeShares,
@@ -530,6 +532,28 @@ export const brokerHandlers = [
       };
     });
   }),
+
+  // The number goes only to a visitor who has just said who they are.
+  http.post('/api/broker/card/number', async ({ cookies }) => {
+    const asking = await requireFreshCheck(cookies);
+    return 'refused' in asking ? asking.refused : json(VIRTUAL);
+  }),
+
+  http.post('/api/broker/card/travel', async ({ request }) => {
+    const travel = readNotice(await body<TravelNotice>(request));
+    if (typeof travel === 'string') return fail(400, travel);
+    return change(data => ({
+      data: { ...data, card: { ...data.card, travel } },
+      made: ok,
+    }));
+  }),
+
+  http.post('/api/broker/card/travel/remove', async () =>
+    change(data => ({
+      data: { ...data, card: { ...data.card, travel: undefined } },
+      made: ok,
+    }))
+  ),
 
   http.post('/api/broker/card/rewards', async ({ request }) => {
     const stock = stockOf((await body<{ symbol: string }>(request)).symbol);
