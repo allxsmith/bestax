@@ -46,7 +46,12 @@ async function signedIn(browser, app, width = 1280, { at, timezoneId } = {}) {
   // Only what the page reads as now: its timers still run.
   if (at) await page.clock.setFixedTime(new Date(at));
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock controls the page a moment before it answers for it, and until
+  // then the API's address gives the site's own page.
+  await page.waitForFunction(async () => {
+    const { headers } = await fetch('/api/demo/accounts');
+    return headers.get('content-type')?.includes('json');
+  });
   await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();
     await fetch('/api/demo/sign-in-as', {
@@ -471,7 +476,9 @@ const SCENARIOS = {
       await page.getByRole('radio', { name: '1D', exact: true }).click();
       const day = page
         .getByRole('table', { name: /price in Demo Dollars/ })
-        .getByRole('row', { name: new RegExp(`^${written(when)} `) });
+        .getByRole('row', {
+          name: new RegExp(`^${written(when).replace(' ', '\\s')} `),
+        });
       await day.waitFor({ state: 'attached' });
       const [high, low] = await day.evaluate(({ cells }) =>
         [2, 3].map(at => Number(cells[at].textContent.replace(/,/g, '')))

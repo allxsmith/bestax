@@ -41,7 +41,9 @@ export const isToday = (date: string) => date === dateBack(0);
 export function writeDate(date: string): string {
   const day = new Date(`${date}T12:00`);
   const old = Date.now() - day.getTime() > 300 * DAY_MS;
-  return old ? `${write(day)}, ${day.getFullYear()}` : write(day);
+  // Held together, so a narrow line never ends between "Dec" and "18".
+  const short = write(day).replace(' ', '\u00a0');
+  return old ? `${short}, ${day.getFullYear()}` : short;
 }
 
 /** Candles of a day each, dated up to today. */
