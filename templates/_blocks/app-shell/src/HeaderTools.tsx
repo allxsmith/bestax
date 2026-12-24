@@ -183,7 +183,15 @@ export function Notifications({
       }
     >
       <Popover.Header>
-        <Flex alignItems="center" justifyContent="space-between" gap="4">
+        {/* The button takes a line of its own where the two don't fit, as on
+            the narrowest phone. */}
+        <Flex
+          alignItems="center"
+          justifyContent="space-between"
+          flexWrap="wrap"
+          columnGap="4"
+          rowGap="1"
+        >
           <Span display="flex" alignItems="center">
             Notifications
             {unread > 0 && (

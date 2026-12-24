@@ -20,7 +20,7 @@
  * Across the widths, the header's row fits the window: on the narrowest
  * phone, either side of the tablet breakpoint, at the desktop one and on a
  * wide screen, with the brand's name whole and on one line, and a name too
- * long for a phone's row cut at its end.
+ * long for a phone's row cut at its end. On a phone the bell's list fits too.
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
@@ -235,6 +235,40 @@ export async function run({
         );
       });
     }
+    // The bell's list stays in the window, and its heading, the count and
+    // "Mark all read" stay in the list, on the narrowest phone too.
+    if (scenarios.includes('phone'))
+      for (const width of [320, 390])
+        await guarded('phone', async () => {
+          const page = await browser.newPage({
+            viewport: { width, height: 800 },
+          });
+          await page.goto(`${app}/`);
+          await page.getByRole('button', { name: /^Notifications, / }).click();
+          const mark = page.getByRole('button', { name: 'Mark all read' });
+          await mark.waitFor();
+          const sizes = await mark.evaluate(button => {
+            const list = button.closest('[role="dialog"]');
+            const right = node => node.getBoundingClientRect().right;
+            return {
+              window: document.documentElement.clientWidth,
+              page: document.documentElement.scrollWidth,
+              left: list.getBoundingClientRect().left,
+              list: right(list),
+              most: Math.max(...[...list.querySelectorAll('*')].map(right)),
+            };
+          });
+          record(
+            'phone',
+            `at ${width}, the bell's list and all in it fit the window`,
+            sizes.left >= 0 &&
+              sizes.list <= sizes.window &&
+              sizes.page <= sizes.window &&
+              sizes.most <= sizes.list,
+            JSON.stringify(sizes)
+          );
+          await page.close();
+        });
     if (scenarios.includes('phone'))
       await guarded('phone', async () => {
         const page = await browser.newPage({
