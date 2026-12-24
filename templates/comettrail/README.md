@@ -24,13 +24,19 @@ type leaves your browser.
   row, a heatmap of the whole market, and a ticket for limit and market orders. A market order
   fills right away, and a limit order when the price gets to it.
 - **Orders:** every order, open, filled or canceled.
+- **Wallets:** every coin and the demo dollars, what open orders hold, and how it's all split.
+- **Deposit** and **Withdraw:** a button pretends that something arrived, and a coin goes out to a
+  made-up address, with a fee and a limit for the day.
+- **History:** trades, deposits, withdrawals and cashback, narrowed by kind, coin and time, and
+  saved as a CSV file.
 - **Card:** freeze it, and pick the coin its cashback lands in.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
 **Live** in the header, and beside the prices on the public pages, pauses every number that moves, and
-keeps them paused after a reload. What you change stays in your browser, in IndexedDB, until
-**Reset the data** in the app's sidebar puts it back.
+keeps them paused after a reload. The days count back from your own today, from one place,
+`src/data/days.ts`. What you change stays in your browser, in IndexedDB, until **Reset the data** in
+the app's sidebar puts it back.
 
 ## Run it
 
