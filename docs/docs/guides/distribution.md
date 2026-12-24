@@ -190,6 +190,10 @@ gains a new surface.
 Third-party entries copy facts from this repo. A change to any of these makes some of them wrong.
 Say in the pull request which listings need an update, then open those updates once it ships.
 
+- **Publishing a new package.** Add it to the npm row above. The entries we submitted by pull
+  request describe Bestax, the skills or `bestax-mcp` and name no package it would sit beside, so
+  they stay right. A skill that starts to cover the package is an edited skill, below, and the
+  package may be worth a GitHub topic.
 - **Adding, renaming or removing a skill.** Entries that name skills or say how many there are:
   claude-skills-collection, awesome-hermes-skills, claude-code-skills-zh, Awesome-Agent-Skills
   (JayLZhou), kodustech (which names `bestax-layout-scaffold`), skillsindex.dev,

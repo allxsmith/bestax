@@ -258,6 +258,7 @@
         "FormSwitch",
         "FormTaginput",
         "FormTextArea",
+        "FormTimeGrid",
         "FormTimeInput",
         "FormTreeSelect",
         "useForm",
@@ -1457,6 +1458,18 @@
       "exampleCount": 3
     },
     {
+      "name": "FormTimeGrid",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTimeGrid` component is a `TimeGrid` bound to a field of a form: the form holds a `Date` whose time of day is the slot picked, or `null` while nothing…",
+      "slug": "forms/formtimegrid",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTimeGrid } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 35,
+      "exampleCount": 3
+    },
+    {
       "name": "FormTimeInput",
       "kind": "component",
       "category": "forms",
@@ -2426,7 +2439,7 @@
       "import": "import { TimeGrid, getTimeSlots } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 33,
-      "exampleCount": 10
+      "exampleCount": 11
     },
     {
       "name": "TimeInput",
