@@ -4,6 +4,7 @@ import {
   data,
   useLoaderData,
   type LoaderFunctionArgs,
+  useOutletContext,
 } from 'react-router';
 import {
   Block,
@@ -11,25 +12,19 @@ import {
   Button,
   Column,
   Columns,
+  Control,
   Divider,
+  Field,
   Flex,
-  Icon,
+  Input,
   Paragraph,
   SegmentedControl,
-  Span,
   StatusRegion,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { AreaChart } from '@allxsmith/bestax-charts';
 import { ChartPanel } from '../blocks/chart-panel';
-import {
-  Callout,
-  Figure,
-  money,
-  typedAmount,
-  useChange,
-  useSavedChoice,
-} from '../blocks/fintech-kit';
+import { Figure, money, typedAmount, useChange } from '../blocks/fintech-kit';
 import {
   Change,
   DAY,
@@ -40,8 +35,10 @@ import {
 import { OrderTicket } from '../blocks/order-ticket';
 import { brokerApi, type BrokerState, type Side } from '../api';
 import { Sectors } from '../composites/Sectors';
+import { WatchButton } from '../composites/WatchButton';
 import { StockName } from '../composites/StockName';
 import { onMarketDays } from '../data/days';
+import { buyingPower, freeShares, isReached } from '../data/seed';
 import {
   INDEX,
   stockOf,
@@ -85,13 +82,6 @@ export function StockPage() {
 }
 
 function Header({ stock, account }: { stock: Stock; account: BrokerState }) {
-  const {
-    value: watched,
-    choose: watch,
-    error,
-  } = useSavedChoice(account.watched.includes(stock.symbol), on =>
-    brokerApi.watch(stock.symbol, on)
-  );
   return (
     <>
       <Breadcrumb separator="arrow" size="small" mb="3">
@@ -117,22 +107,8 @@ function Header({ stock, account }: { stock: Stock; account: BrokerState }) {
             {stock.symbol} · {stock.sector} · {stock.about}
           </Paragraph>
         </Block>
-        <Button aria-pressed={watched} onClick={() => void watch(!watched)}>
-          <Icon
-            name={watched ? 'fas fa-star' : 'far fa-star'}
-            textColor={watched ? 'warning' : undefined}
-          />
-          <Span>Watch</Span>
-        </Button>
+        <WatchButton symbol={stock.symbol} lists={account.lists} />
       </Flex>
-      {error && (
-        <Callout
-          color="danger"
-          icon="circle-exclamation"
-          title={error}
-          role="alert"
-        />
-      )}
     </>
   );
 }
@@ -233,29 +209,43 @@ function Price({ stock }: { stock: Stock }) {
 const down = (value: number, scale: number) =>
   Math.floor(value * scale + 1e-6) / scale;
 
+// When the order goes in, as the ticket's select has it.
+const NOW = 'At the price now';
+const LATER = 'At a price I set';
+
 const lineText = ({ text }: { text: string }) => text;
 
 function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
-  const { price } = useQuote(stock);
+  const { price: now } = useQuote(stock);
   const { error, run } = useChange();
   const [side, setSide] = useState<Side>('buy');
+  const [type, setType] = useState(NOW);
+  const [limitText, setLimitText] = useState('');
   const [unit, setUnit] = useState('dollars');
   const [written, setWritten] = useState('');
   // Max stays the most there is while the price moves.
   const [isMost, setIsMost] = useState(false);
   const [checked, setChecked] = useState(false);
-  const [said, setSaid] = useState('');
+  // The layout shows it, wherever the page is scrolled.
+  const showResult = useOutletContext<(text: string) => void>();
   const [spoken, setSpoken] = useState<{ id: string; text: string }[]>([]);
   // A new id each time, so the same words are read out again.
   const say = (text: string) =>
     setSpoken(([last]) => [{ id: `${Number(last?.id ?? 0) + 1}`, text }]);
   const inDollars = unit === 'dollars';
-  const holds = account.holdings[stock.symbol]?.shares ?? 0;
+  const isWaiting = type === LATER;
+  const limit = Math.round(typedAmount(limitText) * 100) / 100;
+  const limitProblem =
+    isWaiting && !(limit > 0) ? 'Enter a price over zero.' : undefined;
+  // What the order counts its dollars at: the price now, or the one it's for.
+  const price = isWaiting && limit > 0 ? limit : now;
+  const cash = buyingPower(account);
+  const holds = freeShares(account, stock.symbol);
   // The most shares the order can be, to the four decimals they're kept to.
-  const most = side === 'buy' ? down(account.cash / price, 1e4) : holds;
+  const most = side === 'buy' ? down(cash / price, 1e4) : holds;
   const max = inDollars
     ? side === 'buy'
-      ? account.cash
+      ? cash
       : down(holds * price, 100)
     : most;
   const write = (value: number) =>
@@ -283,7 +273,6 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
     setWritten(next);
     setIsMost(next !== '' && next === write(max));
     setChecked(false);
-    setSaid('');
   };
   const add = (step: number) =>
     write(Math.min(max, (asked > 0 ? asked : 0) + step));
@@ -293,14 +282,21 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
       <OrderTicket
         label={`Trade ${stock.name}`}
         side={side}
+        types={[NOW, LATER]}
+        type={type}
+        onType={next => {
+          setType(next);
+          setLimitText(next === LATER ? now.toFixed(2) : '');
+          change('');
+        }}
         onSide={next => {
           setSide(next as Side);
           change('');
         }}
         balance={
           side === 'buy'
-            ? `Buying power ${money(account.cash)}`
-            : `You hold ${writeShares(holds)}`
+            ? `Buying power ${money(cash)}`
+            : `${writeShares(holds)} to sell`
         }
         amount={amount}
         onAmount={change}
@@ -321,32 +317,47 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
         }
         onShare={share => change(write((max * share) / 100))}
         summary={[
-          { label: 'Price', value: `$${formatPrice(stock, price)}` },
+          { label: 'Price now', value: `$${formatPrice(stock, now)}` },
           { label: 'Shares', value: writeShares(shares) },
           { label: 'Fee', value: '$0.00' },
-          { label: 'Total', value: money(shares * price), strong: true },
+          {
+            label: isWaiting && side === 'buy' ? 'Set aside' : 'Total',
+            value: money(shares * price),
+            strong: true,
+          },
         ]}
-        submit={`${word} ${stock.symbol}`}
+        submit={isWaiting ? 'Place the order' : `${word} ${stock.symbol}`}
         failure={error}
         submitColor={side === 'buy' ? 'primary' : 'danger'}
         onSubmit={async () => {
           setChecked(true);
-          setSaid('');
-          if (problem) {
-            say(problem);
+          const wrong = limitProblem ?? problem;
+          if (wrong) {
+            say(wrong);
             return;
           }
+          const order = { symbol: stock.symbol, side, shares, price: now };
           const made = await run(() =>
-            brokerApi.trade({ symbol: stock.symbol, side, shares, price })
+            isWaiting
+              ? brokerApi.wait({ ...order, limit })
+              : brokerApi.trade(order)
           );
           // The ticket says so in its own words when a promise rejects.
-          if (!made) throw new Error('not traded');
+          if (!made) throw new Error('not placed');
           change('');
-          const words = `${side === 'buy' ? 'Bought' : 'Sold'} ${writeShares(shares)} ${stock.symbol} at $${formatPrice(stock, price)}.`;
-          setSaid(words);
-          say(words);
+          const what = `${writeShares(shares)} ${stock.symbol}`;
+          const words = !isWaiting
+            ? `${side === 'buy' ? 'Bought' : 'Sold'} ${what} at $${formatPrice(stock, now)}.`
+            : isReached({ side, limit }, now)
+              ? `The price is there already, so your order for ${what} fills right away.`
+              : `Your order for ${what} waits for ${money(limit)}.`;
+          showResult(words);
         }}
-        notice={`The ${stock.fund ? 'fund' : 'company'} is invented, and nothing is bought.`}
+        notice={
+          isWaiting
+            ? 'It waits until the mock price gets there, while the app is open.'
+            : `The ${stock.fund ? 'fund' : 'company'} is invented, and nothing is bought.`
+        }
       >
         <Block mb="4">
           <StockName stock={stock} />
@@ -368,13 +379,51 @@ function Ticket({ stock, account }: { stock: Stock; account: BrokerState }) {
             Shares
           </SegmentedControl.Segment>
         </SegmentedControl>
+        {isWaiting && (
+          <Field
+            label={
+              side === 'buy' ? 'Buy when it falls to' : 'Sell when it rises to'
+            }
+            labelProps={{ htmlFor: 'limit' }}
+          >
+            <Field hasAddons>
+              <Control>
+                <Button isStatic tabIndex={-1}>
+                  $
+                </Button>
+              </Control>
+              <Control isExpanded>
+                <Input
+                  id="limit"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  textAlign="right"
+                  value={limitText}
+                  color={checked && limitProblem ? 'danger' : undefined}
+                  aria-invalid={checked && limitProblem ? true : undefined}
+                  aria-describedby={
+                    checked && limitProblem ? 'limit-problem' : undefined
+                  }
+                  onChange={event => {
+                    setLimitText(event.target.value);
+                  }}
+                />
+              </Control>
+            </Field>
+            {checked && limitProblem && (
+              <Paragraph
+                id="limit-problem"
+                textSize="7"
+                textColor="danger"
+                colorShade="on-scheme"
+              >
+                {limitProblem}
+              </Paragraph>
+            )}
+          </Field>
+        )}
       </OrderTicket>
       <StatusRegion items={spoken} describe={lineText} />
-      {said && (
-        <Block mt="4">
-          <Callout color="success" icon="check" title={said} />
-        </Block>
-      )}
     </>
   );
 }

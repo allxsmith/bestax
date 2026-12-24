@@ -367,6 +367,10 @@ so for one, pick out what it takes and render the error yourself, or use React H
   when the control takes focus, which is where a failed submit puts it.
 - **`aria-invalid` is set while the field has an error,** on the element the label names, and
   taken away when the error goes. The red border is never the only signal.
+- **Red of your own on a valid field:** a bestax control that's red and has a `message` marks itself
+  invalid. A bound control such as [`FormInput`](./forminput.md) knows the field has no error and
+  passes `aria-invalid={false}` for you. In a `FormField`, pass it yourself, before you spread
+  `field`.
 - **An error that appears while the user is still in the field isn't announced on its own:** the
   description of a focused control changing is not something screen readers reliably speak. The
   default, validating on submit and then as the user fixes each field, avoids that. With

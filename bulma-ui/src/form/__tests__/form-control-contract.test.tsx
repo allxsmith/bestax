@@ -78,6 +78,7 @@ const LINES = {
   readOnly: 'readOnly stops changes and still posts',
   error:
     'an aria-invalid it is given lands inside it, and its message is tied to the control',
+  red: "red with a message marks it invalid where an aria-invalid it is given does, and it isn't marked otherwise",
 } as const;
 type Line = keyof typeof LINES;
 
@@ -176,6 +177,11 @@ interface Row {
   blurProps?: Props;
   /** Whether it takes `message` and `label`. */
   field: boolean;
+  /**
+   * Set where it has no `color` for the control: it takes none, or takes it as
+   * the text color helper, or for its icons (`Rate`). Only `messageColor` marks it invalid then.
+   */
+  noColor?: true;
   /** The elements that must all be marked invalid. Any one, by default. */
   invalid?: () => HTMLElement[];
   known?: Partial<Record<Line, Known>>;
@@ -792,6 +798,7 @@ const rows: Row[] = [
     ] as const
   ).map(([mode, Choice]): Row => ({
     control: 'Checkboxes',
+    noColor: true,
     mode,
     render: p => (
       <Checkboxes {...p}>
@@ -823,6 +830,7 @@ const rows: Row[] = [
     ] as const
   ).map(([mode, Choice]): Row => ({
     control: 'Radios',
+    noColor: true,
     mode,
     render: p => (
       <Radios {...p}>
@@ -899,6 +907,7 @@ const rows: Row[] = [
   // a pick through `onSelect`, so there is nothing here to hold it to.
   {
     control: 'Combobox',
+    noColor: true,
     mode: 'data',
     render: p => <Combobox data={['Apple', 'Pear']} {...p} />,
     field: true,
@@ -919,6 +928,7 @@ const rows: Row[] = [
   },
   {
     control: 'Combobox',
+    noColor: true,
     mode: 'data, multiple',
     render: p => <Combobox data={['Apple', 'Pear']} multiple {...p} />,
     field: true,
@@ -1099,6 +1109,7 @@ const rows: Row[] = [
   },
   {
     control: 'Rate',
+    noColor: true,
     render: p => <Rate {...p} />,
     field: true,
     value: { sample: 3, empty: 0 },
@@ -1213,6 +1224,7 @@ const rows: Row[] = [
   })),
   {
     control: 'ColorPicker',
+    noColor: true,
     render: p => <ColorPicker aria-label="Accent" format="hex" {...p} />,
     field: true,
     value: { sample: '#ff0000' },
@@ -1585,6 +1597,65 @@ const checks: Record<Line, (row: Row, user: User) => Promise<string[]>> = {
     }
     return Array.from(new Set(problems));
   },
+
+  // #2917: `color="danger"` with a message is an error, and so is a danger
+  // `messageColor` where there's no `color`.
+  async red(row) {
+    /** Which of the control's elements are marked invalid, given these. */
+    const marked = (props: Props) => {
+      const view = mount(row, { label: 'Field', ...props });
+      const places = all('[data-contract-root] *').flatMap((element, at) =>
+        element.getAttribute('aria-invalid') === 'true' &&
+        // A caller's own still lands on a group. ARIA doesn't support it
+        // there, so the control never puts it there itself.
+        !element.matches('[role="group"], fieldset:not([role])')
+          ? [at]
+          : []
+      );
+      view.unmount();
+      return places;
+    };
+    const message = 'Bad value';
+    const color = 'danger';
+    const messageColor = 'danger';
+    const everywhere = marked({ message, 'aria-invalid': true });
+    const problems: string[] = [];
+    const expectAt = (what: string, props: Props, places: number[]) => {
+      if (!same(marked(props), places)) problems.push(what);
+    };
+    expectAt('a danger message', { message, messageColor }, everywhere);
+    expectAt('a message alone', { message }, []);
+    expectAt('danger with no message', { messageColor }, []);
+    expectAt(
+      'a message in another color',
+      { message, messageColor: 'info' },
+      []
+    );
+    expectAt(
+      'aria-invalid={false}',
+      { message, messageColor, 'aria-invalid': false },
+      []
+    );
+    if (row.noColor) return problems;
+    expectAt('a danger color', { message, color }, everywhere);
+    expectAt('a danger color with no message', { color }, []);
+    expectAt(
+      "a danger color, whatever the message's",
+      { message, color, messageColor: 'info' },
+      everywhere
+    );
+    expectAt(
+      'another color, with a danger message',
+      { message, messageColor, color: 'success' },
+      []
+    );
+    expectAt(
+      'a danger color, with aria-invalid={false}',
+      { message, color, 'aria-invalid': false },
+      []
+    );
+    return problems;
+  },
 };
 
 describe.each(rows.map(row => ({ row, title: title(row) })))(
@@ -1603,6 +1674,8 @@ describe.each(rows.map(row => ({ row, title: title(row) })))(
     for (const line of Object.keys(LINES) as Line[]) {
       const known = row.known?.[line];
       if (known && 'na' in known) continue;
+      // A control with no `message` of its own has nothing to mark it by.
+      if (line === 'red' && !row.field) continue;
 
       if (known) {
         it(`${LINES[line]}: not yet, #${known.issue}`, async () => {

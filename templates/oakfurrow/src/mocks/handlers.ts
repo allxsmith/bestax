@@ -7,20 +7,26 @@ import { authConfig } from '../blocks/auth-kit';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
+  buyingPower,
   dated,
+  freeShares,
+  isReached,
   rewards,
   seedState,
   type KeptState,
   type Trade,
+  type WaitingOrder,
+  type Watchlist,
 } from '../data/seed';
 import { dateBack, writeDate } from '../data/days';
+import { planOf, writeRoom } from '../data/plans';
 import { stockOf } from '../data/stocks';
-import type { CardData, OrderRequest } from '../api';
+import type { CardData, OrderRequest, WaitRequest } from '../api';
 
 // The key changes with what's kept: an account an older build saved, whose
 // trades had the days of an invented year, starts over on real ones.
 const store = () =>
-  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-2', seedState);
+  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-3', seedState);
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -41,17 +47,18 @@ const round = (value: number, scale: number) =>
 /** The account once a trade is made, or why it can't be. */
 function traded(
   data: KeptState,
-  trade: Omit<Trade, 'when'>
+  trade: Omit<Trade, 'when'>,
+  least = 0
 ): KeptState | string {
   const { symbol, side, shares, price } = trade;
-  const comes = round(shares * price, 100);
+  const comes = Math.max(least, round(shares * price, 100));
   if (comes < 0.01) return 'That comes to less than a cent.';
   const held = data.holdings[symbol] ?? { shares: 0, cost: 0 };
-  if (side === 'buy' && comes > data.cash) {
+  if (side === 'buy' && comes > buyingPower(data)) {
     return "That's more than the demo dollars you have.";
   }
-  if (side === 'sell' && shares > held.shares) {
-    return `That's more ${symbol} than you hold.`;
+  if (side === 'sell' && shares > freeShares(data, symbol)) {
+    return `That's more ${symbol} than you have free to sell.`;
   }
   const left = round(held.shares + (side === 'buy' ? shares : -shares), 1e4);
   const holdings = { ...data.holdings };
@@ -73,6 +80,56 @@ function traded(
   };
 }
 
+/**
+ * A new id of its kind, from the clock: one that's gone is never used again,
+ * so another tab that still shows it can't change what came after.
+ */
+const nextId = (letter: string, used: { id: string }[]) =>
+  `${letter}${Math.max(Date.now(), ...used.map(({ id }) => Number(id.slice(1)) + 1))}`;
+
+/** Changes the account, or answers why it can't be. */
+async function change<T>(
+  make: (data: KeptState) => { data: KeptState; made: T } | string
+) {
+  let refused = '';
+  let made: T | undefined;
+  await store().update(data => {
+    const next = make(data);
+    if (typeof next === 'string') {
+      refused = next;
+      return data;
+    }
+    ({ made } = next);
+    return next.data;
+  });
+  return refused ? fail(400, refused) : json(made);
+}
+
+const ok = { ok: true };
+/** A new trade or order, as a page gets it. */
+const today = <T extends object>(made: T) => ({
+  ...made,
+  when: writeDate(dateBack(0)),
+});
+const NO_LIST = "That list isn't here any more.";
+const NO_ORDER = "That order isn't waiting any more.";
+
+/** A list's name as it's kept, or why it can't be. */
+function listName(
+  lists: Watchlist[],
+  asked: unknown,
+  own?: string
+): { name: string } | string {
+  const name = typeof asked === 'string' ? asked.trim() : '';
+  if (!name) return 'Give the list a name.';
+  if (name.length > 24) return 'Keep the name to 24 letters.';
+  return lists.some(
+    list => list.id !== own && list.name.toLowerCase() === name.toLowerCase()
+  )
+    ? 'You have a list with that name.'
+    : { name };
+}
+
 export const brokerHandlers = [
   http.get('/api/broker/account', async () =>
     json(dated(await store().read()))
@@ -86,38 +143,187 @@ export const brokerHandlers = [
     const shares = positive(asked.shares) ? round(asked.shares, 1e4) : 0;
     if (!shares) return fail(400, 'Give an amount over zero.');
     if (!positive(price)) return fail(400, 'Give a price over zero.');
-    let refused = '';
-    let made: Omit<Trade, 'when'> | undefined;
-    await store().update(data => {
-      const trade = {
-        id: `t${data.trades.length + 1}`,
+    return change(data => {
+      const trade: Omit<Trade, 'when'> = {
+        id: nextId('t', data.trades),
         symbol: stock.symbol,
-        side: asked.side === 'sell' ? ('sell' as const) : ('buy' as const),
+        side: asked.side === 'sell' ? 'sell' : 'buy',
         shares,
         price,
       };
       const next = traded(data, trade);
-      if (typeof next === 'string') {
-        refused = next;
-        return data;
-      }
-      made = trade;
-      return next;
+      return typeof next === 'string'
+        ? next
+        : { data: next, made: { trade: today(trade) } };
     });
-    return made
-      ? json({ trade: { ...made, when: writeDate(dateBack(0)) } })
-      : fail(400, refused);
   }),
 
-  http.post('/api/broker/watch', async ({ request }) => {
-    const { symbol, on } = await body<{ symbol: string; on: boolean }>(request);
-    const stock = stockOf(symbol);
+  http.post('/api/broker/waiting', async ({ request }) => {
+    const asked = await body<WaitRequest>(request);
+    const stock = stockOf(asked.symbol);
     if (!stock) return fail(400, "That isn't listed here.");
-    await store().update(data => {
-      const others = data.watched.filter(s => s !== stock.symbol);
-      return { ...data, watched: on ? [...others, stock.symbol] : others };
+    const shares = positive(asked.shares) ? round(asked.shares, 1e4) : 0;
+    if (!shares) return fail(400, 'Give an amount over zero.');
+    const limit = positive(asked.limit) ? round(asked.limit, 100) : 0;
+    if (!limit || !positive(asked.price)) {
+      return fail(400, 'Give a price over zero.');
+    }
+    const from = asked.price;
+    return change(data => {
+      const { name, orders } = planOf(data.plan)!;
+      if (data.waiting.length >= orders) {
+        return `${name} lets ${writeRoom(orders, 'order')} wait. Cancel one, or change your plan.`;
+      }
+      const order: Omit<WaitingOrder, 'when'> = {
+        id: nextId('w', data.waiting),
+        symbol: stock.symbol,
+        side: asked.side === 'sell' ? 'sell' : 'buy',
+        shares,
+        limit,
+        from,
+      };
+      // It has to be an order that could go through.
+      const could = traded(data, { ...order, price: limit });
+      return typeof could === 'string'
+        ? could
+        : {
+            data: {
+              ...data,
+              waiting: [{ ...order, day: dateBack(0) }, ...data.waiting],
+            },
+            made: { order: today(order) },
+          };
     });
-    return json({ ok: true });
+  }),
+
+  http.post('/api/broker/waiting/cancel', async ({ request }) => {
+    const { id } = await body<{ id: string }>(request);
+    return change(data =>
+      data.waiting.some(order => order.id === id)
+        ? {
+            data: {
+              ...data,
+              waiting: data.waiting.filter(order => order.id !== id),
+            },
+            made: ok,
+          }
+        : NO_ORDER
+    );
+  }),
+
+  http.post('/api/broker/waiting/fill', async ({ request }) => {
+    const { id, price } = await body<{ id: string; price: number }>(request);
+    if (!positive(price)) return fail(400, 'Give a price over zero.');
+    return change(data => {
+      const order = data.waiting.find(one => one.id === id);
+      if (!order) return NO_ORDER;
+      if (!isReached(order, price)) return "The price hasn't got there.";
+      const { symbol, side, shares } = order;
+      const trade: Omit<Trade, 'when'> = {
+        id: nextId('t', data.trades),
+        symbol,
+        side,
+        shares,
+        price,
+      };
+      // Off the list first, so what it set aside is free to pay for it.
+      const next = traded(
+        { ...data, waiting: data.waiting.filter(one => one.id !== id) },
+        trade,
+        // It was let wait, so it's never refused for coming to too little.
+        0.01
+      );
+      return typeof next === 'string'
+        ? next
+        : { data: next, made: { trade: today(trade) } };
+    });
+  }),
+
+  http.post('/api/broker/lists', async ({ request }) => {
+    const { name: asked } = await body<{ name: string }>(request);
+    return change(data => {
+      const { name: plan, lists } = planOf(data.plan)!;
+      if (data.lists.length >= lists) {
+        return `${plan} keeps ${writeRoom(lists, 'watchlist')}. Delete one, or change your plan.`;
+      }
+      const named = listName(data.lists, asked);
+      if (typeof named === 'string') return named;
+      const list = { id: nextId('l', data.lists), ...named, symbols: [] };
+      return {
+        data: { ...data, lists: [...data.lists, list] },
+        made: { list },
+      };
+    });
+  }),
+
+  http.post('/api/broker/lists/rename', async ({ request }) => {
+    const { id, name } = await body<{ id: string; name: string }>(request);
+    return change(data => {
+      if (!data.lists.some(list => list.id === id)) return NO_LIST;
+      const named = listName(data.lists, name, id);
+      if (typeof named === 'string') return named;
+      return {
+        data: {
+          ...data,
+          lists: data.lists.map(list =>
+            list.id === id ? { ...list, ...named } : list
+          ),
+        },
+        made: ok,
+      };
+    });
+  }),
+
+  http.post('/api/broker/lists/delete', async ({ request }) => {
+    const { id } = await body<{ id: string }>(request);
+    return change(data => {
+      const lists = data.lists.filter(list => list.id !== id);
+      if (lists.length === data.lists.length) return NO_LIST;
+      if (!lists.length) return 'Keep one list. You can empty it or rename it.';
+      return { data: { ...data, lists }, made: ok };
+    });
+  }),
+
+  http.post('/api/broker/lists/watch', async ({ request }) => {
+    const asked = await body<{ list: string; symbol: string; on: boolean }>(
+      request
+    );
+    const stock = stockOf(asked.symbol);
+    if (!stock) return fail(400, "That isn't listed here.");
+    return change(data => {
+      if (!data.lists.some(list => list.id === asked.list)) return NO_LIST;
+      return {
+        data: {
+          ...data,
+          lists: data.lists.map(list => {
+            if (list.id !== asked.list) return list;
+            const others = list.symbols.filter(s => s !== stock.symbol);
+            return {
+              ...list,
+              symbols: asked.on ? [...others, stock.symbol] : others,
+            };
+          }),
+        },
+        made: ok,
+      };
+    });
+  }),
+
+  http.post('/api/broker/plan', async ({ request }) => {
+    const plan = planOf((await body<{ plan: string }>(request)).plan);
+    if (!plan) return fail(400, "That isn't one of the plans.");
+    return change(data => {
+      // Nothing is thrown away for a customer: they pick what goes.
+      const over = [
+        data.lists.length > plan.lists &&
+          `delete ${writeRoom(data.lists.length - plan.lists, 'watchlist')}`,
+        data.waiting.length > plan.orders &&
+          `cancel ${writeRoom(data.waiting.length - plan.orders, 'waiting order')}`,
+      ].filter(Boolean);
+      return over.length
+        ? `${plan.name} has less room than you use. First ${over.join(' and ')}.`
+        : { data: { ...data, plan: plan.id }, made: ok };
+    });
   }),
 
   http.get('/api/broker/card', async () => {
