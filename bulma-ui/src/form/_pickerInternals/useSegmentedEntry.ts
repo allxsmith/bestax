@@ -226,21 +226,19 @@ export function useSegmentedEntry(
   const typedDayRef = useRef<{ day: number; on: Date; from?: Date } | null>(
     null
   );
-  // The text last handed to the owner as a change, by a segment edit, a
-  // fill or Enter, until the user types over it.
-  const submittedRef = useRef<string | null>(null);
   // The entry under way: one run of typing, from the first digit through the
   // segments after it (#3310). A part the picker refuses is `held`, unseen,
   // as the date it makes with the parts not typed yet, which are still the
   // value's. The next segment builds on it, so the rest of the entry can make
   // it a date the picker takes. `from` is the value before the entry, and
-  // `commits` is set while a change of the value is the entry's own. In a
-  // range, `endBefore` is the other end from before it and `endLeft` the one
-  // its last commit left.
+  // `commits` is set while a change of the value is the entry's own. `sent` is
+  // the text of its last commit. In a range, `endBefore` is the other end from
+  // before it and `endLeft` the one its last commit left.
   const entryRef = useRef<{
     from: Date | null;
     held: Date | null;
     commits: boolean;
+    sent: string | null;
     endBefore: Date | null | undefined;
     endLeft: Date | null | void;
   } | null>(null);
@@ -258,7 +256,7 @@ export function useSegmentedEntry(
   useClientLayoutEffect(() => {
     if (seenTimeRef.current !== valueTime && !entryRef.current?.commits) {
       const shown = value && formatFn(value, format, locale);
-      if (!shown || shown !== submittedRef.current) endEntry();
+      if (!shown || shown !== entryRef.current?.sent) endEntry();
     }
     seenTimeRef.current = valueTime;
     if (entryRef.current) entryRef.current.commits = false;
@@ -282,6 +280,9 @@ export function useSegmentedEntry(
   // The text focus seeded an empty picker with, until the user edits it or
   // leaves.
   const seedRef = useRef<string | null>(null);
+  // The text last handed to the owner as a change, by a segment edit, a
+  // fill or Enter, until the user types over it.
+  const submittedRef = useRef<string | null>(null);
 
   // Whether the text is still what the picker put there, so nothing in it was
   // typed: the value's display, or an empty picker's seed until an edit drops
@@ -343,8 +344,11 @@ export function useSegmentedEntry(
     (next: Date): boolean => {
       if (!isAllowed(next)) return false;
       const endLeft = commitValue(next);
-      if (entryRef.current) entryRef.current.endLeft = endLeft;
       const shown = formatFn(next, format, locale);
+      if (entryRef.current) {
+        entryRef.current.endLeft = endLeft;
+        entryRef.current.sent = shown;
+      }
       submittedRef.current = shown;
       setText(shown);
       return true;
@@ -362,6 +366,7 @@ export function useSegmentedEntry(
         from: value,
         held: null,
         commits: false,
+        sent: null,
         endBefore: otherEnd,
         endLeft: otherEnd,
       });

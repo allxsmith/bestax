@@ -506,6 +506,33 @@ describe('an entry the picker refuses as a whole', () => {
     }
   );
 
+  it('drops a held part for an outside value that an older entry wrote', () => {
+    const onChange = vi.fn();
+    let setTime: (time: Date) => void = () => {};
+    const Owner = () => {
+      const [time, setValue] = useState<Date | null>(at(9, 45));
+      setTime = setValue;
+      return (
+        <TimeInput
+          openOnFocus={false}
+          value={time}
+          min={at(9, 30)}
+          onChange={next => {
+            onChange(next);
+            setValue(next);
+          }}
+        />
+      );
+    };
+    render(<Owner />);
+    typeInto(fields()[0]!, '1430');
+    act(() => setTime(at(11, 15)));
+    press(fields()[0]!, 'ArrowLeft', '0', '9');
+    act(() => setTime(at(14, 30)));
+    press(fields()[0]!, '4', '5');
+    expect(onChange).toHaveBeenLastCalledWith(at(14, 45));
+  });
+
   it('keeps a value set from outside after the owner refused a part', () => {
     const onChange = vi.fn();
     const ui = (value: Date) => (
