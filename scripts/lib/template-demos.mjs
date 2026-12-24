@@ -7,13 +7,15 @@
  *
  * A demo is the template's static build, the same build its screenshots are
  * taken from, served at the root of an origin of its own: a branch of one
- * Cloudflare Pages project, named by the slug. Its own origin keeps a
- * template's storage, and the cookies and passkeys it scopes to its own
- * host, apart from another's; the demos share the project's domain, so a
- * cookie or passkey scoped to that domain would reach every demo. The root
- * keeps every path the template names working as it does in StackBlitz.
- * demoUrl is the one place here that knows the host, so moving the demos
- * changes that function and the deploy step, and nothing that calls them.
+ * Cloudflare Pages project, named by the slug, which the Worker in
+ * demos-worker/ answers for at that name under DEMO_DOMAIN (#3178). Its own
+ * origin keeps a template's storage, and the cookies and passkeys it scopes
+ * to its own host, apart from another's. The demos share bestax.io with each
+ * other and the main site, though, and a browser lets a page set a cookie or
+ * a passkey for a parent domain, so no template may name one: the root
+ * scripts suite holds every template to that. The root keeps every path the
+ * template names working as it does in StackBlitz. demoAddress is the one
+ * place here that knows the host.
  *
  * The project's production branch is no template's. Its custom domain,
  * demo.bestax.io (DEMO_HOME), serves the index, demos.json, which the next
@@ -23,10 +25,13 @@
  *
  * `source` is the template's sourceHash (scripts/lib/template-shots.mjs) and
  * `build` the hash of the files the deploy published, so a run that builds
- * the same files again has nothing to deploy. A template the index lacks has
- * no demo, and demoUrl gives it none; one that leaves templates/ leaves the
- * index, though its branch serves its last demo until its deployments are
- * deleted.
+ * the same files again has nothing to deploy, unless it is a run that
+ * refreshes them. Pages deletes a deployment past 30 days old that isn't
+ * among the project's newest 100, a branch's current one included, so the
+ * weekly run deploys every demo again, changed or not. A template the index
+ * lacks has no demo, and demoUrl gives it none; one that leaves templates/
+ * leaves the index, though its branch serves its last demo until Pages
+ * deletes it.
  *
  * It imports node: builtins and local modules only, as the reader does.
  */
@@ -37,6 +42,9 @@ export const DEMO_INDEX_VERSION = 1;
 
 /** The index's name, at the root of the production branch. */
 export const DEMO_INDEX_FILE = 'demos.json';
+
+/** The domain each demo is a subdomain of; demos-worker/ answers for it. */
+export const DEMO_DOMAIN = 'templates.bestax.io';
 
 /** The Pages project the demos are branches of. */
 export const DEMO_PROJECT = 'bestax-demos';
@@ -90,14 +98,13 @@ export function demoSlugProblem(slug) {
   return null;
 }
 
-/** Where a template's demo is served: the root of its branch's alias. */
-export const demoAddress = (project, slug) =>
-  `https://${slug}.${project}.pages.dev/`;
+/** Where a template's demo is served: the root of its subdomain. */
+export const demoAddress = slug => `https://${slug}.${DEMO_DOMAIN}/`;
 
 /** A template's demo URL, from the index, or null when it has no demo. */
 export function demoUrl(index, slug) {
   return index && Object.hasOwn(index.templates, slug)
-    ? demoAddress(index.project, slug)
+    ? demoAddress(slug)
     : null;
 }
 
@@ -182,12 +189,15 @@ export function mergeDemoIndex(
 /**
  * What a run hands on for one template whose build hashes to `build`, given
  * `deployed`, its entry in the demo index (or undefined): `copy` its build
- * when the files are new, and `record` a new entry when the files or the
- * source are.
+ * when the files are new, or when the run is to `refresh` every demo it
+ * builds, and `record` a new entry when the files or the source are.
  */
-export function demoChange(deployed, { source, build }) {
-  const copy = deployed?.build !== build;
-  return { copy, record: copy || deployed?.source !== source };
+export function demoChange(deployed, { source, build }, refresh = false) {
+  const changed = deployed?.build !== build;
+  return {
+    copy: changed || refresh,
+    record: changed || deployed?.source !== source,
+  };
 }
 
 /**
@@ -205,11 +215,13 @@ function canonical(value) {
 /**
  * What a run does with the demo index it read (`last`, or null) once it has
  * merged `next` and handed on `copies` builds: `'remove'` the index it read
- * when nothing changed, so the folder holds nothing to deploy; `'write'`
- * the new one when anything did; `'none'` when there was no index and
- * nothing to deploy.
+ * when nothing changed and there is no build to deploy, so the folder is
+ * left empty; `'write'` the new one otherwise, since a deploy of any demo
+ * takes the index with it; `'none'` when there was no index and nothing to
+ * deploy.
  */
 export function indexAction(last, next, copies) {
-  if (last && canonical(last) === canonical(next)) return 'remove';
-  return last || copies > 0 ? 'write' : 'none';
+  if (copies > 0) return 'write';
+  if (!last) return 'none';
+  return canonical(last) === canonical(next) ? 'remove' : 'write';
 }

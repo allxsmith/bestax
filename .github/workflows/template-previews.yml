@@ -7,7 +7,8 @@ name: Template previews
 # an index of them (scripts/lib/template-shots.mjs holds its shape). The
 # images live in Cloudflare R2, never in git. The same build is the
 # template's demo, which `deploy-demos` publishes to a Cloudflare Pages
-# branch of its own (scripts/lib/template-demos.mjs says where).
+# branch of its own, served at a subdomain of templates.bestax.io
+# (scripts/lib/template-demos.mjs says how).
 #
 # Triggers.
 #
@@ -19,11 +20,14 @@ name: Template previews
 #     uploaded.
 #   schedule, weekly: every template, against the newest releases its
 #     ranges admit, so a template a release broke fails here rather than in
-#     front of a visitor.
-#   workflow_dispatch: every template, on demand. Dispatch needs write
-#     access, and a ref other than main captures without uploading or
-#     deploying. Its `start-demo-index` input lets a run that can't read
-#     the demo index start it anew (see Demos, below).
+#     front of a visitor. It deploys every demo it builds, changed or not,
+#     since Pages deletes a deployment past 30 days old that isn't among the
+#     project's newest 100, a quiet demo's only one included. So a template
+#     that fails here for a month loses its demo until it passes.
+#   workflow_dispatch: every template and demo, as weekly, on demand.
+#     Dispatch needs write access, and a ref other than main captures
+#     without uploading or deploying. Its `start-demo-index` input lets a
+#     run that can't read the demo index start it anew (see Demos, below).
 #
 # The jobs are split so no credential shares a job with code a change
 # brought in. `capture` checks out the event's code, installs the templates
@@ -81,10 +85,12 @@ name: Template previews
 # Each demo is a preview deployment of its own branch, which Pages serves
 # with X-Robots-Tag: noindex, so search engines index the gallery's pages
 # rather than the demos. A deploy supersedes the branch's last one without
-# deleting it; an old deployment stays at its own address until someone
-# deletes it. So does the last demo of a template that leaves templates/:
-# it drops out of the index, but its branch serves it until its
-# deployments are deleted.
+# deleting it; an old deployment stays at its own address until Pages'
+# retention, or someone, deletes it. So does the last demo of a template that
+# leaves templates/: it drops out of the index, but its branch serves it
+# until then. A visitor reaches a demo through the Worker in demos-worker/,
+# which reads the branch at its pages.dev address; deploy-worker.yml deploys
+# it.
 
 on:
   pull_request:
@@ -306,6 +312,7 @@ jobs:
           DEMOS: ${{ runner.temp }}/template-demos
           DEMOS_ENABLED: ${{ vars.TEMPLATE_DEMOS_ENABLED }}
           DEMO_INDEX_FAILED: ${{ steps.demo-index.outputs.failed }}
+          REFRESH_DEMOS: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
           npm_config_prefer_offline: 'true'
         # $ARGS is one of the shapes "Choose the templates" writes, and splits
         # into its words on purpose.
@@ -313,6 +320,9 @@ jobs:
           demos=()
           if [ "$DEMOS_ENABLED" = true ] && [ "$DEMO_INDEX_FAILED" != true ]; then
             demos=(--demos "$DEMOS")
+            if [ "$REFRESH_DEMOS" = true ]; then
+              demos+=(--refresh-demos)
+            fi
           fi
           node docs/scripts/screenshot-template.mjs $ARGS --out "$OUT" --base "$BASE" "${demos[@]}" --no-card-jpg
 
@@ -660,9 +670,9 @@ jobs:
 
       # deploy_demo is the one place that knows where a demo is served: the
       # branch named by the slug, whose alias Pages reports and the step
-      # holds to demoUrl's https://<slug>.<project>.pages.dev/. The index
-      # goes last, to the production branch, only once every demo is up, so
-      # it never names a demo that failed.
+      # holds to the https://<slug>.<project>.pages.dev/ demos-worker reads.
+      # The index goes last, to the production branch, only once every demo is
+      # up, so it never names a demo that failed.
       - name: Deploy
         timeout-minutes: 25
         env:
