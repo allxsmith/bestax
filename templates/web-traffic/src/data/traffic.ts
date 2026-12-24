@@ -310,17 +310,19 @@ export const originTimeRows = (samples: readonly Samples[], moments: Moments) =>
   }));
 
 /**
- * Each region's share of the requests at a moment, in percent, and how it
- * compares with the busiest region's, on show or not.
+ * Each region's share of the requests at a moment, in percent, the busiest
+ * first, and how it compares with the busiest region's, on show or not.
  */
 export function regionRows({ regions }: Shown, at: number) {
   const shares = REGIONS.map(region => regionShare(region, at));
   const most = Math.max(...shares);
-  return regions.map(region => ({
-    ...region,
-    percent: round(percent(regionShare(region, at), sum(shares))),
-    ofMost: percent(regionShare(region, at), most),
-  }));
+  return regions
+    .map(region => ({
+      ...region,
+      percent: round(percent(regionShare(region, at), sum(shares))),
+      ofMost: percent(regionShare(region, at), most),
+    }))
+    .sort((a, b) => b.ofMost - a.ofMost);
 }
 
 /** The purge, at the charts' nearest moment, when the range and what's on show hold it. */
@@ -384,9 +386,9 @@ export const formatCount = (value: number) => COMPACT.format(value);
 export const formatMs = (value: number) =>
   `${Math.round(value).toLocaleString('en-US')}\u00a0ms`;
 
-/** Requests a second, as `389.1 /s`, or `0.023 /s` for a quiet site. */
+/** Requests a second, as `389.1 /s`, or `0.023 /s` for a quiet site, kept on one line. */
 export const formatRate = (value: number) =>
-  `${tidy(value).toLocaleString('en-US', { maximumFractionDigits: 6 })} /s`;
+  `${tidy(value).toLocaleString('en-US', { maximumFractionDigits: 6 })}\u00a0/s`;
 
 /** Megabits a second in the unit that suits them, apart from the figure. */
 export const bandwidth = (value: number): [string, string] =>
