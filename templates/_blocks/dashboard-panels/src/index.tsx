@@ -453,7 +453,7 @@ export function BarGauge({
             <Block
               mb="0"
               flexShrink="0"
-              style={{ width: '32%', minWidth: '5.25rem' }}
+              style={{ width: '32%', minWidth: 'min(5.25rem, 36%)' }}
             >
               <Span
                 display="block"
