@@ -8,6 +8,8 @@ import { addDays, mondayOf } from '../days';
 
 export const TODAY = '2026-12-16';
 export const NOW = '10:40';
+/** The school year's last day. */
+export const LAST_DAY = '2027-06-11';
 
 export type Tone =
   'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger';
@@ -990,6 +992,13 @@ export interface Absence {
   id: string;
   kids: Kid[];
   day: string;
+  span: string;
+}
+
+/** What the form sends: an absence on each of its days. */
+export interface AbsenceReport {
+  kids: Kid[];
+  days: string[];
   span: string;
 }
 
