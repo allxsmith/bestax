@@ -103,6 +103,7 @@ function Signup() {
 ## Documentation
 
 - [Forms guide](https://bestax.io/docs/guides/library/forms)
+- [Form recipes](https://bestax.io/docs/guides/library/forms/recipes), whole forms to copy: login and signup, server errors, rows, steps, uploads
 - [API reference](https://bestax.io/docs/category/forms)
 - [Storybook](https://bestax.io/storybook/?path=/docs/forms-form--docs)
 - [Forms tracker](https://github.com/allxsmith/bestax/issues/2911), for what's planned

@@ -264,7 +264,7 @@
           "name": "defaultValue",
           "type": "DateRangeValue",
           "default": null,
-          "description": "Initial range for uncontrolled usage.",
+          "description": "Initial range for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -690,7 +690,7 @@
         {
           "name": "PickerLabels",
           "kind": "interface",
-          "summary": "Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
+          "summary": "Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
           "fields": [
             {
               "name": "prevMonth",
@@ -903,6 +903,27 @@
               "required": false
             },
             {
+              "name": "timeRangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the start input and the start's wheels.",
+              "required": false
+            },
+            {
+              "name": "timeRangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the end input and the end's wheels.",
+              "required": false
+            },
+            {
+              "name": "chooseTimeRange",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
               "name": "chooseDateTime",
               "type": "string",
               "default": null,
@@ -987,7 +1008,7 @@
           "name": "defaultValue",
           "type": "DateRangeValue",
           "default": null,
-          "description": "Initial range for uncontrolled usage.",
+          "description": "Initial range for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1422,7 +1443,7 @@
         {
           "name": "PickerLabels",
           "kind": "interface",
-          "summary": "Translatable strings used across all four pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
+          "summary": "Translatable strings used across the pickers. Pass via the `labels` prop to override defaults; consumers manage their own locale-driven mapping.",
           "fields": [
             {
               "name": "prevMonth",
@@ -1632,6 +1653,27 @@
               "type": "string",
               "default": null,
               "description": "",
+              "required": false
+            },
+            {
+              "name": "timeRangeStart",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the start input and the start's wheels.",
+              "required": false
+            },
+            {
+              "name": "timeRangeEnd",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the end input and the end's wheels.",
+              "required": false
+            },
+            {
+              "name": "chooseTimeRange",
+              "type": "string",
+              "default": null,
+              "description": "Time range picking: names the launcher and the popover.",
               "required": false
             },
             {
