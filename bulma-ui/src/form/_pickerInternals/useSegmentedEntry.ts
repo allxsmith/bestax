@@ -205,8 +205,8 @@ export function useSegmentedEntry(
   // of February typed before its leap year is still the 29th (#3094). It
   // holds only while the picker is on that date, or on the one the month or
   // year was typed `from`, where an owner turned that down, as it may a year
-  // not finished yet. An arrow step, a whole value or leaving the field
-  // forgets it.
+  // not finished yet. An arrow step, a whole value, a form reset or leaving
+  // the field forgets it.
   const typedDayRef = useRef<{ day: number; on: Date; from?: Date } | null>(
     null
   );
@@ -562,6 +562,7 @@ export function useSegmentedEntry(
 
   const dropTyped = useCallback(() => {
     typedDigitsRef.current = '';
+    typedDayRef.current = null;
     justAutoAdvancedRef.current = false;
   }, []);
 

@@ -192,6 +192,32 @@ describe.each([
     expect(last()).toEqual([2000, 2, 28]);
   });
 
+  // A reset the app makes, with focus still in the field.
+  it('forgets the typed day on a form reset', async () => {
+    const onChange = vi.fn();
+    const { container } = render(
+      <form>
+        <Picker
+          aria-label="When"
+          mobileNative={false}
+          openOnFocus={false}
+          format={'MM/DD/YYYY' + time}
+          defaultValue={new Date(2026, 1, 28)}
+          onChange={onChange}
+        />
+      </form>
+    );
+    act(() => field().focus());
+    digits('0229');
+    // The picker answers a reset a task later, once it has gone ahead.
+    await act(async () => {
+      container.querySelector('form')!.reset();
+      await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    digits('2028');
+    expect(ymd(onChange.mock.lastCall![0] as Date)).toEqual([2028, 2, 28]);
+  });
+
   it('checks the bounds against the day it commits', () => {
     const { last } = setup('MM/DD/YYYY', { min: new Date(2000, 1, 29) });
     digits('02292000');
