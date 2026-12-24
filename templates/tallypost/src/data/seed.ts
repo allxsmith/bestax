@@ -11,7 +11,7 @@ export const START = `${TODAY}T09:51`;
 export const TEAM_ADDRESS = 'hello@loonwater.example';
 
 /** Who's on the team. `me` is whoever is signed in. */
-export type PersonId = 'me' | 'theo' | 'marisol' | 'dev';
+export type PersonId = 'me' | 'osric' | 'marisol' | 'dev';
 export type Tone = 'primary' | 'info' | 'success' | 'warning';
 
 export const TEAM: Record<
@@ -24,9 +24,9 @@ export const TEAM: Record<
     role: 'Runs the outfitter',
     color: 'primary',
   },
-  theo: {
-    name: 'Theo Varnholt',
-    email: 'theo@loonwater.example',
+  osric: {
+    name: 'Osric Wendover',
+    email: 'osric@loonwater.example',
     role: 'Landings and lost things',
     color: 'info',
   },
@@ -221,7 +221,7 @@ const conversations = (): Conversation[] => [
     labels: ['bookings'],
     who: 'me',
     unread: true,
-    reading: 'theo',
+    reading: 'osric',
     messages: [
       them(day(12, '10:18'), [
         'Six of us would like three tandem canoes for Saturday the 21st, from around 10:00 AM. Is the south landing the easier one with coolers?',
@@ -241,7 +241,7 @@ const conversations = (): Conversation[] => [
     ],
     notes: [
       note(
-        'theo',
+        'osric',
         day(16, '09:44'),
         'Wind is 18 mph on Saturday and 6 on Sunday. I’d move them.'
       ),
@@ -291,7 +291,7 @@ const conversations = (): Conversation[] => [
     },
     subject: 'Left a green dry bag in canoe 12',
     labels: ['lost'],
-    who: 'theo',
+    who: 'osric',
     unread: true,
     messages: [
       them(day(16, '08:58'), [
@@ -300,7 +300,7 @@ const conversations = (): Conversation[] => [
       ]),
     ],
     notes: [
-      note('theo', day(16, '09:20'), 'It’s behind the desk, key and all.'),
+      note('osric', day(16, '09:20'), 'It’s behind the desk, key and all.'),
     ],
   }),
   mail({
@@ -517,9 +517,9 @@ const conversations = (): Conversation[] => [
     subject: 'Spring cleanup: how many boats?',
     labels: [],
     status: 'waiting',
-    who: 'theo',
+    who: 'osric',
     messages: [
-      reply('theo', 'beatrix.holloway@example.org', day(9, '16:20'), [
+      reply('osric', 'beatrix.holloway@example.org', day(9, '16:20'), [
         'We can lend ten canoes and the flat barge. Do you have a count of volunteers yet?',
       ]),
     ],
@@ -656,7 +656,7 @@ const conversations = (): Conversation[] => [
     subject: 'Found my red hat, thank you',
     labels: ['lost'],
     status: 'done',
-    who: 'theo',
+    who: 'osric',
     messages: [
       them(day(3, '12:41'), [
         'It was on the hook by the door, right where you said. Thank you!',
@@ -762,10 +762,10 @@ export function makeMail(): Mail {
       },
       {
         id: 'summer-help',
-        to: ['theo@loonwater.example'],
+        to: ['osric@loonwater.example'],
         cc: [],
         subject: 'Summer help',
-        text: 'Hi Theo,\n\nI’d like to have two people at the south landing by Memorial Day. Here’s who wrote to us in',
+        text: 'Hi Osric,\n\nI’d like to have two people at the south landing by Memorial Day. Here’s who wrote to us in',
         files: [],
         savedAt: day(15, '17:10'),
       },
@@ -819,7 +819,7 @@ export function makeMail(): Mail {
           condition('message', 'has', 'lost'),
         ],
         label: 'lost',
-        who: 'theo',
+        who: 'osric',
       },
       {
         id: 'newsletters',

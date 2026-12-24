@@ -127,7 +127,7 @@ export function Toolbar({
                   {personName(who)}
                   {who === 'me' && ' (you)'}
                 </Span>
-                <Span textSize="7" ml="3">
+                <Span textSize="7" ml="3" className="open-count">
                   {openFor(who)} open
                 </Span>
               </Span>

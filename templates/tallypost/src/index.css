@@ -265,6 +265,17 @@ mark {
 
 /* ---- the conversation */
 
+/* A phone's word on what was just done sits over the reply box, not on it. */
+@media screen and (max-width: 1023px) {
+  .toast-container.is-bottom-left {
+    padding: 1rem;
+  }
+
+  body:has(.reply-box) .toast-container.is-bottom-left {
+    inset-block-end: 14.5rem;
+  }
+}
+
 .button.message-head {
   justify-content: flex-start;
   gap: 1rem;
@@ -387,6 +398,35 @@ mark {
   border-radius: var(--bulma-radius-rounded);
 }
 
+/* A menu no wider than a phone has room for. */
+.dropdown.is-small > .dropdown-menu {
+  width: max-content;
+  max-width: 16rem;
+}
+
+.dropdown.is-sided > .dropdown-menu {
+  max-width: 12rem;
+}
+
+/* The smallest phones have less room on both sides of a button. */
+@media screen and (max-width: 374px) {
+  .dropdown.is-sided > .dropdown-menu {
+    min-width: 11rem;
+    max-width: 11rem;
+  }
+}
+
+.dropdown.is-small .dropdown-item {
+  overflow-wrap: break-word;
+  padding-inline-end: 1rem;
+  white-space: normal;
+}
+
+.open-count {
+  flex: none;
+  white-space: nowrap;
+}
+
 .filter.is-on > .dropdown-trigger > .button {
   background-color: var(--bulma-primary-soft);
   border-color: var(--bulma-primary-on-scheme);
@@ -428,6 +468,22 @@ mark {
   padding: 1rem;
 }
 
+/* The smallest phones put when it was saved on a line of its own. */
+@media screen and (max-width: 374px) {
+  .composer-foot {
+    flex-wrap: wrap;
+  }
+
+  .composer-saved {
+    flex-basis: 100%;
+    order: 1;
+  }
+
+  .composer-foot > :last-child {
+    margin-inline-start: auto;
+  }
+}
+
 .to-field {
   position: relative;
 }
@@ -440,6 +496,18 @@ mark {
   height: 1.5rem;
   padding-block: 0;
   padding-inline-end: 0;
+}
+
+/* A thumb's room on the button that takes a recipient off. */
+@media (pointer: coarse) {
+  .taginput .tag {
+    height: 2.25rem;
+  }
+
+  .taginput .delete > .delete-target {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
 }
 
 .docked {
@@ -498,6 +566,17 @@ mark {
 
 .settings {
   max-width: 56rem;
+}
+
+/* The smallest phones fit all four tabs, so the current one is in sight. */
+@media screen and (max-width: 374px) {
+  .settings .tabs {
+    font-size: 0.875rem;
+  }
+
+  .settings .tabs a {
+    padding-inline: 0.5em;
+  }
 }
 
 .clear {

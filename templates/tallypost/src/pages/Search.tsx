@@ -34,6 +34,7 @@ import { Place, Reader } from '../composites/Reader';
 import { useApp } from '../composites/useApp';
 import { useListPlace } from '../composites/useListPlace';
 import { newestAt, useMail } from '../composites/useMail';
+import { useMenuSide } from '../composites/useMenuSide';
 import { useShortcuts } from '../composites/useShortcuts';
 import { useTitle } from '../composites/useTitle';
 
@@ -53,9 +54,13 @@ function Filter({
   onPick: (value: string) => void;
 }) {
   const chosen = choices.find(([one]) => one === value)?.[1];
+  const side = useMenuSide();
   return (
     <Dropdown
-      className={chosen ? 'is-small filter is-on' : 'is-small filter'}
+      {...side}
+      className={
+        chosen ? 'is-small is-sided filter is-on' : 'is-small is-sided filter'
+      }
       label={
         <>
           <Icon name={icon} />

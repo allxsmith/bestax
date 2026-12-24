@@ -107,6 +107,96 @@ const heading = (page, name) => page.getByRole('heading', { name });
 const toast = (page, text) => page.locator('.toast').getByText(text);
 
 const SCENARIOS = {
+  async 'phone-menus-and-tabs-fit'({ browser, app, expect }) {
+    for (const width of [320, 390]) {
+      const page = await signedIn(browser, app, width, true);
+      for (const path of PAGES) {
+        await open(page, app, path);
+        const triggers = page.locator('main .dropdown-trigger > button');
+        for (let at = 0; at < (await triggers.count()); at++) {
+          const trigger = triggers.nth(at);
+          if (!(await trigger.isVisible()) || (await trigger.isDisabled()))
+            continue;
+          await trigger.click();
+          const menu = page.locator('.dropdown.is-active > .dropdown-menu');
+          await menu.waitFor();
+          const { left, right } = await menu.evaluate(node => {
+            const box = node.getBoundingClientRect();
+            return { left: box.left, right: box.right };
+          });
+          expect(
+            `${path} menu ${at + 1} opens in the window, ${width}`,
+            left >= 0 && right <= width,
+            [left, right]
+          );
+          await page.keyboard.press('Escape');
+        }
+      }
+      for (const part of ['labels', 'rules', 'replies', 'team']) {
+        await open(page, app, `/app/settings/${part}`);
+        const box = await page
+          .locator('.settings .tabs [aria-current="page"]')
+          .boundingBox();
+        expect(
+          `the ${part} tab is in sight, ${width}`,
+          box.x >= 0 && box.x + box.width <= width,
+          box
+        );
+      }
+      await open(page, app, '/app/inbox/saturday-to-sunday');
+      await page.getByRole('button', { name: /Assigned to/ }).click();
+      const lines = await page
+        .locator('.dropdown.is-active .dropdown-item')
+        .evaluateAll(items =>
+          items.map(node => Math.round(node.getBoundingClientRect().height))
+        );
+      expect(
+        `every teammate has one line in the menu, ${width}`,
+        lines.length > 1 && lines.every(height => height < 45),
+        lines
+      );
+      await open(page, app, '/app/inbox');
+      await page.getByRole('button', { name: 'New message' }).click();
+      await page.getByLabel('Subject').fill('Field day');
+      await page.getByText(/^Draft saved/).waitFor();
+      await page.getByRole('button', { name: 'Saved replies' }).click();
+      const saved = await page
+        .locator('.dropdown.is-active > .dropdown-menu')
+        .boundingBox();
+      expect(
+        `the saved replies open in the window once a draft is kept, ${width}`,
+        saved.x >= 0 && saved.x + saved.width <= width,
+        saved
+      );
+      await open(page, app, '/app/drafts/field-day');
+      const press = await page
+        .locator('.taginput .delete-target')
+        .first()
+        .boundingBox();
+      expect(
+        `a recipient's remove button takes a thumb, ${width}`,
+        press.width >= 36 && press.height >= 36,
+        press
+      );
+      await open(page, app, '/app/inbox/saturday-to-sunday');
+      const reply = page.locator('.reply-box');
+      await reply.locator('textarea').fill('Sunday works.');
+      await reply.getByRole('button', { name: 'Send', exact: true }).click();
+      const word = page.locator('.toast');
+      await word.waitFor();
+      await comes(() => word.evaluate(node => !node.getAnimations().length));
+      const [over, under] = [
+        await word.boundingBox(),
+        await reply.boundingBox(),
+      ];
+      expect(
+        `the word that it was sent is clear of the reply box, ${width}`,
+        over.y >= 0 && over.y + over.height <= under.y,
+        [over, under]
+      );
+      await page.context().close();
+    }
+  },
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of [320, 390, 768, 1024, 1360]) {
       const page = await signedIn(browser, app, width);
