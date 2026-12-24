@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useNavigate } from 'react-router';
+import { z } from 'zod';
 import {
   Block,
   Box,
@@ -8,27 +10,34 @@ import {
   Columns,
   Container,
   Control,
-  DateInput,
   Field,
   Flex,
   Icon,
   Input,
   Message,
   Paragraph,
-  Radios,
   RadioCard,
   Section,
   Strong,
-  TextArea,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormDateInput,
+  FormInput,
+  FormRadios,
+  FormSubmit,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { formatMoney } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { focusOn } from '../composites/focus';
 import { useSay } from '../composites/useSay';
 import { PiecePicture } from '../composites/Pictures';
+import { problemsIn } from '../composites/problemsIn';
 import { findPiece } from '../data/products';
 import { SHOP, dayWords } from '../data/store';
-import { isEmail } from '../forms';
+import { emailField } from '../forms';
 import { DEMO_CARD, GIFT_CARD, asCode, giftCards } from '../gifts';
 import { bag } from '../stores';
 
@@ -43,6 +52,48 @@ const startOfToday = () => {
   const now = new Date();
   return new Date(now.getFullYear(), now.getMonth(), now.getDate());
 };
+
+/** What the card is worth in dollars, or null while it isn't an amount we sell. */
+const worth = ({ amount, other }: { amount: string; other: string }) => {
+  const dollars = Number(amount === OTHER ? other : amount);
+  return Number.isInteger(dollars) && dollars >= LEAST && dollars <= MOST
+    ? dollars
+    : null;
+};
+
+/** What a gift card has to have, with what to say beside the field when it doesn't. */
+const schema = z
+  .object({
+    amount: z.string(),
+    other: z.string(),
+    name: z.string().trim().min(1, 'Say who it is for.'),
+    email: emailField,
+    note: z.string().trim(),
+    on: z
+      .date()
+      .nullable()
+      .transform((day, context) => {
+        if (day && day >= startOfToday()) return day;
+        context.addIssue({
+          code: 'custom',
+          message: 'Pick today or a day after it.',
+        });
+        return z.NEVER;
+      }),
+  })
+  .superRefine((values, context) => {
+    if (worth(values) !== null) return;
+    context.addIssue({
+      code: 'custom',
+      path: ['other'],
+      message: `Enter whole dollars, from $${String(LEAST)} to $${String(MOST)}.`,
+    });
+  });
+
+type Gift = z.output<typeof schema>;
+
+/** The fields that can need another look, in the order the form asks. */
+const CHECKED = ['other', 'name', 'email', 'on'] as const;
 
 /** What is left on a card, by its code. */
 function Balance() {
@@ -108,60 +159,40 @@ function Balance() {
 /** Gift cards: who it is for, how much and when, then into the bag. */
 export function GiftCards() {
   const navigate = useNavigate();
-  const [amount, setAmount] = useState('100');
-  const [other, setOther] = useState('');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [note, setNote] = useState('');
   const today = startOfToday();
-  const [on, setOn] = useState<Date | null>(today);
-  const [problems, setProblems] = useState<Record<string, string>>({});
-  const [adding, setAdding] = useState(false);
+  const form = useForm({
+    schema,
+    defaultValues: {
+      amount: '100',
+      other: '',
+      name: '',
+      email: '',
+      note: '',
+      on: today,
+    },
+    // Moved with what is said, below.
+    shouldFocusError: false,
+  });
+  const [amount, other, name, note] = useWatch({
+    control: form.control,
+    name: ['amount', 'other', 'name', 'note'],
+  });
   const [say, said] = useSay();
-  const dollars = Number(amount === OTHER ? other : amount);
-  const priced =
-    Number.isInteger(dollars) && dollars >= LEAST && dollars <= MOST;
+  const dollars = worth({ amount, other });
   const coat = findPiece('longmere-wool-coat');
 
-  const wrong = (key: string) => ({
-    id: `gift-${key}`,
-    message: problems[key],
-    messageColor: 'danger' as const,
-    color: problems[key] ? ('danger' as const) : undefined,
-    'aria-invalid': problems[key] ? true : undefined,
-  });
-  const add = (event: FormEvent) => {
-    event.preventDefault();
-    const found: Record<string, string> = {};
-    if (!priced)
-      found.other = `Enter whole dollars, from $${String(LEAST)} to $${String(MOST)}.`;
-    if (!name.trim()) found.name = 'Say who it is for.';
-    if (!isEmail(email)) found.email = 'Enter an email like name@example.com.';
-    if (!on || on < today) found.on = 'Pick today or a day after it.';
-    setProblems(found);
-    const first = Object.keys(found)[0];
-    if (first || !on) {
-      say(found[first]);
-      focusOn(`gift-${first}`);
-      return;
-    }
-    setAdding(true);
+  const add = async ({ name, email, note, on, ...price }: Gift) => {
     const words = dayWords(on, { year: true });
     bag.add({
       id: `${GIFT_CARD}:${crypto.randomUUID()}`,
       productId: GIFT_CARD,
       name: 'Gift card',
-      price: dollars * 100,
-      details: [`For ${name.trim()}`, `By email, ${words}`],
+      price: (worth(price) ?? 0) * 100,
+      details: [`For ${name}`, `By email, ${words}`],
       max: 1,
-      data: {
-        name: name.trim(),
-        to: email.trim(),
-        note: note.trim(),
-        on: words,
-      },
+      data: { name, to: email, note, on: words },
     });
-    void navigate('/bag');
+    await navigate('/bag');
   };
 
   // One column on a phone, so the heading comes before the picture there.
@@ -194,18 +225,28 @@ export function GiftCards() {
                   <Paragraph>For {name.trim() || 'someone'}</Paragraph>
                 </Block>
                 <Strong textSize="3">
-                  {priced ? formatMoney(dollars * 100) : '$'}
+                  {dollars === null ? '$' : formatMoney(dollars * 100)}
                 </Strong>
               </Flex>
             </Block>
           </div>
-          <form className="gift-form" noValidate onSubmit={add}>
+          <Form
+            className="gift-form"
+            form={form}
+            onSubmit={add}
+            onInvalid={errors => {
+              const [first] = problemsIn(errors, CHECKED, 'gift-');
+              say(first.message);
+              focusOn(first.field);
+            }}
+          >
             {said}
-            <Radios
-              name="gift-amount"
+            <FormRadios
+              name="amount"
+              control={form.control}
+              // The other amount goes with a pick of one of these.
+              rules={{ deps: ['other'] }}
               label="Amount"
-              value={amount}
-              onChange={setAmount}
             >
               <Columns isMobile isMultiline gap="2" flexGrow="1">
                 {[...AMOUNTS, OTHER].map(each => (
@@ -220,70 +261,62 @@ export function GiftCards() {
                   </Column>
                 ))}
               </Columns>
-            </Radios>
+            </FormRadios>
             {amount === OTHER && (
-              <Input
+              <FormInput
                 label="How much, in dollars"
                 inputMode="numeric"
-                {...wrong('other')}
-                value={other}
-                onChange={event => setOther(event.target.value)}
+                id="gift-other"
+                name="other"
               />
             )}
             <Columns gap="3" mt="3" mb="0">
               <Column>
-                <Input
-                  label="Their name"
-                  {...wrong('name')}
-                  value={name}
-                  onChange={event => setName(event.target.value)}
-                />
+                <FormInput label="Their name" id="gift-name" name="name" />
               </Column>
               <Column>
-                <Input
+                <FormInput
                   label="Their email"
                   type="email"
                   iconLeftName="envelope"
-                  {...wrong('email')}
-                  value={email}
-                  onChange={event => setEmail(event.target.value)}
+                  id="gift-email"
+                  name="email"
                 />
               </Column>
             </Columns>
-            <TextArea
+            <FormTextArea
               label="A note"
               rows={3}
               maxLength={NOTE_LENGTH}
-              value={note}
-              onChange={event => setNote(event.target.value)}
+              name="note"
               message={`${String(note.length)} of ${String(NOTE_LENGTH)}`}
             />
-            <DateInput
+            <FormDateInput
               label="Send it on"
               format="MM/DD/YYYY"
               iconLeftName="calendar-day"
               min={today}
-              {...wrong('on')}
-              value={on}
-              onChange={setOn}
+              id="gift-on"
+              name="on"
             />
             <Message color="warning" mt="4">
               This is a demo. The card buys nothing real, and the checkout takes
               test cards only.
             </Message>
-            <Button
-              type="submit"
+            <FormSubmit
+              // Busy until the next page takes over, so a second press can't send twice.
+              isLoading={form.formState.isSubmitSuccessful}
               color="primary"
               size="medium"
               isFullwidth
-              isLoading={adding}
             >
               <Icon name="bag-shopping" />
               <span>
-                Add to bag{priced && ` · ${formatMoney(dollars * 100)}`}
+                Add to bag
+                {dollars !== null && ` · ${formatMoney(dollars * 100)}`}
               </span>
-            </Button>
-          </form>
+            </FormSubmit>
+          </Form>
           <div className="gift-balance">
             <Balance />
           </div>

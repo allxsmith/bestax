@@ -1,21 +1,27 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
+import { z } from 'zod';
 import {
   Block,
   Box,
   Button,
   Buttons,
-  Checkbox,
   Column,
   Columns,
   EmptyState,
   Flex,
   Icon,
-  Input,
   Modal,
   Paragraph,
-  Select,
   Strong,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormCheckbox,
+  FormInput,
+  FormSelect,
+  FormSubmit,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import {
   addressBook,
   addressesOf,
@@ -24,22 +30,48 @@ import {
   type SavedAddress,
 } from '../addresses';
 import { useSession } from '../blocks/auth-kit';
-import {
-  EMPTY_ADDRESS,
-  US_REGIONS,
-  addressProblems,
-  type AddressKey,
-} from '../blocks/checkout';
+import { EMPTY_ADDRESS, US_REGIONS, addressProblems } from '../blocks/checkout';
 import { IconTile } from '../blocks/marketing-kit';
 import { AccountShell } from '../composites/AccountShell';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { focusOn, useFocusAfterRemoval } from '../composites/focus';
+import { problemsIn } from '../composites/problemsIn';
 import { SoftTag } from '../composites/SoftTag';
 import { useSay } from '../composites/useSay';
 import { useKept } from '../list';
 
 const FORM = 'address-form';
 const TITLE = 'addresses-title';
+
+/** What a saved address has to have. The checkout's own words say what's wrong with its lines. */
+const schema = z
+  .object({
+    name: z.string().trim().min(1, 'Give it a name, such as Home.'),
+    firstName: z.string().trim(),
+    lastName: z.string().trim(),
+    street: z.string().trim(),
+    city: z.string().trim(),
+    region: z.string(),
+    postal: z.string().trim(),
+    phone: z.string().trim(),
+    asDefault: z.boolean(),
+  })
+  .superRefine((values, context) => {
+    for (const { field = '', message } of addressProblems(values))
+      context.addIssue({ code: 'custom', path: [field], message });
+  });
+
+/** The fields that can need another look, in the order the form asks. */
+const CHECKED = [
+  'name',
+  'firstName',
+  'lastName',
+  'street',
+  'city',
+  'region',
+  'postal',
+  'phone',
+] as const;
 
 /** The dialog an address is added or changed in. */
 function AddressDialog({
@@ -55,46 +87,17 @@ function AddressDialog({
   onSave: (saved: SavedAddress, isDefault: boolean) => void;
   onClose: () => void;
 }) {
-  const [name, setName] = useState(saved.name);
-  const [address, setAddress] = useState(saved.address);
-  const [asDefault, setAsDefault] = useState(isDefault);
-  const [problems, setProblems] = useState<Record<string, string>>({});
-  const [say, said] = useSay();
-
-  const save = (event: FormEvent) => {
-    event.preventDefault();
-    const found = Object.fromEntries(
-      addressProblems(address).map(({ field = '', message }) => [
-        field,
-        message,
-      ])
-    );
-    if (!name.trim()) found.name = 'Give it a name, such as Home.';
-    setProblems(found);
-    const first = ['name', ...Object.keys(EMPTY_ADDRESS)].find(
-      each => each in found
-    );
-    if (first) {
-      say(found[first]);
-      focusOn(`address-${first}`);
-    } else onSave({ ...saved, name: name.trim(), address }, asDefault);
-  };
-  const wrong = (key: string) => ({
-    id: `address-${key}`,
-    message: problems[key],
-    messageColor: 'danger' as const,
-    color: problems[key] ? ('danger' as const) : undefined,
-    'aria-invalid': problems[key] ? true : undefined,
-  });
-  const field = (key: AddressKey, autoComplete: string) => ({
-    ...wrong(key),
-    autoComplete,
-    value: address[key],
-    onChange: (event: { target: { value: string } }) => {
-      setAddress({ ...address, [key]: event.target.value });
-      setProblems({ ...problems, [key]: '' });
+  const form = useForm({
+    schema,
+    defaultValues: {
+      ...saved.address,
+      name: saved.name,
+      asDefault: isDefault,
     },
+    // Moved with what is said, below.
+    shouldFocusError: false,
   });
+  const [say, said] = useSay();
 
   return (
     <Modal
@@ -107,48 +110,74 @@ function AddressDialog({
           <Button type="button" onClick={onClose}>
             Cancel
           </Button>
-          <Button type="submit" form={FORM} color="primary">
+          <FormSubmit control={form.control} form={FORM} color="primary">
             Save address
-          </Button>
+          </FormSubmit>
         </Buttons>
       }
     >
-      <form id={FORM} noValidate onSubmit={save}>
+      <Form
+        id={FORM}
+        form={form}
+        onSubmit={({ name, asDefault, ...address }) =>
+          onSave({ ...saved, name, address }, asDefault)
+        }
+        onInvalid={errors => {
+          const [first] = problemsIn(errors, CHECKED, 'address-');
+          say(first.message);
+          focusOn(first.field);
+        }}
+      >
         {said}
         <Columns isMultiline gap="3">
           <Column size="full">
-            <Input
+            <FormInput
               label="Call it"
               placeholder="Home"
-              {...wrong('name')}
-              value={name}
-              onChange={event => {
-                setName(event.target.value);
-                setProblems({ ...problems, name: '' });
-              }}
+              id="address-name"
+              name="name"
             />
           </Column>
           <Column sizeTablet="half">
-            <Input label="First name" {...field('firstName', 'given-name')} />
+            <FormInput
+              label="First name"
+              id="address-firstName"
+              name="firstName"
+              autoComplete="given-name"
+            />
           </Column>
           <Column sizeTablet="half">
-            <Input label="Last name" {...field('lastName', 'family-name')} />
+            <FormInput
+              label="Last name"
+              id="address-lastName"
+              name="lastName"
+              autoComplete="family-name"
+            />
           </Column>
           <Column size="full">
-            <Input
+            <FormInput
               label="Street address"
               iconLeftName="location-dot"
-              {...field('street', 'street-address')}
+              id="address-street"
+              name="street"
+              autoComplete="street-address"
             />
           </Column>
           <Column sizeTablet="5">
-            <Input label="City" {...field('city', 'address-level2')} />
+            <FormInput
+              label="City"
+              id="address-city"
+              name="city"
+              autoComplete="address-level2"
+            />
           </Column>
           <Column sizeTablet="4">
-            <Select
+            <FormSelect
               label="State"
               isFullwidth
-              {...field('region', 'address-level1')}
+              id="address-region"
+              name="region"
+              autoComplete="address-level1"
             >
               <option value="">Pick a state</option>
               {US_REGIONS.map(each => (
@@ -156,35 +185,33 @@ function AddressDialog({
                   {each.label}
                 </option>
               ))}
-            </Select>
+            </FormSelect>
           </Column>
           <Column sizeTablet="3">
-            <Input
+            <FormInput
               label="ZIP code"
               inputMode="numeric"
-              {...field('postal', 'postal-code')}
+              id="address-postal"
+              name="postal"
+              autoComplete="postal-code"
             />
           </Column>
           <Column size="full">
-            <Input
+            <FormInput
               label="Phone, for the courier"
               type="tel"
               iconLeftName="phone"
-              {...field('phone', 'tel')}
+              id="address-phone"
+              name="phone"
+              autoComplete="tel"
             />
           </Column>
         </Columns>
         {/* The default stays the default until another one takes its place. */}
         {!isDefault && (
-          <Checkbox
-            checked={asDefault}
-            onChange={event => setAsDefault(event.target.checked)}
-          >
-            {' '}
-            Use this one by default
-          </Checkbox>
+          <FormCheckbox name="asDefault"> Use this one by default</FormCheckbox>
         )}
-      </form>
+      </Form>
     </Modal>
   );
 }
