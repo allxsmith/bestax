@@ -881,6 +881,23 @@ const SCENARIOS = {
       .waitFor();
     expect('a break is blocked', true);
 
+    // Another tab takes the time while the dialog is open, a moment ago.
+    await page
+      .getByRole('radiogroup', { name: 'Open times, Bastian Roe' })
+      .getByRole('radio', { name: '5:00 PM', exact: true })
+      .click();
+    await page.getByRole('button', { name: 'Add at 5:00 PM' }).click();
+    await add.getByLabel('Client').selectOption('linnea-croft');
+    await behindItsBack(page, 'kit-amberley', { at: 34 });
+    await add.getByRole('button', { name: 'Book 5:00 PM' }).click();
+    await add.getByText(/^Someone booked this time while/).waitFor();
+    expect('a booking refused says why at once', true);
+    await add
+      .getByRole('button', { name: 'Close', exact: true })
+      .last()
+      .click();
+    await add.waitFor({ state: 'detached' });
+
     await page.setViewportSize({ width: 390, height: 900 });
     await page.waitForFunction(
       () => document.querySelectorAll('.desk-day > section').length === 1

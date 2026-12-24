@@ -100,12 +100,20 @@ export const salon = (): Salon => {
   return value;
 };
 
-/** The book as it is in storage now, which another tab may have just changed. */
+/**
+ * The book as it is in storage now, which another tab may have just changed.
+ * The pages are told when it has, so one whose change is then refused shows
+ * why, without waiting to hear of it from the browser.
+ */
 const fresh = (): Salon => {
   if (refused) return salon();
   try {
     const saved = localStorage.getItem(KEY);
-    if (saved) value = parse(saved);
+    const read = saved ? parse(saved) : salon();
+    if (JSON.stringify(read) !== JSON.stringify(salon())) {
+      value = read;
+      tell();
+    }
   } catch {
     // Storage is blocked or broken, so this tab's own copy stands.
   }
