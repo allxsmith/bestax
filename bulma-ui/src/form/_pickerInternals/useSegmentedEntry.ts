@@ -5,7 +5,9 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { useClientLayoutEffect } from '../../helpers/useClientLayoutEffect';
+import { useLatestRef } from '../../helpers/useLatestRef';
 import { DateFormatOption } from './formatters';
 import { isWithin, makeDate } from './dateUtils';
 import {
@@ -112,7 +114,7 @@ export interface UseSegmentedEntryResult {
   inSegmentMode: boolean;
   /**
    * Call it as focus leaves the picker as a whole. Focus that went from the
-   * input to another part inside the picker left the text as typed, and this
+   * input to another part inside the picker can leave the text as typed, and this
    * settles it. Unlike a blur straight out of the input, it doesn't hand the
    * owner text it was already handed and hasn't been typed over since.
    */
@@ -438,6 +440,37 @@ export function useSegmentedEntry(
     [segmentEditable, takeWholeValue]
   );
 
+  // Commits the text where the picker reads and allows it, and counts the
+  // leave, so the owner's answer shows. Returns whether it did.
+  const commitText = useCallback((): boolean => {
+    const parsed = tryParse(text);
+    if (!parsed || !isAllowed(parsed)) return false;
+    submittedRef.current = text;
+    commitValue(parsed);
+    setLeaves(count => count + 1);
+    return true;
+  }, [tryParse, text, isAllowed, commitValue]);
+
+  // Free text commits as focus reaches the button, or as the field opens the
+  // popover, so the popover opens on what was typed (#3095). Text that can't
+  // be read stays for the user to come back to, until they leave.
+  const commitFreeText = useCallback(() => {
+    if (segmentMap || isUntouched(text) || text === submittedRef.current) {
+      return;
+    }
+    commitText();
+  }, [segmentMap, isUntouched, text, commitText]);
+
+  // Opens the popover from the field. What was typed renders first, and the
+  // host's `setOpen` from that render opens it, so the value it keeps for
+  // Cancel or Reset is that one, and `onOpen` sees it too.
+  const setOpenRef = useLatestRef(setOpen);
+  const openPopover = useCallback(() => {
+    // eslint-disable-next-line @eslint-react/dom-no-flush-sync -- the host reads the value it holds as it opens, right after
+    flushSync(commitFreeText);
+    setOpenRef.current(true);
+  }, [commitFreeText, setOpenRef]);
+
   // What leaving the picker does with the text: it commits what was typed,
   // and puts back the value's text where what was typed can't be read.
   const settle = useCallback(
@@ -464,21 +497,15 @@ export function useSegmentedEntry(
         setLeaves(count => count + 1);
         return;
       }
-      const parsed = tryParse(text);
-      if (parsed && isAllowed(parsed)) {
-        commitValue(parsed);
-        setLeaves(count => count + 1);
-      } else {
+      if (!commitText()) {
         setText(value ? formatFn(value, format, locale) : '');
       }
     },
     [
       isUntouched,
       isOpen,
-      tryParse,
       text,
-      isAllowed,
-      commitValue,
+      commitText,
       value,
       formatFn,
       format,
@@ -504,10 +531,15 @@ export function useSegmentedEntry(
         containerRef.current !== null &&
         containerRef.current.contains(nextFocus);
       unsettledRef.current = stayingInPicker;
-      if (!stayingInPicker) settle(true);
+      // Into a popover already open, the text waits: committing it would turn
+      // the calendar away from the day being pressed. Focus in a popover
+      // portaled outside the picker reads as leaving, and doesn't hand over
+      // again what opening it just did.
+      if (!stayingInPicker) settle(!isOpen);
+      else if (!isOpen) commitFreeText();
       onBlur?.(e);
     },
-    [containerRef, settle, onBlur]
+    [containerRef, settle, isOpen, commitFreeText, onBlur]
   );
 
   const leave = useCallback(() => {
@@ -562,7 +594,9 @@ export function useSegmentedEntry(
       // a click is just a focus. With `openOnFocus={false}` (manual-entry
       // mode) the click positions the caret for typing and the popover is
       // opened explicitly via the right launcher button (or Alt+ArrowDown).
-      if (openOnFocus && popover && !disabled && !readOnly) setOpen(true);
+      if (openOnFocus && popover && !disabled && !readOnly && !isOpen) {
+        openPopover();
+      }
       if (segmentEditable && segmentMap && inputRef.current) {
         const caret = inputRef.current.selectionStart ?? 0;
         const idx = segmentIndexAtCaret(segmentMap, caret);
@@ -581,7 +615,8 @@ export function useSegmentedEntry(
       popover,
       disabled,
       readOnly,
-      setOpen,
+      isOpen,
+      openPopover,
       segmentEditable,
       segmentMap,
       inputRef,
@@ -731,7 +766,7 @@ export function useSegmentedEntry(
         !readOnly
       ) {
         e.preventDefault();
-        setOpen(true);
+        openPopover();
         return;
       }
       if (e.key === 'ArrowUp' && e.altKey && isOpen) {
@@ -771,6 +806,7 @@ export function useSegmentedEntry(
       moveSegment,
       isOpen,
       setOpen,
+      openPopover,
       closeOnSelect,
       popover,
       disabled,
