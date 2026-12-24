@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Span, Tag } from '@allxsmith/bestax-bulma';
+import { Span } from '@allxsmith/bestax-bulma';
 import {
   BarGauge,
   GaugeBody,
@@ -10,6 +10,7 @@ import {
   type TimeSeriesLine,
 } from '../blocks/dashboard-panels';
 import { DashLine, DashPanel, DashRow } from '../blocks/dashboard-shell';
+import { PaleTag } from '../blocks/pale-tones';
 import {
   behind,
   byRegion,
@@ -90,9 +91,9 @@ export function Sync({ id }: { id: RowId }) {
             value={whole(late)}
             note={
               synced ? (
-                <Tag color="success" isLight isRounded>
+                <PaleTag color="success" isRounded>
                   In sync
-                </Tag>
+                </PaleTag>
               ) : down ? (
                 'Down for a restart'
               ) : (
