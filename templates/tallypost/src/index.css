@@ -591,3 +591,38 @@ mark {
 .checkbox {
   --bulma-checkbox-check-color: var(--bulma-white);
 }
+
+/* When you're away. A phone puts its buttons under the words. */
+.away-words {
+  flex: 1 1 14rem;
+}
+
+.away-form {
+  max-width: 34rem;
+}
+
+/* What's wrong takes the hint's place without moving the buttons, so a press
+   on one that ends the typing still lands. */
+.away-form .help {
+  min-height: 1.5em;
+}
+
+@media screen and (width < 769px) {
+  .away-form .help {
+    min-height: 3em;
+  }
+}
+
+/* The calendar can't be told the demo's day (allxsmith/bestax#3295). It's the
+   first one open, after the days gone by, so that one is marked as the library
+   marks today. */
+.away-form
+  .dateinput-cell.is-disabled
+  + .dateinput-cell:not(.is-disabled, .is-selected) {
+  color: var(--bulma-dateinput-cell-today-color);
+  font-weight: var(--bulma-weight-semibold);
+}
+
+.away-line {
+  flex-basis: 100%;
+}

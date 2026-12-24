@@ -13,8 +13,9 @@ import {
   type PersonId,
   type Status,
 } from '../data/seed';
+import { timeAway, type TimeAway } from '../away';
 import { fits } from '../rules';
-import { clock } from '../dates';
+import { clock, momentName } from '../dates';
 import { changeMail, resetMail } from './store';
 
 const json = (body: unknown, status = 200) =>
@@ -52,7 +53,11 @@ function apply(mail: Mail, one: Conversation, change: Change) {
     happen(
       mail,
       one,
-      one.who ? `${nameOf(one.who)} took this` : 'Given back to the team'
+      !one.who
+        ? 'Given back to the team'
+        : one.who === 'me'
+          ? 'You took this'
+          : `Assigned to ${nameOf(one.who)}`
     );
   }
   if (change.unread !== undefined) one.unread = change.unread;
@@ -161,19 +166,41 @@ export const mailHandlers = [
       const at = clock(mail.started);
       next.messages[0]!.at = at;
       next.happened = [{ id: newId(), at, text: 'Came in by email' }];
+      let isSettled = false;
       for (const rule of mail.rules) {
         if (!rule.on || !fits(rule, next)) continue;
         if (rule.label && !next.labels.includes(rule.label))
           next.labels.push(rule.label);
-        // The first rule that says who is the one that counts.
-        next.who ??= rule.who;
         if (rule.done) next.status = 'done';
         happen(mail, next, `The rule “${rule.name}” sorted this`);
+        // The first rule that says who is the one that counts, so while that
+        // person is away it's left for the team, and not for a later rule.
+        if (!rule.who || isSettled) continue;
+        isSettled = true;
+        const gone = timeAway(mail, rule.who, at);
+        if (gone?.isNow)
+          happen(
+            mail,
+            next,
+            `Left for the team: ${rule.who === 'me' ? 'you’re' : `${nameOf(rule.who)} is`} away until ${momentName(gone.to)}`
+          );
+        else next.who = rule.who;
       }
       mail.conversations.unshift(next);
       return [next.id];
     });
     return json({ came });
+  }),
+
+  http.post('/api/mail/away', async ({ request }) => {
+    const { time } = await body<{ time: TimeAway | null }>(request);
+    const problem = await changeMail(mail => {
+      if (time && time.to <= time.from) return 'It ends before it starts.';
+      if (time && time.to <= clock(mail.started)) return 'That’s already over.';
+      mail.away = { ...mail.away, me: time ?? undefined };
+      return undefined;
+    });
+    return problem ? fail(problem) : json({ ok: true });
   }),
 
   http.post('/api/mail/notes', async ({ request }) => {

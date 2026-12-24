@@ -2,8 +2,9 @@
 import type { ReactNode } from 'react';
 import { Button, Dropdown, Flex, Icon, Span } from '@allxsmith/bestax-bulma';
 import { PEOPLE, STATUSES, type Conversation } from '../data/seed';
-import { Face, STATUS } from './Bits';
+import { AwayTag, Face, STATUS } from './Bits';
 import { useApp } from './useApp';
+import { useAway } from './useAway';
 import { useMail } from './useMail';
 
 const SAYS = {
@@ -28,6 +29,8 @@ export function Toolbar({
 }) {
   const { openFor, personName } = useMail();
   const { act, ask } = useApp();
+  const { awayOf, given } = useAway();
+  const away = awayOf(one.who);
   const ids = [one.id];
   const isDone = one.status === 'done';
   const status = STATUS[one.status];
@@ -117,17 +120,20 @@ export function Toolbar({
               key={who}
               as="button"
               active={one.who === who}
-              onClick={() =>
-                act(ids, { who }, `Assigned to ${personName(who)}`)
-              }
+              onClick={() => act(ids, { who }, given(who))}
             >
               <Span display="flex" alignItems="center" gap="1">
                 <Face who={who} />
                 <Span flexGrow="1">
                   {personName(who)}
                   {who === 'me' && ' (you)'}
+                  {awayOf(who)?.isNow && (
+                    <Span display="block" textSize="7">
+                      {awayOf(who)?.words}
+                    </Span>
+                  )}
                 </Span>
-                <Span textSize="7" ml="3" className="open-count">
+                <Span textSize="7" ml="2" className="open-count">
                   {openFor(who)} open
                 </Span>
               </Span>
@@ -171,6 +177,16 @@ export function Toolbar({
         </Dropdown>
         {end}
       </Flex>
+      {away?.isNow && one.who && (
+        <Flex alignItems="center" gap="2" className="away-line">
+          <Span textSize="7">
+            {one.who === 'me'
+              ? 'This is yours.'
+              : `${personName(one.who).split(' ')[0]} has this.`}
+          </Span>
+          <AwayTag>{away.words}</AwayTag>
+        </Flex>
+      )}
     </Flex>
   );
 }

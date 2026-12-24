@@ -12,6 +12,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { mailApi, type Change } from './api';
 import { errorMessage } from './blocks/auth-kit';
+import { momentName } from './dates';
 import { Commands } from './composites/Commands';
 import { Composer } from './composites/Composer';
 import { useNarrow } from './composites/media';
@@ -20,9 +21,11 @@ import { Picker } from './composites/Picker';
 import { Shortcuts } from './composites/Shortcuts';
 import { SideNav } from './composites/SideNav';
 import { AppContext, type App, type Question } from './composites/useApp';
+import { useAway } from './composites/useAway';
 import { useKept } from './composites/useKept';
 import { useMail } from './composites/useMail';
 import { useShortcuts } from './composites/useShortcuts';
+import { onOtherTab } from './tabs';
 
 interface Word {
   id: number;
@@ -87,6 +90,7 @@ export function AppLayout() {
       setWord(last => ({ id: (last?.id ?? 0) + 1, text, ...more })),
     []
   );
+  useEffect(() => onOtherTab(() => void refresh()), [refresh]);
   const send = useCallback<App['send']>(
     async (call, words) => {
       try {
@@ -132,6 +136,19 @@ export function AppLayout() {
       if (isUndone && undoRef.current === last) undoRef.current = '';
     });
   }, [send]);
+
+  // Your time away starting or ending while a page is open.
+  const { now, awayOf } = useAway();
+  const mine = awayOf('me');
+  const wasRef = useRef(mine);
+  useEffect(() => {
+    const was = wasRef.current;
+    wasRef.current = mine;
+    if (mine?.isNow && was && !was.isNow && was.from === mine.from)
+      say(`You’re away now, until ${momentName(mine.to)}`);
+    else if (!mine && was && was.to <= now)
+      say('Your time away is over, and rules give you mail again');
+  }, [mine, now, say]);
 
   // ---- the message being written, which the address names, so Back closes it
   const params = new URLSearchParams(search);
