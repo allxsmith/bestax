@@ -47,6 +47,9 @@ export function DayField({
   };
   const read = (text: string) => {
     const typed = text.trim();
+    // The field puts back its day when it's left empty, but a form that sends
+    // money must not go ahead on a day somebody took out.
+    if (!typed && value) onChange('');
     const day = parseDay(typed);
     const iso = day && isoDay(day);
     settle(

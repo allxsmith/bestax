@@ -810,6 +810,7 @@ const SCENARIOS = {
     await when.fill('');
     await button(page, 'Review').click();
     await page.getByText('Pick the day to send it.').waitFor();
+    expect('the day stays out', (await when.inputValue()) === '');
     await when.fill('01/20/2027');
     await when.press('Tab');
     await button(page, 'Review').click();
@@ -989,7 +990,7 @@ const SCENARIOS = {
         /Quillhaven Mutual/.test(await rows.nth(1).innerText())
       )
     );
-    await page.getByLabel('Search payments').fill('1,450');
+    await page.getByLabel('Search payments', { exact: true }).fill('1,450');
     expect(
       'the search finds an amount as it is written',
       await settles(async () => (await rows.count()) === 4)
