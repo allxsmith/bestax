@@ -9,9 +9,9 @@
   "layout": ["sidebar"],
   "level": "complete",
   "pages": [
-    { "path": "/", "title": "Sign in" },
+    { "path": "/", "title": "New chat" },
+    { "path": "/sign-in", "title": "Sign in" },
     { "path": "/sign-up", "title": "Sign up" },
-    { "path": "/app", "title": "New chat" },
     { "path": "/app/chats/refactor-group-orders", "title": "A chat" },
     { "path": "/app/chats/usage-meter", "title": "A chat with a preview" },
     { "path": "/app/chats/webhook-retries", "title": "A chat waiting on you" },

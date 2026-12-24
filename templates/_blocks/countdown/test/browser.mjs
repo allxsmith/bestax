@@ -20,6 +20,8 @@
  *            and a countdown of seconds alone falls back to minutes
  *   phone    four large tiles fit a 300px card on a 390px phone, equal in
  *            width, with each figure inside its tile
+ *   words    on phones down to 320px, each word in capitals under those four
+ *            tiles is one line inside its tile
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
@@ -34,6 +36,7 @@ export const SCENARIOS = [
   'held',
   'still',
   'phone',
+  'words',
 ];
 
 /** When every page's clock starts: the preview sets its targets from it. */
@@ -93,7 +96,7 @@ export async function run({
       const wave = await tiles(page, 'wave');
       record(
         'seconds when asked, under the words given',
-        wave.join() === '112 days,04 hrs,37 min,00 sec',
+        wave.join() === '112 days,04 hours,37 min,00 sec',
         wave.join(', ')
       );
       const back = await tiles(page, 'back');
@@ -123,7 +126,7 @@ export async function run({
       const wave = await tiles(page, 'wave');
       record(
         'a second later the seconds tile has turned over',
-        wave.join() === '112 days,04 hrs,36 min,59 sec',
+        wave.join() === '112 days,04 hours,36 min,59 sec',
         wave.join(', ')
       );
       const doors = await tiles(page, 'doors');
@@ -242,7 +245,7 @@ export async function run({
       const wave = await tiles(page, 'wave');
       record(
         'reduced motion drops the seconds tile',
-        wave.join() === '112 days,04 hrs,37 min',
+        wave.join() === '112 days,04 hours,37 min',
         wave.join(', ')
       );
       const soon = await tiles(page, 'soon');
@@ -307,6 +310,46 @@ export async function run({
       );
       record('the page does not pan sideways', !fit.pans);
       await page.close();
+    }
+
+    if (scenarios.includes('words')) {
+      const record = recorder('words');
+      // The widths a waitlist's card has on phones of 320, 360 and 390px.
+      for (const [width, card] of [
+        [320, 252],
+        [360, 292],
+        [390, 324],
+      ]) {
+        const page = await open(width);
+        const words = await page
+          .locator('[data-sample="wave"]')
+          .evaluate((box, size) => {
+            box.style.maxWidth = `${size}px`;
+            return [...box.querySelectorAll('.countdown-unit')].map(unit => {
+              const tile = unit.parentElement.getBoundingClientRect();
+              const range = document.createRange();
+              range.selectNodeContents(unit);
+              const ink = range.getBoundingClientRect();
+              return {
+                word: unit.textContent,
+                lines: range.getClientRects().length,
+                inTile: ink.left > tile.left && ink.right < tile.right,
+                size: parseFloat(getComputedStyle(unit).fontSize),
+              };
+            });
+          }, card);
+        record(
+          `each word is one line inside its tile, ${width}`,
+          words.length === 4 &&
+            words.every(word => word.lines === 1 && word.inTile),
+          JSON.stringify(words)
+        );
+        record(
+          `at 11px or more, ${width}`,
+          words.every(word => word.size >= 11)
+        );
+        await page.close();
+      }
     }
   } catch (error) {
     results.push({

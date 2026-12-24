@@ -13,6 +13,7 @@ import {
 import {
   AlertList,
   BarGauge,
+  CellBar,
   GaugeBody,
   HeatGrid,
   LogList,
@@ -24,6 +25,7 @@ import {
   seriesData,
   type AlertRule,
   type LogLine,
+  watch,
 } from './blocks/dashboard-panels';
 
 // The block on its own: every kind of panel content, on made-up figures
@@ -44,7 +46,25 @@ const FLOWS = [
   },
 ];
 const CORES = ['core 0', 'core 1', 'core 2', 'core 3'];
+const AT = Date.UTC(2026, 11, 16, 15);
+/** A figure that went over its limit so many minutes ago. */
+const overFor = (minutes: number) => (time: number) =>
+  time > AT - minutes * 60_000 ? 95 : 40;
 const ALERTS: AlertRule[] = [
+  // Two rules worked out from what they watch, either side of the five
+  // minutes each has to hold.
+  {
+    id: 'memory',
+    name: 'Memory nearly full',
+    summary: 'Over 80% for 5 minutes',
+    ...watch(overFor(5.5), { limit: 80, hold: 5, at: AT }),
+  },
+  {
+    id: 'queue',
+    name: 'Disk queue long',
+    summary: 'Over 80% for 5 minutes',
+    ...watch(overFor(4.5), { limit: 80, hold: 5, at: AT }),
+  },
   {
     id: 'disk',
     name: 'Root disk nearly full',
@@ -132,7 +152,7 @@ function Panels() {
   );
   return (
     <DashRows>
-      <DashRow id="figures" title="Figures" count={4}>
+      <DashRow id="figures" title="Figures" count={6}>
         <DashLine id="figures-line">
           <DashPanel id="busy" title="CPU busy">
             <GaugeBody
@@ -158,9 +178,34 @@ function Panels() {
               thresholds={{ warning: 75, danger: 90 }}
               rows={[
                 { label: '/', value: 91, note: '458 of 502 GB' },
-                { label: '/var', value: 78, note: '156 of 200 GB' },
+                // Reads 90%, and is still under the limit.
+                {
+                  label: '/var',
+                  value: 89.6,
+                  display: '90%',
+                  note: '179 of 200 GB',
+                },
                 { label: '/home', value: 34, note: '34 of 100 GB' },
               ]}
+            />
+          </DashPanel>
+        </DashLine>
+        {/* A share of what was asked for can pass 100%: the bar is full, and the figure is not cut. */}
+        <DashLine id="requests-line">
+          <DashPanel id="requests" title="CPU of request">
+            <BarGauge
+              thresholds={{ warning: 85, danger: 100 }}
+              rows={[
+                { label: 'ledger', value: 118 },
+                { label: 'index', value: 64 },
+              ]}
+            />
+          </DashPanel>
+          <DashPanel id="request" title="Memory of request">
+            <CellBar
+              value={104.5}
+              label="Memory ledger uses of its request"
+              thresholds={{ warning: 90, danger: 97 }}
             />
           </DashPanel>
         </DashLine>
@@ -181,7 +226,8 @@ function Panels() {
               series={LINES.map(line => ({ ...line, stackId: 'cpu' }))}
               unit="%"
               threshold={{ value: 80, label: 'Alert at 80%' }}
-              marks={[{ time: times[15], label: 'Deploy' }]}
+              domain={[0, 100]}
+              marks={[{ time: times[20], label: 'Release 2.31 of the API' }]}
             />
           </DashPanel>
           <DashPanel id="cores" title="CPU per core" hasLegend>

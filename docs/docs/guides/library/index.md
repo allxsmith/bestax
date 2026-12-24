@@ -232,6 +232,8 @@ Input controls for building accessible, flexible forms.
 
 `Input`, `Select`, and `TextArea` accept `label`, icon, and `message` props to auto-wrap with `Field` + `Control`. For complex layouts, use the raw `InputBase`, `SelectBase`, and `TextAreaBase` primitives.
 
+For validation and form state, the [Forms guide](./forms/index.md) binds these controls to React Hook Form and zod.
+
 ```tsx live
 function FormShowcase() {
   const [on, setOn] = React.useState(true);
@@ -390,6 +392,19 @@ it.
 [Markdown](/docs/api/ai/markdown), [useChat](/docs/api/ai/usechat), [useConvos](/docs/api/ai/useconvos)
 
 [Read the AI kit guide &rarr;](./ai.md) &nbsp;|&nbsp; [View the AI kit API &rarr;](/docs/api/ai/overview)
+
+---
+
+## Forms
+
+Validation and form state for the controls in [Form](#form), from a package of its own,
+`@allxsmith/bestax-forms`. It binds React Hook Form to each control, checks the values with zod or
+any other Standard Schema validator, and shows a field's error on its control. An error for the
+whole form has no control, so your app shows that one.
+
+[Form](/docs/api/forms/form), [FormField](/docs/api/forms/formfield), [FormSubmit](/docs/api/forms/formsubmit), [useForm](/docs/api/forms/useform), [useFormField](/docs/api/forms/useformfield), [FormInput](/docs/api/forms/forminput), [FormTextArea](/docs/api/forms/formtextarea), [FormPasswordInput](/docs/api/forms/formpasswordinput), [FormPinInput](/docs/api/forms/formpininput), [FormAutocomplete](/docs/api/forms/formautocomplete), [FormCheckbox](/docs/api/forms/formcheckbox), [FormCheckboxes](/docs/api/forms/formcheckboxes), [FormCheckboxCard](/docs/api/forms/formcheckboxcard), [FormSwitch](/docs/api/forms/formswitch), [FormRadios](/docs/api/forms/formradios), [FormSelect](/docs/api/forms/formselect), [FormCombobox](/docs/api/forms/formcombobox), [FormTreeSelect](/docs/api/forms/formtreeselect), [FormCascader](/docs/api/forms/formcascader), [FormNumberinput](/docs/api/forms/formnumberinput), [FormSlider](/docs/api/forms/formslider), [FormRate](/docs/api/forms/formrate), [FormDateInput](/docs/api/forms/formdateinput), [FormDateRangeInput](/docs/api/forms/formdaterangeinput), [FormTimeInput](/docs/api/forms/formtimeinput), [FormDateTimeInput](/docs/api/forms/formdatetimeinput), [FormColorInput](/docs/api/forms/formcolorinput), [FormColorPicker](/docs/api/forms/formcolorpicker), [FormTaginput](/docs/api/forms/formtaginput), [FormFile](/docs/api/forms/formfile), [FormDropzone](/docs/api/forms/formdropzone)
+
+[Read the Forms guide &rarr;](./forms/index.md)
 
 ---
 

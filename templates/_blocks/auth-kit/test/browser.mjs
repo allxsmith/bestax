@@ -24,6 +24,10 @@
  * whom as what, the link's week and single use, revoking and resending,
  * declining, and the address an invitation is tied to.
  *
+ * `removal` takes someone off the team, in Chromium, with msw's service
+ * worker and without it: who may, what goes with the account, the dialog
+ * that asks first, and what the removed person is told.
+ *
  * `page-viewer` runs the page viewer over the kit, in Chromium: signing in
  * and out as a demo account from it, the page list following the session,
  * the inbox showing the code the mock sent, and the reset.
@@ -51,6 +55,11 @@ const OWNER = {
 // still has until the mock moves it.
 const FIRST_OWNER_EMAIL = 'avery.okonjo@example.com';
 const FIRST_OWNER_PASSWORD = 'lantern-harbor-42';
+// The name the owner was first seeded with, which is the address's.
+const FIRST_OWNER_NAME = FIRST_OWNER_EMAIL.split('@')[0]
+  .split('.')
+  .map(part => part[0].toUpperCase() + part.slice(1))
+  .join(' ');
 // The short address single sign-on's hint offers.
 const SSO_DEMO = 'demo@sso.example';
 const MEMBER = {
@@ -85,6 +94,7 @@ export const SCENARIOS = [
   'firefox',
   'webkit',
   'invitations',
+  'removal',
   'page-viewer',
   'viewer-without-accounts',
 ];
@@ -136,6 +146,7 @@ export async function run({
   }
   for (const [name, flow] of [
     ['invitations', invitationFlows],
+    ['removal', removalFlows],
     ['page-viewer', pageViewer],
     ['viewer-without-accounts', viewerWithoutAccounts],
   ]) {
@@ -531,6 +542,7 @@ async function chromiumScenario(scenario, { browser, app, dist, record }) {
     await coverArt(scenario, { browser, app, record });
     await longAddresses(scenario, { browser, app, record });
     await personalAccounts(scenario, { browser, app, record });
+    await leavingPasskeyPrompts(scenario, { browser, app, record });
     await mainLandmarks(scenario, { browser, app, record });
     await teamOnAPhone(scenario, { browser, app, record });
     await methodKeepsScroll(scenario, { browser, app, record });
@@ -547,10 +559,11 @@ async function movedOwner(scenario, { frame, go, record }) {
   await frame.getByTestId('sign-out').click();
   await waitForPath(frame, u => u.pathname === '/sign-in');
   // Puts the owner back at the first address with `password`, hashed as
-  // the mock hashes one, and forgets that the move ever ran.
-  const seedAsBefore = password =>
+  // the mock hashes one, under `named`, and forgets that the move and the
+  // rename ever ran.
+  const seedAsBefore = (password, named = FIRST_OWNER_NAME) =>
     frame.evaluate(
-      async ({ name, from, to, password }) => {
+      async ({ name, from, to, password, named }) => {
         const encode = bytes =>
           btoa(String.fromCharCode(...bytes))
             .replace(/\+/g, '-')
@@ -580,11 +593,13 @@ async function movedOwner(scenario, { frame, go, record }) {
         const user = await ask(users.index('email').get(from));
         users.put({
           ...user,
+          name: named,
           email: to,
           passwordHash: encode(new Uint8Array(bits)),
           passwordSalt: encode(salt),
         });
         tx.objectStore('meta').delete('demo-owner-moved');
+        tx.objectStore('meta').delete('demo-owner-renamed');
         await new Promise(resolve => (tx.oncomplete = resolve));
         database.close();
       },
@@ -593,8 +608,64 @@ async function movedOwner(scenario, { frame, go, record }) {
         from: OWNER.email,
         to: FIRST_OWNER_EMAIL,
         password,
+        named,
       }
     );
+  // A database from after the move and before the rename: the owner at the
+  // short address, under `named`, with the move's marker and not the
+  // rename's, and an invitation of theirs under that name.
+  const nameAsBefore = named =>
+    frame.evaluate(
+      async ({ name, email, named }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const tx = database.transaction(
+          ['users', 'invitations', 'meta'],
+          'readwrite'
+        );
+        const users = tx.objectStore('users');
+        const user = await ask(users.index('email').get(email));
+        users.put({ ...user, name: named });
+        tx.objectStore('invitations').put({
+          id: 'sent-before-the-rename',
+          tokenHash: 'sent-before-the-rename',
+          email: 'sent.before@example.com',
+          role: 'member',
+          invitedBy: user.id,
+          invitedByName: named,
+          createdAt: Date.now(),
+          sentAt: Date.now(),
+          expiresAt: Date.now() + 60_000,
+        });
+        const meta = tx.objectStore('meta');
+        meta.put({ key: 'demo-owner-moved', value: Date.now() });
+        meta.delete('demo-owner-renamed');
+        await new Promise(resolve => (tx.oncomplete = resolve));
+        database.close();
+      },
+      { name: `${APP_ID}-mock-api`, email: OWNER.email, named }
+    );
+  // The name on that invitation now, which is then taken out.
+  const inviterName = () =>
+    frame.evaluate(async name => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const store = database
+        .transaction('invitations', 'readwrite')
+        .objectStore('invitations');
+      const { invitedByName } = await ask(store.get('sent-before-the-rename'));
+      await ask(store.delete('sent-before-the-rename'));
+      database.close();
+      return invitedByName;
+    }, `${APP_ID}-mock-api`);
   // The home page, not sign-in, where the passkey from above would sign
   // in by autofill before anything else.
   const reopen = async () => {
@@ -611,6 +682,18 @@ async function movedOwner(scenario, { frame, go, record }) {
       const body = await response.json();
       if (response.ok) await fetch('/api/sign-out', { method: 'POST' });
       return `${response.status} ${body.user?.email ?? body.error?.code}`;
+    }, account);
+  // The name the owner's account has, read by signing in to it.
+  const nameOf = account =>
+    frame.evaluate(async account => {
+      const response = await fetch('/api/sign-in/password', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(account),
+      });
+      const body = await response.json();
+      if (response.ok) await fetch('/api/sign-out', { method: 'POST' });
+      return body.user?.name ?? body.error?.code;
     }, account);
 
   await seedAsBefore(FIRST_OWNER_PASSWORD);
@@ -633,6 +716,36 @@ async function movedOwner(scenario, { frame, go, record }) {
       offered.email === OWNER.email &&
       offered.password === OWNER.password,
     `${before}, ${moved}`
+  );
+  const renamed = await nameOf(OWNER);
+  record(
+    scenario,
+    "an owner seeded with the first name and address gets the demo account's name",
+    renamed === 'Casey Miller',
+    renamed
+  );
+
+  await nameAsBefore(FIRST_OWNER_NAME);
+  await reopen();
+  const renamedLater = await nameOf(OWNER);
+  const invitedBy = await inviterName();
+  record(
+    scenario,
+    'an owner moved to the short address before the rename gets the name too, on their invitations as well',
+    renamedLater === 'Casey Miller' && invitedBy === 'Casey Miller',
+    `${renamedLater}, ${invitedBy}`
+  );
+
+  const OWN_NAME = 'Someone Else';
+  await nameAsBefore(OWN_NAME);
+  await reopen();
+  const keptName = await nameOf(OWNER);
+  const keptInviter = await inviterName();
+  record(
+    scenario,
+    'the rename keeps a name the visitor chose',
+    keptName === OWN_NAME && keptInviter === OWN_NAME,
+    `${keptName}, ${keptInviter}`
   );
 
   const own = 'a password of my own 7';
@@ -931,6 +1044,239 @@ async function teamOnAPhone(scenario, { browser, app, record }) {
 }
 
 /**
+ * The passkey prompts of sign-in and sign-up, as the visitor leaves the page
+ * or signs in another way. Autofill's request, which waits in the background
+ * on purpose, is the one with mediation: 'conditional'.
+ */
+async function leavingPasskeyPrompts(scenario, { browser, app, record }) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const cdp = await context.newCDPSession(page);
+  const authenticatorId = await addAuthenticator(cdp);
+  await cdp.send('WebAuthn.setAutomaticPresenceSimulation', {
+    authenticatorId,
+    enabled: false,
+  });
+  // Every request the page makes of the browser, from the home page on.
+  const start = async () => {
+    await page.goto(`${app}/`);
+    await page.getByRole('heading', { name: APP_NAME }).first().waitFor();
+    await page.evaluate(() => {
+      window.prompts = [];
+      for (const name of ['get', 'create']) {
+        const ask = navigator.credentials[name].bind(navigator.credentials);
+        navigator.credentials[name] = options => {
+          const background = options.mediation === 'conditional';
+          window.prompts.push({ background, signal: options.signal });
+          return ask(options);
+        };
+      }
+    });
+  };
+  // A page of the app's, without loading the document again.
+  const visit = async path => {
+    await page.evaluate(path => {
+      window.history.pushState(null, '', path);
+      window.dispatchEvent(new window.PopStateEvent('popstate'));
+    }, path);
+    await waitForPath(page, u => u.pathname === path);
+  };
+  const back = async () => {
+    await page.evaluate(() => window.history.back());
+    await waitForPath(page, u => u.pathname === '/');
+    await page.getByRole('link', { name: 'Sign in' }).first().waitFor();
+  };
+  const opened = background =>
+    page.waitForFunction(
+      background => window.prompts.some(each => each.background === background),
+      background
+    );
+  // How many prompts opened, and how many of them are open now.
+  const prompts = background =>
+    page.evaluate(background => {
+      const these = window.prompts.filter(
+        each => each.background === background
+      );
+      return {
+        asked: these.length,
+        open: these.filter(each => !each.signal.aborted).length,
+      };
+    }, background);
+  const signIn = async () => {
+    await visit('/sign-in');
+    await page.getByTestId('sign-in-passkey').waitFor();
+    await opened(true);
+  };
+  const usePassword = async password => {
+    await page.getByLabel('Email').fill(OWNER.email);
+    await page.getByLabel('Password', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  };
+
+  // Leaving before the API has answered with the options.
+  await start();
+  await signIn();
+  await holdAnswer(page, '/api/sign-in/passkey/options');
+  await page.getByTestId('sign-in-passkey').click();
+  await page.waitForFunction(() => window.held.waiting);
+  await back();
+  await page.evaluate(() => window.held.release());
+  await page.waitForTimeout(1000);
+  const late = await prompts(false);
+  record(
+    scenario,
+    'leaving sign-in before its passkey prompt opens keeps it from opening',
+    late.asked === 0,
+    `${late.asked} prompts`
+  );
+
+  // Leaving with it open.
+  await start();
+  await signIn();
+  await page.getByTestId('sign-in-passkey').click();
+  await opened(false);
+  await back();
+  const left = await prompts(false);
+  record(
+    scenario,
+    'leaving sign-in with its passkey prompt open closes it',
+    left.asked === 1 && left.open === 0,
+    JSON.stringify(left)
+  );
+
+  // The password form, with the prompt open. The answer is held back, so
+  // it's the submission that closes the prompt and not the page after it.
+  await start();
+  await signIn();
+  await holdAnswer(page, '/api/sign-in/password');
+  await page.getByTestId('sign-in-passkey').click();
+  await opened(false);
+  await usePassword('not the password');
+  await page.waitForFunction(() => window.held.waiting);
+  const instead = await prompts(false);
+  await page.evaluate(() => window.held.release());
+  await page.getByTestId('error').waitFor();
+  await page
+    .waitForFunction(
+      () =>
+        window.prompts.filter(each => each.background && !each.signal.aborted)
+          .length === 1,
+      undefined,
+      { timeout: 10000 }
+    )
+    .catch(() => {});
+  const again = await prompts(true);
+  record(
+    scenario,
+    'signing in with the password closes the passkey prompt',
+    instead.asked === 1 && instead.open === 0,
+    JSON.stringify(instead)
+  );
+  record(
+    scenario,
+    "a refused password has the email field's passkeys waiting again",
+    again.open === 1,
+    JSON.stringify(again)
+  );
+
+  // The same before the prompt opens: autofill's request goes on waiting.
+  await start();
+  await signIn();
+  await page.evaluate(() => {
+    // Both answers wait: the passkey's options, then the password's.
+    const reach = window.fetch;
+    window.reached = [];
+    window.fetch = async (input, init) => {
+      const { pathname } = new URL(
+        input instanceof Request ? input.url : input,
+        location.href
+      );
+      const answer = await reach(input, init);
+      if (!/sign-in\/(passkey\/options|password)$/.test(pathname))
+        return answer;
+      window.reached.push(pathname);
+      return new Promise(() => {});
+    };
+  });
+  await page.getByTestId('sign-in-passkey').click();
+  await page.waitForFunction(() => window.reached.length === 1);
+  await usePassword('not the password');
+  await page.waitForFunction(() => window.reached.length === 2);
+  const waiting = await prompts(true);
+  record(
+    scenario,
+    "the email field's passkeys go on waiting until a prompt opens",
+    waiting.open === 1,
+    JSON.stringify(waiting)
+  );
+
+  // The last step of sign-up.
+  await start();
+  const email = 'wren.solberg@example.com';
+  await api(page, '/api/sign-up', { name: 'Wren Solberg', email, terms: true });
+  const { messages } = (
+    await api(page, `/api/demo/outbox?to=${encodeURIComponent(email)}`)
+  ).body;
+  await api(page, '/api/sign-up/verify', { code: messages[0].code });
+  await visit('/sign-up/finish');
+  await holdAnswer(page, '/api/sign-up/passkey');
+  await page.getByTestId('sign-up-passkey').click();
+  await opened(false);
+  await back();
+  const signUp = await prompts(false);
+  const sent = await requestsTo(page, '/api/sign-up/passkey');
+  record(
+    scenario,
+    'leaving sign-up with its passkey prompt open closes it',
+    signUp.asked === 1 && signUp.open === 0 && sent === 0,
+    `${JSON.stringify(signUp)}, ${sent} passkeys sent`
+  );
+
+  // A password manager's own prompt ignores the page's signal, and can be
+  // answered after the visitor left. The passkey it made has no account.
+  await start();
+  await visit('/sign-up/finish');
+  await holdAnswer(page, '/api/sign-up/passkey');
+  await page.evaluate(() => {
+    const make = navigator.credentials.create.bind(navigator.credentials);
+    window.asked = false;
+    const answered = new Promise(resolve => (window.answer = resolve));
+    navigator.credentials.create = async ({ publicKey }) => {
+      window.asked = true;
+      await answered;
+      const made = await make({ publicKey });
+      window.madeId = made.id;
+      return made;
+    };
+    window.forgotten = [];
+    window.PublicKeyCredential.signalUnknownCredential = async told => {
+      window.forgotten.push(told.credentialId);
+    };
+  });
+  await page.getByTestId('sign-up-passkey').click();
+  await page.waitForFunction(() => window.asked);
+  await back();
+  await cdp.send('WebAuthn.setAutomaticPresenceSimulation', {
+    authenticatorId,
+    enabled: true,
+  });
+  await page.evaluate(() => window.answer());
+  await page.waitForFunction(() => window.madeId);
+  await page.waitForTimeout(500);
+  const stray = await page.evaluate(() =>
+    window.forgotten.includes(window.madeId)
+  );
+  const strays = await requestsTo(page, '/api/sign-up/passkey');
+  record(
+    scenario,
+    'a passkey made after leaving sign-up is one the browser is told to forget',
+    stray && strays === 0,
+    `forgotten ${stray}, ${strays} passkeys sent`
+  );
+  await context.close();
+}
+
+/**
  * Choosing another way to confirm a sign-in changes the address in place, so
  * the page stays where it was scrolled. The window is short, as a phone's is
  * with its keyboard up, so the page has somewhere to scroll.
@@ -1215,7 +1561,7 @@ async function passwordFlows(
     scenario,
     'the demo account as filled in signs in',
     filledIn.pathname === '/app' &&
-      (await frame.getByTestId('welcome').textContent()).includes('Avery'),
+      (await frame.getByTestId('welcome').textContent()).includes('Casey'),
     filledIn.pathname
   );
   await frame.getByTestId('sign-out').click();
@@ -3816,6 +4162,28 @@ const idleFor = (frame, email, minutes, pick = 'all') =>
     { name: `${APP_ID}-mock-api`, email, minutes, pick }
   );
 
+// Ends every session the account has, as signing it out from another device
+// does: this tab isn't told.
+const endSessions = (frame, email) =>
+  frame.evaluate(
+    async ({ name, email }) => {
+      const ask = request =>
+        new Promise((resolve, reject) => {
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+      const database = await ask(indexedDB.open(name));
+      const tx = database.transaction(['users', 'sessions'], 'readwrite');
+      const user = await ask(tx.objectStore('users').index('email').get(email));
+      const sessions = tx.objectStore('sessions');
+      for (const id of await ask(sessions.index('userId').getAllKeys(user.id)))
+        sessions.delete(id);
+      await new Promise(resolve => (tx.oncomplete = resolve));
+      database.close();
+    },
+    { name: `${APP_ID}-mock-api`, email }
+  );
+
 /**
  * The idle timeout: the API ends a session with no activity for its limit,
  * and the page warns a minute before, with ?idle-seconds= on the preview
@@ -3879,6 +4247,55 @@ async function idleFlows(scenario, { frame, go, record, account }) {
     after.session === null && after.security === 401 && after.idle === 0,
     JSON.stringify(after)
   );
+
+  // Asked right at the limit, the API still says the session went idle: no
+  // answer has nothing left without saying why. The page's clock, which the
+  // mock reads, moves a millisecond each time it's read, from a little
+  // before the limit to a little after it. The session starts through the API,
+  // on a page that loaded signed out: nothing there asks about it, or signs
+  // it out, as the clock moves.
+  await go('/sign-in');
+  await frame.getByLabel('Email').waitFor();
+  await api(frame, '/api/sign-in/password', account);
+  const atLimit = await frame.evaluate(async name => {
+    const ask = request =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const database = await ask(indexedDB.open(name));
+    const store = database.transaction('sessions').objectStore('sessions');
+    const [newest] = (await ask(store.getAll())).sort(
+      (a, b) => b.createdAt - a.createdAt
+    );
+    database.close();
+    const limit = newest.lastSeenAt + 15 * 60 * 1000;
+    const now = Date.now;
+    const answers = [];
+    try {
+      for (let early = 40; early >= -10; early -= 1) {
+        let reads = 0;
+        Date.now = () => limit - early + reads++;
+        const response = await fetch('/api/session/idle');
+        answers.push(await response.json());
+      }
+    } finally {
+      Date.now = now;
+    }
+    return {
+      before: answers.filter(answer => answer.idleMs > 0).length,
+      idle: answers.filter(answer => answer.timedOut === true).length,
+      unsaid: answers.filter(answer => answer.idleMs === 0 && !answer.timedOut)
+        .length,
+    };
+  }, `${APP_ID}-mock-api`);
+  record(
+    scenario,
+    'a session asked about right at its limit is said to have gone idle',
+    atLimit.before > 0 && atLimit.idle > 0 && atLimit.unsaid === 0,
+    JSON.stringify(atLimit)
+  );
+  await api(frame, '/api/sign-out', {});
 
   // With a ten-second limit the warning shows with five seconds left, and
   // keys and clicks reach the API every two and a half.
@@ -4012,27 +4429,14 @@ async function idleFlows(scenario, { frame, go, record, account }) {
   );
 
   // A session that ended another way, signed out from another device, say,
-  // signs this tab out too, without saying it went idle.
-  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+  // signs this tab out too, without saying it went idle. The limit is the
+  // usual one here: with a short one, a slow machine lets the session go
+  // idle before it's ended.
+  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=900');
   await waitForPath(frame, u => u.pathname === '/app');
-  await frame.evaluate(
-    async ({ name, email }) => {
-      const ask = request =>
-        new Promise((resolve, reject) => {
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () => reject(request.error);
-        });
-      const database = await ask(indexedDB.open(name));
-      const tx = database.transaction(['users', 'sessions'], 'readwrite');
-      const user = await ask(tx.objectStore('users').index('email').get(email));
-      const sessions = tx.objectStore('sessions');
-      for (const id of await ask(sessions.index('userId').getAllKeys(user.id)))
-        sessions.delete(id);
-      await new Promise(resolve => (tx.oncomplete = resolve));
-      database.close();
-      document.dispatchEvent(new Event('visibilitychange'));
-    },
-    { name: `${APP_ID}-mock-api`, email: account.email }
+  await endSessions(frame, account.email);
+  await frame.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange'))
   );
   url = await waitForPath(frame, u => u.pathname === '/sign-in');
   record(
@@ -4077,50 +4481,102 @@ async function idleFlows(scenario, { frame, go, record, account }) {
 
   // Requests that never answer, the sign-out's included: the warning still
   // ends, a moment late, and the sign-in page loads in the page's place.
+  // Whoever pressed "Stay signed in" was there, so it doesn't say they were
+  // away.
   await unreachable('/api/session/', true);
   await unreachable('/api/sign-out', true);
   await warning.getByRole('button', { name: 'Stay signed in' }).click();
-  url = await waitForPath(frame, u => u.pathname === '/sign-in', 30000);
-  // The page itself, with its notice: a moment of its address isn't
-  // enough, since a session still alive would be sent on to the app.
-  const landed = await frame
-    .getByTestId('notice')
-    .waitFor({ timeout: 10000 })
-    .then(
-      () => new URL(frame.url()).pathname === '/sign-in',
-      () => false
-    );
+  // The page itself, not only a moment of its address, since a session still
+  // alive would be sent on to the app; and whether it has the notice.
+  const signInPage = async () => {
+    await waitForPath(frame, u => u.pathname === '/sign-in', 30000);
+    const opened = await frame
+      .getByLabel('Password', { exact: true })
+      .waitFor({ timeout: 10000 })
+      .then(
+        () => true,
+        () => false
+      );
+    const url = new URL(frame.url());
+    return {
+      opened: opened && url.pathname === '/sign-in',
+      away: (await frame.getByTestId('notice').count()) > 0,
+      at: url.pathname + url.search,
+    };
+  };
+  let ended = await signInPage();
   record(
     scenario,
     'a request that never answers still lets the warning end',
-    landed && url.searchParams.get('timedout') === '1',
-    url.pathname + url.search
+    ended.opened && !ended.away,
+    ended.at
   );
 
   // With the API out of reach, sign-out included, "Stay signed in" can't
   // reach it, and the warning still ends on time, on the sign-in page.
-  await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
-  await waitForPath(frame, u => u.pathname === '/app');
-  await warns();
-  await unreachable('/api/session/');
-  await unreachable('/api/sign-out');
+  const cutOff = async (hang = false) => {
+    await passwordSignIn(frame, go, account, '/sign-in?idle-seconds=10');
+    await waitForPath(frame, u => u.pathname === '/app');
+    await warns();
+    await unreachable('/api/session/', hang);
+    await unreachable('/api/sign-out', hang);
+  };
+  await cutOff();
   await warning.getByRole('button', { name: 'Stay signed in' }).click();
-  url = await waitForPath(frame, u => u.pathname === '/sign-in', 20000);
-  // The page itself, with its notice: a moment of its address isn't
-  // enough, since a session still alive would be sent on to the app.
-  const arrived = await frame
-    .getByTestId('notice')
-    .waitFor({ timeout: 10000 })
-    .then(
-      () => new URL(frame.url()).pathname === '/sign-in',
-      () => false
-    );
+  ended = await signInPage();
   record(
     scenario,
     'with the API out of reach, the warning still ends on time',
-    arrived && url.searchParams.get('timedout') === '1',
-    url.pathname + url.search
+    ended.opened && !ended.away,
+    ended.at
   );
+
+  // The same press on a session already ended from another device: it didn't
+  // go idle either.
+  await cutOff(true);
+  await endSessions(frame, account.email);
+  await warning.getByRole('button', { name: 'Stay signed in' }).click();
+  ended = await signInPage();
+  record(
+    scenario,
+    '"Stay signed in" on a session ended elsewhere never says the visitor was away',
+    ended.opened && !ended.away,
+    ended.at
+  );
+
+  // A laptop that slept through the countdown wakes with the warning still
+  // up. Pressing it then is no sign anyone was there, so the page says why.
+  // The clock jumps and the press comes before any timer can run. The API is
+  // out of reach, since a service worker's clock doesn't jump: it would take
+  // the press, and a second warning, left alone, would say why instead.
+  await cutOff();
+  await warning
+    .getByRole('button', { name: 'Stay signed in' })
+    .evaluate(button => {
+      const now = Date.now;
+      Date.now = () => now() + 60 * 60 * 1000;
+      button.click();
+    });
+  ended = await signInPage();
+  record(
+    scenario,
+    '"Stay signed in" pressed after the countdown ended still says why',
+    ended.opened && ended.away,
+    ended.at
+  );
+
+  // Nobody pressed anything: the sign-in page says why, with no answer from
+  // the API at all.
+  for (const hang of [true, false]) {
+    await cutOff(hang);
+    ended = await signInPage();
+    record(
+      scenario,
+      `a warning left alone says why, with requests that ${hang ? 'never answer' : 'fail'}`,
+      ended.opened && ended.away,
+      ended.at
+    );
+  }
   // A fresh load, with the usual limit and every request, for anything
   // after: the tab forgets the test's limit first.
   await frame.evaluate(() => sessionStorage.removeItem('idle-seconds'));
@@ -4815,9 +5271,9 @@ async function accountChangeFlows(scenario, { frame, go, record, linden }) {
       refused.body?.error?.code === 'last_owner',
     String(refused.status)
   );
-  const averyId = team.members.find(each => each.email === OWNER.email)?.id;
+  const ownerId = team.members.find(each => each.email === OWNER.email)?.id;
   const self = await api(frame, '/api/team/role', {
-    id: averyId,
+    id: ownerId,
     role: 'member',
   });
   record(
@@ -5143,7 +5599,6 @@ async function viewerWithoutAccounts(scenario, { browser, app, record }) {
   }
 }
 
-/** The page viewer over the kit: the demo accounts, the inbox, the reset. */
 /**
  * Invitations to the team: owners and admins invite, only an owner makes an
  * owner, only an address with no account is invited, the link works once,
@@ -5338,7 +5793,7 @@ async function invitationFlows(scenario, { browser, app, record }) {
       'the Team page sends an invitation, shows its email and lists it',
       emailed.includes(`invited you to ${TEAM} on ${APP_NAME}`) &&
         listed.includes(noor) &&
-        listed.includes('Invited by Avery Okonjo'),
+        listed.includes('Invited by Casey Miller'),
       listed
     );
     record(
@@ -5445,7 +5900,7 @@ async function invitationFlows(scenario, { browser, app, record }) {
     await waitForPath(frame, u => u.pathname === '/invitation/joined');
     await heading(`You've joined ${TEAM}`).waitFor();
     const names = await frame
-      .getByText('Avery Okonjo can see you on the team')
+      .getByText('Casey Miller can see you on the team')
       .count();
     const joined = (await api(frame, '/api/session')).body.user;
     const mail = await frame.evaluate(
@@ -5687,6 +6142,282 @@ async function invitationFlows(scenario, { browser, app, record }) {
   }
 }
 
+/**
+ * Taking someone off the team: only an owner may, never themselves; the
+ * account goes with its sessions and the invitations it sent; and the removed
+ * person's next request, or the page they left open, lands on a sign-in page
+ * that says why.
+ */
+async function removalFlows(scenario, { browser, app, record }) {
+  for (const serviceWorkers of ['allow', 'block'])
+    await removal(scenario, { browser, app, record, serviceWorkers });
+}
+
+async function removal(scenario, { browser, app, record, serviceWorkers }) {
+  const how = serviceWorkers === 'allow' ? '' : ' (no service worker)';
+  const check = (step, ok, detail) =>
+    record(scenario, `${step}${how}`, ok, detail);
+  const context = await browser.newContext({
+    viewport: { width: 1100, height: 900 },
+    serviceWorkers,
+  });
+  const page = await context.newPage();
+  const code = answer => `${answer.status} ${answer.body?.error?.code ?? ''}`;
+  const signInAs = email => api(page, '/api/demo/sign-in-as', { email });
+  const team = async () => (await api(page, '/api/team')).body;
+  const remove = id => api(page, '/api/team/remove', { id });
+  const idOf = async email =>
+    (await team()).members.find(each => each.email === email)?.id;
+  const names = async () => (await team()).members.map(each => each.email);
+  // msw keeps the mocked cookies in localStorage. Putting back what it held
+  // while someone was signed in makes this browser theirs again. It writes
+  // them a moment after the answer, so the sign-in waits for that.
+  const COOKIES = '__msw-cookie-store__';
+  const cookies = where =>
+    where.evaluate(key => window.localStorage.getItem(key), COOKIES);
+  const signInKeeping = async email => {
+    const before = await cookies(page);
+    await signInAs(email);
+    await page.waitForFunction(
+      ([key, before]) => window.localStorage.getItem(key) !== before,
+      [COOKIES, before]
+    );
+    return cookies(page);
+  };
+  const putBack = (where, kept) =>
+    where.evaluate(
+      ([key, kept]) => window.localStorage.setItem(key, kept),
+      [COOKIES, kept]
+    );
+  const home = async where => {
+    await where.goto(`${app}/`);
+    await where.getByRole('heading', { name: APP_NAME }).waitFor();
+  };
+  // What the account still has in the stores that name it.
+  const traces = id =>
+    page.evaluate(
+      async ({ name, id }) => {
+        const ask = request =>
+          new Promise((resolve, reject) => {
+            request.onsuccess = () => resolve(request.result);
+            request.onerror = () => reject(request.error);
+          });
+        const database = await ask(indexedDB.open(name));
+        const left = [];
+        for (const store of [
+          'users',
+          'credentials',
+          'sessions',
+          'events',
+          'tokens',
+          'challenges',
+          'invitations',
+        ]) {
+          const rows = await ask(
+            database.transaction(store).objectStore(store).getAll()
+          );
+          if (
+            rows.some(
+              row =>
+                row.userId === id ||
+                row.invitedBy === id ||
+                (store === 'users' && row.id === id)
+            )
+          )
+            left.push(store);
+        }
+        database.close();
+        return left;
+      },
+      { name: `${APP_ID}-mock-api`, id }
+    );
+  const removedPage = async where => {
+    await waitForPath(where, u => u.pathname === '/sign-in', 30000);
+    const notice = where.getByTestId('notice');
+    await notice.waitFor({ timeout: 10000 }).catch(() => {});
+    return {
+      at: new URL(where.url()).search,
+      says: (await notice.count()) ? await notice.innerText() : '',
+    };
+  };
+  const toldWhy = ({ at, says }) =>
+    at === '?removed=1' &&
+    says.includes("You're no longer on Harbor Team") &&
+    says.includes('An owner removed you');
+  try {
+    await home(page);
+    await api(page, '/api/demo/reset', {});
+
+    // Who may.
+    await signInAs(OWNER.email);
+    const owner = await idOf(OWNER.email);
+    const admin = await idOf(TWO_FACTOR.email);
+    const member = await idOf(MEMBER.email);
+    const self = await remove(owner);
+    const nobody = await remove('no-such-account');
+    await signInAs(TWO_FACTOR.email);
+    const byAdmin = await remove(member);
+    await signInAs(MEMBER.email);
+    const byMember = await remove(admin);
+    await api(page, '/api/sign-out', {});
+    const byStranger = await remove(member);
+    await signInAs(OWNER.email);
+    const whole = await names();
+    check(
+      'only an owner removes someone, and never themselves',
+      code(self) === '400 self' &&
+        code(nobody) === '404 no_member' &&
+        code(byAdmin) === '403 forbidden' &&
+        code(byMember) === '403 forbidden' &&
+        byStranger.status === 401 &&
+        [owner, admin, member].every(Boolean) &&
+        [OWNER, TWO_FACTOR, MEMBER].every(each => whole.includes(each.email)),
+      [self, nobody, byAdmin, byMember, byStranger].map(code).join(', ')
+    );
+
+    // The admin signs in and invites someone, then the owner removes them
+    // on the Team page.
+    const guest = 'admins.guest@example.com';
+    const adminsBrowser = await signInKeeping(TWO_FACTOR.email);
+    await api(page, '/api/team/invitations', { email: guest, role: 'member' });
+    const token = tokenOf((await lastSent(page, guest))?.link);
+    const peek = () =>
+      api(page, `/api/invitation?token=${encodeURIComponent(token)}`);
+    const open = await peek();
+    await signInAs(OWNER.email);
+    await page.goto(`${app}/app/team`);
+    const table = page.getByTestId('team');
+    await table.waitFor();
+    const own = await table
+      .getByRole('row', { name: new RegExp(OWNER.email) })
+      .getByRole('button', { name: /^Remove/ })
+      .count();
+    const button = table.getByRole('button', { name: 'Remove Mateo Ferreira' });
+    const dialog = page.getByRole('alertdialog');
+    await button.click();
+    await dialog.waitFor();
+    const asks = await dialog.innerText();
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    const kept = (await names()).includes(TWO_FACTOR.email);
+    const back = await button.evaluate(el => el === document.activeElement);
+    check(
+      'the page asks first, and Cancel removes nobody and gives focus back',
+      own === 0 &&
+        asks.includes('Remove Mateo Ferreira?') &&
+        asks.includes('invitations they sent') &&
+        kept &&
+        back,
+      `own ${own}, kept ${kept}, focus back ${back}`
+    );
+    await button.click();
+    await dialog.getByRole('button', { name: 'Remove from the team' }).click();
+    await page.getByText('Mateo Ferreira is off the team.').waitFor();
+    await dialog.waitFor({ state: 'detached' });
+    await page.waitForTimeout(300);
+    const focus = await page.evaluate(() =>
+      document.activeElement?.textContent?.trim()
+    );
+    check(
+      'removing someone takes their row away, says so, and leaves focus on the list',
+      (await button.count()) === 0 && focus === 'Members',
+      `focus on ${focus}`
+    );
+    const left = await traces(admin);
+    const closed = await peek();
+    const listed = (await team()).invitations.some(
+      each => each.email === guest
+    );
+    check(
+      'the account goes with all it had, and the invitations it sent stop working',
+      open.status === 200 &&
+        code(closed) === '404 invitation' &&
+        !listed &&
+        left.length === 0,
+      `${open.status} -> ${code(closed)}, left in: ${left.join(', ') || 'none'}`
+    );
+    const mail = await lastSent(page, TWO_FACTOR.email);
+    check(
+      'they get an email that says so',
+      mail?.subject === "You're no longer on Harbor Team",
+      mail?.subject
+    );
+    await putBack(page, adminsBrowser);
+    await home(page);
+    const session = (await api(page, '/api/session')).body;
+    const idle = (await api(page, '/api/session/idle')).body;
+    await page.goto(`${app}/app/account/security`);
+    const told = await removedPage(page);
+    check(
+      "a removed person's next request lands on a sign-in page that says why",
+      session.user === null &&
+        session.removed === true &&
+        idle.idleMs === 0 &&
+        idle.removed === true &&
+        toldWhy(told),
+      `${session.removed}, ${idle.removed}, ${told.at}`
+    );
+    // An ordinary sign-out says nothing of the kind.
+    await signInAs(OWNER.email);
+    await api(page, '/api/sign-out', {});
+    await page.goto(`${app}/app`);
+    await waitForPath(page, u => u.pathname === '/sign-in');
+    await page.getByLabel('Password', { exact: true }).waitFor();
+    check(
+      'someone who only signed out is told nothing about the team',
+      (await page.getByTestId('notice').count()) === 0 &&
+        !page.url().includes('removed')
+    );
+
+    // A page they left open finds out by itself, at its next look at the
+    // session.
+    await passwordSignIn(
+      page,
+      path => page.goto(`${app}${path}`),
+      MEMBER,
+      '/sign-in?idle-seconds=10'
+    );
+    await waitForPath(page, u => u.pathname === '/app');
+    const membersBrowser = await cookies(page);
+    const other = await context.newPage();
+    await home(other);
+    await api(other, '/api/demo/sign-in-as', { email: OWNER.email });
+    const gone = await api(other, '/api/team/remove', { id: member });
+    await putBack(other, membersBrowser);
+    const alone = await removedPage(page);
+    check(
+      'a page left open goes to sign-in by itself, and says why',
+      gone.status === 200 && toldWhy(alone),
+      `${gone.status}, ${alone.at}`
+    );
+    await other.close();
+
+    // On a phone the dialog fits, and so does the notice.
+    await api(page, '/api/demo/reset', {});
+    await signInAs(OWNER.email);
+    const tight = [];
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(`${app}/app/team`);
+      await page.getByRole('button', { name: 'Remove Rosa Lindqvist' }).click();
+      await dialog.waitFor();
+      for (const name of ['Cancel', 'Remove from the team']) {
+        const box = await dialog.getByRole('button', { name }).boundingBox();
+        if (box.x < 0 || box.x + box.width > width)
+          tight.push(`${name} at ${width}`);
+      }
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth
+      );
+      if (wide > width) tight.push(`${wide}px page at ${width}`);
+    }
+    check('the dialog fits a phone', tight.length === 0, tight.join(', '));
+  } finally {
+    await context.close();
+  }
+}
+
+/** The page viewer over the kit: the demo accounts, the inbox, the reset. */
 async function pageViewer(scenario, { browser, app, record }) {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 900 },
@@ -5822,9 +6553,9 @@ async function pageViewer(scenario, { browser, app, record }) {
     await panel.getByText('Signed out', { exact: true }).waitFor();
     await waitForPath(frame, u => u.pathname === '/sign-in');
 
-    await panel.getByRole('button', { name: 'Sign in as Avery' }).click();
+    await panel.getByRole('button', { name: 'Sign in as Casey' }).click();
     await waitForPath(frame, u => u.pathname === '/app');
-    await signedInAs('Avery Okonjo').waitFor();
+    await signedInAs('Casey Miller').waitFor();
     record(
       scenario,
       'signs in as a demo account, and the guard moves on to the app',

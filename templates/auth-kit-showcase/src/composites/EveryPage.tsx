@@ -39,9 +39,12 @@ export function EveryPage({
           <Box fullHeight p="4" mb="0">
             <Menu>
               <Menu.Label>
-                <IconText>
-                  <Icon name={group.icon} />
-                  <span>{group.title}</span>
+                <IconText
+                  iconProps={{ name: group.icon }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                >
+                  {group.title}
                 </IconText>
               </Menu.Label>
               <Menu.List>

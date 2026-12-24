@@ -20,9 +20,61 @@
  * nothing to compare. The runner hands in Playwright and the build, so this
  * file imports nothing.
  */
-/* global document, getComputedStyle, NodeFilter */
+/* global document, getComputedStyle, NodeFilter, window */
 
 const PHONES = [320, 360, 375, 390, 768];
+
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Leaves `field` for its form's send button, pressed before a word is said. */
+const leaveToSend = async field => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(async input => {
+    input.focus();
+    input.blur();
+    await new Promise(done => setTimeout(done));
+    input.form.querySelector('[type="submit"]').click();
+  });
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** A Wednesday and a Sunday evening, open both nights. */
 const EVENINGS = {
@@ -282,6 +334,98 @@ const SCENARIOS = {
       }
   },
 
+  // The event's day reads month first, typed key by key or picked, stays the
+  // day that was typed, and what isn't one is said beside the field.
+  async 'the-event-day-reads-month-first'({ browser, url, expect }) {
+    const { page, close } = await open(browser, url, '/private-dining', 1280, {
+      at: EVENINGS.wednesday,
+    });
+    const form = page.getByRole('form', { name: 'Private dining inquiry' });
+    const date = form.getByLabel('Date', { exact: true });
+    const leave = async typed => {
+      await form.getByRole('textbox', { name: 'Email' }).focus();
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type(typed);
+      await page.getByRole('heading', { name: /about your event/ }).click();
+    };
+    expect(
+      'the empty field says how to write a day',
+      (await date.getAttribute('placeholder')) === 'MM/DD/YYYY' &&
+        (await form.getByText('As MM/DD/YYYY').count()) === 1
+    );
+    await leave('01/15/2027');
+    expect(
+      'a typed day stays as typed',
+      (await date.inputValue()) === '01/15/2027',
+      await date.inputValue()
+    );
+    await form.getByRole('button', { name: 'Choose date' }).click();
+    await page
+      .getByRole('dialog', { name: 'Choose date' })
+      .getByText('20', { exact: true })
+      .click();
+    for (let i = 0; i < 40; i++) {
+      if ((await date.inputValue()) === '01/20/2027') break;
+      await page.waitForTimeout(50);
+    }
+    expect(
+      'a picked day reads the same way',
+      (await date.inputValue()) === '01/20/2027',
+      await date.inputValue()
+    );
+    await leave('02/30/2027');
+    expect(
+      'a day that is not one is refused beside the field',
+      (await date.getAttribute('aria-invalid')) === 'true' &&
+        (await form
+          .locator('.help')
+          .filter({ hasText: 'Enter the day as MM/DD/YYYY' })
+          .count()) === 1
+    );
+    expect(
+      'and said aloud',
+      await saidAloud(form, 'Enter the day as MM/DD/YYYY')
+    );
+    await leaveThenFill(date, '02/30/2027', '2027-02-14');
+    expect(
+      'a day filled in at once leaves nothing to say',
+      await staysQuiet(form, 'Enter the day as MM/DD/YYYY')
+    );
+    // The focus goes to the name, which says nothing of the date.
+    await date.fill('02/30/2027');
+    await leaveToSend(date);
+    expect(
+      'a send that stops at the name still says it',
+      await saidAloud(form, 'Enter the day as MM/DD/YYYY')
+    );
+    await leave('02/14/2027');
+    expect(
+      'until a day is read',
+      (await date.getAttribute('aria-invalid')) === null
+    );
+    await form.getByLabel('Your name').fill('Ruth Adebayo');
+    await form.getByRole('textbox', { name: 'Email' }).fill('ruth@example.com');
+    await date.fill('02/30/2027');
+    await leaveToSend(date);
+    expect(
+      'a send that stops at the date keeps how to write it, and says it once',
+      (await date.evaluate(input => input === document.activeElement)) &&
+        (await form
+          .locator('.help')
+          .filter({ hasText: 'Enter the day as MM/DD/YYYY' })
+          .count()) === 1 &&
+        (await staysQuiet(form, 'Enter the day as MM/DD/YYYY'))
+    );
+    await leave('02/14/2027');
+    await form.getByRole('button', { name: /send|inquir/i }).click();
+    await page
+      .getByText(/February 14/)
+      .first()
+      .waitFor();
+    await close();
+  },
+
   // The phone number's and the address's copy buttons end on one line,
   // inside the card's padding.
   async 'copy-buttons-line-up'({ browser, url, expect }) {
@@ -384,6 +528,50 @@ const SCENARIOS = {
       await close();
     }
   },
+
+  // On the page a tab opened at, a link to a section once took the page's own
+  // place. Each browser restores a place in its own way, so each is tried.
+  async 'back-after-a-section-link'({ playwright, url, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        await page.goto(new URL('/private-dining', url).href);
+        const link = page.locator('a[href="#main"]').first();
+        await link.waitFor();
+        await leaveAt('the page scrolls', 150);
+        // Pressed where it is, since a mouse would scroll to it first.
+        await link.evaluate(node => node.click());
+        await page.waitForURL(url => url.hash === '#main');
+        // Some browsers go to the section a moment after the address changes.
+        await page.waitForTimeout(300);
+        await leaveAt('and so does its section', 500);
+        await page.goBack();
+        await isAt('Back returns to where the link was followed', 150);
+        await page.goForward();
+        await isAt('and Forward to where the section was left', 500);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -406,7 +594,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, url, expect });
+        await SCENARIOS[name]({ playwright, browser, url, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

@@ -4,7 +4,7 @@
  * phone and tablet. Each page is a router link, marked as the current page
  * where the address matches it, or as the section a page under it is in.
  */
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { Link, useMatch } from 'react-router';
 import { Buttons, Container, Navbar } from '@allxsmith/bestax-bulma';
 
@@ -83,6 +83,15 @@ export function SiteNavbar({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+  // A link followed from the burger's menu closes it, and so does a button.
+  // The button is hidden with the menu, so the burger takes the keyboard: a
+  // dialog the button opened hands it back there.
+  const closeMenu = (event: MouseEvent) => {
+    if (!open) return;
+    setOpen(false);
+    if ((event.target as Element).closest('button')) burgerRef.current?.focus();
+  };
 
   const bar = (
     <>
@@ -102,18 +111,14 @@ export function SiteNavbar({
           </Navbar.Item>
         )}
         <Navbar.Burger
+          ref={burgerRef}
           active={open}
           aria-controls="site-navbar-menu"
           onClick={() => setOpen(value => !value)}
           ml={touchActions ? '0' : undefined}
         />
       </Navbar.Brand>
-      {/* A link followed from the burger's menu closes it. */}
-      <Navbar.Menu
-        id="site-navbar-menu"
-        active={open}
-        onClick={() => setOpen(false)}
-      >
+      <Navbar.Menu id="site-navbar-menu" active={open} onClick={closeMenu}>
         <Navbar.Start mx="auto">
           {links.map(link => (
             <PageItem key={link.to} {...link} inverted={transparent} />

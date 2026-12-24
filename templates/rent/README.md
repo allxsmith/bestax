@@ -49,8 +49,10 @@ and starts it.
 - "Sign in" opens the demo of aldi's
   [Bulma Login Template](https://github.com/aldi/bulma-login-template). The original links a
   login page awesome-bulma-templates no longer has.
-- The logo links to the home page, and the listing titles link to `#` like the page's other
-  placeholder links. The original links pages it never shipped.
+- The logo links to the home page, and "Apartments", "Houses" and "Post a listing" to their
+  sections of this one. The listing titles and the page's other links have no `href` yet, so they
+  don't send a visitor back to the top: give each one its page. The original links pages it never
+  shipped.
 - The state cards' photo descriptions come from what each card says. The original describes
   the Denver card's photo as houses on a card for apartments.
 - The search box's icon is Font Awesome's glyph. The original draws Font Awesome's SVG with

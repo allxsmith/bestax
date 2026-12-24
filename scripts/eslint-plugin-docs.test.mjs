@@ -32,7 +32,7 @@ import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { describe, it } from 'vitest';
 import { fenceSpans, splitLines } from './lib/api-page.mjs';
-import { isModuleLine } from '../docs/src/theme/CodeBlock/sandbox/moduleLines.mjs';
+import { moduleLineMask } from '../docs/src/theme/CodeBlock/sandbox/moduleLines.mjs';
 import {
   API_PACKAGES,
   LIBRARY as LIBRARY_PACKAGE,
@@ -308,10 +308,11 @@ const LIBRARY = '@allxsmith/bestax-bulma';
 /**
  * A live fence's code as the site runs it: the lines the docs code block's
  * `transformCode` drops are blanked rather than removed, so every line keeps
- * its number. The predicate is the one it applies, `isModuleLine`.
+ * its number. The predicate is the one it applies, `moduleLineMask`.
  */
 function asRendered(lines) {
-  return lines.map(line => (isModuleLine(line) ? '' : line));
+  const dropped = moduleLineMask(lines);
+  return lines.map((line, i) => (dropped[i] ? '' : line));
 }
 
 /** The jsx/tsx fences in one markdown source, with their 1-based opening line. */

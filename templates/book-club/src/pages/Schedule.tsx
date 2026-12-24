@@ -304,29 +304,37 @@ function Aside() {
           Where we meet
         </Title>
         <Flex flexDirection="column" gap="3" textSize="7">
-          <IconText>
-            <Icon name="location-dot" textColor="grey" />
-            <span>
-              <Strong>{CLUB.venue}</Strong>
-              <br />
-              {CLUB.room}, {CLUB.floor}
-              <br />
-              {CLUB.address}
-            </span>
+          <IconText
+            iconProps={{ name: 'location-dot', textColor: 'grey' }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            <Strong>{CLUB.venue}</Strong>
+            <br />
+            {CLUB.room}, {CLUB.floor}
+            <br />
+            {CLUB.address}
           </IconText>
-          <IconText>
-            <Icon name="universal-access" textColor="grey" />
-            <span>
-              Step-free entrance, elevator to the second floor, hearing loop
-            </span>
+          <IconText
+            iconProps={{ name: 'universal-access', textColor: 'grey' }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            Step-free entrance, elevator to the second floor, hearing loop
           </IconText>
-          <IconText>
-            <Icon name="square-parking" textColor="grey" />
-            <span>Free parking behind the library after 6 PM</span>
+          <IconText
+            iconProps={{ name: 'square-parking', textColor: 'grey' }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            Free parking behind the library after 6 PM
           </IconText>
-          <IconText>
-            <Icon name="bus" textColor="grey" />
-            <span>Routes 4 and 12 stop outside</span>
+          <IconText
+            iconProps={{ name: 'bus', textColor: 'grey' }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            Routes 4 and 12 stop outside
           </IconText>
         </Flex>
       </Box>

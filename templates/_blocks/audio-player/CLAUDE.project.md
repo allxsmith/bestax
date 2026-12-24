@@ -18,4 +18,5 @@ they agree on what is playing, and a change of page doesn't stop it.
 - `usePlayer()` gives `{ track, playing, position, duration, rate }`, and `toggle`, `play`,
   `pause`, `seek`, `skip`, `setRate`, `load` and `close` change it from anywhere. `formatTime`
   writes seconds as a clock does, and `RATES` holds the speeds the speed button steps through.
-- `audio-player.css` holds the one rule no helper sets: the bar is fixed to the window's foot.
+- `audio-player.css` holds what no helper sets: the bar is fixed to the window's foot, and a
+  chapter's row starts at its left edge with the times in a column and a long title wrapping.

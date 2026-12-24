@@ -72,7 +72,7 @@ export default function App() {
         <Title as="h1" textSize="3" textWeight="bold">
           The Harrow jug
         </Title>
-        <Buttons mb="5" aria-label="Glaze">
+        <Buttons mb="5" role="group" aria-label="Glaze">
           {GLAZES.map(each => (
             <Button
               key={each.name}

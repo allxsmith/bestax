@@ -176,6 +176,33 @@ Inside a `Control` with no `Field` around it, `Checkboxes` renders no `Field` of
 
 ---
 
+### With bestax-forms
+
+[`FormCheckboxes`](../forms/formcheckboxes.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the array of checked values, validates it with a schema, and shows the field's error as the group's `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Topics() {
+  const schema = z.object({
+    topics: z.array(z.string()).min(1, 'Pick at least one topic'),
+  });
+  const form = useForm({ schema, defaultValues: { topics: [] } });
+
+  return (
+    <Form form={form} aria-label="Topics" onSubmit={() => {}}>
+      <FormCheckboxes name="topics" label="Topics">
+        <Checkbox value="releases">Releases</Checkbox>
+        <Checkbox value="guides">Guides</Checkbox>
+      </FormCheckboxes>
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ### Compound (dot-notation) usage
 
 `Checkbox` is also available as `Checkboxes.Checkbox`, so a checkbox group can be composed from the single `Checkboxes` import.

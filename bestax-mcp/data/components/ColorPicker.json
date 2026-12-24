@@ -46,6 +46,10 @@
       "code": "<LocaleProvider locale=\"ar\" dir=\"rtl\">\n  <ColorPicker\n    label=\"اللون\"\n    labels={{\n      area: 'التشبع والسطوع',\n      saturation: 'التشبع',\n      brightness: 'السطوع',\n      hue: 'تدرج اللون',\n      value: 'قيمة اللون',\n    }}\n    defaultValue=\"hsl(150, 60%, 40%)\"\n  />\n</LocaleProvider>"
     },
     {
+      "title": "With bestax-forms",
+      "code": "import { z } from 'zod';\n\nfunction ThemeForm() {\n  const schema = z.object({\n    accent: z.string().refine(color => color !== '#ffffff', {\n      error: 'White text needs a darker color than white',\n    }),\n  });\n  const form = useForm({ schema, defaultValues: { accent: '#ffffff' } });\n\n  return (\n    <Form form={form} aria-label=\"Theme\" onSubmit={() => {}}>\n      <FormColorPicker name=\"accent\" label=\"Accent color\" format=\"hex\" />\n      <FormSubmit>Save</FormSubmit>\n    </Form>\n  );\n}"
+    },
+    {
       "title": "Compound (dot-notation) usage",
       "code": "<ColorPicker\n  aria-label=\"Accent\"\n  format=\"hex\"\n  defaultValue=\"#00d1b2\"\n  swatches={['#1e6b99', '#00d1b2', '#ff6685', '#ffdd57']}\n>\n  <ColorPicker.Swatches />\n  <ColorPickerArea />\n  <ColorPicker.HueSlider />\n  <ColorPicker.Input />\n</ColorPicker>"
     }
@@ -275,6 +279,24 @@
           "type": "string",
           "default": null,
           "description": "Names the picker's group when there's no `label`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: every part of the picker.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: every part of the picker.",
           "required": false,
           "inherited": false,
           "deprecated": false

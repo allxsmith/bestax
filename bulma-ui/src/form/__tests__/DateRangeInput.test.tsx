@@ -541,7 +541,8 @@ describe('DateRangeInput', () => {
       render(<DateRangeInput onFocus={onFocus} />);
       fireEvent.focus(endInput(), { relatedTarget: startInput() });
       expect(screen.queryByRole('dialog')).toBeNull();
-      expect(onFocus).toHaveBeenCalledTimes(1);
+      // Focus was in the field already, so it hasn't arrived.
+      expect(onFocus).not.toHaveBeenCalled();
       // A click is asking, so it still opens.
       fireEvent.click(endInput());
       expect(screen.getByRole('dialog')).toBeInTheDocument();

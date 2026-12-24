@@ -1,0 +1,45 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Server metrics",
+  "description": "A live monitoring dashboard for one server at a time: CPU, memory, disk, network, processes and logs, in rows that fold and panels you can rearrange.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/developer-tools"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Server metrics"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "dashboard-frame",
+    "dashboard-panels",
+    "dashboard-shell",
+    "live-data"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "monitoring",
+    "server",
+    "metrics",
+    "observability",
+    "alerts",
+    "logs",
+    "live-data"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22"
+}

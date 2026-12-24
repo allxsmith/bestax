@@ -79,6 +79,8 @@ const todayAtNoon = (): Date => {
  * since Bulma's `.input` sets its own background. The text helpers go on the
  * root and on both `<input>`s too, which take no alignment or case from
  * around them. Inline they all go on the root.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: both inputs, the button and the popover, or the inline wheels.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: both inputs, the button and the popover, or the inline wheels.
  */
 export interface TimeRangeInputBaseProps
   extends
@@ -92,7 +94,13 @@ export interface TimeRangeInputBaseProps
    * `[null, null]` is empty. Each end is a `Date` whose time of day is the
    * time, as `TimeInput`'s value is. The date part of each is kept and never
    * compared: the two ends are ordered by time of day alone, so they needn't
-   * be on the same day.
+   * be on the same day. A typed change you turn down, by leaving `value` as
+   * it was, stays on show while the user is in that input, and the input
+   * shows its end of `value` again once they leave it. Moving to the other
+   * input counts as leaving it, though that isn't a blur of the range. When
+   * focus leaves the range from an input, the text is put right after
+   * `onBlur` has run, so the input still holds the typed text in a blur
+   * handler. Go by the `value` you hold there.
    */
   value?: TimeRangeValue | undefined;
   /** Initial range for uncontrolled usage. */
@@ -531,7 +539,9 @@ export const TimeRangeInputBase = forwardRef<
     setOpen,
     opensOnPress: openOnFocus && canOpen,
     disabled,
+    popoverId,
     onFocus,
+    onBlur: cleanRest.onBlur,
     onFocusCapture,
   });
 
@@ -859,8 +869,7 @@ export const TimeRangeInputBase = forwardRef<
           textClasses,
           className
         )}
-        onFocus={onFocus}
-        onFocusCapture={onFocusCapture}
+        {...rootHandlers}
       >
         <div className={classNames(fieldClass, backgroundClasses)}>
           <input
@@ -1025,8 +1034,7 @@ export const TimeRangeInputBase = forwardRef<
         ref={containerRef}
         role="group"
         className={classNames(containerClass, bulmaHelperClasses, className)}
-        onFocus={onFocus}
-        onFocusCapture={onFocusCapture}
+        {...rootHandlers}
       >
         {panel}
         {hiddenInputs}

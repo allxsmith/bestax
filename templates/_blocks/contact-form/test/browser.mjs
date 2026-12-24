@@ -9,6 +9,58 @@
  */
 /* global document */
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Leaves `field` for its form's send button, pressed before a word is said. */
+const leaveToSend = async field => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(async input => {
+    input.focus();
+    input.blur();
+    await new Promise(done => setTimeout(done));
+    input.form.querySelector('[type="submit"]').click();
+  });
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const SCENARIOS = [
   'problems',
   'topic',
@@ -107,6 +159,14 @@ export async function run({
         'an email with no domain is told apart from none',
         (await shop.getByText(/needs a name, an @ and a domain/).count()) === 1
       );
+      await email.fill('ona@bell@example.com');
+      await press(shop).click();
+      record(
+        'an email with two @ signs is refused',
+        (await email.getAttribute('aria-invalid')) === 'true' &&
+          (await shop.getByText(/needs a name, an @ and a domain/).count()) ===
+            1
+      );
     },
     async topic(page, [tuner], record) {
       await fill(tuner, 'A small upright.');
@@ -133,7 +193,7 @@ export async function run({
         'the day is no longer marked once a repair is picked',
         (await tuner.getByText('Fill in day.').count()) === 0
       );
-      await tuner.getByLabel(/^Day/).first().click();
+      await tuner.getByRole('button', { name: 'Choose date' }).click();
       const today = new Date().getDate();
       const cell = page
         .locator('[aria-current="date"]')
@@ -149,6 +209,56 @@ export async function run({
           (await page.evaluate(
             () => document.activeElement.closest('form') !== null
           ))
+      );
+      // A day typed key by key, by keyboard alone, stays the day typed.
+      const day = tuner.getByLabel(/^Day/).first();
+      const elsewhere = tuner.getByLabel('Email');
+      const type = async typed => {
+        await day.focus();
+        await page.keyboard.press('ControlOrMeta+a');
+        await page.keyboard.type(typed);
+        await elsewhere.focus();
+      };
+      const next = new Date().getFullYear() + 1;
+      await type(`01/15/${next}`);
+      record(
+        'a typed day stays as typed',
+        (await day.inputValue()) === `01/15/${next}`,
+        await day.inputValue()
+      );
+      await type(`02/30/${next}`);
+      const wrong = tuner.getByText(/That isn.t a day/);
+      record(
+        'text that is not a day is said beside the field',
+        (await wrong.count()) === 1 &&
+          (await day.getAttribute('aria-invalid')) === 'true'
+      );
+      record('and aloud', await saidAloud(page, /That isn.t a day/));
+      await leaveThenFill(day, `02/30/${next}`, `${next}-01-15`);
+      record(
+        'a day filled in at once leaves nothing to say',
+        await staysQuiet(page, /That isn.t a day/)
+      );
+      await day.focus();
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type(`02/30/${next}`);
+      await leaveToSend(day);
+      record(
+        'a send straight from it still says why, which the summary does not',
+        await saidAloud(page, /That isn.t a day/)
+      );
+      await press(tuner).click();
+      record(
+        'and holds the form back',
+        (await page.getByText('Thanks, Ona.').count()) === 0 &&
+          (await wrong.count()) === 1
+      );
+      await day.focus();
+      await elsewhere.focus();
+      record(
+        'until the field is left empty',
+        (await wrong.count()) === 0 &&
+          (await day.getAttribute('aria-invalid')) === null
       );
       await press(tuner).click();
       await page.getByText('Thanks, Ona.').waitFor();

@@ -1,11 +1,5 @@
 import { useEffect } from 'react';
-import {
-  Form,
-  Link as RouterLink,
-  Outlet,
-  useLocation,
-  useMatches,
-} from 'react-router';
+import { Form, Link as RouterLink, Outlet, useMatches } from 'react-router';
 import {
   Button,
   Flex,
@@ -46,15 +40,6 @@ function usePageTitle() {
   }, [title]);
 }
 
-/** A link to a section of a page, `/rules#scoring`, scrolls to it once the page is there. */
-function useScrollToSection() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (!hash) return;
-    document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
-}
-
 /**
  * Every page of the league's site: the navbar, the page, the footer. A
  * signed-in admin gets a tag and a sign-out button where a visitor gets the
@@ -63,7 +48,6 @@ function useScrollToSection() {
 export function Layout() {
   const session = useSession();
   usePageTitle();
-  useScrollToSection();
   const year = new Date().getFullYear();
   return (
     <LeagueProvider

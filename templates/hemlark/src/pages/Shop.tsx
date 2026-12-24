@@ -26,9 +26,11 @@ import {
   type SortOption,
 } from '../blocks/filter-panel';
 import { ResultsBar, ResultsEmpty } from '../blocks/results-bar';
+import { CollectionHead } from '../composites/CollectionHead';
 import { Crumbs } from '../composites/Crumbs';
 import { DisplayTitle } from '../composites/DisplayTitle';
 import { focusOn } from '../composites/focus';
+import { Letters } from '../composites/Letters';
 import { PieceGrid } from '../composites/PieceGrid';
 import { soft } from '../composites/soft';
 import {
@@ -44,7 +46,9 @@ import { matching } from '../search';
 import { useInStock, useStock } from '../stores';
 import { NotFound } from './NotFound';
 
+// Whole rows of the grid: three across, and four in a collection.
 const PAGE = 9;
+const COLLECTION_PAGE = 12;
 const TOP = 300;
 
 const options = (values: readonly string[]) =>
@@ -69,10 +73,19 @@ const SORTS: SortOption<Piece>[] = [
   },
 ];
 
+const SAVING: SortOption<Piece> = {
+  value: 'saving',
+  label: 'Biggest saving',
+  compare: (a, b) => saving(b) - saving(a),
+};
+
+/** What a sale piece costs less, as a share of its price before. */
+const saving = (piece: Piece) => (piece.was ? 1 - piece.price / piece.was : 0);
+
 /** The filters an address names, such as `?category=Knitwear&price=0-150`. */
 function readFilters(params: URLSearchParams): FilterValues {
   const values: FilterValues = {};
-  for (const id of ['category', 'size', 'color', 'material']) {
+  for (const id of ['who', 'category', 'size', 'color', 'material']) {
     const held = params.getAll(id);
     if (held.length) values[id] = held;
   }
@@ -104,17 +117,23 @@ function Listing({
   id,
   items,
   query,
+  collection,
 }: {
   /** Which visit to the shop this is, which its own changes to the address keep. */
   id: string;
   items: Piece[];
   query: string;
+  /** The section shown as a collection, whose filters wait behind a button. */
+  collection?: string;
 }) {
+  const isSale = collection === 'sale';
+  const page = collection ? COLLECTION_PAGE : PAGE;
+  const sorts = isSale ? [SAVING, ...SORTS.slice(1)] : SORTS;
   const [params, setParams] = useSearchParams();
   const stock = useStock();
   const inStock = useInStock();
   const [open, setOpen] = useState(false);
-  const [shown, setShown] = useState(PAGE);
+  const [shown, setShown] = useState(page);
 
   // A color, a size and In stock only go together: a piece counts where one
   // of the colors picked can be bought in one of the sizes picked.
@@ -127,6 +146,17 @@ function Listing({
       .filter(name => inColor.length === 0 || inColor.includes(name));
 
   const facets: Facet<Piece>[] = [
+    ...(isSale
+      ? [
+          {
+            kind: 'checks' as const,
+            id: 'who',
+            title: 'Cut for',
+            options: options(['Women', 'Men']),
+            accessor: (piece: Piece) => piece.who,
+          },
+        ]
+      : []),
     {
       kind: 'checks',
       id: 'category',
@@ -202,13 +232,13 @@ function Listing({
     items,
     facets,
     initialValues: readFilters(params),
-    sorts: SORTS,
+    sorts,
   });
   // The filters are kept in the address too, so the way back from a piece
   // brings them, and a filtered shop can be sent to someone.
   const change = (values: FilterValues) => {
     filters.setValues(values);
-    setShown(PAGE);
+    setShown(page);
     setParams(writeFilters(values, query), {
       replace: true,
       state: { kept: id },
@@ -233,7 +263,15 @@ function Listing({
   }, [shown]);
 
   const { results, active, values } = filters;
-  const picked = (values.category as string[] | undefined) ?? [];
+  // The pills set one facet: the sale's who it is cut for, any other page's
+  // categories, of which a collection lists the ones it has.
+  const pills = isSale ? 'who' : 'category';
+  const names = isSale
+    ? ['Women', 'Men']
+    : CATEGORIES.filter(
+        each => !collection || items.some(item => item.category === each)
+      );
+  const picked = (values[pills] as string[] | undefined) ?? [];
   const colors = (values.color as string[] | undefined) ?? [];
   const last = active.at(-1);
   const visible = results.slice(0, shown);
@@ -246,9 +284,9 @@ function Listing({
         gap="2"
         mb="5"
         role="group"
-        aria-label="Category"
+        aria-label={isSale ? 'Cut for' : 'Category'}
       >
-        {['All', ...CATEGORIES].map(name => {
+        {['All', ...names].map(name => {
           const on =
             name === 'All'
               ? picked.length === 0
@@ -260,7 +298,7 @@ function Listing({
               {...(on ? soft('primary') : undefined)}
               aria-pressed={on}
               onClick={() =>
-                change({ ...values, category: name === 'All' ? [] : [name] })
+                change({ ...values, [pills]: name === 'All' ? [] : [name] })
               }
             >
               {name}
@@ -268,9 +306,19 @@ function Listing({
           );
         })}
       </Block>
-      <Columns isDesktop gap="6">
-        <Column sizeDesktop="3">
+      <Columns
+        isDesktop
+        isMultiline={collection !== undefined}
+        gap={collection ? '4' : '6'}
+      >
+        <Column
+          sizeDesktop={collection ? 'full' : '3'}
+          pb={collection ? '0' : undefined}
+        >
           <FilterPanel
+            layout={collection ? 'bar' : 'column'}
+            inline={collection ? [] : undefined}
+            moreLabel="Filters"
             facets={filters.facets}
             values={values}
             onChange={change}
@@ -279,7 +327,7 @@ function Listing({
             showLabel={`Show ${String(results.length)} ${results.length === 1 ? 'piece' : 'pieces'}`}
           />
         </Column>
-        <Column>
+        <Column sizeDesktop={collection ? 'full' : undefined}>
           <Block
             id="results"
             tabIndex={-1}
@@ -293,16 +341,18 @@ function Listing({
               context={query ? `for “${query}”` : undefined}
               sort={{
                 value: filters.sort,
-                options: SORTS,
+                options: sorts,
                 onChange: filters.setSort,
                 label: 'Sort by',
               }}
               filters={
-                <FiltersButton
-                  count={active.length}
-                  displayDesktop="none"
-                  onClick={() => setOpen(true)}
-                />
+                collection ? undefined : (
+                  <FiltersButton
+                    count={active.length}
+                    displayDesktop="none"
+                    onClick={() => setOpen(true)}
+                  />
+                )
               }
             />
           </Block>
@@ -343,14 +393,14 @@ function Listing({
               <Block id="pieces" mb="0">
                 <PieceGrid
                   pieces={visible}
-                  across={3}
+                  across={collection ? 4 : 3}
                   headingAs="h2"
                   colorOf={piece =>
                     piece.colors.find(each => colors.includes(each.name))?.name
                   }
                 />
               </Block>
-              {results.length > PAGE && (
+              {results.length > page && (
                 <Block textAlign="centered" mt="6">
                   <Paragraph textSize="7" textColor="grey" mb="2" role="status">
                     Showing {visible.length} of {results.length}
@@ -366,7 +416,7 @@ function Listing({
                     <Button
                       onClick={() => {
                         firstNewRef.current = visible.length;
-                        setShown(count => count + PAGE);
+                        setShown(count => count + page);
                       }}
                     >
                       Show more
@@ -396,30 +446,50 @@ export function Shop() {
     [shop, query]
   );
   if (section !== undefined && !shop) return <NotFound />;
+  const collection = shop?.pictures ? section : undefined;
+  const most = Math.round(Math.max(0, ...items.map(saving)) * 100);
   return (
-    <Section>
-      <Container>
-        <Crumbs
-          items={[
-            { label: 'Home', to: '/' },
-            ...(shop ? [{ label: 'Shop', to: '/shop' }] : []),
-            { label: shop?.title ?? 'All clothing', to: pathname },
-          ]}
-        />
-        <DisplayTitle as="h1" textSize="1" mb="3">
-          {shop?.title ?? (query ? `“${query}”` : 'All clothing')}
-        </DisplayTitle>
-        <Paragraph mb="5">
-          {shop?.text ??
-            'Everything we make right now, cut in small runs, every one covered by free repairs.'}
-        </Paragraph>
-        <Listing
-          key={state?.kept ?? key}
-          id={state?.kept ?? key}
-          items={items}
-          query={query}
-        />
-      </Container>
-    </Section>
+    <>
+      <Section>
+        <Container>
+          {shop && collection ? (
+            <CollectionHead
+              section={shop}
+              path={`/shop/${collection}`}
+              text={
+                collection === 'sale'
+                  ? `${shop.text} Up to ${String(most)}% off.`
+                  : shop.text
+              }
+            />
+          ) : (
+            <>
+              <Crumbs
+                items={[
+                  { label: 'Home', to: '/' },
+                  ...(shop ? [{ label: 'Shop', to: '/shop' }] : []),
+                  { label: shop?.title ?? 'All clothing', to: pathname },
+                ]}
+              />
+              <DisplayTitle as="h1" textSize="1" mb="3">
+                {shop?.title ?? (query ? `“${query}”` : 'All clothing')}
+              </DisplayTitle>
+              <Paragraph mb="5">
+                {shop?.text ??
+                  'Everything we make right now, cut in small runs, every one covered by free repairs.'}
+              </Paragraph>
+            </>
+          )}
+          <Listing
+            key={state?.kept ?? key}
+            id={state?.kept ?? key}
+            items={items}
+            query={query}
+            collection={collection}
+          />
+        </Container>
+      </Section>
+      {collection === 'sale' && <Letters />}
+    </>
   );
 }

@@ -8,10 +8,13 @@
  * card's width, the forecast's waterfall shows every step's name with its
  * target's label clear of the bars, a rep's win rates fill the card, its
  * open deals' figures share an edge, a stalled deal's warning lines up, and
- * a territory's reps stack.
+ * a territory's reps stack. Adding a deal is held to its close date too.
  *
  * The header across the top is the app shell block's, whose own test holds
  * it to the window, so each page is measured with it hidden.
+ *
+ * Back, Forward, a reload and the page's own filters are tried in Firefox and
+ * WebKit too.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
@@ -28,6 +31,46 @@ const PAGES = [
   '/app/territories',
   '/app/account/security',
 ];
+
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * A signed-in page at `width`, with the mock API's worker in charge, and
@@ -52,6 +95,14 @@ async function signedIn(browser, app, width) {
   await page.goto(`${app}/`);
   await page.locator('h1').first().waitFor();
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock API answers a little after its worker has the page.
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return headers.get('content-type')?.includes('json');
+    });
+  for (let i = 0; i < 100 && !(await answers()); i++)
+    await page.waitForTimeout(50);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -80,6 +131,36 @@ async function open(page, app, path) {
 /** The panel with `title` in its heading, found in the page. */
 const panel = title =>
   `.box:has(:is(h2, h3, .title):text-is(${JSON.stringify(title)}))`;
+
+/**
+ * Presses a button as a mouse does, near its top edge, and says how far the
+ * page moved it between the press and the release. A line that comes as a
+ * field is left would move it, and the click with it is lost.
+ */
+async function pressAndMeasure(button) {
+  const page = button.page();
+  await button.scrollIntoViewIfNeeded();
+  const top = () =>
+    button.evaluate(
+      node =>
+        node.getBoundingClientRect().top + document.scrollingElement.scrollTop
+    );
+  const before = await top();
+  const box = await button.boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 4);
+  await page.mouse.down();
+  await page.waitForTimeout(200);
+  const moved = Math.round((await top()) - before);
+  await page.mouse.up();
+  return moved;
+}
+
+/** What a field reads, once it does or a second has gone: a DateInput writes a day out a moment after taking it. */
+async function settled(field, want) {
+  for (let i = 0; i < 20 && (await field.inputValue()) !== want; i++)
+    await field.page().waitForTimeout(50);
+  return field.inputValue();
+}
 
 const SCENARIOS = {
   // Every page is no wider than the window, at a phone's widths and at a
@@ -390,6 +471,275 @@ const SCENARIOS = {
     }
     await page.close();
   },
+
+  // Adding a deal, the day it should close reads MM/DD/YYYY and goes to the
+  // API as YYYY-MM-DD, typed or picked. A day before the demo's own is off
+  // in the calendar, and typed, it's named and nothing is sent.
+  async 'a-deals-close-date'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    const sent = [];
+    page.on('request', request => {
+      if (request.method() === 'POST' && /deals/.test(request.url()))
+        sent.push(request.postDataJSON()?.close);
+    });
+    await page.goto(`${app}/app/deals`);
+    const add = () =>
+      page.getByRole('button', { name: 'Add a deal' }).first().click();
+    const close = page.getByRole('combobox', { name: 'Expected to close' });
+    const modal = page.locator('.modal.is-active');
+    const calendar = page.getByRole('dialog', { name: 'Choose date' });
+    const type = async (text, want = text) => {
+      await close.fill('');
+      await page.keyboard.type(text);
+      // Past the calendar's button, out of the field as a whole.
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      return settled(close, want);
+    };
+    await add();
+    await close.waitFor();
+    expect(
+      'it starts a month out',
+      (await close.inputValue()) === '01/15/2027',
+      await close.inputValue()
+    );
+    await page.getByLabel('Company').fill('Fernbrook Test');
+    await page.getByLabel('Amount, in dollars').fill('5000');
+
+    // Before the demo's day, December 16, 2026.
+    expect(
+      'an early day is kept',
+      (await type('12102026', '12/10/2026')) === '12/10/2026'
+    );
+    await page.getByRole('button', { name: 'Add the deal' }).click();
+    await modal.getByText('December 16 or later').waitFor();
+    const early = await close.evaluate(input => ({
+      focused: document.activeElement === input,
+      invalid: input.getAttribute('aria-invalid'),
+      described: document.getElementById(input.getAttribute('aria-describedby'))
+        ?.textContent,
+    }));
+    expect(
+      'an early day is named where focus goes',
+      early.focused &&
+        early.invalid === 'true' &&
+        early.described === 'December 16 or later',
+      early
+    );
+    expect('and nothing is sent', sent.length === 0, sent);
+
+    const near = await type('12202026', '12/20/2026');
+    expect('a near day is read', near === '12/20/2026', near);
+    const next = await type('01202027', '01/20/2027');
+    expect('the next year over it is read', next === '01/20/2027', next);
+    const leap = await type('02/29/2028');
+    expect('a leap day is read', leap === '02/29/2028', leap);
+    // The other order is read as well, but only for a day there is.
+    const iso = await type('2027-01-20', '01/20/2027');
+    expect('a year first is read', iso === '01/20/2027', iso);
+    for (const typed of ['2027-13-01', '2027-02-30']) {
+      await close.fill(typed);
+      await page.getByLabel('Company').focus();
+      const named = await modal
+        .locator('.help')
+        .filter({ hasText: 'Use MM/DD/YYYY' })
+        .waitFor({ timeout: 3000 })
+        .then(
+          () => true,
+          () => false
+        );
+      expect(`${typed} is no day`, named, await close.inputValue());
+      expect(
+        `${typed} is refused aloud`,
+        (await saidAloud(modal, 'Use MM/DD/YYYY')) &&
+          (await close.getAttribute('aria-invalid')) === 'true'
+      );
+      await type('01/20/2027');
+      expect(
+        'and a day that is read clears the mark',
+        (await close.getAttribute('aria-invalid')) === null
+      );
+    }
+    await leaveThenFill(close, '02/30/2027', '2027-01-20');
+    expect(
+      'a day filled in at once leaves nothing to say',
+      await staysQuiet(modal, 'Use MM/DD/YYYY')
+    );
+    // Seven digits could be January 15 or November 5.
+    await close.fill('1152027');
+    const moved = await pressAndMeasure(
+      page.getByRole('button', { name: 'Add the deal' })
+    );
+    expect('leaving a bad date keeps the button still', moved === 0, moved);
+    await modal
+      .locator('.help')
+      .filter({ hasText: 'Use MM/DD/YYYY' })
+      .waitFor();
+    expect('half a date sends nothing', sent.length === 0, sent);
+    await type('01/20/2027');
+    await close.fill('1152027');
+    const spot = await page
+      .getByRole('button', { name: 'Add the deal' })
+      .boundingBox();
+    await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(
+      'and says why aloud to someone who goes straight to the button',
+      await saidAloud(modal, 'Use MM/DD/YYYY')
+    );
+    await type('01/20/2027');
+
+    await page.getByRole('button', { name: 'Choose date' }).click();
+    await calendar.waitFor();
+    const box = await calendar.boundingBox();
+    expect(
+      'the calendar is whole, inside the window',
+      box.y >= 0 && box.y + box.height <= 900 && box.x + box.width <= 1280,
+      box
+    );
+    await page.keyboard.press('Escape');
+    await calendar.waitFor({ state: 'hidden' });
+    expect('Escape closes the calendar alone', await modal.isVisible());
+    await close.fill('12/20/2026');
+    await page.getByLabel('Company').focus();
+    await page.getByRole('button', { name: 'Choose date' }).click();
+    await calendar.waitFor();
+    const days = await calendar.evaluate(panel =>
+      [...panel.querySelectorAll('[role="grid"] button')]
+        .filter(day => /^1[56]$/.test(day.textContent.trim()))
+        .map(
+          day => day.disabled || day.getAttribute('aria-disabled') === 'true'
+        )
+    );
+    expect(
+      'the 15th is off and the 16th is on',
+      days.join() === 'true,false',
+      days
+    );
+    await calendar.getByText('18', { exact: true }).click();
+    await page.getByRole('button', { name: 'Add the deal' }).click();
+    await modal.waitFor({ state: 'hidden' });
+    expect('the deal has the day', sent.join() === '2026-12-18', sent);
+    await add();
+    expect(
+      'the next deal starts afresh',
+      (await close.inputValue()) === '01/15/2027',
+      await close.inputValue()
+    );
+    await page.close();
+  },
+
+  // A phone gets the same field, where a day is typed and shown whole.
+  async 'a-phone-types-a-close-date'({ browser, app, expect }) {
+    for (const width of [390, 320]) {
+      const phone = {
+        newPage: async () => {
+          const context = await browser.newContext({
+            viewport: { width, height: 844 },
+            hasTouch: true,
+            isMobile: true,
+          });
+          return context.newPage();
+        },
+      };
+      const page = await signedIn(phone, app, width);
+      await page.goto(`${app}/app/deals`);
+      await page.getByRole('button', { name: 'Add a deal' }).first().click();
+      const close = page.getByLabel('Expected to close');
+      await close.waitFor();
+      await close.fill('12/28/2027');
+      await page.getByLabel('Company').tap();
+      // Read now, since a phone's own field takes over a moment after the page
+      // is drawn.
+      expect(
+        `no browser date field, ${width}`,
+        (await close.getAttribute('type')) === 'text'
+      );
+      const [value, text, room] = await close.evaluate(input => [
+        input.value,
+        input.scrollWidth,
+        input.clientWidth,
+      ]);
+      expect(
+        `a day is typed and shown whole, ${width}`,
+        value === '12/28/2027' && text <= room,
+        { value, text, room }
+      );
+      await page.context().close();
+    }
+  },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-returns-to-the-place'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await signedIn(browser, app, 1280);
+        await page.setViewportSize({ width: 1280, height: 400 });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.includes(address));
+        };
+
+        const [from, to] = ['/app', '/app/reps'];
+        await open(page, app, from);
+        await leaveAt('the first page scrolls', 150);
+        await press(`a[href="${to}"]`, to);
+        await isAt('a link opens a page at its top', 0);
+        await leaveAt('the second page scrolls', 90);
+        await page.goBack();
+        await isAt('Back returns to the place', 150);
+        await page.goForward();
+        await isAt('and so does Forward', 90);
+        await page.reload();
+        await isAt('and a reload', 90);
+
+        for (const [path, name, selector, address] of [
+          [
+            '/app/deals',
+            'a view',
+            'main a[href="/app/deals?view=at-risk"]',
+            'view=at-risk',
+          ],
+        ]) {
+          await open(page, app, path);
+          await leaveAt(`${path} scrolls`, 60);
+          await press(selector, address);
+          await isAt(`${name} keeps ${path} where it is`, 60);
+        }
+
+        // The header's search opens the page's own form without moving it.
+        await open(page, app, '/app/deals');
+        await leaveAt('/app/deals scrolls again', 60);
+        await page.keyboard.press('Control+k');
+        await page.keyboard.type('Add a deal');
+        await page.getByRole('option', { name: 'Add a deal' }).waitFor();
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.search === '?add=1');
+        await isAt('adding from the search keeps the page where it is', 60);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -413,7 +763,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

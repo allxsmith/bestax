@@ -1,4 +1,4 @@
-// What Mossgate's mock API keeps: the customers, notes, settings and team,
+// What Mossgate's mock API keeps: the customers, notes and settings,
 // in IndexedDB beside the auth kit's own database, so a change survives a
 // reload. The first read of each fills it from the seed.
 import { openDB, type IDBPDatabase } from 'idb';
@@ -13,16 +13,6 @@ export interface Settings {
   alerts: Record<'payments' | 'signups' | 'weekly' | 'downtime', boolean>;
 }
 
-export type TeamRole = 'Owner' | 'Admin' | 'Support' | 'Billing' | 'Viewer';
-
-export interface Member {
-  name: string;
-  email: string;
-  role: TeamRole;
-  /** Minutes since they were last seen, or null for an invite not yet taken. */
-  lastSeen: number | null;
-}
-
 const DEFAULT_SETTINGS: Settings = {
   name: 'Mossgate',
   address: 'mossgate.example',
@@ -30,39 +20,6 @@ const DEFAULT_SETTINGS: Settings = {
   currency: 'USD',
   alerts: { payments: true, signups: true, weekly: false, downtime: true },
 };
-
-const DEFAULT_TEAM: Member[] = [
-  {
-    name: 'Avery Okonjo',
-    email: 'demo@example.com',
-    role: 'Owner',
-    lastSeen: 0,
-  },
-  {
-    name: 'Priya Raman',
-    email: 'priya.raman@example.com',
-    role: 'Admin',
-    lastSeen: 12,
-  },
-  {
-    name: 'Amara Diallo',
-    email: 'amara.diallo@example.com',
-    role: 'Support',
-    lastSeen: 130,
-  },
-  {
-    name: 'Hana Kobayashi',
-    email: 'hana.kobayashi@example.com',
-    role: 'Billing',
-    lastSeen: 1500,
-  },
-  {
-    name: 'Felix Hartmann',
-    email: 'felix.hartmann@example.com',
-    role: 'Viewer',
-    lastSeen: null,
-  },
-];
 
 let opened: Promise<IDBPDatabase> | undefined;
 
@@ -94,8 +51,6 @@ export const store = {
   saveNotes: (notes: Record<string, string>) => write('notes', notes),
   settings: () => read<Settings>('settings', () => DEFAULT_SETTINGS),
   saveSettings: (settings: Settings) => write('settings', settings),
-  team: () => read<Member[]>('team', () => DEFAULT_TEAM),
-  saveTeam: (team: Member[]) => write('team', team),
   /** Empties the store, so each read fills it from the seed again. */
   reset: async () => (await db()).clear('kv'),
 };

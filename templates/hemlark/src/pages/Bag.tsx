@@ -22,7 +22,6 @@ import {
 import { useSaved } from '../blocks/saved-items';
 import { cartTotals, formatMoney, useCart } from '../blocks/store-kit';
 import { DisplayTitle } from '../composites/DisplayTitle';
-import { useFocusAfterRemoval } from '../composites/focus';
 import { PieceGrid } from '../composites/PieceGrid';
 import { linePicture } from '../composites/Pictures';
 import { SoftTag } from '../composites/SoftTag';
@@ -32,6 +31,7 @@ import {
   RETURN_DAYS,
   STANDARD_SHIPPING,
 } from '../data/store';
+import { giftsIn, isGiftCard, promosFor } from '../gifts';
 import { bag, savedPieces } from '../stores';
 
 const IDEAS = [
@@ -48,10 +48,13 @@ const IDEAS = [
 export function Bag() {
   const cart = useCart(bag);
   const saved = useSaved(savedPieces);
-  useFocusAfterRemoval(cart.lines.length, 'bag-title');
+  // Gift cards go by email, so they don't count toward free shipping.
+  const gifts = giftsIn(cart.lines);
+  const onlyCards = cart.lines.every(isGiftCard);
   const totals = cartTotals(cart, {
-    shipping: STANDARD_SHIPPING,
-    freeShippingOver: FREE_SHIPPING_OVER,
+    shipping: onlyCards ? 0 : STANDARD_SHIPPING,
+    freeShippingOver: FREE_SHIPPING_OVER + gifts,
+    promos: promosFor(cart.lines),
   });
   const ideas = pieces(
     IDEAS.filter(id => !cart.lines.some(line => line.productId === id))
@@ -90,18 +93,23 @@ export function Bag() {
                 {cart.count === 1 ? '1 item' : `${String(cart.count)} items`},
                 ready when you are.
               </Paragraph>
-              <Block mb="5">
-                <FreeShippingBar
-                  subtotal={cart.subtotal}
-                  over={FREE_SHIPPING_OVER}
-                />
-              </Block>
+              {!onlyCards && (
+                <Block mb="5">
+                  <FreeShippingBar
+                    subtotal={cart.subtotal - gifts}
+                    over={FREE_SHIPPING_OVER}
+                  />
+                </Block>
+              )}
               <CartItems
                 store={bag}
                 picture={linePicture}
                 ariaLabel="In your bag"
+                focusWhenEmpty="bag-title"
                 note={line =>
-                  line.max !== undefined && line.max <= 3 ? (
+                  !isGiftCard(line) &&
+                  line.max !== undefined &&
+                  line.max <= 3 ? (
                     <Paragraph mt="1">
                       <SoftTag color="warning">
                         {`Only ${String(line.max)} left in this size`}

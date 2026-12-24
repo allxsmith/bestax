@@ -80,17 +80,26 @@ function Hero() {
       }
       footnote={
         <Flex flexWrap="wrap" columnGap="5" rowGap="2" textColor="grey">
-          <IconText>
-            <Icon name="users" />
-            <span>{CLUB.members} members</span>
+          <IconText
+            iconProps={{ name: 'users' }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            {CLUB.members} members
           </IconText>
-          <IconText>
-            <Icon name="book" />
-            <span>{CLUB.booksRead} books read together</span>
+          <IconText
+            iconProps={{ name: 'book' }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            {CLUB.booksRead} books read together
           </IconText>
-          <IconText>
-            <Icon name="location-dot" />
-            <span>{CLUB.venue}</span>
+          <IconText
+            iconProps={{ name: 'location-dot' }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            {CLUB.venue}
           </IconText>
         </Flex>
       }
@@ -143,20 +152,27 @@ function ThisMonth() {
                     textSize="7"
                     textColor="grey"
                   >
-                    <IconText>
-                      <Icon name="file-lines" />
-                      <span>{CURRENT.pages} pages</span>
+                    <IconText
+                      iconProps={{ name: 'file-lines' }}
+                      display="inline-flex"
+                      flexWrap="nowrap"
+                    >
+                      {CURRENT.pages} pages
                     </IconText>
-                    <IconText>
-                      <Icon name="hand-point-up" />
-                      <span>
-                        Picked by vote, nominated by{' '}
-                        {shortName(CURRENT.nominatedBy ?? '')}
-                      </span>
+                    <IconText
+                      iconProps={{ name: 'hand-point-up' }}
+                      display="inline-flex"
+                      flexWrap="nowrap"
+                    >
+                      Picked by vote, nominated by{' '}
+                      {shortName(CURRENT.nominatedBy ?? '')}
                     </IconText>
-                    <IconText>
-                      <Icon name="building-columns" />
-                      <span>6 copies at the library</span>
+                    <IconText
+                      iconProps={{ name: 'building-columns' }}
+                      display="inline-flex"
+                      flexWrap="nowrap"
+                    >
+                      6 copies at the library
                     </IconText>
                   </Flex>
                   <Flex justifyContent="space-between" textSize="7" mb="1">
@@ -233,22 +249,27 @@ function ThisMonth() {
               </div>
             </Flex>
             <Flex flexDirection="column" gap="2" textSize="7" mb="4">
-              <IconText>
-                <Icon name="location-dot" textColor="grey" />
-                <span>
-                  <Strong>{CLUB.venue}</Strong>, {CLUB.room}, {CLUB.floor}
-                </span>
+              <IconText
+                iconProps={{ name: 'location-dot', textColor: 'grey' }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
+                <Strong>{CLUB.venue}</Strong>, {CLUB.room}, {CLUB.floor}
               </IconText>
-              <IconText>
-                <Icon name="user" textColor="grey" />
-                <span>
-                  Hosted by {shortName(meeting.host)}, with tea and something
-                  sweet
-                </span>
+              <IconText
+                iconProps={{ name: 'user', textColor: 'grey' }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
+                Hosted by {shortName(meeting.host)}, with tea and something
+                sweet
               </IconText>
-              <IconText>
-                <Icon name="universal-access" textColor="grey" />
-                <span>Step-free entrance and a hearing loop</span>
+              <IconText
+                iconProps={{ name: 'universal-access', textColor: 'grey' }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
+                Step-free entrance and a hearing loop
               </IconText>
             </Flex>
             <GoingLine meeting={meeting} />

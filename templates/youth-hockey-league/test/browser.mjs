@@ -44,6 +44,46 @@ const PUBLIC = [
 
 const FAMILY = ['/register', '/register/check', '/register/done', '/family'];
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Opens `path` and waits for its heading. */
 async function open(page, app, path) {
   await page.goto(`${app}${path}`);
@@ -267,8 +307,9 @@ const SCENARIOS = {
     });
     await open(page, app, '/news');
     const cards = await page.locator('main [role="article"]').count();
+    // A drawing that holds still has a class of its own.
     const drawn = await page
-      .locator('main [role="article"]:has(svg.bxs)')
+      .locator('main [role="article"]:has(svg.bxs, svg.bxs-still)')
       .count();
     expect('each article has a drawing', cards > 1 && drawn === cards, {
       cards,
@@ -509,9 +550,31 @@ const SCENARIOS = {
     // It reads MM/DD/YYYY. Half a date isn't one, and is said.
     const birthDate = page.getByRole('combobox', { name: 'Birth date' });
     await birthDate.fill('0514');
+    await page.getByLabel('Last name').focus();
+    expect(
+      'half a birth date is said aloud and marked',
+      (await saidAloud(page, 'Enter a birth date as MM/DD/YYYY.')) &&
+        (await birthDate.getAttribute('aria-invalid')) === 'true'
+    );
+    // Lets the last line go, so it can't pass for this one.
+    await page.waitForTimeout(1200);
+    await birthDate.fill('0514');
     const send = page.getByRole('button', { name: 'Register Wren' });
     await send.click();
-    await page.getByText('Enter a birth date as MM/DD/YYYY.').waitFor();
+    await page
+      .locator('.help')
+      .filter({ hasText: 'Enter a birth date as MM/DD/YYYY.' })
+      .waitFor();
+    // The summary takes the focus and says only to check the date.
+    expect(
+      'a send straight from it still says how to write it',
+      await saidAloud(page, 'Enter a birth date as MM/DD/YYYY.')
+    );
+    await leaveThenFill(birthDate, '0514', born);
+    expect(
+      'a birth date filled in at once leaves nothing to say',
+      await staysQuiet(page, 'Enter a birth date as MM/DD/YYYY.')
+    );
     await birthDate.fill(`0514${born.slice(0, 4)}`);
     await send.click();
     await page
@@ -526,7 +589,8 @@ const SCENARIOS = {
     }
     expect(
       'a birth date places the player',
-      shown === `05/14/${born.slice(0, 4)}`,
+      shown === `05/14/${born.slice(0, 4)}` &&
+        (await birthDate.getAttribute('aria-invalid')) === null,
       { born, shown }
     );
     await page
@@ -579,6 +643,40 @@ const SCENARIOS = {
     expect('a phone reaches the account menu', await out.isVisible());
     await measure(page, '/register with its menu open', 390, expect);
     await page.close();
+  },
+
+  // A phone gets the same field, where a birth date is typed and shown whole.
+  async 'a-phone-types-a-birth-date'({ browser, app, expect }) {
+    for (const width of [390, 320]) {
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+      });
+      const page = await context.newPage();
+      await signIn(page, app);
+      await open(page, app, '/register?player=new');
+      const born = page.getByLabel('Birth date');
+      await born.tap();
+      expect(
+        `no browser date field, ${width}`,
+        (await born.getAttribute('type')) === 'text'
+      );
+      await page.keyboard.press('ControlOrMeta+a');
+      await page.keyboard.type('05/14/2016');
+      await born.blur();
+      const [value, text, room] = await born.evaluate(input => [
+        input.value,
+        input.scrollWidth,
+        input.clientWidth,
+      ]);
+      expect(
+        `a birth date is typed and shown whole, ${width}`,
+        value === '05/14/2016' && text <= room,
+        { value, text, room }
+      );
+      await context.close();
+    }
   },
 };
 

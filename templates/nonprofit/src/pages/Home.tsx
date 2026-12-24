@@ -30,6 +30,7 @@ import { GroveArt } from '../composites/GroveArt';
 import { RootLetter } from '../composites/RootLetter';
 import { VolunteerDays } from '../composites/VolunteerDays';
 import { FIGURES, PARTNERS, STORIES } from '../content';
+import { campaignEnd } from '../days';
 import { giveLink } from '../giving';
 
 export function Home() {
@@ -46,7 +47,13 @@ export function Home() {
           eyebrow={
             <Tag color="white" isRounded>
               <Icon name="seedling" size="small" />
-              <span>Spring planting: 2,500 trees by April 30</span>
+              <span>
+                Spring planting: 2,500 trees by{' '}
+                {campaignEnd().toLocaleDateString('en-US', {
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </span>
             </Tag>
           }
           title="Neighbors planting a greener valley."

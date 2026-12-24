@@ -168,7 +168,7 @@ const SCENARIOS = {
     await page.getByText('Most given').click();
     await fillDetails(page);
     const card = page.getByLabel('Card number');
-    const done = page.getByLabel('Step 3, done');
+    const done = page.getByText('Step 3, done');
     expect('the card it starts with is done', (await done.count()) === 1);
     await card.fill('0000 0000 0000 0002');
     expect(

@@ -12,6 +12,7 @@ import AiReady from '@site/src/components/AiReady';
 import CreateBestax from '@site/src/components/CreateBestax';
 import ChartsShowcase from '@site/src/components/ChartsShowcase';
 import AiKitShowcase from '@site/src/components/AiKitShowcase';
+import FormsShowcase from '@site/src/components/FormsShowcase';
 import Heading from '@theme/Heading';
 import styles from './index.module.css';
 
@@ -126,6 +127,7 @@ export default function Home() {
         <PickerShowcase />
         <ChartsShowcase />
         <AiKitShowcase />
+        <FormsShowcase />
         <PronunciationSection />
       </main>
     </Layout>

@@ -25,7 +25,8 @@
     "faq",
     "call-to-action",
     "site-footer",
-    "booking-form"
+    "booking-form",
+    "scroll-memory"
   ],
   "scenes": ["dental-office"],
   "dependencies": {
