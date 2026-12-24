@@ -33,13 +33,13 @@ import {
   candlesAt,
   formatPrice,
   useBook,
-  useCandles,
   useQuote,
 } from '../blocks/market-data';
 import { OrderBook } from '../blocks/order-book';
 import { OrderTicket } from '../blocks/order-ticket';
 import { PriceHistory } from '../blocks/price-history';
 import { SectionBox } from '../blocks/section-box';
+import { useDatedCandles } from '../composites/useDatedCandles';
 import { exchangeApi, type ExchangeState, type Side } from '../api';
 import { CoinMark } from '../composites/CoinMark';
 import { OrdersTable } from '../composites/OrdersTable';
@@ -86,7 +86,7 @@ export function Trade() {
 function Market({ coin, account }: { coin: Coin; account: ExchangeState }) {
   const [rangeId, setRangeId] = useState('15m');
   const range = RANGES.find(({ id }) => id === rangeId) ?? RANGES[0];
-  const points = useCandles(coin, range);
+  const points = useDatedCandles(coin, range);
   const quote = useQuote(coin);
   const book = useBook(coin);
   const [limit, setLimit] = useState(() => quote.price.toFixed(coin.decimals));

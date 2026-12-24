@@ -9,6 +9,9 @@ Every price comes from a seed and a timer in your browser, nothing is advice, an
 type leaves your browser.
 
 - **Home:** live prices, every coin in a table with its last seven days, and the card.
+- **Coins:** a page for each coin, with its price over five ranges, what an amount of it costs
+  with the fee, how each month moved, and the tale we made up for it.
+- **Fees:** the one fee there is, a sum to try, every fee in two lists, and a year added up.
 - **Dashboard:** what the demo account holds at prices that move, how it's split, and the orders
   still waiting.
 - **Markets:** every coin, filtered by the way it moved today or by the ones you watch.
@@ -20,7 +23,7 @@ type leaves your browser.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
-**Live** in the header, and beside the prices on the home page, pauses every number that moves, and
+**Live** in the header, and beside the prices on the public pages, pauses every number that moves, and
 keeps them paused after a reload. What you change stays in your browser, in IndexedDB, until
 **Reset the data** in the app's sidebar puts it back.
 

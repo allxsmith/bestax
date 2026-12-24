@@ -7,8 +7,9 @@ import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
 
 const NAV = [
-  { label: 'Markets', to: '/#markets' },
+  { label: 'Markets', to: '/#markets', within: '/coins/*' },
   { label: 'Trade', to: '/app/trade/BMTH' },
+  { label: 'Fees', to: '/fees' },
   { label: 'Card', to: '/#card' },
 ];
 
@@ -48,6 +49,7 @@ export function SiteLayout() {
             items: [
               { label: 'Markets', to: '/#markets' },
               { label: 'Trade', to: '/app/trade/BMTH' },
+              { label: 'Fees', to: '/fees' },
             ],
           },
           {
