@@ -753,6 +753,62 @@ const SCENARIOS = {
     await page.close();
   },
 
+  async 'another-coin-keeps-the-focus'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/withdraw?coin=BMTH');
+    await page.getByRole('button', { name: 'Check it over' }).click();
+    // Said out loud, since the focus stays on the button.
+    await page
+      .getByRole('status')
+      .getByText('Enter an amount over zero.')
+      .waitFor({ state: 'attached' });
+    await amount(page).fill('100');
+    const coin = page.getByLabel('Coin', { exact: true });
+    await coin.focus();
+    await coin.selectOption('FNNL');
+    await page.getByText('Free 1.25 FNNL').waitFor();
+    expect(
+      'the list that picked it still has the focus',
+      await coin.evaluate(select => select === document.activeElement)
+    );
+    expect(
+      'and the amount starts again',
+      (await amount(page).inputValue()) === ''
+    );
+    await page.close();
+  },
+
+  // The hour the clocks skip has no candles, and the one they repeat has two
+  // names.
+  async 'no-two-candles-share-a-time'({ browser, app, expect }) {
+    for (const at of ['2027-03-14T16:00:00Z', '2027-11-07T17:00:00Z']) {
+      const page = await signedIn(browser, app, 1280, {
+        at,
+        timezoneId: 'America/New_York',
+      });
+      await open(page, app, '/app/trade/BMTH');
+      for (const range of ['15m', '1h']) {
+        await page
+          .getByRole('radio', { name: range, exact: true })
+          .check({ force: true });
+        await page.getByText(`Candles, ${range} each`).waitFor();
+        const times = await page
+          .getByRole('table', { name: /^Brightmoth price/ })
+          .locator('tbody tr')
+          .evaluateAll(rows =>
+            rows.map(({ cells }) => cells[0].textContent.trim())
+          );
+        const twice = times.filter((time, i) => times.indexOf(time) !== i);
+        expect(
+          `${range} candles have a time each on ${at.slice(0, 10)}`,
+          times.length > 40 && twice.length === 0,
+          twice
+        );
+      }
+      await page.context().close();
+    }
+  },
+
   // The page checks first, and the mock checks again.
   async 'the-mock-refuses-what-the-page-would'({ browser, app, expect }) {
     const page = await signedIn(browser, app);

@@ -30,7 +30,8 @@ import { SectionBox } from '../blocks/section-box';
 import { exchangeApi } from '../api';
 import { AddressMark } from '../composites/AddressMark';
 import { CoinSelect } from '../composites/CoinSelect';
-import { writeCoins } from '../data/coins';
+import { useSay } from '../composites/useSay';
+import { writeCoins, type Coin } from '../data/coins';
 import { writeDate } from '../data/days';
 import { historyOf } from '../data/history';
 import { ARRIVES, MOST_IN, addressOf, askedCoin } from '../data/moves';
@@ -121,6 +122,7 @@ export function Deposit() {
 
 function CashIn({ onDone }: { onDone: (words: string) => void }) {
   const { busy, error, run } = useChange();
+  const { say, region } = useSay();
   const [text, setText] = useState('500');
   const [checked, setChecked] = useState(false);
   const amount = Math.round(typedAmount(text) * 100) / 100;
@@ -136,6 +138,7 @@ function CashIn({ onDone }: { onDone: (words: string) => void }) {
       onSubmit={async event => {
         event.preventDefault();
         setChecked(true);
+        if (problem) say(problem);
         if (problem || busy) return;
         if (await run(() => exchangeApi.deposit({ symbol: 'DDLR', amount })))
           onDone(`${money(amount)} arrived.`);
@@ -192,6 +195,7 @@ function CashIn({ onDone }: { onDone: (words: string) => void }) {
       >
         Pretend {amount > 0 ? money(amount) : 'it'} arrived
       </Button>
+      {region}
     </form>
   );
 }
@@ -206,10 +210,7 @@ function CoinIn({
   onDone: (words: string) => void;
 }) {
   const coin = askedCoin(symbol);
-  const { price } = useQuote(coin);
-  const { busy, error, run } = useChange();
   const address = addressOf(coin);
-  const words = `${writeCoins(ARRIVES[coin.symbol])} ${coin.symbol}`;
   return (
     <>
       <CoinSelect coin={coin} onCoin={onCoin} />
@@ -239,6 +240,24 @@ function CoinIn({
         The address is made up, and the pattern beside it can&apos;t be scanned.
         Coins arrive here only with the button below.
       </Callout>
+      <Arrive key={coin.symbol} coin={coin} onDone={onDone} />
+    </>
+  );
+}
+
+/** The button that brings a coin in, with what went wrong for that coin. */
+function Arrive({
+  coin,
+  onDone,
+}: {
+  coin: Coin;
+  onDone: (words: string) => void;
+}) {
+  const { price } = useQuote(coin);
+  const { busy, error, run } = useChange();
+  const words = `${writeCoins(ARRIVES[coin.symbol])} ${coin.symbol}`;
+  return (
+    <>
       {error && (
         <Callout
           color="danger"

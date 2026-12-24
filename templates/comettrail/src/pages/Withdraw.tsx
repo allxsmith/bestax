@@ -30,6 +30,7 @@ import { OrderTicket } from '../blocks/order-ticket';
 import { SectionBox } from '../blocks/section-box';
 import { exchangeApi, type ExchangeState } from '../api';
 import { CoinSelect } from '../composites/CoinSelect';
+import { useSay } from '../composites/useSay';
 import { wholeCoins, writeCoins } from '../data/coins';
 import { freeCash, freeCoins } from '../data/funds';
 import {
@@ -74,7 +75,6 @@ export function Withdraw() {
         )}
       </Block>
       <Send
-        key={symbol}
         account={account}
         symbol={symbol}
         onCash={cash => go(cash ? { of: 'dollars' } : {})}
@@ -103,12 +103,22 @@ function Send({
   const quote = useQuote(coin);
   const price = isCash ? 1 : quote.price;
   const id = useId();
-  const { busy, error, run } = useChange();
+  const { say, region } = useSay();
   const [text, setText] = useState('');
   const [where, setWhere] = useState('other');
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  // Another coin starts the amount and the address again. The form itself
+  // stays, so the list that picked it keeps the focus.
+  const [shown, setShown] = useState(symbol);
+  if (shown !== symbol) {
+    setShown(symbol);
+    setText('');
+    setTyped('');
+    setChecked(false);
+    setConfirming(false);
+  }
 
   const free = isCash ? freeCash(account) : freeCoins(account, symbol);
   const amount = isCash
@@ -184,7 +194,9 @@ function Send({
             submit="Check it over"
             onSubmit={() => {
               setChecked(true);
-              if (!problem && !badAddress) setConfirming(true);
+              if (problem || badAddress)
+                say([badAddress, problem].filter(Boolean).join(' '));
+              else setConfirming(true);
             }}
             notice="Nothing leaves your browser, and nothing arrives anywhere."
           >
@@ -267,66 +279,87 @@ function Send({
           </Block>
         </Column>
       </Columns>
+      {region}
       {confirming && (
-        <AccountDialog
-          icon="paper-plane"
-          title={`Send ${write(amount)}?`}
-          intro="A real exchange couldn't call this back, so read it once more."
-          onClose={busy ? undefined : () => setConfirming(false)}
-          footer={
-            <DialogActions
-              onCancel={busy ? undefined : () => setConfirming(false)}
-            >
-              <Button
-                color="primary"
-                isLoading={busy}
-                onClick={async () => {
-                  const words = `${write(amount)} is on its way.`;
-                  if (
-                    await run(() =>
-                      exchangeApi.withdraw({ symbol, amount, to, price })
-                    )
-                  ) {
-                    setConfirming(false);
-                    setText('');
-                    setChecked(false);
-                    onSaid(words);
-                  }
-                }}
-              >
-                Send it
-              </Button>
-            </DialogActions>
-          }
-        >
-          {error && (
-            <Callout
-              color="danger"
-              icon="circle-exclamation"
-              title={error}
-              role="alert"
-            />
-          )}
-          <DescriptionList hasDividers>
-            <DescriptionList.Item
-              label="To"
-              value={
-                <Block mb="0" style={{ overflowWrap: 'anywhere' }}>
-                  {to}
-                </Block>
-              }
-            />
-            <DescriptionList.Item
-              label="Fee"
-              value={isCash ? 'Free' : write(fee)}
-            />
-            <DescriptionList.Item
-              label="Arrives tomorrow"
-              value={write(left)}
-            />
-          </DescriptionList>
-        </AccountDialog>
+        <Confirm
+          what={write(amount)}
+          to={to}
+          fee={isCash ? 'Free' : write(fee)}
+          arrives={write(left)}
+          onSend={() => exchangeApi.withdraw({ symbol, amount, to, price })}
+          onSent={() => {
+            setConfirming(false);
+            setText('');
+            setChecked(false);
+            onSaid(`${write(amount)} is on its way.`);
+          }}
+          onClose={() => setConfirming(false)}
+        />
       )}
     </>
+  );
+}
+
+/** Reads a withdrawal back before it goes. */
+function Confirm({
+  what,
+  to,
+  fee,
+  arrives,
+  onSend,
+  onSent,
+  onClose,
+}: {
+  what: string;
+  to: string;
+  fee: string;
+  arrives: string;
+  onSend: () => Promise<unknown>;
+  onSent: () => void;
+  onClose: () => void;
+}) {
+  const { busy, error, run } = useChange();
+  const close = busy ? undefined : onClose;
+  return (
+    <AccountDialog
+      icon="paper-plane"
+      title={`Send ${what}?`}
+      intro="A real exchange couldn't call this back, so read it once more."
+      onClose={close}
+      footer={
+        <DialogActions onCancel={close}>
+          <Button
+            color="primary"
+            isLoading={busy}
+            onClick={async () => {
+              if (await run(onSend)) onSent();
+            }}
+          >
+            Send it
+          </Button>
+        </DialogActions>
+      }
+    >
+      {error && (
+        <Callout
+          color="danger"
+          icon="circle-exclamation"
+          title={error}
+          role="alert"
+        />
+      )}
+      <DescriptionList hasDividers>
+        <DescriptionList.Item
+          label="To"
+          value={
+            <Block mb="0" style={{ overflowWrap: 'anywhere' }}>
+              {to}
+            </Block>
+          }
+        />
+        <DescriptionList.Item label="Fee" value={fee} />
+        <DescriptionList.Item label="Arrives tomorrow" value={arrives} />
+      </DescriptionList>
+    </AccountDialog>
   );
 }

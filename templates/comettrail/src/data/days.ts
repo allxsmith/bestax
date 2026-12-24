@@ -50,6 +50,10 @@ export function onMarketDays(candles: Candle[]): Candle[] {
   return candles.map((candle, at) => ({ ...candle, time: days[at] }));
 }
 
+/** The name of the time zone's clock at a moment: "EST", or "EDT" in summer. */
+const zoneOf = (day: Date) =>
+  day.toLocaleTimeString('en-US', { timeZoneName: 'short' }).split(' ').pop();
+
 /**
  * Candles shorter than a day, each with the clock time it opened at, the last
  * one the one under way. Past a day's worth, each says its day too, since the
@@ -63,20 +67,33 @@ export function onMarketTimes(
   const today = now.getHours() * 60 + now.getMinutes();
   const latest = today - (today % minutes);
   const isLong = candles.length * minutes > 1440;
-  return candles.map((candle, at) => {
-    const opened = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate(),
-      0,
-      latest - (candles.length - 1 - at) * minutes
-    );
+  const last = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate(),
+    0,
+    latest
+  ).getTime();
+  const times = candles.map((_, at) => {
+    // In real time, so no candle opens in an hour the clocks skipped.
+    const opened = new Date(last - (candles.length - 1 - at) * minutes * 6e4);
     const clock = opened
       .toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
       // Said the short way on the hour, with a space that lets a line wrap.
       .replace(':00', '')
       .replace(/\s/, ' ');
-    return { ...candle, time: isLong ? `${write(opened)}, ${clock}` : clock };
+    return { opened, time: isLong ? `${write(opened)}, ${clock}` : clock };
+  });
+  // The clock says the same time twice where the clocks changed, so those
+  // name their zone: "1 AM EDT", then "1 AM EST".
+  const said = new Map<string, number>();
+  for (const { time } of times) said.set(time, (said.get(time) ?? 0) + 1);
+  return candles.map((candle, at) => {
+    const { opened, time } = times[at];
+    return {
+      ...candle,
+      time: said.get(time) === 1 ? time : `${time} ${zoneOf(opened)}`,
+    };
   });
 }
 
