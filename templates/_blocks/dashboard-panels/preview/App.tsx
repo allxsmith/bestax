@@ -1,4 +1,4 @@
-import { Container, Section } from '@allxsmith/bestax-bulma';
+import { Container, CopyButton, Section } from '@allxsmith/bestax-bulma';
 import { between, series, useLiveSeries } from './blocks/live-data';
 import {
   DashBar,
@@ -261,7 +261,10 @@ function Panels() {
       <DashRow id="lists" title="Lists" count={2}>
         <DashLine id="lists-line" sizes={[60, 40]}>
           <DashPanel id="log" title="System log" flush>
-            <LogList lines={LOGS} />
+            <LogList
+              lines={LOGS}
+              actions={line => <CopyButton size="small" value={line.message} />}
+            />
           </DashPanel>
           <DashPanel id="alerts" title="Alerts on web-03" flush>
             <AlertList alerts={ALERTS} />

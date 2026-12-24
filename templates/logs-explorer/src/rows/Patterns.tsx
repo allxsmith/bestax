@@ -73,7 +73,14 @@ export function Patterns({ id }: { id: RowId }) {
           {rows.length === 0 ? (
             <PanelEmpty title="No lines match." />
           ) : (
-            <Table isFullwidth isResponsive isHoverable textSize="7" mb="0">
+            <Table
+              aria-label="Lines that repeat"
+              isFullwidth
+              isResponsive
+              isHoverable
+              textSize="7"
+              mb="0"
+            >
               <Table.Thead>
                 <Table.Tr>
                   <Table.Th>Level</Table.Th>

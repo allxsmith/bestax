@@ -582,9 +582,12 @@ export function LevelTag({ level }: { level: LogLevel }) {
 export function LogList({
   lines,
   empty = 'No log lines in this range.',
+  actions,
 }: {
   lines: LogLine[];
   empty?: string;
+  /** What to do with an open line, such as buttons, shown under its fields. */
+  actions?: (line: LogLine) => ReactNode;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   if (lines.length === 0) return <PanelEmpty title={empty} />;
@@ -638,6 +641,11 @@ export function LogList({
                       </Cell>
                     ))}
                   </Grid>
+                )}
+                {shown && line.fields && actions && (
+                  <Flex flexWrap="wrap" gap="2" mt="2">
+                    {actions(line)}
+                  </Flex>
                 )}
               </Table.Td>
             </Table.Tr>
