@@ -465,6 +465,11 @@ const SCENARIOS = {
       };
       await next(page);
       await fits('the problems');
+      const cut = await page
+        .getByRole('alert')
+        .locator('.media-content')
+        .evaluate(words => words.scrollWidth - words.clientWidth);
+      expect(`no problem's words are cut, ${width}`, cut <= 0, cut);
       await aboutYou(page);
       await pickTool(page, { delivery: true });
       await page.getByLabel('Street').fill('48 Juniper Terrace');
