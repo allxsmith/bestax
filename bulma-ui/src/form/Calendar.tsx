@@ -326,7 +326,7 @@ export interface CalendarMultipleProps extends CalendarBaseProps {
    * it on a narrow screen. A click picks
    * the whole list, in place of what is picked, through `onChange` and turns to the
    * month it's in. `[]` picks nothing.
-   * One with more days than `maxSelected` is disabled too. One the calendar can't pick is disabled. Give `value` a
+   * One with more than `maxSelected`, counted by period, is disabled too. One the calendar can't pick is disabled. Give `value` a
    * function for days that move, so it's worked out on the click.
    */
   presets?: PickerPreset<Date[]>[];
@@ -358,8 +358,8 @@ export interface CalendarRangeProps extends CalendarBaseProps {
    * it on a narrow screen. A click picks
    * both ends through `onChange` and turns to the
    * month it's in. `[null, null]` picks nothing. With `granularity`, an end
-   * anywhere in a period picks that period. One the calendar can't pick is
-   * disabled. Give `value` a
+   * anywhere in a period picks that period. One the calendar can't pick, or
+   * with only one end, is disabled. Give `value` a
    * function for a range that moves, so it's worked out on the click.
    */
   presets?: PickerPreset<DateRangeValue>[];
@@ -640,6 +640,8 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
         return count > (maxSelected ?? Infinity);
       }
       const [from, to] = list;
+      // `onChange` promises both ends, so half a range isn't one to pick.
+      if (isRange && !from !== !to) return true;
       return (
         !!from &&
         !!to &&

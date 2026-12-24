@@ -177,7 +177,7 @@ export interface MultiDateInputBaseProps extends Omit<
    * Monday this month". A click takes the place of what is picked rather than
    * adding to it: it goes through `onChange` and follows `closeOnSelect`.
    * `[]` clears the field. One with a date the calendar can't pick, or more
-   * dates than `maxSelected`, is disabled. They sit in the popover, or beside
+   * than `maxSelected`, counted by period, is disabled. They sit in the popover, or beside
    * an `inline` calendar, and above it on a narrow screen. Give `value` a
    * function for dates that move, so they're worked out on the click.
    */

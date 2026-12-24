@@ -27,6 +27,14 @@ const june = (day: number, hours = 0, minutes = 0) =>
 const button = (name: string) => screen.getByRole('button', { name });
 const list = () => screen.getByRole('list', { name: 'Presets' });
 const grid = () => screen.getByRole('grid');
+/** A year picker with presets a long way back. */
+const FAR = {
+  granularity: 'year' as const,
+  presets: [
+    { label: 'Founded', value: new Date(1850, 0, 1) },
+    { label: 'Later', value: new Date(1900, 0, 1) },
+  ],
+};
 const picked = () =>
   Array.from(document.querySelectorAll('[aria-selected="true"]')).map(
     el => el.textContent
@@ -743,6 +751,44 @@ describe('Calendar presets', () => {
     fireEvent.click(button('Vintage'));
     expect(onChange).toHaveBeenCalledWith(new Date(2019, 0, 1));
     expect(onMonthChange).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['Calendar', <Calendar key="c" {...FAR} />],
+    ['DateInput', <DateInput key="d" inline {...FAR} />],
+  ])('lists a year far from where the list of %s opened', (_name, el) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(june(1));
+    render(el);
+    const year = (name: string) => screen.queryByRole('option', { name });
+    expect(year('1850')).toBeNull();
+    act(() => button('Founded').focus());
+    fireEvent.click(button('Founded'));
+    expect(year('1850')).toHaveAttribute('aria-selected', 'true');
+    expect(button('Founded')).toHaveFocus();
+    // One the list already holds leaves it where it is.
+    fireEvent.click(button('Later'));
+    expect(year('1900')).toHaveAttribute('aria-selected', 'true');
+    expect(year('1750')).not.toBeNull();
+  });
+
+  it('disables half a range, since onChange promises both ends', () => {
+    const onChange = vi.fn();
+    render(
+      <Calendar
+        selectionMode="range"
+        onChange={onChange}
+        presets={[
+          { label: 'From', value: [june(3), null] },
+          { label: 'Until', value: [null, june(9)] },
+          { label: 'Clear', value: [null, null] },
+        ]}
+      />
+    );
+    expect(button('From')).toBeDisabled();
+    expect(button('Until')).toBeDisabled();
+    fireEvent.click(button('Clear'));
+    expect(onChange).toHaveBeenCalledWith([null, null]);
   });
 
   it('scrolls a year list to the year, and leaves focus alone', () => {

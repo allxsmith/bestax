@@ -370,6 +370,8 @@ const MONTH_YEAR: Intl.DateTimeFormatOptions = {
  * numbers then, rather than the runtime's, which a server and a browser can
  * disagree on.
  */
+/** How many years the year list runs either way where no bound ends it. */
+const YEARS_EACH_WAY = 100;
 const MONTH_YEAR_PLAIN: Intl.DateTimeFormatOptions = {
   ...MONTH_YEAR,
   numberingSystem: 'latn',
@@ -1377,15 +1379,23 @@ export const Calendar: React.FC<CalendarProps> = ({
 
   // As the selection surface the year list is where focus moves, so its
   // window stays centred on the year focused at mount: re-centring on every
-  // move would reflow the list under the keyboard.
-  const [mountYear] = useState(focusedYear);
-  const windowYear = isYearGranularity ? mountYear : shownYear;
+  // move would reflow the list under the keyboard. A pick made beside the
+  // calendar centres it again where the year falls outside it.
+  const [centreYear, setCentreYear] = useState(focusedYear);
+  const [centredPicks, setCentredPicks] = useState(outsidePicks);
+  if (centredPicks !== outsidePicks) {
+    setCentredPicks(outsidePicks);
+    if (Math.abs(focusedYear - centreYear) > YEARS_EACH_WAY) {
+      setCentreYear(focusedYear);
+    }
+  }
+  const windowYear = isYearGranularity ? centreYear : shownYear;
 
   const yearList = useMemo<number[]>(() => {
     const minYear = minProp
       ? min.getFullYear()
-      : Math.max(FIRST_YEAR, windowYear - 100);
-    const maxYear = max ? max.getFullYear() : windowYear + 100;
+      : Math.max(FIRST_YEAR, windowYear - YEARS_EACH_WAY);
+    const maxYear = max ? max.getFullYear() : windowYear + YEARS_EACH_WAY;
     const [lo, hi] = yearsRange ?? [minYear, maxYear];
     const start = Math.max(lo, minYear);
     const end = Math.min(hi, maxYear);

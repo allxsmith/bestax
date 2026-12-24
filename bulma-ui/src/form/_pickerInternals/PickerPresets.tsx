@@ -11,8 +11,10 @@ export interface PickerPreset<T> {
   /**
    * The value a click picks, of the type the picker's own `value` has, or a
    * function that returns it. A function runs on each render, to tell whether
-   * the button is disabled, and again on the click, so "Today" is right on a
-   * page left open overnight. Keep it quick, with no side effects.
+   * the button is disabled, and again on the click, so "Today" picks the
+   * right day on a page left open overnight. A button that was disabled stays
+   * so until the picker renders again. Keep the function quick, with no side
+   * effects.
    */
   value: T | (() => T);
 }
