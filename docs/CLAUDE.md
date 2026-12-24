@@ -29,6 +29,16 @@ described below), regenerating:
 - `/llms.txt` (curated index) and `/llms-full.txt` (full concatenation)
 - a per-page `.md` twin for every doc page (so `llms.txt` links resolve)
 
+The templates join them, from the gallery's own data, so a new template needs nothing done for it:
+
+- `llms.txt` ends with a section that lists each template, which `plugins/llms.js` adds. It is a
+  heading and a list of links, all that llmstxt.org allows a section.
+- each template has a `.md` beside its page (`/templates/<slug>.md`) with its main code, the
+  blocks and components it uses and its license, and each block has one too
+  (`/templates/blocks/<name>.md`), so a block's code is written once. `plugins/templates.js`
+  writes them through `plugins/template-text.mjs`, whose header says which code is shown and
+  which is linked. `llms-full.txt` holds none of it.
+
 The plugin reads **source** markdown, and since 0.5.0 it strips PascalCase JSX tags while
 keeping their **inner text**. That single rule decides how components must be authored if their
 content is to reach an agent:
@@ -47,7 +57,7 @@ bold line ahead of the tab's body, so a `<Tabs>` block keeps which option is whi
 
 A fence keeps its code, and with it a live example's `/img/...` paths, which name a file the
 reader's own app does not have once an agent copies the example there. So the plugin runs
-through `plugins/llms-site-images.js`, which, once the plugin has written its files, puts a note
+through `plugins/llms.js`, which, once the plugin has written its files, puts a note
 in the twins and `llms-full.txt` above the first `jsx` or `tsx` example on each page that uses
 one, saying the path stands for a picture the reader's app serves. The path is not pointed at
 bestax.io, for the reason `skills/CLAUDE.md` gives for a skill's pictures: an agent copies it
@@ -315,6 +325,20 @@ like the charts'. Its live examples are whole forms:
   what happened in a `role="status"` element.
 - Try each example in a browser before it merges: submit it empty, fix it by keyboard alone,
   submit it again. The type-check can't see a button that submits by accident.
+
+`forms/recipes/` holds the recipes, whole forms to copy, listed on its `index.md` with
+`<GalleryCards />` the way the charts gallery is. A recipe follows the rules above, and these:
+
+- A server is a function inside the example that answers after a short wait, and the page says
+  which input makes it fail.
+- A check that asks the server while the user types drops an answer to a value that has since
+  changed, and the submit asks again.
+- A form that adds or removes a row puts focus in the new place and says the change in a
+  `role="status"` element. A form in steps puts focus on the new step's heading. The page says
+  where focus goes.
+- A field whose error depends on another field names it in `rules.deps`, with `control` beside it.
+- The Next.js recipe is code only, since a Server Action can't run in a preview. Check it against
+  the Next.js and React Hook Form pages it links before changing it.
 
 ## The charts gallery
 

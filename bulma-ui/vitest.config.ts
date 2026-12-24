@@ -57,6 +57,9 @@ export default defineConfig({
     // TreeView's screen reader suite rebuilds an accessibility tree on every
     // key press.
     testTimeout: 30_000,
+    // A hook's limit is its own, 10 seconds unless set, and hooks compile Sass
+    // too.
+    hookTimeout: 30_000,
     setupFiles: ['@testing-library/jest-dom/vitest'],
     projects: [
       {

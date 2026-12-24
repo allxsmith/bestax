@@ -236,6 +236,17 @@ export function parseDate(
   return d;
 }
 
+/** The token format a time picker shows when it is given none. */
+export function defaultTimeFormat(
+  hourFormat: '12' | '24',
+  enableSeconds: boolean
+): string {
+  if (hourFormat === '12') {
+    return enableSeconds ? 'hh:mm:ss A' : DEFAULT_TIME_FORMAT_12;
+  }
+  return enableSeconds ? 'HH:mm:ss' : DEFAULT_TIME_FORMAT_24;
+}
+
 export function parseTime(s: string, fmt?: string): Date | null {
   if (!s) return null;
   const format = fmt ?? DEFAULT_TIME_FORMAT_24;

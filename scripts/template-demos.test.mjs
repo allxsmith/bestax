@@ -6,17 +6,18 @@
  * checkout to a slug its demo can take.
  */
 import assert from 'node:assert/strict';
-import { dirname } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'vitest';
 import {
+  DEMO_DOMAIN,
   DEMO_INDEX_URL,
   DEMO_INDEX_VERSION,
   DEMO_PRODUCTION_BRANCH,
   DEMO_PROJECT,
   DEMO_SLUG_MAX,
   checkDemoIndex,
-  demoAddress,
   demoChange,
   demoSlugProblem,
   demoUrl,
@@ -45,6 +46,41 @@ describe('the templates in this checkout', () => {
   });
 });
 
+describe('what a template keeps to its own host', () => {
+  /** What in `text` names a domain for a cookie or a passkey. */
+  const named = text =>
+    text.match(
+      /;\s*domain=[^;`'"]*|\brp_?id['"]?\s*[:=]\s*['"`][^'"`]*|\bdocument\.domain\b/gi
+    ) ?? [];
+
+  it('names no domain for a cookie or a passkey, which bestax.io would share', () => {
+    const files = trackedTemplates(REPO).filter(path =>
+      /\.(?:[cm]?[jt]sx?|html)$/.test(path)
+    );
+    assert.ok(files.length > 0);
+    assert.deepEqual(
+      files.flatMap(path =>
+        named(readFileSync(join(REPO, path), 'utf8')).map(
+          found => `${path}: ${found}`
+        )
+      ),
+      []
+    );
+  });
+
+  it('knows one when it sees it', () => {
+    for (const text of [
+      'document.cookie = `sid=1; Path=/; Domain=bestax.io`',
+      "publicKey: { rpId: 'bestax.io' }",
+      "const rpID = 'bestax.io';",
+      "document.domain = 'bestax.io'",
+    ]) {
+      assert.equal(named(text).length, 1, text);
+    }
+    assert.deepEqual(named('rpID: rpID(), rpId: options.rpId'), []);
+  });
+});
+
 describe('demoSlugProblem', () => {
   it('takes a slug up to the length Pages keeps whole', () => {
     assert.equal(demoSlugProblem('coming-soon'), null);
@@ -66,6 +102,29 @@ describe('demoSlugProblem', () => {
   });
 });
 
+describe('the demos Worker', () => {
+  it("answers for DEMO_DOMAIN's subdomains and no other host", () => {
+    const config = readFileSync(
+      join(REPO, 'demos-worker/wrangler.toml'),
+      'utf8'
+    );
+    assert.equal(/^DEMO_DOMAIN = "(.+)"$/m.exec(config)?.[1], DEMO_DOMAIN);
+    assert.deepEqual(
+      [...config.matchAll(/pattern = "([^"]+)"/g)].map(match => match[1]),
+      [`*.${DEMO_DOMAIN}/*`]
+    );
+    assert.equal(/^DEMO_PROJECT = "(.+)"$/m.exec(config)?.[1], DEMO_PROJECT);
+  });
+
+  it('holds nothing Cloudflare bills by use', () => {
+    const tables = readFileSync(
+      join(REPO, 'demos-worker/wrangler.toml'),
+      'utf8'
+    ).match(/^\[+[^\]]+\]+/gm);
+    assert.deepEqual(tables, ['[vars]']);
+  });
+});
+
 describe('the demo project', () => {
   it('is the Pages project the demos deploy to, with the index on its domain', () => {
     assert.equal(DEMO_PROJECT, 'bestax-demos');
@@ -74,15 +133,11 @@ describe('the demo project', () => {
 });
 
 describe('demoUrl', () => {
-  it("gives a deployed template its branch's root, and others none", () => {
+  it('gives a deployed template its subdomain, and others none', () => {
     const deployed = index({ hotel: entry() });
-    assert.equal(
-      demoUrl(deployed, 'hotel'),
-      `https://hotel.${DEMO_PROJECT}.pages.dev/`
-    );
+    assert.equal(demoUrl(deployed, 'hotel'), `https://hotel.${DEMO_DOMAIN}/`);
     assert.equal(demoUrl(deployed, 'cv'), null);
     assert.equal(demoUrl(null, 'hotel'), null);
-    assert.equal(demoAddress('demos', 'cv'), 'https://cv.demos.pages.dev/');
   });
 });
 
@@ -177,6 +232,13 @@ describe('demoChange', () => {
     });
   });
 
+  it('copies the same files again when the run refreshes the demos', () => {
+    assert.deepEqual(demoChange(entry(1), made, true), {
+      copy: true,
+      record: false,
+    });
+  });
+
   it('records a new source with the same files, and copies nothing', () => {
     assert.deepEqual(
       demoChange(entry(1), { ...made, source: 'e'.repeat(16) }),
@@ -219,6 +281,10 @@ describe('indexAction', () => {
     ]) {
       assert.equal(indexAction(last, next, 0), 'write');
     }
+  });
+
+  it('writes the same index again beside a demo the run hands on', () => {
+    assert.equal(indexAction(last, structuredClone(last), 1), 'write');
   });
 
   it('writes a first index for the demos a run hands on, and none without', () => {

@@ -3,14 +3,26 @@
  * docs/scripts/part-browser-test.mjs (`browser-test comettrail`): every page
  * fits its window, a market order fills, a limit order waits and cancels, an
  * order the balance can't cover is refused, the clock pauses, the card and
- * Reset, and the home page's card panel in both themes. Each scenario starts in
- * a browser context of its own.
+ * Reset, the home page's card panel in both themes, and the public coin and
+ * fees pages, whose sums match the app's ticket. Each scenario starts in a
+ * browser context of its own.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
 /* global document, getComputedStyle, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
+const PUBLIC = [
+  '/',
+  '/coins/BMTH',
+  '/coins/FNNL',
+  '/fees',
+  '/security',
+  '/help',
+  '/help/market-and-limit-orders',
+  '/legal/terms',
+  '/legal/risk',
+];
 const SIGNED_IN = [
   '/app',
   '/app/markets',
@@ -61,7 +73,7 @@ const SCENARIOS = {
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of WIDTHS) {
       const page = await signedIn(browser, app, width);
-      for (const path of ['/', ...SIGNED_IN]) {
+      for (const path of [...PUBLIC, ...SIGNED_IN]) {
         await open(page, app, path);
         const [scroll, client] = await page.evaluate(() => [
           document.documentElement.scrollWidth,
@@ -74,6 +86,16 @@ const SCENARIOS = {
             .map(box => box.querySelector('table').getAttribute('aria-label'))
         );
         expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
+        const over = await page.evaluate(() =>
+          [...document.querySelectorAll('.grid')]
+            .filter(grid => grid.scrollWidth > grid.clientWidth + 1)
+            .map(grid => grid.textContent)
+        );
+        expect(
+          `${path} keeps its grids whole at ${width}px`,
+          !over.length,
+          over
+        );
       }
       await page.close();
     }
@@ -489,6 +511,275 @@ const SCENARIOS = {
       });
       expect(`its title reads in ${colorScheme}`, ratio >= 4.5, ratio);
     }
+  },
+
+  // The public ticket's sum is the one the app's own ticket does.
+  async 'a-coin-page-leads-to-its-market'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/');
+    await page
+      .getByRole('table', { name: 'Invented coins' })
+      .getByRole('link', { name: /^Sorrel/ })
+      .click();
+    await page.getByRole('heading', { level: 1, name: 'Sorrel' }).waitFor();
+    expect('the markets table opens it', page.url().endsWith('/coins/SRRL'));
+    await page.getByRole('button', { name: /Live/ }).click();
+    const form = page.getByRole('form', { name: 'What Sorrel costs' });
+    const line = name =>
+      form
+        .locator('dl')
+        .evaluate(
+          (list, term) =>
+            [...list.querySelectorAll('dt')]
+              .find(dt => dt.textContent.startsWith(term))
+              ?.parentElement.querySelector('dd').textContent,
+          name
+        );
+    const number = text => Number(text.replace(/[^\d.]/g, ''));
+    await form.getByRole('textbox').fill('1,000');
+    const price = number(await line('Price'));
+    const got = number(await line('You get'));
+    expect(
+      'the fee comes out of what is paid',
+      Math.abs(got * price * 1.001 - 1000) < 0.01,
+      { price, got }
+    );
+    await form.getByRole('radio', { name: 'Sell' }).check({ force: true });
+    expect(
+      'and out of what a sale brings',
+      number(await line('You get')) === 999,
+      await line('You get')
+    );
+    await form.getByRole('textbox').fill('1,0');
+    await form.getByText('Enter an amount over zero.').waitFor();
+    await form.getByRole('button', { name: 'Sign in to trade' }).click();
+    await page.waitForURL(/sign-in/);
+    expect(
+      'signing in goes on to its market',
+      decodeURIComponent(page.url()).includes('/app/trade/SRRL'),
+      page.url()
+    );
+    await page.goto(`${app}/coins/NOPE`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(
+      'a coin that is not listed is not found',
+      (await page.getByText(/not found|not listed|404/i).count()) > 0
+    );
+    await page.close();
+  },
+
+  async 'a-coin-is-worth-what-its-page-says'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    const size = { M: 1e6, B: 1e9 };
+    const read = text =>
+      Number(text.match(/[\d.]+/)[0]) * size[text.match(/[MB]/)[0]];
+    for (const symbol of ['BMTH', 'FNNL', 'SRRL', 'MPTL', 'PDLS', 'SLLT']) {
+      await open(page, app, `/coins/${symbol}`);
+      const figure = label =>
+        page
+          .getByText(label, { exact: true })
+          .evaluate(node => node.nextElementSibling.textContent);
+      const price = Number(
+        (
+          await page.locator('dl').first().locator('dd').first().innerText()
+        ).replace(/[^\d.]/g, '')
+      );
+      const cap = read(await figure('Market cap'));
+      const all = read((await figure('In circulation')).split(' ')[0]);
+      expect(
+        `${symbol}'s market cap is its price times its coins`,
+        Math.abs((price * all) / cap - 1) < 0.02,
+        { price, all, cap }
+      );
+    }
+    await page.close();
+  },
+
+  async 'every-help-page-opens-and-leads-on'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/help');
+    const pages = await page
+      .locator('#main a[href*="/help/"]')
+      .evaluateAll(links => links.map(link => link.getAttribute('href')));
+    expect(
+      'the count it gives is the pages it lists',
+      (await page.getByText(`${pages.length} short pages`).count()) === 1,
+      pages.length
+    );
+    const leads = new Set();
+    for (const path of pages) {
+      await page.goto(new URL(path, `${app}/`).href);
+      await page.getByRole('list', { name: 'Steps' }).waitFor();
+      const lead = page.locator('article a.button');
+      leads.add(await lead.getAttribute('href'));
+      expect(
+        `${path} takes a visitor to do it`,
+        (await lead.count()) === 1 && (await lead.getAttribute('href')) !== '#'
+      );
+    }
+    const session = await signedIn(browser, app);
+    for (const path of leads) {
+      // Signed in, the sign-up page sends a visitor on to the app.
+      await session.goto(new URL(path, `${app}/`).href);
+      await session.locator('h1').first().waitFor();
+      expect(
+        `${path} is a page`,
+        !/not found/i.test(await session.locator('h1').first().innerText())
+      );
+    }
+    await session.close();
+    await page.goto(`${app}/help/nothing-here`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(
+      'a help page that is not there is not found',
+      await settles(async () =>
+        /not found/i.test(await page.locator('h1').first().innerText())
+      )
+    );
+    await page.close();
+  },
+
+  async 'the-help-search-finds-a-page'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/help');
+    await page.getByRole('button', { name: /Search help/ }).click();
+    const field = page.getByRole('combobox');
+    await field.fill('lost phone fingerprint');
+    await field.fill('fingerprint');
+    await page.getByRole('option', { name: /Add a passkey/ }).waitFor();
+    await field.press('Enter');
+    await page.waitForURL(/\/help\/|\/security/);
+    expect(
+      'the first result opens',
+      page.url().endsWith('/help/add-a-passkey'),
+      page.url()
+    );
+    await page.close();
+  },
+
+  // The kit has terms and a privacy page of its own at the same addresses.
+  async 'the-legal-pages-are-the-exchange-s-own'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/sign-up');
+    await page.getByRole('link', { name: 'terms of service' }).click();
+    const tabs = page.getByRole('navigation', { name: 'Terms and notices' });
+    await tabs.waitFor();
+    for (const [tab, title] of [
+      ['Privacy', 'Privacy policy'],
+      ['Card terms', 'Card terms'],
+      ['Risk', 'About risk'],
+      ['Terms', 'Terms of service'],
+    ]) {
+      const link = tabs.getByRole('link', { name: tab, exact: true });
+      await link.click();
+      await page.getByRole('heading', { level: 1, name: title }).waitFor();
+      expect(
+        `${tab} says it is the page on show`,
+        (await link.getAttribute('aria-current')) === 'page' &&
+          (await tabs.locator('[aria-current]').count()) === 1
+      );
+    }
+    await page.goto(`${app}/legal/privacy/`);
+    expect(
+      'an address with a slash at its end is the same page',
+      (await page.locator('h1').first().innerText()) === 'Privacy policy'
+    );
+    await page.close();
+  },
+
+  async 'something-wrong-lands-on-what-to-do'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/help');
+    await page.getByRole('link', { name: 'What to do first' }).click();
+    await page
+      .getByRole('heading', { level: 1, name: /more than a password/ })
+      .waitFor();
+    const top = () =>
+      page
+        .getByRole('heading', { name: 'If something looks wrong' })
+        .evaluate(node => node.getBoundingClientRect().top);
+    expect(
+      'its steps are in view',
+      await settles(async () => Math.abs(await top()) < 300),
+      await top()
+    );
+    await page.close();
+  },
+
+  // Fennelcoin has the widest prices.
+  async 'a-coin-chart-reads-whole'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/coins/FNNL');
+    const chart = page.locator('figure').filter({
+      has: page.getByRole('table', { name: /^Fennelcoin price/ }),
+    });
+    const prices = chart.locator('svg text').filter({ hasText: /^[\d,.]+$/ });
+    for (const range of ['1D', '1W', '1M', '3M', '1Y']) {
+      await page
+        .getByRole('radio', { name: range, exact: true })
+        .check({ force: true });
+      await prices.first().waitFor();
+      const over = await prices.evaluateAll(texts =>
+        texts
+          .filter(
+            text =>
+              text.getBoundingClientRect().right >
+              text.closest('svg').getBoundingClientRect().right + 0.5
+          )
+          .map(text => text.textContent)
+      );
+      expect(`${range} cuts no price`, !over.length, over);
+    }
+    await page
+      .getByRole('radio', { name: '1W', exact: true })
+      .check({ force: true });
+    const times = await chart
+      .locator('table tbody tr')
+      .evaluateAll(rows => rows.map(row => row.cells[0].textContent));
+    expect(
+      'no two points in a week share a time',
+      times.length === 84 && new Set(times).size === 84,
+      times.slice(0, 14)
+    );
+    await open(page, app, '/app/trade/FNNL');
+    await page
+      .getByRole('radio', { name: '4h', exact: true })
+      .check({ force: true });
+    const candles = await page
+      .getByRole('table', { name: /^Fennelcoin price/ })
+      .locator('tbody tr')
+      .evaluateAll(rows => rows.map(row => row.cells[0].textContent));
+    expect(
+      "nor in the market's four-hour candles",
+      candles.length === 42 && new Set(candles).size === 42,
+      candles.slice(0, 7)
+    );
+    await page.close();
+  },
+
+  async 'the-fees-page-does-the-sum'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/fees');
+    const box = page.getByRole('group', { name: 'What would it cost?' });
+    const last = () => box.locator('dd').last().innerText();
+    await box.getByRole('radio', { name: 'Sell' }).check({ force: true });
+    expect('500 sold comes to 499.50', (await last()) === '$499.50');
+    const slider = box.getByRole('slider', { name: 'You sell, worth' });
+    await slider.focus();
+    await slider.press('End');
+    expect(
+      'the slider moves it',
+      await settles(async () => (await last()) === '$1,998.00'),
+      await last()
+    );
+    await box.getByRole('radio', { name: 'Buy' }).check({ force: true });
+    await box.getByLabel('Coin').selectOption('MPTL');
+    expect(
+      'and the coin picked is what comes back',
+      (await last()).endsWith('MPTL'),
+      await last()
+    );
+    await page.close();
   },
 
   async 'the-sign-in-art-fills-its-panel'({ browser, app, expect }) {

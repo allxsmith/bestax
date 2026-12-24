@@ -4,13 +4,14 @@ import React, {
   useEffect,
   useId,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
-import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -55,6 +56,7 @@ import {
 import { Calendar, CALENDAR_FOCUSED_CELL } from './_pickerInternals/Calendar';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
 import { useNativeMobilePicker } from './_pickerInternals/useNativeMobilePicker';
+import { useRangeField } from './_pickerInternals/useRangeField';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
   hasOwnDayNames,
@@ -107,7 +109,11 @@ export interface DateRangeInputBaseProps
    * text in a blur handler. Go by the `value` you hold there.
    */
   value?: DateRangeValue | undefined;
-  /** Initial range for uncontrolled usage. */
+  /**
+   * Initial range for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: DateRangeValue | undefined;
   /**
    * Fired when the range changes, with the start first. Typing commits one
@@ -583,8 +589,6 @@ export const DateRangeInputBase = forwardRef<
   }, [end, formatValue, resolvedFormat, locale]);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const startRef = useRef<HTMLInputElement>(null);
-  const endRef = useRef<HTMLInputElement>(null);
   const reactId = useId();
   const popoverId = id ? `${id}-popover` : `picker-${reactId}`;
 
@@ -650,32 +654,26 @@ export const DateRangeInputBase = forwardRef<
     [onOpen, onClose]
   );
 
-  // Focus that moves inside the field, from one input to the other or from
-  // the launcher, is not focus arriving, so it opens nothing. Set as the
-  // focus is captured on the way in, and cleared once the input has handled
-  // it, so a click that follows still opens the popover.
-  // The two inputs, the button and the popover are one control, wherever the
-  // popover renders: the caller hears focus enter and leave the whole.
-  const focusWithin = useFocusWithin(onFocus, cleanRest.onBlur, {
-    portaledId: popoverId,
+  const canOpen = !!popover && !disabled && !readOnly;
+  // The focus and pointer rules the range pickers' fields share.
+  const {
+    startRef,
+    endRef,
+    requestOpen,
+    rootHandlers,
+    noteStartFocus,
+    noteEndFocus,
+    restoreFocusRef,
+    handleFieldMouseDown,
+  } = useRangeField({
+    setOpen,
+    opensOnPress: openOnFocus && canOpen,
+    disabled,
+    popoverId,
+    onFocus,
+    onBlur: cleanRest.onBlur,
+    onFocusCapture,
   });
-  const focusFromInsideRef = useRef(false);
-  const handleFocusCapture = (e: React.FocusEvent<HTMLDivElement>) => {
-    const from = e.relatedTarget as Node | null;
-    focusFromInsideRef.current = !!from && e.currentTarget.contains(from);
-    onFocusCapture?.(e);
-  };
-  const handleFocus = (e: React.FocusEvent<HTMLDivElement>) => {
-    focusFromInsideRef.current = false;
-    focusWithin.onFocus(e);
-  };
-  const requestOpen = useCallback(
-    (next: boolean) => {
-      if (next && focusFromInsideRef.current) return;
-      setOpen(next);
-    },
-    [setOpen]
-  );
 
   const commitRange = useCallback(
     (next: DateRangeValue) => {
@@ -683,6 +681,37 @@ export const DateRangeInputBase = forwardRef<
       onChange?.(next);
     },
     [setOwnRange, onChange]
+  );
+
+  // A reset of the form puts the range back to `defaultValue` and drops what
+  // wasn't committed: typed text, and a start picked in the calendar with no
+  // end yet, which a calendar started over forgets. A held range stays as its
+  // owner has it.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  useFormReset(
+    containerRef,
+    () => {
+      setStartText(start ? formatValue(start, resolvedFormat, locale) : '');
+      setEndText(end ? formatValue(end, resolvedFormat, locale) : '');
+      dropStart();
+      dropEnd();
+      countReset();
+      if (controlledValue !== undefined) return;
+      // Each end as its period's first day, which is what a pick reports.
+      const unitOf = (date: Date | null) =>
+        date && !isDayGranularity
+          ? startOfPeriod(date, granularity, firstDayOfWeek)
+          : date;
+      const [from, to] = defaultValue ?? EMPTY_RANGE;
+      const back: DateRangeValue = [unitOf(from), unitOf(to)];
+      if (
+        !Object.is(back[0]?.getTime(), start?.getTime()) ||
+        !Object.is(back[1]?.getTime(), end?.getTime())
+      ) {
+        commitRange(back);
+      }
+    },
+    { form }
   );
 
   const constraints = useMemo(
@@ -840,19 +869,6 @@ export const DateRangeInputBase = forwardRef<
     [start, unitOf]
   );
 
-  // Where focus goes back as the popover closes: the input focused last,
-  // which is the one that opened it unless the launcher did, or the start
-  // input before either has had focus.
-  const openerRef = useRef<HTMLInputElement | null>(null);
-  const restoreFocusRef = useMemo(
-    () => ({
-      get current() {
-        return openerRef.current ?? startRef.current;
-      },
-    }),
-    []
-  );
-
   const shared = {
     format: resolvedFormat,
     skipKinds: SKIPPED_SEGMENTS[granularity],
@@ -874,22 +890,21 @@ export const DateRangeInputBase = forwardRef<
   // Each input is its own picker field. Its blur counts focus leaving it,
   // even for the other input, so text typed into one is read as focus moves
   // to the other.
-  const { inputHandlers: startHandlers } = useSegmentedEntry({
-    ...shared,
-    value: start,
-    commitValue: commitStart,
-    text: startText,
-    setText: setStartText,
-    makeBaseDate: makeStartBase,
-    isBlocked: isBlockedDay,
-    isUnfinishedBlocked: startCostsEnd,
-    inputRef: startRef,
-    containerRef: startRef,
-    onFocus: () => {
-      openerRef.current = startRef.current;
-    },
-  });
-  const { inputHandlers: endHandlers } = useSegmentedEntry({
+  const { inputHandlers: startHandlers, dropTyped: dropStart } =
+    useSegmentedEntry({
+      ...shared,
+      value: start,
+      commitValue: commitStart,
+      text: startText,
+      setText: setStartText,
+      makeBaseDate: makeStartBase,
+      isBlocked: isBlockedDay,
+      isUnfinishedBlocked: startCostsEnd,
+      inputRef: startRef,
+      containerRef: startRef,
+      onFocus: noteStartFocus,
+    });
+  const { inputHandlers: endHandlers, dropTyped: dropEnd } = useSegmentedEntry({
     ...shared,
     value: end,
     commitValue: commitEnd,
@@ -899,9 +914,7 @@ export const DateRangeInputBase = forwardRef<
     isBlocked: isBlockedEnd,
     inputRef: endRef,
     containerRef: endRef,
-    onFocus: () => {
-      openerRef.current = endRef.current;
-    },
+    onFocus: noteEndFocus,
   });
 
   const combinedRef = useMergedRef(startRef, ref);
@@ -972,8 +985,7 @@ export const DateRangeInputBase = forwardRef<
           textClasses,
           className
         )}
-        {...focusWithin}
-        onFocusCapture={onFocusCapture}
+        {...rootHandlers}
       >
         <div className={classNames(fieldClass, backgroundClasses)}>
           <input
@@ -1015,8 +1027,9 @@ export const DateRangeInputBase = forwardRef<
 
   const calendar = (
     <Calendar
-      // A new granularity starts the calendar over on its own view.
-      key={granularity}
+      // A new granularity starts the calendar over on its own view, and a
+      // reset of the form starts it over without a start picked.
+      key={`${granularity}:${resets}`}
       granularity={granularity}
       range={range}
       onRangeSelect={handleRangeSelect}
@@ -1059,8 +1072,7 @@ export const DateRangeInputBase = forwardRef<
         ref={containerRef}
         role="group"
         className={classNames(containerClass, bulmaHelperClasses, className)}
-        {...focusWithin}
-        onFocusCapture={onFocusCapture}
+        {...rootHandlers}
       >
         {calendar}
         {hiddenInputs}
@@ -1068,25 +1080,8 @@ export const DateRangeInputBase = forwardRef<
     );
   }
 
-  const canOpen = !!popover && !disabled && !readOnly;
   const inputReadOnly = !!readOnly || !editable;
 
-  // The field reads as one text box, so a press on it that misses both
-  // inputs, on its padding, the gap or the separator, goes to the nearer
-  // input and does what a press on that input does.
-  const handleFieldMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    const startInput = startRef.current as HTMLInputElement;
-    const endInput = endRef.current as HTMLInputElement;
-    if (disabled || e.button !== 0) return;
-    if (e.target === startInput || e.target === endInput) return;
-    e.preventDefault();
-    const middle =
-      (startInput.getBoundingClientRect().right +
-        endInput.getBoundingClientRect().left) /
-      2;
-    (e.clientX < middle ? startInput : endInput).focus();
-    if (openOnFocus && canOpen) requestOpen(true);
-  };
   const comboboxProps = {
     type: 'text',
     role: 'combobox',
@@ -1115,9 +1110,7 @@ export const DateRangeInputBase = forwardRef<
         textClasses,
         className
       )}
-      onFocus={handleFocus}
-      onBlur={focusWithin.onBlur}
-      onFocusCapture={handleFocusCapture}
+      {...rootHandlers}
     >
       <div
         className={classNames(fieldClass, backgroundClasses)}
