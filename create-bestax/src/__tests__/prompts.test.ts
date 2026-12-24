@@ -54,6 +54,7 @@ const {
   promptBulmaFlavor,
   promptIconLibrary,
   promptInstallSkills,
+  promptForms,
   promptTelemetryConsent,
 } = await import('../prompts.js');
 
@@ -116,6 +117,7 @@ describe('prompts', () => {
         () => promptOverwriteDirectory('project', ['notes.txt']),
       ],
       ['promptInstallSkills', () => promptInstallSkills()],
+      ['promptForms', () => promptForms()],
       ['promptTemplate', () => promptTemplate()],
       ['promptLinter', () => promptLinter()],
       ['promptImmediate', () => promptImmediate('npm')],
@@ -234,6 +236,37 @@ describe('prompts', () => {
       const result = await promptOverwriteDirectory('project', ['notes.txt']);
 
       expect(result).toBe(false);
+    });
+  });
+
+  describe('promptForms', () => {
+    it('asks whether to add the forms example, and defaults to no', async () => {
+      (prompts as MockedFunction<typeof prompts>).mockResolvedValue({
+        forms: true,
+      });
+
+      expect(await promptForms()).toBe(true);
+      expect(prompts).toHaveBeenCalledWith({
+        type: 'confirm',
+        name: 'forms',
+        message:
+          'Add a form example with @allxsmith/bestax-forms (React Hook Form and zod)?',
+        initial: false,
+      });
+    });
+
+    it('returns false when the user declines', async () => {
+      (prompts as MockedFunction<typeof prompts>).mockResolvedValue({
+        forms: false,
+      });
+
+      expect(await promptForms()).toBe(false);
+    });
+
+    it('returns null, not "no", when the user cancels', async () => {
+      (prompts as MockedFunction<typeof prompts>).mockResolvedValue({});
+
+      expect(await promptForms()).toBeNull();
     });
   });
 

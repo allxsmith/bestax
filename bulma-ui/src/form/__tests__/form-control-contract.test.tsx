@@ -43,6 +43,8 @@ import { TextAreaBase } from '../TextAreaBase';
 import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
 import { TimeInputBase } from '../TimeInputBase';
+import { TimeRangeInput } from '../TimeRangeInput';
+import { TimeRangeInputBase } from '../TimeRangeInputBase';
 import { TreeSelect } from '../TreeSelect';
 import { focusControl } from '../../helpers/focusControl';
 
@@ -86,10 +88,6 @@ const ISSUES = {
   1531: {
     title: 'a disabled DateRangeInput still posts, as documented (next major)',
     shows: /^disabled, it posts/,
-  },
-  2920: {
-    title: "a form reset doesn't restore a control that keeps its own value",
-    shows: /reset/,
   },
   2922: {
     title: 'a disabled inline picker still posts, as documented (next major)',
@@ -502,7 +500,7 @@ const pickers = (
       },
       clear: { drive: selectAllAndDelete, to: null },
       posts: [['f', shown[kind]]],
-      known: { empty: gap(2927), reset: gap(2920) },
+      known: { empty: gap(2927) },
     },
     {
       ...base('native'),
@@ -513,7 +511,6 @@ const pickers = (
       },
       clear: { drive: () => pickNative(0, ''), to: null },
       posts: [['f', iso[kind]]],
-      known: { reset: gap(2920) },
     },
     {
       ...base('inline'),
@@ -526,7 +523,6 @@ const pickers = (
       known: {
         ref: gap(2949),
         empty: na('inlineNoField'),
-        reset: gap(2920),
         disabled: gap(2922),
       },
     },
@@ -563,7 +559,6 @@ const ranges = (
     ] as [string, string][],
   });
   const shared = {
-    reset: gap(2920),
     disabled: gap(1531),
   };
   return [
@@ -622,6 +617,64 @@ const ranges = (
   ];
 };
 
+/** A time range, wrapper or base, in each of its modes. */
+const timeRanges = (
+  control: string,
+  Range: React.ElementType,
+  field: boolean
+): Row[] => {
+  const hours = (start: number, end: number) => (value: unknown) =>
+    Array.isArray(value) &&
+    value.length === 2 &&
+    atHour(start)(value[0]) &&
+    atHour(end)(value[1]);
+  const base = (mode: PickerMode) => ({
+    control,
+    mode,
+    render: (props: Props) => <Range {...pickerProps[mode]} {...props} />,
+    field,
+    value: {
+      sample: [FIRST, new Date(2026, 0, 15, 17, 0)],
+      empty: [null, null],
+    },
+    posts: [
+      ['f[start]', '09:30'],
+      ['f[end]', '17:00'],
+    ] as [string, string][],
+  });
+  return [
+    {
+      ...base('text'),
+      change: { shape: 'value', drive: stepHour(true), to: hours(10, 17) },
+      clear: { drive: selectAllAndDelete, to: [null, null] },
+      known: { empty: gap(2927) },
+    },
+    {
+      ...base('native'),
+      change: {
+        shape: 'value',
+        drive: () => pickNative(0, '10:30'),
+        to: hours(10, 17),
+      },
+      clear: {
+        drive: () => {
+          pickNative(0, '');
+          pickNative(1, '');
+        },
+        to: [null, null],
+      },
+    },
+    {
+      ...base('inline'),
+      change: { shape: 'value', drive: stepHour(false), to: hours(10, 17) },
+      known: {
+        ref: gap(2949),
+        empty: na('inlineNoField'),
+      },
+    },
+  ];
+};
+
 const openList: Drive = async user => {
   await user.click(field());
   await settle();
@@ -642,7 +695,6 @@ const rows: Row[] = [
     change: { shape: 'value', drive: typeIn('3'), to: '123' },
     clear: { drive: emptyField(), to: '' },
     posts: [['f', '12']],
-    known: { reset: gap(2920) },
   },
   {
     control: 'Autocomplete',
@@ -671,7 +723,6 @@ const rows: Row[] = [
     known: {
       change: gap(2929),
       empty: gap(2929),
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -712,8 +763,6 @@ const rows: Row[] = [
     clear: { drive: press(field), to: [] },
     posts: [['f', 'a']],
     known: {
-      // The boxes go back, and the group's own state brings the change back.
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   })),
@@ -743,7 +792,6 @@ const rows: Row[] = [
     postsUnnamed: true,
     known: {
       empty: na('neverUnpicked'),
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   })),
@@ -816,7 +864,6 @@ const rows: Row[] = [
     clear: { drive: retype(''), to: null },
     posts: [['f', 'Apple']],
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -840,7 +887,6 @@ const rows: Row[] = [
     },
     posts: [['f', 'Apple']],
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -926,7 +972,7 @@ const rows: Row[] = [
       to: 6,
     },
     posts: [['f', '5']],
-    known: { empty: na('noEmptyValue'), reset: gap(2920) },
+    known: { empty: na('noEmptyValue') },
   },
   {
     control: 'Numberinput',
@@ -945,9 +991,7 @@ const rows: Row[] = [
     },
     clear: { drive: retype(''), to: null },
     posts: [['f', '5']],
-    known: {
-      reset: gap(2920),
-    },
+    known: {},
   },
   {
     control: 'Slider',
@@ -959,7 +1003,6 @@ const rows: Row[] = [
     posts: [['f', '30']],
     known: {
       empty: na('noEmptyValue'),
-      reset: gap(2920),
       readOnly: na('nativeReadOnly'),
     },
   },
@@ -982,7 +1025,6 @@ const rows: Row[] = [
     invalid: () => screen.getAllByRole('slider'),
     known: {
       empty: na('noEmptyValue'),
-      reset: gap(2920),
       readOnly: na('nativeReadOnly'),
     },
   },
@@ -1002,7 +1044,6 @@ const rows: Row[] = [
     posts: [['f', '09:30']],
     moveInside: user => user.keyboard('{ArrowRight}'),
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -1021,7 +1062,6 @@ const rows: Row[] = [
     // A pressed star takes focus from the group, the one tab stop.
     moveInside: press(() => screen.getAllByRole('radio')[1]!),
     known: {
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -1033,6 +1073,8 @@ const rows: Row[] = [
   ...pickers('DateTimeInputBase', DateTimeInputBase, false, 'dateTime'),
   ...ranges('DateRangeInput', DateRangeInput, true),
   ...ranges('DateRangeInputBase', DateRangeInputBase, false),
+  ...timeRanges('TimeRangeInput', TimeRangeInput, true),
+  ...timeRanges('TimeRangeInputBase', TimeRangeInputBase, false),
   {
     control: 'Calendar',
     mode: 'single',
@@ -1103,7 +1145,6 @@ const rows: Row[] = [
     moveInside: press(() =>
       screen.getByRole('button', { name: 'Choose color' })
     ),
-    known: { reset: gap(2920) },
   })),
   {
     control: 'ColorPicker',
@@ -1120,7 +1161,6 @@ const rows: Row[] = [
     posts: [['f', '#ff0000']],
     known: {
       empty: na('noEmptyValue'),
-      reset: gap(2920),
       readOnly: na('noReadOnly'),
     },
   },
@@ -1136,7 +1176,6 @@ const rows: Row[] = [
     },
     posts: [['f', 'a']],
     known: {
-      reset: gap(2920),
       readOnly: na('ownReadonly'),
     },
   },

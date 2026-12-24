@@ -2,11 +2,11 @@ import {
   Block,
   DataTable,
   Span,
-  Tag,
   type DataTableColumn,
 } from '@allxsmith/bestax-bulma';
 import { AlertList, CellBar, firingIn } from '../blocks/dashboard-panels';
 import { DashLine, DashPanel, DashRow } from '../blocks/dashboard-shell';
+import { PaleTag } from '../blocks/pale-tones';
 import { workloads, type Workload } from '../data/cluster.ts';
 import { rowProps, type RowId } from '../rows.ts';
 import { useCluster } from '../useCluster.tsx';
@@ -26,13 +26,9 @@ const COLUMNS: DataTableColumn<Workload>[] = [
     id: 'ready',
     header: 'Ready',
     cell: row => (
-      <Tag
-        color={row.ready < row.pods ? 'danger' : 'success'}
-        isLight
-        isRounded
-      >
+      <PaleTag color={row.ready < row.pods ? 'danger' : 'success'} isRounded>
         {row.ready}/{row.pods}
-      </Tag>
+      </PaleTag>
     ),
   },
   {
@@ -120,9 +116,9 @@ export function Workloads({ id }: { id: RowId }) {
           flush
           extra={
             firing > 0 && (
-              <Tag color="danger" isLight isRounded>
+              <PaleTag color="danger" isRounded>
                 {firing} firing
-              </Tag>
+              </PaleTag>
             )
           }
         >
