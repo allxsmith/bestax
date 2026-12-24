@@ -4,6 +4,7 @@
 // demo's clock runs in the page, so here the page says what the price is.
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
+import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
 import { demoStore } from '../blocks/fintech-kit';
 import { FEE, coinOf, onStep, wholeCoins } from '../data/coins';
 import { dateBack } from '../data/days';
@@ -243,7 +244,9 @@ export const exchangeHandlers = [
     return json({ ok: true });
   }),
 
-  http.post('/api/exchange/withdraw', async ({ request }) => {
+  // A withdrawal asks for a fresh check, as a real exchange's API would, once
+  // nothing else stands in its way.
+  http.post('/api/exchange/withdraw', async ({ request, cookies }) => {
     const {
       symbol,
       amount: asked,
@@ -266,16 +269,20 @@ export const exchangeHandlers = [
         ? undefined
         : 'Demo dollars only go to the demo bank account.';
     if (badAddress) return fail(400, badAddress);
-    let refused = '';
-    await store().update(data => {
-      const worth = coin ? amount * (price ?? 0) : amount;
+    const worth = coin ? amount * (price ?? 0) : amount;
+    const problem = (data: ExchangeState) => {
       const free = coin ? freeCoins(data, coin.symbol) : freeCash(data);
-      refused =
-        amount > free
-          ? "That's more than you have free."
-          : sentToday(data.moves) + worth > DAY_LIMIT
-            ? "That goes over today's limit."
-            : '';
+      if (amount > free) return "That's more than you have free.";
+      if (sentToday(data.moves) + worth > DAY_LIMIT)
+        return "That goes over today's limit.";
+      return '';
+    };
+    let refused = problem(await store().read());
+    if (refused) return fail(400, refused);
+    const asking = await requireFreshCheck(cookies);
+    if ('refused' in asking) return asking.refused;
+    const account = await store().update(data => {
+      refused = problem(data);
       if (refused) return data;
       const move: Move = {
         id: `m${data.moves.length + 1}`,
@@ -294,21 +301,23 @@ export const exchangeHandlers = [
         moves: [move, ...data.moves],
       };
     });
-    return refused ? fail(400, refused) : json({ ok: true });
+    return refused ? fail(400, refused) : json(account);
   }),
 
   // Every application is approved, and nothing comes of it: the account
   // keeps the card it has.
   http.post('/api/exchange/apply', async ({ request }) => {
-    const { card, coin, name } = await body<{
+    const { card, coin, name, agreed } = await body<{
       card: string;
       coin: string;
       name: string;
+      agreed: boolean;
     }>(request);
     if (!CARDS.some(({ id }) => id === card))
       return fail(400, "That card isn't one of ours.");
     if (!coinOf(coin)) return fail(400, "That coin isn't listed here.");
     if (!name?.trim()) return fail(400, 'Give a name.');
+    if (agreed !== true) return fail(400, 'Agree to the card terms first.');
     return json({ reference: `CT-${Date.now().toString().slice(-6)}` });
   }),
 

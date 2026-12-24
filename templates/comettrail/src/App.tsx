@@ -31,7 +31,7 @@ import { Orders, ordersLoader } from './pages/Orders.tsx';
 import { Security } from './pages/Security.tsx';
 import { Trade, tradeLoader } from './pages/Trade.tsx';
 import { Wallets, walletsLoader } from './pages/Wallets.tsx';
-import { Withdraw, withdrawLoader } from './pages/Withdraw.tsx';
+import { Withdraw, withdrawAction, withdrawLoader } from './pages/Withdraw.tsx';
 
 // The lightness of the brand color as text, per scheme: Bulma's build works it out for
 // its own colors, and a new hue doesn't change it.
@@ -181,6 +181,7 @@ export function createAppRouter() {
               path: 'withdraw',
               Component: Withdraw,
               loader: withdrawLoader,
+              action: withdrawAction,
               ...page('Withdraw', 'App'),
             },
             {

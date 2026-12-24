@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   Buttons,
+  Checkbox,
   Column,
   Columns,
   Container,
@@ -14,6 +15,7 @@ import {
   RadioCard,
   Radios,
   Section,
+  Span,
   Title,
 } from '@allxsmith/bestax-bulma';
 import { ChoiceGrid, dollars } from '../blocks/fintech-kit';
@@ -27,7 +29,7 @@ import {
 import { exchangeApi } from '../api';
 import { CoinSelect } from '../composites/CoinSelect';
 import { CardFace } from '../composites/CardFace';
-import { CARDS, cardOf, ratesOf } from '../data/cards';
+import { CARDS, CARD_TERMS, cardOf, ratesOf } from '../data/cards';
 import { COINS, coinOf } from '../data/coins';
 
 interface Answers {
@@ -40,7 +42,12 @@ interface Answers {
   city: string;
   zip: string;
   speed: 'post' | 'courier';
+  /** The card and coin whose terms were agreed to: another one's need it anew. */
+  agreed: string;
 }
+
+const termsOf = ({ card, coin }: Answers) => `${card}, ${coin}`;
+const hasAgreed = (answers: Answers) => answers.agreed === termsOf(answers);
 
 // Filled in with an invented applicant, so nothing about the visitor is
 // asked for. No ZIP code starts 000.
@@ -54,6 +61,7 @@ const APPLICANT: Answers = {
   city: 'Pellbrook',
   zip: '00041',
   speed: 'post',
+  agreed: '',
 };
 
 /** The letters a card has room for. */
@@ -208,6 +216,19 @@ const steps: FormStep<Answers>[] = [
     ),
   },
   {
+    id: 'terms',
+    label: 'The terms',
+    title: 'What you agree to',
+    intro:
+      'The card terms in short. They bind nobody, since the card is only a drawing.',
+    validate: answers => ({
+      agreed: hasAgreed(answers)
+        ? undefined
+        : 'Tick the box to agree to the card terms',
+    }),
+    render: step => <Terms step={step} />,
+  },
+  {
     id: 'check',
     label: 'Check it',
     title: 'Is this right?',
@@ -232,13 +253,65 @@ const steps: FormStep<Answers>[] = [
   },
 ];
 
+/** The card terms for the card and coin picked, and the box that agrees. */
+function Terms({
+  step: { answers, set, field, problems },
+}: {
+  step: StepContext<Answers>;
+}) {
+  const { id, 'aria-invalid': isInvalid } = field('agreed');
+  const coin = coinOf(answers.coin) ?? COINS[0];
+  return (
+    <>
+      <Box hasShadow={false} bgColor="scheme-main-bis" mb="4">
+        <DescriptionList hasDividers>
+          {CARD_TERMS.map(({ title, short }) => (
+            <DescriptionList.Item
+              key={title}
+              label={title}
+              value={short(cardOf(answers.card), coin.name)}
+            />
+          ))}
+        </DescriptionList>
+      </Box>
+      <Paragraph mb="4">
+        <Link to="/legal/card">Read the card terms in full</Link>{' '}
+        <Span textSize="7">Your answers wait here.</Span>
+      </Paragraph>
+      <Checkbox
+        id={id}
+        required
+        checked={hasAgreed(answers)}
+        aria-invalid={isInvalid}
+        aria-describedby={problems.agreed ? `${id}-problem` : undefined}
+        onChange={event =>
+          set('agreed', event.target.checked ? termsOf(answers) : '')
+        }
+      >
+        {' '}
+        I agree to the card terms.
+      </Checkbox>
+      {problems.agreed && (
+        <Paragraph
+          id={`${id}-problem`}
+          textSize="7"
+          textColor="danger"
+          colorShade="on-scheme"
+        >
+          {problems.agreed}
+        </Paragraph>
+      )}
+    </>
+  );
+}
+
 const NEVER = [
   'A real card or bank account',
   'A government number',
   'What you earn',
 ];
 
-/** Four steps to a card nobody will ever post. */
+/** Five steps to a card nobody will ever post. */
 export function Apply() {
   const [params, setParams] = useSearchParams();
   const form = useStepForm({
@@ -246,9 +319,18 @@ export function Apply() {
     initial: APPLICANT,
     draft: DRAFT,
     submitLabel: 'Send the application',
-    onSubmit: ({ card, coin, name }) => exchangeApi.apply({ card, coin, name }),
+    onSubmit: answers => {
+      const { card, coin, name } = answers;
+      return exchangeApi.apply({
+        card,
+        coin,
+        name,
+        agreed: hasAgreed(answers),
+      });
+    },
   });
-  const { answers, set } = form.context;
+  const { answers, set, goTo } = form.context;
+  const isLast = form.index === form.walked.length - 1;
   // The card a link asked for wins over the one in a half-filled draft, once:
   // the address then lets go of it, so a reload keeps what was picked since.
   const asked = params.get('card');
@@ -259,9 +341,12 @@ export function Apply() {
     if (asked === takenRef.current) return;
     takenRef.current = asked;
     if (!asked) return;
-    set('card', cardOf(asked).id);
+    const { id } = cardOf(asked);
+    set('card', id);
+    // Another card's terms haven't been agreed to.
+    if (isLast && id !== answers.card) goTo('terms');
     setParams({}, { replace: true });
-  }, [asked, set, setParams]);
+  }, [asked, answers.card, isLast, goTo, set, setParams]);
   const card = cardOf(answers.card);
   return (
     <Section aria-labelledby="apply-title">
@@ -270,7 +355,7 @@ export function Apply() {
           Apply for a card
         </Title>
         <Paragraph mb="5">
-          Four short steps, and an answer at the end.
+          Five short steps, and an answer at the end.
         </Paragraph>
         <Columns isDesktop>
           <Column sizeDesktop="8">
