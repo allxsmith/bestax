@@ -182,6 +182,16 @@ export async function run({
           !(await page.locator('#bandwidth').innerText()).match(/\b0\s/),
         lasts.join(' | ')
       );
+      await page.goto(
+        `${app}/?site=help.shop.example&region=africa&content=api`
+      );
+      const few = page.locator('#requests').getByText(/^[\d.,]+\/h$/);
+      await few.waitFor();
+      record(
+        'a quiet selection counts whole requests',
+        /^\d+\/h$/.test(await few.innerText()),
+        await few.innerText()
+      );
       await page.context().close();
     },
 

@@ -67,7 +67,7 @@ export function Traffic({ id }: { id: RowId }) {
       <DashLine id="traffic-figures" tiles>
         <DashPanel id="requests" title="Requests" compact>
           <StatBody
-            value={formatCount(requested(at))}
+            value={formatCount(Math.round(requested(at)))}
             unit="/h"
             delta={`${change < 0 ? '−' : '+'}${Math.abs(change)}%`}
             note="on last week"
