@@ -778,19 +778,27 @@ export const DateRangeInputBase = forwardRef<
   // A new start keeps the end only while the two still make a range, so a
   // start moved past the end, or over a disabled day before it, clears it.
   // A typed start refused as a whole comes back with the end from before it,
-  // `endBefore`, which a part typed on the way may have cleared.
+  // `endBefore`, where a part typed on the way cleared that.
   const commitStart = useCallback(
     (next: Date | null, endBefore: Date | null = null) => {
       if (start && holds(start, next)) {
         setStartText(formatValue(start, resolvedFormat, locale));
-        return;
+        return end;
       }
+      const before =
+        endBefore &&
+        isWithin(endBefore, periodMin, periodMax) &&
+        !isBlockedDay(endBefore)
+          ? endBefore
+          : null;
       const keepsEnd = !next || !end || canClose(next, end);
-      commitRange([next && toUnit(next), (keepsEnd && end) || endBefore]);
+      const left = (keepsEnd && end) || before;
+      commitRange([next && toUnit(next), left]);
       if (next) {
         setFocusedDate(next);
         showTypedDay(next, 'first');
       }
+      return left;
     },
     [
       start,
@@ -801,6 +809,9 @@ export const DateRangeInputBase = forwardRef<
       end,
       canClose,
       toUnit,
+      periodMin,
+      periodMax,
+      isBlockedDay,
       commitRange,
       showTypedDay,
     ]

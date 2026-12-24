@@ -600,19 +600,24 @@ export const DateTimeRangeInputBase = forwardRef<
   // another page. A typed or natively picked end can land on any day, so
   // those bring the calendar to it.
   // A typed start refused as a whole comes back with the end from before it,
-  // `endBefore`, which a part typed on the way may have cleared.
+  // `endBefore`, where a part typed on the way cleared that.
   const setStartTo = useCallback(
-    (next: Date | null, endBefore: Date | null = null) =>
-      commitRange([next, endFor(next) ?? endBefore]),
-    [endFor, commitRange]
+    (next: Date | null, endBefore: Date | null = null) => {
+      const before = endBefore && isStillAllowed(endBefore) ? endBefore : null;
+      const left = endFor(next) ?? before;
+      commitRange([next, left]);
+      return left;
+    },
+    [endFor, isStillAllowed, commitRange]
   );
   const commitStart = useCallback(
     (next: Date | null, endBefore?: Date | null) => {
-      setStartTo(next, endBefore);
+      const left = setStartTo(next, endBefore);
       if (next) {
         setFocusedDate(next);
         showTypedDay(next, 'first');
       }
+      return left;
     },
     [setStartTo, showTypedDay]
   );

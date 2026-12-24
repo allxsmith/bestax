@@ -46,12 +46,18 @@ export interface UseSegmentedEntryParams {
   quarter?: string;
   /** Current canonical value (controlled or internal). */
   value: Date | null;
-  /** Commit a new Date through the host's onChange / internal pipeline. */
-  commitValue: (next: Date | null, otherEnd?: Date | null) => void;
+  /**
+   * Commit a new Date through the host's onChange / internal pipeline. Where
+   * there's an `otherEnd`, it returns the one it left the range with, and
+   * brings back `endBefore`, one the entry had cleared.
+   */
+  commitValue: (
+    next: Date | null,
+    endBefore?: Date | null
+  ) => Date | null | void;
   /**
    * The other end of the range this field is one end of, where a change of
-   * this one can clear it. An entry refused as a whole hands `commitValue`
-   * the one from before the entry along with this end's.
+   * this one can clear it.
    */
   otherEnd?: Date | null;
   /** Host formatter: formatDate | formatTime | formatDateTime. */
@@ -221,14 +227,16 @@ export function useSegmentedEntry(
   // segments after it (#3310). A part the picker refuses is `held`, unseen,
   // as the date it makes with the parts not typed yet, which are still the
   // value's. The next segment builds on it, so the rest of the entry can make
-  // it a date the picker takes. `from` is the value before the entry, with a
-  // range's `otherEnd`, and `commits` is set while a change of the value is
-  // the entry's own.
+  // it a date the picker takes. `from` is the value before the entry, and
+  // `commits` is set while a change of the value is the entry's own. In a
+  // range, `endBefore` is the other end from before it and `endLeft` the one
+  // its last commit left.
   const entryRef = useRef<{
     from: Date | null;
-    otherEnd: Date | null | undefined;
     held: Date | null;
     commits: boolean;
+    endBefore: Date | null | undefined;
+    endLeft: Date | null | void;
   } | null>(null);
   // Anything but typing on ends the entry, so a part nobody sees can't land
   // in a later one.
@@ -240,16 +248,14 @@ export function useSegmentedEntry(
   // renders with the text the commit wrote, so a change after that is not the
   // entry's.
   const valueTime = value?.getTime();
-  const otherTime = otherEnd?.getTime();
-  const seenRef = useRef({ valueTime, otherTime });
+  const seenTimeRef = useRef(valueTime);
   useClientLayoutEffect(() => {
-    const seen = seenRef.current;
-    const changed =
-      seen.valueTime !== valueTime || seen.otherTime !== otherTime;
-    if (changed && !entryRef.current?.commits) endEntry();
-    seenRef.current = { valueTime, otherTime };
+    if (seenTimeRef.current !== valueTime && !entryRef.current?.commits) {
+      endEntry();
+    }
+    seenTimeRef.current = valueTime;
     if (entryRef.current) entryRef.current.commits = false;
-  }, [valueTime, otherTime, text, endEntry]);
+  }, [valueTime, text, endEntry]);
   // The text focus seeded an empty picker with, until the user edits it or
   // leaves.
   const seedRef = useRef<string | null>(null);
@@ -316,7 +322,8 @@ export function useSegmentedEntry(
   const applyDateFromSegment = useCallback(
     (next: Date): boolean => {
       if (!isAllowed(next)) return false;
-      commitValue(next);
+      const endLeft = commitValue(next);
+      if (entryRef.current) entryRef.current.endLeft = endLeft;
       const shown = formatFn(next, format, locale);
       submittedRef.current = shown;
       setText(shown);
@@ -333,10 +340,15 @@ export function useSegmentedEntry(
     (next: Date, last: boolean): boolean => {
       const entry = (entryRef.current ??= {
         from: value,
-        otherEnd,
         held: null,
         commits: false,
+        endBefore: otherEnd,
+        endLeft: otherEnd,
       });
+      // An end the owner has changed since the last commit is the owner's.
+      if ((entry.endLeft || null)?.getTime() !== otherEnd?.getTime()) {
+        entry.endBefore = null;
+      }
       if (isAllowed(next)) {
         entry.held = null;
         entry.commits = next.getTime() !== valueTime;
@@ -350,11 +362,12 @@ export function useSegmentedEntry(
       }
       endEntry();
       typedDayRef.current = null;
-      if (entry.from?.getTime() !== valueTime) {
+      const lostEnd = !!entry.endBefore && !otherEnd;
+      if (entry.from?.getTime() !== valueTime || lostEnd) {
         const shown = entry.from ? formatFn(entry.from, format, locale) : '';
         submittedRef.current = shown;
         setText(shown);
-        commitValue(entry.from, entry.otherEnd);
+        commitValue(entry.from, lostEnd ? entry.endBefore : null);
       }
       return false;
     },
