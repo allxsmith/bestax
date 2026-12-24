@@ -72,7 +72,7 @@ const LISTS = [
       ['Having an account', 'Free'],
       ...CARDS.map(({ name, monthly }) => [
         `Having the ${name.replace(/ card$/, '')} card`,
-        monthly ? `$${monthly} a month` : 'Free',
+        monthly ? `$${monthly}\u00a0a\u00a0month` : 'Free',
       ]),
       ['Freezing or replacing it', 'Free'],
       ['Changing your cashback coin', 'Free'],
@@ -118,7 +118,7 @@ export function Fees() {
           <Flex gap="6" flexWrap="wrap">
             <Figure label="Trade" value={FEE_TEXT} size="4" />
             <Figure label="Cancel" value="$0" size="4" />
-            <Figure label="Monthly" value="$0" size="4" />
+            <Figure label="Account" value="$0" size="4" />
           </Flex>
         }
         art={<Cost />}

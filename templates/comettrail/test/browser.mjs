@@ -1030,7 +1030,7 @@ const SCENARIOS = {
     await open(page, app, '/fees');
     for (const [name, fee] of [
       ['Having the Comettrail card', 'Free'],
-      ['Having the Long Tail card', '$6 a month'],
+      ['Having the Long Tail card', '$6\u00a0a\u00a0month'],
     ])
       expect(
         `the fees page says what ${name} costs`,

@@ -226,9 +226,7 @@ export function CardPage() {
                 detail={`${writeDate(when)} · ${money(cost)}`}
                 amount={
                   <Block mb="0" textAlign="right">
-                    +{coins}
-                    <br />
-                    {symbol}
+                    +{coins} <Span displayMobile="block">{symbol}</Span>
                   </Block>
                 }
                 tone="success"
