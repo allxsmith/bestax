@@ -5,7 +5,6 @@
 import { dateBack, daysBack, writeDate } from './days';
 
 /** The latest day the market opened: today, or the Friday before a weekend. */
-export const TODAY = daysBack(0);
 
 export type Side = 'buy' | 'sell';
 
@@ -131,7 +130,7 @@ export const seedState = (): KeptState => ({
 
 export const CARD = { last4: '0001', rate: 1.5, spent: 918.4 };
 
-export const REWARDS: Reward[] = [
+export const rewards = (): Reward[] => [
   {
     id: 'r1',
     title: 'Marrow & Vine Market',

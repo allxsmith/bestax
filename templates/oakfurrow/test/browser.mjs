@@ -499,6 +499,67 @@ const SCENARIOS = {
     await context.close();
   },
 
+  async 'a-page-left-open-overnight-keeps-up'({ browser, app, expect }) {
+    const context = await browser.newContext({
+      locale: 'en-US',
+      timezoneId: 'America/New_York',
+    });
+    await context.clock.setFixedTime(new Date('2026-12-24T04:59:00Z'));
+    const page = await signedIn(context, app);
+    await open(page, app, '/app/stocks/HRWG');
+    await context.clock.setFixedTime(new Date('2026-12-24T05:01:00Z'));
+    // No reload: the same page, two minutes and a day later. Many more would
+    // sign an idle visitor out.
+    await amount(page).fill('100');
+    await submit(page, 'Buy').click();
+    await page
+      .getByText(/^Bought/)
+      .first()
+      .waitFor();
+    const { trades } = await account(page);
+    expect(
+      'a trade after midnight has the new day',
+      trades[0].when === 'Dec 24',
+      trades[0]
+    );
+    expect(
+      'and the seed counts back from it',
+      trades[1].when === 'Dec 21',
+      trades[1]
+    );
+    await context.close();
+  },
+
+  async 'every-badge-is-its-own'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/stocks');
+    const badges = await page
+      .locator('tbody .avatar')
+      .evaluateAll(marks => marks.map(mark => mark.textContent.trim()));
+    expect(
+      'no two stocks or funds share a badge',
+      badges.length === 12 && new Set(badges).size === 12,
+      badges.join(' ')
+    );
+  },
+
+  async 'the-fund-picker-keeps-a-margin'({ browser, app, expect }) {
+    for (const width of [320, 390]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 } });
+      await open(page, app, '/funds');
+      await page.getByRole('button', { name: 'Pick funds' }).click();
+      const { x, width: wide } = await page
+        .getByRole('dialog', { name: 'Pick funds' })
+        .boundingBox();
+      expect(
+        `the picker clears both edges at ${width}px`,
+        x >= 12 && x + wide <= width - 12,
+        `${x} to ${x + wide}`
+      );
+      await page.close();
+    }
+  },
+
   async 'a-phone-reads-the-figures-too'({ browser, app, expect }) {
     for (const colorScheme of ['light', 'dark']) {
       const page = await browser.newPage({

@@ -26,7 +26,7 @@ import { formatPrice } from '../blocks/market-data';
 import { CardFace } from '../composites/CardFace';
 import { ClosingCall } from '../composites/ClosingCall';
 import { YEAR } from '../data/cardYear';
-import { CARD, REWARDS } from '../data/seed';
+import { CARD, rewards } from '../data/seed';
 import { FUNDS, INDEX, STOCKS, stockOf, writeShares } from '../data/stocks';
 
 const COLORS = ['primary', 'info', 'warning'];
@@ -37,8 +37,9 @@ const TERMS = [
   ['Selling the shares', 'Any time, no fee'],
   ["Can't find it", 'Freeze it with a switch'],
 ];
-const [SHOP] = REWARDS;
-const COFFEE = REWARDS[REWARDS.length - 1];
+const PLANTED = rewards();
+const [SHOP] = PLANTED;
+const COFFEE = PLANTED[PLANTED.length - 1];
 const back = (spent: number) => money((spent * CARD.rate) / 100);
 
 /** The card, for a visitor: what it gives back, and what that adds up to. */

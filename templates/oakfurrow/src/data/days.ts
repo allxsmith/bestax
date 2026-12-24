@@ -11,13 +11,20 @@ const write = (day: Date) =>
 const two = (value: number) => String(value).padStart(2, '0');
 
 // The days the market opened, the latest first, as far back as asked for.
-const open: Date[] = [];
-// Noon, which every day has, wherever the clocks change.
-const now = new Date();
-const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+let open: Date[] = [];
+let today = '';
+let at = new Date();
 
 /** The last `count` days the market opened, the latest first. */
 function lastOpen(count: number): Date[] {
+  const now = new Date();
+  // Counted again once a page left open has passed midnight.
+  if (now.toDateString() !== today) {
+    today = now.toDateString();
+    open = [];
+    // Noon, which every day has, wherever the clocks change.
+    at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  }
   while (open.length < count) {
     if (![0, 6].includes(at.getDay()) && !CLOSED.includes(write(at))) {
       open.push(new Date(at));
@@ -43,7 +50,7 @@ export function dateBack(back: number): string {
 /** A kept date as a page writes it, with its year once that's in doubt. */
 export function writeDate(date: string): string {
   const day = new Date(`${date}T12:00`);
-  const old = now.getTime() - day.getTime() > 300 * 24 * 60 * 60 * 1000;
+  const old = Date.now() - day.getTime() > 300 * 24 * 60 * 60 * 1000;
   return old ? `${write(day)}, ${day.getFullYear()}` : write(day);
 }
 
@@ -54,11 +61,13 @@ export function onMarketDays(candles: Candle[]): Candle[] {
 }
 
 /** The last twelve whole months, the oldest first: "January". */
-export const lastMonths = (): string[] =>
-  Array.from({ length: 12 }, (_, index) =>
+export function lastMonths(): string[] {
+  const now = new Date();
+  return Array.from({ length: 12 }, (_, index) =>
     new Date(
       now.getFullYear(),
       now.getMonth() - 12 + index,
       1
     ).toLocaleDateString('en-US', { month: 'long' })
   );
+}

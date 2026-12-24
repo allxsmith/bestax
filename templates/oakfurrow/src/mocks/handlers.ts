@@ -7,8 +7,8 @@ import { authConfig } from '../blocks/auth-kit';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
-  REWARDS,
   dated,
+  rewards,
   seedState,
   type KeptState,
   type Trade,
@@ -125,7 +125,7 @@ export const brokerHandlers = [
       state: dated(await store().read()),
       rate: CARD.rate,
       spent: CARD.spent,
-      rewards: REWARDS,
+      rewards: rewards(),
     };
     return json(data);
   }),
