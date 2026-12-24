@@ -1,3 +1,20 @@
+## [1.21.10](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.9...bestax-mcp@1.21.10) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** have a preset replace a half-picked range, typed text and an open year list ([43f5b14](https://github.com/allxsmith/bestax/commit/43f5b142f6d772d3380c1460d7246bf6a29c8557))
+* **bulma-ui:** keep Escape, seeded text, the year list and disabled days right around presets ([91221c5](https://github.com/allxsmith/bestax/commit/91221c51883c0c82957472a309303a21fbe20929))
+* **bulma-ui:** keep focus on a preset, and judge a DateTimeInput preset as its calendar does ([81bc95f](https://github.com/allxsmith/bestax/commit/81bc95f856609d3f6a7385d98fc6f01997d5a1fb))
+* **bulma-ui:** keep the year list in place when it already holds a preset's year ([c66420d](https://github.com/allxsmith/bestax/commit/c66420d7df1a9e2558dc9f6084090094c1729ee2))
+* **bulma-ui:** list a far preset's year, and rule out half a range on Calendar ([2628c93](https://github.com/allxsmith/bestax/commit/2628c93db8ca5a410975b875b810479c1c52ecea))
+
+
+### Features
+
+* **bulma-ui:** cap EventCalendar's height and open it at a chosen time ([8511671](https://github.com/allxsmith/bestax/commit/8511671d08bb6b65c0465d81ef77c0ee4f28f12d)), closes [#2980](https://github.com/allxsmith/bestax/issues/2980)
+* **bulma-ui:** offer ready-made values beside a picker's calendar with presets ([cbb4d1a](https://github.com/allxsmith/bestax/commit/cbb4d1afa4c5e2f1748ec915e21925cb59952654))
+
 ## [1.21.9](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.8...bestax-mcp@1.21.9) (2026-12-24)
 
 
