@@ -77,9 +77,18 @@ function Calendars({ coin }: { coin: Instrument }) {
   useLive();
   const span = { count: 30, minutes: 60 };
   const hours = candles(coin, span);
+  // Not whole steps of 15 minutes, so its candles are cut to one each.
+  const uneven = { count: 3, minutes: 20 };
   return (
     <Paragraph id="calendars">
-      Today is <Span id="today">{writeDate(todaysDate())}</Span>.
+      Today is <Span id="today">{writeDate(todaysDate())}</Span>, and candles
+      asked for at 20 minutes open at{' '}
+      <Span id="uneven">
+        {EVERY_DAY.onMarketTimes(candles(coin, uneven), uneven)
+          .map(({ time }) => time)
+          .join('; ')}
+      </Span>
+      .
       {[EVERY_DAY, WEEKDAYS].map((calendar, at) => (
         <Span key={at} data-calendar={at ? 'weekdays' : 'every-day'}>
           {' '}

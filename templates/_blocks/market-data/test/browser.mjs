@@ -221,7 +221,16 @@ const SCENARIOS = {
   // The calendar runs up to the visitor's own day and skips the days a market is
   // shut.
   async 'the-days-run-up-to-today'({ browser, url, expect }) {
-    for (const [where, now, timezoneId, today, days, weekdays, hours] of [
+    for (const [
+      where,
+      now,
+      timezoneId,
+      today,
+      days,
+      weekdays,
+      hours,
+      quarters,
+    ] of [
       [
         'on a Sunday in a new year',
         '2027-01-03T15:20:00Z',
@@ -230,6 +239,7 @@ const SCENARIOS = {
         'Dec 31, Jan 1, Jan 2, Jan 3',
         'Dec 29, Dec 30, Dec 31, Jan 1',
         ['Jan 2, 10 AM', 'Jan 3, 3 PM', 'Dec 31, 6 PM', 'Jan 1, 11 PM'],
+        '2:45,3,3:15',
       ],
       [
         'on a Monday, over the weekend before it',
@@ -239,6 +249,7 @@ const SCENARIOS = {
         'Jan 8, Jan 9, Jan 10, Jan 11',
         'Jan 6, Jan 7, Jan 8, Jan 11',
         ['Jan 9, 11 PM', 'Jan 11, 4 AM', 'Jan 7, 11 PM', 'Jan 11, 4 AM'],
+        '4,4:15,4:30',
       ],
       [
         'ahead of UTC',
@@ -248,11 +259,18 @@ const SCENARIOS = {
         'Feb 27, Feb 28, Feb 29, Mar 1',
         'Feb 25, Feb 28, Feb 29, Mar 1',
         ['Feb 28, 7 PM', 'Mar 1, 12 AM', 'Feb 28, 7 PM', 'Mar 1, 12 AM'],
+        '12,12:15,12:30',
       ],
     ]) {
       const { page, calendar, context } = await dated(browser, now, timezoneId);
       await page.goto(`${url}?every=3600000`);
       const all = await calendar('every-day');
+      const uneven = (await out(page, 'uneven')).split('; ');
+      expect(
+        `candles are named by the 15 minutes they cover, ${where}`,
+        uneven.map(time => time.replace(/ [AP]M$/, '')).join() === quarters,
+        uneven
+      );
       const some = await calendar('weekdays');
       expect(
         `today is the visitor's, ${where}`,

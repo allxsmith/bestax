@@ -2,7 +2,7 @@
 // dated by it is ever in the future, while the candles in ./market end on an
 // invented day. Every function asks for the time as it's called, so a page
 // left open past midnight moves on to the new day.
-import type { Candle, Span } from './market';
+import { wholeSteps, type Candle, type Span } from './market';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -124,7 +124,8 @@ export function marketCalendar({
       const days = marketDays(candles.length);
       return candles.map((candle, index) => ({ ...candle, time: days[index] }));
     },
-    onMarketTimes(candles, { minutes }) {
+    onMarketTimes(candles, span) {
+      const minutes = wholeSteps(span.minutes);
       const isLong = candles.length * minutes > 1440;
       const times = openings(candles.length, minutes)
         .reverse()
