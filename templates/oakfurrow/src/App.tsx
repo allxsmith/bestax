@@ -26,6 +26,11 @@ import {
 } from './pages/Transfers.tsx';
 import { Watchlists, watchlistsLoader } from './pages/Watchlists.tsx';
 import { Apply } from './pages/Apply.tsx';
+import { Agreements } from './pages/Agreements.tsx';
+import { Help } from './pages/Help.tsx';
+import { HelpTopic, topicLoader } from './pages/HelpTopic.tsx';
+import { Research } from './pages/Research.tsx';
+import { ResearchNote, noteLoader } from './pages/ResearchNote.tsx';
 import { Activity, activityLoader } from './pages/Activity.tsx';
 import { Funds } from './pages/Funds.tsx';
 import { Home } from './pages/Home.tsx';
@@ -95,6 +100,29 @@ export function createAppRouter() {
               path: 'pricing',
               Component: Pricing,
               ...page('Pricing', 'Public'),
+            },
+            {
+              path: 'research',
+              Component: Research,
+              ...page('Research', 'Public'),
+            },
+            {
+              path: 'research/:slug',
+              Component: ResearchNote,
+              loader: noteLoader,
+              ...page('A note', 'Public'),
+            },
+            { path: 'help', Component: Help, ...page('Help', 'Public') },
+            {
+              path: 'help/:topic',
+              Component: HelpTopic,
+              loader: topicLoader,
+              ...page('A help topic', 'Public'),
+            },
+            {
+              path: 'agreements',
+              Component: Agreements,
+              ...page('Agreements', 'Public'),
             },
             { path: 'card', Component: PublicCard, ...page('Card', 'Public') },
           ],
