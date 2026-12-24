@@ -433,7 +433,11 @@ export function BarGauge({
         return (
           <Flex key={row.label} alignItems="center" gap="3" textSize="7">
             {/* The labels share one width, so the bars start level. */}
-            <Block mb="0" flexShrink="0" style={{ width: '32%' }}>
+            <Block
+              mb="0"
+              flexShrink="0"
+              style={{ width: '32%', minWidth: '5.25rem' }}
+            >
               <Span
                 display="block"
                 fontFamily="monospace"

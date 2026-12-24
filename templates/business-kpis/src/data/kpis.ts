@@ -319,7 +319,7 @@ export function formatMoney(
       : {
           notation: 'compact',
           minimumFractionDigits: Math.abs(value) < 1000 ? 0 : 1,
-          maximumFractionDigits: 1,
+          maximumFractionDigits: Math.abs(value) < 1000 ? 0 : 1,
         }),
   }).format(value);
 }
