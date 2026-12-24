@@ -3,7 +3,8 @@
  * docs/scripts/part-browser-test.mjs (`browser-test comettrail`): every page
  * fits its window, a market order fills, a limit order waits and cancels, an
  * order the balance can't cover is refused, the clock pauses, the card and
- * Reset, the home page's card panel in both themes, and the public coin and
+ * Reset, the days that run up to today, deposits, withdrawals and the
+ * history, the home page's card panel in both themes, and the public coin and
  * fees pages, whose sums match the app's ticket. Each scenario starts in a
  * browser context of its own.
  *
@@ -28,6 +29,11 @@ const SIGNED_IN = [
   '/app/markets',
   '/app/trade/BMTH',
   '/app/orders',
+  '/app/wallets',
+  '/app/deposit',
+  '/app/deposit?of=dollars',
+  '/app/withdraw',
+  '/app/history',
   '/app/card',
 ];
 
@@ -656,6 +662,195 @@ const SCENARIOS = {
       'and are still paused after a reload',
       (await live.getAttribute('aria-pressed')) === 'false'
     );
+  },
+
+  async 'a-deposit-arrives'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/app/wallets');
+    await page.getByRole('link', { name: 'Deposit Demo Dollar' }).click();
+    const field = page.getByRole('textbox', { name: /^Amount/ });
+    await field.fill('20000');
+    await page.getByRole('button', { name: /^Pretend/ }).click();
+    await page.getByText('One deposit brings $10,000 at most.').waitFor();
+    await field.fill('500');
+    await page.getByRole('button', { name: 'Pretend $500.00 arrived' }).click();
+    await page.getByText('$500.00 arrived.', { exact: true }).waitFor();
+    await page.getByRole('radio', { name: 'Coins' }).click();
+    await page.getByLabel('Coin', { exact: true }).selectOption('SRRL');
+    await page.getByText('demo-srrl-casey', { exact: false }).waitFor();
+    await page
+      .getByRole('button', { name: 'Pretend 300 SRRL arrived' })
+      .click();
+    await page.getByText('300 SRRL arrived.', { exact: true }).waitFor();
+    const after = await account(page);
+    expect('the dollars arrive', after.cash === before.cash + 500);
+    expect('and the coins', after.coins.SRRL === before.coins.SRRL + 300);
+    expect(
+      'the newest deposit is the first listed',
+      after.moves[0].symbol === 'SRRL' && after.moves[1].amount === 500
+    );
+    await page.close();
+  },
+
+  async 'a-withdrawal-is-checked-and-sent'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/app/withdraw?coin=BMTH');
+    const check = page.getByRole('button', { name: 'Check it over' });
+    await amount(page).fill('100');
+    await page.getByText('A new address').click();
+    const to = page.getByLabel('Made-up address');
+    // Shaped like a real one, though it's nobody's.
+    await to.fill(`0x${'0'.repeat(40)}`);
+    await check.click();
+    await page.getByText(/A real address is never taken here/).waitFor();
+    expect(
+      'an address that is not a demo one goes no further',
+      (await page.getByRole('dialog').count()) === 0
+    );
+    await to.fill('demo-bmth-a-friend-of-mine');
+    await check.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText('99.75 BMTH').waitFor();
+    await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByText('100 BMTH is on its way.').waitFor();
+    const after = await account(page);
+    expect(
+      'what is sent leaves, its fee with it',
+      after.coins.BMTH === before.coins.BMTH - 100 &&
+        after.moves[0].fee === 0.25,
+      after.moves[0]
+    );
+    // What it was worth counts against the day, before the fee.
+    const { worth } = after.moves[0];
+    expect(
+      "today's limit counts all of it",
+      (await page.getByText(/ sent today$/).innerText()).startsWith(
+        `$${worth.toFixed(2)} of $5,000`
+      ),
+      worth
+    );
+    await amount(page).fill('740');
+    await check.click();
+    // 740 are free and worth under the limit alone, but not with today's.
+    const over = 740 * (worth / 100) + worth > 5000;
+    expect(
+      'the day has a limit',
+      !over ||
+        (await page.getByText(/That goes over the \$5,000/).count()) === 1,
+      worth
+    );
+    await open(page, app, '/app/history');
+    const row = page.getByRole('row').nth(1);
+    expect(
+      'the history says it is on its way',
+      /Withdrew[^]*demo-bmth-a-friend-of-mine[^]*On its way/.test(
+        await row.innerText()
+      ),
+      await row.innerText()
+    );
+    await page.close();
+  },
+
+  // The page checks first, and the mock checks again.
+  async 'the-mock-refuses-what-the-page-would'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    const send = (path, move) =>
+      page.evaluate(
+        async ([to, body]) =>
+          (
+            await fetch(`/api/exchange/${to}`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            })
+          ).status,
+        [path, move]
+      );
+    const to = 'demo-bmth-drawer';
+    const bank = 'My demo bank account';
+    for (const [what, path, move] of [
+      [
+        'more than is free',
+        'withdraw',
+        { symbol: 'BMTH', amount: 841, to, price: 1 },
+      ],
+      [
+        'more than a day allows',
+        'withdraw',
+        { symbol: 'BMTH', amount: 500, to, price: 11 },
+      ],
+      [
+        'an address of another coin',
+        'withdraw',
+        { symbol: 'SRRL', amount: 1, to, price: 1 },
+      ],
+      [
+        'dollars to anywhere else',
+        'withdraw',
+        { symbol: 'DDLR', amount: 1, to },
+      ],
+      [
+        'what an order holds',
+        'withdraw',
+        { symbol: 'DDLR', amount: before.cash, to: bank },
+      ],
+      [
+        'nothing at all',
+        'withdraw',
+        { symbol: 'BMTH', amount: 0, to, price: 1 },
+      ],
+      ['a coin nobody lists', 'deposit', { symbol: 'NOPE', price: 1 }],
+      ['too many dollars', 'deposit', { symbol: 'DDLR', amount: 10001 }],
+    ])
+      expect(`${what} is refused`, (await send(path, move)) === 400);
+    expect(
+      'and nothing moved',
+      JSON.stringify(await account(page)) === JSON.stringify(before)
+    );
+    await page.close();
+  },
+
+  async 'the-history-narrows-and-saves'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/history');
+    const rows = () => page.locator('tbody tr').count();
+    const recent = await rows();
+    await page.getByLabel('When', { exact: true }).selectOption('All dates');
+    expect(
+      'all dates has more',
+      await settles(async () => (await rows()) > recent)
+    );
+    await page.getByLabel('What', { exact: true }).selectOption('Withdrawals');
+    await page.getByLabel('Coin', { exact: true }).selectOption('Saltlight');
+    expect(
+      'one withdrawal of Saltlight',
+      await settles(async () => (await rows()) === 1)
+    );
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save as a CSV file' }).click(),
+    ]);
+    let text = '';
+    for await (const chunk of await download.createReadStream()) text += chunk;
+    const lines = text.split('\r\n');
+    expect(
+      'the file holds what the page shows',
+      lines.length === 2 &&
+        lines[0] === '"Day","What","Detail","Amount","Status"' &&
+        lines[1].includes('400 SLLT'),
+      text
+    );
+    expect(
+      'and no cell a spreadsheet would work out',
+      !/(^|,)"[=+@-]/m.test(text),
+      text
+    );
+    await page.getByLabel('What', { exact: true }).selectOption('Cashback');
+    await page.getByText(/Nothing like that here/).waitFor();
+    await page.close();
   },
 
   async 'the-card-panel-reads-in-both-themes'({ browser, app, expect }) {

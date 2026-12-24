@@ -3,6 +3,7 @@
 // filled did so at a price that day's chart shows: a new seed or price in
 // coins.ts means new ones here.
 import { dateBack } from './days';
+import { DDLR, DEMO_BANK, otherWallet, type Move } from './moves';
 
 /**
  * How many days back the seed puts something. The mock dates it again each
@@ -26,6 +27,8 @@ export interface Order {
   when: string;
   /** For one the seed made, how many days back that is. */
   back?: number;
+  /** The moment, for one made here, so a day's own keep their order. */
+  at?: number;
 }
 
 export interface Cashback {
@@ -47,6 +50,8 @@ export interface ExchangeState {
   coins: Record<string, number>;
   /** The newest first. */
   orders: Order[];
+  /** What came in and what went out. */
+  moves: Move[];
   watched: string[];
   frozen: boolean;
   /** The coin the card pays back in. */
@@ -116,6 +121,91 @@ export const seedState = (): ExchangeState => ({
       amount: 840,
       status: 'filled',
       ...ago(18),
+    },
+  ],
+  moves: [
+    {
+      id: 'm9',
+      kind: 'withdrawal',
+      symbol: DDLR,
+      amount: 250,
+      fee: 0,
+      worth: 250,
+      to: DEMO_BANK,
+      ...ago(2),
+    },
+    {
+      id: 'm8',
+      kind: 'deposit',
+      symbol: 'SRRL',
+      amount: 1200,
+      fee: 0,
+      worth: 760,
+      ...ago(6),
+    },
+    {
+      id: 'm7',
+      kind: 'withdrawal',
+      symbol: 'SLLT',
+      amount: 400,
+      fee: 1,
+      worth: 88,
+      to: otherWallet({ symbol: 'SLLT' }),
+      ...ago(10),
+    },
+    {
+      id: 'm6',
+      kind: 'deposit',
+      symbol: DDLR,
+      amount: 1500,
+      fee: 0,
+      worth: 1500,
+      ...ago(14),
+    },
+    {
+      id: 'm5',
+      kind: 'deposit',
+      symbol: 'FNNL',
+      amount: 1.25,
+      fee: 0,
+      worth: 1450,
+      ...ago(19),
+    },
+    {
+      id: 'm4',
+      kind: 'deposit',
+      symbol: DDLR,
+      amount: 6000,
+      fee: 0,
+      worth: 6000,
+      ...ago(20),
+    },
+    {
+      id: 'm3',
+      kind: 'deposit',
+      symbol: 'SRRL',
+      amount: 3000,
+      fee: 0,
+      worth: 1880,
+      ...ago(34),
+    },
+    {
+      id: 'm2',
+      kind: 'deposit',
+      symbol: 'PDLS',
+      amount: 9000,
+      fee: 0,
+      worth: 320,
+      ...ago(37),
+    },
+    {
+      id: 'm1',
+      kind: 'deposit',
+      symbol: 'SLLT',
+      amount: 400,
+      fee: 0,
+      worth: 90,
+      ...ago(41),
     },
   ],
   watched: ['BMTH', 'SRRL'],

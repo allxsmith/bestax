@@ -1,0 +1,332 @@
+import { useId, useState } from 'react';
+import { Link, useLoaderData, useSearchParams } from 'react-router';
+import {
+  Block,
+  Button,
+  Column,
+  Columns,
+  DescriptionList,
+  Input,
+  Paragraph,
+  Progress,
+  RadioCard,
+  Radios,
+} from '@allxsmith/bestax-bulma';
+import {
+  AccountDialog,
+  DialogActions,
+} from '../blocks/auth-kit/components/AccountDialog.tsx';
+import {
+  Callout,
+  ChoiceGrid,
+  PageHeader,
+  dollars,
+  money,
+  typedAmount,
+  useChange,
+} from '../blocks/fintech-kit';
+import { useQuote } from '../blocks/market-data';
+import { OrderTicket } from '../blocks/order-ticket';
+import { SectionBox } from '../blocks/section-box';
+import { exchangeApi, type ExchangeState } from '../api';
+import { CoinSelect } from '../composites/CoinSelect';
+import { wholeCoins, writeCoins } from '../data/coins';
+import { freeCash, freeCoins } from '../data/funds';
+import {
+  DAY_LIMIT,
+  DDLR,
+  DEMO_BANK,
+  SEND_FEE,
+  SEND_FEE_TEXT,
+  addressProblem,
+  addressStart,
+  askedCoin,
+  otherWallet,
+  sentToday,
+} from '../data/moves';
+
+export async function withdrawLoader() {
+  return exchangeApi.account();
+}
+
+/** Sends demo dollars or a coin out, checked over first. */
+export function Withdraw() {
+  const account = useLoaderData<typeof withdrawLoader>();
+  const [asked, ask] = useSearchParams();
+  const isCash = asked.get('of') === 'dollars';
+  const symbol = isCash ? DDLR : askedCoin(asked.get('coin')).symbol;
+  const [said, setSaid] = useState('');
+  const go = (next: Record<string, string>) => {
+    setSaid('');
+    ask(next, { replace: true, preventScrollReset: true });
+  };
+  return (
+    <>
+      <PageHeader
+        title="Withdraw"
+        description="Send demo dollars or a coin out. Nothing really leaves."
+      />
+      <Block role="status" mb="0">
+        {said && (
+          <Callout color="success" icon="paper-plane" title={said}>
+            It lands tomorrow. <Link to="/app/history">See the history</Link>
+          </Callout>
+        )}
+      </Block>
+      <Send
+        key={symbol}
+        account={account}
+        symbol={symbol}
+        onCash={cash => go(cash ? { of: 'dollars' } : {})}
+        onCoin={coin => go({ coin })}
+        onSaid={setSaid}
+      />
+    </>
+  );
+}
+
+function Send({
+  account,
+  symbol,
+  onCash,
+  onCoin,
+  onSaid,
+}: {
+  account: ExchangeState;
+  symbol: string;
+  onCash: (isCash: boolean) => void;
+  onCoin: (symbol: string) => void;
+  onSaid: (words: string) => void;
+}) {
+  const isCash = symbol === DDLR;
+  const coin = askedCoin(symbol);
+  const quote = useQuote(coin);
+  const price = isCash ? 1 : quote.price;
+  const id = useId();
+  const { busy, error, run } = useChange();
+  const [text, setText] = useState('');
+  const [where, setWhere] = useState('other');
+  const [typed, setTyped] = useState('');
+  const [checked, setChecked] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+
+  const free = isCash ? freeCash(account) : freeCoins(account, symbol);
+  const amount = isCash
+    ? Math.round(typedAmount(text) * 100) / 100
+    : wholeCoins(typedAmount(text));
+  const counts = amount > 0;
+  const fee = counts && !isCash ? wholeCoins(amount * SEND_FEE) : 0;
+  const left = counts ? wholeCoins(amount - fee) : 0;
+  const worth = counts ? amount * price : 0;
+  const sent = sentToday(account.moves);
+  const write = (count: number) =>
+    isCash ? money(count) : `${writeCoins(count)} ${symbol}`;
+  // Rounded down, so a whole share never comes to more than there is.
+  const step = isCash ? 100 : 1e4;
+  const part = (share: number) =>
+    String(Math.max(0, Math.floor((free * share * step) / 100 + 1e-6) / step));
+  const problem = !counts
+    ? 'Enter an amount over zero.'
+    : amount > free
+      ? `The most you can send is ${write(Number(part(100)))}.`
+      : sent + worth > DAY_LIMIT
+        ? `That goes over the ${dollars(DAY_LIMIT)} a day. ${money(Math.max(0, DAY_LIMIT - sent))} is left today.`
+        : undefined;
+  const to = isCash ? DEMO_BANK : where === 'other' ? otherWallet(coin) : typed;
+  const badAddress =
+    isCash || where === 'other' ? undefined : addressProblem(coin, typed);
+  const share = Math.min(100, ((sent + worth) / DAY_LIMIT) * 100);
+
+  return (
+    <>
+      <Columns isDesktop>
+        <Column sizeDesktop="7">
+          <OrderTicket
+            label="Withdraw"
+            sides={[
+              { id: 'dollars', label: 'Demo dollars' },
+              { id: 'coins', label: 'Coins' },
+            ]}
+            side={isCash ? 'dollars' : 'coins'}
+            onSide={side => onCash(side === 'dollars')}
+            balance={`Free ${write(free)}`}
+            amount={text}
+            onAmount={next => {
+              setText(next);
+              setChecked(false);
+              onSaid('');
+            }}
+            problem={checked ? problem : undefined}
+            prefix={isCash ? '$' : undefined}
+            suffix={isCash ? undefined : symbol}
+            quick={[25, 50, 75, 100].map(each => ({
+              label: each === 100 ? 'Max' : `${each}%`,
+              amount: part(each),
+            }))}
+            summary={[
+              {
+                label: 'You send',
+                value:
+                  counts && !isCash
+                    ? `${write(amount)}, ${money(worth)}`
+                    : write(counts ? amount : 0),
+              },
+              isCash
+                ? { label: 'Fee', value: 'Free' }
+                : {
+                    label: `Fee, ${SEND_FEE_TEXT}`,
+                    value: counts
+                      ? `${write(fee)}, ${money(fee * price)}`
+                      : write(0),
+                  },
+              { label: 'Arrives', value: write(left), strong: true },
+            ]}
+            submit="Check it over"
+            onSubmit={() => {
+              setChecked(true);
+              if (!problem && !badAddress) setConfirming(true);
+            }}
+            notice="Nothing leaves your browser, and nothing arrives anywhere."
+          >
+            {!isCash && (
+              <>
+                <CoinSelect coin={coin} onCoin={onCoin} />
+                <Radios
+                  label="Send it to"
+                  name="to"
+                  value={where}
+                  onChange={next => {
+                    setWhere(next);
+                    setChecked(false);
+                  }}
+                >
+                  <ChoiceGrid columns={2}>
+                    <RadioCard
+                      value="other"
+                      title="My other wallet"
+                      description="An invented one, in a drawer"
+                    />
+                    <RadioCard
+                      value="new"
+                      title="A new address"
+                      description="One you make up"
+                    />
+                  </ChoiceGrid>
+                </Radios>
+                {where === 'new' && (
+                  <Input
+                    id={`${id}-to`}
+                    label="Made-up address"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    placeholder={`${addressStart(coin)}…`}
+                    value={typed}
+                    color={checked && badAddress ? 'danger' : undefined}
+                    message={
+                      (checked && badAddress) ||
+                      `Starts with ${addressStart(coin)}. Never give a real one.`
+                    }
+                    onChange={event => {
+                      setTyped(event.target.value);
+                      setChecked(false);
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </OrderTicket>
+        </Column>
+        <Column>
+          <SectionBox
+            icon="gauge"
+            title="Today's limit"
+            note={`${dollars(DAY_LIMIT)} a day, dollars and coins together`}
+          >
+            <Progress
+              aria-label="Of today's limit, with this one"
+              value={share}
+              max={100}
+              color={sent + worth > DAY_LIMIT ? 'danger' : 'primary'}
+              size="small"
+              mb="3"
+            />
+            <Paragraph>
+              {money(sent + worth)} of {dollars(DAY_LIMIT)}
+              {counts ? ' with this one' : ' sent today'}
+            </Paragraph>
+            <Paragraph textSize="7" mt="2">
+              It counts what you send, before the fee comes out.
+            </Paragraph>
+          </SectionBox>
+          <Block mt="5">
+            <Callout icon="lock" title="Held by an order?">
+              Dollars and coins an open order holds can&apos;t be sent. Cancel
+              the order to free them. <Link to="/app/orders">Open Orders</Link>
+            </Callout>
+          </Block>
+        </Column>
+      </Columns>
+      {confirming && (
+        <AccountDialog
+          icon="paper-plane"
+          title={`Send ${write(amount)}?`}
+          intro="A real exchange couldn't call this back, so read it once more."
+          onClose={busy ? undefined : () => setConfirming(false)}
+          footer={
+            <DialogActions
+              onCancel={busy ? undefined : () => setConfirming(false)}
+            >
+              <Button
+                color="primary"
+                isLoading={busy}
+                onClick={async () => {
+                  const words = `${write(amount)} is on its way.`;
+                  if (
+                    await run(() =>
+                      exchangeApi.withdraw({ symbol, amount, to, price })
+                    )
+                  ) {
+                    setConfirming(false);
+                    setText('');
+                    setChecked(false);
+                    onSaid(words);
+                  }
+                }}
+              >
+                Send it
+              </Button>
+            </DialogActions>
+          }
+        >
+          {error && (
+            <Callout
+              color="danger"
+              icon="circle-exclamation"
+              title={error}
+              role="alert"
+            />
+          )}
+          <DescriptionList hasDividers>
+            <DescriptionList.Item
+              label="To"
+              value={
+                <Block mb="0" style={{ overflowWrap: 'anywhere' }}>
+                  {to}
+                </Block>
+              }
+            />
+            <DescriptionList.Item
+              label="Fee"
+              value={isCash ? 'Free' : write(fee)}
+            />
+            <DescriptionList.Item
+              label="Arrives tomorrow"
+              value={write(left)}
+            />
+          </DescriptionList>
+        </AccountDialog>
+      )}
+    </>
+  );
+}

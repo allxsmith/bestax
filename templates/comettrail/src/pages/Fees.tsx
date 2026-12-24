@@ -40,6 +40,7 @@ import { Band, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { SectionBox } from '../blocks/section-box';
 import { COINS, FEE, coinOf } from '../data/coins';
 import { FEE_TEXT, buying, selling } from '../data/costs';
+import { SEND_FEE_TEXT } from '../data/moves';
 import { lastMonths } from '../data/days';
 
 const LISTS = [
@@ -51,6 +52,16 @@ const LISTS = [
       ['Limit order, once it fills', FEE_TEXT],
       ['Limit order, while it waits', 'Free'],
       ['Canceling an order', 'Free'],
+    ],
+  },
+  {
+    icon: 'wallet',
+    title: 'In and out',
+    fees: [
+      ['Depositing', 'Free'],
+      ['Withdrawing demo dollars', 'Free'],
+      ['Sending coins out', SEND_FEE_TEXT],
+      ['Keeping coins here', 'Free'],
     ],
   },
   {

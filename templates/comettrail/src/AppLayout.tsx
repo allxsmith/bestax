@@ -51,6 +51,15 @@ export function AppLayout() {
       ],
     },
     {
+      label: 'Money',
+      items: [
+        { to: '/app/wallets', label: 'Wallets', icon: 'wallet' },
+        { to: '/app/deposit', label: 'Deposit', icon: 'arrow-down' },
+        { to: '/app/withdraw', label: 'Withdraw', icon: 'arrow-up' },
+        { to: '/app/history', label: 'History', icon: 'clock-rotate-left' },
+      ],
+    },
+    {
       label: 'Account',
       items: [
         { to: '/app/card', label: 'Card', icon: 'credit-card' },
