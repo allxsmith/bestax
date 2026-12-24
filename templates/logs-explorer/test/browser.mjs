@@ -404,6 +404,26 @@ export async function run({
           broken.join(', ')
         );
       }
+      // The page is 320 px wide by now.
+      const matches = page.locator('#matches');
+      await matches
+        .getByRole('button', { name: /^Fields of the line/ })
+        .first()
+        .click();
+      await matches
+        .getByRole('button', { name: 'Only this request' })
+        .waitFor();
+      const cut = await matches.evaluate(panel => {
+        const { right } = panel.getBoundingClientRect();
+        return [...panel.querySelectorAll('tbody td, tbody td *')]
+          .filter(node => node.getBoundingClientRect().right > right + 1)
+          .map(node => node.textContent.trim().slice(0, 40));
+      });
+      record(
+        'a line and its fields fit the narrowest phone',
+        cut.length === 0,
+        [...new Set(cut)].slice(0, 5).join(' | ')
+      );
       record('no page threw an error', errors.length === 0, errors.join('; '));
       await page.context().close();
     },

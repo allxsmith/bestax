@@ -30,7 +30,7 @@ import {
 } from '@allxsmith/bestax-charts';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { Sparkline } from '../chart-panel';
-import { usePanel, type PanelData } from '../dashboard-shell';
+import { usePanel, useWide, type PanelData } from '../dashboard-shell';
 import { placeMarks, useWidth, type Mark } from './marks.ts';
 import './dashboard-panels.css';
 
@@ -590,6 +590,9 @@ export function LogList({
   actions?: (line: LogLine) => ReactNode;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  // On the narrowest phones the time and level go above the message, which
+  // has no room beside them.
+  const roomy = useWide('phone');
   if (lines.length === 0) return <PanelEmpty title={empty} />;
   return (
     <Table isFullwidth isNarrow isHoverable isResponsive textSize="7" mb="0">
@@ -598,14 +601,20 @@ export function LogList({
           <Table.Th>
             <Span visibility="sr-only">Fields</Span>
           </Table.Th>
-          <Table.Th>Time</Table.Th>
-          <Table.Th>Level</Table.Th>
-          <Table.Th>Message</Table.Th>
+          {roomy && <Table.Th>Time</Table.Th>}
+          {roomy && <Table.Th>Level</Table.Th>}
+          <Table.Th>{roomy ? 'Message' : 'Time, level and message'}</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
         {lines.map(line => {
           const shown = open === line.id;
+          const time = (
+            <Span fontFamily="monospace" textColor="grey">
+              {line.time}
+            </Span>
+          );
+          const level = <LevelTag level={line.level} />;
           return (
             <Table.Tr key={line.id}>
               <Table.Td>
@@ -620,15 +629,15 @@ export function LogList({
                   />
                 )}
               </Table.Td>
+              {roomy && <Table.Td>{time}</Table.Td>}
+              {roomy && <Table.Td>{level}</Table.Td>}
               <Table.Td>
-                <Span fontFamily="monospace" textColor="grey">
-                  {line.time}
-                </Span>
-              </Table.Td>
-              <Table.Td>
-                <LevelTag level={line.level} />
-              </Table.Td>
-              <Table.Td>
+                {!roomy && (
+                  <Flex alignItems="center" gap="2" mb="1">
+                    {time}
+                    {level}
+                  </Flex>
+                )}
                 <Span fontFamily="monospace">
                   {line.source && <Strong mr="2">{line.source}</Strong>}
                   {line.message}
