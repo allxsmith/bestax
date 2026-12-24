@@ -1,22 +1,35 @@
 import { useState } from 'react';
-import { useLoaderData } from 'react-router';
+import {
+  Form,
+  useLoaderData,
+  useNavigate,
+  useNavigation,
+  type ActionFunctionArgs,
+} from 'react-router';
 import {
   Block,
   Box,
   Button,
+  Buttons,
   Column,
   Columns,
   Divider,
   Flex,
   Icon,
+  Paragraph,
   Progress,
   RadioCard,
   Radios,
   Span,
   Strong,
 } from '@allxsmith/bestax-bulma';
-import { useSession } from '../blocks/auth-kit';
-import { LimitsDialog, ReplaceDialog } from '../blocks/card-dialogs';
+import { StepUpDialog, useSession, withStepUp } from '../blocks/auth-kit';
+import {
+  LimitsDialog,
+  NumberDialog,
+  ReplaceDialog,
+  TravelDialog,
+} from '../blocks/card-dialogs';
 import {
   Callout,
   ChoiceGrid,
@@ -26,19 +39,26 @@ import {
   PaymentRow,
   SavedSwitch,
   dollars,
+  ending,
   money,
   useSavedChoice,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { exchangeApi } from '../api';
 import { CardFace } from '../composites/CardFace';
+import { useAnswer } from '../composites/useAnswer';
+import { useToday } from '../composites/useToday';
 import { COINS, coinOf } from '../data/coins';
-import { MOST, REASONS, SPEEDS, type Place } from '../data/seed';
+import { MOST, REASONS, SPEEDS, VIRTUAL, type Place } from '../data/seed';
 import { writeDate } from '../data/days';
 
 export async function cardLoader() {
   return exchangeApi.card();
 }
+
+// Shows the virtual card's number, once the visitor confirms it's them.
+export const cardAction = ({ request }: ActionFunctionArgs) =>
+  withStepUp(request, () => exchangeApi.reveal());
 
 const PLACES: { place: Place; title: string }[] = [
   { place: 'online', title: 'Online shops' },
@@ -51,9 +71,21 @@ export function CardPage() {
   const { state, rate, spent, cashback } = useLoaderData<typeof cardLoader>();
   const { last4, limits, works, replacement, frozen } = state;
   const session = useSession();
-  const [open, setOpen] = useState<'limits' | 'replace'>();
+  const [open, setOpen] = useState<'limits' | 'replace' | 'travel'>();
   const close = () => setOpen(undefined);
   const isOn = { ...works, cash: limits.cashDay > 0 };
+  // A trip lasts through its last day, by the visitor's own calendar.
+  const today = useToday();
+  const trip = state.travel && state.travel.to >= today ? state.travel : null;
+  const navigate = useNavigate();
+  const isAsking = useNavigation().state === 'submitting';
+  // The answer has the number in it. It goes from the page as its dialog does,
+  // and from the router as the page loads again.
+  const { answer, drop } = useAnswer<typeof cardAction>();
+  const forget = () => {
+    drop();
+    void navigate('.', { replace: true, preventScrollReset: true });
+  };
   const { value, choose, error } = useSavedChoice(
     state.cashbackIn,
     exchangeApi.cashbackIn
@@ -78,11 +110,46 @@ export function CardPage() {
               </FreezeSwitch>
             </Block>
             <Divider my="4" />
-            <Button onClick={() => setOpen('replace')}>
-              <Icon name="rotate" />
-              <Span>Replace the card</Span>
-            </Button>
+            {answer && 'error' in answer && !('stepUp' in answer) && (
+              <Callout
+                color="danger"
+                icon="circle-exclamation"
+                title={answer.error}
+                role="alert"
+              />
+            )}
+            <Buttons mb="0">
+              <Form method="post" preventScrollReset>
+                <Button type="submit" isLoading={isAsking}>
+                  <Icon name="eye" />
+                  <Span>Show the virtual card</Span>
+                </Button>
+              </Form>
+              <Button onClick={() => setOpen('replace')}>
+                <Icon name="rotate" />
+                <Span>Replace</Span>
+              </Button>
+              <Button onClick={() => setOpen('travel')}>
+                <Icon name="plane" />
+                <Span>Travel</Span>
+              </Button>
+            </Buttons>
           </Box>
+          {trip && (
+            <Callout
+              color="info"
+              icon="plane"
+              title={`Traveling: ${trip.countries.join(', ')}`}
+              role="status"
+            >
+              {writeDate(trip.from)} to {writeDate(trip.to)}.{' '}
+              {frozen
+                ? "The card is frozen, so it won't work there until you turn that off."
+                : works.abroad
+                  ? 'The card works in every country, so it needs no notice for these.'
+                  : 'The card works there on those days, though other countries are off.'}
+            </Callout>
+          )}
           {replacement && (
             <Callout
               color="info"
@@ -180,6 +247,10 @@ export function CardPage() {
                 </SavedSwitch>
               </Block>
             ))}
+            <Paragraph textSize="7" textColor="grey" mt="4">
+              The virtual card {ending(VIRTUAL.number.slice(-4))} follows the
+              same switches.
+            </Paragraph>
           </SectionBox>
           <SectionBox
             icon="coins"
@@ -233,6 +304,30 @@ export function CardPage() {
           </SectionBox>
         </Column>
       </Columns>
+      {answer && 'stepUp' in answer && (
+        <StepUpDialog
+          {...answer.stepUp}
+          error={answer.error}
+          what="Showing the card number"
+          onClose={forget}
+        />
+      )}
+      {answer && 'done' in answer && (
+        <NumberDialog card={answer.done} onClose={forget}>
+          <CardFace holder={session?.user.name} number={answer.done.number} />
+        </NumberDialog>
+      )}
+      {open === 'travel' && (
+        <TravelDialog
+          notice={trip ?? undefined}
+          intro="Say where and when, so the card works there."
+          covers="It covers the card and the virtual one, and only for those days."
+          onSave={exchangeApi.travel}
+          onRemove={exchangeApi.stayHome}
+          onSaved={close}
+          onClose={close}
+        />
+      )}
       {open === 'limits' && (
         <LimitsDialog
           limits={limits}
