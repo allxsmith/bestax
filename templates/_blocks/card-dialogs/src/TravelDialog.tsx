@@ -1,10 +1,13 @@
-// A travel notice: where, and the days there, so charges go through.
-import { useRef, useState, type FormEvent } from 'react';
+// A travel notice: where, and the days there. It starts from the saved one,
+// when there is one, to change or take back.
+import { useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
   Block,
   Button,
   DateRangeInput,
+  Icon,
   Paragraph,
+  Span,
   StatusRegion,
   Taginput,
   type DateRangeValue,
@@ -12,10 +15,16 @@ import {
 import {
   AccountDialog,
   DialogActions,
-} from '../blocks/auth-kit/components/AccountDialog.tsx';
-import { Callout, useChange } from '../blocks/fintech-kit';
-import { bankApi } from '../api';
-import { DAY_FORMAT, isoDay, parseDay } from '../data/days';
+} from '../auth-kit/components/AccountDialog.tsx';
+import { Callout, useChange } from '../fintech-kit';
+import { DAY_FORMAT, isoDay, localDay, parseDay } from './days';
+
+/** Where a card's holder is going, and the first and last day, as YYYY-MM-DD. */
+export interface TravelNotice {
+  countries: string[];
+  from: string;
+  to: string;
+}
 
 const COUNTRIES = [
   'Argentina',
@@ -41,15 +50,36 @@ interface Said {
 const sayText = ({ text }: Said) => text;
 
 export function TravelDialog({
-  onClose,
+  notice,
+  countries: known = COUNTRIES,
+  intro = 'Say where and when, so charges there go through.',
+  covers,
+  onSave,
+  onRemove,
   onSaved,
+  onClose,
 }: {
-  onClose: () => void;
+  /** The saved notice, to change it. Without one the dialog starts empty. */
+  notice?: TravelNotice;
+  /** The countries offered as the visitor types. */
+  countries?: string[];
+  intro?: ReactNode;
+  /** The line under the days: which cards the notice covers. */
+  covers?: ReactNode;
+  /** Saves the notice, and rejects with what to say when it can't. */
+  onSave: (notice: TravelNotice) => Promise<unknown>;
+  /** Takes the saved notice back. Without it the dialog doesn't offer to. */
+  onRemove?: () => Promise<unknown>;
+  /** Called once it's saved or removed and the page's figures have loaded again. */
   onSaved: () => void;
+  onClose: () => void;
 }) {
   const { busy, error, run } = useChange();
-  const [countries, setCountries] = useState<string[]>([]);
-  const [[from, to], setDays] = useState<DateRangeValue>([null, null]);
+  const [countries, setCountries] = useState(notice?.countries ?? []);
+  const [[from, to], setDays] = useState<DateRangeValue>(
+    notice ? [localDay(notice.from), localDay(notice.to)] : [null, null]
+  );
+  const [removing, setRemoving] = useState(false);
   // What was typed for each day, when the field can't take it: it puts back the
   // day it had, so the line under it says why, and saving stops while either end
   // has one. An end's goes when that end is left with a day that reads, or takes
@@ -83,7 +113,7 @@ export function TravelDialog({
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
-    const notice = {
+    const next = {
       countries,
       from: from ? isoDay(from) : '',
       to: to ? isoDay(to) : '',
@@ -92,15 +122,20 @@ export function TravelDialog({
     setSaid(now => now.filter(({ end }) => end !== (refused[0] ? 0 : 1)));
     const saved = await run(async () => {
       if (wrong) throw new Error(`${wrong}. Type that day again, then save.`);
-      await bankApi.addTravel(notice);
+      await onSave(next);
     });
     if (saved) onSaved();
+  };
+  const remove = async () => {
+    setRemoving(true);
+    if (onRemove && (await run(onRemove))) onSaved();
+    setRemoving(false);
   };
   return (
     <AccountDialog
       icon="plane"
       title="Travel notice"
-      intro="Say where and when, so charges there go through."
+      intro={intro}
       onClose={busy ? undefined : onClose}
       footer={
         <DialogActions onCancel={busy ? undefined : onClose}>
@@ -108,7 +143,8 @@ export function TravelDialog({
             type="submit"
             form="travel-notice"
             color="primary"
-            isLoading={busy}
+            isLoading={busy && !removing}
+            disabled={removing}
           >
             Save the notice
           </Button>
@@ -126,7 +162,7 @@ export function TravelDialog({
         )}
         <Taginput
           label="Where"
-          data={COUNTRIES}
+          data={known}
           openOnFocus
           placeholder="Add a country"
           value={countries}
@@ -173,9 +209,23 @@ export function TravelDialog({
           />
           <StatusRegion items={said} describe={sayText} />
         </Block>
-        <Paragraph textSize="7" textColor="grey">
-          It covers the Everyday card and the virtual one.
-        </Paragraph>
+        {covers && (
+          <Paragraph textSize="7" textColor="grey">
+            {covers}
+          </Paragraph>
+        )}
+        {notice && onRemove && (
+          <Button
+            size="small"
+            mt="4"
+            isLoading={removing}
+            disabled={busy}
+            onClick={() => void remove()}
+          >
+            <Icon name="trash" />
+            <Span>Remove the notice</Span>
+          </Button>
+        )}
       </form>
     </AccountDialog>
   );

@@ -16,7 +16,7 @@ import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { Apply } from './pages/Apply.tsx';
 import { Card, CompareCards } from './pages/Card.tsx';
-import { CardPage, cardLoader } from './pages/CardPage.tsx';
+import { CardPage, cardAction, cardLoader } from './pages/CardPage.tsx';
 import { CoinPage, coinLoader } from './pages/CoinPage.tsx';
 import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
 import { Deposit, depositLoader } from './pages/Deposit.tsx';
@@ -194,6 +194,7 @@ export function createAppRouter() {
               path: 'card',
               Component: CardPage,
               loader: cardLoader,
+              action: cardAction,
               ...page('Card', 'App'),
             },
             ...accountRoutes,

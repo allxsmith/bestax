@@ -1384,7 +1384,7 @@ const SCENARIOS = {
     const page = await signedIn(browser, app);
     await open(page, app, '/app/card');
     const replace = async (reason, speed) => {
-      await page.getByRole('button', { name: 'Replace the card' }).click();
+      await page.getByRole('button', { name: 'Replace', exact: true }).click();
       const dialog = page.getByRole('dialog', { name: 'Replace the card' });
       await dialog.getByText(reason).click();
       await dialog.getByText(speed).click();
@@ -1415,6 +1415,222 @@ const SCENARIOS = {
       last4 === '0002' && limits.monthly === 2000,
       last4
     );
+    await page.close();
+  },
+
+  // A notice opens other countries for a trip, and says so only when it does.
+  async 'a-trip-opens-other-countries'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280, {
+      at: '2026-12-24T12:00Z',
+      timezoneId: 'UTC',
+    });
+    await open(page, app, '/app/card');
+    const travel = page.getByRole('button', { name: 'Travel', exact: true });
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    const row = page.getByRole('status').filter({ hasText: 'Traveling' });
+    const save = trip.getByRole('button', { name: 'Save the notice' });
+    const go = async country => {
+      await trip.getByRole('combobox').first().fill(country);
+      await page.keyboard.press('Enter');
+    };
+    const days = async (from, to) => {
+      await trip.getByLabel('Start date').fill(from);
+      await trip.getByLabel('End date').fill(to);
+      await trip.getByLabel('End date').press('Tab');
+    };
+    await travel.click();
+    expect(
+      'with nothing saved, there is nothing to remove',
+      (await trip
+        .getByRole('button', { name: /Remove the notice/ })
+        .count()) === 0
+    );
+    await save.click();
+    await trip.getByText("Say where you're going.").waitFor();
+    await go('Portugal');
+    await days('12/01/2026', '12/20/2026');
+    await save.click();
+    await trip.getByText('That trip is over.').waitFor();
+    await days('12/24/2026', '12/26/2026');
+    await save.click();
+    await trip.waitFor({ state: 'detached' });
+    const words = async () => (await row.innerText()).replace(/\s+/g, ' ');
+    expect(
+      'other countries are off, so it opens these',
+      (await words()).includes('Traveling: Portugal') &&
+        (await words()).includes(
+          'Dec 24 to Dec 26. The card works there on those days, though other countries are off.'
+        ),
+      await words()
+    );
+    await page.getByText('In another country', { exact: true }).click();
+    expect(
+      'with them on it changes nothing, and says so',
+      await settles(async () => (await words()).includes('needs no notice')),
+      await words()
+    );
+    await page.getByText('Freeze the card').click();
+    expect(
+      'and a frozen card works nowhere',
+      await settles(async () => (await words()).includes("won't work there")),
+      await words()
+    );
+    await page.getByText('Freeze the card').click();
+    await settles(async () => !(await account(page)).frozen);
+    // The dialog opens on what's saved, to change it.
+    await travel.click();
+    expect(
+      'the saved trip is there to change',
+      (await trip.getByLabel('Start date').inputValue()) === '12/24/2026' &&
+        (await trip.getByLabel('End date').inputValue()) === '12/26/2026' &&
+        (await trip.getByText('Portugal').first().isVisible())
+    );
+    await go('Morocco');
+    await save.click();
+    await trip.waitFor({ state: 'detached' });
+    const { travel: kept } = await account(page);
+    expect(
+      'and saving changes that one',
+      JSON.stringify(kept) ===
+        JSON.stringify({
+          countries: ['Portugal', 'Morocco'],
+          from: '2026-12-24',
+          to: '2026-12-26',
+        }),
+      kept
+    );
+    // Two minutes over the last midnight, with no reload.
+    await page.context().clock.setFixedTime(new Date('2026-12-26T23:59:00Z'));
+    await page.waitForTimeout(11_000);
+    expect('it lasts through its last day', await row.isVisible());
+    await page.context().clock.setFixedTime(new Date('2026-12-27T00:01:00Z'));
+    await row.waitFor({ state: 'detached', timeout: 20_000 });
+    expect('and is gone after it, on a page left open', true);
+    await page.context().close();
+  },
+
+  async 'a-trip-can-be-taken-back'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await page.evaluate(async () => {
+      const next = `${new Date().getFullYear() + 1}`;
+      await fetch('/api/exchange/card/travel', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          countries: ['Iceland'],
+          from: `${next}-01-09`,
+          to: `${next}-01-20`,
+        }),
+      });
+    });
+    await open(page, app, '/app/card');
+    const row = page.getByRole('status').filter({ hasText: 'Traveling' });
+    await row.waitFor();
+    await page.getByRole('button', { name: 'Travel', exact: true }).click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    await trip.getByRole('button', { name: 'Remove the notice' }).click();
+    await trip.waitFor({ state: 'detached' });
+    expect(
+      'removing it takes it off the page and the card',
+      !(await row.isVisible()) && !(await account(page)).travel
+    );
+    const refused = await page.evaluate(async () => {
+      const statuses = [];
+      for (const notice of [
+        { countries: [], from: '2099-01-09', to: '2099-01-20' },
+        { countries: 'Iceland', from: '2099-01-09', to: '2099-01-20' },
+        { countries: ['Iceland'], from: '2099-02-30', to: '2099-03-01' },
+        { countries: ['Iceland'], from: '01/09/2099', to: '01/20/2099' },
+        { countries: ['Iceland'], from: '2099-01-20', to: '2099-01-09' },
+        { countries: ['Iceland'], from: '2020-01-09', to: '2020-01-20' },
+      ])
+        statuses.push(
+          (
+            await fetch('/api/exchange/card/travel', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(notice),
+            })
+          ).status
+        );
+      return statuses;
+    });
+    expect(
+      'and the mock refuses a trip that makes no sense',
+      refused.every(status => status === 400),
+      refused
+    );
+    await page.close();
+  },
+
+  // The number shows after a fresh check, for a minute, and leaves the page
+  // with its dialog.
+  async 'the-virtual-number-shows-for-a-minute'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const NUMBER = '0000 0000 0000 0900';
+    const show = page.getByRole('button', { name: 'Show the virtual card' });
+    const dialog = page.getByRole('dialog', { name: 'The virtual card' });
+    const isGone = async () => !(await page.content()).includes(NUMBER);
+    await show.click();
+    await page.getByLabel('Your password').waitFor();
+    expect('no number before the check', await isGone());
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Cancel' })
+      .click();
+    await page.getByRole('dialog').waitFor({ state: 'detached' });
+    await show.click();
+    await confirm(page);
+    await dialog.getByText(NUMBER).first().waitFor();
+    const names = await dialog
+      .getByRole('button', { name: /^Copy/ })
+      .evaluateAll(all => all.map(one => one.getAttribute('aria-label')));
+    expect(
+      'each part has a copy button of its own name',
+      names.join() ===
+        'Copy the card number,Copy the expiry date,Copy the security code',
+      names
+    );
+    await dialog.getByRole('button', { name: 'Copy the card number' }).click();
+    expect(
+      'a copy is said aloud',
+      await settles(
+        async () =>
+          (await dialog
+            .getByRole('status')
+            .filter({ hasText: /cop(y|ied)/i })
+            .count()) > 0
+      )
+    );
+    expect(
+      'and the seconds are not',
+      await dialog
+        .getByText(/^Hides in 0:\d\d$/)
+        .evaluate(
+          node =>
+            node.getAttribute('role') === 'timer' &&
+            !node.closest(
+              '[aria-live="polite"], [aria-live="assertive"], [role="status"], [role="alert"]'
+            )
+        )
+    );
+    await dialog.getByRole('button', { name: 'Hide now' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    expect('hiding it takes the number off the page', await isGone());
+    // The check still holds, so the number comes at once. Its seconds are cut
+    // to a twentieth here, so its minute takes three.
+    await page.evaluate(() => {
+      const real = window.setInterval;
+      window.setInterval = (run, every, ...rest) =>
+        real(run, every === 1000 ? 50 : every, ...rest);
+    });
+    await show.click();
+    await dialog.waitFor();
+    await dialog.getByText(/^Hides in 0:[0-3]\d$/).waitFor();
+    expect('it counts down with the number up', !(await isGone()));
+    await dialog.waitFor({ state: 'detached' });
+    expect('then hides itself, number and all', await isGone());
     await page.close();
   },
 

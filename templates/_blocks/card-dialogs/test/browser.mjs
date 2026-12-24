@@ -124,7 +124,93 @@ const SCENARIOS = {
     expect('the order says both', true);
   },
 
-  // Both render at the end of the document, outside the page's own markup.
+  // A trip is kept as days, and opens again as it was saved.
+  async 'a-trip-is-kept-and-taken-back'({ page, expect }) {
+    await button(page, 'Travel').click();
+    const dialog = page.getByRole('dialog', { name: 'Travel notice' });
+    const remove = dialog.getByRole('button', { name: 'Remove the notice' });
+    await dialog.getByText('It covers this card.').waitFor();
+    expect('a new one has nothing to remove', (await remove.count()) === 0);
+    await dialog.getByRole('combobox').first().fill('Japan');
+    await page.keyboard.press('Enter');
+    await button(page, 'Save the notice').click();
+    await dialog.getByText('Give the first and the last day.').waitFor();
+    const start = dialog.getByLabel('Start date');
+    const end = dialog.getByLabel('End date');
+    await start.fill('01/15/2027');
+    await end.fill('01/10/2027');
+    await end.press('Tab');
+    await dialog
+      .locator('.help')
+      .filter({ hasText: '01/10/2027 comes before the first day' })
+      .waitFor();
+    await button(page, 'Save the notice').click();
+    expect(
+      'a last day before the first is not saved',
+      await dialog
+        .getByRole('alert')
+        .filter({ hasText: 'Type that day again' })
+        .isVisible()
+    );
+    await end.fill('01/22/2027');
+    await button(page, 'Save the notice').click();
+    await page.getByText('Japan, 2027-01-15 to 2027-01-22').waitFor();
+    await button(page, 'Travel').click();
+    expect(
+      'it opens on the days it has',
+      (await start.inputValue()) === '01/15/2027' &&
+        (await end.inputValue()) === '01/22/2027' &&
+        (await dialog.getByText('Japan').first().isVisible())
+    );
+    await remove.click();
+    await page.getByText('Not planned').waitFor();
+    expect('and can be taken back', (await dialog.count()) === 0);
+  },
+
+  async 'a-trip-that-stays-offers-no-removal'({ page, url, expect }) {
+    await openPlain(page, url);
+    const dialog = page.getByRole('dialog', { name: 'Travel notice' });
+    await button(page, 'Travel').click();
+    const where = dialog.getByRole('combobox').first();
+    await where.fill('Pe');
+    await page.getByRole('option', { name: 'Peru' }).click();
+    await dialog.getByLabel('Start date').fill('01/15/2027');
+    await dialog.getByLabel('End date').fill('01/22/2027');
+    await button(page, 'Save the notice').click();
+    await page.getByText('Peru, 2027-01-15 to 2027-01-22').waitFor();
+    await button(page, 'Travel').click();
+    await dialog.waitFor();
+    expect(
+      'without `onRemove` there is no button for it',
+      (await dialog.getByRole('button', { name: /Remove the/ }).count()) === 0
+    );
+  },
+
+  // Each part is copied by a button of its own, and a minute is all it gets.
+  async 'a-number-shows-for-a-minute'({ page, expect }) {
+    await page.clock.install();
+    await button(page, 'Show the number').click();
+    const dialog = page.getByRole('dialog', { name: "The card's number" });
+    await dialog.waitFor();
+    for (const name of ['card number', 'expiry date', 'security code'])
+      expect(
+        `the ${name} has a copy button`,
+        await button(page, `Copy the ${name}`).isVisible()
+      );
+    await page.clock.runFor(12_000);
+    expect(
+      'it says how long is left, to be read when asked',
+      await dialog.getByRole('timer').isVisible()
+    );
+    await page.clock.runFor(50_000);
+    await dialog.waitFor({ state: 'detached' });
+    expect(
+      'and the number goes with it',
+      !(await page.content()).includes('0000 0000 0000 0002')
+    );
+  },
+
+  // They render at the end of the document, outside the page's own markup.
   async 'the-dialogs-take-the-pages-color'({ page, expect }) {
     const fill = locator =>
       locator.evaluate(node => getComputedStyle(node).backgroundColor);
@@ -132,6 +218,7 @@ const SCENARIOS = {
     for (const [open, act] of [
       ['Limits', 'Save limits'],
       ['Replace the card', 'Replace card'],
+      ['Travel', 'Save the notice'],
     ]) {
       await button(page, open).click();
       const inside = await fill(button(page, act));

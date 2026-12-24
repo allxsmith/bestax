@@ -25,7 +25,12 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { PieChart, type ChartSlice } from '@allxsmith/bestax-charts';
 import { StepUpDialog, useSession, withStepUp } from '../blocks/auth-kit';
-import { LimitsDialog, ReplaceDialog } from '../blocks/card-dialogs';
+import {
+  LimitsDialog,
+  NumberDialog,
+  ReplaceDialog,
+  TravelDialog,
+} from '../blocks/card-dialogs';
 import { ChartPanel } from '../blocks/chart-panel';
 import {
   StatusTag,
@@ -43,8 +48,6 @@ import {
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi, type CardsData } from '../api';
-import { RevealDialog } from '../composites/RevealDialog';
-import { TravelDialog } from '../composites/TravelDialog';
 import { CardFace } from '../composites/CardFace';
 import { CATEGORIES, CONTROLS } from '../data/seed';
 
@@ -353,12 +356,14 @@ export function Cards() {
         />
       )}
       {answer && 'done' in answer && (
-        <RevealDialog
-          card={answer.done}
-          design={card.design}
-          holder={holder}
-          onClose={forget}
-        />
+        <NumberDialog card={answer.done} onClose={forget}>
+          <CardFace
+            virtual
+            design={card.design}
+            holder={holder}
+            number={answer.done.number}
+          />
+        </NumberDialog>
       )}
       {open === 'limits' && (
         <LimitsDialog
@@ -380,6 +385,8 @@ export function Cards() {
       )}
       {open === 'travel' && (
         <TravelDialog
+          covers="It covers the Everyday card and the virtual one."
+          onSave={bankApi.addTravel}
           onClose={() => setOpen(undefined)}
           onSaved={() => done('Travel notice saved.')}
         />

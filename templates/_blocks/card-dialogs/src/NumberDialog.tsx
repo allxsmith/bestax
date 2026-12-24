@@ -1,6 +1,6 @@
-// The virtual card, shown after a fresh check: the number to copy, and a
-// countdown to when it hides itself again.
-import { useEffect, useState } from 'react';
+// A card's number, shown once the page has checked who's asking: each part to
+// copy, and a countdown to when it hides itself again.
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   Button,
   Column,
@@ -9,22 +9,32 @@ import {
   Flex,
   Span,
 } from '@allxsmith/bestax-bulma';
-import { AccountDialog } from '../blocks/auth-kit/components/AccountDialog.tsx';
-import { Callout, Figure } from '../blocks/fintech-kit';
-import type { CardDesign } from '../scenes/card-art';
-import { CardFace } from './CardFace';
+import { AccountDialog } from '../auth-kit/components/AccountDialog.tsx';
+import { Callout, Figure } from '../fintech-kit';
+
+/** What a card's holder needs to pay with it, as it's written on the card. */
+export interface CardNumber {
+  number: string;
+  expiry: string;
+  code: string;
+}
 
 const SECONDS = 60;
 
-export function RevealDialog({
+export function NumberDialog({
   card,
-  design,
-  holder,
+  title = 'The virtual card',
+  children,
   onClose,
 }: {
-  card: { number: string; expiry: string; code: string };
-  design: CardDesign;
-  holder: string;
+  card: CardNumber;
+  title?: string;
+  /** The card's drawing, with its number on it. */
+  children?: ReactNode;
+  /**
+   * Called when it's closed and when its minute is up. The page takes the
+   * number off then, out of its own state too.
+   */
   onClose: () => void;
 }) {
   const [left, setLeft] = useState(SECONDS);
@@ -38,7 +48,7 @@ export function RevealDialog({
   return (
     <AccountDialog
       icon="eye"
-      title="The virtual card"
+      title={title}
       onClose={onClose}
       footer={
         <Flex
@@ -56,16 +66,16 @@ export function RevealDialog({
         </Flex>
       }
     >
-      <CardFace virtual design={design} holder={holder} number={card.number} />
+      {children}
       <Columns isMultiline isMobile mt="4">
         <Column size="full">
-          <Row label="Card number" value={card.number} />
+          <Row label="Card number" value={card.number} copy="card number" />
         </Column>
         <Column size="half">
-          <Row label="Expires" value={card.expiry} />
+          <Row label="Expires" value={card.expiry} copy="expiry date" />
         </Column>
         <Column size="half">
-          <Row label="Security code" value={card.code} />
+          <Row label="Security code" value={card.code} copy="security code" />
         </Column>
       </Columns>
       <Callout color="warning" icon="flask">
@@ -75,7 +85,16 @@ export function RevealDialog({
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({
+  label,
+  value,
+  copy,
+}: {
+  label: string;
+  value: string;
+  /** What the copy button calls it. */
+  copy: string;
+}) {
   return (
     <Flex justifyContent="space-between" alignItems="center" gap="2">
       <Figure label={label} value={value} />
@@ -83,7 +102,7 @@ function Row({ label, value }: { label: string; value: string }) {
         value={value}
         size="small"
         showLabel={false}
-        labels={{ copy: `Copy the ${label.toLowerCase()}` }}
+        labels={{ copy: `Copy the ${copy}` }}
       />
     </Flex>
   );
