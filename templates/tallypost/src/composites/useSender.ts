@@ -5,13 +5,18 @@ import type { Status } from '../data/seed';
 
 /** What's wrong with a message, and with which part of it. */
 export interface Problem {
-  part: 'to' | 'text' | 'send';
+  part: 'to' | 'cc' | 'text' | 'send';
   words: string;
 }
 
 export function checkMessage({ to, cc, text }: DraftFields): Problem | null {
-  const bad = [...to, ...cc].find(address => !isAddress(address));
-  if (bad) return { part: 'to', words: `“${bad}” isn’t a whole address.` };
+  for (const [part, addresses] of [
+    ['to', to],
+    ['cc', cc],
+  ] as const) {
+    const bad = addresses.find(address => !isAddress(address));
+    if (bad) return { part, words: `“${bad}” isn’t a whole address.` };
+  }
   if (!to.length) return { part: 'to', words: 'Say who it goes to.' };
   if (!text.trim()) return { part: 'text', words: 'Write a few words first.' };
   return null;

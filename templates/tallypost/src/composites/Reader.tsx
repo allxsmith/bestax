@@ -15,7 +15,7 @@ import {
 import { useScrollPlace } from '../blocks/scroll-memory';
 import type { Conversation } from '../data/seed';
 import { About, Happened } from './About';
-import { useNarrow, useRoomy, useWide } from './media';
+import { useNarrow, useRoomy } from './media';
 import { Notes } from './Notes';
 import { ReplyBox, type Writing } from './ReplyBox';
 import { Subject, Thread } from './Thread';
@@ -77,14 +77,16 @@ export function Reader({
 }) {
   const { act } = useApp();
   const isNarrow = useNarrow();
-  const isWide = useWide();
   const isRoomy = useRoomy();
-  const [writing, setWriting] = useState<Writing>('reply');
+  // Held with the conversation it's for, so each one opens on its reply.
+  const [asked, setAsked] = useState<{ id: string; what: Writing }>();
   const [focusOn, setFocusOn] = useState(0);
   const [tab, setTab] = useState(0);
   // Opening a conversation reads it, once, so one marked unread stays so.
   const openedRef = useRef('');
   const { id, unread } = one;
+  const writing = asked?.id === id ? asked.what : 'reply';
+  const setWriting = (what: Writing) => setAsked({ id, what });
   useEffect(() => {
     if (isPreview || openedRef.current === id) return;
     openedRef.current = id;
@@ -97,7 +99,7 @@ export function Reader({
   };
   useShortcuts({ r: () => write('reply'), n: () => write('note') });
 
-  const hasAside = isAlone && isWide;
+  const hasAside = isAlone && !isNarrow;
   const headingAs = isAlone ? 'h1' : 'h2';
   const messages = (
     <Messages
@@ -123,7 +125,7 @@ export function Reader({
       {trail}
       <Toolbar
         mail={one}
-        isTight={isNarrow || !isWide || (!isAlone && !isRoomy)}
+        isTight={isNarrow || (!isAlone && !isRoomy)}
         start={start}
         end={end}
         onUnread={onUnread}

@@ -68,6 +68,9 @@ export function TeamNote({ note }: { note: Note }) {
   );
 }
 
+/** Notes begun and not added, by conversation, while the page is open. */
+const begun = new Map<string, string>();
+
 /** Writes a note. The @ menu puts a teammate's name in it. */
 export function NoteForm({
   conversation,
@@ -81,7 +84,11 @@ export function NoteForm({
   const { personName } = useMail();
   const { send } = useApp();
   const id = useId();
-  const [text, setText] = useState('');
+  const [text, setHeld] = useState(begun.get(conversation) ?? '');
+  const setText = (next: string) => {
+    begun.set(conversation, next);
+    setHeld(next);
+  };
   const [isMissing, setMissing] = useState(false);
   const [isBusy, setBusy] = useState(false);
   const box = () => document.getElementById(id) as HTMLTextAreaElement | null;
@@ -138,8 +145,7 @@ export function NoteForm({
               as="button"
               onClick={() => {
                 setText(
-                  now =>
-                    `${now}${now && !/\s$/.test(now) ? ' ' : ''}@${personName(who)} `
+                  `${text}${text && !/\s$/.test(text) ? ' ' : ''}@${personName(who)} `
                 );
                 setMissing(false);
                 requestAnimationFrame(() => box()?.focus());

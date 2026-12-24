@@ -14,7 +14,8 @@ import {
   type Status,
 } from '../data/seed';
 import { fits } from '../rules';
-import { changeMail, clock, readMail, resetMail } from './store';
+import { clock } from '../dates';
+import { changeMail, resetMail } from './store';
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -29,7 +30,7 @@ const newId = () => crypto.randomUUID().slice(0, 8);
 const nameOf = (who: PersonId) => (who === 'me' ? 'You' : TEAM[who].name);
 
 function happen(mail: Mail, one: Conversation, text: string) {
-  one.happened.push({ id: newId(), at: clock(mail), text });
+  one.happened.push({ id: newId(), at: clock(mail.started), text });
 }
 
 const STATUS_WORDS: Record<Status, string> = {
@@ -61,10 +62,25 @@ function apply(mail: Mail, one: Conversation, change: Change) {
   if (dropLabel) one.labels = one.labels.filter(l => l !== dropLabel);
 }
 
-type Before = Pick<
-  Conversation,
-  'id' | 'status' | 'who' | 'unread' | 'until' | 'deleted' | 'labels'
->;
+/** What a change is about to change, and nothing else about it. */
+interface Before {
+  id: string;
+  fields: Partial<Conversation>;
+  label?: { id: string; had: boolean };
+}
+function beforeOf(one: Conversation, change: Change): Before {
+  const label = change.addLabel ?? change.dropLabel;
+  return {
+    id: one.id,
+    fields: {
+      ...(change.status && { status: one.status, until: one.until }),
+      ...(change.who !== undefined && { who: one.who }),
+      ...(change.unread !== undefined && { unread: one.unread }),
+      ...(change.deleted !== undefined && { deleted: one.deleted }),
+    },
+    label: label ? { id: label, had: one.labels.includes(label) } : undefined,
+  };
+}
 /** What the last changes changed, so an undo can put it back. */
 const changed = new Map<string, Before[]>();
 
@@ -75,7 +91,22 @@ const listOf = (mail: Mail, name: string) =>
     : undefined;
 
 export const mailHandlers = [
-  http.get('/api/mail', async () => json(await readMail())),
+  http.get('/api/mail', async () =>
+    json(
+      await changeMail(mail => {
+        // A snooze that's over brings its conversation back, as new.
+        const now = clock(mail.started);
+        for (const one of mail.conversations) {
+          if (!one.until || one.until > now) continue;
+          one.status = 'open';
+          one.until = undefined;
+          one.unread = true;
+          happen(mail, one, 'Back from its snooze');
+        }
+        return mail;
+      })
+    )
+  ),
 
   http.post('/api/mail/reset', async () => {
     await resetMail();
@@ -92,15 +123,7 @@ export const mailHandlers = [
     const undo = newId();
     const before = await changeMail(mail => {
       const those = mail.conversations.filter(one => ids.includes(one.id));
-      const kept = those.map(one => ({
-        id: one.id,
-        status: one.status,
-        who: one.who,
-        unread: one.unread,
-        until: one.until,
-        deleted: one.deleted,
-        labels: [...one.labels],
-      }));
+      const kept = those.map(one => beforeOf(one, change));
       for (const one of those) apply(mail, one, change);
       return kept;
     });
@@ -114,11 +137,14 @@ export const mailHandlers = [
     const before = undo ? changed.get(undo) : undefined;
     if (!before) return fail('There’s nothing left to undo.', 404);
     await changeMail(mail => {
-      // Only what the change could touch, so a note written since stays.
-      for (const was of before) {
-        const one = mail.conversations.find(c => c.id === was.id);
+      for (const { id, fields, label } of before) {
+        const one = mail.conversations.find(c => c.id === id);
         if (!one) continue;
-        Object.assign(one, was);
+        Object.assign(one, fields);
+        if (label) {
+          one.labels = one.labels.filter(l => l !== label.id);
+          if (label.had) one.labels.push(label.id);
+        }
         happen(mail, one, 'Undone');
       }
     });
@@ -130,7 +156,7 @@ export const mailHandlers = [
     const came = await changeMail(mail => {
       const next = mail.coming.shift();
       if (!next) return [];
-      const at = clock(mail);
+      const at = clock(mail.started);
       next.messages[0]!.at = at;
       next.happened = [{ id: newId(), at, text: 'Came in by email' }];
       for (const rule of mail.rules) {
@@ -159,7 +185,7 @@ export const mailHandlers = [
       one?.notes.push({
         id: newId(),
         by: 'me',
-        at: clock(mail),
+        at: clock(mail.started),
         text: text.trim(),
       });
       return Boolean(one);
@@ -179,7 +205,7 @@ export const mailHandlers = [
         files = [],
       } = await body<DraftFields>(request);
       const savedAt = await changeMail(mail => {
-        const at = clock(mail);
+        const at = clock(mail.started);
         const kept = mail.drafts.find(d => d.id === params.id);
         const draft = {
           id: params.id,
@@ -228,7 +254,7 @@ export const mailHandlers = [
         if (!draft.to.length || !everyone.every(isAddress))
           return { problem: 'Check who it goes to.' };
         if (!draft.text.trim()) return { problem: 'Write a few words first.' };
-        const at = clock(mail);
+        const at = clock(mail.started);
         const message = {
           id: newId(),
           from: 'me' as const,
@@ -238,7 +264,9 @@ export const mailHandlers = [
           text: draft.text.trim().split(/\n\s*\n/),
           files: draft.files.length ? draft.files : undefined,
         };
-        let one = mail.conversations.find(c => c.id === draft.conversation);
+        let one = mail.conversations.find(
+          c => c.id === draft.conversation && !c.deleted
+        );
         if (one) one.messages.push(message);
         else {
           const known = mail.conversations.find(

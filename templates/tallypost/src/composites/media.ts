@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
-// Whether a query fits the window now. Bulma's tablet starts at 769px and its
-// desktop at 1024px, where AppFrame's nav is a column too.
+// Whether a query fits the window now. AppFrame's nav is a column from Bulma's
+// desktop, 1024px, and a drawer below it.
 function useMedia(query: string) {
   return useSyncExternalStore(
     onChange => {
@@ -14,9 +14,10 @@ function useMedia(query: string) {
   );
 }
 
-/** One pane at a time: the list, or what was picked from it. */
-export const useNarrow = () => useMedia('(max-width: 768px)');
-/** Room for the team's notes beside a conversation. */
-export const useWide = () => useMedia('(min-width: 1024px)');
+/**
+ * One pane at a time, the list or what was picked from it, under a bar with
+ * the menu's button. It's every width at which the nav is a drawer.
+ */
+export const useNarrow = () => useMedia('(max-width: 1023px)');
 /** Room for every button's words over a conversation with its list beside it. */
 export const useRoomy = () => useMedia('(min-width: 1216px)');

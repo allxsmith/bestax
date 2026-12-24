@@ -196,8 +196,8 @@ mark {
 
 /* ---- the list */
 
-/* Room under the last row, so a phone's New message isn't over it. */
-@media screen and (max-width: 768px) {
+/* Room under the last row, so a phone's or a tablet's New message isn't over it. */
+@media screen and (max-width: 1023px) {
   .mail-list {
     padding-block-end: 5.5rem;
   }
@@ -287,7 +287,7 @@ mark {
   padding-inline-start: 3.25rem;
 }
 
-@media screen and (max-width: 768px) {
+@media screen and (max-width: 1023px) {
   .message-body {
     padding-inline-start: 0;
   }

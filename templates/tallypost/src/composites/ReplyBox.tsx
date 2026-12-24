@@ -1,6 +1,6 @@
 // The box under a conversation: a reply to whoever wrote, saved as a draft
 // while it's written, or a note only the team sees.
-import { useEffect, useId, useRef, type FormEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import {
   Box,
   Button,
@@ -147,6 +147,8 @@ export function ReplyBox({
   focusOn: number;
 }) {
   const id = useId();
+  // A key pressed since this box was drawn, and not on the one before it.
+  const [first] = useState(focusOn);
   return (
     <Box
       hasShadow={false}
@@ -173,7 +175,7 @@ export function ReplyBox({
             {writing === 'note' && (
               <NoteForm
                 conversation={one.id}
-                autoFocus={focusOn > 0}
+                autoFocus={focusOn !== first}
                 onDone={() => onWriting('reply')}
               />
             )}

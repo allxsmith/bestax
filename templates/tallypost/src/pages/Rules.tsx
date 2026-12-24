@@ -47,7 +47,8 @@ function RuleForm({ rule, onDone }: { rule: Rule; onDone: () => void }) {
   const { send } = useApp();
   const [now, setNow] = useState(rule);
   const [problem, setProblem] = useState<{ id: string; words: string }>();
-  const isNew = !rules.some(one => one.id === rule.id);
+  const on = rules.find(one => one.id === rule.id)?.on;
+  const isNew = on === undefined;
   const change = (part: Partial<Rule>) => {
     setNow(was => ({ ...was, ...part }));
     setProblem(undefined);
@@ -72,7 +73,8 @@ function RuleForm({ rule, onDone }: { rule: Rule; onDone: () => void }) {
     let refused = '';
     const went = await send(
       () =>
-        mailApi.save('rules', now).catch(error => {
+        // Its switch is outside the form, and may have been pressed since.
+        mailApi.save('rules', { ...now, on: on ?? now.on }).catch(error => {
           refused = errorMessage(error);
         }),
       () => (refused ? '' : isNew ? 'Rule added' : 'Rule saved')

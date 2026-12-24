@@ -295,8 +295,9 @@ function Shown({ box, id }: { box: Box; id?: string }) {
         ?.focus();
     wasPickingRef.current = isPicking;
   }, [isPicking]);
-  // Where J and K are while picking.
-  const [cursor, setCursor] = useState('');
+  // Where J and K are while picking, as long as that one is in the list.
+  const [pointed, setCursor] = useState('');
+  const cursor = list.some(m => m.id === pointed) ? pointed : '';
   const toggle = (one: string) => {
     setCursor(one);
     setPicks(now =>
@@ -314,6 +315,10 @@ function Shown({ box, id }: { box: Box; id?: string }) {
     );
     input?.focus();
   }, [cursor, picks]);
+
+  /** Out of the view on its own, with the same one open beside the list. */
+  const showList = () =>
+    navigate(pathOf(open, queryWith({ view: null })), { replace: true });
 
   // ---- keys
   const step = (by: 1 | -1, adds = false) => {
@@ -358,9 +363,11 @@ function Shown({ box, id }: { box: Box; id?: string }) {
     },
     Escape: isPicking
       ? stopPicking
-      : isAlone || (isNarrow && id)
+      : isNarrow && id
         ? () => leave(id)
-        : undefined,
+        : isAlone
+          ? showList
+          : undefined,
     Enter:
       !isPicking && open && !isAlone && !isNarrow
         ? () => navigate(pathOf(open, queryWith({ view: 'full' })))
@@ -380,7 +387,7 @@ function Shown({ box, id }: { box: Box; id?: string }) {
 
   const unread = list.filter(m => m.unread).length;
   const placeRef = useListPlace(
-    `${box.path} ${status}${isOldest ? ' oldest' : ''}${isNarrow && id ? ' away' : ''}`
+    `${box.path} ${status}${isOldest ? ' oldest' : ''}${isAlone || (isNarrow && id) ? ' away' : ''}`
   );
   // A phone comes back to the row it opened.
   useEffect(() => {
@@ -532,15 +539,7 @@ function Shown({ box, id }: { box: Box; id?: string }) {
         isAlone &&
         !isNarrow && (
           <Flex alignItems="center" px="4" py="1" className="trail">
-            <Button
-              color="text"
-              size="small"
-              onClick={() =>
-                navigate(pathOf(open, queryWith({ view: null })), {
-                  replace: true,
-                })
-              }
-            >
+            <Button color="text" size="small" onClick={showList}>
               <Icon name="arrow-left" />
               <Span>{box.name}</Span>
             </Button>

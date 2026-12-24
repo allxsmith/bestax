@@ -20,6 +20,7 @@ import { Picker } from './composites/Picker';
 import { Shortcuts } from './composites/Shortcuts';
 import { SideNav } from './composites/SideNav';
 import { AppContext, type App, type Question } from './composites/useApp';
+import { useKept } from './composites/useKept';
 import { useMail } from './composites/useMail';
 import { useShortcuts } from './composites/useShortcuts';
 
@@ -39,16 +40,12 @@ function Docked({ id, onClose }: { id: string; onClose: () => void }) {
       role="dialog"
       aria-label="New message"
       className={`docked is-${size}-dock`}
-      onKeyDown={event => {
-        if (event.key !== 'Escape' || event.defaultPrevented) return;
-        event.stopPropagation();
-        onClose();
-      }}
     >
       <Composer
         id={id}
         onClose={onClose}
         onSent={onClose}
+        closesOnEscape
         actions={
           <>
             <IconButton
@@ -77,6 +74,7 @@ export function AppLayout() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const isNarrow = useNarrow();
+  const kept = useKept();
   const [word, setWord] = useState<Word>();
   const [asked, setAsked] = useState<{
     question: Question;
@@ -150,10 +148,15 @@ export function AppLayout() {
       { replace: true, preventScrollReset: true }
     );
   }, [navigate]);
-  // Focus goes back to what opened it, or to the button that writes another.
+  // Focus goes back to what opened it, or to the button that writes another,
+  // unless the page that came next has it.
   const wasComposingRef = useRef(composing);
   useEffect(() => {
-    if (wasComposingRef.current && !composing) {
+    if (
+      wasComposingRef.current &&
+      !composing &&
+      document.activeElement === document.body
+    ) {
       const back = openerRef.current?.isConnected
         ? openerRef.current
         : (document.getElementById('new-message-phone') ??
@@ -175,9 +178,9 @@ export function AppLayout() {
   useShortcuts({
     c: () => write(),
     z: undo,
-    '/': () => navigate('/app/search'),
+    '/': () => navigate(kept('/app/search')),
     '?': () => setKeys(true),
-    'g i': () => navigate('/app/inbox'),
+    'g i': () => navigate(kept('/app/inbox')),
   });
 
   // The kit's account pages have no bar or padding of their own.

@@ -1,7 +1,7 @@
 // Moments to the minute, `2027-03-16T09:42`, as the outfitter's own clock had
 // them. They're read as UTC and said as UTC, so no visitor's time zone moves
 // one.
-import { TODAY } from './data/seed';
+import { START, TODAY } from './data/seed';
 
 const DAY = 86_400_000;
 const read = (at: string) => Date.parse(`${at}:00Z`);
@@ -11,6 +11,16 @@ const say = (at: string, options: Intl.DateTimeFormatOptions) =>
 
 export const addMinutes = (at: string, minutes: number) =>
   write(read(at) + minutes * 60_000);
+
+/**
+ * The demo's own time: 9:51 AM when it was first opened, running as the
+ * visitor's clock does, and never past the end of its one day.
+ */
+export function clock(started: number) {
+  const minutes = Math.max(0, Math.floor((Date.now() - started) / 60_000));
+  const now = addMinutes(START, Math.min(minutes, 60 * 24));
+  return now.startsWith(TODAY) ? now : `${TODAY}T23:59`;
+}
 
 const dayOf = (at: string) => at.slice(0, 10);
 const daysAgo = (at: string) =>

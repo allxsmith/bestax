@@ -20,6 +20,7 @@ import { Face } from '../composites/Bits';
 import { useNarrow } from '../composites/media';
 import { PhoneBar } from '../composites/PhoneBar';
 import { useApp } from '../composites/useApp';
+import { useKept } from '../composites/useKept';
 import { useMail } from '../composites/useMail';
 
 const PAGES = {
@@ -41,6 +42,7 @@ export function SettingsPage({
   children: ReactNode;
 }) {
   const isNarrow = useNarrow();
+  const kept = useKept();
   return (
     <>
       {isNarrow && <PhoneBar title="Settings" />}
@@ -56,7 +58,7 @@ export function SettingsPage({
               {Object.entries(PAGES).map(([id, name]) => (
                 <Tabs.Item key={id} active={id === page}>
                   <Link
-                    to={`/app/settings/${id}`}
+                    to={kept(`/app/settings/${id}`)}
                     aria-current={id === page ? 'page' : undefined}
                   >
                     {name}

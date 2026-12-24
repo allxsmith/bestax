@@ -157,7 +157,7 @@ export function Search() {
     .sort()
     .reverse();
 
-  const placeRef = useListPlace(`search ${search}${id ? ' away' : ''}`);
+  const placeRef = useListPlace(`search ${params}${id ? ' away' : ''}`);
   const open = find(id);
   const at = open ? results.indexOf(open) : -1;
   useTitle(open?.subject);
@@ -230,10 +230,9 @@ export function Search() {
     get('month') && monthName(get('month')),
     get('status') && STATUS[get('status') as 'open']?.name,
     labels.find(l => l.id === get('label'))?.name,
-    get('who') &&
-      (get('who') === 'nobody'
-        ? 'Unassigned'
-        : personName(get('who') as PersonId)),
+    get('who') === 'nobody'
+      ? 'Unassigned'
+      : PEOPLE.filter(who => who === get('who')).map(personName)[0],
     get('file') && 'With a file',
   ]
     .filter(Boolean)

@@ -13,19 +13,27 @@ const isBlank = (d: DraftFields) =>
     (!d.subject.trim() && !d.to.length && !d.cc.length));
 
 /**
+ * What's written and not saved yet, by draft. A box drawn again before the save
+ * lands starts from it, and one whose save failed keeps it.
+ */
+const unsaved = new Map<string, DraftFields>();
+
+/**
  * A message being written, saved half a second after the last change and as
  * the box closes. One with nothing in it isn't kept.
  */
 export function useDraft(id: string, empty: DraftFields, kept?: Draft) {
   const { refresh } = useMail();
-  const [fields, setFields] = useState<DraftFields>(kept ?? empty);
+  const [fields, setFields] = useState<DraftFields>(
+    unsaved.get(id) ?? kept ?? empty
+  );
   const [savedAt, setSavedAt] = useState(kept?.savedAt);
   const [problem, setProblem] = useState('');
   const latestRef = useRef(fields);
   const isDirtyRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   // One call at a time, so an older save never lands on a newer one.
-  const lineRef = useRef<Promise<void>>(Promise.resolve());
+  const lineRef = useRef(Promise.resolve(true));
   const refreshRef = useRef(refresh);
   useEffect(() => {
     refreshRef.current = refresh;
@@ -42,10 +50,13 @@ export function useDraft(id: string, empty: DraftFields, kept?: Draft) {
           await mailApi.dropDraft(id);
           setSavedAt(undefined);
         } else setSavedAt((await mailApi.saveDraft(id, now)).savedAt);
+        if (unsaved.get(id) === now) unsaved.delete(id);
         setProblem('');
         await refreshRef.current();
+        return true;
       } catch (error) {
         setProblem(errorMessage(error));
+        return false;
       }
     });
     return lineRef.current;
@@ -54,6 +65,7 @@ export function useDraft(id: string, empty: DraftFields, kept?: Draft) {
   const change = (part: Partial<DraftFields>) => {
     latestRef.current = { ...latestRef.current, ...part };
     isDirtyRef.current = true;
+    unsaved.set(id, latestRef.current);
     setFields(latestRef.current);
     clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => void save(), WAIT);
@@ -65,6 +77,7 @@ export function useDraft(id: string, empty: DraftFields, kept?: Draft) {
   const clear = async () => {
     clearTimeout(timerRef.current);
     isDirtyRef.current = false;
+    unsaved.delete(id);
     latestRef.current = empty;
     setFields(empty);
     setSavedAt(undefined);
@@ -76,7 +89,9 @@ export function useDraft(id: string, empty: DraftFields, kept?: Draft) {
   /** Throws what went wrong, with the draft still kept. */
   const send = async (then?: Status) => {
     isDirtyRef.current = true;
-    await save();
+    // Only what's saved goes out, so a save that failed stops it here.
+    if (!(await save()))
+      throw new Error('Your last changes didn’t save, so it wasn’t sent.');
     try {
       const sent = await mailApi.send(id, then);
       latestRef.current = empty;

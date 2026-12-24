@@ -22,6 +22,7 @@ import { BOXES, inBox, labelBox } from '../boxes';
 import { Face } from './Bits';
 import { Mark } from './Mark';
 import { useApp } from './useApp';
+import { useKept } from './useKept';
 import { useMail } from './useMail';
 
 export function Logo() {
@@ -48,15 +49,11 @@ function Row({
   count?: number;
   current: boolean;
 }) {
-  // A message being written stays open from one page to the next.
-  const { search } = useLocation();
-  const composing = new URLSearchParams(search).get('compose');
-  const kept =
-    composing && `${to.includes('?') ? '&' : '?'}compose=${composing}`;
+  const kept = useKept();
   return (
     <Menu.Item
       as={Link}
-      to={`${to}${kept ?? ''}`}
+      to={kept(to)}
       icon={icon}
       active={current}
       aria-current={current ? 'page' : undefined}
@@ -81,16 +78,21 @@ export function SideNav({ onShortcuts }: { onShortcuts: () => void }) {
   const status = new URLSearchParams(search).get('status');
   const under = (path: string) =>
     pathname === path || pathname.startsWith(`${path}/`);
+  const kept = useKept();
   const inbox = under(BOXES.inbox.path);
   return (
     <Flex flexDirection="column" className="side">
       <Flex justifyContent="space-between" alignItems="center" mb="3">
-        <Link to="/app/inbox" className="home" aria-label="Tallypost, inbox">
+        <Link
+          to={kept('/app/inbox')}
+          className="home"
+          aria-label="Tallypost, inbox"
+        >
           <Logo />
         </Link>
         <IconButton
           as={Link}
-          to="/app/search"
+          to={kept('/app/search')}
           icon="magnifying-glass"
           color="text"
           aria-label="Search"

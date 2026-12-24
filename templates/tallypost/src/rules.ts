@@ -22,6 +22,8 @@ const holds = (one: Conversation, condition: Condition) => {
   if (!sought) return false;
   const text = words(one, condition).toLowerCase();
   if (condition.test === 'ends') return text.endsWith(sought);
+  // One that starts with a sign, such as "@", is found wherever it is.
+  if (!/^[\p{L}\p{N}]/u.test(sought)) return text.includes(sought);
   // From the start of a word, so "left" isn't found in "cleft".
   return text
     .split(/(?<![\p{L}\p{N}])/u)

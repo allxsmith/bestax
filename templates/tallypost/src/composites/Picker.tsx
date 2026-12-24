@@ -14,7 +14,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import type { Change } from '../api';
 import { PEOPLE, TODAY, type Label } from '../data/seed';
-import { addMinutes, back } from '../dates';
+import { addMinutes, back, clock } from '../dates';
 import { Face, howMany } from './Bits';
 import { useApp, type Question } from './useApp';
 import { useMail } from './useMail';
@@ -43,7 +43,11 @@ function LabelRow({ label, ids }: { label: Label; ids: string[] }) {
       checked={all}
       indeterminate={having > 0 && !all}
       onChange={() =>
-        act(ids, all ? { dropLabel: label.id } : { addLabel: label.id })
+        act(
+          ids,
+          all ? { dropLabel: label.id } : { addLabel: label.id },
+          `${label.name} ${all ? 'taken off' : 'added'}`
+        )
       }
     >
       <ColorSwatch
@@ -65,7 +69,7 @@ export function Picker({
   asked: { question: Question; ids: string[] } | null;
   onClose: () => void;
 }) {
-  const { labels, openFor, personName, find } = useMail();
+  const { labels, openFor, personName, find, started } = useMail();
   const { act } = useApp();
   // Still there while the dialog closes.
   const [shown, setShown] = useState(asked);
@@ -135,24 +139,26 @@ export function Picker({
       {question === 'snooze' && (
         <Menu>
           <Menu.List>
-            {LATER.map(([name, until]) => (
-              <Menu.Item
-                key={name}
-                as="button"
-                icon="clock"
-                onClick={() =>
-                  pick(
-                    { status: 'waiting', until },
-                    `Snoozed until ${back(until).replace(/^at /, '')}`
-                  )
-                }
-              >
-                {name}
-                <Span textSize="7" className="count">
-                  {back(until)}
-                </Span>
-              </Menu.Item>
-            ))}
+            {LATER.filter(([, until]) => until > clock(started)).map(
+              ([name, until]) => (
+                <Menu.Item
+                  key={name}
+                  as="button"
+                  icon="clock"
+                  onClick={() =>
+                    pick(
+                      { status: 'waiting', until },
+                      `Snoozed until ${back(until).replace(/^at /, '')}`
+                    )
+                  }
+                >
+                  {name}
+                  <Span textSize="7" className="count">
+                    {back(until)}
+                  </Span>
+                </Menu.Item>
+              )
+            )}
           </Menu.List>
         </Menu>
       )}

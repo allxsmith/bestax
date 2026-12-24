@@ -6,12 +6,14 @@ import { useColorMode } from '../blocks/color-scheme';
 import { BOXES, labelBox } from '../boxes';
 import { PEOPLE } from '../data/seed';
 import { useApp } from './useApp';
+import { useKept } from './useKept';
 import { useMail } from './useMail';
 
 export function Commands({ onShortcuts }: { onShortcuts: () => void }) {
   const { conversations, labels, find, personName } = useMail();
   const { act, ask, write } = useApp();
   const navigate = useNavigate();
+  const kept = useKept();
   const { pathname } = useLocation();
   const { scheme, setMode } = useColorMode();
   const [isOpen, setOpen] = useState(false);
@@ -24,7 +26,7 @@ export function Commands({ onShortcuts }: { onShortcuts: () => void }) {
     icon: <Icon name={icon} />,
     hint,
     group: 'Go to',
-    onSelect: () => void navigate(to),
+    onSelect: () => void navigate(kept(to)),
   });
   const actions: CommandAction[] = [
     ...(open
@@ -96,7 +98,7 @@ export function Commands({ onShortcuts }: { onShortcuts: () => void }) {
       icon: <Icon name="envelope" />,
       hint: one.person.name,
       keywords: [one.person.name],
-      onSelect: () => void navigate(`/app/inbox/${one.id}?view=full`),
+      onSelect: () => void navigate(kept(`/app/inbox/${one.id}?view=full`)),
     })),
   ];
 

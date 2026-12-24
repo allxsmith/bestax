@@ -35,26 +35,32 @@ import { useSender } from './useSender';
 const EMPTY = { to: [], cc: [], subject: '', text: '', files: [] };
 
 function People({
+  id: given,
   label,
   value,
   onChange,
   onTyping,
   problem,
   isFirst,
+  onLeave,
 }: {
+  id?: string;
   label: string;
   value: string[];
   onChange: (value: string[]) => void;
   onTyping: (text: string) => void;
   problem?: string;
   isFirst?: boolean;
+  /** Focus has gone from the field and its tags. */
+  onLeave: () => void;
 }) {
   const contacts = useContacts();
   const toTag = (address: string): TaginputTag => ({
     value: address,
     label: contacts.get(address) ?? address,
   });
-  const id = useId();
+  const madeId = useId();
+  const id = given ?? madeId;
   useEffect(() => {
     if (isFirst) document.getElementById(id)?.focus();
   }, [id, isFirst]);
@@ -71,6 +77,7 @@ function People({
         onChange(tags.map(tag => (typeof tag === 'string' ? tag : tag.value)))
       }
       onTyping={onTyping}
+      onBlur={onLeave}
       tagTemplate={tag => {
         const address = typeof tag === 'string' ? tag : tag.value;
         return (
@@ -109,6 +116,7 @@ export function Composer({
   onClose,
   onSent,
   titleAs = 'strong',
+  closesOnEscape = false,
 }: {
   id: string;
   /** Buttons beside the title, such as the one that shrinks it. */
@@ -116,6 +124,7 @@ export function Composer({
   onClose: () => void;
   onSent: () => void;
   titleAs?: 'strong' | 'h1' | 'h2';
+  closesOnEscape?: boolean;
 }) {
   const { drafts } = useMail();
   const { send: run } = useApp();
@@ -135,15 +144,18 @@ export function Composer({
   const typedRef = useRef({ to: '', cc: '' });
   const filesRef = useRef<HTMLInputElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
+  // Each typed address made a tag draws its field again, empty.
+  const [round, setRound] = useState(0);
+  const toId = useId();
+  const ccId = useId();
   const [startsFilled] = useState(fields.to.length > 0);
   useEffect(() => {
     if (startsFilled) textRef.current?.focus();
   }, [startsFilled]);
   const Heading = titleAs;
 
-  const submit = async (event?: FormEvent) => {
-    event?.preventDefault();
-    // An address typed and not yet added counts too.
+  /** Adds an address that's typed and has no tag yet, and returns it all. */
+  const addTyped = () => {
     const more = (part: 'to' | 'cc') => {
       const last = addressIn(typedRef.current[part]);
       return last && !fields[part].includes(last)
@@ -151,7 +163,23 @@ export function Composer({
         : fields[part];
     };
     const whole = { ...fields, to: more('to'), cc: more('cc') };
-    change(whole);
+    if (typedRef.current.to || typedRef.current.cc) {
+      typedRef.current = { to: '', cc: '' };
+      change(whole);
+      setRound(round + 1);
+    }
+    return whole;
+  };
+  // What's wrong gets the focus, and its field says why.
+  useEffect(() => {
+    if (problem?.part === 'to') document.getElementById(toId)?.focus();
+    if (problem?.part === 'cc') document.getElementById(ccId)?.focus();
+    if (problem?.part === 'text') textRef.current?.focus();
+  }, [problem, toId, ccId]);
+
+  const submit = async (event?: FormEvent) => {
+    event?.preventDefault();
+    const whole = addTyped();
     if (!(await trySend(whole))) return;
     await run(
       () => Promise.resolve(),
@@ -170,6 +198,15 @@ export function Composer({
         if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
           event.preventDefault();
           void submit();
+        }
+        if (
+          event.key === 'Escape' &&
+          closesOnEscape &&
+          !event.defaultPrevented
+        ) {
+          event.stopPropagation();
+          addTyped();
+          onClose();
         }
       }}
     >
@@ -214,9 +251,12 @@ export function Composer({
         <Flex gap="1" alignItems="flex-start" mb="3">
           <Block mb="0" flexGrow="1" className="shrinks">
             <People
+              key={`to-${round}`}
+              id={toId}
               label="To"
+              onLeave={addTyped}
               value={fields.to}
-              isFirst={!startsFilled}
+              isFirst={!startsFilled && !round}
               onTyping={now => {
                 typedRef.current.to = now;
               }}
@@ -237,7 +277,11 @@ export function Composer({
         {hasCc && (
           <Block mb="3">
             <People
+              key={`cc-${round}`}
+              id={ccId}
               label="Cc"
+              problem={problem?.part === 'cc' ? problem.words : undefined}
+              onLeave={addTyped}
               value={fields.cc}
               onTyping={now => {
                 typedRef.current.cc = now;
