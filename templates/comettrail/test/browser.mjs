@@ -732,6 +732,24 @@ const SCENARIOS = {
     expect('what stops it is on screen', await settles(() => shown(problem)));
     await amount(page).fill('100');
     await check.click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    // Longer than anyone's balance: each number is still on one line.
+    for (const typed of ['1839.42', '123456.789']) {
+      await amount(page).fill(typed);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll('form dd span')]
+          .filter(({ children }) => !children.length)
+          .filter(node => {
+            const { height } = node.getBoundingClientRect();
+            const line = parseFloat(window.getComputedStyle(node).lineHeight);
+            return height > line * 1.5;
+          })
+          .map(node => node.textContent)
+      );
+      expect(`no number breaks in two with ${typed}`, !cut.length, cut);
+    }
+    await amount(page).fill('100');
+    await check.click();
     await page.getByRole('button', { name: 'Send it' }).click();
     const sent = page.getByText('100 BMTH is on its way.');
     await sent.waitFor();

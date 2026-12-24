@@ -11,7 +11,6 @@ import {
   Progress,
   RadioCard,
   Radios,
-  Span,
 } from '@allxsmith/bestax-bulma';
 import {
   AccountDialog,
@@ -31,6 +30,7 @@ import { OrderTicket } from '../blocks/order-ticket';
 import { SectionBox } from '../blocks/section-box';
 import { exchangeApi, type ExchangeState } from '../api';
 import { CoinSelect } from '../composites/CoinSelect';
+import { WholeAmount } from '../composites/WholeAmount';
 import { useSay } from '../composites/useSay';
 import { wholeCoins, writeCoins } from '../data/coins';
 import { freeCash, freeCoins } from '../data/funds';
@@ -184,23 +184,35 @@ function Send({
             summary={[
               {
                 label: 'You send',
-                value:
-                  counts && !isCash
-                    ? `${write(amount)}, ${money(worth)}`
-                    : write(counts ? amount : 0),
+                value: (
+                  <>
+                    <WholeAmount>{write(counts ? amount : 0)}</WholeAmount>
+                    {counts && !isCash && (
+                      <>
+                        , <WholeAmount>{money(worth)}</WholeAmount>
+                      </>
+                    )}
+                  </>
+                ),
               },
               isCash
                 ? { label: 'Fee', value: 'Free' }
                 : {
                     label: `Fee, ${SEND_FEE_TEXT}`,
-                    value: counts
-                      ? `${write(fee)}, ${money(fee * price)}`
-                      : write(0),
+                    value: (
+                      <>
+                        <WholeAmount>{write(fee)}</WholeAmount>
+                        {counts && (
+                          <>
+                            , <WholeAmount>{money(fee * price)}</WholeAmount>
+                          </>
+                        )}
+                      </>
+                    ),
                   },
               {
                 label: 'Arrives',
-                // Small enough on a phone to keep a long amount whole.
-                value: <Span textSizeMobile="6">{write(left)}</Span>,
+                value: <WholeAmount>{write(left)}</WholeAmount>,
                 strong: true,
               },
             ]}

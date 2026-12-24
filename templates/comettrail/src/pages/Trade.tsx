@@ -38,6 +38,7 @@ import { OrderBook } from '../blocks/order-book';
 import { OrderTicket } from '../blocks/order-ticket';
 import { PriceHistory } from '../blocks/price-history';
 import { SectionBox } from '../blocks/section-box';
+import { WholeAmount } from '../composites/WholeAmount';
 import { useSay } from '../composites/useSay';
 import { datedCandles, useDatedCandles } from '../composites/useDatedCandles';
 import { exchangeApi, type ExchangeState, type Side } from '../api';
@@ -346,10 +347,17 @@ function Ticket({
             label: 'Price',
             value: badPrice ? '0' : `${formatPrice(coin, price)} DDLR`,
           },
-          { label: 'Fee, 0.10%', value: ddlr(fee) },
+          {
+            label: 'Fee, 0.10%',
+            value: <WholeAmount>{ddlr(fee)}</WholeAmount>,
+          },
           {
             label: 'Total',
-            value: ddlr(side === 'buy' ? total + fee : total - fee),
+            value: (
+              <WholeAmount>
+                {ddlr(side === 'buy' ? total + fee : total - fee)}
+              </WholeAmount>
+            ),
             strong: true,
           },
         ]}
