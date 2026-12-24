@@ -396,7 +396,7 @@
           "name": "defaultValue",
           "type": "Date | null",
           "default": null,
-          "description": "Initial date for uncontrolled usage.",
+          "description": "Initial date for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1098,7 +1098,7 @@
           "name": "defaultValue",
           "type": "Date | null",
           "default": null,
-          "description": "Initial date for uncontrolled usage.",
+          "description": "Initial date for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": false,
           "deprecated": false
