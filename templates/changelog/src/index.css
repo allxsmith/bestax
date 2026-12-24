@@ -1,0 +1,43 @@
+/*
+ * What no component or helper sets, from Bulma's own variables, so it
+ * follows the color scheme.
+ */
+
+/* The words of a release stop at a length that is easy to read. */
+.release-notes {
+  max-width: 46rem;
+}
+
+/* The list beside the releases stays in view as they scroll. */
+.changelog-aside {
+  position: sticky;
+  top: 1.5rem;
+}
+
+/*
+ * The drawn look at a plan: a bar on its week, and the line from the bar
+ * before it. `--start` and `--days` are weekdays from the plan's first.
+ */
+.plan-lane {
+  position: relative;
+  height: 1.25rem;
+}
+
+.plan-bar {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--start) / 30 * 100%);
+  width: calc(var(--days) / 30 * 100%);
+  border-radius: var(--bulma-radius-small);
+}
+
+.plan-link {
+  position: absolute;
+  top: -1.4rem;
+  inset-inline-start: calc(var(--start) / 30 * 100% - 0.75rem);
+  width: 0.75rem;
+  height: 2rem;
+  border-inline-start: 2px solid var(--bulma-border-hover);
+  border-bottom: 2px solid var(--bulma-border-hover);
+  border-end-start-radius: var(--bulma-radius-small);
+}

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import {
   Column,
   Columns,
-  Icon,
   IconText,
   ListItem,
   SubTitle,
@@ -92,13 +91,16 @@ export function Features() {
               <UnorderedList>
                 {row.points.map(point => (
                   <ListItem key={point} mb="2">
-                    <IconText>
-                      <Icon
-                        name="check"
-                        textColor="primary"
-                        colorShade="on-scheme"
-                      />
-                      <span>{point}</span>
+                    <IconText
+                      iconProps={{
+                        name: 'check',
+                        textColor: 'primary',
+                        colorShade: 'on-scheme',
+                      }}
+                      display="inline-flex"
+                      flexWrap="nowrap"
+                    >
+                      {point}
                     </IconText>
                   </ListItem>
                 ))}

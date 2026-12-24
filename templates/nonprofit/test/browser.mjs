@@ -1,9 +1,11 @@
 /**
  * Drives Rootward's pages in a browser: a gift from the home page's box to its
- * receipt, a volunteer day signed up for, a full day's waitlist, the filter, a
- * year's figures and its file, a message to the office, the newsletter, Back
- * to a page and between its sections, and every page's width on a phone. The clock stands at a Wednesday morning, so
- * the days are the same on every run.
+ * receipt, what each kind of gift is told comes next, the campaign's days left,
+ * the figures on Our work, a volunteer day signed up for, a full day's waitlist, the filter, a
+ * year's figures and its file, the names and colors of its spending, a
+ * message to the office, the newsletter, Back to a page and between its
+ * sections, and every page's width on a phone. The clock stands at a Wednesday
+ * morning, so the days are the same on every run.
  * `pnpm --filter @allxsmith/bestax-docs browser-test nonprofit` runs it
  * against a build of the template's project.
  */
@@ -12,16 +14,21 @@ import { readFile } from 'node:fs/promises';
 
 const SCENARIOS = [
   'giving',
+  'next',
+  'campaign',
+  'figures',
   'mistakes',
   'volunteer',
   'waitlist',
   'impact',
+  'spending',
   'message',
   'letter',
   'menu',
   'back',
   'lost',
   'widths',
+  'back-after-a-section-link',
 ];
 
 /** Wednesday, December 16, 2026, 11:40 AM. */
@@ -37,6 +44,16 @@ const PAGES = [
   'donate/thanks',
   'no/such/page',
 ];
+
+/** Presses a plain link to a section, as a visitor does. */
+const pressLink = (page, hash) =>
+  page.evaluate(to => {
+    const link = document.createElement('a');
+    link.href = to;
+    document.querySelector('main').append(link);
+    link.click();
+    link.remove();
+  }, hash);
 
 export async function run({
   playwright,
@@ -55,9 +72,9 @@ export async function run({
     };
   const base = url.endsWith('/') ? url : `${url}/`;
   const browser = await playwright.chromium.launch();
-  const open = async (path, width = 1280, height = 900) => {
+  const open = async (path, width = 1280, height = 900, now = NOW) => {
     const page = await browser.newPage({ viewport: { width, height } });
-    await page.clock.setFixedTime(NOW);
+    await page.clock.setFixedTime(now);
     await page.goto(base + path);
     await page.locator('main').first().waitFor();
     return page;
@@ -118,6 +135,125 @@ export async function run({
         await shows(page.getByText('no payment was taken'))
       );
       await page.close();
+    }
+
+    if (scenarios.includes('next')) {
+      const record = recorder('next');
+      const give = async (query, letter) => {
+        const page = await open(`donate?${query}`);
+        await page.getByLabel('First name').fill('Jordan');
+        await page.getByLabel('Last name').fill('Ellis');
+        await page
+          .getByLabel('Email', { exact: true })
+          .fill('jordan.ellis@example.com');
+        const box = page.getByRole('checkbox', { name: /Root Letter/ });
+        if ((await box.isChecked()) !== letter) {
+          await page.getByText('Send me the Root Letter').click();
+        }
+        await page.getByRole('button', { name: /^Give \$/ }).click();
+        const card = page.getByRole('heading', { name: 'What happens next' });
+        await shows(card);
+        const words = await card.locator('xpath=..').innerText();
+        await page.close();
+        return words;
+      };
+      const once = await give(
+        'often=once&dollars=150&toward=Linnet+Creek',
+        false
+      );
+      record(
+        'a gift given once is told of no monthly gift, and of no tree',
+        once.includes('Your receipt') && !/monthly|tree/i.test(once),
+        once.replace(/\s+/g, ' ')
+      );
+      record(
+        'it hears what the gift goes toward',
+        once.includes('creek') && once.includes('On our impact page')
+      );
+      const month = await give(
+        'often=month&dollars=20&toward=Schoolyard+groves',
+        true
+      );
+      record(
+        'a monthly gift can be changed or stopped, and the letter follows it',
+        month.includes('change or stop your monthly gift') &&
+          month.includes('grove') &&
+          month.includes('In the Root Letter'),
+        month.replace(/\s+/g, ' ')
+      );
+    }
+
+    if (scenarios.includes('campaign')) {
+      const record = recorder('campaign');
+      for (const [now, left] of [
+        [NOW, /135\s+days left/],
+        [new Date(2027, 3, 29, 23, 30), /\b1\s+day left/],
+        [new Date(2027, 3, 30, 9), /\b0\s+days left/],
+        [new Date(2027, 4, 1, 9), /365\s+days left/],
+      ]) {
+        const page = await open('', 1280, 900, now);
+        const words = await page.locator('main').innerText();
+        record(
+          `on ${now.toDateString()} the campaign counts to April 30`,
+          words.includes('by April 30') && left.test(words),
+          words.match(/\d+\s+days? left/)?.[0].replace(/\s+/g, ' ')
+        );
+        await page.close();
+      }
+    }
+
+    if (scenarios.includes('figures')) {
+      const record = recorder('figures');
+      for (const width of [1280, 800, 390, 320]) {
+        const page = await open('work', width);
+        // The most empty height between one line of a panel and the next.
+        const gap = await page.locator('main figure').evaluateAll(quotes =>
+          Math.max(
+            ...quotes.map(quote => {
+              const panel = quote.closest('.box');
+              const lines = [...panel.querySelectorAll('p, figure')]
+                .map(line => line.getBoundingClientRect())
+                .sort((a, b) => a.top - b.top);
+              return Math.max(
+                ...lines
+                  .slice(1)
+                  .map(
+                    (line, index) =>
+                      line.top -
+                      Math.max(
+                        ...lines.slice(0, index + 1).map(({ bottom }) => bottom)
+                      )
+                  )
+              );
+            })
+          )
+        );
+        record(
+          `the figures leave no hole over the quote at ${width}px`,
+          gap <= 48,
+          `${Math.round(gap)}px`
+        );
+        const broken = await page
+          .locator('main .box p.title')
+          .evaluateAll(values =>
+            values
+              .filter(value => {
+                const words = document.createRange();
+                words.selectNodeContents(value);
+                const lines = [...words.getClientRects()];
+                return (
+                  new Set(lines.map(({ top }) => Math.round(top))).size > 1
+                );
+              })
+              .map(value => value.textContent)
+          );
+        record(
+          `and no figure breaks onto two lines at ${width}px`,
+          broken.length === 0,
+          broken.join(', ')
+        );
+        await page.close();
+      }
     }
 
     if (scenarios.includes('mistakes')) {
@@ -258,6 +394,89 @@ export async function run({
       await page.close();
     }
 
+    if (scenarios.includes('spending')) {
+      const record = recorder('spending');
+      const parts = [
+        ['Programs', 'Trees', 47],
+        ['Programs', 'Creek', 24],
+        ['Programs', 'Schools', 13],
+        ['Raising the next dollar', 'Letters and events', 6],
+        ['Raising the next dollar', 'Grant writing', 3],
+        ['Running the office', 'Rent and insurance', 4],
+        ['Running the office', 'Books and audit', 3],
+      ];
+      for (const scheme of ['light', 'dark']) {
+        const page = await open('impact');
+        await page.emulateMedia({ colorScheme: scheme });
+        const chart = page.getByRole('figure', {
+          name: 'Where each dollar went in 2026',
+        });
+        const drawing = chart.getByRole('img').first();
+        await shows(drawing.locator('path'));
+        await drawing.scrollIntoViewIfNeeded();
+        const list = chart.locator('xpath=following-sibling::ul[1]');
+        const fills = await drawing
+          .locator('path')
+          .evaluateAll(paths => [
+            ...new Set(paths.map(path => getComputedStyle(path).fill)),
+          ]);
+        const swatches = await list
+          .locator('[aria-hidden="true"]')
+          .evaluateAll(marks =>
+            marks.map(mark => getComputedStyle(mark).backgroundColor)
+          );
+        record(
+          `each swatch is its sectors' color in ${scheme} mode`,
+          swatches.length === 3 && swatches.join() === fills.join(),
+          `${swatches.join(' ')} | ${fills.join(' ')}`
+        );
+        const box = await drawing.locator('svg').first().boundingBox();
+        const middle = [box.x + box.width / 2, box.y + box.height / 2];
+        // Near the outer ring's edge, from twelve o'clock around.
+        const reach = Math.min(box.width, box.height) / 2 - 12;
+        let before = 0;
+        for (const [group, name, share] of parts) {
+          const angle = ((before + share / 2) / 100) * 2 * Math.PI;
+          before += share;
+          await page.mouse.move(
+            middle[0] + reach * Math.sin(angle),
+            middle[1] - reach * Math.cos(angle)
+          );
+          const tip = drawing.getByText(name).filter({ hasText: group });
+          record(
+            `${name} is named under the pointer in ${scheme} mode`,
+            await shows(tip)
+          );
+        }
+        await page.close();
+      }
+      const page = await open('impact');
+      const chart = page.getByRole('figure', {
+        name: 'Where each dollar went in 2026',
+      });
+      const table = await chart.getByRole('table').innerText();
+      const list = await chart
+        .locator('xpath=following-sibling::ul[1]')
+        .innerText();
+      for (const [group, name, share] of parts) {
+        // The ring takes no focus, so the list is where a keyboard's user
+        // reads every name, and the table where a screen reader does.
+        record(
+          `${name} is in the list and the table`,
+          list.includes(`${name} ${share}%`) &&
+            table
+              .split('\n')
+              .some(
+                row =>
+                  row.includes(group) &&
+                  row.includes(name) &&
+                  row.includes(`${share}%`)
+              )
+        );
+      }
+      await page.close();
+    }
+
     if (scenarios.includes('message')) {
       const record = recorder('message');
       const page = await open('volunteer');
@@ -358,9 +577,7 @@ export async function run({
       await page.addInitScript(() => window.sessionStorage.clear());
       await page.goto(`${base}about`);
       await page.locator('#message').waitFor();
-      await page.evaluate(() => {
-        window.location.hash = '#message';
-      });
+      await pressLink(page, '#message');
       await settled(() => window.scrollY > 0);
       await page.evaluate(() => window.scrollTo(0, 150));
       await settled(() => window.scrollY === 150);
@@ -390,9 +607,7 @@ export async function run({
       await page.goto('about:blank');
       await page.goto(`${base}about#message`);
       await settled(() => window.scrollY > 0);
-      await page.evaluate(() => {
-        window.location.hash = '#main';
-      });
+      await pressLink(page, '#main');
       await settled(
         () => document.getElementById('main').getBoundingClientRect().top > -5
       );
@@ -421,9 +636,7 @@ export async function run({
       await page.goto(`${base}work`);
       await goTo('/about');
       await page.locator('#message').waitFor();
-      await page.evaluate(() => {
-        window.location.hash = '#message';
-      });
+      await pressLink(page, '#message');
       await page.waitForFunction(() => window.scrollY > 0);
       await page.evaluate(() => window.scrollTo(0, 150));
       await page.waitForFunction(() => window.scrollY === 150);
@@ -524,6 +737,54 @@ export async function run({
         .evaluate(body => body.scrollWidth - body.clientWidth);
       record('the sign-up dialog fits 320 px', wide <= 0, `${wide}`);
       await page.close();
+    }
+
+    // Each browser restores a page's place in its own way, so each is tried.
+    if (scenarios.includes('back-after-a-section-link')) {
+      const record = recorder('back-after-a-section-link');
+      for (const type of ['chromium', 'firefox', 'webkit']) {
+        const other = await playwright[type].launch();
+        try {
+          const page = await other.newPage({
+            viewport: { width: 1000, height: 400 },
+            reducedMotion: 'reduce',
+          });
+          /** Checks the window comes to `y` and is still there a moment later. */
+          const isAt = async (step, y) => {
+            const at = () => page.evaluate(() => window.scrollY);
+            const near = async () => Math.abs((await at()) - y) <= 2;
+            for (let i = 0; i < 100 && !(await near()); i++)
+              await page.waitForTimeout(50);
+            await page.waitForTimeout(300);
+            record(`${step} in ${type}`, await near(), `${await at()} / ${y}`);
+          };
+          const leaveAt = async (step, y) => {
+            await page.evaluate(top => window.scrollTo(0, top), y);
+            await isAt(step, y);
+          };
+          // Pressed where it is, since a mouse would scroll to it first.
+          const press = async (selector, address) => {
+            const found = page.locator(selector).first();
+            await found.waitFor({ state: 'attached' });
+            await found.evaluate(node => node.click());
+            await page.waitForURL(url => url.href.endsWith(address));
+            // Some browsers go to the section a moment after the address changes.
+            await page.waitForTimeout(300);
+          };
+          await page.goto(new URL('about', base).href);
+          await page.locator('a[href="#main"]').first().waitFor();
+          await leaveAt('the page scrolls', 150);
+          await press('a[href="#main"]', '#main');
+          await leaveAt('and so does its section', 500);
+          await page.goBack();
+          await isAt('Back returns to where the link was followed', 150);
+          await page.goForward();
+          await isAt('and Forward to where the section was left', 500);
+          await page.close();
+        } finally {
+          await other.close();
+        }
+      }
     }
   } finally {
     await browser.close();

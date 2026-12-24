@@ -35,7 +35,8 @@
     "code-highlight",
     "article",
     "contact-form",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["ops-sky"],
   "dependencies": {

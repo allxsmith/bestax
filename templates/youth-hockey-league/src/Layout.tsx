@@ -1,15 +1,10 @@
 import { useEffect, type ReactNode } from 'react';
-import {
-  Link as RouterLink,
-  Outlet,
-  ScrollRestoration,
-  useMatch,
-  useParams,
-} from 'react-router';
+import { Link as RouterLink, Outlet, useMatch, useParams } from 'react-router';
 import { Link, Theme } from '@allxsmith/bestax-bulma';
 import { PageTitle } from './blocks/auth-kit';
 import { useColorMode } from './blocks/color-scheme';
 import { LeagueProvider, type LeagueTeam } from './blocks/league-kit';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { Brand } from './composites/Brand.tsx';
 import { SeasonBar } from './composites/SeasonBar.tsx';
@@ -36,7 +31,7 @@ export function Root() {
       <LeagueProvider shape="disc" renderTeam={renderTeam}>
         <PageTitle />
         <Outlet />
-        <ScrollRestoration />
+        <ScrollMemory />
       </LeagueProvider>
     </Theme>
   );

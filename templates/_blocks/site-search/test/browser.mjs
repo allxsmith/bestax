@@ -76,6 +76,66 @@ const SCENARIOS = {
     expect('a bracket is only a character', (await titles(page)).length === 2);
   },
 
+  async 'a-question-finds-its-answer'({ page, expect }) {
+    await openIt(page);
+    await field(page).fill('How do I read the tide tables?');
+    const asked = await titles(page);
+    expect(
+      'a question finds the page about it',
+      asked.length === 1 && asked[0].startsWith('Tide tables'),
+      asked
+    );
+    const marks = await dialog(page).locator('mark').allTextContents();
+    expect(
+      'and marks none of its small words',
+      marks.every(mark => /^(read|tide|tables)$/i.test(mark)),
+      marks
+    );
+    await field(page).fill('flood kafka');
+    const half = await titles(page);
+    expect(
+      'where no page has every word, the ones with the most show',
+      half.length === 1 && half[0].startsWith('Storm surge'),
+      half
+    );
+    await field(page).fill('station highs lows warning');
+    const ranked = await titles(page);
+    expect(
+      'the most words first, and none with far fewer than the best',
+      ranked.length === 2 &&
+        ranked[0].startsWith('station.table()') &&
+        ranked[1].startsWith('Tide tables'),
+      ranked
+    );
+    await field(page).fill('tides.station');
+    const exact = await titles(page);
+    expect(
+      'a page with every word leaves out the rest',
+      exact.length === 1,
+      exact
+    );
+    await field(page).fill('kafka pulsar broker flood');
+    expect(
+      'and none for a search about something else',
+      (await titles(page)).length === 0
+    );
+    await field(page).fill('surge ?');
+    expect(
+      'a mark after a space is no word to find',
+      (await titles(page)).length === 1
+    );
+    await field(page).fill('where');
+    expect(
+      'a small word on its own is still a search',
+      (await titles(page))[0]?.startsWith('tides.station()')
+    );
+    await field(page).fill('?');
+    expect(
+      'and a mark on its own is one too',
+      (await titles(page)).length === 0
+    );
+  },
+
   async 'enter-goes-to-the-page'({ page, expect }) {
     await openIt(page);
     await field(page).fill('surge');

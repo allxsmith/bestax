@@ -110,6 +110,13 @@ export interface UseSegmentedEntryResult {
   segmentEditable: boolean;
   /** True when a segment is actively selected. */
   inSegmentMode: boolean;
+  /**
+   * Call it as focus leaves the picker as a whole. Focus that went from the
+   * input to another part inside the picker left the text as typed, and this
+   * settles it. Unlike a blur straight out of the input, it doesn't hand the
+   * owner text it was already handed and hasn't been typed over since.
+   */
+  leave: () => void;
   /** Spread onto the combobox `<input>`. */
   inputHandlers: {
     onChange: React.ChangeEventHandler<HTMLInputElement>;
@@ -183,9 +190,15 @@ export function useSegmentedEntry(
   // change. Kept in a ref because key handlers read+update synchronously
   // within the same event tick.
   const typedDigitsRef = useRef<string>('');
+  // True immediately after a full segment auto-advances, so typing the
+  // literal separator right behind it doesn't skip the next segment (#3157).
+  const justAutoAdvancedRef = useRef(false);
   // The text focus seeded an empty picker with, until the user edits it or
   // leaves.
   const seedRef = useRef<string | null>(null);
+  // The text last handed to the owner as a change, by a segment edit, a
+  // fill or Enter, until the user types over it.
+  const submittedRef = useRef<string | null>(null);
 
   // Whether the text is still what the picker put there, so nothing in it was
   // typed: the value's display, or an empty picker's seed until an edit drops
@@ -246,7 +259,9 @@ export function useSegmentedEntry(
     (next: Date) => {
       if (!isAllowed(next)) return;
       commitValue(next);
-      setText(formatFn(next, format, locale));
+      const shown = formatFn(next, format, locale);
+      submittedRef.current = shown;
+      setText(shown);
     },
     [commitValue, isAllowed, formatFn, format, locale, setText]
   );
@@ -280,6 +295,7 @@ export function useSegmentedEntry(
       const nextIdx = segmentMap.editable[nextPos];
       if (nextIdx !== activeSegmentIdx) {
         typedDigitsRef.current = '';
+        justAutoAdvancedRef.current = false;
         setActiveSegmentIdx(nextIdx);
       }
     },
@@ -322,8 +338,11 @@ export function useSegmentedEntry(
       }
       if (!isAllowed(next)) return false;
       typedDigitsRef.current = '';
+      justAutoAdvancedRef.current = false;
       seedRef.current = null;
-      setText(formatFn(next, format, locale));
+      const shown = formatFn(next, format, locale);
+      submittedRef.current = shown;
+      setText(shown);
       commitValue(next);
       return true;
     },
@@ -340,6 +359,20 @@ export function useSegmentedEntry(
     ]
   );
 
+  // Leaving hands what was typed to the owner, which may keep the value it
+  // had: a controlled picker whose `onChange` turns the date down. The host
+  // writes the text from the value only when the value changes, so a refusal
+  // would leave the typed text on show beside a value that isn't it. Each
+  // leave that commits is counted, as is a fill of a field without focus,
+  // and the effect, which runs once the owner's answer has rendered, writes
+  // the text from the value held then.
+  const [leaves, setLeaves] = useState(0);
+  useEffect(() => {
+    if (leaves === 0) return;
+    setText(value ? formatFn(value, format, locale) : '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per leave
+  }, [leaves]);
+
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       // In segment mode the text is managed programmatically (every edit
@@ -352,7 +385,15 @@ export function useSegmentedEntry(
       if (activeSegmentIdx !== null && segmentEditable) {
         const { inputType } = e.nativeEvent as Partial<InputEvent>;
         if (!inputType || inputType === 'insertReplacementText') {
-          takeWholeValue(e.target.value);
+          // A segment stays active while focus is in the picker's popover,
+          // and no blur follows a fill that lands then.
+          const within = e.target.getRootNode() as Document | ShadowRoot;
+          if (
+            takeWholeValue(e.target.value) &&
+            within.activeElement !== e.target
+          ) {
+            setLeaves(count => count + 1);
+          }
         }
         return;
       }
@@ -364,7 +405,14 @@ export function useSegmentedEntry(
       const root = e.target.getRootNode() as Document | ShadowRoot;
       const filled =
         root.activeElement !== e.target && editable && !disabled && !readOnly;
-      if (filled && takeWholeValue(e.target.value)) return;
+      if (filled && takeWholeValue(e.target.value)) {
+        // No blur follows a fill, so its answer is read now.
+        setLeaves(count => count + 1);
+        return;
+      }
+      // Typed text is new text, even where it spells what was handed over
+      // before, so leaving hands it over.
+      submittedRef.current = null;
       setText(e.target.value);
     },
     [
@@ -390,23 +438,13 @@ export function useSegmentedEntry(
     [segmentEditable, takeWholeValue]
   );
 
-  const handleBlur = useCallback(
-    (e: React.FocusEvent<HTMLInputElement>) => {
-      // The popover opens on focus by default, and the focus trap moves focus
-      // into the popover panel — that fires this blur even though the user is
-      // still in the same picker. Only tear down segment state and re-parse
-      // when focus has truly left the picker's container.
-      const nextFocus = e.relatedTarget as HTMLElement | null;
-      const stayingInPicker =
-        nextFocus !== null &&
-        containerRef.current !== null &&
-        containerRef.current.contains(nextFocus);
-      if (stayingInPicker) {
-        onBlur?.(e);
-        return;
-      }
+  // What leaving the picker does with the text: it commits what was typed,
+  // and puts back the value's text where what was typed can't be read.
+  const settle = useCallback(
+    (resubmit: boolean) => {
       setActiveSegmentIdx(null);
       typedDigitsRef.current = '';
+      justAutoAdvancedRef.current = false;
       // Leaving commits only what was typed. Re-parsing the value's display
       // could drop what the format leaves out, such as seconds, and a seed
       // nobody typed over is not the user's date.
@@ -417,19 +455,24 @@ export function useSegmentedEntry(
       if (!isOpen) seedRef.current = null;
       if (untouched) {
         if (!value && !isOpen) setText('');
-        onBlur?.(e);
+        return;
+      }
+      // Text the owner was already handed, by a segment edit, a fill or
+      // Enter, and didn't take, isn't handed over again on the way out by the
+      // button. Its answer is read as for any leave.
+      if (!resubmit && text === submittedRef.current) {
+        setLeaves(count => count + 1);
         return;
       }
       const parsed = tryParse(text);
       if (parsed && isAllowed(parsed)) {
         commitValue(parsed);
+        setLeaves(count => count + 1);
       } else {
         setText(value ? formatFn(value, format, locale) : '');
       }
-      onBlur?.(e);
     },
     [
-      containerRef,
       isUntouched,
       isOpen,
       tryParse,
@@ -441,12 +484,41 @@ export function useSegmentedEntry(
       format,
       locale,
       setText,
-      onBlur,
     ]
   );
 
+  // Whether focus went from the input to another part of the picker, its
+  // button or a popover inside it, with the text not yet settled. Leaving the
+  // picker from that part sends the input no blur, so the host calls `leave`.
+  const unsettledRef = useRef(false);
+
+  const handleBlur = useCallback(
+    (e: React.FocusEvent<HTMLInputElement>) => {
+      // The popover opens on focus by default, and the focus trap moves focus
+      // into the popover panel — that fires this blur even though the user is
+      // still in the same picker. Only tear down segment state and re-parse
+      // when focus has truly left the picker's container.
+      const nextFocus = e.relatedTarget as HTMLElement | null;
+      const stayingInPicker =
+        nextFocus !== null &&
+        containerRef.current !== null &&
+        containerRef.current.contains(nextFocus);
+      unsettledRef.current = stayingInPicker;
+      if (!stayingInPicker) settle(true);
+      onBlur?.(e);
+    },
+    [containerRef, settle, onBlur]
+  );
+
+  const leave = useCallback(() => {
+    if (!unsettledRef.current) return;
+    unsettledRef.current = false;
+    settle(false);
+  }, [settle]);
+
   const handleFocus = useCallback(
     (e: React.FocusEvent<HTMLInputElement>) => {
+      unsettledRef.current = false;
       const handedBack = closingRef.current;
       if (!handedBack && openOnFocus && popover && !disabled && !readOnly) {
         setOpen(true);
@@ -461,6 +533,7 @@ export function useSegmentedEntry(
           setText(seed);
         }
         typedDigitsRef.current = '';
+        justAutoAdvancedRef.current = false;
         setActiveSegmentIdx(segmentMap.editable[0]);
       }
       onFocus?.(e);
@@ -493,9 +566,12 @@ export function useSegmentedEntry(
       if (segmentEditable && segmentMap && inputRef.current) {
         const caret = inputRef.current.selectionStart ?? 0;
         const idx = segmentIndexAtCaret(segmentMap, caret);
-        if (idx !== null && idx !== activeSegmentIdx) {
-          typedDigitsRef.current = '';
-          setActiveSegmentIdx(idx);
+        if (idx !== null) {
+          justAutoAdvancedRef.current = false;
+          if (idx !== activeSegmentIdx) {
+            typedDigitsRef.current = '';
+            setActiveSegmentIdx(idx);
+          }
         }
       }
       onClick?.(e);
@@ -543,6 +619,7 @@ export function useSegmentedEntry(
               return;
             }
             typedDigitsRef.current = '';
+            justAutoAdvancedRef.current = false;
             applyDateFromSegment(
               incrementSegmentValue(
                 seg,
@@ -562,6 +639,7 @@ export function useSegmentedEntry(
             return;
           case 'Backspace':
             e.preventDefault();
+            justAutoAdvancedRef.current = false;
             if (typedDigitsRef.current.length > 0) {
               typedDigitsRef.current = '';
             } else {
@@ -576,11 +654,13 @@ export function useSegmentedEntry(
             return;
           case 'Enter':
             e.preventDefault();
+            justAutoAdvancedRef.current = false;
             if (closeOnSelect) setOpen(false);
             return;
           case 'Tab':
             setActiveSegmentIdx(null);
             typedDigitsRef.current = '';
+            justAutoAdvancedRef.current = false;
             return;
           default:
             // AM/PM keys.
@@ -588,6 +668,7 @@ export function useSegmentedEntry(
               if (e.key === 'a' || e.key === 'A') {
                 e.preventDefault();
                 typedDigitsRef.current = '';
+                justAutoAdvancedRef.current = false;
                 applyDateFromSegment(setAmPm(base, false));
                 moveSegment(1);
                 return;
@@ -595,22 +676,30 @@ export function useSegmentedEntry(
               if (e.key === 'p' || e.key === 'P') {
                 e.preventDefault();
                 typedDigitsRef.current = '';
+                justAutoAdvancedRef.current = false;
                 applyDateFromSegment(setAmPm(base, true));
                 moveSegment(1);
                 return;
               }
             }
             // Typing a format separator (/, :, -, ., space) jumps to the next
-            // segment, skipping over the literal punctuation.
+            // segment, skipping over the literal punctuation — unless the field
+            // just auto-advanced from the previous segment, in which case the
+            // separator is ignored so the next segment isn't skipped (#3157).
             if (e.key.length === 1 && SEPARATOR_RE.test(e.key)) {
               e.preventDefault();
               typedDigitsRef.current = '';
+              if (justAutoAdvancedRef.current) {
+                justAutoAdvancedRef.current = false;
+                return;
+              }
               moveSegment(1);
               return;
             }
             // Digit entry for numeric segments.
             if (/^[0-9]$/.test(e.key) && seg.kind !== 'ampm') {
               e.preventDefault();
+              justAutoAdvancedRef.current = false;
               const nextBuffer = typedDigitsRef.current + e.key;
               typedDigitsRef.current = nextBuffer;
               const { date, advance } = setSegmentValue(
@@ -624,6 +713,7 @@ export function useSegmentedEntry(
               if (advance) {
                 typedDigitsRef.current = '';
                 moveSegment(1);
+                justAutoAdvancedRef.current = true;
               }
               return;
             }
@@ -664,6 +754,7 @@ export function useSegmentedEntry(
           const parsed = tryParse(text);
           if (parsed && isAllowed(parsed)) {
             commitValue(parsed);
+            submittedRef.current = text;
             if (closeOnSelect) setOpen(false);
           }
         }
@@ -698,6 +789,7 @@ export function useSegmentedEntry(
     activeSegmentIdx,
     segmentEditable,
     inSegmentMode,
+    leave,
     inputHandlers: {
       onChange: handleChange,
       onFocus: handleFocus,

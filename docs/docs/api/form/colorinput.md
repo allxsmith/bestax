@@ -198,6 +198,30 @@ those yourself.
 
 ---
 
+### With bestax-forms
+
+[`FormColorInput`](../forms/formcolorinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the color, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function ThemeForm() {
+  const schema = z.object({
+    accent: z.string().min(1, 'Pick an accent color'),
+  });
+  const form = useForm({ schema, defaultValues: { accent: '' } });
+
+  return (
+    <Form form={form} aria-label="Theme" onSubmit={() => {}}>
+      <FormColorInput name="accent" label="Accent color" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Accessibility
 
 - **The field is a combobox that opens a dialog**, as the date pickers' is: `role="combobox"`,
@@ -288,6 +312,8 @@ those yourself.
 | `name`               | `string`                                                                         | —                | Form field name. The field submits the text it shows, the value in `format`, or nothing when it's empty.                                                                                                                                                                                                                                                                                                                                                 |
 | `required`           | `boolean`                                                                        | `false`          | Marks the field required, so an empty one fails the form's constraint validation.                                                                                                                                                                                                                                                                                                                                                                        |
 | `ref`                | `React.Ref<HTMLInputElement>`                                                    | —                | Forwarded to the text `<input>`.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `onFocus`            | `React.FocusEventHandler<HTMLInputElement>`                                      | —                | Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, the swatch and the popover.                                                                                                                                                                                                                                                                                                              |
+| `onBlur`             | `React.FocusEventHandler<HTMLInputElement>`                                      | —                | Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, the swatch and the popover.                                                                                                                                                                                                                                                                                                                       |
 | `...`                | All standard `<input>` attributes and Bulma helper props                         | —                | Helper props go on the `.colorinput` `<div>`, with `className`, except that the background helpers go on the text `<input>`, and the text helpers on both, since Bulma's `.input` sets its own background and font, and the popover inside the `<div>` takes the text ones. The other attributes go on the `<input>`. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                  |
 
 **Types:**

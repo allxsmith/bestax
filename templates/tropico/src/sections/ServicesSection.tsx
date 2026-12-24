@@ -1,4 +1,5 @@
 import {
+  Block,
   Button,
   Buttons,
   Card,
@@ -24,31 +25,30 @@ function ServicesSection() {
   return (
     <Section>
       <Container>
-        <div className="has-text-centered" id="services-text-container">
+        <Block textAlign="centered" mb="5">
           <Title size="1">Our Services</Title>
           <SubTitle as="h4">
             There are many variations of passages of Lorem Ipsum available, but
             the majority have
           </SubTitle>
-        </div>
-        <br />
+        </Block>
         <Columns>
           {services.map(service => (
             <Column key={service}>
-              <Card>
+              <Card className="tropico-card">
                 <Card.Content>
-                  <div className="has-text-centered">
+                  <Block textAlign="centered" mb="0">
                     <Icon
                       name="lemon"
                       variant="solid"
                       features="fa-4x"
-                      className="card-product-icon"
+                      className="tropico-fruit"
                     />
-                  </div>
+                  </Block>
                   <Title
                     size="3"
                     textAlign="centered"
-                    className="card-product-description"
+                    className="tropico-fruit-name"
                   >
                     Orange
                   </Title>
@@ -64,7 +64,7 @@ function ServicesSection() {
           ))}
         </Columns>
         <Buttons isCentered>
-          <Button color="black" size="medium">
+          <Button size="medium" className="tropico-black">
             Read More
           </Button>
         </Buttons>

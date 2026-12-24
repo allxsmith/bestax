@@ -179,10 +179,11 @@ export interface DayConstraints {
 /**
  * Whether the day `d` falls outside `[min, max]` or is blocked by
  * `shouldDisableDate` / `unselectableDates`. This is the day grid's rule for a
- * disabled cell.
+ * disabled cell. `min` counts as its whole day, so one with a time of day, as
+ * `new Date()` has, still leaves its own day selectable.
  */
 export function isDayUnselectable(d: Date, c: DayConstraints): boolean {
-  if (!isWithin(d, c.min, c.max)) return true;
+  if (!isWithin(d, c.min && startOfDay(c.min), c.max)) return true;
   if (c.shouldDisableDate?.(d)) return true;
   if (c.unselectableDates?.some(u => isSameDay(u, d))) return true;
   return false;
@@ -399,6 +400,15 @@ export function getTimeOfDay(d: Date): {
     minutes: d.getMinutes(),
     seconds: d.getSeconds(),
   };
+}
+
+/**
+ * A time of day as a count from midnight, for ordering two times whatever
+ * days they are on: in seconds, or in minutes for a picker that shows none.
+ */
+export function timeOfDayCount(d: Date, withSeconds: boolean): number {
+  const minutes = d.getHours() * 60 + d.getMinutes();
+  return withSeconds ? minutes * 60 + d.getSeconds() : minutes;
 }
 
 /**

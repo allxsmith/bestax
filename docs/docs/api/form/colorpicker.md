@@ -212,6 +212,30 @@ the numbers it says are written in that locale; `labels` translates the words.
 </LocaleProvider>
 ```
 
+### With bestax-forms
+
+[`FormColorPicker`](../forms/formcolorpicker.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the color, validates it with a schema, and shows the field's error as the picker's `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function ThemeForm() {
+  const schema = z.object({
+    accent: z.string().refine(color => color !== '#ffffff', {
+      error: 'White text needs a darker color than white',
+    }),
+  });
+  const form = useForm({ schema, defaultValues: { accent: '#ffffff' } });
+
+  return (
+    <Form form={form} aria-label="Theme" onSubmit={() => {}}>
+      <FormColorPicker name="accent" label="Accent color" format="hex" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ### Compound (dot-notation) usage
 
 The parts make a layout of your own: `ColorPicker.Area`, `ColorPicker.HueSlider`,
@@ -276,6 +300,7 @@ text some other way.
 - [`Input`](./input.md#choosing-a-color): `type="color"`, the browser's own color well, with no JavaScript.
 - [`Slider`](./slider.md): A range of numbers rather than of colors.
 - [`Theme`](../helpers/theme.md): Takes an HSL value's channels to theme a page.
+- [`focusControl`](../helpers/focuscontrol.md): Focuses the control through its ref, which holds the `<div>` around it.
 - [Helper Props](../helpers/usebulmaclasses.md): Bulma helper props for spacing, color, etc.
 
 ---
@@ -316,8 +341,10 @@ text some other way.
 | `message`        | `React.ReactNode`                                                               | —       | Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `messageColor`   | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'` | —       | Bulma color for the message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `fieldClassName` | `string`                                                                        | —       | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `ref`            | `React.Ref<HTMLDivElement>`                                                     | —       | Ref forwarded to the picker's `<div>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `ref`            | `React.Ref<HTMLDivElement>`                                                     | —       | Ref forwarded to the picker's `<div>`. It doesn't take focus itself, so focus the control through it with `focusControl`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `aria-label`     | `string`                                                                        | —       | Names the picker's group when there's no `label`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `onFocus`        | `React.FocusEventHandler<HTMLDivElement>`                                       | —       | Called once, as focus comes into the control from outside it, and not as it moves between its parts: every part of the picker.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `onBlur`         | `React.FocusEventHandler<HTMLDivElement>`                                       | —       | Called once, as focus leaves the control as a whole, and not as it moves between its parts: every part of the picker.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `...`            | All standard `<div>` attributes and Bulma helper props                          | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 **Types:**

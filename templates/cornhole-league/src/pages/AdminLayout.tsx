@@ -3,7 +3,6 @@ import {
   Box,
   Container,
   Flex,
-  Icon,
   IconText,
   Link,
   Span,
@@ -39,8 +38,11 @@ export function AdminLayout() {
               flexWrap="wrap"
               gap="3"
             >
-              <IconText>
-                <Icon name="user-shield" />
+              <IconText
+                iconProps={{ name: 'user-shield' }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
                 <span>
                   League admin · <Strong>{session?.user.name}</Strong>
                 </span>

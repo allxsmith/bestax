@@ -258,7 +258,9 @@ does.
 
 - **Few runtime dependencies.** bestax-ai installs nothing of its own, and a test
   fails on any runtime dependency. bestax-charts declares none either, taking
-  Recharts as a peer your app installs, and bestax-bulma depends only on Bulma.
+  Recharts as a peer your app installs, and bestax-bulma depends only on Bulma. bestax-forms
+  takes React Hook Form as a peer and installs `@hookform/resolvers`, which connects a schema to
+  it, and `@standard-schema/spec`, the types a schema follows.
 - **The Markdown parser is our own,** so the code that handles a model's reply
   is code this repository tests and reviews.
 - **The CLIs keep to what they're for.** Only create-bestax starts a process,

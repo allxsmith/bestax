@@ -1,42 +1,27 @@
-import { useState } from 'react';
-import { Column, Columns, Theme } from '@allxsmith/bestax-bulma';
+import { Column, Columns, Link, Theme } from '@allxsmith/bestax-bulma';
+import { useColorMode } from './blocks/color-scheme';
 import Intro from './Intro.tsx';
-import SocialLinks from './SocialLinks.tsx';
-import ThemeToggle from './ThemeToggle.tsx';
 import { DraftingCompass } from './scenes/drafting-compass';
-import {
-  initialColorMode,
-  saveColorMode,
-  type ColorMode,
-} from './colorMode.ts';
 
 function App() {
-  // The scheme index.html wrote before the first paint; Theme keeps
-  // `data-theme` on <html> in step with it from here on.
-  const [mode, setMode] = useState<ColorMode>(initialColorMode);
-
-  const toggle = () => {
-    const next = mode === 'dark' ? 'light' : 'dark';
-    setMode(next);
-    saveColorMode(next);
-  };
+  // The visitor's choice, or the system's scheme until they make one. Theme
+  // keeps `data-theme` on <html> in step with it.
+  const { mode } = useColorMode();
 
   return (
     <Theme isRoot colorMode={mode}>
-      <a href="#main-content" className="skip-link">
+      <Link href="#main-content" className="skip-link">
         Skip to content
-      </a>
+      </Link>
       <main id="main-content">
         <Columns mt="0">
-          <Column size="6" className="left">
-            <ThemeToggle mode={mode} onToggle={toggle} />
+          <Column size="6" className="cv-about">
             <Intro />
-            <SocialLinks />
           </Column>
           {/* The art half: the drafting-compass scene, filling the column
               as the original's portrait did. It is decoration, so screen
               readers pass over it. */}
-          <Column size="6" className="right" p="0" aria-hidden>
+          <Column size="6" className="cv-art" p="0" aria-hidden>
             <DraftingCompass fit="cover" />
           </Column>
         </Columns>

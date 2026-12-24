@@ -30,6 +30,13 @@ const shown = gallery =>
     .locator('.carousel-item:not([aria-hidden="true"]) svg')
     .getAttribute('aria-label');
 
+/** The label of the slide shown, once it's `wanted` or two seconds have gone: the count changes a moment before the slide. */
+async function comesTo(gallery, wanted) {
+  for (let i = 0; i < 40 && (await shown(gallery)) !== wanted; i++)
+    await gallery.page().waitForTimeout(50);
+  return shown(gallery);
+}
+
 /** The viewer's image once it has loaded: where it's from and its width. */
 async function viewerImage(page) {
   const image = page.getByRole('dialog').locator('img').first();
@@ -72,6 +79,10 @@ const SCENARIOS = {
       name: 'The two cups beside the jug',
     });
     expect(
+      "the glazes' buttons are a group with a name",
+      (await page.getByRole('group', { name: 'Glaze' }).count()) === 1
+    );
+    expect(
       'the gallery opens on its first picture',
       (await shown(gallery)) === 'A glazed jug on a shelf, with two cups',
       await shown(gallery)
@@ -83,10 +94,11 @@ const SCENARIOS = {
           .querySelector('.media-gallery.is-below .media-gallery-count')
           ?.textContent.trim() === '3 / 4'
     );
+    const now = await comesTo(gallery, 'The two cups beside the jug');
     expect(
       'the Carousel shows the picture the thumbnail names',
-      (await shown(gallery)) === 'The two cups beside the jug',
-      await shown(gallery)
+      now === 'The two cups beside the jug',
+      now
     );
     expect(
       'that thumbnail is the current one, and the only one',

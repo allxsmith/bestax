@@ -8,8 +8,8 @@ first). Deploys to Cloudflare Pages from `docs/build/` via `.github/workflows/de
 
 - `docs/api/` — **API reference, one page per component**, in folders mirroring
   `bulma-ui/src/` (`elements/`, `components/`, `form/`, `layout/`, `columns/`, `grid/`,
-  `helpers/`), plus `charts/` and `ai/`, which mirror `bestax-charts/src/` and `bestax-ai/src/`
-  the same way. A new component gets its page here — it's step 4 of the anatomy rule in
+  `helpers/`), plus `charts/`, `ai/` and `forms/`, which mirror `bestax-charts/src/`,
+  `bestax-ai/src/` and `bestax-forms/src/` the same way. A new component gets its page here — it's step 4 of the anatomy rule in
   `bulma-ui/CLAUDE.md`. `ai/overview.md` is the one page there that documents no export: it is
   written by hand, introduces the AI kit, and holds the AI category's place in the sidebar.
 - `docs/guides/` — task-oriented guides (`getting-started/`, `features/`, `library/`,
@@ -136,8 +136,8 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   so it goes when the mistake does. A fence the test cannot parse fails too, marked or not,
   since no rule can read it. An example that is not code at all belongs in a `text` fence.
   A `jsx live` or `tsx live` fence is also type-checked against the builds of the library and
-  of each package in `EXTRA_PACKAGES` (the charts and the AI kit), and against Recharts for the
-  names the charts' `peerNames` take from it, in `pnpm test`
+  of each package in `EXTRA_PACKAGES` (the charts, the AI kit and the forms package), and against the
+  peers their `peerNames` take names from, in `pnpm test`
   (`scripts/docs-fence-types.test.mjs`, whose header says how a live fence is read), so a prop
   the component does not take fails even though the page renders. One that is wrong on purpose
   takes `notypecheck` in its info string (` ```tsx live notypecheck `), which also changes
@@ -162,7 +162,7 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   the fence becomes an `App.tsx` with exactly the imports it uses, its `/img/...` paths in
   strings and CSS `url()`s pointed at the site since a sandbox has no `static/img`, inside the
   create-bestax `vite-ts` template (StackBlitz; CodeSandbox gets a Create React App layout), installing the library release this build read or a later compatible one.
-  The packages beside the library that the live scope holds, the charts and the AI kit, are
+  The packages beside the library that the live scope holds, the charts, the AI kit and the forms package, are
   listed once, in `EXTRA_PACKAGES` in `src/theme/CodeBlock/sandbox/packages.mjs`, with the peers
   a sandbox installs with each. An example that uses one of their exports imports it from that
   package and installs the package and its peers too (`releaseRange` in `sandbox/projects.mjs`
@@ -170,7 +170,9 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   one, or if two packages ever export the same name. A package added to the list also needs its
   `import * as` line in `scope.js` and a `workspace:*` dependency in `package.json`. A package's
   `peerNames` lists names the scope takes from one of its peers: the Recharts elements a chart
-  takes as `children` (`ReferenceLine`, `ReferenceArea`, `Brush` and the rest). They go in by
+  takes as `children` (`ReferenceLine`, `ReferenceArea`, `Brush` and the rest), and for the forms
+  package zod's `z` and the React Hook Form hooks an example reads its form with (`useWatch`,
+  `useFieldArray`). They go in by
   name, not as the whole module, because Recharts' chart names are the charts' own and its `Cell`
   and `Tooltip` are the library's, so the same clash check covers them. A sandbox imports them
   from the peer and installs the package that names it, and the fence type-check reads their
@@ -298,6 +300,35 @@ it, so a novel non-standard `package.json` key and extra release churn weren't w
   has the page open, validate through the parsed DOM and computed styles, not regexes over
   the source (quoting, `data-*` attributes, and transparent paint all fool regexes; two
   review rounds proved it).
+
+## The forms guide
+
+`docs/guides/library/forms/index.md` is the guide to `@allxsmith/bestax-forms`, a sidebar category
+like the charts'. Its live examples are whole forms:
+
+- An example with a schema opens with `import { z } from 'zod';`, and with the import of each
+  React Hook Form hook it uses, from `react-hook-form`. bestax-forms re-exports none of them. Keep
+  each import on one line: the live editor and the type-check read imports a line at a time.
+- A live fence is one function, so the schema and any stand-in for a server sit inside it.
+- A button that doesn't submit takes `type="button"`.
+- A personal field takes its `autoComplete` token, and each form has an `aria-label` and says
+  what happened in a `role="status"` element.
+- Try each example in a browser before it merges: submit it empty, fix it by keyboard alone,
+  submit it again. The type-check can't see a button that submits by accident.
+
+`forms/recipes/` holds the recipes, whole forms to copy, listed on its `index.md` with
+`<GalleryCards />` the way the charts gallery is. A recipe follows the rules above, and these:
+
+- A server is a function inside the example that answers after a short wait, and the page says
+  which input makes it fail.
+- A check that asks the server while the user types drops an answer to a value that has since
+  changed, and the submit asks again.
+- A form that adds or removes a row puts focus in the new place and says the change in a
+  `role="status"` element. A form in steps puts focus on the new step's heading. The page says
+  where focus goes.
+- A field whose error depends on another field names it in `rules.deps`, with `control` beside it.
+- The Next.js recipe is code only, since a Server Action can't run in a preview. Check it against
+  the Next.js and React Hook Form pages it links before changing it.
 
 ## The charts gallery
 

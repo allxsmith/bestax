@@ -2,6 +2,7 @@ import React, { forwardRef } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { viewportCountStyle, wholeCount } from '../helpers/viewportCounts';
 import {
   SegmentedControl,
@@ -65,6 +66,8 @@ const timeParts = (seconds: number) => ({
  *
  * @extraProp {string} [aria-label] - Names the group for a screen reader, in place of `label`. With no name from either, or from a labeled `Field` around it, the group is named `labels.chooseTime`.
  * @extraProp {React.Ref<HTMLDivElement>} [ref] - Ref forwarded to the grid's `<div>`.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the slots.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the slots.
  */
 export interface TimeGridProps
   extends
@@ -428,6 +431,10 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       ].map(wholeCount)
     );
 
+    // The slots are one control: an arrow key moves focus between them, and
+    // the caller hears it enter and leave the grid.
+    const focusWithin = useFocusWithin(props.onFocus, props.onBlur);
+
     // The props are spread first, so the name and the state a screen reader
     // relies on win over anything a spread object passes along.
     let content: React.ReactNode = (
@@ -447,6 +454,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
           aria-labelledby={ariaLabelledBy}
           {...localeScope.rootAttrs}
           {...props}
+          {...focusWithin}
           ref={ref}
           aria-label={props['aria-label'] || (named ? undefined : t.chooseTime)}
           aria-describedby={describedBy}

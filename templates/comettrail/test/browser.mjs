@@ -1,0 +1,774 @@
+/**
+ * Comettrail in a real browser, against a build of the project, by
+ * docs/scripts/part-browser-test.mjs (`browser-test comettrail`): every page
+ * fits its window, a market order fills, a limit order waits and cancels, an
+ * order the balance can't cover is refused, the clock pauses, the card and
+ * Reset, the home page's card panel in both themes, and the public coin and
+ * fees pages, whose sums match the app's ticket. Each scenario starts in a
+ * browser context of its own.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, getComputedStyle, window */
+
+const WIDTHS = [320, 390, 768, 1024, 1280];
+const PUBLIC = ['/', '/coins/BMTH', '/coins/FNNL', '/fees'];
+const SIGNED_IN = [
+  '/app',
+  '/app/markets',
+  '/app/trade/BMTH',
+  '/app/orders',
+  '/app/card',
+];
+
+/** A page signed in as the demo's first account. */
+async function signedIn(browser, app, width = 1280) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  await page.goto(`${app}/`);
+  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  await page.evaluate(async () => {
+    const { accounts } = await (await fetch('/api/demo/accounts')).json();
+    await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: accounts[0].email }),
+    });
+  });
+  return page;
+}
+
+async function open(page, app, path) {
+  await page.goto(`${app}${path}`);
+  await page.locator('h1').first().waitFor();
+}
+
+/** Waits until `read` answers true, and says whether it did. */
+async function settles(read) {
+  for (let tries = 0; tries < 80; tries++) {
+    if (await read()) return true;
+    await new Promise(done => setTimeout(done, 100));
+  }
+  return false;
+}
+
+/** What the mock keeps, read back through its API. */
+const account = page =>
+  page.evaluate(async () => (await fetch('/api/exchange/account')).json());
+
+const amount = page => page.getByRole('textbox', { name: /^Amount/ });
+const submit = (page, side) =>
+  page.getByRole('button', { name: new RegExp(`^${side} .*BMTH$`) });
+
+const SCENARIOS = {
+  async 'pages-fit-the-window'({ browser, app, expect }) {
+    for (const width of WIDTHS) {
+      const page = await signedIn(browser, app, width);
+      for (const path of [...PUBLIC, ...SIGNED_IN]) {
+        await open(page, app, path);
+        const [scroll, client] = await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.clientWidth,
+        ]);
+        expect(`${path} fits ${width}px`, scroll <= client);
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll('.table-container')]
+            .filter(box => box.scrollWidth > box.clientWidth)
+            .map(box => box.querySelector('table').getAttribute('aria-label'))
+        );
+        expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
+      }
+      await page.close();
+    }
+  },
+
+  async 'the-account-is-one-persons'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/account/security');
+    await page.getByRole('button', { name: 'Delete account' }).waitFor();
+    expect(
+      'no notice about a team and its owner',
+      (await page.getByText(/only owner|\bteam\b/i).count()) === 0
+    );
+    await page.close();
+  },
+
+  async 'a-market-order-fills'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    const before = await account(page);
+    await page.getByLabel('Order type').selectOption('Market');
+    await amount(page).fill('10');
+    await submit(page, 'Buy').click();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
+    const after = await account(page);
+    expect('the coins arrive', after.coins.BMTH === before.coins.BMTH + 10);
+    expect('and the demo dollars go', after.cash < before.cash);
+  },
+
+  async 'a-limit-order-waits-and-cancels'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    const before = await account(page);
+    await page.getByLabel('Limit price, in DDLR').fill('1');
+    await amount(page).fill('20');
+    await submit(page, 'Buy').click();
+    await page.getByText(/^Waiting for/).waitFor();
+    const placed = await account(page);
+    expect('the order waits', placed.orders[0].status === 'open');
+    expect('and nothing is spent yet', placed.cash === before.cash);
+    await page
+      .getByRole('button', { name: 'Cancel the order to buy 20 BMTH' })
+      .click();
+    expect(
+      'canceling it takes',
+      await settles(
+        async () => (await account(page)).orders[0].status === 'canceled'
+      )
+    );
+  },
+
+  async 'quick-picks-keep-the-last'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const cards = page.getByRole('radiogroup', { name: 'Cashback lands in' });
+    await cards.getByRole('radio').first().focus();
+    // Every choice shown from here on, to catch one that jumps back.
+    await cards.evaluate(group => {
+      const seen = (window.seen = []);
+      const look = () => {
+        const at = group.querySelector('input:checked')?.value;
+        if (at && at !== seen.at(-1)) seen.push(at);
+        window.requestAnimationFrame(look);
+      };
+      look();
+    });
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowDown');
+    const third = await cards.getByRole('radio').nth(2).inputValue();
+    expect(
+      'the last pick is saved',
+      await settles(async () => (await account(page)).cashbackIn === third)
+    );
+    await page.waitForTimeout(500);
+    const seen = await page.evaluate(() => window.seen);
+    expect(
+      'and the choice never jumps back',
+      seen.at(-1) === third && new Set(seen).size === seen.length,
+      seen
+    );
+  },
+
+  // Max follows the price, a comma for the decimals is no number, a limit is a
+  // whole number of price steps, and what an order holds comes off exactly.
+  async 'the-ticket-reads-what-it-is-given'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/FNNL');
+    await page.getByRole('radio', { name: 'Sell' }).click();
+    const place = page.getByRole('button', { name: /^Sell .*FNNL$/ });
+    const limit = page.getByLabel('Limit price, in DDLR');
+    await limit.fill('2,000');
+    await amount(page).fill('1,05');
+    await place.click();
+    await page.getByText('Enter an amount over zero.').waitFor();
+    await limit.fill('2000.001');
+    await amount(page).fill('1.05');
+    await place.click();
+    await page.getByText('Use 2 decimals at most.').waitFor();
+    await limit.fill('2,000');
+    await place.click();
+    await page.getByText(/^Waiting for/).waitFor();
+    await page.getByText('Free 0.2 FNNL').waitFor();
+    await page.getByLabel('Order type').selectOption('Market');
+    await page.getByRole('button', { name: 'Max', exact: true }).click();
+    await place.click();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
+    const { coins } = await account(page);
+    expect('only what the order holds is left', coins.FNNL === 1.05, coins);
+  },
+
+  async 'the-most-holds-while-prices-move'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    await page.getByLabel('Order type').selectOption('Market');
+    await page.getByRole('button', { name: 'Max', exact: true }).click();
+    const first = await amount(page).inputValue();
+    expect(
+      'the most moves with the price',
+      await settles(async () => (await amount(page).inputValue()) !== first)
+    );
+    await submit(page, 'Buy').click();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
+  },
+
+  async 'the-keyboard-keeps-its-place'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    const coins = page.getByLabel('Coin', { exact: true });
+    await coins.focus();
+    await coins.selectOption('FNNL');
+    await page.getByRole('heading', { name: 'FNNL / DDLR' }).waitFor();
+    expect(
+      'the list that picked the coin keeps the focus',
+      await coins.evaluate(list => list === document.activeElement)
+    );
+    await open(page, app, '/app/orders');
+    await page
+      .getByRole('button', { name: /^Cancel the order to buy 250/ })
+      .press('Enter');
+    await page.getByText('Canceled the order to buy 250 BMTH.').waitFor();
+    const at = await page.evaluate(() =>
+      document.activeElement.getAttribute('aria-label')
+    );
+    expect('the focus goes to the orders left', at === 'Every order', at);
+  },
+
+  async 'an-order-over-the-balance-is-refused'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    const { orders } = await account(page);
+    await amount(page).fill('999999');
+    await submit(page, 'Buy').click();
+    await page
+      .getByText(/^The most you can buy is/)
+      .first()
+      .waitFor();
+    expect(
+      'no order is placed',
+      (await account(page)).orders.length === orders.length
+    );
+    const status = await page.evaluate(async () => {
+      const answer = await fetch('/api/exchange/orders', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          symbol: 'BMTH',
+          side: 'buy',
+          type: 'Market',
+          amount: 999999,
+          price: 4,
+          market: 4,
+        }),
+      });
+      return answer.status;
+    });
+    expect('and the mock refuses one as well', status === 400);
+  },
+
+  // A screen reader hears a refusal each time Enter is pressed, and an order
+  // placed, through a status line that is there before it says anything.
+  async 'the-ticket-says-what-happened'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    // The lines written into a status region that was already in the page.
+    await page.evaluate(() => {
+      const heard = (window.heard = []);
+      const there = new Set(document.querySelectorAll('[role="status"]'));
+      new window.MutationObserver(changes => {
+        for (const { target, addedNodes } of changes)
+          if (there.has(target))
+            for (const node of addedNodes) heard.push(node.textContent);
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const times = async words =>
+      (await page.evaluate(() => window.heard)).filter(line =>
+        line.startsWith(words)
+      ).length;
+    await page.getByLabel('Order type').selectOption('Market');
+    await amount(page).press('Enter');
+    expect(
+      'a refused order is read out',
+      await settles(async () => (await times('Enter an amount')) === 1)
+    );
+    await amount(page).press('Enter');
+    expect(
+      'and again when Enter is pressed again',
+      await settles(async () => (await times('Enter an amount')) === 2)
+    );
+    await amount(page).fill('10');
+    await amount(page).press('Enter');
+    expect(
+      'and so is an order that fills',
+      await settles(async () => (await times('Filled at')) === 1)
+    );
+  },
+
+  // A second press made while the first saves counts.
+  async 'quick-presses-on-watch-all-count'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/trade/BMTH');
+    const star = page.getByRole('button', { name: 'Watch Brightmoth' });
+    const before = await star.getAttribute('aria-pressed');
+    await star.focus();
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(1500);
+    expect(
+      'two presses leave the watchlist as it was',
+      (await star.getAttribute('aria-pressed')) === before &&
+        (await account(page)).watched.includes('BMTH') === (before === 'true')
+    );
+  },
+
+  async 'two-orders-cancel-at-once'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/orders');
+    const cancels = page.getByRole('button', { name: /^Cancel the order/ });
+    const waiting = await cancels.elementHandles();
+    await waiting[0].press('Enter');
+    await waiting[1].focus();
+    await page.getByText(/^Canceled the order/).waitFor();
+    expect(
+      'a cancel leaves the focus on the order it moved to',
+      await waiting[1].evaluate(button => button === document.activeElement)
+    );
+    await page.getByRole('button', { name: 'Reset the data' }).click();
+    await cancels.nth(1).waitFor();
+    for (const cancel of await cancels.elementHandles())
+      await cancel.press('Enter');
+    expect(
+      'every order canceled while another saves is canceled',
+      waiting.length > 1 &&
+        (await settles(async () =>
+          (await account(page)).orders.every(({ status }) => status !== 'open')
+        ))
+    );
+  },
+
+  // An order placed on an earlier day fills on the demo's own, the last one.
+  async 'a-fill-counts-for-the-day-it-fills'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const { orders } = await account(page);
+    const today = orders[0].when;
+    const old = orders.find(o => o.status === 'open' && o.when !== today);
+    await page.evaluate(
+      id =>
+        fetch('/api/exchange/fill', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id }),
+        }),
+      old.id
+    );
+    const now = (await account(page)).orders.find(({ id }) => id === old.id);
+    expect(
+      'an order filled today is dated today',
+      now.status === 'filled' && now.when === today,
+      `${now.status}, ${now.when}`
+    );
+  },
+
+  // The page still shows an order as open that has filled since.
+  async 'a-late-cancel-is-refused'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/orders');
+    const { id } = (await account(page)).orders.find(
+      ({ side, amount: count }) => side === 'buy' && count === 250
+    );
+    await page.evaluate(
+      order =>
+        fetch('/api/exchange/fill', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ id: order }),
+        }),
+      id
+    );
+    const cancel = page.getByRole('button', {
+      name: /^Cancel the order to buy 250/,
+    });
+    await cancel.press('Enter');
+    await page
+      .getByRole('alert')
+      .filter({ hasText: 'That order filled before it could be canceled.' })
+      .waitFor();
+    expect(
+      'nothing says it was canceled',
+      (await page.getByText(/^Canceled the order/).count()) === 0
+    );
+    expect(
+      'the table shows it filled, with no cancel',
+      await settles(async () => (await cancel.count()) === 0)
+    );
+    const at = () =>
+      page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    expect(
+      'and the focus goes to the orders',
+      await settles(async () => (await at()) === 'Every order'),
+      await at()
+    );
+  },
+
+  // What filled and what the card paid back went at prices its day had.
+  async 'the-orders-match-the-charts'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const { orders } = await account(page);
+    const { rate, cashback } = await page.evaluate(async () =>
+      (await fetch('/api/exchange/card')).json()
+    );
+    const paid = cashback.map(({ spent, coins, ...rest }) => {
+      // The least and the most a coin can have cost, as the coins are rounded.
+      const back = (spent * rate) / 100;
+      const half = 0.5 / 10 ** String(coins).split('.')[1].length;
+      return {
+        ...rest,
+        least: back / (coins + half),
+        most: back / (coins - half),
+      };
+    });
+    const filled = orders
+      .filter(({ status }) => status === 'filled')
+      .map(({ price, ...rest }) => ({ ...rest, least: price, most: price }));
+    const off = [];
+    for (const { symbol, when, least, most } of [...filled, ...paid]) {
+      await open(page, app, `/app/trade/${symbol}`);
+      await page.getByRole('radio', { name: '1D', exact: true }).click();
+      const day = page
+        .getByRole('table', { name: /price in Demo Dollars/ })
+        .getByRole('row', { name: new RegExp(`^${when} `) });
+      await day.waitFor({ state: 'attached' });
+      const [high, low] = await day.evaluate(({ cells }) =>
+        [2, 3].map(at => Number(cells[at].textContent.replace(/,/g, '')))
+      );
+      if (most < low || least > high)
+        off.push({ symbol, when, least, most, low, high });
+    }
+    expect(
+      'every price is one its day had',
+      filled.length > 1 && !off.length,
+      off
+    );
+    await page.close();
+  },
+
+  async 'the-clock-pauses'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/markets');
+    const cells = () => page.locator('tbody').first().innerText();
+    const first = await cells();
+    expect(
+      'the prices move',
+      await settles(async () => (await cells()) !== first)
+    );
+    await page.getByRole('button', { name: /Live/ }).click();
+    const paused = await cells();
+    await page.waitForTimeout(6000);
+    expect('and stop when paused', (await cells()) === paused);
+    await page.reload();
+    const live = page.getByRole('button', { name: /Live/ });
+    await live.waitFor();
+    expect(
+      'and are still paused after a reload',
+      (await live.getAttribute('aria-pressed')) === 'false'
+    );
+  },
+
+  async 'the-card-panel-reads-in-both-themes'({ browser, app, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await browser.newPage({ colorScheme });
+      await open(page, app, '/');
+      const ratio = await page.locator('#card-title').evaluate(title => {
+        const light = color => {
+          const [r, g, b] = color.match(/[\d.]+/g).map(part => {
+            const c = part / 255;
+            return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const [high, low] = [
+          light(getComputedStyle(title).color),
+          light(getComputedStyle(title.closest('.box')).backgroundColor),
+        ].sort((a, b) => b - a);
+        return (high + 0.05) / (low + 0.05);
+      });
+      expect(`its title reads in ${colorScheme}`, ratio >= 4.5, ratio);
+    }
+  },
+
+  // The public ticket's sum is the one the app's own ticket does.
+  async 'a-coin-page-leads-to-its-market'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/');
+    await page
+      .getByRole('table', { name: 'Invented coins' })
+      .getByRole('link', { name: /^Sorrel/ })
+      .click();
+    await page.getByRole('heading', { level: 1, name: 'Sorrel' }).waitFor();
+    expect('the markets table opens it', page.url().endsWith('/coins/SRRL'));
+    await page.getByRole('button', { name: /Live/ }).click();
+    const form = page.getByRole('form', { name: 'What Sorrel costs' });
+    const line = name =>
+      form
+        .locator('dl')
+        .evaluate(
+          (list, term) =>
+            [...list.querySelectorAll('dt')]
+              .find(dt => dt.textContent.startsWith(term))
+              ?.parentElement.querySelector('dd').textContent,
+          name
+        );
+    const number = text => Number(text.replace(/[^\d.]/g, ''));
+    await form.getByRole('textbox').fill('1,000');
+    const price = number(await line('Price'));
+    const got = number(await line('You get'));
+    expect(
+      'the fee comes out of what is paid',
+      Math.abs(got * price * 1.001 - 1000) < 0.01,
+      { price, got }
+    );
+    await form.getByRole('radio', { name: 'Sell' }).check({ force: true });
+    expect(
+      'and out of what a sale brings',
+      number(await line('You get')) === 999,
+      await line('You get')
+    );
+    await form.getByRole('textbox').fill('1,0');
+    await form.getByText('Enter an amount over zero.').waitFor();
+    await form.getByRole('button', { name: 'Sign in to trade' }).click();
+    await page.waitForURL(/sign-in/);
+    expect(
+      'signing in goes on to its market',
+      decodeURIComponent(page.url()).includes('/app/trade/SRRL'),
+      page.url()
+    );
+    await page.goto(`${app}/coins/NOPE`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(
+      'a coin that is not listed is not found',
+      (await page.getByText(/not found|not listed|404/i).count()) > 0
+    );
+    await page.close();
+  },
+
+  async 'a-coin-is-worth-what-its-page-says'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    const size = { M: 1e6, B: 1e9 };
+    const read = text =>
+      Number(text.match(/[\d.]+/)[0]) * size[text.match(/[MB]/)[0]];
+    for (const symbol of ['BMTH', 'FNNL', 'SRRL', 'MPTL', 'PDLS', 'SLLT']) {
+      await open(page, app, `/coins/${symbol}`);
+      const figure = label =>
+        page
+          .getByText(label, { exact: true })
+          .evaluate(node => node.nextElementSibling.textContent);
+      const price = Number(
+        (
+          await page.locator('dl').first().locator('dd').first().innerText()
+        ).replace(/[^\d.]/g, '')
+      );
+      const cap = read(await figure('Market cap'));
+      const all = read((await figure('In circulation')).split(' ')[0]);
+      expect(
+        `${symbol}'s market cap is its price times its coins`,
+        Math.abs((price * all) / cap - 1) < 0.02,
+        { price, all, cap }
+      );
+    }
+    await page.close();
+  },
+
+  // Fennelcoin has the widest prices.
+  async 'a-coin-chart-reads-whole'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/coins/FNNL');
+    const chart = page.locator('figure').filter({
+      has: page.getByRole('table', { name: /^Fennelcoin price/ }),
+    });
+    const prices = chart.locator('svg text').filter({ hasText: /^[\d,.]+$/ });
+    for (const range of ['1D', '1W', '1M', '3M', '1Y']) {
+      await page
+        .getByRole('radio', { name: range, exact: true })
+        .check({ force: true });
+      await prices.first().waitFor();
+      const over = await prices.evaluateAll(texts =>
+        texts
+          .filter(
+            text =>
+              text.getBoundingClientRect().right >
+              text.closest('svg').getBoundingClientRect().right + 0.5
+          )
+          .map(text => text.textContent)
+      );
+      expect(`${range} cuts no price`, !over.length, over);
+    }
+    await page
+      .getByRole('radio', { name: '1W', exact: true })
+      .check({ force: true });
+    const times = await chart
+      .locator('table tbody tr')
+      .evaluateAll(rows => rows.map(row => row.cells[0].textContent));
+    expect(
+      'no two points in a week share a time',
+      times.length === 84 && new Set(times).size === 84,
+      times.slice(0, 14)
+    );
+    await open(page, app, '/app/trade/FNNL');
+    await page
+      .getByRole('radio', { name: '4h', exact: true })
+      .check({ force: true });
+    const candles = await page
+      .getByRole('table', { name: /^Fennelcoin price/ })
+      .locator('tbody tr')
+      .evaluateAll(rows => rows.map(row => row.cells[0].textContent));
+    expect(
+      "nor in the market's four-hour candles",
+      candles.length === 42 && new Set(candles).size === 42,
+      candles.slice(0, 7)
+    );
+    await page.close();
+  },
+
+  async 'the-fees-page-does-the-sum'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/fees');
+    const box = page.getByRole('group', { name: 'What would it cost?' });
+    const last = () => box.locator('dd').last().innerText();
+    await box.getByRole('radio', { name: 'Sell' }).check({ force: true });
+    expect('500 sold comes to 499.50', (await last()) === '$499.50');
+    const slider = box.getByRole('slider', { name: 'You sell, worth' });
+    await slider.focus();
+    await slider.press('End');
+    expect(
+      'the slider moves it',
+      await settles(async () => (await last()) === '$1,998.00'),
+      await last()
+    );
+    await box.getByRole('radio', { name: 'Buy' }).check({ force: true });
+    await box.getByLabel('Coin').selectOption('MPTL');
+    expect(
+      'and the coin picked is what comes back',
+      (await last()).endsWith('MPTL'),
+      await last()
+    );
+    await page.close();
+  },
+
+  async 'the-sign-in-art-fills-its-panel'({ browser, app, expect }) {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await open(page, app, '/sign-in');
+      const [art, panel] = await page.evaluate(() => {
+        const svg = [...document.querySelectorAll('svg.bxs')].find(
+          one => one.getBoundingClientRect().width > 0
+        );
+        return [svg, svg.closest('.hero')].map(
+          one => one.getBoundingClientRect().width
+        );
+      });
+      expect(`at ${width}px`, Math.abs(art - panel) < 2, [art, panel]);
+      await page.close();
+    }
+  },
+
+  async 'the-card-freezes-and-reset-undoes-it'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/card');
+    const freeze = page.getByLabel('Freeze the card');
+    await freeze.focus();
+    await freeze.press('Space');
+    expect(
+      'the card freezes',
+      await settles(async () => (await account(page)).frozen)
+    );
+    await page.getByRole('button', { name: 'Reset the data' }).click();
+    expect(
+      'and Reset thaws it',
+      await settles(async () => !(await account(page)).frozen)
+    );
+  },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-to-a-section'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.endsWith(address));
+          // Some browsers go to the section a moment after the address changes.
+          await page.waitForTimeout(300);
+        };
+        await page.goto(new URL('/', app).href);
+        await press('a[href$="/#markets"]', '/#markets');
+        await page.waitForFunction(() => window.scrollY > 0);
+        await page.waitForTimeout(300);
+        const section = await page.evaluate(() => window.scrollY);
+        expect(`the link goes to its section in ${type}`, section > 0, section);
+        await leaveAt('the page is read on from there', section + 120);
+        await press('a[href$="/sign-in"]', '/sign-in');
+        await isAt('another page opens at its top', 0);
+        await page.goBack();
+        await isAt('Back returns to where the page was left', section + 120);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`comettrail: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ playwright, browser, app, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

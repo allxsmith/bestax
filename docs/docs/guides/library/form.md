@@ -8,6 +8,10 @@ sidebar_position: 4
 
 This page provides a summary of all Bulma-styled form components in Bestax, with a brief description, usage example, and links to full documentation for each. Use these components to build accessible, flexible, and visually consistent forms.
 
+The controls hold their own state or yours, with no form library. For a form with validation,
+errors from a server or values typed from a schema, the [Forms guide](./forms/index.md) shows
+`@allxsmith/bestax-forms`, which binds React Hook Form and zod to these same controls.
+
 ---
 
 ## Text Inputs
@@ -499,6 +503,39 @@ function DateRangeInputExample() {
 ```
 
 [View full documentation.](../../api/form/datetime/daterangeinput)
+
+---
+
+### TimeRangeInput
+
+A start and end time in one field: two segmented inputs and one popover with a set of wheels for each end. The end stays at or after the start unless `allowOvernight` lets the range run over midnight, `min`, `max` and `unselectableTimes` apply to both ends, and the range submits with a form as two times.
+
+```tsx live
+import type { TimeRangeValue } from '@allxsmith/bestax-bulma';
+
+function TimeRangeInputExample() {
+  const [range, setRange] = React.useState<TimeRangeValue>([null, null]);
+  const [start, end] = range;
+  const clock = (d: Date | null) =>
+    d ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '—';
+  return (
+    <div>
+      <TimeRangeInput
+        label="Opening hours"
+        placeholder="HH:MM"
+        incrementMinutes={15}
+        value={range}
+        onChange={setRange}
+      />
+      <p className="mt-2">
+        {clock(start)} to {clock(end)}
+      </p>
+    </div>
+  );
+}
+```
+
+[View full documentation.](../../api/form/datetime/timerangeinput)
 
 ---
 

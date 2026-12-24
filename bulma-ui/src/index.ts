@@ -172,6 +172,13 @@ export type {
 } from './form/DateRangeInputBase';
 export { DateRangeInput } from './form/DateRangeInput';
 export type { DateRangeInputProps } from './form/DateRangeInput';
+export { TimeRangeInputBase } from './form/TimeRangeInputBase';
+export type {
+  TimeRangeInputBaseProps,
+  TimeRangeValue,
+} from './form/TimeRangeInputBase';
+export { TimeRangeInput } from './form/TimeRangeInput';
+export type { TimeRangeInputProps } from './form/TimeRangeInput';
 export { ColorInputBase } from './form/ColorInputBase';
 export type { ColorInputBaseProps } from './form/ColorInputBase';
 export { ColorInput } from './form/ColorInput';
@@ -244,6 +251,9 @@ export type { StatusRegionProps } from './helpers/statusRegion';
 // Building components of your own: controlled state and forwarded refs
 export { useControlled } from './helpers/useControlled';
 export { mergeRefs, useMergedRef } from './helpers/mergeRefs';
+
+// Focusing a form control through its ref, whatever element the ref holds
+export { focusControl } from './helpers/focusControl';
 
 // Following the reduced-motion preference in script
 export { usePrefersReducedMotion } from './helpers/usePrefersReducedMotion';

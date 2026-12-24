@@ -2,7 +2,7 @@
   "schemaVersion": 3,
   "generatedFrom": {
     "package": "@allxsmith/bestax-bulma",
-    "version": "5.92.0"
+    "version": "5.94.0"
   },
   "packages": [
     {
@@ -39,6 +39,19 @@
       "install": [{ "name": "@allxsmith/bestax-ai" }],
       "needs": [
         { "name": "@allxsmith/bestax-bulma", "range": "^5.88.0" },
+        { "name": "react", "range": "^18.0.0 || ^19.0.0" },
+        { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
+      ]
+    },
+    {
+      "name": "@allxsmith/bestax-forms",
+      "homepage": "https://bestax.io/docs/api/forms/form",
+      "install": [
+        { "name": "@allxsmith/bestax-forms" },
+        { "name": "react-hook-form", "range": "^7.88.0" }
+      ],
+      "needs": [
+        { "name": "@allxsmith/bestax-bulma", "range": "^5.93.0" },
         { "name": "react", "range": "^18.0.0 || ^19.0.0" },
         { "name": "react-dom", "range": "^18.0.0 || ^19.0.0" }
       ]
@@ -211,7 +224,46 @@
         "TextArea",
         "TimeGrid",
         "TimeInput",
+        "TimeRangeInput",
         "TreeSelect"
+      ]
+    },
+    {
+      "id": "forms",
+      "label": "Forms",
+      "components": [
+        "Form",
+        "FormAutocomplete",
+        "FormCascader",
+        "FormCheckbox",
+        "FormCheckboxCard",
+        "FormCheckboxes",
+        "FormColorInput",
+        "FormColorPicker",
+        "FormCombobox",
+        "FormDateInput",
+        "FormDateRangeInput",
+        "FormDateTimeInput",
+        "FormDropzone",
+        "FormField",
+        "FormFile",
+        "FormInput",
+        "FormNumberinput",
+        "FormPasswordInput",
+        "FormPinInput",
+        "FormRadios",
+        "FormRate",
+        "FormSelect",
+        "FormSlider",
+        "FormSubmit",
+        "FormSwitch",
+        "FormTaginput",
+        "FormTextArea",
+        "FormTimeGrid",
+        "FormTimeInput",
+        "FormTreeSelect",
+        "useForm",
+        "useFormField"
       ]
     },
     {
@@ -252,6 +304,7 @@
         "acceptsFile",
         "classNames",
         "filesFromTransfer",
+        "focusControl",
         "useBulmaClasses",
         "useClipboard",
         "useControlled",
@@ -310,8 +363,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Autocomplete } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 38,
-      "exampleCount": 13
+      "propCount": 39,
+      "exampleCount": 15
     },
     {
       "name": "Avatar",
@@ -479,7 +532,7 @@
       "import": "import { Cascader } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 43,
-      "exampleCount": 9
+      "exampleCount": 10
     },
     {
       "name": "Cell",
@@ -539,7 +592,7 @@
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 8,
-      "exampleCount": 8
+      "exampleCount": 9
     },
     {
       "name": "CheckboxCard",
@@ -551,7 +604,7 @@
       "import": "import { CheckboxCard } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 10,
-      "exampleCount": 9
+      "exampleCount": 10
     },
     {
       "name": "Checkboxes",
@@ -562,8 +615,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Checkboxes, Checkbox } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 22,
-      "exampleCount": 6
+      "propCount": 25,
+      "exampleCount": 9
     },
     {
       "name": "ChoroplethChart",
@@ -647,7 +700,7 @@
       "import": "import { ColorInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 35,
-      "exampleCount": 11
+      "exampleCount": 12
     },
     {
       "name": "ColorPicker",
@@ -659,7 +712,7 @@
       "import": "import { ColorPicker } from '@allxsmith/bestax-bulma';",
       "compound": true,
       "propCount": 27,
-      "exampleCount": 11
+      "exampleCount": 12
     },
     {
       "name": "ColorSwatch",
@@ -707,7 +760,7 @@
       "import": "import { Combobox } from '@allxsmith/bestax-bulma';",
       "compound": true,
       "propCount": 69,
-      "exampleCount": 14
+      "exampleCount": 15
     },
     {
       "name": "Command",
@@ -839,7 +892,7 @@
       "import": "import { DateInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 54,
-      "exampleCount": 47
+      "exampleCount": 48
     },
     {
       "name": "DateRangeInput",
@@ -851,7 +904,7 @@
       "import": "import { DateRangeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 62,
-      "exampleCount": 14
+      "exampleCount": 15
     },
     {
       "name": "DateTimeInput",
@@ -863,7 +916,7 @@
       "import": "import { DateTimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 63,
-      "exampleCount": 42
+      "exampleCount": 43
     },
     {
       "name": "Delete",
@@ -935,7 +988,7 @@
       "import": "import { Dropzone } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 25,
-      "exampleCount": 12
+      "exampleCount": 13
     },
     {
       "name": "Emphasis",
@@ -1019,7 +1072,7 @@
       "import": "import { File, Icon } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 23,
-      "exampleCount": 18
+      "exampleCount": 19
     },
     {
       "name": "FileCard",
@@ -1080,6 +1133,366 @@
       "compound": false,
       "propCount": 6,
       "exampleCount": 1
+    },
+    {
+      "name": "Form",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `Form` component renders a `<form>` wired to a form from `useForm`: it validates on submit, calls `onSubmit` with the valid values, and provides the form…",
+      "slug": "forms/form",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { Form } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 10,
+      "exampleCount": 8
+    },
+    {
+      "name": "FormAutocomplete",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormAutocomplete` component is an `Autocomplete` bound to a field of a form: the form holds the text in the field, whether typed or picked from the…",
+      "slug": "forms/formautocomplete",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormAutocomplete } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 41,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormCascader",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCascader` component is a `Cascader` bound to a field of a form: the form holds the picked item's value, and the field's error shows as its own `color`…",
+      "slug": "forms/formcascader",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCascader } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 45,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormCheckbox",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCheckbox` component is a `Checkbox` bound to a field of a form: the form holds `true` or `false`, and the field's error shows under the box and is…",
+      "slug": "forms/formcheckbox",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCheckbox } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 15,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormCheckboxCard",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCheckboxCard` component is a `CheckboxCard` bound to a field of a form: the form holds `true` while the card is checked and `false` while it isn't…",
+      "slug": "forms/formcheckboxcard",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCheckboxCard } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 17,
+      "exampleCount": 1
+    },
+    {
+      "name": "FormCheckboxes",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCheckboxes` component is a `Checkboxes` group bound to a field of a form: the form holds an array of the checked boxes' values, and the field's error…",
+      "slug": "forms/formcheckboxes",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCheckboxes } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 19,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormColorInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormColorInput` component is a `ColorInput` bound to a field of a form: the form holds the color as a string, typed or picked, and the field's error shows…",
+      "slug": "forms/formcolorinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormColorInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 38,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormColorPicker",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormColorPicker` component is a `ColorPicker` bound to a field of a form: the form holds the picked color as a string, and the field's error shows as its…",
+      "slug": "forms/formcolorpicker",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormColorPicker } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 23,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormCombobox",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormCombobox` component is a `Combobox` given `data` and bound to a field of a form: the form holds the picked item's value, or an array of them with…",
+      "slug": "forms/formcombobox",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormCombobox } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 37,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormDateInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormDateInput` component is a `DateInput` bound to a field of a form: the form holds a `Date`, or `null` while nothing is picked, and the field's error…",
+      "slug": "forms/formdateinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormDateInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 57,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormDateRangeInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormDateRangeInput` component is a `DateRangeInput` bound to a field of a form: the form holds the two dates as a pair, start first, and the field's…",
+      "slug": "forms/formdaterangeinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormDateRangeInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 64,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormDateTimeInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormDateTimeInput` component is a `DateTimeInput` bound to a field of a form: the form holds the date and time as one `Date`, or `null` while nothing is…",
+      "slug": "forms/formdatetimeinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormDateTimeInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 66,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormDropzone",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormDropzone` component is a `Dropzone` bound to a field of a form: the form holds the chosen files as an array, whether picked, dropped or pasted, and…",
+      "slug": "forms/formdropzone",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormDropzone } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 30,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormField",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormField` component binds one field of a form to any form control: its `render` gets props to spread on the control, with the field's error among them.",
+      "slug": "forms/formfield",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormField } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 7,
+      "exampleCount": 11
+    },
+    {
+      "name": "FormFile",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormFile` component is a `File` bound to a field of a form: the form holds the picked files as an array, and the field's error shows as its own `color`…",
+      "slug": "forms/formfile",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormFile } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 29,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormInput` component is an `Input` bound to a field of a form: it shows the field's value, reports each change and blur to the form, and shows the field's…",
+      "slug": "forms/forminput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 34,
+      "exampleCount": 7
+    },
+    {
+      "name": "FormNumberinput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormNumberinput` component is a `Numberinput` bound to a field of a form: the form holds a number, whether typed or stepped to, and the field's error…",
+      "slug": "forms/formnumberinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormNumberinput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 30,
+      "exampleCount": 4
+    },
+    {
+      "name": "FormPasswordInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormPasswordInput` component is a `PasswordInput` bound to a field of a form: it shows the field's value behind its show and hide toggle, reports each…",
+      "slug": "forms/formpasswordinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormPasswordInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 34,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormPinInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormPinInput` component is a `PinInput` bound to a field of a form: it shows the field's code, reports each change and blur to the form, and shows the…",
+      "slug": "forms/formpininput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormPinInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 22,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormRadios",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormRadios` component is a `Radios` group bound to a field of a form: the form holds the picked radio's value, and the field's error shows as the group's…",
+      "slug": "forms/formradios",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormRadios } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 19,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormRate",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormRate` component is a `Rate` bound to a field of a form: the form holds the rating as a number, and the field's error shows as its own `color` and…",
+      "slug": "forms/formrate",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormRate } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 31,
+      "exampleCount": 4
+    },
+    {
+      "name": "FormSelect",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormSelect` component is a `Select` bound to a field of a form: the form holds the picked option's value, or an array of them with `multiple`, and the…",
+      "slug": "forms/formselect",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormSelect } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 34,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormSlider",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormSlider` component is a `Slider` bound to a field of a form: the form holds a number, or with `range` a `[low, high]` pair, and the field's error shows…",
+      "slug": "forms/formslider",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormSlider } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 35,
+      "exampleCount": 4
+    },
+    {
+      "name": "FormSubmit",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormSubmit` component is a `Button` that submits its form and shows as loading while the form submits.",
+      "slug": "forms/formsubmit",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormSubmit } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 20,
+      "exampleCount": 4
+    },
+    {
+      "name": "FormSwitch",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormSwitch` component is a `Switch` bound to a field of a form: the form holds `true` while it's on and `false` while it's off, and the field's error…",
+      "slug": "forms/formswitch",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormSwitch } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 18,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormTaginput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTaginput` component is a `Taginput` bound to a field of a form: the form holds the tags as an array, and the field's error, or the error of one of its…",
+      "slug": "forms/formtaginput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTaginput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 51,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormTextArea",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTextArea` component is a `TextArea` bound to a field of a form: it shows the field's text, reports each change and blur to the form, and shows the…",
+      "slug": "forms/formtextarea",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTextArea } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 31,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormTimeGrid",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTimeGrid` component is a `TimeGrid` bound to a field of a form: the form holds a `Date` whose time of day is the slot picked, or `null` while nothing…",
+      "slug": "forms/formtimegrid",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTimeGrid } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 35,
+      "exampleCount": 3
+    },
+    {
+      "name": "FormTimeInput",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTimeInput` component is a `TimeInput` bound to a field of a form: the form holds a `Date` whose time of day is the one picked, or `null` while nothing…",
+      "slug": "forms/formtimeinput",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTimeInput } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 57,
+      "exampleCount": 2
+    },
+    {
+      "name": "FormTreeSelect",
+      "kind": "component",
+      "category": "forms",
+      "purpose": "The `FormTreeSelect` component is a `TreeSelect` bound to a field of a form: the form holds the picked item's value, or an array of the checked ones, and the…",
+      "slug": "forms/formtreeselect",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { FormTreeSelect } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 49,
+      "exampleCount": 2
     },
     {
       "name": "FunnelChart",
@@ -1211,7 +1624,7 @@
       "import": "import { Input, Field, Control, Button, Select, Icon } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 32
+      "exampleCount": 33
     },
     {
       "name": "Kbd",
@@ -1438,8 +1851,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Numberinput } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 27,
-      "exampleCount": 14
+      "propCount": 28,
+      "exampleCount": 16
     },
     {
       "name": "OrderedList",
@@ -1499,7 +1912,7 @@
       "import": "import { PasswordInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 11
+      "exampleCount": 12
     },
     {
       "name": "PieChart",
@@ -1523,7 +1936,7 @@
       "import": "import { PinInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 19,
-      "exampleCount": 12
+      "exampleCount": 13
     },
     {
       "name": "Popover",
@@ -1619,7 +2032,7 @@
       "import": "import { RadioCard } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 9,
-      "exampleCount": 9
+      "exampleCount": 10
     },
     {
       "name": "Radios",
@@ -1630,8 +2043,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { Radios, Radio } from '@allxsmith/bestax-bulma';",
       "compound": true,
-      "propCount": 21,
-      "exampleCount": 6
+      "propCount": 24,
+      "exampleCount": 9
     },
     {
       "name": "Rate",
@@ -1643,7 +2056,7 @@
       "import": "import { Rate } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 13
+      "exampleCount": 14
     },
     {
       "name": "Reveal",
@@ -1739,7 +2152,7 @@
       "import": "import { Select, Field, Control } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 29,
-      "exampleCount": 16
+      "exampleCount": 17
     },
     {
       "name": "Sidebar",
@@ -1775,7 +2188,7 @@
       "import": "import { Slider } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 30,
-      "exampleCount": 13
+      "exampleCount": 14
     },
     {
       "name": "Span",
@@ -1907,7 +2320,7 @@
       "import": "import { Switch } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 10,
-      "exampleCount": 12
+      "exampleCount": 13
     },
     {
       "name": "Table",
@@ -1967,7 +2380,7 @@
       "import": "import { Taginput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 49,
-      "exampleCount": 14
+      "exampleCount": 15
     },
     {
       "name": "Tags",
@@ -1991,7 +2404,7 @@
       "import": "import { TextArea, Field, Control } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 26,
-      "exampleCount": 14
+      "exampleCount": 15
     },
     {
       "name": "Theme",
@@ -2027,7 +2440,7 @@
       "import": "import { TimeGrid, getTimeSlots } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 33,
-      "exampleCount": 10
+      "exampleCount": 11
     },
     {
       "name": "TimeInput",
@@ -2039,7 +2452,19 @@
       "import": "import { TimeInput } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 54,
-      "exampleCount": 43
+      "exampleCount": 44
+    },
+    {
+      "name": "TimeRangeInput",
+      "kind": "component",
+      "category": "form",
+      "purpose": "The `TimeRangeInput` component is a form input for a start and end time, turned on two sets of wheels in one popover or typed into two segmented inputs.",
+      "slug": "form/datetime/timerangeinput",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { TimeRangeInput } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 60,
+      "exampleCount": 12
     },
     {
       "name": "Timeline",
@@ -2123,7 +2548,7 @@
       "import": "import { TreeSelect } from '@allxsmith/bestax-bulma';",
       "compound": false,
       "propCount": 46,
-      "exampleCount": 13
+      "exampleCount": 14
     },
     {
       "name": "TreeView",
@@ -2208,6 +2633,18 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 1
+    },
+    {
+      "name": "focusControl",
+      "kind": "helper",
+      "category": "helpers",
+      "purpose": "focusControl moves focus to a form control through its ref, whatever element the ref holds, such as the first field with an error after a failed submit.",
+      "slug": "helpers/focuscontrol",
+      "package": "@allxsmith/bestax-bulma",
+      "import": "import { focusControl } from '@allxsmith/bestax-bulma';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 2
     },
     {
       "name": "useBulmaClasses",
@@ -2304,6 +2741,30 @@
       "compound": false,
       "propCount": 0,
       "exampleCount": 3
+    },
+    {
+      "name": "useForm",
+      "kind": "helper",
+      "category": "forms",
+      "purpose": "useForm is React Hook Form's useForm with one more option, schema, which validates the form with zod or any Standard Schema validator and types its values from…",
+      "slug": "forms/useform",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { useForm } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 7
+    },
+    {
+      "name": "useFormField",
+      "kind": "helper",
+      "category": "forms",
+      "purpose": "useFormField binds one field of a form to a bestax form control and merges the field's error into the control's props.",
+      "slug": "forms/useformfield",
+      "package": "@allxsmith/bestax-forms",
+      "import": "import { useFormField } from '@allxsmith/bestax-forms';",
+      "compound": false,
+      "propCount": 0,
+      "exampleCount": 4
     },
     {
       "name": "useMergedRef",
@@ -2912,8 +3373,11 @@
       "DateRangeInput",
       "DateTimeInput"
     ],
-    "--bulma-daterangeinput-gap": ["DateRangeInput"],
-    "--bulma-daterangeinput-separator-color": ["DateRangeInput"],
+    "--bulma-daterangeinput-gap": ["DateRangeInput", "TimeRangeInput"],
+    "--bulma-daterangeinput-separator-color": [
+      "DateRangeInput",
+      "TimeRangeInput"
+    ],
     "--bulma-datetimeinput-gap": ["DateTimeInput"],
     "--bulma-datetimeinput-time-card-background": ["DateTimeInput"],
     "--bulma-datetimeinput-time-card-border-color": ["DateTimeInput"],
@@ -3136,7 +3600,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-arrow": [
       "Input",
@@ -3147,7 +3612,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-background-l": [
       "Input",
@@ -3158,7 +3624,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-background-l-delta": [
       "Input",
@@ -3169,7 +3636,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-border-color": [
       "Input",
@@ -3180,7 +3648,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-border-l": [
       "Input",
@@ -3191,7 +3660,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-border-l-delta": [
       "Input",
@@ -3202,7 +3672,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-border-style": [
       "Input",
@@ -3213,7 +3684,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-border-width": [
       "Input",
@@ -3224,7 +3696,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-color-l": [
       "Input",
@@ -3235,7 +3708,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-disabled-background-color": [
       "Input",
@@ -3246,7 +3720,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-disabled-border-color": [
       "Input",
@@ -3257,7 +3732,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-disabled-color": [
       "Input",
@@ -3268,7 +3744,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-disabled-placeholder-color": [
       "Input",
@@ -3279,7 +3756,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-focus-h": [
       "Input",
@@ -3290,7 +3768,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-focus-l": [
       "Input",
@@ -3301,7 +3780,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-focus-s": [
       "Input",
@@ -3312,7 +3792,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-focus-shadow-alpha": [
       "Input",
@@ -3323,7 +3804,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-focus-shadow-size": [
       "Input",
@@ -3334,7 +3816,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-h": [
       "Input",
@@ -3345,7 +3828,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-height": [
       "Input",
@@ -3356,7 +3840,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-hover-border-l-delta": [
       "Input",
@@ -3367,7 +3852,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-icon-color": [
       "Input",
@@ -3378,7 +3864,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-icon-focus-color": [
       "Input",
@@ -3389,7 +3876,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-icon-hover-color": [
       "Input",
@@ -3400,7 +3888,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-l": [
       "Input",
@@ -3411,7 +3900,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-placeholder-color": [
       "Input",
@@ -3422,7 +3912,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-radius": [
       "Input",
@@ -3433,7 +3924,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-s": [
       "Input",
@@ -3444,7 +3936,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-input-shadow": [
       "Input",
@@ -3455,7 +3948,8 @@
       "PasswordInput",
       "Select",
       "TextArea",
-      "TimeInput"
+      "TimeInput",
+      "TimeRangeInput"
     ],
     "--bulma-kbd-background": ["Kbd"],
     "--bulma-kbd-border-bottom-width": ["Kbd"],
@@ -3744,6 +4238,7 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
+      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-background": [
@@ -3753,6 +4248,7 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
+      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-border-color": [
@@ -3762,6 +4258,7 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
+      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-months-max-width": [
@@ -3771,6 +4268,7 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
+      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-offset": [
@@ -3780,6 +4278,7 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
+      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-padding": [
@@ -3789,6 +4288,7 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
+      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-radius": [
@@ -3798,6 +4298,7 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
+      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-shadow": [
@@ -3807,6 +4308,7 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
+      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-picker-popover-z-index": [
@@ -3816,6 +4318,7 @@
       "DateRangeInput",
       "DateTimeInput",
       "TimeInput",
+      "TimeRangeInput",
       "TreeSelect"
     ],
     "--bulma-pin-input-box-width": ["PinInput"],
@@ -4147,20 +4650,76 @@
     "--bulma-time-grid-columns-widescreen": ["TimeGrid"],
     "--bulma-time-grid-gap": ["TimeGrid"],
     "--bulma-time-grid-slot-min-width": ["TimeGrid"],
-    "--bulma-timeinput-footer-padding": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-separator-color": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-separator-size": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-bg": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-color": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-dim-color": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-gap": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-hover-bg": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-item-height": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-mask": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-radius": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-selected-bg": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-selected-color": ["TimeInput", "DateTimeInput"],
-    "--bulma-timeinput-wheel-width": ["TimeInput", "DateTimeInput"],
+    "--bulma-timeinput-footer-padding": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-separator-color": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-separator-size": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-bg": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-color": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-dim-color": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-gap": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-hover-bg": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-item-height": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-mask": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-radius": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-selected-bg": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-selected-color": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
+    "--bulma-timeinput-wheel-width": [
+      "TimeInput",
+      "DateTimeInput",
+      "TimeRangeInput"
+    ],
     "--bulma-timeline-active-color": ["Timeline"],
     "--bulma-timeline-content-gap": ["Timeline"],
     "--bulma-timeline-dot-size": ["Timeline"],
@@ -4183,6 +4742,11 @@
     "--bulma-timeline-time-size": ["Timeline"],
     "--bulma-timeline-title-color": ["Timeline"],
     "--bulma-timeline-title-weight": ["Timeline"],
+    "--bulma-timerangeinput-ends-gap": ["TimeRangeInput"],
+    "--bulma-timerangeinput-heading-color": ["TimeRangeInput"],
+    "--bulma-timerangeinput-heading-gap": ["TimeRangeInput"],
+    "--bulma-timerangeinput-heading-size": ["TimeRangeInput"],
+    "--bulma-timerangeinput-heading-weight": ["TimeRangeInput"],
     "--bulma-title-color": ["Title", "SubTitle"],
     "--bulma-title-family": ["Title", "SubTitle"],
     "--bulma-title-line-height": ["Title", "SubTitle"],
@@ -4936,6 +5500,12 @@
       "component": "TimeInput",
       "path": "TimeInputBase",
       "purpose": "Raw TimeInput — input + popover spinner without Field/Control wrapping.",
+      "standalone": "base"
+    },
+    "TimeRangeInputBase": {
+      "component": "TimeRangeInput",
+      "path": "TimeRangeInputBase",
+      "purpose": "Raw TimeRangeInput: the two inputs and the popover's wheels without Field/Control wrapping.",
       "standalone": "base"
     },
     "TimelineItem": {

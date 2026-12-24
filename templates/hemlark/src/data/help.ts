@@ -37,7 +37,7 @@ export const ANSWERS: HelpAnswer[] = [
     topic: 'Repairs',
     question: 'How do I book a repair?',
     answer:
-      'Sign in, find the order and pick Request a repair. No account? Write to us below with your order number. We email a prepaid label, and most mends are back with you in two weeks.',
+      'Go to Repairs and pick Book a repair, with or without an account. We email a prepaid label, and most mends are back with you in two weeks.',
   },
   {
     topic: 'Repairs',

@@ -509,6 +509,10 @@ const SCENARIOS = {
       await log.getByText('Looked at apple-tree.png').isVisible()
     );
     expect(
+      'its tags are a group with a name',
+      (await log.getByRole('group', { name: 'Steps' }).count()) > 0
+    );
+    expect(
       'no starter prompts show while the stored action waits for a decision',
       (await page.getByRole('group', { name: 'Try asking' }).count()) === 0
     );

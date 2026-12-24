@@ -10,6 +10,7 @@ import React, {
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -19,12 +20,12 @@ import {
   mergeLabels,
 } from './_pickerInternals/pickerTypes';
 import {
+  defaultTimeFormat,
   formatTime,
   hourCycleFromFormat,
   parseTime,
   DateFormatOption,
   DEFAULT_TIME_FORMAT_24,
-  DEFAULT_TIME_FORMAT_12,
 } from './_pickerInternals/formatters';
 import {
   setTimeOfDay,
@@ -75,6 +76,8 @@ import { Buttons } from '../elements/Buttons';
  * `<label htmlFor>` of your own. Describe it with `TimeInput`'s `message`:
  * `TimeInputBase` on its own has no way to describe it. Inline there is no
  * `<input>` to name.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its button and the popover, or the inline wheels. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its button and the popover, or the inline wheels. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
  */
 export interface TimeInputBaseProps
   extends
@@ -91,7 +94,14 @@ export interface TimeInputBaseProps
       | 'popover'
     >,
     Omit<BulmaClassesProps, 'color'> {
-  /** Controlled selected time (date portion is preserved). */
+  /**
+   * Controlled selected time (date portion is preserved). A typed change you
+   * turn down, by leaving `value` as it was, stays on show while the user is
+   * in the field, and the field shows `value` again once they leave it.
+   * That happens after `onBlur` has run, so in a blur handler
+   * `event.target.value` is still the typed text. Go by the `value` you hold
+   * there.
+   */
   value?: Date | null | undefined;
   /** Initial value for uncontrolled usage. */
   defaultValue?: Date | null | undefined;
@@ -330,14 +340,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     );
 
     const defaultFormat: DateFormatOption =
-      format ??
-      (hourFormat === '12'
-        ? enableSeconds
-          ? 'hh:mm:ss A'
-          : DEFAULT_TIME_FORMAT_12
-        : enableSeconds
-          ? 'HH:mm:ss'
-          : DEFAULT_TIME_FORMAT_24);
+      format ?? defaultTimeFormat(hourFormat, enableSeconds);
 
     // The displayed format is the source of truth for the hour cycle: an
     // explicit 12-hour `format` must drive a 12-hour wheel even when
@@ -498,7 +501,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     const inputReadOnlyAttr = !!readOnly || !editable;
     const canOpen = !!popover && !disabled && !readOnly;
 
-    const { inputHandlers } = useSegmentedEntry({
+    const { inputHandlers, leave } = useSegmentedEntry({
       format: defaultFormat,
       value,
       commitValue,
@@ -521,10 +524,8 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
       setOpen,
       inputRef,
       containerRef,
-      onFocus,
       onClick,
       onKeyDown,
-      onBlur,
     });
 
     const combinedRef = useMergedRef(inputRef, ref);
@@ -534,6 +535,24 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     // the caller's attributes go on the container.
     const messageId = useFieldMessageId();
 
+    // The field, its button and the popover are one control, wherever the
+    // popover renders: the caller hears focus enter and leave the whole.
+    // Leaving from the button or a popover inside the picker sends the input
+    // no blur, so the typed text is settled here, before the caller hears.
+    const handleLeave = useCallback(
+      (event: React.FocusEvent<HTMLElement>) => {
+        leave();
+        onBlur?.(event as React.FocusEvent<HTMLInputElement>);
+      },
+      [leave, onBlur]
+    );
+    const focusWithin = useFocusWithin<HTMLElement>(onFocus, handleLeave, {
+      portaledId: popoverId,
+      // The text field, which inline has none of.
+      target: inputRef,
+      currentTarget: inputRef,
+    });
+
     if (useNative) {
       const nativeStep = enableSeconds
         ? incrementSeconds
@@ -542,6 +561,8 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
         <input
           {...localeScope.rootAttrs}
           {...cleanRest}
+          onFocus={onFocus}
+          onBlur={onBlur}
           ref={combinedRef}
           autoComplete={autoComplete}
           aria-describedby={joinIds(cleanRest['aria-describedby'], messageId)}
@@ -686,6 +707,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
           aria-labelledby={ariaLabelledBy}
           {...localeScope.rootAttrs}
           {...cleanRest}
+          {...focusWithin}
           {...(named && {
             'aria-describedby': joinIds(
               cleanRest['aria-describedby'],
@@ -721,6 +743,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
         )}
         {...localeScope.rootAttrs}
         {...cleanRest}
+        {...focusWithin}
       >
         <input
           ref={combinedRef}

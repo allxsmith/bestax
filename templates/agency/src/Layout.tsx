@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { Link, Outlet, ScrollRestoration, useMatches } from 'react-router';
+import { Link, Outlet, useMatches } from 'react-router';
 import { Button, Icon, Span, Theme } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
@@ -94,7 +95,7 @@ export function Layout() {
         ]}
         copyright={`© 2026 ${STUDIO.name}. An invented studio, made for a bestax template.`}
       />
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

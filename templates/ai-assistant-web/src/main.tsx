@@ -12,6 +12,8 @@ configureAuth({
   appId: 'skimstone',
   appName: 'Skimstone',
   signedInPath: '/app',
+  teamName: 'Halyard Studio',
+  demoInvitations: [{ email: 'petra@halyard.example', role: 'member' }],
   // Where the team's only owner makes someone else one.
   teamPath: '/app/settings/team',
   tagline: 'Ask anything. See how it thinks.',

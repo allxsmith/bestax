@@ -63,5 +63,11 @@ export {
   PendingInvitations,
   type InviteResult,
 } from './components/TeamInvitations.tsx';
+export {
+  RemoveButton,
+  RemoveDialog,
+  removeAction,
+  type RemoveResult,
+} from './components/RemoveMember.tsx';
 export { A_ROLE, ROLE_ICONS, ROLE_NAMES, ROLES } from './roles.ts';
 export { errorMessage } from './errors.ts';
