@@ -51,6 +51,8 @@ out, installs it and starts it.
 - The talks' boxes are bestax's `Checkbox`, which draws its own box in place of the
   original's restyled native one. It is a little larger, and its border stands out from the
   panel in both schemes.
+- "Select All" sits beside its box. The original's markup aligns it right too, but its stylesheet
+  centers every cell, which leaves it a column away, like one more talk.
 - "Select All" shows a dash while only some talks are picked. The original sets that mixed
   state but draws nothing for it.
 - The theme button is named "Dark mode", and says whether it's on as a pressed button. The
