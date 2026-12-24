@@ -26,7 +26,7 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 
 /**
  * What a PinInput takes: `'number'` keeps digits only, and `'alphanumeric'`
@@ -377,6 +377,12 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(
           // After the spread: an undefined `id` key in rest would wipe it.
           id={controlId}
           aria-describedby={describedBy}
+          aria-invalid={fieldInvalid(
+            message,
+            color,
+            messageColor,
+            props['aria-invalid']
+          )}
         />
         {boxes}
       </div>

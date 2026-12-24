@@ -19,7 +19,7 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelledBy } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import {
   HourFormat,
   PickerLabels,
@@ -195,6 +195,7 @@ export interface TimeGridProps
    * `TimeInput` take. Forced colors (Windows' contrast themes) replaces the
    * fill, so there the checked slot is drawn in the system's highlight
    * colors instead, whatever the `color`, which needs bestax's CSS.
+   * @defaultValue 'primary'
    */
   color?: SegmentedControlColor | undefined;
   /** Size of every slot, through Bulma's `are-<size>` on the grid. */
@@ -288,7 +289,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       format,
       locale: localeProp,
       labels,
-      color = 'primary',
+      color: colorProp,
       size,
       columns,
       columnsMobile,
@@ -323,6 +324,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       messageColor,
       props['aria-describedby']
     );
+    const color = colorProp ?? 'primary';
     const disabled = useFieldsetDisabled(disabledProp);
     const locale = usePickerLocale(localeProp);
     const localeScope = usePickerLocaleScope(localeProp, props.dir);
@@ -458,6 +460,13 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
           ref={ref}
           aria-label={props['aria-label'] || (named ? undefined : t.chooseTime)}
           aria-describedby={describedBy}
+          // The color you gave, not the default, which isn't a state.
+          aria-invalid={fieldInvalid(
+            message,
+            colorProp,
+            messageColor,
+            props['aria-invalid']
+          )}
           aria-disabled={disabled || undefined}
           value={checked}
           onChange={pick}

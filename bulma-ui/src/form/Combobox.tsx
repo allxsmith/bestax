@@ -41,7 +41,12 @@ import {
   useInsideField,
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
-import { joinIds, splitControlState, useFieldMessage } from './useFieldMessage';
+import {
+  fieldInvalid,
+  joinIds,
+  splitControlState,
+  useFieldMessage,
+} from './useFieldMessage';
 import { useControlLoading } from './controlLoading';
 import { HiddenValues, ValueTags, tagIds } from './_selectInternals/ValueTags';
 
@@ -479,6 +484,13 @@ interface ComboboxContextValue {
   ownLabelId: string | undefined;
   /** The id of the Combobox's `message`, which describes the field, or undefined with none. */
   messageId: string | undefined;
+  /** The color of that `message`, which marks the field invalid when it's danger. */
+  messageColor: ComboboxProps['messageColor'];
+  /**
+   * The Combobox was given an `aria-invalid` of its own. That lands on its
+   * root, and the `message` marks nothing on the field then.
+   */
+  ownInvalid: boolean;
   /** Tells the Combobox the field's `isLoading`, which holds the empty message's announcement. */
   reportLoading: (loading: boolean) => void;
   /** Records the empty message while it's on screen. Returns the function that forgets it. */
@@ -535,6 +547,8 @@ const standalone: ComboboxContextValue = {
   labelId: undefined,
   ownLabelId: undefined,
   messageId: undefined,
+  messageColor: undefined,
+  ownInvalid: false,
   reportLoading: noop,
   reportEmpty: registerNothing,
   onFieldChange: noop,
@@ -733,6 +747,8 @@ const ComboboxParts = forwardRef<HTMLDivElement, ComboboxPartsRootProps>(
       labelId: listLabelId,
       ownLabelId: label && ownField ? listLabelId : undefined,
       messageId,
+      messageColor,
+      ownInvalid: props['aria-invalid'] != null,
       reportLoading: setInputLoading,
       reportEmpty,
       onFieldChange,
@@ -864,6 +880,12 @@ export const ComboboxInput = forwardRef<HTMLInputElement, ComboboxInputProps>(
         aria-labelledby={labelledBy}
         // The Combobox's message after the caller's ids, as on an `Input`.
         aria-describedby={joinIds(props['aria-describedby'], context.messageId)}
+        aria-invalid={fieldInvalid(
+          context.ownInvalid ? undefined : context.messageId,
+          props.color,
+          context.messageColor,
+          props['aria-invalid']
+        )}
         isLoading={isLoading}
         size={context.size}
         controlSize={controlSize ?? (insideControl ? undefined : context.size)}

@@ -16,7 +16,7 @@ bestax-forms** below). Use it when the project has it installed or the user asks
 Form, zod or schema validation; don't add it to a project unasked. Without it you own your form
 state with plain React (`useState` / `useReducer` or any library you choose) and feed validation
 results back via each input's own `color`, `message` and `messageColor` props on the convenience inputs
-(`Input`, `Select`, `TextArea`, …), and `aria-invalid` where it reaches the input (see below). Always put validation state on the **input**: `Field` has no
+(`Input`, `Select`, `TextArea`, …), which mark the control `aria-invalid` for you (see below). Always put validation state on the **input**: `Field` has no
 `message`/`messageColor`, and although `FieldProps` types a `color`, `Field` discards it — it
 renders no class, so setting it looks right and does nothing. (`FieldLabel`/`FieldBody` do honor
 `color`, as the `has-text-*` helper.) See **Validation without a library** below.
@@ -284,7 +284,7 @@ keeps it. `labelProps={{ htmlFor: undefined }}` opts out of the association enti
 ## Validation without a library
 
 There is no built-in validation. The pattern is: **own your state, compute errors yourself, and
-reflect them with `color` + `message` + `messageColor` + `aria-invalid`.**
+reflect them with `color` + `message` + `messageColor`.**
 
 ```tsx
 import { useState } from 'react';
@@ -316,7 +316,6 @@ function SignupForm() {
         onChange={e => setEmail(e.target.value)}
         onBlur={() => setTouched(true)}
         color={error ? 'danger' : undefined}
-        aria-invalid={!!error}
         message={error}
         messageColor={error ? 'danger' : undefined}
         iconLeftName="envelope"
@@ -332,11 +331,18 @@ function SignupForm() {
 Rules of thumb:
 
 - Set `color="danger"` on the input **and** `messageColor="danger"` on the help text so both the
-  control and the message look like an error, and `aria-invalid` on the input so a screen reader
-  hears it: the colors say nothing to one. The `message` describes the input through
+  control and the message look like an error. With a `message`, that red also marks the control
+  `aria-invalid`, so a screen reader hears it. Always give the error a `message`: the color alone
+  marks nothing. A red field that isn't an error (a warning on a delete form) takes
+  `aria-invalid={false}`, and an `aria-invalid` you pass always wins. The `message` describes the input through
   `aria-describedby`, so the error is read when the field takes focus. Use `'success'` to signal a
   valid field.
-- `aria-invalid` reaches the input on `Input`, `TextArea`, `Select`, `PasswordInput`,
+- `messageColor="danger"` marks it on its own where the control has no `color` set. A `color` that
+  isn't danger wins over it. `Checkboxes`, `Fieldset`, a `ColorPicker` with no `ColorPicker.Input`
+  and the `inline` date and time pickers mark nothing, since ARIA doesn't support `aria-invalid` on
+  a group: say what's wrong in their `message`. `Checkbox`, `Switch` and the `*Base` controls have
+  no `message`, so set `aria-invalid` on those yourself.
+- An `aria-invalid` of your own reaches the input on `Input`, `TextArea`, `Select`, `PasswordInput`,
   `Numberinput`, `PinInput`, `File`, `ColorInput` and `Combobox.Input`. `DateInput`,
   `TimeInput`, `DateTimeInput`, `Autocomplete`, `Taginput`, `TreeSelect`, `Cascader` and a
   `Combobox` with `data` put their other attributes on a wrapper, and `aria-invalid` and
@@ -479,7 +485,7 @@ for the expected classes/states, and say plainly that the visual pass is still o
       search box or a second control beside an addon row's labeled input.
 - [ ] Controlled inputs have both `value` and `onChange` (or use `defaultValue` uncontrolled).
 - [ ] Error state shows via `color="danger"` + `message` + `messageColor="danger"`, and
-      `aria-invalid` marks the control.
+      every error has a `message`, which is what gets the control marked `aria-invalid`.
 - [ ] Grouped/addon layouts use explicit `Field` + `Control` composition.
 - [ ] No assumption that bestax-bulma has a built-in validation/form library: state is owned by
       the app, or by React Hook Form through `@allxsmith/bestax-forms` when the project uses it.

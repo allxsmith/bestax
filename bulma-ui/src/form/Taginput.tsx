@@ -27,7 +27,11 @@ import {
 import { Field } from './Field';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { splitControlState, useFieldMessage } from './useFieldMessage';
+import {
+  fieldInvalid,
+  splitControlState,
+  useFieldMessage,
+} from './useFieldMessage';
 import { Icon } from '../elements/Icon';
 
 /**
@@ -912,6 +916,12 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
               // message does.
               aria-describedby={describedBy}
               {...controlState}
+              aria-invalid={fieldInvalid(
+                message,
+                color,
+                messageColor,
+                controlState['aria-invalid']
+              )}
             />
           </div>
           {loading && (

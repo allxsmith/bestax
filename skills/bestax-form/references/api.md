@@ -464,6 +464,7 @@ There is no validation engine. The props you use to reflect externally-computed 
 - `message` — the help/validation text (rendered as `<p class="help">`), which describes the control
   through `aria-describedby`, so it's read when the field takes focus.
 - `messageColor` — colors that help text to match (`'danger'`, `'success'`, …).
-- `aria-invalid` — tells a screen reader the field is invalid, which the colors don't. Set it with
-  the error, on the wrappers whose attributes reach the input (the skill's validation section
-  lists them).
+- `aria-invalid` — tells a screen reader the field is invalid. A danger `color` (or `messageColor`
+  with no `color`) and a `message` set it for you. Pass `aria-invalid={false}` for a red field that
+  isn't an error, and pass it yourself on a control with no `message` (the skill's validation
+  section says which).

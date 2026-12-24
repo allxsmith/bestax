@@ -22,7 +22,7 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelledBy } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 
 /** Available size modifiers for the Rate component. */
 export type RateSize = 'small' | 'medium' | 'large';
@@ -656,6 +656,12 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
         {...rest}
         {...focusWithin}
         aria-describedby={describedBy}
+        aria-invalid={fieldInvalid(
+          message,
+          color,
+          messageColor,
+          props['aria-invalid']
+        )}
       >
         <div className={rateItemsClass}>{renderIcons()}</div>
         {showScore && (

@@ -60,6 +60,11 @@ Conventions:
   the event's `target` has the field's `name` and `value` whichever part focus left from, and
   `currentTarget` when the handlers were on another element before.
   `__tests__/control-focus.test.tsx` has a case per control and mode, and a new one joins it.
+- A red control with a `message` is announced as invalid (#2917). A control that renders a `message`
+  puts `fieldInvalid(…)` (`useFieldMessage.tsx`) in `aria-invalid`, after any props spread, on the
+  element that takes the caller's own `aria-invalid`, so `aria-invalid={false}` still wins. Give it
+  the `color` the caller passed rather than a default, and `undefined` where `color` is the text
+  color helper. Leave it off a `role="group"` or a plain `<div>`, which ARIA doesn't support it on.
 - Basic inputs (Input, Select, TextArea, …) ship no CSS, but more of this folder has SCSS
   than you'd guess: even Checkbox and Radio have themed partials, File has one for its keyboard
   focus ring and a boxed CTA's corners, and every extended input (Autocomplete, DateInput,

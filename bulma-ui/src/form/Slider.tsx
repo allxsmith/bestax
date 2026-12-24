@@ -32,7 +32,11 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { splitControlState, useFieldMessage } from './useFieldMessage';
+import {
+  fieldInvalid,
+  splitControlState,
+  useFieldMessage,
+} from './useFieldMessage';
 
 /** Valid sizes for the Slider component. */
 export type SliderSize = 'small' | 'medium' | 'large';
@@ -1038,6 +1042,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
       messageColor,
       rest['aria-describedby'] as string | undefined
     );
+    const invalid = fieldInvalid(
+      message,
+      color,
+      messageColor,
+      rest['aria-invalid']
+    );
 
     // --- Single slider ---
     const sliderElement = !range ? (
@@ -1085,6 +1095,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           // After the spread: an undefined `id` key in rest would wipe it.
           id={controlId}
           aria-describedby={describedBy}
+          aria-invalid={invalid}
         />
         {tooltipMode !== 'hidden' && (
           <output
@@ -1179,6 +1190,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           onBlur={() => setFocusedLow(false)}
           id={controlId}
           aria-describedby={describedBy}
+          aria-invalid={invalid}
           {...(nameLow !== undefined ? { name: nameLow } : {})}
         />
         {/* High thumb */}
@@ -1212,6 +1224,7 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           aria-readonly={thumbRest['aria-readonly']}
           aria-disabled={thumbRest['aria-disabled']}
           aria-describedby={messageId}
+          aria-invalid={invalid}
           name={nameHigh}
         />
         {/* Each wired thumb's own text, read after the label. A hidden element

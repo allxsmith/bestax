@@ -18,7 +18,11 @@ import { useFieldsetDisabled, useInsideField } from './FormContext';
 import { Field } from './Field';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { splitControlState, useFieldMessage } from './useFieldMessage';
+import {
+  fieldInvalid,
+  splitControlState,
+  useFieldMessage,
+} from './useFieldMessage';
 import { useControlLoading } from './controlLoading';
 import { StatusRegion, spokenText } from '../helpers/statusRegion';
 import { useLatestRef } from '../helpers/useLatestRef';
@@ -699,6 +703,12 @@ export const Autocomplete = forwardRef<HTMLInputElement, AutocompleteProps>(
             aria-describedby={messageId}
             autoComplete="off"
             {...controlState}
+            aria-invalid={fieldInvalid(
+              message,
+              color,
+              messageColor,
+              controlState['aria-invalid']
+            )}
           />
           {showClear && (
             <button
