@@ -324,25 +324,36 @@ export async function run({
 
     async environments() {
       const record = recorder('environments');
-      const page = await open('/?query=');
+      const page = await open('/?query=service%3Acatalog');
       await page.getByRole('button', { name: 'Live', exact: true }).click();
-      const ids = () =>
-        page
-          .locator('#matches tbody tr')
-          .evaluateAll(rows => rows.map(row => row.textContent));
-      const first = await ids();
-      const opened = page.locator('#matches button[aria-expanded="true"]');
-      await page
-        .getByRole('button', { name: /^Fields of the line/ })
-        .first()
-        .click();
-      await opened.waitFor();
-      await page.getByRole('button', { name: /^Environment:/ }).click();
-      await page.getByRole('menuitem', { name: 'staging' }).click();
-      await page.waitForURL(/environment=staging/);
+      const newest = page.locator('#matches tbody tr').first();
+      const fields = page.locator('#matches tbody button[aria-expanded]');
+      const opened = page.locator(
+        '#matches tbody button[aria-expanded="true"]'
+      );
+      const change = async name => {
+        const before = await newest.innerText();
+        await page.getByRole('button', { name: /^Environment:/ }).click();
+        await page.getByRole('menuitem', { name }).click();
+        await page.waitForFunction(
+          was => document.querySelector('#matches tbody tr').innerText !== was,
+          before
+        );
+      };
+      let left = 0;
+      // Both environments write these lines in most minutes.
+      for (const k of [0, 1, 2, 3, 4, 5]) {
+        await fields.nth(k).click();
+        await opened.waitFor();
+        await change('staging');
+        left += await opened.count();
+        await change('production');
+        await opened.click();
+      }
       record(
-        "another environment's lines are its own, and none is open",
-        (await opened.count()) === 0 && (await ids())[0] !== first[0]
+        "a line opened in one environment opens none of another's",
+        left === 0,
+        `${left} open`
       );
       await page.context().close();
     },
