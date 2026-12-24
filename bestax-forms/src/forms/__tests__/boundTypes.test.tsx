@@ -24,6 +24,7 @@ import { FormDateTimeInput } from '../FormDateTimeInput';
 import { FormDropzone } from '../FormDropzone';
 import { FormFile } from '../FormFile';
 import { FormInput, type FormInputProps } from '../FormInput';
+import { FormMultiDateInput } from '../FormMultiDateInput';
 import { FormNumberinput } from '../FormNumberinput';
 import { FormPasswordInput } from '../FormPasswordInput';
 import { FormPinInput } from '../FormPinInput';
@@ -53,6 +54,7 @@ const schema = z.object({
   day: z.date(),
   until: z.date().nullable(),
   stay: z.tuple([z.date(), z.date()]),
+  days: z.array(z.date()),
   floor: z.number().nullable(),
   price: z.tuple([z.number(), z.number()]),
 });
@@ -69,6 +71,7 @@ const defaults: In = {
   day: new Date(2026, 5, 16),
   until: null,
   stay: [new Date(2026, 5, 16), new Date(2026, 5, 19)],
+  days: [],
   floor: null,
   price: [20, 80],
 };
@@ -176,6 +179,12 @@ describe("a bound control's types", () => {
               expectTypeOf(hours).toEqualTypeOf<[Date | null, Date | null]>()
             }
           />
+          <FormMultiDateInput
+            name="days"
+            control={control}
+            maxSelected={3}
+            onChange={days => expectTypeOf(days).toEqualTypeOf<Date[]>()}
+          />
           {/* One end of a range is a date field of its own. */}
           <FormDateInput name="stay.0" control={control} />
           {/* @ts-expect-error: not a field of the form */}
@@ -257,6 +266,10 @@ describe("a bound control's types", () => {
           <FormDateRangeInput name="day" control={control} />
           {/* @ts-expect-error: `day` holds one date, not a pair */}
           <FormTimeRangeInput name="day" control={control} />
+          {/* @ts-expect-error: `day` holds one date, not a list */}
+          <FormMultiDateInput name="day" control={control} />
+          {/* @ts-expect-error: `tags` holds strings, not dates */}
+          <FormMultiDateInput name="tags" control={control} />
           {/* @ts-expect-error: `stay` holds a pair, not one date */}
           <FormDateInput name="stay" control={control} />
         </>
