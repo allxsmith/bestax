@@ -210,6 +210,35 @@ export function useSegmentedEntry(
   const typedDayRef = useRef<{ day: number; on: Date; from?: Date } | null>(
     null
   );
+  // The entry under way: one run of typing, from the first digit through the
+  // segments after it (#3310). A part the picker refuses is `held`, unseen,
+  // as the date it makes with the parts not typed yet, which are still the
+  // value's. The next segment builds on it, so the rest of the entry can make
+  // it a date the picker takes. `from` is the value before the entry, and
+  // `commits` is set while a change of the value is the entry's own.
+  const entryRef = useRef<{
+    from: Date | null;
+    held: Date | null;
+    commits: boolean;
+  } | null>(null);
+  // Anything but typing on ends the entry, so a part nobody sees can't land
+  // in a later one.
+  const endEntry = useCallback(() => {
+    if (entryRef.current?.held) typedDayRef.current = null;
+    entryRef.current = null;
+  }, []);
+  // A value the entry didn't commit ends it. The owner's answer to a commit
+  // renders with the text the commit wrote, so a change after that is not the
+  // entry's.
+  const valueTime = value?.getTime();
+  const seenTimeRef = useRef(valueTime);
+  useClientLayoutEffect(() => {
+    if (seenTimeRef.current !== valueTime && !entryRef.current?.commits) {
+      endEntry();
+    }
+    seenTimeRef.current = valueTime;
+    if (entryRef.current) entryRef.current.commits = false;
+  }, [valueTime, text, endEntry]);
   // The text focus seeded an empty picker with, until the user edits it or
   // leaves.
   const seedRef = useRef<string | null>(null);
@@ -256,9 +285,10 @@ export function useSegmentedEntry(
   // pickers and for Intl-options / variable-width formats (segmentMap null).
   const segmentEditable = !!segmentMap && !!editable && !disabled && !readOnly;
 
-  // The Date we edit when the user starts without a current value.
+  // The Date we edit: the one the entry under way holds, the value, or a base
+  // when the user starts without either.
   const segmentBaseDate = useCallback(
-    (): Date => value ?? makeBaseDate(),
+    (): Date => entryRef.current?.held ?? value ?? makeBaseDate(),
     [value, makeBaseDate]
   );
 
@@ -282,6 +312,51 @@ export function useSegmentedEntry(
       return true;
     },
     [commitValue, isAllowed, formatFn, format, locale, setText]
+  );
+
+  // Commits a typed part, or holds it where the picker refuses it. Where the
+  // `last` part leaves the entry refused, the value from before it comes
+  // back, committed only if an earlier part had replaced it. Returns whether
+  // the date was committed or held.
+  const applyTyped = useCallback(
+    (next: Date, last: boolean): boolean => {
+      const entry = (entryRef.current ??= {
+        from: value,
+        held: null,
+        commits: false,
+      });
+      if (isAllowed(next)) {
+        entry.held = null;
+        entry.commits = next.getTime() !== valueTime;
+        applyDateFromSegment(next);
+        if (last) entryRef.current = null;
+        return true;
+      }
+      if (!last) {
+        entry.held = next;
+        return true;
+      }
+      endEntry();
+      if (entry.from?.getTime() !== valueTime) {
+        const shown = entry.from ? formatFn(entry.from, format, locale) : '';
+        submittedRef.current = shown;
+        setText(shown);
+        commitValue(entry.from);
+      }
+      return false;
+    },
+    [
+      value,
+      valueTime,
+      isAllowed,
+      applyDateFromSegment,
+      endEntry,
+      formatFn,
+      format,
+      locale,
+      setText,
+      commitValue,
+    ]
   );
 
   // After every segment-driven change, restore the system selection on the
@@ -355,6 +430,7 @@ export function useSegmentedEntry(
         );
       }
       if (!isAllowed(next)) return false;
+      endEntry();
       typedDigitsRef.current = '';
       typedDayRef.current = null;
       justAutoAdvancedRef.current = false;
@@ -370,6 +446,7 @@ export function useSegmentedEntry(
       segmentMap,
       value,
       isAllowed,
+      endEntry,
       setText,
       formatFn,
       format,
@@ -543,6 +620,7 @@ export function useSegmentedEntry(
       // still in the same picker. Only tear down segment state and re-parse
       // when focus has truly left the picker's container.
       typedDayRef.current = null;
+      endEntry();
       const nextFocus = e.relatedTarget as HTMLElement | null;
       const stayingInPicker =
         nextFocus !== null &&
@@ -557,14 +635,15 @@ export function useSegmentedEntry(
       else if (!isOpen) commitFreeText();
       onBlur?.(e);
     },
-    [containerRef, settle, isOpen, commitFreeText, onBlur]
+    [containerRef, endEntry, settle, isOpen, commitFreeText, onBlur]
   );
 
   const dropTyped = useCallback(() => {
     typedDigitsRef.current = '';
     typedDayRef.current = null;
     justAutoAdvancedRef.current = false;
-  }, []);
+    endEntry();
+  }, [endEntry]);
 
   const leave = useCallback(() => {
     if (!unsettledRef.current) return;
@@ -628,6 +707,7 @@ export function useSegmentedEntry(
           justAutoAdvancedRef.current = false;
           if (idx !== activeSegmentIdx) {
             typedDigitsRef.current = '';
+            endEntry();
             setActiveSegmentIdx(idx);
           }
         }
@@ -645,6 +725,7 @@ export function useSegmentedEntry(
       segmentMap,
       inputRef,
       activeSegmentIdx,
+      endEntry,
       onClick,
     ]
   );
@@ -660,8 +741,11 @@ export function useSegmentedEntry(
       // handling below.
       if (inSegmentMode && segmentMap && activeSegmentIdx !== null) {
         const seg = segmentMap.segments[activeSegmentIdx];
+        if (/^(Arrow|Backspace|Escape|Enter|Tab)/.test(e.key)) endEntry();
         const base = segmentBaseDate();
         const isPm = base.getHours() >= 12;
+        const { editable: order } = segmentMap;
+        const isLast = activeSegmentIdx === order[order.length - 1];
         switch (e.key) {
           case 'ArrowUp':
           case 'ArrowDown':
@@ -729,7 +813,7 @@ export function useSegmentedEntry(
                 e.preventDefault();
                 typedDigitsRef.current = '';
                 justAutoAdvancedRef.current = false;
-                applyDateFromSegment(setAmPm(base, false));
+                applyTyped(setAmPm(base, false), isLast);
                 moveSegment(1);
                 return;
               }
@@ -737,7 +821,7 @@ export function useSegmentedEntry(
                 e.preventDefault();
                 typedDigitsRef.current = '';
                 justAutoAdvancedRef.current = false;
-                applyDateFromSegment(setAmPm(base, true));
+                applyTyped(setAmPm(base, true), isLast);
                 moveSegment(1);
                 return;
               }
@@ -783,13 +867,20 @@ export function useSegmentedEntry(
               const { advance } = edited;
               // Where the picker doesn't allow the typed day, the clamped one
               // stands, rather than the edit being dropped.
-              const date = isAllowed(edited.date)
-                ? edited.date
-                : setSegmentValue(seg, base, nextBuffer, isPm).date;
-              if (!advance && isUnfinishedBlocked?.(date)) return;
+              const clamped = setSegmentValue(seg, base, nextBuffer, isPm).date;
+              const date =
+                !isAllowed(edited.date) && isAllowed(clamped)
+                  ? clamped
+                  : edited.date;
+              // A year short of its digits isn't held either: someone who
+              // writes 24 for the year means the one on show.
+              const unfinishedYear = seg.kind === 'year' && !isAllowed(date);
+              if (!advance && (unfinishedYear || isUnfinishedBlocked?.(date))) {
+                return;
+              }
               // A day the picker refuses doesn't leave an older one typed.
               if (ofDay) typedDayRef.current = null;
-              if (applyDateFromSegment(date)) {
+              if (applyTyped(date, advance && isLast)) {
                 typedDayRef.current = typedDay
                   ? { day: typedDay, on: date, from: ofDay ? undefined : base }
                   : null;
@@ -850,7 +941,9 @@ export function useSegmentedEntry(
       segmentMap,
       activeSegmentIdx,
       segmentBaseDate,
+      endEntry,
       applyDateFromSegment,
+      applyTyped,
       isUnfinishedBlocked,
       moveSegment,
       isOpen,

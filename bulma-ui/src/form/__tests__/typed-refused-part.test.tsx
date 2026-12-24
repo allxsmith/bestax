@@ -1,0 +1,486 @@
+// A typed part the picker refuses (#3310). It's checked with the old value's
+// parts for the ones not typed yet, so an entry on its way to an allowed date
+// can pass through one that isn't. The picker holds the part, unseen, for the
+// rest of the entry, and a refused entry leaves the value from before it.
+import React, { useState } from 'react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { DateInput } from '../DateInput';
+import { DateRangeInput } from '../DateRangeInput';
+import { DateTimeInput } from '../DateTimeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
+import { TimeInput } from '../TimeInput';
+import { TimeRangeInput } from '../TimeRangeInput';
+
+type Value = Date | null | [Date | null, Date | null];
+interface Props {
+  value?: Value;
+  defaultValue?: Value;
+  onChange?: (value: Value) => void;
+  openOnFocus?: boolean;
+  closeOnSelect?: boolean;
+  name?: string;
+  format?: string;
+  min?: Date;
+  max?: Date;
+  shouldDisableDate?: (d: Date) => boolean;
+  unselectableDates?: Date[];
+  unselectableTimes?: (d: Date) => boolean;
+}
+type Picker = React.ComponentType<Props>;
+
+/** A time on 10 June 2024, the day the clock is on. */
+const at = (hours: number, minutes = 0) =>
+  new Date(2024, 5, 10, hours, minutes);
+const day = (month: number, date: number) => new Date(2024, month - 1, date);
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(at(12));
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const fields = () => screen.getAllByRole<HTMLInputElement>('combobox');
+const press = (field: HTMLElement, ...keys: string[]) => {
+  for (const key of keys) fireEvent.keyDown(field, { key });
+};
+const typeInto = (field: HTMLElement, keys: string) => {
+  act(() => field.focus());
+  press(field, ...keys);
+};
+const setUp = (Control: unknown, props: Props) => {
+  const Component = Control as Picker;
+  const onChange = vi.fn<(value: Value) => void>();
+  const ui = (more: Props = {}) => (
+    <form data-testid="form">
+      <Component openOnFocus={false} onChange={onChange} {...props} {...more} />
+    </form>
+  );
+  const { rerender } = render(ui());
+  return { onChange, rerender: (more: Props) => rerender(ui(more)) };
+};
+const time = { defaultValue: at(11, 15), min: at(9, 30) };
+
+describe.each<[string, unknown, Props, number, string, Value]>([
+  [
+    'DateInput under min',
+    DateInput,
+    { defaultValue: day(7, 5), min: day(6, 10) },
+    0,
+    '20240620',
+    day(6, 20),
+  ],
+  [
+    'DateInput under max',
+    DateInput,
+    { defaultValue: day(7, 25), max: day(8, 10) },
+    0,
+    '20240805',
+    day(8, 5),
+  ],
+  [
+    'DateInput with shouldDisableDate',
+    DateInput,
+    {
+      defaultValue: day(7, 5),
+      shouldDisableDate: d => d.getTime() === day(8, 5).getTime(),
+    },
+    0,
+    '20240820',
+    day(8, 20),
+  ],
+  [
+    'DateInput with unselectableDates',
+    DateInput,
+    { defaultValue: day(7, 5), unselectableDates: [day(8, 5)] },
+    0,
+    '20240820',
+    day(8, 20),
+  ],
+  ['TimeInput under min', TimeInput, time, 0, '0945', at(9, 45)],
+  [
+    'TimeInput under max',
+    TimeInput,
+    { defaultValue: at(11, 45), max: at(14, 30) },
+    0,
+    '1415',
+    at(14, 15),
+  ],
+  [
+    'TimeInput with unselectableTimes',
+    TimeInput,
+    {
+      defaultValue: at(11, 15),
+      unselectableTimes: d => d.getHours() === 9 && d.getMinutes() < 30,
+    },
+    0,
+    '0945',
+    at(9, 45),
+  ],
+  [
+    'DateTimeInput under min',
+    DateTimeInput,
+    time,
+    0,
+    '202406100945',
+    at(9, 45),
+  ],
+  [
+    'DateTimeInput under max',
+    DateTimeInput,
+    { defaultValue: at(11, 45), max: at(14, 30) },
+    0,
+    '202406101415',
+    at(14, 15),
+  ],
+  [
+    "TimeRangeInput's start under min",
+    TimeRangeInput,
+    { defaultValue: [at(11, 15), at(20)], min: at(9, 30) },
+    0,
+    '0945',
+    [at(9, 45), at(20)],
+  ],
+  [
+    "TimeRangeInput's end after its start",
+    TimeRangeInput,
+    { defaultValue: [at(9, 30), at(11, 15)] },
+    1,
+    '0945',
+    [at(9, 30), at(9, 45)],
+  ],
+  [
+    "DateRangeInput's end after its start",
+    DateRangeInput,
+    { defaultValue: [day(6, 10), day(7, 5)] },
+    1,
+    '20240620',
+    [day(6, 10), day(6, 20)],
+  ],
+  [
+    "DateRangeInput's end over a disabled day it passes",
+    DateRangeInput,
+    {
+      defaultValue: [day(6, 10), day(6, 28)],
+      unselectableDates: [day(7, 20)],
+    },
+    1,
+    '20240712',
+    [day(6, 10), day(7, 12)],
+  ],
+  [
+    "DateTimeRangeInput's end after its start",
+    DateTimeRangeInput,
+    { defaultValue: [at(9, 30), at(11, 15)] },
+    1,
+    '202406100945',
+    [at(9, 30), at(9, 45)],
+  ],
+])('%s', (_name, Control, props, index, typed, expected) => {
+  it('takes the whole entry past a part refused on the way', () => {
+    const { onChange } = setUp(Control, props);
+    typeInto(fields()[index]!, typed);
+    expect(onChange).toHaveBeenLastCalledWith(expected);
+    const shown = fields()[index]!.value;
+    expect(shown.replace(/\D/g, '')).toBe(typed);
+    act(() => fields()[index]!.blur());
+    expect(onChange).toHaveBeenLastCalledWith(expected);
+    expect(fields()[index]).toHaveValue(shown);
+  });
+});
+
+describe('an entry the picker refuses as a whole', () => {
+  it.each<[string, unknown, Props, number, string, string]>([
+    [
+      'TimeInput',
+      TimeInput,
+      { defaultValue: at(14, 30), min: at(10, 20) },
+      0,
+      '1015',
+      '14:30',
+    ],
+    [
+      'DateInput',
+      DateInput,
+      { defaultValue: day(7, 25), min: day(6, 10) },
+      0,
+      '20240605',
+      '2024-07-25',
+    ],
+    [
+      "TimeRangeInput's end",
+      TimeRangeInput,
+      { defaultValue: [at(10, 20), at(14, 30)] },
+      1,
+      '1015',
+      '14:30',
+    ],
+    [
+      "DateRangeInput's end",
+      DateRangeInput,
+      { defaultValue: [day(6, 10), day(7, 25)] },
+      1,
+      '20240605',
+      '2024-07-25',
+    ],
+  ])(
+    'puts back what %s had before it, reported once',
+    (_name, Control, props, index, typed, shown) => {
+      const { onChange } = setUp(Control, props);
+      typeInto(fields()[index]!, typed.slice(0, -1));
+      const before = onChange.mock.calls.length;
+      press(fields()[index]!, typed.slice(-1));
+      expect(onChange).toHaveBeenCalledTimes(before + 1);
+      expect(onChange).toHaveBeenLastCalledWith(props.defaultValue);
+      expect(fields()[index]).toHaveValue(shown);
+      act(() => fields()[index]!.blur());
+      expect(onChange).toHaveBeenCalledTimes(before + 1);
+      expect(fields()[index]).toHaveValue(shown);
+    }
+  );
+
+  it('keeps an entry finished before it', () => {
+    const { onChange } = setUp(TimeInput, {
+      defaultValue: at(14, 30),
+      min: at(10, 20),
+    });
+    typeInto(fields()[0]!, '1045');
+    onChange.mockClear();
+    // The caret is still on the minutes: 10:10, which min refuses.
+    press(fields()[0]!, '1', '0');
+    expect(fields()[0]).toHaveValue('10:45');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('reports nothing where no part was reported', () => {
+    const { onChange } = setUp(TimeInput, time);
+    typeInto(fields()[0]!, '0915');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(fields()[0]).toHaveValue('11:15');
+  });
+
+  it('empties a field that was empty', () => {
+    setUp(TimeInput, { min: at(10, 20) });
+    typeInto(fields()[0]!, '1015');
+    act(() => fields()[0]!.blur());
+    expect(fields()[0]).toHaveValue('');
+  });
+});
+
+describe('a part held for the rest of the entry', () => {
+  it('is not shown, reported or submitted', () => {
+    const { onChange } = setUp(TimeInput, { ...time, name: 'when' });
+    typeInto(fields()[0]!, '094');
+    expect(fields()[0]).toHaveValue('11:15');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(
+      new FormData(screen.getByTestId<HTMLFormElement>('form')).get('when')
+    ).toBe('11:15');
+  });
+
+  it('goes on past a separator', () => {
+    const { onChange } = setUp(TimeInput, {
+      defaultValue: at(11, 15),
+      min: at(1, 30),
+    });
+    typeInto(fields()[0]!, '1:45');
+    expect(onChange).toHaveBeenLastCalledWith(at(1, 45));
+  });
+
+  it('leaves out a refused year short of its four digits', () => {
+    const { onChange } = setUp(DateInput, {
+      defaultValue: day(8, 5),
+      min: day(6, 10),
+    });
+    typeInto(fields()[0]!, '24-07-15');
+    expect(onChange).toHaveBeenLastCalledWith(day(7, 15));
+  });
+
+  it('holds a refused year of four digits', () => {
+    const { onChange } = setUp(DateInput, {
+      defaultValue: day(3, 5),
+      min: new Date(2023, 5, 10),
+    });
+    typeInto(fields()[0]!, '2023-07-15');
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2023, 6, 15));
+  });
+
+  it('holds a half of the day typed before the time', () => {
+    const { onChange } = setUp(TimeInput, {
+      defaultValue: at(14, 15),
+      min: at(10),
+      format: 'a hh:mm',
+    });
+    typeInto(fields()[0]!, 'a1130');
+    expect(onChange).toHaveBeenLastCalledWith(at(11, 30));
+  });
+
+  // Typing on after any of these starts from the value on show, 11:15, with
+  // no part of the 09 typed before. A separator moves to the minutes, where
+  // an arrow would end the entry itself.
+  const on = (...keys: string[]) => {
+    act(() => fields()[0]!.focus());
+    press(fields()[0]!, ...keys);
+  };
+  it.each<[string, () => unknown, string, Date]>([
+    ['ArrowRight', () => on('ArrowRight', 'ArrowLeft'), ':45', at(11, 45)],
+    ['ArrowLeft', () => on('ArrowLeft'), ':45', at(11, 45)],
+    ['ArrowUp', () => on('ArrowUp'), '45', at(11, 45)],
+    ['Backspace', () => on('Backspace'), ':45', at(11, 45)],
+    ['Backspace over a digit', () => on('4', 'Backspace'), '45', at(11, 45)],
+    ['Escape', () => on('Escape'), '45', at(11, 45)],
+    ['Enter', () => on('Enter'), '45', at(11, 45)],
+    [
+      'leaving the field',
+      () => act(() => fields()[0]!.blur()),
+      ':45',
+      at(11, 45),
+    ],
+    [
+      'a click on another part',
+      () => {
+        fields()[0]!.setSelectionRange(1, 1);
+        fireEvent.click(fields()[0]!);
+      },
+      ':45',
+      at(11, 45),
+    ],
+    [
+      'a paste',
+      () =>
+        fireEvent.paste(fields()[0]!, {
+          clipboardData: { getData: () => '11:15' },
+        }),
+      '45',
+      at(11, 45),
+    ],
+    [
+      'a form reset',
+      () =>
+        // The picker answers a reset a task later, once it has gone ahead.
+        act(async () => {
+          screen.getByTestId<HTMLFormElement>('form').reset();
+          await new Promise(resolve => setTimeout(resolve, 0));
+        }),
+      '45',
+      at(11, 45),
+    ],
+  ])('is forgotten on %s', async (_name, end, keys, expected) => {
+    const { onChange } = setUp(TimeInput, time);
+    typeInto(fields()[0]!, '09');
+    await end();
+    on(...keys);
+    expect(onChange).toHaveBeenLastCalledWith(expected);
+    for (const [value] of onChange.mock.calls) {
+      expect((value as Date).getHours()).not.toBe(9);
+    }
+  });
+
+  it('is forgotten on a pick from the wheels', () => {
+    const { onChange } = setUp(TimeInput, time);
+    typeInto(fields()[0]!, '09');
+    fireEvent.keyDown(fields()[0]!, { key: 'ArrowDown', altKey: true });
+    const hours = screen.getAllByRole('spinbutton')[0]!;
+    act(() => hours.focus());
+    press(hours, 'ArrowDown');
+    const picked = (onChange.mock.lastCall![0] as Date).getHours();
+    expect(picked).not.toBe(11);
+    press(hours, 'Escape');
+    act(() => fields()[0]!.focus());
+    press(fields()[0]!, ':', '4', '5');
+    expect(onChange).toHaveBeenLastCalledWith(at(picked, 45));
+  });
+
+  it('is forgotten on a pick from the calendar', () => {
+    const { onChange } = setUp(DateInput, {
+      defaultValue: day(7, 5),
+      min: day(6, 10),
+      closeOnSelect: true,
+    });
+    typeInto(fields()[0]!, '202406');
+    fireEvent.keyDown(fields()[0]!, { key: 'ArrowDown', altKey: true });
+    fireEvent.click(
+      screen
+        .getAllByRole('gridcell')
+        .map(cell => cell.querySelector('button') ?? cell)
+        .find(cell => cell.textContent?.trim() === '18')!
+    );
+    expect(onChange).toHaveBeenLastCalledWith(day(7, 18));
+    act(() => fields()[0]!.focus());
+    press(fields()[0]!, 'ArrowRight', 'ArrowRight', '2', '0');
+    expect(onChange).toHaveBeenLastCalledWith(day(7, 20));
+  });
+
+  it('is forgotten when the value is set from outside', () => {
+    const { onChange, rerender } = setUp(TimeInput, {
+      value: at(11, 15),
+      min: at(9, 30),
+    });
+    typeInto(fields()[0]!, '09');
+    rerender({ value: at(16) });
+    rerender({ value: at(11, 15) });
+    press(fields()[0]!, '4', '5');
+    expect(onChange).toHaveBeenLastCalledWith(at(11, 45));
+  });
+
+  it('steps from the value on show', () => {
+    const { onChange } = setUp(TimeInput, time);
+    typeInto(fields()[0]!, '09');
+    press(fields()[0]!, 'ArrowUp');
+    expect(onChange).toHaveBeenLastCalledWith(at(11, 16));
+  });
+});
+
+describe('a controlled picker', () => {
+  const Owner: React.FC<{
+    answer: (next: Date | null, held: Date) => Date;
+    onChange: (d: Date | null) => void;
+  }> = ({ answer, onChange }) => {
+    const [value, setValue] = useState(at(14, 30));
+    return (
+      <TimeInput
+        openOnFocus={false}
+        min={at(10, 20)}
+        value={value}
+        onChange={next => {
+          onChange(next);
+          setValue(held => answer(next, held));
+        }}
+      />
+    );
+  };
+
+  it('whose owner turns the parts down keeps its value', () => {
+    const onChange = vi.fn();
+    render(<Owner answer={(_next, held) => held} onChange={onChange} />);
+    typeInto(fields()[0]!, '1015');
+    // Hour 10 was turned down, so the minutes are 14:30's.
+    expect(onChange).toHaveBeenLastCalledWith(at(14, 15));
+    expect(onChange).not.toHaveBeenCalledWith(at(14, 30));
+    act(() => fields()[0]!.blur());
+    expect(fields()[0]).toHaveValue('14:30');
+  });
+
+  it('whose owner rewrites the parts keeps the last word', () => {
+    const onChange = vi.fn();
+    const noon = at(12);
+    render(<Owner answer={() => noon} onChange={onChange} />);
+    typeInto(fields()[0]!, '1015');
+    act(() => fields()[0]!.blur());
+    expect(fields()[0]).toHaveValue('12:00');
+  });
+
+  it('keeps a value set from outside over the one before the entry', () => {
+    const { onChange, rerender } = setUp(TimeInput, {
+      value: at(14, 30),
+      min: at(10, 20),
+    });
+    typeInto(fields()[0]!, '10');
+    rerender({ value: at(10, 30) });
+    rerender({ value: at(16) });
+    onChange.mockClear();
+    press(fields()[0]!, 'ArrowRight', '4', '5');
+    expect(onChange).toHaveBeenLastCalledWith(at(16, 45));
+  });
+});
