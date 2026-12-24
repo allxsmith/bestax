@@ -298,7 +298,6 @@ function SideBySide({ season }: { season: Season }) {
       note={`Percent moved since ${data[0].time}, on mock prices`}
       actions={
         <Popover
-          position="bottom-right"
           ariaLabel="Pick funds"
           trigger={
             <Button size="small">
@@ -308,7 +307,8 @@ function SideBySide({ season }: { season: Season }) {
           }
         >
           <Popover.Header>Up to three funds</Popover.Header>
-          <Popover.Body>
+          {/* Narrow enough to clear both edges of a phone. */}
+          <Popover.Body style={{ maxWidth: '15rem' }}>
             <Checkboxes
               aria-label="Funds in the chart"
               value={picked}

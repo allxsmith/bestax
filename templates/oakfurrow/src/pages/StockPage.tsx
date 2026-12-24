@@ -155,7 +155,7 @@ function Price({ stock }: { stock: Stock }) {
       note={
         isIndex
           ? 'Every company here, together'
-          : "Against the Broad Market Demo Index, set to the stock's first price"
+          : `Against the Broad Market Demo Index, set to the ${stock.fund ? 'fund' : 'stock'}'s first price`
       }
       actions={
         <SegmentedControl
