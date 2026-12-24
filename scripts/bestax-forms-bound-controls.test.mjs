@@ -27,6 +27,7 @@ const FORMS = join(REPO, 'bestax-forms', 'src');
  */
 const NOT_BOUND_YET = [
   // Dates and times
+  'DateTimeRangeInput',
   'TimeRangeInput',
 ];
 
@@ -47,6 +48,7 @@ const NEVER_BOUND = {
   DateInputBase: 'a bare control, bound with FormField',
   DateRangeInputBase: 'a bare control, bound with FormField',
   DateTimeInputBase: 'a bare control, bound with FormField',
+  DateTimeRangeInputBase: 'a bare control, bound with FormField',
   TimeInputBase: 'a bare control, bound with FormField',
   TimeRangeInputBase: 'a bare control, bound with FormField',
   FormContext: 'shared by the controls, not a control',
