@@ -29,6 +29,7 @@ import {
   NumberDialog,
   ReplaceDialog,
   TravelDialog,
+  useToday,
 } from '../blocks/card-dialogs';
 import {
   Callout,
@@ -42,12 +43,11 @@ import {
   ending,
   money,
   useSavedChoice,
+  useAnswer,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { exchangeApi } from '../api';
 import { CardFace } from '../composites/CardFace';
-import { useAnswer } from '../composites/useAnswer';
-import { useToday } from '../composites/useToday';
 import { COINS, coinOf } from '../data/coins';
 import { MOST, REASONS, SPEEDS, VIRTUAL, type Place } from '../data/seed';
 import { writeDate } from '../data/days';
@@ -74,6 +74,8 @@ export function CardPage() {
   const [open, setOpen] = useState<'limits' | 'replace' | 'travel'>();
   const close = () => setOpen(undefined);
   const isOn = { ...works, cash: limits.cashDay > 0 };
+  // It's for online shops, and stops where the card does.
+  const virtualWorks = !frozen && works.online;
   // A trip lasts through its last day, by the visitor's own calendar.
   const today = useToday();
   const trip = state.travel && state.travel.to >= today ? state.travel : null;
@@ -108,6 +110,11 @@ export function CardPage() {
               <FreezeSwitch frozen={frozen} onFreeze={exchangeApi.freeze}>
                 Freeze the card
               </FreezeSwitch>
+              <Paragraph textSize="7" textColor="grey" mt="2">
+                {frozen
+                  ? 'The virtual card is frozen with it.'
+                  : 'Freezing it stops the virtual card too.'}
+              </Paragraph>
             </Block>
             <Divider my="4" />
             {answer && 'error' in answer && !('stepUp' in answer) && (
@@ -163,6 +170,7 @@ export function CardPage() {
                 : frozen
                   ? 'The old one stays frozen until you turn that off.'
                   : 'The old one works until it comes.'}
+              {virtualWorks && ' The virtual card works in the meantime.'}
             </Callout>
           )}
           <Columns isMobile>
@@ -191,7 +199,7 @@ export function CardPage() {
           <SectionBox
             icon="sliders"
             title="Limits"
-            note="A purchase over one is refused"
+            note="Both cards together"
             actions={
               <Button
                 size="small"
@@ -334,6 +342,7 @@ export function CardPage() {
           most={MOST}
           perPurchase={{ label: 'One purchase' }}
           cashDay={{ label: 'Cash a day', step: 10 }}
+          intro="These limits count the card and the virtual card together. A purchase over a limit is refused, and the month starts again on the 1st."
           overMonthly="That's over the month's limit"
           note="Set cash a day to 0 to turn cash machines off."
           onSave={exchangeApi.limits}
@@ -346,7 +355,7 @@ export function CardPage() {
           last4={last4}
           reasons={REASONS}
           speeds={SPEEDS}
-          moves="Your limits and your cashback coin move to the new number."
+          moves="Your limits and your cashback coin move to the new number. The virtual card has its own number, and goes on working."
           onReplace={exchangeApi.replace}
           onSaved={close}
           onClose={close}

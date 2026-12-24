@@ -34,8 +34,8 @@ import {
   dollars,
   money,
   typedAmount,
+  useAnswer,
 } from '../blocks/fintech-kit';
-import { useAnswer } from '../composites/useAnswer';
 import { useQuote } from '../blocks/market-data';
 import { OrderTicket } from '../blocks/order-ticket';
 import { SectionBox } from '../blocks/section-box';

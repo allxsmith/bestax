@@ -123,7 +123,7 @@ export const TOPICS: HelpTopic[] = [
       {
         question: "I can't find my card. What now?",
         answer:
-          "Freeze it with the switch on the Card page, and unfreeze it the same way when it turns up. If it doesn't, press Replace there. The old number stops at once, and the new card has one of its own.",
+          "Freeze it with the switch on the Card page, and unfreeze it the same way when it turns up. If it doesn't, press Replace there. The old number stops at once, and the new card has one of its own. The virtual card freezes and unfreezes with it, but keeps working when you replace it.",
       },
       {
         question: 'My card is damaged.',
@@ -133,7 +133,17 @@ export const TOPICS: HelpTopic[] = [
       {
         question: 'Can I limit what it spends?',
         answer:
-          'Yes, with Edit limits on the Card page: so much a month, so much a purchase, and kinds of shop to turn down. The card is only a drawing, so the page shows what a limit would do.',
+          'Yes, with Edit limits on the Card page: so much a month, so much a purchase, and kinds of purchase to turn down. They count the virtual card too. The card is only a drawing, so the page shows what a limit would do.',
+      },
+      {
+        question: 'What is the virtual card?',
+        answer:
+          "A second number for the same card, to type in online. Press Show the virtual card on the Card page and confirm it's you. The number shows for a minute.",
+      },
+      {
+        question: "I'm going to another country. What now?",
+        answer:
+          'Press Travel on the Card page, and say where and when. The card works there on those days, even if you turn down other countries.',
       },
       {
         question: 'Can I buy something with it?',
