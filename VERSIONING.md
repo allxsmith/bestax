@@ -80,8 +80,8 @@ Notes:
 
 ### bestax-mcp releases with the packages it documents
 
-bestax-mcp ships an index of the library, the charts and the AI kit, and a new index only reaches
-npm when bestax-mcp releases. So every commit that releases bestax-bulma or bestax-charts releases
+bestax-mcp ships an index of the library, the charts, the AI kit and the forms package,
+and a new index only reaches npm when bestax-mcp releases. So every commit that releases bestax-bulma or bestax-charts releases
 bestax-mcp too, in the same run, and the published index keeps up with them (#932, #2454). That
 release is a patch whatever the package's own bump, a major included. The rules, the reasons for
 them and what they do to bestax-mcp's changelog are in
@@ -94,9 +94,9 @@ The job releases bestax-bulma and bestax-charts before it regenerates the index,
 publish of either stops the job before bestax-mcp publishes an index that documents it. bestax-ai
 releases after bestax-mcp, so a run that releases both publishes an index that documents the AI
 kit's change before npm serves it, and a failed bestax-ai publish leaves it that way until the
-next. bestax-forms releases after bestax-mcp too, with the same result. The index is stamped with bestax-bulma's version only, and names the charts' and the AI
-kit's packages and peers rather than a release of theirs (`bestax-mcp/CLAUDE.md` has the
-reason).
+next. bestax-forms releases after bestax-mcp too, with the same result. The index is stamped with
+bestax-bulma's version only. For the charts, the AI kit and the forms it names each package and its
+peers, rather than a release of theirs (`bestax-mcp/CLAUDE.md` has the reason).
 
 ## Tags & Changelogs
 
