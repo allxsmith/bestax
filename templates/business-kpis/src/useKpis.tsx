@@ -58,7 +58,8 @@ export function KpiProvider({ children }: { children: ReactNode }) {
     currency: CURRENCIES[0].id,
   });
   const moments = useMoments();
-  const { quick } = useDashboard();
+  const { window } = useDashboard();
+  const isLive = window.end === undefined;
   // The address can hold anything, so a choice there isn't counts as none.
   const shown = useMemo(
     () =>
@@ -77,9 +78,9 @@ export function KpiProvider({ children }: { children: ReactNode }) {
       set,
       moments,
       at,
-      day: quick ? 'Today' : DATE.format(dayStart(at)),
+      day: isLive ? 'Today' : DATE.format(dayStart(at)),
       ...dayOf(shown, at),
     };
-  }, [shown, set, moments, quick]);
+  }, [shown, set, moments, isLive]);
   return <KpiContext.Provider value={state}>{children}</KpiContext.Provider>;
 }

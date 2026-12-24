@@ -85,21 +85,33 @@ export function StatBody({
   trendLabel = 'Trend',
 }: StatBodyProps) {
   const { fullScreen } = usePanel();
+  const length =
+    typeof value === 'string' || typeof value === 'number'
+      ? String(value).length
+      : 0;
   return (
     <Flex flexDirection="column" flexGrow="1">
-      <Paragraph
-        textSize={fullScreen ? '1' : '3'}
-        textWeight="semibold"
-        textColor={tone}
-        mb="0"
-      >
-        {value}
-        {unit && (
-          <Span textSize="6" textWeight="normal" textColor="grey" ml="1">
-            {unit}
-          </Span>
-        )}
-      </Paragraph>
+      <Block mb="0" style={{ containerType: 'inline-size' }}>
+        <Paragraph
+          textSize={fullScreen ? '1' : length > 0 ? undefined : '3'}
+          textWeight="semibold"
+          textColor={tone}
+          mb="0"
+          // Size 3, or as large as the tile has room for: a figure can't wrap.
+          style={
+            length > 0 && !fullScreen
+              ? { fontSize: `min(var(--bulma-size-3), ${155 / length}cqi)` }
+              : undefined
+          }
+        >
+          {value}
+          {unit && (
+            <Span textSize="6" textWeight="normal" textColor="grey" ml="1">
+              {unit}
+            </Span>
+          )}
+        </Paragraph>
+      </Block>
       {(note || delta) && (
         <Paragraph textSize="7" textColor="grey" mb="2">
           {delta && <Strong mr="1">{delta}</Strong>}
@@ -436,7 +448,7 @@ export function BarGauge({
             <Block
               mb="0"
               flexShrink="0"
-              style={{ width: '32%', minWidth: '5.25rem' }}
+              style={{ width: '32%', minWidth: 'min(5.25rem, 36%)' }}
             >
               <Span
                 display="block"

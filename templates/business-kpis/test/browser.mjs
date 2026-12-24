@@ -105,6 +105,36 @@ export async function run({
             .getByText('Pending', { exact: true })
             .count()) === 1
       );
+      await choose(page, 'Currency', 'CAD');
+      await page.waitForURL(/currency=CAD/);
+      await page
+        .getByRole('button', { name: 'Navigation', exact: true })
+        .click();
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await page.waitForTimeout(500);
+      const past = await page
+        .locator('.dashboard-line.is-tiles .dashboard-panel')
+        .evaluateAll(tiles =>
+          tiles.flatMap(tile =>
+            [...tile.querySelectorAll('p')]
+              .filter(text => {
+                const words = document.createRange();
+                words.selectNodeContents(text);
+                return (
+                  words.getBoundingClientRect().right >
+                  tile.getBoundingClientRect().right - 8
+                );
+              })
+              .map(text => text.textContent)
+          )
+        );
+      record(
+        'every figure fits its tile beside an open column',
+        past.length === 0,
+        past.join(', ')
+      );
+      await page.goto(app);
+      await page.locator('#orders-hour svg.recharts-surface').first().waitFor();
       record(
         'the email is marked on the chart',
         (await page
@@ -180,6 +210,24 @@ export async function run({
           Math.max(2, orders * 0.01),
         `${reached} at ${on}% and ${orders}`
       );
+      const title = page.locator('#today').getByRole('heading', { level: 2 });
+      await page.getByRole('button', { name: /^Last 24 hours/ }).click();
+      const range = page.getByRole('dialog');
+      const to = range.getByLabel('To', { exact: true });
+      await to.click();
+      await to.press('ControlOrMeta+a');
+      await to.pressSequentially('00:00');
+      const apply = range.getByRole('button', { name: 'Apply the range' });
+      await apply.focus();
+      await apply.press('Enter');
+      await page.getByRole('button', { name: 'Resume live' }).click();
+      await page.getByRole('button', { name: 'Live', exact: true }).waitFor();
+      record(
+        "a live range of the visitor's own is still today's",
+        (await title.innerText()).startsWith('Today'),
+        await title.innerText()
+      );
+      await page.goto(app);
       await page.getByRole('button', { name: 'Step back one range' }).click();
       await page
         .locator('#today')
