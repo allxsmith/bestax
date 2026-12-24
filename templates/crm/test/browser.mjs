@@ -9,9 +9,10 @@
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
  * WebKit too.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
 /* global document, MutationObserver, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const PAGES = [
   '/app',
@@ -48,7 +49,7 @@ async function textOf(file) {
   return text;
 }
 
-/** A signed-in page, with the mock API's worker in charge. */
+/** A signed-in page, with the mock API answering. */
 async function signedIn(browser, app, width, isPhone = false) {
   const context = await browser.newContext({
     viewport: { width, height: 900 },
@@ -57,15 +58,7 @@ async function signedIn(browser, app, width, isPhone = false) {
   });
   const page = await context.newPage();
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  // The mock API answers a little after its worker has the page.
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return headers.get('content-type')?.includes('json');
-    });
-  for (let i = 0; i < 100 && !(await answers()); i++)
-    await page.waitForTimeout(50);
+  await mockAnswers(page);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];

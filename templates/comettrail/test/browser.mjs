@@ -8,9 +8,10 @@
  * fees pages, whose sums match the app's ticket. Each scenario starts in a
  * browser context of its own.
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
 /* global document, getComputedStyle, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const PUBLIC = [
@@ -49,15 +50,7 @@ async function signedIn(browser, app, width = 1280, { at, timezoneId } = {}) {
   // Only what the page reads as now: its timers still run.
   if (at) await page.clock.setFixedTime(new Date(at));
   await page.goto(`${app}/`);
-  // The mock controls the page a moment before it answers for it, and until
-  // then the API's address gives the site's own page. Asked from here, since
-  // waitForFunction takes an async function's promise for a yes.
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return Boolean(headers.get('content-type')?.includes('json'));
-    });
-  if (!(await settles(answers))) throw new Error('the mock never answered');
+  await mockAnswers(page);
   await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();
     await fetch('/api/demo/sign-in-as', {
