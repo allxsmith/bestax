@@ -36,7 +36,7 @@ const plain = (
   });
 
 /** The slug a hostname names, or null for a host that is no demo's. */
-export function slugOf(hostname: string, domain: string): string | null {
+function slugOf(hostname: string, domain: string): string | null {
   if (!hostname.endsWith(`.${domain}`)) return null;
   const slug = hostname.slice(0, -domain.length - 1);
   return SLUG.test(slug) ? slug : null;

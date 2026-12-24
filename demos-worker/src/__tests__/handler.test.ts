@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it, vi } from 'vitest';
-import worker, { slugOf, type Env } from '../index.ts';
+import worker, { type Env } from '../index.ts';
 
 const DOMAIN = 'demos.example';
 const HOTEL = `https://hotel.${DOMAIN}`;
@@ -33,21 +33,6 @@ const get = async (url: string, init: RequestInit = {}) =>
     new Request(url, init) as never,
     env
   )) as unknown as Response;
-
-describe('slugOf', () => {
-  it('takes one label under the domain, and only a slug', () => {
-    assert.equal(slugOf(`coming-soon.${DOMAIN}`, DOMAIN), 'coming-soon');
-    for (const host of [
-      DOMAIN,
-      `a.hotel.${DOMAIN}`,
-      `-hotel.${DOMAIN}`,
-      `hotel.${DOMAIN}.example`,
-      `hotel-${DOMAIN}`,
-    ]) {
-      assert.equal(slugOf(host, DOMAIN), null, host);
-    }
-  });
-});
 
 describe('a demo', () => {
   it("answers with its Pages branch's page, kept out of search engines", async () => {
@@ -125,10 +110,18 @@ describe('a demo', () => {
 describe('what is no demo', () => {
   afterEach(() => assert.deepEqual(asked, []));
 
-  it('is a 404 on a host that names none', async () => {
-    const response = await get(`https://a.hotel.${DOMAIN}/`);
-    assert.equal(response.status, 404);
-    assert.equal(response.headers.get('x-robots-tag'), 'noindex');
+  it('is a 404 on a host that is not one slug under the domain', async () => {
+    for (const host of [
+      DOMAIN,
+      `a.hotel.${DOMAIN}`,
+      `-hotel.${DOMAIN}`,
+      `hotel.${DOMAIN}.example`,
+      `hotel-${DOMAIN}`,
+    ]) {
+      const response = await get(`https://${host}/`);
+      assert.equal(response.status, 404, host);
+      assert.equal(response.headers.get('x-robots-tag'), 'noindex');
+    }
   });
 
   it('moves http to https, path and query kept', async () => {
