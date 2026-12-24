@@ -40,6 +40,8 @@ import { Band, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { SectionBox } from '../blocks/section-box';
 import { COINS, FEE, coinOf } from '../data/coins';
 import { FEE_TEXT, buying, selling } from '../data/costs';
+import { SEND_FEE_TEXT } from '../data/moves';
+import { lastMonths } from '../data/days';
 
 const LISTS = [
   {
@@ -50,6 +52,16 @@ const LISTS = [
       ['Limit order, once it fills', FEE_TEXT],
       ['Limit order, while it waits', 'Free'],
       ['Canceling an order', 'Free'],
+    ],
+  },
+  {
+    icon: 'wallet',
+    title: 'In and out',
+    fees: [
+      ['Depositing', 'Free'],
+      ['Withdrawing demo dollars', 'Free'],
+      ['Sending coins out', SEND_FEE_TEXT],
+      ['Keeping coins here', 'Free'],
     ],
   },
   {
@@ -296,9 +308,9 @@ function Cost() {
 const TRADED = [
   620, 880, 1310, 940, 1120, 470, 1850, 1240, 790, 1530, 1480, 2080,
 ];
-const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
 function Year() {
+  const months = lastMonths();
   const traded = TRADED.reduce((sum, month) => sum + month, 0);
   return (
     <Columns isDesktop isVCentered gap="6">
@@ -328,7 +340,7 @@ function Year() {
           <BarChart
             label="Fees paid in each month of a demo year"
             data={TRADED.map((trades, at) => ({
-              month: MONTHS[at],
+              month: months[at].name,
               fee: Math.round(trades * FEE * 100) / 100,
             }))}
             dataKey="month"

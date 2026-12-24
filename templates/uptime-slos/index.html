@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Signalmere: the checks, objectives and error budgets of an invented shop, built with bestax."
+    />
+    <title>Uptime and SLOs · Signalmere</title>
+    <script>
+      // Bulma's scheme before the first paint: the saved mode, or no
+      // attribute, so Bulma follows the OS. The color-scheme block saves
+      // under the same key.
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {
+          // Storage is blocked, so Bulma follows the OS.
+        }
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

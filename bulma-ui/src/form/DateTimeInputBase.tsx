@@ -158,7 +158,10 @@ export interface DateTimeInputBaseProps
    * the value's whole time of day, down to seconds and milliseconds the field
    * doesn't show, and an empty field's day is picked at midnight. Where that
    * is earlier than `min` on the day `min` falls on, the pick takes `min`'s
-   * own time instead. One later than `max` isn't picked.
+   * own time instead. One later than `max` isn't picked. Typing with a token
+   * `format` commits on each key, so a year arrives digit by digit, and in an
+   * empty field the parts not typed yet are the clock's now: a date typed
+   * halfway and left is a whole value.
    */
   onChange?: ((d: Date | null) => void) | undefined;
   /** Fired when the popover opens. */

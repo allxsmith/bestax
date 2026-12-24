@@ -389,7 +389,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Fired when the value changes.",
+          "description": "Fired when the value changes. Typing with a token `format` commits on each key, and in an empty field it starts from noon today: hours typed and left are a whole value, on the hour.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1119,7 +1119,7 @@
           "name": "onChange",
           "type": "(d: Date | null) => void",
           "default": null,
-          "description": "Fired when the value changes.",
+          "description": "Fired when the value changes. Typing with a token `format` commits on each key, and in an empty field it starts from noon today: hours typed and left are a whole value, on the hour.",
           "required": false,
           "inherited": false,
           "deprecated": false

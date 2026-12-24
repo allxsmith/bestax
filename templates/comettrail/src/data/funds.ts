@@ -1,8 +1,10 @@
 // What can still be spent: the balance, less what open orders hold.
 import { FEE, wholeCoins } from './coins';
-import { TODAY, type ExchangeState } from './seed';
+import { isToday } from './days';
+import { movedToday, movedWorthToday } from './moves';
+import type { ExchangeState } from './seed';
 
-type Funds = Pick<ExchangeState, 'cash' | 'coins' | 'orders'>;
+type Funds = Pick<ExchangeState, 'cash' | 'coins' | 'orders' | 'moves'>;
 
 const openOrders = ({ orders }: Funds) =>
   orders.filter(({ status }) => status === 'open');
@@ -25,28 +27,28 @@ export const freeCoins = (funds: Funds, symbol: string) =>
   );
 
 /**
- * What the day's own orders put into coins, less what they took out. The rest
- * of a day's change is what the coins themselves did.
+ * What the day's own orders and moves put into coins, less what they took
+ * out. The rest of a day's change is what the coins themselves did.
  */
-export const spentToday = ({ orders }: Funds) =>
+export const spentToday = ({ orders, moves }: Funds) =>
   orders
-    .filter(({ status, when }) => status === 'filled' && when === TODAY)
+    .filter(({ status, when }) => status === 'filled' && isToday(when))
     .reduce(
       (sum, { side, price, amount }) =>
         sum + price * amount * (side === 'buy' ? 1 + FEE : FEE - 1),
-      0
+      movedWorthToday(moves)
     );
 
-/** How many of a coin the day's own orders added. */
-export const boughtToday = ({ orders }: Funds, symbol: string) =>
+/** How many of a coin the day's own orders and moves added. */
+export const boughtToday = ({ orders, moves }: Funds, symbol: string) =>
   orders
     .filter(
       order =>
         order.status === 'filled' &&
-        order.when === TODAY &&
+        isToday(order.when) &&
         order.symbol === symbol
     )
     .reduce(
       (sum, { side, amount }) => sum + (side === 'buy' ? amount : -amount),
-      0
+      movedToday(moves, symbol)
     );

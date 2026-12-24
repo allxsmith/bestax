@@ -2,6 +2,7 @@
 // A page about something new in the app goes in its topic's list, and the
 // help center, the search and "More about" all read it from here.
 import { FEE_TEXT } from './costs';
+import { SEND_FEE_TEXT } from './moves';
 
 export interface HelpArticle {
   slug: string;
@@ -36,7 +37,7 @@ export const TOPICS: HelpTopic[] = [
         lead: 'No. Comettrail is a demo of an exchange, and its coins, prices and people are invented.',
         steps: [
           'The prices come from numbers picked for each coin, and tick on a timer.',
-          'The demo dollars are only a figure on the page. There is no way to put money in or take it out.',
+          'The demo dollars are only a figure on the page. No money can go in or come out.',
           'What you do here stays in your browser.',
         ],
         note: 'Nothing on this site is an offer, or advice about anything real.',
@@ -148,6 +149,48 @@ export const TOPICS: HelpTopic[] = [
           'Open Markets and choose Watched to see only those.',
         ],
         link: { label: 'Open Markets', to: '/app/markets' },
+      },
+    ],
+  },
+  {
+    id: 'moving',
+    icon: 'wallet',
+    title: 'Coins and dollars',
+    text: 'Moving them in and out',
+    articles: [
+      {
+        slug: 'add-demo-dollars-or-coins',
+        title: 'Add demo dollars or coins',
+        lead: 'Nothing real comes in. A button pretends that it did.',
+        steps: [
+          'Open Deposit, and choose Demo dollars or Coins.',
+          'For dollars, give an amount. For a coin, pick which.',
+          'Press the button that says it arrived.',
+        ],
+        note: 'Never send anything to an address here. Each one is made up.',
+        link: { label: 'Open Deposit', to: '/app/deposit' },
+      },
+      {
+        slug: 'send-coins-out',
+        title: 'Send coins out',
+        lead: `Sending a coin costs ${SEND_FEE_TEXT} of it. Demo dollars go free.`,
+        steps: [
+          'Open Withdraw and pick a coin and an amount.',
+          'Choose the other wallet, or make up an address that starts the way the page says.',
+          'Press Check it over, read it once more, then press Send it.',
+        ],
+        note: 'What an open order holds can’t be sent until the order fills or you cancel it.',
+        link: { label: 'Open Withdraw', to: '/app/withdraw' },
+      },
+      {
+        slug: 'when-a-withdrawal-arrives',
+        title: 'When a withdrawal arrives',
+        lead: 'The day after you send it. Until then, History says it is on its way.',
+        steps: [
+          'Open History.',
+          'Choose Withdrawals to see only those, with where each went and its fee.',
+        ],
+        link: { label: 'Open History', to: '/app/history' },
       },
     ],
   },
