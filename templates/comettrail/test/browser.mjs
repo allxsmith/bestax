@@ -1175,6 +1175,43 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // The shop's name wraps, never the amount, and neither runs into the other.
+  async 'cashback-stays-on-one-line'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    for (const width of [1280, 390, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, app, '/app/card');
+      const amounts = page.getByText(/^\+[\d.]+ [A-Z]{4}$/);
+      await amounts.first().waitFor();
+      const rows = await amounts.evaluateAll(all =>
+        all.map(amount => {
+          let row = amount;
+          while (!row.querySelector('p')) row = row.parentElement;
+          const words = row.querySelector('p').parentElement;
+          return {
+            text: amount.textContent,
+            lines: Math.round(
+              amount.getBoundingClientRect().height /
+                parseFloat(getComputedStyle(amount).lineHeight)
+            ),
+            over: words.scrollWidth - words.clientWidth,
+          };
+        })
+      );
+      expect(
+        `each amount is on one line, ${width}`,
+        rows.length === 4 && rows.every(({ lines }) => lines === 1),
+        rows
+      );
+      expect(
+        `and clear of the shop's name, ${width}`,
+        rows.every(({ over }) => over <= 0),
+        rows
+      );
+    }
+    await page.close();
+  },
+
   async 'the-card-panel-reads-in-both-themes'({ browser, app, expect }) {
     for (const colorScheme of ['light', 'dark']) {
       const page = await browser.newPage({ colorScheme });

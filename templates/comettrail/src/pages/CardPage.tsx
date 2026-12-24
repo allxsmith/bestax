@@ -211,18 +211,20 @@ export function CardPage() {
               </ChoiceGrid>
             </Radios>
           </SectionBox>
-          <SectionBox icon="receipt" title="Paid back lately" flush pb="3">
+          <SectionBox
+            icon="receipt"
+            title="Paid back lately"
+            className="paid-back"
+            flush
+            pb="3"
+          >
             {cashback.map(({ id, title, when, spent: cost, coins, symbol }) => (
               <PaymentRow
                 key={id}
                 icon="coins"
                 title={title}
                 detail={`${writeDate(when)} · ${money(cost)}`}
-                amount={
-                  <Block mb="0" textAlign="right">
-                    +{coins} <Span displayMobile="block">{symbol}</Span>
-                  </Block>
-                }
+                amount={`+${coins} ${symbol}`}
                 tone="success"
               />
             ))}
