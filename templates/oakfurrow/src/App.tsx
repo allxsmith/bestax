@@ -15,7 +15,7 @@ import { page } from './blocks/page-viewer';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
-import { CardPage, cardLoader } from './pages/CardPage.tsx';
+import { CardPage, cardAction, cardLoader } from './pages/CardPage.tsx';
 import { PlanPage, planLoader } from './pages/PlanPage.tsx';
 import { Pricing } from './pages/Pricing.tsx';
 import { TaxDocuments, taxLoader } from './pages/TaxDocuments.tsx';
@@ -189,6 +189,7 @@ export function createAppRouter() {
               path: 'card',
               Component: CardPage,
               loader: cardLoader,
+              action: cardAction,
               ...page('Card', 'App'),
             },
             ...accountRoutes,

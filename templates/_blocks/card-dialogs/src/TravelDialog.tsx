@@ -18,13 +18,7 @@ import {
 } from '../auth-kit/components/AccountDialog.tsx';
 import { Callout, useChange } from '../fintech-kit';
 import { DAY_FORMAT, isoDay, localDay, parseDay } from './days';
-
-/** Where a card's holder is going, and the first and last day, as YYYY-MM-DD. */
-export interface TravelNotice {
-  countries: string[];
-  from: string;
-  to: string;
-}
+import { LETTERS, MOST, type TravelNotice } from './notice';
 
 const COUNTRIES = [
   'Argentina',
@@ -41,9 +35,7 @@ const COUNTRIES = [
   'Vietnam',
 ];
 
-// The most countries a notice takes, and what the field says once it has them.
-const MOST = 12;
-const LETTERS = 40;
+// What the field says once it has all it takes.
 const FULL = {
   id: 'full',
   text: `That's ${MOST} countries, the most a notice takes. Remove one to add another.`,
@@ -65,6 +57,7 @@ export function TravelDialog({
   onSave,
   onRemove,
   onSaved,
+  onRemoved = onSaved,
   onClose,
 }: {
   /** The saved notice, to change it. Without one the dialog starts empty. */
@@ -78,8 +71,10 @@ export function TravelDialog({
   onSave: (notice: TravelNotice) => Promise<unknown>;
   /** Takes the saved notice back. Without it the dialog doesn't offer to. */
   onRemove?: () => Promise<unknown>;
-  /** Called once it's saved or removed and the page's figures have loaded again. */
+  /** Called once it's saved and the page's figures have loaded again. */
   onSaved: () => void;
+  /** The same for a notice that's taken back, for a page that says so. */
+  onRemoved?: () => void;
   onClose: () => void;
 }) {
   const { busy, error, run } = useChange();
@@ -146,7 +141,7 @@ export function TravelDialog({
   };
   const remove = async () => {
     setRemoving(true);
-    if (onRemove && (await run(onRemove))) onSaved();
+    if (onRemove && (await run(onRemove))) onRemoved();
     setRemoving(false);
   };
   return (

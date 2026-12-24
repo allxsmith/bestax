@@ -2,6 +2,7 @@
 // and card. Shares are bought and sold a number of trading days back from
 // today, at prices the charts show for those days: a new seed or price in
 // stocks.ts means new ones here.
+import type { CardNumber, TravelNotice } from '../blocks/card-dialogs';
 import {
   dateBack,
   daysBack,
@@ -86,7 +87,8 @@ export interface Reward {
 
 /** What the card can be told to turn down. */
 export const KINDS = [
-  { id: 'travel', name: 'Travel' },
+  { id: 'travel', name: 'Flights and hotels' },
+  { id: 'abroad', name: 'Other countries' },
   { id: 'online', name: 'Online shops' },
   { id: 'restaurants', name: 'Restaurants' },
   { id: 'cash', name: 'Cash machines' },
@@ -103,6 +105,8 @@ export interface CardState {
   };
   /** The new card ordered last, and the day it was: "2026-12-18". */
   replacement: { last4: string; date: string } | null;
+  /** The trip it's told of. An account an older build saved has none. */
+  travel?: TravelNotice;
 }
 
 /** What the account holds, as a page gets it. */
@@ -265,7 +269,7 @@ export const seedState = (): KeptState => ({
   monthly: { amount: 250, day: 5, next: nextOn(5) },
   since: marketYear(),
   frozen: false,
-  card: { ...newCard(), limits: { ...newCard().limits, blocked: ['travel'] } },
+  card: { ...newCard(), limits: { ...newCard().limits, blocked: ['abroad'] } },
   hasPast: true,
   rewardsBuy: 'BMDX',
 });
@@ -274,6 +278,17 @@ export const seedState = (): KeptState => ({
 export const BANK = 'Thistlebrook ••0003';
 
 export const CARD = { last4: '0001', rate: 1.5, spent: 918.4 };
+
+/**
+ * The virtual card, on the demo's own numbers. It's frozen and limited with
+ * the main card, and keeps its number when that one is replaced: a new card's
+ * number is four on from the last, and never this one.
+ */
+export const VIRTUAL: CardNumber = {
+  number: '0000 0000 0000 0700',
+  expiry: '08/30',
+  code: '000',
+};
 
 /** Whether a card ordered on `date` can still be in the mail, a week on. */
 export const isOnItsWay = (date: string) =>

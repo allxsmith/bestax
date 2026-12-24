@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
-  useActionData,
   useLoaderData,
   useNavigation,
   useOutletContext,
@@ -39,6 +38,7 @@ import {
   money,
   typedAmount,
   useChange,
+  useAnswer,
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { brokerApi, type BrokerState } from '../api';
@@ -89,11 +89,9 @@ function Move({ account }: { account: BrokerState }) {
   const { busy: saving, error: notSaved, run } = useChange();
   const submit = useSubmit();
   const leaving = useNavigation().formData !== undefined;
-  const answer = useActionData<typeof transfersAction>();
-  // An answer that's been read, or put away: the next one is a new object.
-  const [closed, setClosed] = useState<typeof answer>(undefined);
-  const open = answer === closed ? undefined : answer;
-  const check = open && 'stepUp' in open ? open : undefined;
+  // Kept while its dialog is open, and dropped once it's been read or put away.
+  const { answer, drop } = useAnswer<typeof transfersAction>();
+  const check = answer && 'stepUp' in answer ? answer : undefined;
   const busy = saving || leaving;
   const [way, setWay] = useState('in');
   const [often, setOften] = useState('once');
@@ -104,7 +102,8 @@ function Move({ account }: { account: BrokerState }) {
   const showResult = useOutletContext<(text: string) => void>();
   const [spoken, setSpoken] = useState<{ id: string; text: string }[]>([]);
   const isIn = way === 'in';
-  const refused = open && !check && 'error' in open ? open.error : undefined;
+  const refused =
+    answer && !check && 'error' in answer ? answer.error : undefined;
   const error = isIn ? notSaved : refused;
   const isMonthly = isIn && often === 'monthly';
   const free = buyingPower(account);
@@ -123,7 +122,7 @@ function Move({ account }: { account: BrokerState }) {
   const change = (next: string) => {
     setAmount(next);
     setChecked(false);
-    setClosed(answer);
+    drop();
   };
   // Money out has left once the action says so, with or without a check.
   const toldRef = useRef<typeof answer>(undefined);
@@ -143,7 +142,7 @@ function Move({ account }: { account: BrokerState }) {
       return;
     }
     if (!isIn) {
-      setClosed(answer);
+      drop();
       await submit(
         { amount: String(asked) },
         { method: 'post', preventScrollReset: true }
@@ -350,7 +349,7 @@ function Move({ account }: { account: BrokerState }) {
           {...check.stepUp}
           error={check.error}
           what="Moving money out"
-          onClose={() => setClosed(answer)}
+          onClose={drop}
         />
       )}
     </Box>

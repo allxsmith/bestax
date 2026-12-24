@@ -559,6 +559,8 @@ const SCENARIOS = {
   // they were typed.
   async 'a-trip-is-typed-month-first'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -635,6 +637,8 @@ const SCENARIOS = {
   // A country typed, with no Enter after it, is saved with the rest.
   async 'a-trip-takes-the-last-country-typed'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -658,6 +662,8 @@ const SCENARIOS = {
   // A day that can't be read, or a last one before the first, is named.
   async 'a-trip-names-a-day-it-refuses'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -810,6 +816,8 @@ const SCENARIOS = {
   // A phone gets the same two fields, and the narrowest shows both days whole.
   async 'a-trip-fits-a-phone'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app, 320, true);
+    // The mock refuses a trip that's over, so the days typed are ahead of this.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
     await open(page, app, '/app/cards');
     await button(page, 'Travel').click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
@@ -1566,6 +1574,92 @@ const SCENARIOS = {
       (await blocked.getByText('Getting around', { exact: true }).count()) ===
         1,
       await blocked.textContent()
+    );
+    await page.close();
+  },
+
+  // One rule, in each place the choice is made, and in what the mock keeps.
+  async 'the-virtual-card-goes-with-the-main-one'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    const dialog = page.getByRole('dialog');
+    const press = name =>
+      page.getByRole('button', { name, exact: true }).click();
+    const freeze = on =>
+      page.evaluate(
+        frozen =>
+          fetch('/api/bank/card/freeze', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ frozen }),
+          }),
+        on
+      );
+    const shown = () =>
+      page.evaluate(
+        async () =>
+          (
+            await (
+              await fetch('/api/bank/card/number', { method: 'POST' })
+            ).json()
+          ).number
+      );
+    const works = page.getByText('The virtual card works in the meantime.');
+    await page.getByText('Freeze it and the virtual card until').waitFor();
+    await press('Edit limits');
+    await dialog
+      .getByText(/^These limits count the card and the virtual card together\./)
+      .waitFor();
+    await press('Cancel');
+    await press('Show the virtual card');
+    await dialog.getByLabel('Your password').fill(password);
+    await press('Confirm with your password');
+    await dialog.getByText('Security code').waitFor();
+    await press('Hide now');
+    await dialog.waitFor({ state: 'detached' });
+    const number = await shown();
+    await freeze(true);
+    await open(page, app, '/app/cards');
+    await page.getByText(/declined, and so is the virtual card/).waitFor();
+    const replace = async reason => {
+      await press('Replace');
+      await dialog.getByText(reason).click();
+      const said = await dialog
+        .getByText('The virtual card has its own number, and goes on working.')
+        .count();
+      await press('Replace card');
+      await dialog.waitFor({ state: 'detached' });
+      return said;
+    };
+    await replace("It's damaged");
+    await page.getByText('A new card is on its way').first().waitFor();
+    expect(
+      'frozen, the virtual one is not said to work',
+      (await works.count()) === 0
+    );
+    expect(
+      'a lost one says what happens to it',
+      (await replace("It's lost")) === 1
+    );
+    await works.waitFor();
+    const kept = await shown();
+    expect(
+      'and the virtual one has the number it had',
+      kept.startsWith('0000 0000 0000 ') && kept === number,
+      kept
+    );
+    await page.evaluate(() =>
+      fetch('/api/bank/card/controls', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id: 'online', on: false }),
+      })
+    );
+    await open(page, app, '/app/cards');
+    await page.getByText('Ending 0005, in').waitFor();
+    expect(
+      'nor is it said to work with online shops off',
+      (await works.count()) === 0
     );
     await page.close();
   },
