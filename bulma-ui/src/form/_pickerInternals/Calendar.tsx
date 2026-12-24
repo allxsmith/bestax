@@ -1573,9 +1573,13 @@ export const Calendar: React.FC<CalendarProps> = ({
   );
 
   // The day or month grid takes focus as the popover opens on it, or comes
-  // back to it from the year list.
+  // back to it from the year list. A pick made beside the calendar closes the
+  // list too, and leaves focus on the button that made it.
+  const focusedPicksRef = useRef(outsidePicks);
   useEffect(() => {
-    if (!autoFocusCell) return;
+    const pickedBeside = focusedPicksRef.current !== outsidePicks;
+    focusedPicksRef.current = outsidePicks;
+    if (!autoFocusCell || pickedBeside) return;
     const grids =
       view === 'days'
         ? dayGridsRef.current
@@ -1583,7 +1587,7 @@ export const Calendar: React.FC<CalendarProps> = ({
           ? [monthGridRef.current]
           : [];
     focusTabStop(grids);
-  }, [autoFocusCell, view]);
+  }, [autoFocusCell, view, outsidePicks]);
 
   // From then on focus follows the tab stop only while the grid has it, or
   // has just lost it, so focus on a header button or a time wheel stays put.

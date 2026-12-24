@@ -858,7 +858,7 @@ export const DateTimeInputBase = forwardRef<
     !!d &&
     (Number.isNaN(d.getTime()) ||
       !isWithin(d, lowerBound, max) ||
-      !!isBlocked?.(d) ||
+      !!unselectableTimes?.(d) ||
       isDayUnselectable(startOfDay(d), {
         shouldDisableDate,
         unselectableDates,

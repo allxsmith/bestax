@@ -522,6 +522,21 @@ describe('DateTimeInput presets', () => {
     expect(button('Open')).toBeEnabled();
   });
 
+  it('leaves the time of day out of a rule on days, as the calendar does', () => {
+    render(
+      <DateTimeInput
+        inline
+        shouldDisableDate={d => d.getTime() > june(12).getTime()}
+        presets={[
+          { label: 'Last day', value: june(12, 9) },
+          { label: 'Day after', value: june(13, 9) },
+        ]}
+      />
+    );
+    expect(button('Last day')).toBeEnabled();
+    expect(button('Day after')).toBeDisabled();
+  });
+
   it('judges a preset to the minute', () => {
     render(
       <DateTimeInput
@@ -857,6 +872,23 @@ describe('a preset over what was in progress', () => {
     fireEvent.click(button('P'));
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(picked()).toEqual(['9']);
+  });
+
+  it('keeps focus on itself as it closes an open popover’s year list', () => {
+    render(
+      <MultiDateInput
+        label="Days off"
+        defaultValue={[june(5)]}
+        presets={[{ label: 'P', value: [june(9)] }]}
+      />
+    );
+    fireEvent.click(screen.getByLabelText('Days off'));
+    fireEvent.click(screen.getByRole('button', { name: /June 2024/ }));
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
+    act(() => button('P').focus());
+    fireEvent.click(button('P'));
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(button('P')).toHaveFocus();
   });
 
   it.each([
