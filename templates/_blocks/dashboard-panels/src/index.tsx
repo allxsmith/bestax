@@ -85,10 +85,12 @@ export function StatBody({
   trendLabel = 'Trend',
 }: StatBodyProps) {
   const { fullScreen } = usePanel();
+  // A figure as long as 21,402,118 is wider than a tile at the usual size.
+  const isLong = typeof value === 'string' && value.length > 7;
   return (
     <Flex flexDirection="column" flexGrow="1">
       <Paragraph
-        textSize={fullScreen ? '1' : '3'}
+        textSize={fullScreen ? '1' : isLong ? '4' : '3'}
         textWeight="semibold"
         textColor={tone}
         mb="0"

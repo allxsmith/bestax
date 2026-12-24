@@ -130,7 +130,8 @@ export function Sync({ id }: { id: RowId }) {
         </DashPanel>
         <DashPanel id="chain-data" title="Chain data" compact>
           <GaugeBody
-            value={Math.round((node.data / node.disk) * 100)}
+            value={(node.data / node.disk) * 100}
+            display={`${Math.round((node.data / node.disk) * 100)}%`}
             label="Disk the chain data takes"
             thresholds={{ warning: 80, danger: 92 }}
             note={`${(node.data / 1000).toFixed(2)} of ${node.disk / 1000} TB`}
