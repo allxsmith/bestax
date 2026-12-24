@@ -11,7 +11,8 @@ export async function stocksLoader() {
 }
 
 export function Stocks() {
-  const { watched, holdings } = useLoaderData<typeof stocksLoader>();
+  const { lists, holdings } = useLoaderData<typeof stocksLoader>();
+  const watched = lists.flatMap(({ symbols }) => symbols);
   const [show, setShow] = useState('all');
   const stocks = LISTED.filter(({ symbol }) =>
     show === 'watched'

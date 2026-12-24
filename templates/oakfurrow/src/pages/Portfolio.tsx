@@ -22,10 +22,11 @@ import { useLive } from '../blocks/live-data';
 import { Change, candlesAt, formatPrice, quoteAt } from '../blocks/market-data';
 import { SectionBox } from '../blocks/section-box';
 import { brokerApi } from '../api';
+import { buyingPower } from '../data/seed';
 import { StockName } from '../composites/StockName';
 import { StocksTable } from '../composites/StocksTable';
 import { onMarketDays } from '../data/days';
-import { LISTED, writeShares } from '../data/stocks';
+import { LISTED, stockOf, writeShares } from '../data/stocks';
 
 export async function portfolioLoader() {
   return brokerApi.account();
@@ -86,9 +87,8 @@ export function Portfolio() {
       held.reduce((sum, { shares, days }) => sum + shares * days[day].close, 0)
     ),
   }));
-  const watched = LISTED.filter(({ symbol }) =>
-    account.watched.includes(symbol)
-  );
+  const [watching] = account.lists;
+  const aside = account.cash - buyingPower(account);
   return (
     <>
       <PageHeader
@@ -117,7 +117,11 @@ export function Portfolio() {
                 value={opened ? ((invested - opened) / opened) * 100 : 0}
                 suffix="today"
               />
-              <Span textColor="grey"> · {money(account.cash)} to invest</Span>
+              <Span textColor="grey">
+                {' '}
+                · {money(buyingPower(account))} to invest
+                {aside > 0 && `, ${money(aside)} set aside for waiting orders`}
+              </Span>
             </Paragraph>
             {season.length > 0 && (
               <AreaChart
@@ -222,12 +226,16 @@ export function Portfolio() {
         )}
       </SectionBox>
       <StocksTable
-        title="Watchlist"
+        title={watching.name}
         icon="star"
-        label="Watchlist"
-        stocks={watched}
-        empty="Nothing watched yet. Watch a stock from its page."
+        label={watching.name}
+        stocks={watching.symbols.flatMap(symbol => stockOf(symbol) ?? [])}
+        empty="Nothing in this list yet. Watch a stock from its page."
       />
+      <Button as={Link} to="/app/watchlists" mt="4">
+        <Icon name="star" />
+        <Span>All your watchlists</Span>
+      </Button>
     </>
   );
 }
