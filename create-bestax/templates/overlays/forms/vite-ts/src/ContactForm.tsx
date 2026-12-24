@@ -22,7 +22,9 @@ function ContactForm() {
     schema,
     defaultValues: { name: '', email: '', message: '' },
   });
-  const [sentTo, setSentTo] = useState('');
+  // Each send counts, so the message below is a new one every time, even
+  // for the same address twice.
+  const [sent, setSent] = useState({ to: '', count: 0 });
 
   return (
     <Box>
@@ -33,7 +35,7 @@ function ContactForm() {
         aria-label="Contact"
         onSubmit={values => {
           // Send the values to your server here.
-          setSentTo(values.email);
+          setSent(last => ({ to: values.email, count: last.count + 1 }));
           form.reset();
         }}
       >
@@ -50,11 +52,12 @@ function ContactForm() {
         </Field>
 
         {/* The region stays mounted so a screen reader hears the message
-            when it appears, as the status regions in App do. */}
+            when it appears, as the status regions in App do. The key swaps
+            in a new message for each send, so a second one is heard too. */}
         <div role="status" className="status-region">
-          {sentTo && (
-            <Notification color="success" isLight>
-              <strong>Thanks!</strong> We&apos;ll reply to {sentTo}.
+          {sent.to && (
+            <Notification key={sent.count} color="success" isLight>
+              <strong>Thanks!</strong> We&apos;ll reply to {sent.to}.
             </Notification>
           )}
         </div>
