@@ -830,8 +830,8 @@ one of Bulma's scheme tokens, so events follow dark mode with no override. The r
 class and an event's own set those from that Bulma color, so retheme a color through Bulma's
 (`--bulma-primary-h` and the rest) and not here. Sizes are in `em`, so `textSize` scales them.
 `--bulma-event-calendar-slot-height` is the height of one slot of the time grid, and with the
-number of slots it sets the grid's height. `--bulma-event-calendar-day-min-height` is a month
-view day's.
+number of slots it sets the grid's height, which scrolls inside the calendar's `maxHeight` when it
+has one. `--bulma-event-calendar-day-min-height` is a month view day's.
 
 `--bulma-event-calendar-background-color`, `--bulma-event-calendar-border-color`,
 `--bulma-event-calendar-border-width`, `--bulma-event-calendar-day-min-height`,
