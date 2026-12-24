@@ -29,6 +29,7 @@ const NOT_BOUND_YET = [
   // Dates and times
   'MultiDateInput',
   'TimeGrid',
+  'TimeRangeInput',
 ];
 
 /** Modules of the folder that get no bound component, each with its reason. */
@@ -50,6 +51,7 @@ const NEVER_BOUND = {
   MultiDateInputBase: 'a bare control, bound with FormField',
   DateTimeInputBase: 'a bare control, bound with FormField',
   TimeInputBase: 'a bare control, bound with FormField',
+  TimeRangeInputBase: 'a bare control, bound with FormField',
   FormContext: 'shared by the controls, not a control',
   groupFieldset: 'shared by the controls, not a control',
   useFieldMessage: 'shared by the controls, not a control',
