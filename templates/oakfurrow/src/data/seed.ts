@@ -8,6 +8,7 @@ import {
   lastOn,
   nextOn,
   marketYear,
+  todaysDate,
   writeDate,
 } from './days';
 import type { PlanId } from './plans';
@@ -304,7 +305,7 @@ export const openedState = ({
     ? [{ id: 'm1', way: 'in', amount: deposit, day: todaysDate() }]
     : [],
   monthly: null,
-  since: Number(todaysDate().slice(0, 4)),
+  since: marketYear(),
   frozen: false,
   hasPast: false,
   rewardsBuy,
