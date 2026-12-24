@@ -361,6 +361,14 @@ export function formatSpan(minutes: number) {
   return `${size} ${unit}${size === 1 ? '' : 's'}`;
 }
 
+/** Minutes as an age: `14 min`, `5 h` or `41 d`. */
+export const formatAge = (minutes: number) =>
+  minutes < 60
+    ? `${Math.floor(minutes)} min`
+    : minutes < 1440
+      ? `${Math.floor(minutes / 60)} h`
+      : `${Math.floor(minutes / 1440)} d`;
+
 /** The time zone a dashboard writes its times in. */
 const ZONE = 'UTC';
 

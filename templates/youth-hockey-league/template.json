@@ -103,7 +103,8 @@
     "fixtures",
     "scoreboard",
     "bracket",
-    "team-header"
+    "team-header",
+    "scroll-memory"
   ],
   "scenes": ["night-rink", "paper-desk", "cafe-counter", "medal"],
   "dependencies": {

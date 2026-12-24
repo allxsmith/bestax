@@ -52,6 +52,23 @@ async function hears(page, words, act) {
     .catch(() => false);
 }
 
+/**
+ * Keeps what each field says at the moment the focus reaches it, which is what
+ * a screen reader reads: whether it's marked wrong, and its message.
+ */
+const watchFocus = page =>
+  page.evaluate(() => {
+    window.focused = [];
+    document.addEventListener('focusin', ({ target }) => {
+      const id = target.getAttribute('aria-describedby');
+      window.focused.push({
+        id: target.id,
+        invalid: target.getAttribute('aria-invalid'),
+        message: id && document.getElementById(id)?.textContent,
+      });
+    });
+  });
+
 async function addSofa(page) {
   await page.getByRole('button', { name: /^Add to cart/ }).click();
   await page.getByRole('link', { name: 'Checkout' }).waitFor();
@@ -350,6 +367,21 @@ const SCENARIOS = {
           () => document.activeElement?.id === 'your-swatches'
         ))
     );
+    await watchFocus(page);
+    for (const time of ['first', 'second']) {
+      await page.getByRole('button', { name: 'Send my swatches' }).click();
+      const landed = await page.evaluate(() => window.focused.at(-1));
+      expect(
+        `the field has its problem as the focus reaches it the ${time} time`,
+        landed?.id === 'swatches-name' &&
+          landed.invalid === 'true' &&
+          landed.message?.includes('Type your name.'),
+        JSON.stringify(landed)
+      );
+      // A corrected field loses its mark, so the next refusal starts afresh.
+      await box(page, 'Name').fill('M');
+      await box(page, 'Name').fill('');
+    }
     await page.getByRole('button', { name: 'Send my swatches' }).click();
     expect(
       'an empty address is said at its field',
@@ -436,6 +468,50 @@ const SCENARIOS = {
     );
     await page.context().close();
   },
+
+  // On the page a tab opened at, a link to a section once took the page's own
+  // place. Each browser restores a place in its own way, so each is tried.
+  async 'back-after-a-section-link'({ playwright, url, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        await page.goto(new URL('/', url).href);
+        const link = page.locator('a[href="#reviews"]').first();
+        await link.waitFor();
+        await leaveAt('the page scrolls', 150);
+        // Pressed where it is, since a mouse would scroll to it first.
+        await link.evaluate(node => node.click());
+        await page.waitForURL(url => url.hash === '#reviews');
+        // Some browsers go to the section a moment after the address changes.
+        await page.waitForTimeout(300);
+        await leaveAt('and so does its section', 500);
+        await page.goBack();
+        await isAt('Back returns to where the link was followed', 150);
+        await page.goForward();
+        await isAt('and Forward to where the section was left', 500);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -458,7 +534,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, url, expect });
+        await SCENARIOS[name]({ playwright, browser, url, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

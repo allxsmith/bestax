@@ -120,15 +120,15 @@ export function idleLimitMs() {
   return minutes === false || !(minutes > 0) ? null : minutes * 60 * 1000;
 }
 
-// Whether a session still stands: not past its end, and not idle past the
-// limit. A request on a session that doesn't answers as signed out.
+// Whether a session still stands: not past its end, and not idle for the
+// whole limit. A request on a session that doesn't answers as signed out.
 export function sessionLive(
   session: SessionRecord | undefined,
   now = Date.now()
 ): session is SessionRecord {
   if (!session || session.expiresAt < now) return false;
   const idle = idleLimitMs();
-  return idle === null || now - session.lastSeenAt <= idle;
+  return idle === null || now - session.lastSeenAt < idle;
 }
 
 // The time a session has left with no activity, from now, or null with no
@@ -147,6 +147,19 @@ export async function wentIdle(cookies: Record<string, string>) {
   return Boolean(
     session && session.expiresAt >= now && !sessionLive(session, now)
   );
+}
+
+// Where a session that ended because its account was taken off the team
+// leaves a note, by the session's id: when that session would have expired,
+// after which there's nothing left to explain.
+export const removedKey = (sessionId: string) => `removed-session:${sessionId}`;
+
+// Whether the cookie's session ended that way, so the pages say the right
+// thing.
+export async function wasRemoved(cookies: Record<string, string>) {
+  const id = cookies[SESSION_COOKIE];
+  const note = id && (await (await db()).get('meta', removedKey(id)));
+  return Boolean(note && (note.value as number) > Date.now());
 }
 
 // Counts activity on a session that still stands, checked in the same

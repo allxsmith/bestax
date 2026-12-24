@@ -12,6 +12,7 @@ import {
   requireSignedIn,
 } from './blocks/auth-kit';
 import { page } from './blocks/page-viewer';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import {
   CustomerPage,
@@ -31,6 +32,7 @@ function Root() {
     <Theme isRoot colorMode={mode}>
       <LiveProvider>
         <PageTitle />
+        <ScrollMemory />
         <Outlet />
       </LiveProvider>
     </Theme>

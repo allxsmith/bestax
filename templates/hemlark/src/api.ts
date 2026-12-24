@@ -17,6 +17,10 @@ export const api = {
   },
   /** Signs an address up for the monthly letter. */
   letter: (mail: Mail) => post('/api/letters', mail),
+  /** Emails a gift card to whoever it is for. */
+  giftCard: (mail: Mail) => post('/api/gift-cards', mail),
+  /** Says a shopper will hear when a size is back. */
+  alert: (mail: Mail) => post('/api/stock-alerts', mail),
   /** Sends a question to the shop, and its copy to the shopper. */
   question: (mail: Mail) => post('/api/questions', mail),
 };

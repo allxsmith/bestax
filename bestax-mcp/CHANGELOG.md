@@ -1,3 +1,54 @@
+## [1.21.5](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.4...bestax-mcp@1.21.5) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** send a range Slider's form and state attributes to both thumbs ([#3233](https://github.com/allxsmith/bestax/issues/3233)) ([76a5917](https://github.com/allxsmith/bestax/commit/76a591798ee8a4480a986b2646e0d5f1fb33a294))
+
+## [1.21.4](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.3...bestax-mcp@1.21.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** omit Reveal inline transition styles when animation is off ([#3139](https://github.com/allxsmith/bestax/issues/3139)) ([977d5e3](https://github.com/allxsmith/bestax/commit/977d5e3a69fc14344105e3a5b54ed6fe49fdd441))
+
+## [1.21.3](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.2...bestax-mcp@1.21.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ignore separator right after auto-advancing a date segment ([#3160](https://github.com/allxsmith/bestax/issues/3160)) ([da9f786](https://github.com/allxsmith/bestax/commit/da9f786403a36213ba113b9bef0465e653f37e5a))
+* **bulma-ui:** keep picker trigger icon color when a left icon is present ([#3161](https://github.com/allxsmith/bestax/issues/3161)) ([9ad50eb](https://github.com/allxsmith/bestax/commit/9ad50eb055e5333bea85dc97af8e9975b864e1b0))
+
+## [1.21.2](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.1...bestax-mcp@1.21.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bulma-ui:** commit a picker's free text typed again after it was handed over ([2d8fb98](https://github.com/allxsmith/bestax/commit/2d8fb98c042f383213115abce544681ef72f6aa6))
+* **bulma-ui:** don't hand a picker's refused edit to its owner twice ([4c9a497](https://github.com/allxsmith/bestax/commit/4c9a497cf991011b9f29c806c532d0cf3d92036b))
+* **bulma-ui:** show a controlled picker's value again after a refused typed change ([d857958](https://github.com/allxsmith/bestax/commit/d8579580db63c2c9ca8683987828f5f420e25284)), closes [#3054](https://github.com/allxsmith/bestax/issues/3054)
+
+## [1.21.1](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.0...bestax-mcp@1.21.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **bestax-mcp:** answer once for a prop a package beside the library restates ([e48a23b](https://github.com/allxsmith/bestax/commit/e48a23b15e67342703054c2a61ce1bae856a1d94))
+* **bulma-ui:** call a form control's onBlur and onFocus once, as focus leaves and enters it ([d216bb7](https://github.com/allxsmith/bestax/commit/d216bb77e15cbb7d8f8683ceb44a2e901a29edb4))
+* **bulma-ui:** call TimeGrid's onBlur and onFocus once, not on every arrow key ([80eff4a](https://github.com/allxsmith/bestax/commit/80eff4a45d20cded9b5cad413252b7da18880627))
+* **bulma-ui:** commit a ColorInput's typed color before it calls onBlur ([2dc61f7](https://github.com/allxsmith/bestax/commit/2dc61f7808de4afd70b41927cc165c7b860fc2c9))
+* **bulma-ui:** count a TreeSelect's tags as part of it, and hand on a focus event that spreads ([6aa9635](https://github.com/allxsmith/bestax/commit/6aa963594d420ec0b5044517773e08e5959fe8b5))
+* **bulma-ui:** keep defaultPrevented true on the focus event a caller is handed ([0f936b5](https://github.com/allxsmith/bestax/commit/0f936b5b822190490afcd23b46ff59dbe9e4ab76))
+* **bulma-ui:** name a control's field in its focus events, and let a handler stop them ([4f8e47f](https://github.com/allxsmith/bestax/commit/4f8e47fddb61545769b4aff74291f0a5db0caafd))
+
+# [1.21.0](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.12...bestax-mcp@1.21.0) (2026-12-23)
+
+
+### Features
+
+* **bestax-mcp:** index the forms package ([2000f71](https://github.com/allxsmith/bestax/commit/2000f71c102de1420f64692cfb6261b4e88136c9))
+
 ## [1.20.12](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.20.11...bestax-mcp@1.20.12) (2026-12-23)
 
 

@@ -111,6 +111,14 @@
   margin-top: 50px;
 }
 
+/* Below the width where the page's container has margins of its own, the
+   slides keep one. The arrows stay at the edges, clear of the buttons. */
+@media screen and (max-width: 1023px) {
+  .tropico-opening .carousel-item {
+    padding: 0 1.5rem;
+  }
+}
+
 /*
  * bulma-carousel's look, on bestax's Carousel: round white arrows at the
  * edges, hidden at the end they can't go past, and white dots over the

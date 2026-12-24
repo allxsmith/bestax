@@ -188,8 +188,12 @@ export function Home() {
                 </Title>
                 <Span textSize="7">8:30 PM · boards 1 & 2</Span>
               </Flex>
-              <IconText mb="3">
-                <Icon name="trophy" />
+              <IconText
+                mb="3"
+                iconProps={{ name: 'trophy' }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
                 <Span textWeight="semibold">Who takes the {SEASON} title?</Span>
               </IconText>
               <Paragraph textSize="7">
@@ -299,8 +303,13 @@ export function Home() {
           {hot.map(({ label, icon, line, value }) => (
             <Cell key={label}>
               <Box mb="0" fullHeight>
-                <IconText textColor="grey" textSize="7">
-                  <Icon name={icon} />
+                <IconText
+                  textColor="grey"
+                  textSize="7"
+                  iconProps={{ name: icon }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                >
                   <span>{label}</span>
                 </IconText>
                 <Flex

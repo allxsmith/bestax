@@ -3,7 +3,7 @@ import type { WebAuthnCredential } from '@simplewebauthn/server';
 import { authConfig } from '../config.ts';
 import type { Role } from '../api/auth.ts';
 import { hashPassword, verifyPassword } from './password.ts';
-import { DEMO_ACCOUNTS, demoUsers } from './seed.ts';
+import { DEMO_ACCOUNTS, demoUsers, demoInvitations } from './seed.ts';
 
 // The mock API's storage. Everything the "server" knows lives in IndexedDB,
 // so accounts, passkeys and sessions survive a reload. Only the mock opens
@@ -190,7 +190,7 @@ export interface TokenRecord {
   expiresAt: number;
 }
 
-interface MockApiSchema extends DBSchema {
+export interface MockApiSchema extends DBSchema {
   users: { key: string; value: UserRecord; indexes: { email: string } };
   credentials: {
     key: string;
@@ -280,6 +280,7 @@ export function db() {
     // The move goes first, so the seed finds the owner at the new address
     // and doesn't add a second one.
     await moveDemoOwner(database);
+    await renameDemoOwner(database);
     await seedOnce(database);
     return database;
   });
@@ -316,12 +317,20 @@ function createFirstStores(database: IDBPDatabase<MockApiSchema>) {
 async function seedOnce(database: MockDb) {
   if (await database.get('meta', 'seeded')) return;
   const users = await demoUsers();
-  const tx = database.transaction(['users', 'meta'], 'readwrite');
+  const invited = await demoInvitations(users[0]);
+  const tx = database.transaction(
+    ['users', 'invitations', 'meta'],
+    'readwrite'
+  );
   const store = tx.objectStore('users');
   if (!(await tx.objectStore('meta').get('seeded'))) {
     for (const user of users)
       if (!(await store.index('email').getKey(user.email)))
         await store.put(user);
+    // The owner's own record, and not one an older build seeded, sent these.
+    if (await store.get(users[0].id))
+      for (const invitation of invited)
+        await tx.objectStore('invitations').put(invitation);
     await tx.objectStore('meta').put({ key: 'seeded', value: Date.now() });
   }
   await tx.done;
@@ -371,6 +380,39 @@ async function moveDemoOwner(database: MockDb) {
     await users.put(user);
   }
   await meta.put({ key: OWNER_MOVED, value: Date.now() });
+  await tx.done;
+}
+
+// The demo owner's first name was the one in that address. A database seeded
+// with it gets the name the demo has now, once, on the account and on the
+// invitations it sent, and only where it is still exactly the seeded one, so
+// a name the visitor chose stands. The marker is apart from the move's, which
+// a browser that already has the short address holds.
+const FIRST_OWNER_NAME = FIRST_OWNER.email
+  .split('@')[0]
+  .split('.')
+  .map(part => part[0].toUpperCase() + part.slice(1))
+  .join(' ');
+const OWNER_RENAMED = 'demo-owner-renamed';
+
+async function renameDemoOwner(database: MockDb) {
+  if (await database.get('meta', OWNER_RENAMED)) return;
+  const { name } = DEMO_ACCOUNTS[0];
+  const tx = database.transaction(
+    ['users', 'invitations', 'meta'],
+    'readwrite'
+  );
+  const users = tx.objectStore('users');
+  const invitations = tx.objectStore('invitations');
+  const meta = tx.objectStore('meta');
+  if (!(await meta.get(OWNER_RENAMED))) {
+    for (const user of await users.getAll())
+      if (user.name === FIRST_OWNER_NAME) await users.put({ ...user, name });
+    for (const invitation of await invitations.getAll())
+      if (invitation.invitedByName === FIRST_OWNER_NAME)
+        await invitations.put({ ...invitation, invitedByName: name });
+    await meta.put({ key: OWNER_RENAMED, value: Date.now() });
+  }
   await tx.done;
 }
 

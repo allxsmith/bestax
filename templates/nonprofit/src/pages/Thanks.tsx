@@ -18,29 +18,32 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { formatDay } from '../blocks/booking-form';
-import { formatCents, GiftReceipt } from '../blocks/donation-form';
+import {
+  formatCents,
+  GiftReceipt,
+  type Donation,
+} from '../blocks/donation-form';
 import { Band } from '../blocks/marketing-kit';
 import { IconRow } from '../composites/IconRow';
 import { softly } from '../composites/Tones';
-import { DAYS, ORG } from '../content';
+import { DAYS, GIFT_WORK, ORG, TOWARD } from '../content';
 import { dateOf } from '../days';
 import { exampleGift, giftGiven } from '../giving';
 
-const NEXT = [
+/** What becomes of this gift, by how often it's given and what it's toward. */
+const nextFor = ({ often, toward, newsletter }: Donation) => [
   [
     'envelope',
     'Now',
-    'Your receipt, and a link to change or stop a monthly gift',
+    often === 'month'
+      ? 'Your receipt, and a link to change or stop your monthly gift'
+      : 'Your receipt, with everything you need for your tax return',
   ],
-  [
-    'seedling',
-    'This spring',
-    'Your tree goes in the ground with the spring planting',
-  ],
+  ['seedling', 'This season', GIFT_WORK[toward] ?? GIFT_WORK[TOWARD[0]]],
   [
     'map-location-dot',
-    'In the Root Letter',
-    'The street it went on, and its species',
+    newsletter ? 'In the Root Letter' : 'On our impact page',
+    'What gifts like yours planted and restored',
   ],
 ];
 
@@ -114,7 +117,7 @@ export function Thanks() {
                       What happens next
                     </Title>
                     <Flex flexDirection="column" gap="2">
-                      {NEXT.map(([icon, title, text]) => (
+                      {nextFor(donation).map(([icon, title, text]) => (
                         <IconRow
                           key={title}
                           icon={icon}
@@ -137,7 +140,7 @@ export function Thanks() {
                     textColor="inherit"
                     mb="1"
                   >
-                    Come and plant one yourself
+                    Come and lend a hand
                   </Title>
                   <Paragraph>
                     The next Creek Day is {formatDay(dateOf(day))}, at Mill

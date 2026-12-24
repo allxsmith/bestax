@@ -68,10 +68,9 @@ function Listings() {
                   <Column key={listing.title} size="one-third">
                     <ListingCard alt={listing.title} home={homeFor(index)}>
                       <Title as="h3" textSize="6" className="rent-clamp">
-                        {/* The original linked pages it never shipped. */}
-                        <Link textColor="dark" href="#">
-                          {listing.title}
-                        </Link>
+                        {/* Give each an href once it has a page: the original
+                            linked pages it never shipped. */}
+                        <Link textColor="dark">{listing.title}</Link>
                       </Title>
                       <SubTitle as="h4" textSize="7" className="rent-clamp">
                         {listing.text}

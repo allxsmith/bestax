@@ -1,6 +1,8 @@
 import { useColorMode } from '../blocks/color-scheme';
 import type { CartLine } from '../blocks/store-kit';
 import { findPiece, type Piece } from '../data/products';
+import { IconTile } from '../blocks/marketing-kit';
+import { isGiftCard } from '../gifts';
 import { Garment, garmentPalette } from '../scenes/garment';
 
 /**
@@ -35,6 +37,7 @@ export function PiecePicture({
 
 /** What a bag line or an order's line is of, as the cart block draws it. */
 export function linePicture(line: CartLine) {
+  if (isGiftCard(line)) return <IconTile name="gift" />;
   const piece = findPiece(line.productId);
   return piece && <PiecePicture piece={piece} color={line.data?.color} />;
 }

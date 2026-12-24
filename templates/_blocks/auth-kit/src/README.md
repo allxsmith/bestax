@@ -224,7 +224,14 @@ first.
 **The team.** The mock keeps no team record: every account is on the one team, and its role
 (owner, admin or member) says what it may do there. `teamApi.members()` lists the team for owners
 and admins, and `teamApi.setRole(id, role)` lets an owner set anyone's role but their own, checked
-in one transaction, so the team always keeps an owner. The preview's Team page uses both.
+in one transaction, so the team always keeps an owner. `teamApi.removeMember(id)` lets an owner
+take anyone but themselves off the team. Their account goes with everything it holds, as if they
+had deleted it themselves, and so do the invitations they sent. They get an email, and wherever
+they were signed in, the next request sends them to the sign-in page, which says they were removed:
+`GET /api/session` answers `removed: true` with its `user: null`, and `GET /api/session/idle` the
+same with its `idleMs: 0`. With `personalAccounts` there is no team, so nobody is removed. For a team page the kit exports `RemoveButton`, `RemoveDialog`, which
+asks first, and `removeAction(form)`, which the page's own action calls and which answers undefined
+for any other form. The preview's Team page uses all of these.
 
 **Invitations.** Owners and admins invite people by email, as a member, an admin or, from an owner
 only, an owner (`teamApi.invite`). An invitation is for a new person: an address that has an
@@ -243,7 +250,8 @@ with 7 more days, in the resender's name, and ends the old one, at most once a h
 account is asked to sign out first. For a team page the kit exports `InviteButton`,
 `InviteDialog`, `PendingInvitations` and `inviteAction(form)`, which the page's own action calls
 first and which answers undefined for a form that isn't an invitation's. `teamApi.members()`
-gives the page `inviteRoles` and the pending `invitations`. The preview's Team page shows all of
+gives the page `inviteRoles` and the pending `invitations`. `configureAuth({ demoInvitations })`
+seeds the demo with some already out. The preview's Team page shows all of
 it.
 
 Wrong second factors count against the account, not one sign-in, so starting again doesn't buy
@@ -265,7 +273,8 @@ a page, which `SessionTimeout` passes on at most once a minute. A minute before 
 API how long is really left, so the account in use in another tab puts it off, and then shows
 "Still there?" with a countdown, "Stay signed in" and "Sign out now". Left alone, it signs out to
 the sign-in page, which says why and goes back to the same page after. A session that ended
-another way, signed out from another device, say, signs the page out without saying it went idle.
+another way, signed out from another device, say, signs the page out without saying it went idle, and
+so does "Stay signed in" when the API can't be reached to take it.
 
 No form tells a stranger who has an account. A sign-up, a sign-in link or a reset for an email
 that has one gets the same next page as one that doesn't, and only the email it receives differs.
@@ -319,6 +328,9 @@ A template's own data API goes beside the kit's handlers:
   API refuses a passkey it no longer knows (after a reset, say), the app tells the browser to stop
   offering it. These are WebAuthn signals; a browser without them skips them.
 - Autofill starts again after every failed try, so the list is there for the next one.
+- A passkey prompt closes when the visitor leaves its page or signs in another way: the action
+  hands `signInWithPasskey` or `signUpWithPasskey` its `request.signal`. Autofill waits in the
+  background, so a prompt opening ends it, and nothing else on the page does.
 
 To try passkeys without saving a real one, use a virtual authenticator. In Chrome: DevTools, the ⋮
 menu, More tools, WebAuthn. Tick "Enable virtual authenticator environment", then add one with

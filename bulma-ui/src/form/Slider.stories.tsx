@@ -980,3 +980,41 @@ export const RangeWithNames: Story = {
     );
   },
 };
+
+/**
+ * A Slider outside the form it submits with. Pass that form's `id` as `form`,
+ * and both thumbs submit with it.
+ */
+export const RangeOutsideItsForm: Story = {
+  render: function SliderOutsideItsForm() {
+    const [submitted, setSubmitted] = useState<string>('');
+    return (
+      <>
+        <Slider
+          range
+          label="Price range"
+          form="slider-price-form"
+          nameLow="priceMin"
+          nameHigh="priceMax"
+          defaultValue={[20, 80]}
+          showOutput
+        />
+        <form
+          id="slider-price-form"
+          onSubmit={e => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            setSubmitted(JSON.stringify(Array.from(fd.entries()), null, 2));
+          }}
+        >
+          <Buttons mt="5">
+            <Button type="submit" color="primary">
+              Submit
+            </Button>
+          </Buttons>
+          {submitted && <pre>{submitted}</pre>}
+        </form>
+      </>
+    );
+  },
+};

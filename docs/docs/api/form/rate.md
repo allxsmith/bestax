@@ -288,6 +288,28 @@ Inside a `Control` with no `Field` around it, `Rate` renders no `Field` of its o
 
 ---
 
+### With bestax-forms
+
+[`FormRate`](../forms/formrate.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the rating, validates it with a schema, and shows the field's error as the rating's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Review() {
+  const schema = z.object({ stars: z.number().min(1, 'Pick a rating') });
+  const form = useForm({ schema, defaultValues: { stars: 0 } });
+
+  return (
+    <Form form={form} aria-label="Review" onSubmit={() => {}}>
+      <FormRate name="stars" label="Rating" />
+      <FormSubmit>Send</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Controlled vs Uncontrolled
 
 ### Controlled Mode
@@ -422,6 +444,8 @@ Use the `texts` prop to provide context for each rating level, helping users und
 | `fieldClassName` | `string`                                                                        | —       | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `className`      | `string`                                                                        | —       | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | `ref`            | `React.Ref<HTMLElement>`                                                        | —       | Ref forwarded to the container element.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `onFocus`        | `React.FocusEventHandler<HTMLElement>`                                          | —       | Called once, as focus comes into the control from outside it, and not as it moves between its parts: the group and its stars.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `onBlur`         | `React.FocusEventHandler<HTMLElement>`                                          | —       | Called once, as focus leaves the control as a whole, and not as it moves between its parts: the group and its stars.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `...`            | All standard `<div>` attributes and Bulma helper props                          | —       | See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 **Types:**

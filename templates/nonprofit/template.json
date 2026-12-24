@@ -56,7 +56,8 @@
     "faq",
     "logo-row",
     "call-to-action",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["creek-grove"],
   "dependencies": {

@@ -1,8 +1,7 @@
-import { useEffect, type MouseEvent, type ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import {
   Link as RouterLink,
   Outlet,
-  useLocation,
   useNavigate,
   useNavigation,
 } from 'react-router';
@@ -55,18 +54,9 @@ function RoutedLinks({ children }: { children: ReactNode }) {
   );
 }
 
-/** Brings a link's `#section` into view once its page has drawn. */
-function useHashTarget() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
-  }, [hash, key]);
-}
-
 /** The shop's pages: the announcement, the navbar, the page and the footer. */
 export function Layout() {
   const busy = useNavigation().state !== 'idle';
-  useHashTarget();
   return (
     <RoutedLinks>
       <ShoppingProvider>

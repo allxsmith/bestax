@@ -11,15 +11,15 @@
   "pages": [
     {
       "path": "/",
+      "title": "Overview"
+    },
+    {
+      "path": "/sign-in",
       "title": "Sign in"
     },
     {
       "path": "/sign-up",
       "title": "Sign up"
-    },
-    {
-      "path": "/app",
-      "title": "Overview"
     },
     {
       "path": "/app/pipeline",
@@ -50,7 +50,6 @@
       "title": "Security"
     }
   ],
-  "card": "/app",
   "blocks": [
     "activity-feed",
     "app-shell",
@@ -63,6 +62,7 @@
     "leaderboard",
     "live-data",
     "period-bar",
+    "scroll-memory",
     "section-box"
   ],
   "scenes": ["city-skyline"],

@@ -194,6 +194,12 @@ export async function run({
             .getByText('worker-02 stopped reporting')
             .count()) === 1
       );
+      await page.getByRole('button', { name: 'Step back one range' }).click();
+      await page.locator('#cpu-busy').getByRole('meter').waitFor();
+      record(
+        'and it was reporting six hours before',
+        (await page.getByText('stopped reporting').count()) === 0
+      );
       await page.goto(`${app}/?host=nothing&disk=nowhere`);
       await page.locator('#cpu-busy').getByRole('meter').waitFor();
       record(
@@ -244,7 +250,7 @@ export async function run({
       record(
         'a week ago the disk was emptier and the host had been up less long',
         Number(weekAgo.full) < 85 &&
-          Number(today.full) >= 90 &&
+          Number(today.full) > 90 &&
           weekAgo.up !== today.up &&
           weekAgo.up.split('Up since')[1] === today.up.split('Up since')[1],
         `${weekAgo.full}% ${weekAgo.up} / ${today.full}%`.replace(/\s+/g, ' ')
@@ -277,6 +283,53 @@ export async function run({
 
     async phone() {
       const record = recorder('phone');
+      // Over 24 hours each deploy and backup is marked, close together on a
+      // phone, and where they fall depends on the time of day.
+      const crossed = [];
+      let written = 0;
+      for (const hour of ['03:30', '09:00', '15:30', '20:00']) {
+        const context = await browser.newContext({
+          viewport: { width: 390, height: 844 },
+          reducedMotion: 'reduce',
+        });
+        const day = await context.newPage();
+        await day.clock.install({ time: new Date(`2026-12-22T${hour}:00Z`) });
+        await day.goto(`${app}/`);
+        await day.getByRole('button', { name: /^Last 6 hours/ }).click();
+        await day.getByText('Last 24 hours', { exact: true }).last().click();
+        const labels = day.locator('#cpu-memory .recharts-label');
+        await labels.nth(1).waitFor();
+        await day.clock.runFor(1000);
+        const { edge, boxes } = await day
+          .locator('#cpu-memory')
+          .evaluate(node => ({
+            edge: node
+              .querySelector('svg.recharts-surface')
+              .getBoundingClientRect().right,
+            boxes: [...node.querySelectorAll('.recharts-label')].map(text => {
+              const { left, right, top, bottom } = text.getBoundingClientRect();
+              return { name: text.textContent, left, right, top, bottom };
+            }),
+          }));
+        written += boxes.length;
+        boxes.forEach((box, k) => {
+          if (box.right > edge) crossed.push(`${hour} ${box.name} is cut`);
+          for (const other of boxes.slice(k + 1))
+            if (
+              box.left < other.right &&
+              other.left < box.right &&
+              box.top < other.bottom &&
+              other.top < box.bottom
+            )
+              crossed.push(`${hour} ${box.name} over ${other.name}`);
+        });
+        await context.close();
+      }
+      record(
+        "no label on a chart's lines runs over another, or past its edge",
+        crossed.length === 0 && written >= 12,
+        `${crossed.join(', ')} (${written} labels)`
+      );
       const page = await open('/', { width: 390, height: 844 });
       await page.locator('#cpu-memory svg.recharts-surface').first().waitFor();
       for (const width of [390, 360, 320]) {

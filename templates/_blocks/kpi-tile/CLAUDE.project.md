@@ -9,7 +9,7 @@ the sign's color, a `description` such as "vs November", and an `icon` on a tint
 - `loading` shows a skeleton in place of the figure.
 - The figure keeps to one line: where the tile is narrower than the figure at its size, as a
   phone's two tiles to a row or four beside a sidebar can be, it takes the size that fits rather
-  than break mid-number, down to three quarters of its size. A figure that would need smaller
+  than break mid-number, down to just over the label's size. A figure that would need smaller
   wraps, so keep figures short: a compact one (`notation: 'compact'` in `format`, so $10.6M rather
   than $10,620,000) keeps its size in more tiles.
 - The icon or the Live tag shares the label's line alone, so the figure and the notes have the

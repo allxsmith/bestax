@@ -8,10 +8,9 @@ import {
   type DataTableColumn,
 } from '@allxsmith/bestax-bulma';
 import { CellBar, LogList } from '../blocks/dashboard-panels';
-import { DashLine, DashRow } from '../blocks/dashboard-shell';
+import { DashLine, DashRow, formatAge } from '../blocks/dashboard-shell';
 import { HostPanel } from '../composites/HostPanel.tsx';
 import {
-  formatAge,
   formatSize,
   logLines,
   processes,

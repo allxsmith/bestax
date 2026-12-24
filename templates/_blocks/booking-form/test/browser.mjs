@@ -7,6 +7,46 @@
  */
 /* global document, window, getComputedStyle */
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Pick a reason, the second day the Calendar allows, and its first open time. */
 async function pickVisit(page) {
   await page.getByText('A haircut').first().click();
@@ -90,6 +130,101 @@ const SCENARIOS = {
       'request ready',
       await page.getByRole('button', { name: 'Request this visit' }).isEnabled()
     );
+  },
+
+  // A finished step's badge is the scheme's soft success color, in both
+  // schemes, with a tick that reads on it, and the props that set it don't
+  // land in the HTML as attributes of their own. What it says is text beside
+  // it, read with the step's title, since a plain span can't carry a label.
+  async 'a-finished-step-is-green'({ page, expect }) {
+    await page.getByText('A haircut').first().click();
+    const badge = page.locator('legend .tag').first();
+    await badge.locator('.icon').waitFor();
+    const room = await badge.evaluate(node => {
+      const [box, tick] = [node, node.querySelector('.icon')].map(part =>
+        part.getBoundingClientRect()
+      );
+      return [tick.left - box.left, box.right - tick.right];
+    });
+    expect('its tick is in the middle', Math.abs(room[0] - room[1]) < 1, room);
+    for (const name of [/^Step 1, done What/, /^Step 2 /])
+      expect(
+        `a step's group is named by its badge and title, ${name}`,
+        (await page.getByRole('group', { name }).count()) === 1
+      );
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      const seen = await badge.evaluate(node => {
+        // An icon eases into the new scheme's color, so skip to its end.
+        for (const easing of node.getAnimations({ subtree: true }))
+          easing.finish();
+        const probe = document.createElement('i');
+        probe.style.background = 'var(--bulma-success-soft)';
+        document.body.append(probe);
+        const soft = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        const back = getComputedStyle(node).backgroundColor;
+        const tick = getComputedStyle(node.querySelector('.icon')).color;
+        // WCAG's contrast ratio.
+        const light = color => {
+          const [r, g, b] = color
+            .match(/[\d.]+/g)
+            .slice(0, 3)
+            .map(part => part / 255)
+            .map(c =>
+              c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+            );
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const [low, high] = [light(back), light(tick)].sort((x, y) => x - y);
+        return {
+          back,
+          soft,
+          tick,
+          contrast: (high + 0.05) / (low + 0.05),
+          attributes: node.getAttributeNames(),
+        };
+      });
+      expect(`it is soft green, ${colorScheme}`, seen.back === seen.soft, seen);
+      expect(
+        `its tick reads on it, ${colorScheme}`,
+        seen.contrast >= 4.5,
+        seen
+      );
+      expect(
+        `no prop is left in the HTML, ${colorScheme}`,
+        seen.attributes.every(name => ['class', 'aria-hidden'].includes(name)),
+        seen.attributes
+      );
+    }
+  },
+
+  // An address has one @, and a domain with a dot after it.
+  async 'an-email-has-one-at'({ page, expect }) {
+    await pickVisit(page);
+    await page.getByLabel('First name').fill('Jordan');
+    await page.getByLabel('Last name').fill('Merritt');
+    await page.getByLabel('Mobile phone').fill('(555) 013-7714');
+    await page.getByText('I have read the privacy notice').click();
+    const email = page.getByLabel('Email');
+    const send = page.getByRole('button', { name: 'Request this visit' });
+    const done = page.locator('.notification[role="status"]');
+    for (const typed of [
+      'jordan@merritt@example.com',
+      'jordan@example.com@',
+      'jordan@example',
+    ]) {
+      await email.fill(typed);
+      await send.click();
+      expect(
+        `${typed} is refused`,
+        (await done.count()) === 0 &&
+          (await email.getAttribute('aria-invalid')) === 'true'
+      );
+    }
+    await email.fill('jordan.merritt+visits@mail.example.com');
+    await send.click();
+    expect('a longer one goes through', (await done.count()) === 1);
   },
 
   // A day's taken times can't be picked.
@@ -192,7 +327,7 @@ const SCENARIOS = {
   async 'an-unticked-box-is-invalid'({ page, expect }) {
     await pickVisit(page);
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Email').fill('jordan@example.com');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByRole('button', { name: 'Request this visit' }).click();
@@ -324,7 +459,7 @@ const SCENARIOS = {
     const picked = (await times.first().textContent())?.trim();
     await times.first().click();
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Email').fill('jordan@example.com');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();
@@ -385,7 +520,7 @@ const SCENARIOS = {
   async 'books-with-details'({ page, expect }) {
     await pickVisit(page);
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Email').fill('jordan@example.com');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();
@@ -404,7 +539,7 @@ const SCENARIOS = {
   async 'a-birthday-goes-with-the-booking'({ page, expect }) {
     await pickVisit(page);
     await page.getByLabel('First name').fill('Jordan');
-    await page.getByLabel('Last name').fill('Avery');
+    await page.getByLabel('Last name').fill('Merritt');
     await page.getByLabel('Email').fill('jordan@example.com');
     await page.getByLabel('Mobile phone').fill('(555) 013-7714');
     await page.getByText('I have read the privacy notice').click();
@@ -488,6 +623,34 @@ const SCENARIOS = {
         (await birthday.evaluate(input => document.activeElement === input)),
       half
     );
+    await birthday.fill('30/11/1988');
+    await page.getByLabel('Mobile phone').focus();
+    expect(
+      'a bad date is said aloud as the field is left',
+      (await saidAloud(page, "“30/11/1988” isn't a date")) &&
+        (await birthday.getAttribute('aria-invalid')) === 'true'
+    );
+    // The focus goes to the first name, which says nothing of the date.
+    // Lets the last line go, so it can't pass for this one.
+    await page.waitForTimeout(1200);
+    await page.getByLabel('First name').fill('');
+    await birthday.fill('30/11/1988');
+    await send.click();
+    expect(
+      'a send that stops elsewhere still says it',
+      await saidAloud(page, "“30/11/1988” isn't a date")
+    );
+    await page.getByLabel('First name').fill('Jordan');
+    await leaveThenFill(birthday, '30/11/1988', '1988-11-30');
+    expect(
+      'a birthday filled in at once leaves nothing to say',
+      await staysQuiet(page, "“30/11/1988” isn't a date")
+    );
+    await type('11/30/1988');
+    expect(
+      'and a good one clears the mark',
+      (await birthday.getAttribute('aria-invalid')) === null
+    );
     await type('01/01/2999');
     await send.click();
     const early = await problem();
@@ -505,39 +668,43 @@ const SCENARIOS = {
     expect('the booking has it', status.includes('born 1990-05-17'), status);
   },
 
-  // A phone gets its own date picker, which draws a calendar icon, so the
-  // field adds none beside it.
-  async 'a-phone-picks-a-birthday-its-own-way'({ page, url, expect }) {
-    const context = await page
-      .context()
-      .browser()
-      .newContext({
-        viewport: { width: 390, height: 844 },
-        hasTouch: true,
-        isMobile: true,
-      });
-    try {
-      const phone = await context.newPage();
-      await phone.goto(url);
-      const native = phone.locator('input[type="date"]');
-      await native.waitFor();
-      const icons = await native.evaluate(input =>
-        [...input.closest('.field').querySelectorAll('i')].map(i => i.className)
-      );
-      expect(
-        "no calendar icon beside the phone's own",
-        icons.length === 1 && !/calendar/.test(icons[0]),
-        icons
-      );
-      await native.focus();
-      await phone.keyboard.type('05171990');
-      expect(
-        'a keyboard can type into it',
-        (await native.inputValue()) === '1990-05-17',
-        await native.inputValue()
-      );
-    } finally {
-      await context.close();
+  // A phone gets the same field, where a birthday decades back is typed whole
+  // and shown whole, with the calendar shut.
+  async 'a-phone-types-a-birthday'({ page, url, expect }) {
+    for (const width of [390, 320]) {
+      const context = await page
+        .context()
+        .browser()
+        .newContext({
+          viewport: { width, height: 844 },
+          hasTouch: true,
+          isMobile: true,
+        });
+      try {
+        const phone = await context.newPage();
+        await phone.goto(url);
+        const birthday = phone.getByLabel('Date of birth');
+        await birthday.tap();
+        expect(
+          `no browser date field, and no calendar in the way, ${width}`,
+          (await birthday.getAttribute('type')) === 'text' &&
+            (await phone.getByRole('dialog').count()) === 0
+        );
+        await phone.keyboard.type('05/17/1957');
+        await phone.getByLabel('Mobile phone').tap();
+        const [value, text, room] = await birthday.evaluate(input => [
+          input.value,
+          input.scrollWidth,
+          input.clientWidth,
+        ]);
+        expect(
+          `a birthday decades back is typed and shown whole, ${width}`,
+          value === '05/17/1957' && text <= room,
+          { value, text, room }
+        );
+      } finally {
+        await context.close();
+      }
     }
   },
 

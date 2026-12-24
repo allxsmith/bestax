@@ -29,10 +29,12 @@ out, installs it and starts it.
   place of the original's Bulma markup.
 - The original's scripts are React state now. `ParticipationForm.tsx` keeps the picked talks,
   drives the "Select All" box and its mixed state, and says what the confirm button did.
-- The light or dark choice is bestax's `Theme`, given the scheme from state. A small script in
-  `index.html` writes the visitor's saved choice, or else their system's, before the page
-  first paints, and `src/colorMode.ts` reads and saves it under the same key.
-- `src/index.css` is the original's stylesheet, ported. The logo and the drifting lights behind
+- The light or dark choice is on the gallery's color scheme block, in `src/blocks/color-scheme/`,
+  which keeps it between visits and hands it to bestax's `Theme`. A small script in `index.html`
+  writes a saved choice before the first paint. Until the visitor makes one, the page follows
+  their system.
+- `src/index.css` names the original's colors once, at the top, each with its light and its dark
+  value, and sets the rest of its look through Bulma's variables where Bulma has one. The logo and the drifting lights behind
   the page are drawn by `src/scenes/medal/` and `src/scenes/gala-lights/` (see [Images](#images)),
   and `public/` holds the favicon.
 - Icons are Font Awesome, from its npm package, and the Inter font loads from Google Fonts in
@@ -40,6 +42,12 @@ out, installs it and starts it.
 
 ## Changes from the original
 
+- The page's pieces fade up through bestax's `Reveal`, in place of the original's keyframes, at the
+  same times and over the same distance.
+- The confirm button shows an outline when the keyboard reaches it. The original's glow replaces
+  the ring it would have.
+- Confirming again with the same result is read out again by a screen reader. The original writes the
+  same words over themselves, which can go unread.
 - The talks' boxes are bestax's `Checkbox`, which draws its own box in place of the
   original's restyled native one. It is a little larger, and its border stands out from the
   panel in both schemes.
@@ -48,9 +56,10 @@ out, installs it and starts it.
 - The theme button is named "Dark mode", and says whether it's on as a pressed button. The
   original renamed it "Switch to light mode" while pressed, which a screen reader reads as the
   opposite of what is on.
-- Where the browser blocks storage, the page starts in the visitor's system scheme and the
-  toggle still works. The original's scripts stop with an error there, so it starts light, and
-  the toggle switches the scheme without changing its icon or pressed state.
+- With no choice saved, the page follows the visitor's system scheme as it changes, and where the
+  browser blocks storage the toggle still works. The original's scripts stop with an error there,
+  so it starts light, and the toggle switches the scheme without changing its icon or pressed
+  state.
 - At phone width the time and select columns narrow, so a talk's title no longer wraps a word
   to a line.
 - With reduced motion on, the background lights hold still at the strength they are drawn with.

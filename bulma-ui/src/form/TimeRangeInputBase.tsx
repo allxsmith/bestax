@@ -522,6 +522,7 @@ export const TimeRangeInputBase = forwardRef<
     startRef,
     endRef,
     requestOpen,
+    focusWithin,
     rootHandlers,
     noteStartFocus,
     noteEndFocus,
@@ -533,6 +534,8 @@ export const TimeRangeInputBase = forwardRef<
     disabled,
     onFocus,
     onFocusCapture,
+    onBlur: cleanRest.onBlur,
+    portaledId: popoverId,
   });
 
   // The popover opens with focus on the wheels of the input focused last, so
@@ -859,7 +862,7 @@ export const TimeRangeInputBase = forwardRef<
           textClasses,
           className
         )}
-        onFocus={onFocus}
+        {...focusWithin}
         onFocusCapture={onFocusCapture}
       >
         <div className={classNames(fieldClass, backgroundClasses)}>
@@ -1025,7 +1028,7 @@ export const TimeRangeInputBase = forwardRef<
         ref={containerRef}
         role="group"
         className={classNames(containerClass, bulmaHelperClasses, className)}
-        onFocus={onFocus}
+        {...focusWithin}
         onFocusCapture={onFocusCapture}
       >
         {panel}

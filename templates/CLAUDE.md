@@ -123,6 +123,9 @@ and the fix.
   own patterns (`bulma-ui/src/scss/CLAUDE.md`): colors from Bulma's variables (`--bulma-*`, which
   follow the color scheme), never a hard-coded hex for the UI, Bulma's class prefix, and the
   library's shared mixins, such as its focus outline, for Sass.
+- **Write `backdrop-filter` alone,** and the build adds `-webkit-backdrop-filter`. With the prefixed
+  one written after it, as an original's CSS often has it, the build keeps only that one, and Chrome
+  and Firefox lose the blur. `scripts/template-blur.test.mjs` builds each stylesheet to check.
 - **Each custom piece is reviewed for whether it converts:** a composite, a CSS rule, or a
   hand-built control (a `<button>`, `<input>`, `<select>` or `<textarea>` written directly, or an
   `<a>` styled as a button). The PR that adds one says what it is and why no bestax component
@@ -130,6 +133,18 @@ and the fix.
   (**The checks**), as does its page in the gallery, apart from its components, and #2744 reviews
   what can't convert, for the library.
 - A project's `CLAUDE.md` says the same to an agent working on it, from `_base/CLAUDE.project.md`.
+
+## Naming demo people
+
+The people a template shows are invented, and so are their names. Two rules hold for them:
+
+- **The signed-in person is one person.** The auth kit's demo owner is Casey Miller, initials CM
+  (`_blocks/auth-kit/src/mocks/seed.ts`). A template that names them again, on a team page, an
+  order or a letter, uses the same name and initials.
+- **The name the owner had before Casey isn't used for anyone.** `scripts/templates.test.mjs`
+  refuses it in any file here, tests and comments included, apart from the address the owner was
+  first seeded with, which the auth kit's mock looks for in a returning visitor's browser. The
+  mock renames that visitor's owner too (`renameDemoOwner` in the kit's `mocks/db.ts`).
 
 ## The manifest and the taxonomy
 
@@ -160,11 +175,25 @@ so whatever builds, screenshots or publishes one starts from that.
   the page viewer lists it at. The template's captures fail while a route like that, with a
   title, has no page here, so the two can't drift apart unseen. Every path stays inside the
   template's own folder of a host, so none starts `//` or climbs out with `..`.
+- **The auth kit's own pages stay out of `pages`.** A template that mounts the kit gets all of its
+  pages, and a visitor can open them, but the template lists only the ones that show something of
+  its own: the sign-in and sign-up pages, which carry its art, brand and tagline, and the security
+  center, which shows its app's frame around the kit's account pages. The rest, two-factor, the
+  resets, the legal and error pages among them, are the same page in every template, and listing
+  one adds a picture of it for each size and color scheme. `auth-kit-showcase` lists them instead:
+  every page the kit has that opens on its own, without an emailed link or a sign-in under way. A
+  test in `scripts/templates.test.mjs` reads the kit's pages from its `src/routes.tsx` and holds
+  both sides. It names each exception with its reason, and a template that makes another of the
+  kit's pages its own adds one there.
 - **`card`** names the page the template's card shows, and its preview at the top of its own
-  page, one of `pages`' paths; left out, it's the home page. A dashboard behind a sign-in names
-  the page a signed-in visitor lands on (`/app`).
+  page, one of `pages`' paths; left out, it's the home page.
+- **A page that only redirects is listed once, under the name of the page it opens.** Where `/`
+  sends every visitor on to `/app`, as in a dashboard behind a sign-in, list `/` as the dashboard
+  and leave `/app` out, since the two would be the same picture, and list the sign-in page at
+  `/sign-in`. A test in `scripts/templates.test.mjs` reads the redirects written in a template's
+  `src/App.tsx` and refuses a list that has both ends of one.
 - **A template that holds the auth kit is captured as a visitor sees each page.** A page a
-  signed-out visitor stays on, such as the sign-in page at `/`, is captured signed out. A page
+  signed-out visitor stays on, such as the sign-in page, is captured signed out. A page
   that sends them to the kit's sign-in page is captured signed in as the kit's first demo account,
   through the demo endpoints its mock API serves (`openSignedIn` in
   `scripts/lib/template-shots.mjs`), and one that still sends them there once signed in fails the
@@ -265,7 +294,8 @@ in every template that uses the piece, in one change.
   renders its `ScrollMemory` in the layout every page shares, in place of the router's
   `ScrollRestoration`. The router alone keeps one place for the page a tab opened at and every
   page a plain `#section` link reaches, and Firefox and Safari move to the section before it has
-  noted the place left. `browser-test block:scroll-memory` covers both.
+  noted the place left. `browser-test block:scroll-memory` covers both. `scripts/templates.test.mjs`
+  fails on a template or a part's preview that renders `ScrollRestoration` itself.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
@@ -504,6 +534,9 @@ mascot or hero object per template, seeded scatters of small lights, still under
    side at phone and desktop widths, in light and dark (`prefers-color-scheme`), and check that
    the burger, modals, forms and theme toggles work. Fix upstream bugs minimally and note each one
    in the README.
+   - **Links to `#`.** An original's placeholder links go to the top of the page. Point each at a
+     section, or at the page it names, and leave the `href` off one whose page doesn't exist, so
+     it stays put. Inside a checkbox's label, make it plain words, or a press on it ticks the box. `scripts/templates.test.mjs` fails on a bare `#`.
    - **The look.** Compare what **Setting back the original's look** (below) lists.
    - **Sideways panning.** A screenshot can't show a page that pans sideways under touch. At
      phone width, compare `document.documentElement.scrollWidth` with its `clientWidth` in the
@@ -642,6 +675,21 @@ its own stylesheet:
     button a `--bulma-button-border-width` of `0px` and so pads it for none: set that variable to
     the border's width beside it.
 
+## A typed day a field refuses
+
+A form that takes a typed day follows this rule, so a refusal is neither missed nor stuck:
+
+- **Set** as the input is left with text that isn't a day, or with a day the form can't take, such as
+  an end before its start. The line under the field says why, and the field has `aria-invalid`.
+- **Said once** through a `StatusRegion` that is always on the page, since the focus has gone by then.
+  It isn't said if the refusal goes first, or if a send moves the focus to something that gives the
+  same reason. An alert that gives only one of two reasons leaves the other to be said.
+- **Cleared** when that input is left with a day that reads, or takes one, typed or picked from the
+  calendar, even the day it already had. Closing the calendar with nothing picked clears nothing.
+- **A range keeps a refusal for each end.** It puts back the day it had, so the form stops while
+  either end has one, however often it's sent. dashboard-shell's `RangePicker` is the example.
+  `onChange` gives back the same `Date` for an end it left alone, which tells the two ends apart.
+
 ## The checks
 
 - **`scripts/templates.test.mjs`**, in `pnpm test:scripts`: the taxonomy, each `template.json`
@@ -650,6 +698,7 @@ its own stylesheet:
   scripts run, since StackBlitz installs from it alone. It refuses Tailwind CSS and shadcn in any
   manifest or stylesheet (**Built from bestax-bulma**), and names a template whose code never
   starts the page viewer.
+  It refuses the name the demo owner had before in any file (**Naming demo people**).
   It also names a project that can load its own styles ahead of Bulma's (**Bulma's stylesheet
   first**).
 - **`scripts/template-blocks.test.mjs`**, in `pnpm test:scripts`: the base, each block and scene
@@ -681,6 +730,10 @@ its own stylesheet:
   `saveFile` clicks its link in the page and keeps the file's address a minute, and no other
   template or part sets a link's `download` in its code. So every file a template saves goes
   through the block, and a fix to how files are saved lands in all of them.
+- **`scripts/template-icon-text.test.mjs`**, in `pnpm test:scripts`: an `IconText` takes a leading
+  icon through `iconProps`, never as an `<Icon>` child, since its children share one span and a
+  wrapped line then starts under the icon. Add `display="inline-flex"` and `flexWrap="nowrap"`
+  where the words can wrap.
 - **`scripts/template-coverage.test.mjs`**, in `pnpm test:scripts`: which bestax components each
   template uses, read from its imports by `scripts/lib/template-imports.mjs`, whose header says
   what counts. `scripts/template-coverage.json` lists the components the gallery uses, and the

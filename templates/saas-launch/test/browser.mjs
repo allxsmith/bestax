@@ -13,13 +13,15 @@
  * - Each step of the trial funnel fits its label, count and share with a
  *   gap between them, and the counts line up.
  *
+ * One more checks the trial's form: it takes an email with one @ only.
+ *
  * Each check asserts what it measures is on the page, so none passes with
  * nothing to compare. The faq block's box still widens the home and pricing
  * pages on a small phone (#2822), so no check here reads the page's width.
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
  */
-/* global document, getComputedStyle, Node, NodeFilter */
+/* global document, getComputedStyle, Node, NodeFilter, window */
 
 const PHONES = [320, 360, 375, 390, 768];
 
@@ -265,6 +267,35 @@ const SCENARIOS = {
     }
   },
 
+  // An address with two @ signs is named as the problem, and one that reads
+  // as an address goes through.
+  async 'a-trial-needs-one-at'({ browser, url, expect }) {
+    const { page, close } = await open(browser, url, '/', 1280);
+    await page
+      .locator('main')
+      .getByRole('button', { name: /trial/i })
+      .first()
+      .click();
+    const trial = page.getByRole('dialog');
+    const email = trial.getByLabel('Work email');
+    await email.fill('ana@reyes@company.example');
+    await trial.getByRole('button', { name: 'Send my link' }).click();
+    expect(
+      'an email with two @ signs is refused',
+      (await email.count()) === 1 &&
+        (await email.getAttribute('aria-invalid')) === 'true'
+    );
+    if (await email.count()) {
+      await email.fill('ana.reyes+trial@mail.company.example');
+      await trial.getByRole('button', { name: 'Send my link' }).click();
+      expect(
+        'an address goes through',
+        (await page.getByText('Your link is on its way').count()) === 1
+      );
+    }
+    await close();
+  },
+
   // Each step's label, count and share apart, on the card, the counts and
   // shares each lined up on their right edge.
   async 'funnel-rows-fit'({ browser, url, expect }) {
@@ -391,6 +422,55 @@ const SCENARIOS = {
       await close();
     }
   },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-to-a-section'({ playwright, url, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.endsWith(address));
+          // Some browsers go to the section a moment after the address changes.
+          await page.waitForTimeout(300);
+        };
+        await page.goto(new URL('/', url).href);
+        await press('a[href$="/#faq"]', '/#faq');
+        await page.waitForFunction(() => window.scrollY > 0);
+        await page.waitForTimeout(300);
+        const section = await page.evaluate(() => window.scrollY);
+        expect(`the link goes to its section in ${type}`, section > 0, section);
+        await leaveAt('the page is read on from there', section + 120);
+        await press('a[href$="/pricing"]', '/pricing');
+        await isAt('another page opens at its top', 0);
+        await page.goBack();
+        await isAt('Back returns to where the page was left', section + 120);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -413,7 +493,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, url, expect });
+        await SCENARIOS[name]({ playwright, browser, url, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

@@ -13,6 +13,9 @@
  * The header across the top is the app shell block's, whose own test holds
  * it to the window, so each page is measured with it hidden.
  *
+ * Back, Forward, a reload and the page's own filters are tried in Firefox and
+ * WebKit too.
+ *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
 /* global document, NodeFilter, window, getComputedStyle */
@@ -28,6 +31,46 @@ const PAGES = [
   '/app/territories',
   '/app/account/security',
 ];
+
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * A signed-in page at `width`, with the mock API's worker in charge, and
@@ -52,6 +95,14 @@ async function signedIn(browser, app, width) {
   await page.goto(`${app}/`);
   await page.locator('h1').first().waitFor();
   await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock API answers a little after its worker has the page.
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return headers.get('content-type')?.includes('json');
+    });
+  for (let i = 0; i < 100 && !(await answers()); i++)
+    await page.waitForTimeout(50);
   const problem = await page.evaluate(async () => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
@@ -490,23 +541,53 @@ const SCENARIOS = {
       await close.fill(typed);
       await page.getByLabel('Company').focus();
       const named = await modal
-        .getByText('Use MM/DD/YYYY')
+        .locator('.help')
+        .filter({ hasText: 'Use MM/DD/YYYY' })
         .waitFor({ timeout: 3000 })
         .then(
           () => true,
           () => false
         );
       expect(`${typed} is no day`, named, await close.inputValue());
+      expect(
+        `${typed} is refused aloud`,
+        (await saidAloud(modal, 'Use MM/DD/YYYY')) &&
+          (await close.getAttribute('aria-invalid')) === 'true'
+      );
       await type('01/20/2027');
+      expect(
+        'and a day that is read clears the mark',
+        (await close.getAttribute('aria-invalid')) === null
+      );
     }
+    await leaveThenFill(close, '02/30/2027', '2027-01-20');
+    expect(
+      'a day filled in at once leaves nothing to say',
+      await staysQuiet(modal, 'Use MM/DD/YYYY')
+    );
     // Seven digits could be January 15 or November 5.
     await close.fill('1152027');
     const moved = await pressAndMeasure(
       page.getByRole('button', { name: 'Add the deal' })
     );
     expect('leaving a bad date keeps the button still', moved === 0, moved);
-    await modal.getByText('Use MM/DD/YYYY').waitFor();
+    await modal
+      .locator('.help')
+      .filter({ hasText: 'Use MM/DD/YYYY' })
+      .waitFor();
     expect('half a date sends nothing', sent.length === 0, sent);
+    await type('01/20/2027');
+    await close.fill('1152027');
+    const spot = await page
+      .getByRole('button', { name: 'Add the deal' })
+      .boundingBox();
+    await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    expect(
+      'and says why aloud to someone who goes straight to the button',
+      await saidAloud(modal, 'Use MM/DD/YYYY')
+    );
     await type('01/20/2027');
 
     await page.getByRole('button', { name: 'Choose date' }).click();
@@ -549,41 +630,115 @@ const SCENARIOS = {
     await page.close();
   },
 
-  // A phone gets its own date picker, held to the same days, with the one
-  // calendar icon it draws itself.
-  async 'a-phone-picks-a-close-date-its-own-way'({ browser, app, expect }) {
-    const phone = {
-      newPage: async () => {
-        const context = await browser.newContext({
-          viewport: { width: 390, height: 844 },
-          hasTouch: true,
-          isMobile: true,
-        });
-        return context.newPage();
-      },
-    };
-    const page = await signedIn(phone, app, 390);
-    await page.goto(`${app}/app/deals`);
-    await page.getByRole('button', { name: 'Add a deal' }).first().click();
-    const native = page.locator('.modal input[type="date"]');
-    await native.waitFor();
-    const field = await native.evaluate(input => ({
-      value: input.value,
-      min: input.min,
-      required: input.required,
-      calendars: input
-        .closest('.field')
-        .querySelectorAll('i[class*="calendar"]').length,
-    }));
-    expect(
-      'its own field, with the same rules and no second calendar',
-      field.value === '2027-01-15' &&
-        field.min === '2026-12-16' &&
-        field.required &&
-        field.calendars === 0,
-      field
-    );
-    await page.context().close();
+  // A phone gets the same field, where a day is typed and shown whole.
+  async 'a-phone-types-a-close-date'({ browser, app, expect }) {
+    for (const width of [390, 320]) {
+      const phone = {
+        newPage: async () => {
+          const context = await browser.newContext({
+            viewport: { width, height: 844 },
+            hasTouch: true,
+            isMobile: true,
+          });
+          return context.newPage();
+        },
+      };
+      const page = await signedIn(phone, app, width);
+      await page.goto(`${app}/app/deals`);
+      await page.getByRole('button', { name: 'Add a deal' }).first().click();
+      const close = page.getByLabel('Expected to close');
+      await close.waitFor();
+      await close.fill('12/28/2027');
+      await page.getByLabel('Company').tap();
+      // Read now, since a phone's own field takes over a moment after the page
+      // is drawn.
+      expect(
+        `no browser date field, ${width}`,
+        (await close.getAttribute('type')) === 'text'
+      );
+      const [value, text, room] = await close.evaluate(input => [
+        input.value,
+        input.scrollWidth,
+        input.clientWidth,
+      ]);
+      expect(
+        `a day is typed and shown whole, ${width}`,
+        value === '12/28/2027' && text <= room,
+        { value, text, room }
+      );
+      await page.context().close();
+    }
+  },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-returns-to-the-place'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await signedIn(browser, app, 1280);
+        await page.setViewportSize({ width: 1280, height: 400 });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.includes(address));
+        };
+
+        const [from, to] = ['/app', '/app/reps'];
+        await open(page, app, from);
+        await leaveAt('the first page scrolls', 150);
+        await press(`a[href="${to}"]`, to);
+        await isAt('a link opens a page at its top', 0);
+        await leaveAt('the second page scrolls', 90);
+        await page.goBack();
+        await isAt('Back returns to the place', 150);
+        await page.goForward();
+        await isAt('and so does Forward', 90);
+        await page.reload();
+        await isAt('and a reload', 90);
+
+        for (const [path, name, selector, address] of [
+          [
+            '/app/deals',
+            'a view',
+            'main a[href="/app/deals?view=at-risk"]',
+            'view=at-risk',
+          ],
+        ]) {
+          await open(page, app, path);
+          await leaveAt(`${path} scrolls`, 60);
+          await press(selector, address);
+          await isAt(`${name} keeps ${path} where it is`, 60);
+        }
+
+        // The header's search opens the page's own form without moving it.
+        await open(page, app, '/app/deals');
+        await leaveAt('/app/deals scrolls again', 60);
+        await page.keyboard.press('Control+k');
+        await page.keyboard.type('Add a deal');
+        await page.getByRole('option', { name: 'Add a deal' }).waitFor();
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.search === '?add=1');
+        await isAt('adding from the search keeps the page where it is', 60);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
   },
 };
 
@@ -608,7 +763,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

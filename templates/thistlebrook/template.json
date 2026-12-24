@@ -41,7 +41,8 @@
     "site-navbar",
     "stats-band",
     "step-form",
-    "test-card-field"
+    "test-card-field",
+    "scroll-memory"
   ],
   "scenes": ["card-art", "shine-card"],
   "dependencies": {

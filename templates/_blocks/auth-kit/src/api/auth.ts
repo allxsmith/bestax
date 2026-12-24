@@ -31,10 +31,12 @@ export interface SessionInfo {
 
 // How long the session has left with no activity, as the API answers:
 // null for no limit, 0 once it's over, with timedOut when it ended for want
-// of activity rather than another way (signed out elsewhere, say).
+// of activity, or removed when an owner took the account off the team,
+// rather than another way (signed out elsewhere, say).
 export interface IdleLeft {
   idleMs: number | null;
   timedOut?: boolean;
+  removed?: boolean;
 }
 
 // What the API says about a signed-in account's passkeys, so the browser
@@ -102,10 +104,15 @@ export interface Recovery {
 
 export const authApi = {
   // Signed out is an answer, not an error: the API says 200 with
-  // `user: null`, so no navigation logs a failed request.
+  // `user: null`, so no navigation logs a failed request. `removed` when the
+  // session ended because an owner took the account off the team.
   async session() {
-    const body = await get<SessionInfo | { user: null }>('/api/session');
-    return body.user ? (body as SessionInfo) : null;
+    const body = await get<SessionInfo | { user: null; removed?: boolean }>(
+      '/api/session'
+    );
+    return body.user
+      ? { session: body as SessionInfo, removed: false }
+      : { session: null, removed: 'removed' in body && Boolean(body.removed) };
   },
 
   signOut: () => post('/api/sign-out'),

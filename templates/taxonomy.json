@@ -16,7 +16,8 @@
         {
           "id": "app",
           "label": "App",
-          "description": "A page for a mobile or desktop app, with screenshots and store links."
+          "description": "A page for a mobile or desktop app, with screenshots and store links.",
+          "intro": "Pages for an app people install: its screens on a phone, what it does in a few tools, the reviews, what it costs, and a download that works from a phone or a computer. The screens are bestax components in a frame, so they stay sharp and follow the color scheme, with SegmentedControl to go between them."
         },
         {
           "id": "saas",
@@ -27,7 +28,8 @@
         {
           "id": "waitlist",
           "label": "Waitlist",
-          "description": "A page that takes emails before a launch."
+          "description": "A page that takes emails before a launch.",
+          "intro": "Pages that open before the product does: one form, a reason to leave an address, and an honest word on when the invites go out. After the form comes a place in line and a link to share, so the visit doesn't end at a thank-you. Input, Progress, Steps and CopyButton do most of it, with PinInput to confirm an email."
         },
         {
           "id": "event",
@@ -118,7 +120,8 @@
         {
           "id": "podcast",
           "label": "Podcast",
-          "description": "A show's episodes, each with notes and a player."
+          "description": "A show's episodes, each with notes and a player.",
+          "intro": "A show on the web: the latest episode with a player on the home page, every episode in a list to search and filter by season, and a page per episode with chapters, show notes and a transcript in Tabs, built from Slider, SegmentedControl, Pagination, Tabs and a Modal for following the feed."
         }
       ]
     },
@@ -126,21 +129,25 @@
       "id": "docs",
       "label": "Docs and knowledge",
       "description": "Sites people read to learn a product: guides, references and answers.",
+      "intro": "Sites people come to with a question and leave once it's answered. They live or die by how fast a page is found and how well it reads, so a Command search opens from anywhere, a Menu keeps the whole site in view, a TableOfContents tracks the page, and the words sit in a column of a comfortable width.",
       "children": [
         {
           "id": "documentation",
           "label": "Documentation",
-          "description": "Guides and references with a sidebar, search and code blocks."
+          "description": "Guides and references with a sidebar, search and code blocks.",
+          "intro": "The docs of a library, a tool or an API: guides that teach and a reference to look things up in. An AppFrame holds the sidebar, the page and its contents, CodeBlock shows the code with its Tabs for each language, and Table and Tag lay out the options a function takes."
         },
         {
           "id": "help-center",
           "label": "Help center",
-          "description": "Answers grouped by topic, with search and a way to contact support."
+          "description": "Answers grouped by topic, with search and a way to contact support.",
+          "intro": "Where a customer goes before they write to anyone: topics, short answers and a search that shows results by topic. Cards lay out the topics, a Collapse opens the quick answers in place, and when the page isn't enough, a form with RadioCard and Dropzone sends the question to a person."
         },
         {
           "id": "changelog",
           "label": "Changelog",
-          "description": "What changed in each release, newest first."
+          "description": "What changed in each release, newest first.",
+          "intro": "A product's own news, for people who already use it and want to know what moved. A Timeline runs the releases newest first with a Tag for each kind of change, SegmentedControl and Select narrow them, and each release gets a page of its own with its code in a CodeBlock."
         },
         {
           "id": "wiki",
@@ -230,18 +237,26 @@
         {
           "id": "crm",
           "label": "CRM",
-          "description": "Contacts, deals and a pipeline board."
+          "description": "Contacts, deals and a pipeline board.",
+          "intro": "Who to call next, and why. A CRM keeps each deal, person and promise in one place, so a pipeline of cards moves by dragging or from a Dropdown, a DataTable finds anyone by name, a Timeline tells what was said and when, and Checkboxes tick off what's owed today."
         },
         {
           "id": "project-tracker",
           "label": "Project tracker",
-          "description": "Tasks, boards and timelines for a team's work."
+          "description": "Tasks, boards and timelines for a team's work.",
+          "intro": "Who has what to do, by when, and how far along it is. A board shows each piece of work under where it stands, a Timetable or a calendar puts it on a day, Progress and Steps say how much is left, and each piece opens a page of its own with its details, its files and what was said about it."
         },
         {
           "id": "finance",
           "label": "Finance",
           "description": "Accounts, transactions, budgets and charts of money over time.",
           "intro": "Someone's money in one place: what they have, what they owe, what went out and what is due next. It opens on balances as Stats with a line of where each has been, draws the months with bestax-charts, lists payments with their amounts lined up, and keeps each change that matters, a limit or a transfer, in a short form in a Modal."
+        },
+        {
+          "id": "markets",
+          "label": "Markets",
+          "description": "Prices that move, and the tickets and lists to trade on them.",
+          "intro": "A place to trade: what is on offer and where each price has been, a ticket that says what an order comes to before it goes, and what the account holds. It opens on a Grid of Cards that people sort and filter, draws the prices with bestax-charts, keeps the ticket beside the chart on a wide window and in a Modal on a phone, and has a switch that stops the moving numbers."
         }
       ]
     },
@@ -338,7 +353,8 @@
         {
           "id": "errors",
           "label": "404 and errors",
-          "description": "The pages shown when something is missing or goes wrong."
+          "description": "The pages shown when something is missing or goes wrong.",
+          "intro": "The pages a site shows when something is in the way: not found, no access, a failure, planned work, no connection. Each has one job, to say what happened in plain words and offer a way on, so it is a tag, a heading, a line and a button or two beside a picture, with the page's own help between: a search, a reference to copy, a Countdown. A status page belongs with them, where a Timeline tells an incident's story and a chart shows how the service is running."
         },
         {
           "id": "maintenance",
@@ -427,7 +443,8 @@
         {
           "id": "mobile-app",
           "label": "Mobile app",
-          "description": "Apps for phones and tablets."
+          "description": "Apps for phones and tablets.",
+          "intro": "Apps for phones and tablets. Their sites have to show the app before anyone installs it, send a visitor on a computer to their phone, and keep a changelog and a help center for the people who already have it."
         },
         {
           "id": "web3",
@@ -450,7 +467,8 @@
         {
           "id": "consulting",
           "label": "Consulting",
-          "description": "Advice for businesses, by the project or the hour."
+          "description": "Advice for businesses, by the project or the hour.",
+          "intro": "Consulting runs on relationships and proposals. A site leads with the problems it solves and the people who solve them, and the tools behind it keep the pipeline honest: Steps for where a deal stands, a DescriptionList of its terms, and Tags for who owns it."
         },
         {
           "id": "legal",
@@ -502,12 +520,19 @@
         {
           "id": "investing",
           "label": "Investing",
-          "description": "Brokers, funds and trading."
+          "description": "Brokers, funds and trading.",
+          "intro": "Brokers, exchanges and the desks people trade from: prices that move while you look, an order to place without a mistake, and what the account holds. These pages lean on bestax-charts for candles, areas and heatmaps, a form that shows what an order comes to before it goes, and a switch that stops the moving numbers."
         },
         {
           "id": "personal-finance",
           "label": "Personal finance",
           "description": "Budgeting, saving and planning for one person or a household."
+        },
+        {
+          "id": "markets",
+          "label": "Prediction markets",
+          "description": "Markets where people trade on whether something will happen.",
+          "intro": "Questions with a price: each asks whether something will happen, and what a Yes costs is what the traders think the chance is. These sites have to make a price readable to someone new and keep the rules of each question in reach, so they lean on Cards with the chance in a RingProgress, a line chart of how it has moved, an order book, and Tabs for the trades, the holders and the comments."
         }
       ],
       "intro": "Money: paying, lending, saving and investing, for people who need to trust a figure before they act on it. A finance site states its numbers plainly and keeps its forms short, so it leans on Stats, NumberFormatter and charts for the figures, and on the form components' messages for each step that moves money."
@@ -537,7 +562,8 @@
         {
           "id": "fitness",
           "label": "Fitness",
-          "description": "Gyms, studios and trainers."
+          "description": "Gyms, studios and trainers.",
+          "intro": "Gyms, studios and trainers: what is on this week and which classes still have room, what a membership costs, who coaches, and a way to book a first class without joining."
         },
         {
           "id": "spa-beauty",
@@ -585,6 +611,7 @@
       "id": "travel",
       "label": "Travel and outdoors",
       "description": "Trips, places to stay away from home, and time outside.",
+      "intro": "Trips, stays and flights, sold to people who are picturing themselves there. The pages lead with a scene of the place, then get practical: dates, prices, what's included and what happens when plans change, in tables and lists a phone can show at the gate.",
       "children": [
         {
           "id": "tours",
@@ -599,7 +626,8 @@
         {
           "id": "airlines",
           "label": "Airlines",
-          "description": "Airlines and the services around flying."
+          "description": "Airlines and the services around flying.",
+          "intro": "Airlines and the services around flying, where most visits start with a worry: a bag, a delay, a changed plan. A Table shows today's flights with a Tag for each status, a booking opens from a code and a name, and the rules on bags and refunds are given up front."
         },
         {
           "id": "camping",

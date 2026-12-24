@@ -801,4 +801,57 @@ describe.each(published)('panel placement in %s', file => {
       });
     }
   );
+
+  describe.each([
+    ['DateInput', 'dateinput-trigger'],
+    ['TimeInput', 'timeinput-trigger'],
+    ['DateTimeInput', 'datetimeinput-trigger'],
+  ])('%s trigger icon color', (name, trigger) => {
+    it('inherits the trigger color inside a has-icons-left control', () => {
+      const picker = pickers.find(([label]) => label === name)![1];
+      const { container } = render(
+        <ConfigProvider classPrefix={prefix}>
+          {picker({ position: 'bottom-left', appendToBody: false })}
+        </ConfigProvider>
+      );
+      const icon = container.querySelector<HTMLElement>(
+        `.${prefix}${trigger} .${prefix}icon`
+      );
+      expect(icon).not.toBeNull();
+      expect(icon!.closest(`.${prefix}control`)).toHaveClass(
+        `${prefix}has-icons-left`
+      );
+
+      const rules: CSSStyleRule[] = [];
+      const collect = (list: CSSRuleList) => {
+        for (const rule of Array.from(list)) {
+          if (rule instanceof CSSStyleRule) {
+            if (rule.style.getPropertyValue('color')) rules.push(rule);
+          } else if ('cssRules' in rule) {
+            collect((rule as CSSGroupingRule).cssRules);
+          }
+        }
+      };
+      collect(sheet.cssRules);
+
+      let winner: { rank: Rank; value: string } | undefined;
+      rules.forEach((rule, order) => {
+        const matching = splitList(rule.selectorText).filter(s =>
+          matches(icon!, s)
+        );
+        if (matching.length === 0) return;
+        const rank: Rank = [
+          rule.style.getPropertyPriority('color') ? 1 : 0,
+          0,
+          ...highest(matching.map(specificity)),
+          order,
+        ];
+        if (!winner || compare(rank, winner.rank) >= 0) {
+          winner = { rank, value: rule.style.getPropertyValue('color') };
+        }
+      });
+
+      expect(winner?.value).toBe('inherit');
+    });
+  });
 });

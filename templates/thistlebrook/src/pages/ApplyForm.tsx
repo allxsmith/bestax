@@ -72,7 +72,7 @@ const steps: FormStep<Answers>[] = [
     validate: answers => ({
       firstName: missing(answers.firstName, 'Enter a first name'),
       lastName: missing(answers.lastName, 'Enter a last name'),
-      email: /^\S+@\S+\.\S+$/.test(answers.email)
+      email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(answers.email)
         ? undefined
         : 'Enter an email address, like name@example.com',
       street: missing(answers.street, 'Enter a street'),

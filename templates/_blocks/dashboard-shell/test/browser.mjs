@@ -1,8 +1,9 @@
 /**
  * The dashboard shell, in Chromium against a build of its preview, by
  * docs/scripts/part-browser-test.mjs (`browser-test block:dashboard-shell`):
- * the bar's range, refresh and variables, rows that fold and stay folded,
- * a layout that's edited, saved and cancelled, and a panel's menu.
+ * the bar's range, picked and typed, refresh and variables, rows that fold
+ * and stay folded, a layout that's edited, saved and cancelled, and a panel's
+ * menu.
  *
  * The runner hands in Playwright and the build, so this file imports
  * nothing.
@@ -10,7 +11,47 @@
 
 /* global document, getComputedStyle, window */
 
-export const SCENARIOS = ['bar', 'rows', 'layout', 'panel', 'phone'];
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Types over each of `ends` in turn, then does `last`, before a word is said. */
+async function typeAtOnce(ends, last) {
+  // Lets the last line go, so it can't pass for a new one.
+  await last.page().waitForTimeout(1200);
+  const button = await last.elementHandle();
+  for (const [field, text] of ends) {
+    await field.focus();
+    await field.evaluate((input, typed) => {
+      Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(input),
+        'value'
+      ).set.call(input, typed);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, text);
+  }
+  await button.evaluate(async node => {
+    node.focus();
+    await new Promise(done => setTimeout(done));
+    node.click();
+  });
+}
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const SCENARIOS = ['bar', 'typed', 'rows', 'layout', 'panel', 'phone'];
 
 /** The words of the panels' titles that are broken across two lines. */
 const brokenWords = page =>
@@ -189,6 +230,21 @@ export async function run({
       );
       await page.context().close();
 
+      // What the live-data block's own switch was left at, by another app that
+      // was at this address: this one has no such switch to undo it with.
+      const stale = await open();
+      await stale.evaluate(() =>
+        window.localStorage.setItem('live-switch', 'paused')
+      );
+      await stale.reload();
+      const pause = stale.getByRole('button', { name: 'Live', exact: true });
+      await pause.waitFor();
+      record(
+        "a pause another app's switch left behind doesn't pause it",
+        (await pause.getAttribute('aria-pressed')) === 'true'
+      );
+      await stale.context().close();
+
       const off = await open(undefined, '?refresh=0');
       await off.waitForTimeout(500);
       const opened = await off.locator('[data-ticks]').innerText();
@@ -205,6 +261,259 @@ export async function run({
         await off.getByRole('button', { name: /Every 10s/ }).isVisible()
       );
       await off.context().close();
+    },
+
+    // A range of your own, typed: the days as the field writes them, with
+    // slashes or year first, the calendar staying shut, and a day it can't
+    // take said rather than swapped for the last one without a word.
+    async typed() {
+      const record = recorder('typed');
+      const page = await open();
+      const dialog = page.getByRole('dialog', { name: 'Time range' });
+      await page.getByRole('button', { name: 'Last 6 hours' }).click();
+      const start = dialog.getByLabel('Start date');
+      const end = dialog.getByLabel('End date');
+      const apply = dialog.getByRole('button', { name: 'Apply the range' });
+      // Written in the page, whose calendar the field goes by.
+      const dayAt = (back, locale, options) =>
+        page.evaluate(
+          ([ago, tag, how]) => {
+            const day = new Date();
+            day.setDate(day.getDate() - ago);
+            return day.toLocaleDateString(tag, how);
+          },
+          [back, locale, options]
+        );
+      const words = { month: 'short', day: 'numeric', year: 'numeric' };
+      const want = await dayAt(9, 'en-US', words);
+      const ways = [
+        want,
+        await dayAt(9, 'en-US', { ...words, month: 'long' }),
+        await dayAt(9, 'en-US'),
+        await dayAt(9, 'en-CA'),
+      ];
+      await start.click();
+      record(
+        'the field keeps the focus, with the calendar shut',
+        (await start.evaluate(node => node === document.activeElement)) &&
+          (await page.getByRole('grid').count()) === 0
+      );
+      // The field writes a day its own way a moment after it's left.
+      const reads = async day => {
+        await end.focus();
+        await page.waitForTimeout(200);
+        const shown = await start.inputValue();
+        return { ok: shown === day, shown };
+      };
+      const other = await dayAt(5, 'en-US', words);
+      for (const way of ways) {
+        await start.fill(other);
+        const before = await reads(other);
+        await start.click();
+        await page.keyboard.press('ControlOrMeta+a');
+        await page.keyboard.type(way);
+        const after = await reads(want);
+        record(
+          `${way} is read as typed`,
+          before.ok && after.ok,
+          `${before.shown} -> ${after.shown}`
+        );
+      }
+
+      await start.fill('31/12/2026');
+      await end.fill(await dayAt(1, 'en-US', words));
+      await apply.focus();
+      record(
+        'typing the other day keeps the line about this one',
+        await dialog.locator('.help').filter({ hasText: '31/12' }).isVisible()
+      );
+
+      for (const [text, says] of [
+        ['31/12/2026', /31\/12\/2026.*isn't a day/],
+        ['Feb 30, 2026', /Feb 30, 2026.*isn't a day/],
+        [await dayAt(-40, 'en-US', words), /hasn't come yet/],
+      ]) {
+        await start.fill(text);
+        await apply.click();
+        const alert = (await dialog.count())
+          ? await dialog.getByRole('alert').innerText()
+          : 'the range applied';
+        record(`${text} stops Apply, which says why`, says.test(alert), alert);
+        if (await dialog.count()) await apply.click();
+        record(
+          'and stops it again when nothing has changed',
+          (await dialog.count()) === 1 &&
+            says.test(await dialog.getByRole('alert').innerText())
+        );
+        await start.fill(text);
+        await end.focus();
+        record(
+          `the line under the days says so of ${text}`,
+          await dialog.locator('.help').filter({ hasText: says }).isVisible()
+        );
+        record(
+          'and it is said aloud, with the days marked wrong',
+          (await saidAloud(dialog, says)) &&
+            (await start.getAttribute('aria-invalid')) === 'true'
+        );
+        await start.fill(want);
+        await end.focus();
+        record(
+          'and goes back to the example once a day is read',
+          (await dialog.getByText('Like Dec 5, 2026').isVisible()) &&
+            (await start.getAttribute('aria-invalid')) === null
+        );
+      }
+      await start.fill('31/12/2026');
+      await end.fill('30/12/2026');
+      await apply.focus();
+      await end.fill(await dayAt(1, 'en-US', words));
+      await apply.focus();
+      record(
+        'putting the end right leaves the start marked',
+        await dialog.locator('.help').filter({ hasText: '31/12' }).isVisible()
+      );
+      const held = await dayAt(1, 'en-US', words);
+      const heldDate = await dayAt(1, 'en-US', { day: 'numeric' });
+
+      // The day each end holds is one the calendar can pick again.
+      await start.fill(held);
+      await end.fill(held);
+      await apply.focus();
+      await typeAtOnce(
+        [
+          [start, '31/12/2026'],
+          [end, '30/12/2026'],
+        ],
+        apply
+      );
+      record(
+        'an alert that gives one reason leaves the other to be said',
+        (await saidAloud(dialog, '30/12/2026')) &&
+          (await dialog.getByRole('alert').innerText()).includes('31/12/2026')
+      );
+      await typeAtOnce(
+        [
+          [start, '31/12/2026'],
+          [end, '31/12/2026'],
+        ],
+        apply
+      );
+      record(
+        'even when both were typed the same',
+        await saidAloud(dialog, '31/12/2026')
+      );
+      const calendar = page.getByRole('grid');
+      const openCalendar = async () => {
+        await dialog.getByRole('button', { name: /^Choose date/ }).click();
+        await calendar.waitFor();
+      };
+      const pick = date =>
+        calendar
+          .locator('button:not([class*="outside"])')
+          .filter({ hasText: new RegExp(`^${date}$`) })
+          .click();
+      await openCalendar();
+      await page.keyboard.press('Escape');
+      await calendar.waitFor({ state: 'detached' });
+      record(
+        'closing the calendar with nothing picked clears nothing',
+        await dialog
+          .locator('.help')
+          .filter({ hasText: '“31/12/2026”' })
+          .isVisible()
+      );
+      await openCalendar();
+      await pick(heldDate);
+      await pick(heldDate);
+      await calendar.waitFor({ state: 'detached' });
+      record(
+        'picking the days it already had clears both',
+        (await start.getAttribute('aria-invalid')) === null &&
+          !(await dialog
+            .locator('.help')
+            .filter({ hasText: "isn't a day" })
+            .isVisible())
+      );
+      await start.fill('31/12/2026');
+      await end.focus();
+      await start.focus();
+      await apply.focus();
+      record(
+        'and so does leaving the day the field put back',
+        (await start.getAttribute('aria-invalid')) === null
+      );
+      await typeAtOnce(
+        [
+          [start, '31/12/2026'],
+          [end, held],
+          [start, held],
+        ],
+        end
+      );
+      record(
+        'a day put right at once leaves nothing to say',
+        await staysQuiet(dialog, '31/12/2026')
+      );
+      await start.fill(want);
+      const early = await dayAt(12, 'en-US', words);
+      const before = /comes before the start/;
+      await end.fill(early);
+      await start.focus();
+      record(
+        'an end before the start says so under the days',
+        await dialog.locator('.help').filter({ hasText: before }).isVisible()
+      );
+      // Moving the start back doesn't bring that end with it.
+      await start.fill(await dayAt(14, 'en-US', words));
+      await apply.click();
+      const stopped = (await dialog.count())
+        ? await dialog.getByRole('alert').innerText()
+        : 'the range applied';
+      record('and stops Apply', before.test(stopped), stopped);
+      await end.fill(await dayAt(2, 'en-US', words));
+      await apply.click();
+      record('the typed days apply', (await dialog.count()) === 0);
+      await page.context().close();
+
+      const context = await browser.newContext({
+        viewport: { width: 320, height: 844 },
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: 'reduce',
+      });
+      const phone = await context.newPage();
+      await phone.goto(`${app}/`);
+      await phone.getByRole('button', { name: 'Last 6 hours' }).tap();
+      const modal = phone.getByRole('dialog', { name: 'Time range' });
+      await modal.getByLabel('Start date').fill(want);
+      await modal.getByLabel('End date').tap();
+      const { kinds, rights, edge } = await modal.evaluate(box => {
+        const inputs = [...box.querySelectorAll('input:not([type="hidden"])')];
+        const right = node => Math.round(node.getBoundingClientRect().right);
+        return {
+          kinds: inputs.map(input => input.type),
+          rights: inputs.map(right),
+          edge: right(
+            [...box.querySelectorAll('button')].find(button =>
+              button.innerText.includes('Apply')
+            )
+          ),
+        };
+      });
+      record(
+        'a phone gets the same fields, and reads the same day',
+        kinds.length === 4 &&
+          kinds.every(kind => kind === 'text') &&
+          (await modal.getByLabel('Start date').inputValue()) === want,
+        kinds.join()
+      );
+      record(
+        'at 320px no field sticks out past the button',
+        Math.max(...rights) <= edge,
+        `${rights.join()} in ${edge}`
+      );
+      await context.close();
     },
 
     async rows() {

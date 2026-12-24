@@ -18,6 +18,7 @@ import {
   Paragraph,
   SegmentedControl,
   Span,
+  StatusRegion,
   Tag,
   Toast,
   TreeSelect,
@@ -27,6 +28,12 @@ import { PROJECTS, type ProjectId } from '../../chat/seed.ts';
 import { snippetOf, useChats, wordsOf, type Chat } from '../../chat/store.tsx';
 import { pageOf, useAddress } from '../../composites/useAddress.ts';
 import { useKeepFocus } from '../../composites/useKeepFocus.ts';
+import {
+  DAY_FORMAT,
+  parseDay,
+  sayWhy,
+  useRefused,
+} from '../../composites/typedDay.ts';
 import { MenuPopover } from '../../composites/MenuPopover.tsx';
 import { ProjectTag } from '../../composites/ProjectTag.tsx';
 import { DocPage, PageHead } from '../../composites/app/Page.tsx';
@@ -96,6 +103,14 @@ export function History() {
   const { q: query, from, to } = chosenBy;
   const filter = FILTERS.find(each => each === chosenBy.show) ?? 'all';
   const range = useMemo<Range>(() => [dayOf(from), dayOf(to)], [from, to]);
+  const { refused, settle, said, onBlur } = useRefused(
+    parseDay,
+    range,
+    (date, end) =>
+      end === 1 && range[0] && date < range[0]
+        ? 'The last day comes before the first'
+        : undefined
+  );
   const [picked, setPicked] = useState<string[]>([]);
   const [toast, setToast] = useState<{ key: number; text: string }>();
   const [deleting, setDeleting] = useState<string[]>();
@@ -224,7 +239,7 @@ export function History() {
 
       <Flex
         justifyContent="space-between"
-        alignItems="flex-end"
+        alignItems="flex-start"
         flexWrap="wrap"
         gap="3"
         mb="4"
@@ -248,17 +263,38 @@ export function History() {
             Archived
           </SegmentedControl.Segment>
         </SegmentedControl>
-        <DateRangeInput
-          aria-label="Last active between"
-          placeholder="Any date"
-          size="small"
-          controlSize="small"
-          value={range}
-          position="bottom-right"
-          onChange={next =>
-            choose({ from: dayText(next[0]), to: dayText(next[1]), page: '' })
-          }
-        />
+        <Block mb="0" onBlur={onBlur}>
+          <DateRangeInput
+            aria-label="Last active between"
+            placeholder="Any date"
+            format={DAY_FORMAT}
+            locale="en-US"
+            parse={parseDay}
+            // The calendar opens from its button, since one that opened with
+            // the field would take the focus from anyone typing.
+            openOnFocus={false}
+            mobileNative={false}
+            iconLeftName=""
+            triggerIconName="calendar-day"
+            // Always a line here, so one that comes as the field is left
+            // doesn't move what's being pressed.
+            message={refused?.why ?? 'Last active, as MM/DD/YYYY'}
+            messageColor={refused ? 'danger' : undefined}
+            aria-invalid={refused ? true : undefined}
+            size="small"
+            controlSize="small"
+            value={range}
+            position="bottom-right"
+            onChange={next => {
+              choose({
+                from: dayText(next[0]),
+                to: dayText(next[1]),
+                page: '',
+              });
+            }}
+          />
+          <StatusRegion items={said} describe={sayWhy} />
+        </Block>
       </Flex>
 
       {chosen.length > 0 && (
@@ -317,6 +353,7 @@ export function History() {
             >
               <Button
                 onClick={() => {
+                  settle();
                   choose({ q: '', show: '', from: '', to: '', page: '' });
                   keepFocus('#search-chats');
                 }}

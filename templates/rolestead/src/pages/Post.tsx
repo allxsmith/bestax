@@ -414,7 +414,7 @@ export function Post() {
                             icon="hourglass-half"
                             value={form.closing}
                             onChange={set('closing')}
-                            isWrong={Boolean(problem('closing'))}
+                            problems={problems}
                           />
                         </Cell>
                       </Grid>

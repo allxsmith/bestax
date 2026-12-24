@@ -1,0 +1,118 @@
+/*
+ * The few rules the components can't set. Each takes its values from
+ * Bulma's own variables, so it follows the color scheme.
+ */
+
+/*
+ * Titles in Oswald, upper case. Bulma sets a title's family on .title
+ * itself, so neither Theme nor a family helper reaches it.
+ */
+.title {
+  font-family: 'Oswald Variable', 'Arial Narrow', sans-serif;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* The home page's headline is larger than Bulma's largest title. */
+.yard-headline.title {
+  font-size: clamp(2.75rem, 8vw, 4.5rem) !important;
+  line-height: 1.05;
+}
+
+/* The page you're on is underlined in the navbar, as its links are plain. */
+.yard-nav a.navbar-item[aria-current='page'] {
+  box-shadow: inset 0 -3px 0 var(--bulma-primary-on-scheme);
+}
+
+@media (min-width: 1024px) {
+  .yard-nav a.navbar-item[aria-current='page'] {
+    box-shadow: inset 0 -3px 0 currentcolor;
+  }
+}
+
+/*
+ * The scene fades out under the band's words. It fills the band, which no
+ * helper prop can ask of the picture's own box.
+ */
+.yard-scene {
+  height: 100%;
+  mask-image: linear-gradient(
+    to right,
+    transparent 20%,
+    rgb(0 0 0 / 35%) 45%,
+    #000 75%
+  );
+}
+
+/* The trail home in white: Bulma's link color is too dark for the band. */
+.yard-crumbs {
+  --bulma-breadcrumb-item-color: #fff;
+  --bulma-breadcrumb-item-hover-color: #fff;
+  --bulma-breadcrumb-item-active-color: #fff;
+}
+
+/* Today's classes sit over the foot of the home page's band. */
+.yard-lift {
+  position: relative;
+  z-index: 1;
+  margin-top: -2rem;
+}
+
+@media (min-width: 769px) {
+  .yard-hero {
+    padding-bottom: 3rem;
+  }
+
+  .yard-lift {
+    margin-top: -4rem;
+  }
+}
+
+/*
+ * A class in the week's grid is a Button whose words run over several lines,
+ * from the left, where a button's sit on one line in the middle.
+ */
+.yard-tile.button {
+  align-items: flex-start;
+  height: auto;
+  justify-content: flex-start;
+  padding: 0.5rem;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.yard-tile.button .icon:first-child:last-child {
+  margin-inline: 0;
+}
+
+/* Seven days share the width of a phone, so each gives up its side padding. */
+.yard-day.button {
+  flex: 1 1 0;
+  height: auto;
+  min-width: 0;
+  padding-inline: 0;
+}
+
+/* The week's name keeps its width, so the arrows stay put as it changes. */
+.yard-week {
+  min-width: 9.5rem;
+}
+
+/* A rule over each format in a class type's card. */
+.yard-ruled {
+  border-top: 1px solid var(--bulma-border);
+}
+
+/* An address too long for a phone's line breaks. */
+.yard-break {
+  overflow-wrap: anywhere;
+}
+
+/* The summary follows the join form down the page from the desktop up. */
+@media (min-width: 1024px) {
+  .yard-sticky {
+    position: sticky;
+    top: 1.5rem;
+  }
+}

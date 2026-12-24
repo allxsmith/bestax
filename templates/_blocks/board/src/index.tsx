@@ -334,7 +334,7 @@ export function Board<T>({
                   }}
                   onDrop={event => dragged && drop(event, column)}
                 >
-                  <Block mb="3" px="1">
+                  <Block mb="3">
                     <Flex alignItems="center" flexWrap="wrap" gap="1">
                       <Span
                         aria-hidden

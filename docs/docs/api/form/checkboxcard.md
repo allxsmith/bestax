@@ -273,6 +273,32 @@ Here the padding is tighter and a checked edge is three pixels:
 />
 ```
 
+### With bestax-forms
+
+[`FormCheckboxCard`](../forms/formcheckboxcard.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds `true` or `false`, validates it with a schema, and shows the field's error under the card. For several cards that fill one array, put them in a [`FormCheckboxes`](../forms/formcheckboxes.md).
+
+```tsx live
+import { z } from 'zod';
+
+function Plan() {
+  const schema = z.object({ backups: z.boolean() });
+  const form = useForm({ schema, defaultValues: { backups: false } });
+
+  return (
+    <Form form={form} aria-label="Plan" onSubmit={() => {}}>
+      <Field>
+        <FormCheckboxCard
+          name="backups"
+          title="Daily backups"
+          description="Kept for 30 days."
+        />
+      </Field>
+      <FormSubmit>Order</FormSubmit>
+    </Form>
+  );
+}
+```
+
 ---
 
 ## Accessibility
