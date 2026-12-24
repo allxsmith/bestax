@@ -184,6 +184,9 @@ export const RadioCard = forwardRef<HTMLInputElement, RadioCardProps>(
     const titleClass = usePrefixedClassNames('radio-card-title');
     const descriptionClass = usePrefixedClassNames('radio-card-description');
 
+    // React 18 writes `value={undefined}` as `value=""`, and a checked input
+    // then posts '' where the browser sends 'on', so the attribute is spread
+    // only when a value was given (#3035).
     return (
       <label className={classNames(cardClass, bulmaHelperClasses, className)}>
         <input
@@ -191,7 +194,7 @@ export const RadioCard = forwardRef<HTMLInputElement, RadioCardProps>(
           type="radio"
           disabled={disabled}
           name={effectiveName}
-          value={value}
+          {...(value !== undefined && { value })}
           checked={effectiveChecked}
           defaultChecked={effectiveDefaultChecked}
           onChange={handleChange}

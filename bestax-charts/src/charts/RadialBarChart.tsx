@@ -9,6 +9,7 @@ import {
   type LabelProps,
   type RadialBarProps,
 } from 'recharts';
+import { useSteadyAnimation } from '../internal/animation';
 import { ChartFrame, chartSize } from '../internal/ChartFrame';
 import { chartTokens } from '../internal/colors';
 import { useSlices, type SliceChartProps } from '../internal/slices';
@@ -206,6 +207,17 @@ export const RadialBarChart = forwardRef<HTMLElement, RadialBarChartProps>(
       value: Math.min(Math.max(Number(entry.value) || 0, 0), full),
     }));
 
+    const animation = useSteadyAnimation(bars, [
+      full,
+      barSize,
+      startAngle,
+      endAngle,
+      width,
+      height,
+      radialBarProps,
+      chartProps,
+    ]);
+
     return (
       <ChartFrame
         ref={ref}
@@ -239,6 +251,7 @@ export const RadialBarChart = forwardRef<HTMLElement, RadialBarChartProps>(
               barSize={barSize}
               background={hasBackground ? { fill: chartTokens.track } : false}
               {...radialBarProps}
+              {...animation.animate('bars', radialBarProps)}
             >
               {shown.map(slice => (
                 <Cell key={slice.name} fill={slice.fill} />
@@ -255,6 +268,7 @@ export const RadialBarChart = forwardRef<HTMLElement, RadialBarChartProps>(
               ) : null}
             </RadialBar>
             {tooltip}
+            {animation.watch}
             {children}
           </RechartsRadialBarChart>
         )}

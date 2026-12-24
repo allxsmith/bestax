@@ -1,0 +1,95 @@
+import { useEffect } from 'react';
+import { NavLink, Outlet, useMatches } from 'react-router';
+import { Button, Icon, Theme } from '@allxsmith/bestax-bulma';
+import { SchemeToggle, useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
+import { SiteFooter } from './blocks/site-footer';
+import { SiteNavbar } from './blocks/site-navbar';
+import { Brand } from './composites/Brand';
+import { NAV, PRODUCT } from './content';
+
+/** The browser tab takes the deepest page's title. */
+function usePageTitle() {
+  const matches = useMatches();
+  const title = matches
+    .map(match => (match.handle as { title?: string } | undefined)?.title)
+    .filter(Boolean)
+    .pop();
+  useEffect(() => {
+    document.title =
+      title && title !== 'Home'
+        ? `${title} - ${PRODUCT.title}`
+        : `${PRODUCT.title} - ${PRODUCT.tagline}`;
+  }, [title]);
+}
+
+/**
+ * Every page, between the navbar and the footer. The site's primary is
+ * Bulma's own link color, taken from its variables, so its buttons and the
+ * blocks' tiles and tags are the brand's indigo.
+ */
+export function Layout() {
+  const { mode } = useColorMode();
+  usePageTitle();
+  return (
+    <Theme
+      isRoot
+      colorMode={mode}
+      primaryH="var(--bulma-link-h)"
+      primaryS="var(--bulma-link-s)"
+      primaryL="var(--bulma-link-l)"
+      bulmaVars={{
+        '--bulma-primary-invert-l': 'var(--bulma-link-invert-l)',
+        // Bulma works out a text shade at build time for its default primary, so
+        // this points it at the link color's stock one.
+        '--bulma-primary-on-scheme-l': 'var(--bulma-link-on-scheme-l)',
+      }}
+    >
+      <div className="tape-page">
+        <SiteNavbar
+          contained
+          transparent
+          className="tape-nav"
+          brand={<Brand />}
+          links={NAV}
+          touchActions={<SchemeToggle />}
+          actions={
+            <>
+              <SchemeToggle className="tape-touch-hidden" />
+              <Button as={NavLink} to="/spot" color="primary" isOutlined>
+                <Icon name="ticket" />
+                <span>Check your spot</span>
+              </Button>
+            </>
+          }
+        />
+        <main id="main">
+          <Outlet />
+        </main>
+      </div>
+      <SiteFooter
+        brand={<Brand />}
+        about="Records the requests your service really gets, and replays them against your branch before you merge."
+        columns={[
+          {
+            title: 'Tapewright',
+            items: [
+              { label: 'Build log', to: '/build-log' },
+              { label: 'Why', to: '/why' },
+            ],
+          },
+          {
+            title: 'The waitlist',
+            items: [
+              { label: 'Join the waitlist', to: '/#join' },
+              { label: 'Check your spot', to: '/spot' },
+              { label: 'Leave the waitlist', to: '/leave' },
+            ],
+          },
+        ]}
+        copyright="© 2026 Tapewright, Inc. An invented company, made for a bestax template."
+      />
+      <ScrollMemory />
+    </Theme>
+  );
+}

@@ -31,6 +31,8 @@ import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
  * `Control` in a `Field` instead.
  * @extraProp {string} [className] - Additional CSS classes for the root `<div>`.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Forwarded to the `<input>`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its button and the popover, or the inline calendar. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its button and the popover, or the inline calendar. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
  */
 export interface MultiDateInputProps
   extends

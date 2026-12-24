@@ -32,8 +32,8 @@ export interface KpiTileProps extends Omit<
   /**
    * The figure: a number, which `format` writes, or text of your own. It
    * keeps to one line: where the tile is narrower than the figure at its
-   * size, it takes the size that fits, down to three quarters of its size,
-   * and a figure that would need smaller wraps.
+   * size, it takes the size that fits, down to just over the label's size, and
+   * a figure that would need smaller wraps.
    */
   value: ReactNode;
   /** `Intl.NumberFormat` options for a number `value`. */
@@ -67,15 +67,18 @@ export interface KpiTileProps extends Omit<
   children?: ReactNode;
 }
 
-/** The smallest a figure takes to keep its line, as a share of its size. */
-const SMALLEST = 0.75;
+/**
+ * The smallest a figure goes to keep its line, in rem: still larger than its
+ * label, and larger again for a reader who enlarges the page's text.
+ */
+const SMALLEST = 0.875;
 
 /**
  * Keeps the figure on one line. Stat lets a figure too wide for its box
  * break anywhere, mid-number, so here it can't wrap, and where the tile is
  * narrower than the figure at its size, it takes the size that fits, down to
- * three quarters of its size. A figure that would need smaller wraps as Stat
- * wraps one, so text a reader enlarges stays enlarged. The line keeps its
+ * `SMALLEST`. A figure that would need smaller wraps as Stat wraps one, so
+ * text a reader enlarges stays enlarged. The line keeps its
  * height, so the notes and the foot under it stay where a neighbor's are. It
  * fits again whenever the figure's room or its text changes width: a new
  * width, value, format or locale, or a web font loading.
@@ -99,7 +102,10 @@ function useFigureFits(size: KpiTileProps['size'], loading: boolean) {
       let needs = words.getBoundingClientRect().width;
       if (room <= 0 || needs <= room) return;
       const natural = parseFloat(style.fontSize);
-      if (room / needs < SMALLEST) {
+      const rem = parseFloat(
+        getComputedStyle(document.documentElement).fontSize
+      );
+      if ((natural * room) / needs < SMALLEST * rem) {
         element.style.whiteSpace = 'normal';
         return;
       }

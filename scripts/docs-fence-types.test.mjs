@@ -17,7 +17,7 @@
  * `docs/src/theme/CodeBlock/sandbox/moduleLines.mjs`), and react-live wraps
  * what is left in `return (…)`, so
  * the fence is one expression: an element or a function. The module here
- * drops the same lines, with the same `isModuleLine`, and exports that
+ * drops the same lines, with the same `moduleLineMask`, and exports that
  * expression. An `import type` line
  * stays, since the site drops it only because types do not run, and it is how
  * an example names a library type. Every other name comes from what the site
@@ -61,7 +61,7 @@ import { fenceSpans, splitLines } from './lib/api-page.mjs';
 import { appCompilerOptions } from './lib/template-tsconfig.mjs';
 import { withoutCoverage } from './lib/without-coverage.mjs';
 import { toExampleModule } from '../docs/src/theme/CodeBlock/sandbox/example.mjs';
-import { isModuleLine } from '../docs/src/theme/CodeBlock/sandbox/moduleLines.mjs';
+import { moduleLineMask } from '../docs/src/theme/CodeBlock/sandbox/moduleLines.mjs';
 import {
   EXTRA_PACKAGES,
   exportClashes,
@@ -192,9 +192,10 @@ function asModule(body, { libraryNames, packageNames, docsOnlyModule }) {
       .map(([name, names]) => `import { ${names.join(', ')} } from '${name}';`),
     `import { ${DOCS_ONLY_NAMES.join(', ')} } from ${JSON.stringify(docsOnlyModule)};`,
   ];
-  const lines = body.map(line => {
+  const dropped = moduleLineMask(body);
+  const lines = body.map((line, i) => {
     if (line.trim().startsWith('import type ')) return line;
-    return isModuleLine(line) ? '' : line;
+    return dropped[i] ? '' : line;
   });
   const code = lines.map((line, i) =>
     line.trim() && !line.trim().startsWith('import type ') ? i : -1
@@ -524,6 +525,16 @@ const FIXTURES = [
     ].join('\n')
   ),
   page(
+    'fixture/template-import.md',
+    [
+      'function example() {',
+      '  const snippet = `',
+      "import { Box } from 'bestax-bulma';`;",
+      '  return <Box>{snippet}</Box>;',
+      '}',
+    ].join('\n')
+  ),
+  page(
     'fixture/trailing-comment.md',
     ['<Button color="primary">', '  Go', '</Button>', '// a note'].join('\n')
   ),
@@ -709,6 +720,10 @@ describe('the docs live examples type-check', () => {
       found[0],
       /^fixture\/imports-key\.md:7: TS2339 Property 'missing' /
     );
+  });
+
+  it('keeps an import line inside a template literal (#2673)', () => {
+    assert.deepEqual(about('fixture/template-import.md'), []);
   });
 
   it('binds the docs-only components, as the live scope does', () => {

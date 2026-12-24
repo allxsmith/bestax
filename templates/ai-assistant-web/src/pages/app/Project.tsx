@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, matchPath, useLocation, useNavigate } from 'react-router';
 import {
   Block,
@@ -21,6 +21,7 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { ProjectIcon, whenLabel } from '../../blocks/chat-sidebar';
+import { useScrollPlace } from '../../blocks/scroll-memory';
 import { PROJECTS } from '../../chat/seed.ts';
 import { snippetOf, useChats } from '../../chat/store.tsx';
 import { CapNotice } from '../../composites/Notices.tsx';
@@ -74,6 +75,30 @@ export function Project() {
   const project = PROJECTS.find(p => p.id === id) ?? PROJECTS[0];
   // Keyed by the project, so one project's edits never show on another.
   return <ProjectPage key={project.id} project={project} />;
+}
+
+/**
+ * What scrolls on the page, which Back returns to where it was left. Each
+ * layout draws its own, so the place is still kept after the window's width
+ * changes the layout.
+ */
+function Scroller({
+  style,
+  children,
+}: {
+  style: CSSProperties;
+  children: ReactNode;
+}) {
+  const place = useScrollPlace();
+  return (
+    <Flex
+      ref={place}
+      flexDirection="column"
+      style={{ overflowY: 'auto', ...style }}
+    >
+      {children}
+    </Flex>
+  );
 }
 
 function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
@@ -324,17 +349,15 @@ function ProjectPage({ project }: { project: (typeof PROJECTS)[number] }) {
 
   if (narrow)
     return (
-      <Block mb="0" style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto' }}>
+      <Scroller style={{ flexGrow: 1, minHeight: 0 }}>
         {main}
         {side}
-      </Block>
+      </Scroller>
     );
   return (
     <Splitter height="100%" style={{ flexGrow: 1, minHeight: 0 }}>
       <Splitter.Pane label="Chats" defaultSize={62} minSize={40}>
-        <Block mb="0" style={{ height: '100%', overflowY: 'auto' }}>
-          {main}
-        </Block>
+        <Scroller style={{ height: '100%' }}>{main}</Scroller>
       </Splitter.Pane>
       <Splitter.Pane label="Instructions and files" minSize={24}>
         <Block mb="0" style={{ height: '100%', overflowY: 'auto' }}>

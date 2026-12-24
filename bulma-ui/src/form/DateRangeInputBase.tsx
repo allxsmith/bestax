@@ -90,6 +90,8 @@ const EMPTY_RANGE: DateRangeValue = [null, null];
  * since Bulma's `.input` sets its own background. The text helpers go on the
  * root and on both `<input>`s too, which take no alignment or case from
  * around them. Inline they all go on the root.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: both inputs, the button and the popover, or the inline calendar.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: both inputs, the button and the popover, or the inline calendar.
  */
 export interface DateRangeInputBaseProps
   extends
@@ -101,7 +103,13 @@ export interface DateRangeInputBaseProps
   /**
    * Controlled range, start first. Either end may be `null`, and
    * `[null, null]` is empty. With `granularity`, an end anywhere in a week,
-   * month, quarter or year reads as that period.
+   * month, quarter or year reads as that period. A typed change you turn
+   * down, by leaving `value` as it was, stays on show while the user is in
+   * that input, and the input shows its end of `value` again once they leave
+   * it. Moving to the other input counts as leaving it, though that isn't a
+   * blur of the range. When focus leaves the range from an input, the text
+   * is put right after `onBlur` has run, so the input still holds the typed
+   * text in a blur handler. Go by the `value` you hold there.
    */
   value?: DateRangeValue | undefined;
   /** Initial range for uncontrolled usage. */
@@ -120,8 +128,10 @@ export interface DateRangeInputBaseProps
   /** Fired when the popover closes. */
   onClose?: () => void;
   /**
-   * Earliest selectable date, for either end. A `min` before year 1 is raised
-   * to 1 January of year 1, where the range starts without one too.
+   * Earliest selectable date, for either end. Its time of day doesn't count,
+   * so `min={new Date()}` allows today, which commits as today at midnight. A
+   * `min` before year 1 is raised to 1 January of year 1, where the range
+   * starts without one too.
    */
   min?: Date | undefined;
   /** Latest selectable date, for either end. */
@@ -496,8 +506,10 @@ export const DateRangeInputBase = forwardRef<
   const start = usePeriodStart(range[0], granularity, firstDayOfWeek);
   const end = usePeriodStart(range[1], granularity, firstDayOfWeek);
 
-  // Nothing before year 1 is in range, as in HTML's date inputs.
-  const lowerBound = useMemo(() => floorMin(min), [min]);
+  // Nothing before year 1 is in range, as in HTML's date inputs. The range's
+  // ends are midnights, so the bound is too, or a `min` with a time of day
+  // would rule out the day it falls on.
+  const lowerBound = useMemo(() => startOfDay(floorMin(min)), [min]);
   // The bounds widened to the periods holding them, so the week, month,
   // quarter or year of `min` stays in reach.
   const periodMin = useMemo(
@@ -662,6 +674,7 @@ export const DateRangeInputBase = forwardRef<
     startRef,
     endRef,
     requestOpen,
+    focusWithin,
     rootHandlers,
     noteStartFocus,
     noteEndFocus,
@@ -673,6 +686,8 @@ export const DateRangeInputBase = forwardRef<
     disabled,
     onFocus,
     onFocusCapture,
+    onBlur: cleanRest.onBlur,
+    portaledId: popoverId,
   });
 
   const commitRange = useCallback(
@@ -953,7 +968,7 @@ export const DateRangeInputBase = forwardRef<
           textClasses,
           className
         )}
-        onFocus={onFocus}
+        {...focusWithin}
         onFocusCapture={onFocusCapture}
       >
         <div className={classNames(fieldClass, backgroundClasses)}>
@@ -1079,7 +1094,7 @@ export const DateRangeInputBase = forwardRef<
         ref={containerRef}
         role="group"
         className={classNames(containerClass, bulmaHelperClasses, className)}
-        onFocus={onFocus}
+        {...focusWithin}
         onFocusCapture={onFocusCapture}
       >
         {calendar}

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gableway - find your place in Sablewater</title>
+    <meta
+      name="description"
+      content="Gableway is an invented real estate agency in an invented town: homes to buy and rent beside a map, a page for each, tours to book, saved homes to compare, and free valuations."
+    />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Bulma's scheme before the first paint: the saved mode, or no
+      // attribute, so Bulma follows the OS. src/blocks/color-scheme saves
+      // under the same key.
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('theme');
+        } catch {
+          // Storage is blocked, so Bulma follows the OS.
+        }
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

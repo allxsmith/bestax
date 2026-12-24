@@ -235,6 +235,34 @@ The button stays at the physical right in a right-to-left page, as Bulma's right
 
 ---
 
+### With bestax-forms
+
+[`FormPasswordInput`](../forms/formpasswordinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the password, validates it with a schema, and shows the field's error as the input's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function NewPassword() {
+  const schema = z.object({
+    password: z.string().min(8, 'Use at least 8 characters'),
+  });
+  const form = useForm({ schema, defaultValues: { password: '' } });
+
+  return (
+    <Form form={form} aria-label="New password" onSubmit={() => {}}>
+      <FormPasswordInput
+        name="password"
+        label="New password"
+        autoComplete="new-password"
+      />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Accessibility
 
 - **The input** is a password field named by its `label`, and a text field while the password shows. Switching keeps its value and the selection.
@@ -313,6 +341,8 @@ The button stays at the physical right in a right-to-left page, as Bulma's right
 | `autoCapitalize`   | `string`                                                                                                                           | `"none"`             | Off, so a phone's keyboard doesn't capitalize the first letter.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `value`            | `string`                                                                                                                           | —                    | The password, controlled. React writes a controlled input's value into its `value` attribute, as it does on any input, so the password sits in the page's markup. Uncontrolled, read with `FormData`, the field never puts what's typed there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `ref`              | `React.Ref<HTMLInputElement>`                                                                                                      | —                    | Ref forwarded to the `<input>`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `onFocus`          | `React.FocusEventHandler<HTMLInputElement>`                                                                                        | —                    | Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field and its show/hide button.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `onBlur`           | `React.FocusEventHandler<HTMLInputElement>`                                                                                        | —                    | Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field and its show/hide button.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `...`              | All standard `<input>` attributes and Bulma helper props                                                                           | —                    | Helper props go on the `.password-input-container` `<div>`, with `className` and `style`, so they move and size the field and its toggle together, except that the background and text helpers go on the `<input>`, since Bulma's `.input` sets its own background and font. The other attributes go on the `<input>` too. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                  |
 
 <!-- /bestax:generated props -->

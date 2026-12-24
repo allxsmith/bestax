@@ -10,6 +10,7 @@ import {
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import type { DateInputBaseProps } from './DateInputBase';
 import {
@@ -77,6 +78,8 @@ const today = () => startOfDay(new Date());
  * `aria-describedby` go on the `<div>` too, so they don't name or describe
  * the `<input>`. Name it with `MultiDateInput`'s `label`, with a labeled
  * `Field` around it, or with an `id` and a `<label htmlFor>` of your own.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the field, its button and the popover, or the inline calendar. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the field, its button and the popover, or the inline calendar. With `inline` there's no input, and the event's `currentTarget` is the picker's `<div>`.
  */
 export interface MultiDateInputBaseProps extends Omit<
   DateInputBaseProps,
@@ -228,7 +231,7 @@ export const MultiDateInputBase = forwardRef<
     maxSelected,
     onOpen,
     onClose,
-    min: minProp,
+    min,
     max,
     disabled: disabledProp,
     readOnly,
@@ -302,9 +305,6 @@ export const MultiDateInputBase = forwardRef<
     .map(d => formatValue(d, resolvedFormat, locale))
     .join(t.dateSeparator);
 
-  // The dates picked are midnights, so a `min` of `new Date()` has to be one
-  // too, or today couldn't be picked.
-  const min = useMemo(() => minProp && startOfDay(minProp), [minProp]);
   // The day the keys move from, with no time of day, which would put the last
   // day of `max` past it.
   const reachable = (d: Date) =>
@@ -379,10 +379,16 @@ export const MultiDateInputBase = forwardRef<
     setOpen,
     inputRef,
     containerRef,
-    onFocus,
     onClick,
     onKeyDown,
-    onBlur,
+  });
+  // The field, its button and the popover are one control, wherever the
+  // popover renders: the caller hears focus enter and leave the whole.
+  const focusWithin = useFocusWithin<HTMLElement>(onFocus, onBlur, {
+    portaledId: popoverId,
+    // The field, which inline has none of.
+    target: inputRef,
+    currentTarget: inputRef,
   });
 
   // The input takes `aria-invalid` and `aria-errormessage`, which report its
@@ -493,6 +499,7 @@ export const MultiDateInputBase = forwardRef<
         aria-labelledby={ariaLabelledBy}
         {...localeScope.rootAttrs}
         {...cleanRest}
+        {...focusWithin}
         {...(named && {
           'aria-describedby': joinIds(cleanRest['aria-describedby'], messageId),
         })}
@@ -523,6 +530,7 @@ export const MultiDateInputBase = forwardRef<
       )}
       {...localeScope.rootAttrs}
       {...cleanRest}
+      {...focusWithin}
     >
       <input
         ref={combinedRef}

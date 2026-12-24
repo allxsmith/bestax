@@ -37,7 +37,12 @@
  * of its own. The build is served at localhost rather than 127.0.0.1:
  * WebAuthn takes a host name, never an address, as the relying party. It
  * exits 1 when a check failed or a target didn't build.
+ *
+ * On a Mac with a locked screen, WebKit's mouse can land far from where a
+ * test points it, so each WebKit a test launches is checked first
+ * (withCheckedWebkit), and the target fails with that reason.
  */
+/* global window */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -209,6 +214,70 @@ export function summary(results) {
 // A run that checked nothing proves nothing, so it fails too.
 export const runFailed = ({ passed, failed }) => failed > 0 || passed === 0;
 
+const PROBE = { x: 200, y: 150 };
+
+/**
+ * Where a mouse press at PROBE lands in `browser`, on a blank page of its
+ * own, or null when the page gets none.
+ */
+async function pressLandsAt(browser) {
+  const context = await browser.newContext({
+    viewport: { width: 400, height: 300 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.evaluate(() => {
+      window.addEventListener('mousedown', event => {
+        window.pressed = { x: event.clientX, y: event.clientY };
+      });
+    });
+    await page.mouse.move(PROBE.x, PROBE.y);
+    await page.mouse.down();
+    await page.mouse.up();
+    for (let tries = 0; tries < 20; tries++) {
+      const at = await page.evaluate(() => window.pressed ?? null);
+      if (at) return at;
+      await page.waitForTimeout(50);
+    }
+    return null;
+  } finally {
+    await context.close();
+  }
+}
+
+/**
+ * `playwright`, whose WebKit is checked as it launches. macOS can scale the
+ * windows behind its lock screen, headless WebKit's too, and WebKit then
+ * reads every press at the wrong place: Playwright reports that `<html>`
+ * intercepts a button nothing covers. The press is what's checked, since not
+ * every locked screen does this.
+ */
+export function withCheckedWebkit(playwright) {
+  const { webkit } = playwright;
+  const launch = async (...args) => {
+    const browser = await webkit.launch(...args);
+    let at;
+    try {
+      at = await pressLandsAt(browser);
+    } catch (error) {
+      await browser.close();
+      throw error;
+    }
+    if (at && Math.abs(at.x - PROBE.x) <= 1 && Math.abs(at.y - PROBE.y) <= 1)
+      return browser;
+    await browser.close();
+    throw new Failure(
+      `WebKit's mouse is off on this machine: a press at ${PROBE.x},${PROBE.y} ` +
+        `on a blank page landed ${at ? `at ${at.x},${at.y}` : 'nowhere'}. ` +
+        "A Mac's lock screen can cause this. Unlock the screen and run the " +
+        'WebKit checks again; this says nothing about the page under test.'
+    );
+  };
+  return Object.create(playwright, {
+    webkit: { value: Object.create(webkit, { launch: { value: launch } }) },
+  });
+}
+
 async function runTarget(id, scenarios, log) {
   const dir = mkdtempSync(
     join(tmpdir(), `bestax-browser-${id.replace(':', '-')}-`)
@@ -221,7 +290,9 @@ async function runTarget(id, scenarios, log) {
         pathToFileURL(browserTestFile(REPO, id)).href
       );
       const { createRequire } = await import('node:module');
-      const playwright = createRequire(import.meta.url)('playwright');
+      const playwright = withCheckedWebkit(
+        createRequire(import.meta.url)('playwright')
+      );
       return await run({
         playwright,
         url: server.url.replace('://127.0.0.1:', '://localhost:'),

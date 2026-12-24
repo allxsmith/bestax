@@ -18,6 +18,7 @@ import {
   Paragraph,
   SegmentedControl,
   Span,
+  StatusRegion,
   Tag,
   Toast,
   TreeSelect,
@@ -25,11 +26,19 @@ import {
 import { whenLabel } from '../../blocks/chat-sidebar';
 import { PROJECTS, type ProjectId } from '../../chat/seed.ts';
 import { snippetOf, useChats, wordsOf, type Chat } from '../../chat/store.tsx';
+import { pageOf, useAddress } from '../../composites/useAddress.ts';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
+import {
+  DAY_FORMAT,
+  parseDay,
+  sayWhy,
+  useRefused,
+} from '../../composites/typedDay.ts';
 import { MenuPopover } from '../../composites/MenuPopover.tsx';
 import { ProjectTag } from '../../composites/ProjectTag.tsx';
 import { DocPage, PageHead } from '../../composites/app/Page.tsx';
 
-type Filter = 'all' | 'pinned' | 'project' | 'archived';
+const FILTERS = ['all', 'pinned', 'project', 'archived'] as const;
 type Range = [Date | null, Date | null];
 
 const PER_PAGE = 8;
@@ -51,6 +60,23 @@ const DESTINATIONS = [
 
 const stamp = (chat: Chat) => chat.updatedAt ?? chat.createdAt;
 
+/** A date as the address has it, 2026-12-01, by the visitor's own calendar. */
+const dayText = (date: Date | null) =>
+  date
+    ? [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+        .map((part, at) => String(part).padStart(at === 0 ? 4 : 2, '0'))
+        .join('-')
+    : '';
+const dayOf = (text: string) => {
+  const [, year, month, day] = /^(\d{4})-(\d\d)-(\d\d)$/.exec(text) ?? [];
+  // Set in two steps, since a year typed digit by digit passes through 2 and
+  // 20, which `new Date` takes for 1902 and 1920.
+  const date = new Date(2000, 0, 1);
+  date.setFullYear(Number(year), Number(month) - 1, Number(day));
+  // A day no month has, such as February 30, is no date.
+  return dayText(date) === text ? date : null;
+};
+
 /** Whether a chat was last touched inside the range, either end left open. */
 function within(chat: Chat, [from, to]: Range) {
   const time = stamp(chat);
@@ -68,15 +94,24 @@ function within(chat: Chat, [from, to]: Range) {
 /**
  * Every chat: a search over titles and what was said, a filter, a range of
  * dates, and rows to pin, archive, move or delete, one at a time from a
- * row's menu or several at once from the bar that selecting them opens.
+ * row's menu or several at once from the bar that selecting them opens. What
+ * is searched for and shown is in the address.
  */
 export function History() {
   const store = useChats();
-  const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<Filter>('all');
-  const [range, setRange] = useState<Range>([null, null]);
+  const [chosenBy, choose] = useAddress('q', 'show', 'from', 'to', 'page');
+  const { q: query, from, to } = chosenBy;
+  const filter = FILTERS.find(each => each === chosenBy.show) ?? 'all';
+  const range = useMemo<Range>(() => [dayOf(from), dayOf(to)], [from, to]);
+  const { refused, settle, said, onBlur } = useRefused(
+    parseDay,
+    range,
+    (date, end) =>
+      end === 1 && range[0] && date < range[0]
+        ? 'The last day comes before the first'
+        : undefined
+  );
   const [picked, setPicked] = useState<string[]>([]);
-  const [page, setPage] = useState(1);
   const [toast, setToast] = useState<{ key: number; text: string }>();
   const [deleting, setDeleting] = useState<string[]>();
 
@@ -103,7 +138,7 @@ export function History() {
   }, [store, query, filter, range]);
 
   const pages = Math.max(1, Math.ceil(shown.length / PER_PAGE));
-  const current = Math.min(page, pages);
+  const current = Math.min(pageOf(chosenBy.page), pages);
   const rows = shown.slice((current - 1) * PER_PAGE, current * PER_PAGE);
   // Only what the list still shows stays picked.
   const chosen = picked.filter(id => shown.some(chat => chat.id === id));
@@ -122,9 +157,18 @@ export function History() {
   const count = (ids: string[]) =>
     ids.length === 1 ? '1 chat' : `${ids.length} chats`;
 
+  const keepFocus = useKeepFocus();
+  /** After the rows are changed: one of them if it's still listed, else the nearest that is, else the search. */
+  const stayNear = (ids: string[]) => {
+    const at = shown.findIndex(chat => ids.includes(chat.id));
+    const near = [...shown.slice(at), ...shown.slice(0, at).reverse()];
+    keepFocus(...near.map(chat => `#chat-${chat.id}`), '#search-chats');
+  };
+
   const archive = (ids: string[], archived = true) => {
     store.patch(ids, { archived });
     setPicked([]);
+    stayNear(ids);
     say(`${count(ids)} ${archived ? 'archived' : 'put back'}`);
   };
   const move = (ids: string[], to: string | null) => {
@@ -132,6 +176,7 @@ export function History() {
     const project = PROJECTS.find(p => p.id === to);
     store.patch(ids, { projectId: project?.id as ProjectId | undefined });
     setPicked([]);
+    stayNear(ids);
     say(
       project
         ? `${count(ids)} moved to ${project.name}`
@@ -141,11 +186,13 @@ export function History() {
   const pin = (chat: Chat) => {
     const pinned = !chat.metadata?.pinned;
     store.patch([chat.id], { pinned });
+    stayNear([chat.id]);
     say(pinned ? 'Pinned' : 'Unpinned');
   };
   const remove = () => {
     if (!deleting) return;
     store.remove(deleting);
+    stayNear(deleting);
     say(`${count(deleting)} deleted`);
     setPicked([]);
     setDeleting(undefined);
@@ -182,19 +229,17 @@ export function History() {
 
       <Input
         type="search"
+        id="search-chats"
         aria-label="Search every chat"
         placeholder="Search titles and what was said"
         iconLeftName="magnifying-glass"
         value={query}
-        onChange={event => {
-          setQuery(event.target.value);
-          setPage(1);
-        }}
+        onChange={event => choose({ q: event.target.value, page: '' })}
       />
 
       <Flex
         justifyContent="space-between"
-        alignItems="flex-end"
+        alignItems="flex-start"
         flexWrap="wrap"
         gap="3"
         mb="4"
@@ -203,10 +248,9 @@ export function History() {
           aria-label="Which chats"
           size="small"
           value={filter}
-          onChange={value => {
-            setFilter(value as Filter);
-            setPage(1);
-          }}
+          onChange={value =>
+            choose({ show: value === 'all' ? '' : String(value), page: '' })
+          }
         >
           <SegmentedControl.Segment value="all">All</SegmentedControl.Segment>
           <SegmentedControl.Segment value="pinned">
@@ -219,18 +263,38 @@ export function History() {
             Archived
           </SegmentedControl.Segment>
         </SegmentedControl>
-        <DateRangeInput
-          aria-label="Last active between"
-          placeholder="Any date"
-          size="small"
-          controlSize="small"
-          value={range}
-          position="bottom-right"
-          onChange={next => {
-            setRange(next);
-            setPage(1);
-          }}
-        />
+        <Block mb="0" onBlur={onBlur}>
+          <DateRangeInput
+            aria-label="Last active between"
+            placeholder="Any date"
+            format={DAY_FORMAT}
+            locale="en-US"
+            parse={parseDay}
+            // The calendar opens from its button, since one that opened with
+            // the field would take the focus from anyone typing.
+            openOnFocus={false}
+            mobileNative={false}
+            iconLeftName=""
+            triggerIconName="calendar-day"
+            // Always a line here, so one that comes as the field is left
+            // doesn't move what's being pressed.
+            message={refused?.why ?? 'Last active, as MM/DD/YYYY'}
+            messageColor={refused ? 'danger' : undefined}
+            aria-invalid={refused ? true : undefined}
+            size="small"
+            controlSize="small"
+            value={range}
+            position="bottom-right"
+            onChange={next => {
+              choose({
+                from: dayText(next[0]),
+                to: dayText(next[1]),
+                page: '',
+              });
+            }}
+          />
+          <StatusRegion items={said} describe={sayWhy} />
+        </Block>
       </Flex>
 
       {chosen.length > 0 && (
@@ -265,7 +329,13 @@ export function History() {
                 <Icon name="trash" size="small" />
                 <span>Delete</span>
               </Button>
-              <Button size="small" onClick={() => setPicked([])}>
+              <Button
+                size="small"
+                onClick={() => {
+                  setPicked([]);
+                  stayNear(chosen);
+                }}
+              >
                 Clear
               </Button>
             </Buttons>
@@ -283,9 +353,9 @@ export function History() {
             >
               <Button
                 onClick={() => {
-                  setQuery('');
-                  setFilter('all');
-                  setRange([null, null]);
+                  settle();
+                  choose({ q: '', show: '', from: '', to: '', page: '' });
+                  keepFocus('#search-chats');
                 }}
               >
                 Clear the search
@@ -357,6 +427,7 @@ export function History() {
                           />
                         )}
                         <Link
+                          id={`chat-${chat.id}`}
                           to={`/app/chats/${chat.id}`}
                           className="has-text-weight-semibold has-text-current is-clipped"
                           style={{
@@ -436,7 +507,7 @@ export function History() {
           align="centered"
           total={pages}
           current={current}
-          onPageChange={setPage}
+          onPageChange={next => choose({ page: String(next) }, true)}
         />
       )}
 

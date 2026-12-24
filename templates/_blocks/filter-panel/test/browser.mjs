@@ -5,6 +5,7 @@
  *   column  beside the results on a desktop: each facet is a group named by
  *           its title, a choice narrows the list and the other facets'
  *           counts, the tags take a filter off, and Clear all takes them all
+ *   held    Enter held down on a tag takes off that filter and no other
  *   sheet   below a desktop the column is gone and the Filters button, which
  *           counts what is set, opens the same facets in a dialog whose
  *           button says how many results there are
@@ -18,7 +19,7 @@
  */
 /* global document */
 
-export const SCENARIOS = ['column', 'sheet', 'bar', 'address', 'fits'];
+export const SCENARIOS = ['column', 'held', 'sheet', 'bar', 'address', 'fits'];
 
 export async function run({
   playwright,
@@ -164,6 +165,42 @@ export async function run({
       record(
         'the Filters button is hidden on a desktop',
         !(await page.getByRole('button', { name: /^Filters/ }).isVisible())
+      );
+      await page.close();
+    }
+
+    if (scenarios.includes('held')) {
+      const record = recorder('held');
+      const page = await open(1280);
+      const tags = page.getByRole('list', { name: 'Filters set' });
+      const left = async () =>
+        (await tags.getByRole('listitem').allInnerTexts())
+          .map(label => label.trim())
+          .join(' | ');
+      await page
+        .getByRole('radio', { name: /^Senior/ })
+        .first()
+        .dispatchEvent('click');
+      // The key repeats once focus has moved to the button that follows.
+      const hold = async name => {
+        await tags.getByRole('button', { name }).focus();
+        for (let down = 0; down < 3; down += 1) {
+          await page.keyboard.down('Enter');
+          await page.waitForTimeout(100);
+        }
+        await page.keyboard.up('Enter');
+      };
+      await hold('Remove Senior');
+      record(
+        "held on the last tag, Enter doesn't press Clear all",
+        (await left()) === 'Hybrid | On site | Clear all',
+        await left()
+      );
+      await hold('Remove Hybrid');
+      record(
+        'held on a tag, it leaves the one that takes its place',
+        (await left()) === 'On site | Clear all',
+        await left()
       );
       await page.close();
     }

@@ -7,7 +7,7 @@ bestax's `Calendar` or `DateInput`.
   on takes an `end`, its last day, which draws one bar across them.
 - `kinds` names each kind and gives it one of Bulma's colors. Each gets a chip that shows or hides
   its events. `legend={false}` drops the chips.
-- `status` is `moved` or `cancelled` for an event that changed. The grid and the list both say so. A moved
+- `status` is `moved` or `canceled` for an event that changed. The grid and the list both say so. A moved
   event's `time` is the one it had.
 - `to` links an event's title to its page, by the router. `onDayClick` makes each day's number a
   button, and `selectedDay` marks the one the page has open.

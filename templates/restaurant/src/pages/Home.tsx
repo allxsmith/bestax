@@ -94,7 +94,7 @@ function Hero() {
               <span>See the menu</span>
             </Button>
           </Buttons>
-          <Flex alignItems="center" gap="2" mt="5">
+          <Flex alignItems="center" flexWrap="wrap" gap="2" mt="5">
             <Span
               role="img"
               aria-label="Rated 4.8 out of 5"

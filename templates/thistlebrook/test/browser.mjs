@@ -1,0 +1,884 @@
+/**
+ * Thistlebrook in a real browser, against a build of the project, by
+ * docs/scripts/part-browser-test.mjs (`browser-test thistlebrook`): every
+ * page fits its window, the application's three decisions, the card's
+ * controls, the number behind a fresh check, the one card form refusing a
+ * real number, and Reset putting it all back. Each scenario starts in a
+ * browser context of its own, so no change outlives it.
+ *
+ * The runner hands in Playwright and the build, so this file imports nothing.
+ */
+/* global document, window */
+
+const WIDTHS = [320, 390, 768, 1024, 1280];
+const PUBLIC = ['/', '/card', '/apply', '/apply/form'];
+const SIGNED_IN = [
+  '/app',
+  '/app/cards',
+  '/app/cards/autopay',
+  '/app/rewards',
+  '/app/statements',
+];
+
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Types over each of `ends` in turn, then does `last`, before a word is said. */
+async function typeAtOnce(ends, last) {
+  // Lets the last line go, so it can't pass for a new one.
+  await last.page().waitForTimeout(1200);
+  const button = await last.elementHandle();
+  for (const [field, text] of ends) {
+    await field.focus();
+    await field.evaluate((input, typed) => {
+      Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(input),
+        'value'
+      ).set.call(input, typed);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, text);
+  }
+  await button.evaluate(async node => {
+    node.focus();
+    await new Promise(done => setTimeout(done));
+    node.click();
+  });
+}
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function newPage(browser, width = 1280, phone = false) {
+  return browser.newPage({
+    viewport: { width, height: 900 },
+    ...(phone ? { isMobile: true, hasTouch: true } : {}),
+  });
+}
+
+/** A page signed in as the demo's first account, and that account's password. */
+async function signedIn(browser, app, width, phone) {
+  const page = await newPage(browser, width, phone);
+  await page.goto(`${app}/`);
+  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  const password = await page.evaluate(async () => {
+    const { accounts } = await (await fetch('/api/demo/accounts')).json();
+    await fetch('/api/demo/sign-in-as', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: accounts[0].email }),
+    });
+    return accounts[0].password;
+  });
+  return { page, password };
+}
+
+/** Opens `path` and waits for its heading. */
+async function open(page, app, path) {
+  await page.goto(`${app}${path}`);
+  await page.locator('h1').first().waitFor();
+}
+
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+
+/**
+ * Turns on a switch, a radio card or a checkbox by keyboard: its input is
+ * drawn over, so Playwright calls it hidden and won't click it.
+ */
+async function press(control) {
+  await control.focus();
+  await control.press('Space');
+}
+
+/** Waits until `read` answers true in the page, and says whether it did. */
+async function settles(read) {
+  for (let tries = 0; tries < 50; tries++) {
+    if (await read()) return true;
+    await new Promise(done => setTimeout(done, 100));
+  }
+  return false;
+}
+
+const wide = page =>
+  page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+
+/** The application, from its start to the decision an income gets. */
+async function decide(page, app, income) {
+  await open(page, app, '/apply/form');
+  await button(page, 'Continue').click();
+  const field = page.getByLabel('Made-up yearly income, in dollars');
+  await field.fill(String(income));
+  await button(page, 'See the decision').click();
+}
+
+const SCENARIOS = {
+  async 'pages-fit-the-window'({ browser, app, expect }) {
+    for (const width of WIDTHS) {
+      const { page } = await signedIn(browser, app, width);
+      for (const path of [...PUBLIC, ...SIGNED_IN]) {
+        await open(page, app, path);
+        const [scroll, client] = await wide(page);
+        expect(
+          `${path} is no wider than the window, ${width}`,
+          scroll <= client,
+          {
+            scroll,
+            client,
+          }
+        );
+        const cut = await page.evaluate(() =>
+          [...document.querySelectorAll('.table-container')]
+            .filter(box => box.scrollWidth > box.clientWidth)
+            .map(box => box.querySelector('table').getAttribute('aria-label'))
+        );
+        expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
+      }
+      await page.close();
+    }
+  },
+
+  async 'the-account-is-one-persons'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/account/security');
+    await page.getByRole('button', { name: 'Delete account' }).waitFor();
+    expect(
+      'no notice about a team and its owner',
+      (await page.getByText(/only owner|\bteam\b/i).count()) === 0
+    );
+    await page.close();
+  },
+
+  // The application asks for nothing about the visitor: it starts filled in.
+  async 'the-application-starts-filled-in'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/apply/form');
+    const fields = await page
+      .locator('form input')
+      .evaluateAll(all =>
+        all.map(input => [input.value, input.getAttribute('autocomplete')])
+      );
+    expect(
+      'every field has an invented answer and takes no saved one',
+      fields.length > 0 &&
+        fields.every(([value, complete]) => value && complete === 'off'),
+      fields
+    );
+    await page.close();
+  },
+
+  // An address has one @, so one with two keeps the first step open.
+  async 'an-email-has-one-at'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/apply/form');
+    const email = page.getByLabel('Email');
+    await email.fill('rosa@castellanos@example.com');
+    await button(page, 'Continue').click();
+    const problems = page.getByRole('alert').getByRole('link');
+    await problems.first().waitFor();
+    const named = await problems.allTextContents();
+    expect(
+      'the email is the one problem',
+      named.length === 1 && named[0].startsWith('Enter an email address'),
+      named
+    );
+    await email.fill('rosa@example.com');
+    await button(page, 'Continue').click();
+    await page.getByLabel('Made-up yearly income, in dollars').waitFor();
+    await page.close();
+  },
+
+  async 'an-approval-ends-with-a-card'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/apply/form');
+    await page.getByLabel('First name').fill('Rosa');
+    await button(page, 'Continue').click();
+    await page.getByLabel('Made-up yearly income, in dollars').fill('40000');
+    await button(page, 'See the decision').click();
+    await page.getByText("You're approved").waitFor();
+    await button(page, 'Review the terms').click();
+    await button(page, 'Accept and continue').click();
+    expect(
+      'the terms need a tick and a signature',
+      (await page.getByRole('alert').getByRole('link').count()) === 2
+    );
+    await page.getByText("I've read the card agreement").click();
+    await page
+      .getByLabel("Sign with the applicant's full name")
+      .fill('Rosa Castellanos');
+    await button(page, 'Accept and continue').click();
+    expect(
+      "the card takes the applicant's changed name",
+      (await page.getByLabel('Name on the card').inputValue()) ===
+        'ROSA CASTELLANOS'
+    );
+    await press(page.getByRole('radio', { name: 'Fern' }));
+    await button(page, 'Finish').click();
+    await page.getByText('The card is ready').waitFor();
+    await page.getByRole('link', { name: 'Open the app' }).click();
+    const card = page.getByRole('img', { name: /Fern design/ });
+    await card.first().waitFor();
+    expect('the app shows the design it picked', (await card.count()) > 0);
+    expect(
+      'the approved limit is the limit in the app',
+      await settles(async () => (await page.getByText('$4,213.60').count()) > 0)
+    );
+    await page.close();
+  },
+
+  async 'a-low-income-is-declined'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await decide(page, app, 14000);
+    await page.getByText("We can't approve this application").waitFor();
+    expect(
+      'a decline has no terms to go on to',
+      (await button(page, 'Review the terms').count()) === 0
+    );
+    await button(page, 'Change the income').click();
+    await page.getByLabel('Made-up yearly income, in dollars').fill('20000');
+    await button(page, 'See the decision').click();
+    await page.getByText('We need a closer look').waitFor();
+    expect('a changed income is decided again', true);
+    await page.close();
+  },
+
+  // The days away are typed as MM/DD/YYYY, by keyboard alone, and saved as
+  // they were typed.
+  async 'a-trip-is-typed-month-first'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    await trip.getByRole('combobox').first().fill('Japan');
+    await page.keyboard.press('Enter');
+    const start = trip.getByLabel('Start date');
+    const end = trip.getByLabel('End date');
+    await start.focus();
+    await page.keyboard.type('01/15/2027');
+    await page.keyboard.press('Tab');
+    await page.keyboard.type('01/22/2027');
+    const typed = [await start.inputValue(), await end.inputValue()];
+    expect(
+      'both days stay as typed',
+      typed.join() === '01/15/2027,01/22/2027',
+      typed
+    );
+    await button(trip, 'Save the notice').click();
+    expect(
+      'and the card lists the same days',
+      await settles(
+        async () => (await page.getByText(/Jan 15 to Jan 22/).count()) === 1
+      )
+    );
+    await page.close();
+  },
+
+  // A day that can't be read, or a last one before the first, is named.
+  async 'a-trip-names-a-day-it-refuses'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    await trip.getByRole('combobox').first().fill('Japan');
+    await page.keyboard.press('Enter');
+    const start = trip.getByLabel('Start date');
+    const end = trip.getByLabel('End date');
+    const line = text => trip.locator('.help').filter({ hasText: text });
+    const marked = async () =>
+      (await start.getAttribute('aria-invalid')) === 'true';
+    await start.fill('15/01/2027');
+    await end.focus();
+    expect(
+      'a day that is none is said aloud',
+      await saidAloud(trip, "“15/01/2027” isn't a date")
+    );
+    expect(
+      'and shown under the days, which are marked',
+      (await line("isn't a date").isVisible()) && (await marked())
+    );
+    await button(trip, 'Save the notice').click();
+    expect(
+      'and stops the notice, which says why',
+      await settles(async () =>
+        /15\/01\/2027.*then save/.test(
+          (await trip.getByRole('alert').allInnerTexts()).join()
+        )
+      )
+    );
+    await start.fill('01/15/2027');
+    await end.fill('01/22/2027');
+    // Each field now goes back to a good day, which isn't the one typed.
+    await start.fill('15/01/2027');
+    await end.fill('22/01/2027');
+    await end.press('Tab');
+    const stops = async () => {
+      await button(trip, 'Save the notice').click();
+      return settles(async () =>
+        /save\.$/.test(
+          (await trip.getByRole('alert').allInnerTexts()).join().trim()
+        )
+      );
+    };
+    expect('two days it refuses stop the notice', await stops());
+    await page.waitForTimeout(300);
+    expect(
+      'and stop it again when nothing has changed',
+      (await stops()) && (await trip.isVisible()) && (await marked())
+    );
+    await end.fill('01/23/2027');
+    await start.focus();
+    expect(
+      'putting one right leaves the other marked',
+      (await line('“15/01/2027”').isVisible()) && (await marked())
+    );
+    await start.fill('01/15/2027');
+    await end.fill('01/10/2027');
+    await start.focus();
+    expect(
+      'a last day before the first is said aloud',
+      await saidAloud(trip, '01/10/2027 comes before the first day')
+    );
+    expect(
+      'and shown',
+      (await line('comes before').isVisible()) && (await marked())
+    );
+    await end.fill('01/22/2027');
+    await start.focus();
+    expect(
+      'a good day clears it',
+      (await line('as MM/DD/YYYY').isVisible()) && !(await marked())
+    );
+
+    // The day each end holds is one the calendar can pick again.
+    await start.fill('01/15/2027');
+    await end.fill('01/22/2027');
+    await button(trip, 'Save the notice').focus();
+    await typeAtOnce(
+      [
+        [start, '15/01/2027'],
+        [end, '22/01/2027'],
+      ],
+      button(trip, 'Save the notice')
+    );
+    expect(
+      'an alert that gives one reason leaves the other to be said',
+      (await saidAloud(trip, '22/01/2027')) &&
+        (await trip.getByRole('alert').innerText()).includes('15/01/2027')
+    );
+    await typeAtOnce(
+      [
+        [start, '15/01/2027'],
+        [end, '15/01/2027'],
+      ],
+      button(trip, 'Save the notice')
+    );
+    expect(
+      'even when both were typed the same',
+      await saidAloud(trip, '15/01/2027')
+    );
+    const calendar = page.getByRole('grid');
+    const openCalendar = async () => {
+      await trip.getByRole('button', { name: /^Choose date/ }).click();
+      await calendar.waitFor();
+    };
+    const pick = date =>
+      calendar
+        .locator('button:not([class*="outside"])')
+        .filter({ hasText: new RegExp(`^${date}$`) })
+        .click();
+    await openCalendar();
+    await page.keyboard.press('Escape');
+    await calendar.waitFor({ state: 'detached' });
+    expect(
+      'closing the calendar with nothing picked clears nothing',
+      await line('“15/01/2027”').isVisible()
+    );
+    await openCalendar();
+    await pick(15);
+    await pick(22);
+    await calendar.waitFor({ state: 'detached' });
+    expect(
+      'picking the days it already had clears both',
+      (await start.getAttribute('aria-invalid')) === null &&
+        !(await line("isn't a date").isVisible())
+    );
+    await start.fill('15/01/2027');
+    await end.focus();
+    await start.focus();
+    await button(trip, 'Save the notice').focus();
+    expect(
+      'and so does leaving the day the field put back',
+      (await start.getAttribute('aria-invalid')) === null
+    );
+    await typeAtOnce(
+      [
+        [start, '15/01/2027'],
+        [end, '01/22/2027'],
+        [start, '01/15/2027'],
+      ],
+      end
+    );
+    expect(
+      'a day put right at once leaves nothing to say',
+      await staysQuiet(trip, '15/01/2027')
+    );
+    await page.close();
+  },
+
+  // A phone gets the same two fields, and the narrowest shows both days whole.
+  async 'a-trip-fits-a-phone'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app, 320, true);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    for (const [name, day] of [
+      ['Start date', '12/28/2027'],
+      ['End date', '12/30/2027'],
+    ]) {
+      const field = trip.getByLabel(name);
+      await field.waitFor();
+      const type = await field.getAttribute('type');
+      if (type === 'text') await field.fill(day);
+      const [text, room] = await field.evaluate(input => [
+        input.scrollWidth,
+        input.clientWidth,
+      ]);
+      expect(
+        `${name} shows its whole day at 320px`,
+        type === 'text' && text <= room,
+        { type, text, room }
+      );
+    }
+    await page.close();
+  },
+
+  async 'a-freeze-lasts-and-reset-undoes-it'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await press(page.getByRole('checkbox', { name: 'Freeze this card' }));
+    await page.getByText('This card is frozen').waitFor();
+    await page.reload();
+    await page.getByText('This card is frozen').waitFor();
+    expect(
+      'the frozen card says so to a screen reader',
+      (await page.getByRole('img', { name: /frozen/ }).count()) > 0
+    );
+    await button(page, 'Reset the data').click();
+    await page.getByText('This card is frozen').waitFor({ state: 'detached' });
+    expect('Reset the data unfreezes it', true);
+    await page.close();
+  },
+
+  // A figure changed on one page is the same figure on the others.
+  async 'the-pages-agree'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/rewards');
+    await button(page, 'Redeem 4,860 points for $48.60').click();
+    await page.getByText('4,860 points redeemed').waitFor();
+    await open(page, app, '/app/statements');
+    expect(
+      'a statement credit comes off the statement',
+      await button(page, 'Pay $1,237.80 now').isVisible()
+    );
+    await open(page, app, '/app/cards/autopay');
+    await press(page.getByRole('radio', { name: /Minimum due/ }));
+    await page.getByLabel('Pay on').selectOption('early');
+    await button(page, 'Save autopay').click();
+    await page.getByText('Autopay saved.').waitFor();
+    await open(page, app, '/app');
+    expect(
+      "what's coming up is what autopay was told",
+      await page.getByText('Everyday card, minimum due').isVisible()
+    );
+    await open(page, app, '/app/statements');
+    await button(page, 'Pay $1,237.80 now').click();
+    await page.getByText('Paid in full').waitFor();
+    await open(page, app, '/app');
+    expect(
+      'the payment came out of checking',
+      (await page.getByText('$2,244.36').count()) > 0
+    );
+    await page.close();
+  },
+
+  async 'a-reset-reaches-the-autopay-form'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards/autopay');
+    const amount = page.getByRole('radio', { name: /A set amount/ });
+    await press(amount);
+    await button(page, 'Save autopay').click();
+    await page.getByText('Autopay saved.').waitFor();
+    await button(page, 'Reset the data').click();
+    await page
+      .getByLabel('Set amount, in dollars')
+      .waitFor({ state: 'detached' });
+    expect('the form shows the seed again', !(await amount.isChecked()));
+    await page.close();
+  },
+
+  // A switch keeps the focus while it saves, so Space turns it back.
+  async 'a-switch-keeps-the-focus'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    const online = page.getByRole('checkbox', { name: 'Online purchases' });
+    await press(online);
+    expect(
+      'Space turns it off',
+      await settles(async () => !(await online.isChecked()))
+    );
+    expect(
+      'the focus stays on it',
+      await online.evaluate(input => input === document.activeElement)
+    );
+    await page.close();
+  },
+
+  // A flip made while another saves counts, on the same switch or the next.
+  async 'quick-flips-all-count'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    const kept = () =>
+      page.evaluate(async () => {
+        const { card } = await (await fetch('/api/bank/card')).json();
+        return { ...card.controls, frozen: card.frozen };
+      });
+    await press(page.getByRole('checkbox', { name: 'Online purchases' }));
+    await press(page.getByRole('checkbox', { name: 'Contactless' }));
+    expect(
+      'two switches flipped at once are both saved',
+      await settles(async () => {
+        const { online, contactless } = await kept();
+        return !online && !contactless;
+      }),
+      await kept()
+    );
+    const freeze = page.getByRole('checkbox', { name: 'Freeze this card' });
+    await press(freeze);
+    await press(freeze);
+    await page.waitForTimeout(1500);
+    expect(
+      'a freeze taken straight back leaves the card working',
+      !(await freeze.isChecked()) && !(await kept()).frozen,
+      await kept()
+    );
+    await page.close();
+  },
+
+  async 'cash-comes-back-at-its-own-limit'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    const limit = () =>
+      page.evaluate(
+        async () =>
+          (await (await fetch('/api/bank/card')).json()).card.limits.cashDay
+      );
+    const cash = page.getByRole('checkbox', { name: 'Cash at ATMs' });
+    await press(cash);
+    await settles(async () => (await limit()) > 0);
+    await button(page, 'Edit limits').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Cash a day, at ATMs').fill('40');
+    await button(page, 'Save limits').click();
+    await page.getByText('Spending limits saved.').waitFor();
+    expect('the limit is set', (await limit()) === 40, await limit());
+    await press(cash);
+    expect('off is none', await settles(async () => (await limit()) === 0));
+    await page.waitForTimeout(500);
+    await press(cash);
+    expect(
+      'on again is the same limit',
+      await settles(async () => (await limit()) === 40),
+      await limit()
+    );
+    await page.close();
+  },
+
+  async 'autopay-keeps-what-is-picked'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    // An approved application moves the credit limit.
+    const limit = await page.evaluate(async () => {
+      const post = (path, body) =>
+        fetch(path, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        });
+      await post('/api/bank/applications', { name: 'Tessa', income: 30000 });
+      await post('/api/bank/applications/card', {
+        design: 'night',
+        holder: 'Tessa',
+      });
+      return (await (await fetch('/api/bank/card')).json()).card.limit;
+    });
+    await open(page, app, '/app/cards/autopay');
+    const set = page.getByRole('radio', { name: /A set amount/ });
+    await press(set);
+    const most = await page
+      .getByLabel('Set amount, in dollars')
+      .getAttribute('max');
+    expect(
+      'a set amount goes up to the credit limit',
+      limit !== 7000 && most === String(limit),
+      { limit, most }
+    );
+    const when = page.getByLabel('Pay on');
+    await button(page, 'Save autopay').click();
+    await when.selectOption('early');
+    await page.waitForTimeout(1500);
+    expect(
+      'an edit made during a save stays in the form',
+      (await when.inputValue()) === 'early' && (await set.isChecked())
+    );
+    expect(
+      'and is not called saved',
+      !(await page.getByText('Autopay saved.').count())
+    );
+    await page.close();
+  },
+
+  async 'a-reset-takes-the-debit-card-away'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards/autopay');
+    await button(page, 'Add a demo debit card').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('Card number').fill('0000000000000000');
+    await dialog.getByLabel(/Expir/).fill('1230');
+    await dialog.getByLabel(/code/i).fill('000');
+    await button(page, 'Add card').click();
+    await page.getByText('Card added.').waitFor();
+    await dialog.waitFor({ state: 'detached' });
+    const from = page.getByLabel('Pay from');
+    await from.selectOption('checking');
+    await button(page, 'Save autopay').click();
+    await page.getByText('Autopay saved.').waitFor();
+    await from.selectOption('debit');
+    await button(page, 'Reset the data').click();
+    await from.locator('option[value=debit]').waitFor({ state: 'detached' });
+    await button(page, 'Save autopay').click();
+    await page.getByText('Autopay saved.').waitFor({ timeout: 5000 });
+    expect(
+      'autopay pays from checking again',
+      (await from.inputValue()) === 'checking'
+    );
+    await page.close();
+  },
+
+  async 'a-page-opens-at-its-top'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app');
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await page.getByRole('link', { name: 'Statements' }).first().click();
+    await page.getByRole('heading', { name: 'Statements', level: 1 }).waitFor();
+    await page.waitForFunction(() => window.scrollY === 0);
+    expect('the next page starts at its top', true);
+    await page.close();
+  },
+
+  async 'limits-are-saved-and-checked'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Edit limits').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByLabel('A month, in dollars').fill('500');
+    await dialog.getByLabel('Each purchase').fill('900');
+    await button(page, 'Save limits').click();
+    await dialog.getByRole('alert').waitFor();
+    expect('a purchase over the month is refused', await dialog.isVisible());
+    await dialog.getByLabel('Each purchase').fill('400');
+    await dialog.getByText('Getting around', { exact: true }).click();
+    await button(page, 'Save limits').click();
+    await page.getByText('Spending limits saved.').waitFor();
+    expect(
+      'the page shows the new limit',
+      (await page.getByText('of $500').count()) > 0
+    );
+    const blocked = page.getByText('Blocked', { exact: true }).locator('..');
+    expect(
+      'a blocked category goes by its name',
+      (await blocked.getByText('Getting around', { exact: true }).count()) ===
+        1,
+      await blocked.textContent()
+    );
+    await page.close();
+  },
+
+  // The number shows after a fresh check, and is gone once it's hidden.
+  async 'the-number-needs-a-fresh-check'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Show the virtual card').click();
+    const dialog = page.getByRole('dialog');
+    const typed = dialog.getByLabel('Your password');
+    const number = dialog.getByText('0000 0000 0000 0002');
+    await typed.or(number.first()).first().waitFor();
+    if (await typed.isVisible()) {
+      expect('no number before the check', (await number.count()) === 0);
+      await typed.fill(password);
+      await button(page, 'Confirm with your password').click();
+    }
+    await number.first().waitFor();
+    expect('the number shows after it', true);
+    await button(page, 'Hide now').click();
+    await dialog.waitFor({ state: 'detached' });
+    expect(
+      'hiding it takes the number off the page',
+      !(await page.content()).includes('0000 0000 0000 0002')
+    );
+    await page.close();
+  },
+
+  async 'autopay-takes-only-test-cards'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards/autopay');
+    await button(page, 'Add a demo debit card').click();
+    const dialog = page.getByRole('dialog');
+    const number = dialog.getByLabel('Card number');
+    await number.pressSequentially('4111');
+    expect(
+      'a real number never gets past its first digit',
+      (await number.inputValue()) === ''
+    );
+    await number.fill('0000000000000000');
+    await dialog.getByLabel(/Expir/).fill('1230');
+    await dialog.getByLabel(/code/i).fill('000');
+    await button(page, 'Add card').click();
+    await page.getByText('Card added.').waitFor();
+    expect(
+      'autopay pays from it',
+      await settles(
+        async () => (await page.getByLabel('Pay from').inputValue()) === 'debit'
+      )
+    );
+    await page.close();
+  },
+
+  async 'the-search-lands-on-a-payment'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await open(page, app, '/app/statements');
+    const pick = async () => {
+      await page.keyboard.press('Control+k');
+      await page.keyboard.type('Tinplate');
+      await page.getByRole('option', { name: 'Tinplate Coffee' }).waitFor();
+      await page.keyboard.press('Enter');
+      await page.waitForURL(url => url.hash);
+    };
+    const rowOnShow = () =>
+      page.evaluate(() => {
+        const row = document.getElementById(window.location.hash.slice(1));
+        const top = row?.getBoundingClientRect().top;
+        return top >= 0 && top < window.innerHeight;
+      });
+    const onShow = () => settles(rowOnShow);
+    await pick();
+    expect('a payment is on show, from another page', await onShow());
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(
+      'the page goes back up, past the payment',
+      (await page.evaluate(() => window.scrollY === 0)) && !(await rowOnShow())
+    );
+    await pick();
+    expect('and again, picked a second time', await onShow());
+    await page.close();
+  },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-to-a-section'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.endsWith(address));
+          // Some browsers go to the section a moment after the address changes.
+          await page.waitForTimeout(300);
+        };
+        await page.goto(new URL('/', app).href);
+        await press('a[href$="/#controls"]', '/#controls');
+        await page.waitForFunction(() => window.scrollY > 0);
+        await page.waitForTimeout(300);
+        const section = await page.evaluate(() => window.scrollY);
+        expect(`the link goes to its section in ${type}`, section > 0, section);
+        await leaveAt('the page is read on from there', section + 120);
+        await press('a[href$="/card"]', '/card');
+        await isAt('another page opens at its top', 0);
+        await page.goBack();
+        await isAt('Back returns to where the page was left', section + 120);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
+};
+
+export async function run({ playwright, url, scenarios = [], log }) {
+  const results = [];
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const name of Object.keys(SCENARIOS)) {
+      if (scenarios.length && !scenarios.includes(name)) continue;
+      log?.(`thistlebrook: ${name}`);
+      const expect = (step, ok, detail) => {
+        if (!ok)
+          log?.(
+            `  failed: ${step}${detail ? ` (${JSON.stringify(detail)})` : ''}`
+          );
+        results.push({
+          scenario: name,
+          step,
+          ok: Boolean(ok),
+          detail: ok ? undefined : JSON.stringify(detail),
+        });
+      };
+      try {
+        await SCENARIOS[name]({ playwright, browser, app, expect });
+      } catch (error) {
+        log?.(`  failed: runs (${String(error).split('\n')[0]})`);
+        results.push({
+          scenario: name,
+          step: 'runs',
+          ok: false,
+          detail: String(error),
+        });
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}

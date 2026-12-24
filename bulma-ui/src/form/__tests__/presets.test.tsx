@@ -307,6 +307,24 @@ describe('DateInput presets', () => {
     ).toEqual(['First', 'Last']);
   });
 
+  it('picks the day a min with a time of day falls on, as its cell does', () => {
+    const onChange = vi.fn();
+    render(
+      <DateInput
+        inline
+        min={june(5, 18)}
+        onChange={onChange}
+        presets={[
+          { label: 'Before', value: june(4, 20) },
+          { label: 'First', value: june(5, 9) },
+        ]}
+      />
+    );
+    expect(button('Before')).toBeDisabled();
+    fireEvent.click(button('First'));
+    expect(onChange).toHaveBeenCalledWith(june(5));
+  });
+
   it('picks the period a date is in, by the same rules', () => {
     const onChange = vi.fn();
     render(

@@ -232,7 +232,7 @@
           "name": "min",
           "type": "Date",
           "default": null,
-          "description": "Earliest day that can be picked. Days before it show disabled, and a `value` before it opens on its month rather than the value's, unless `month` or `defaultMonth` says otherwise. One before year 1, or none, counts as the start of year 1.",
+          "description": "Earliest day that can be picked. Its time of day doesn't count, so `min={new Date()}` allows today. Days before it show disabled, and a `value` before it opens on its month rather than the value's, unless `month` or `defaultMonth` says otherwise. One before year 1, or none, counts as the start of year 1.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -389,7 +389,7 @@
           "name": "ref",
           "type": "React.Ref<HTMLDivElement>",
           "default": null,
-          "description": "Forwarded to the root `<div>`.",
+          "description": "Forwarded to the root `<div>`. It doesn't take focus itself, so focus the control through it with `focusControl`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -408,6 +408,24 @@
           "type": "string",
           "default": null,
           "description": "The ids of what names the Calendar, such as a heading above it, which makes its root a `role=\"group\"`.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onFocus",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus comes into the control from outside it, and not as it moves between its parts: the header buttons and the days.",
+          "required": false,
+          "inherited": false,
+          "deprecated": false
+        },
+        {
+          "name": "onBlur",
+          "type": "React.FocusEventHandler<HTMLDivElement>",
+          "default": null,
+          "description": "Called once, as focus leaves the control as a whole, and not as it moves between its parts: the header buttons and the days.",
           "required": false,
           "inherited": false,
           "deprecated": false

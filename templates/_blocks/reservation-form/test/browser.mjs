@@ -6,7 +6,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, window */
 
 /** Widths from a narrow phone to a desktop. */
 const WIDTHS = [320, 360, 390, 769, 1024];
@@ -118,6 +118,34 @@ const SCENARIOS = {
     expect('not reserved', (await page.getByRole('status').count()) === 0);
   },
 
+  // Enter in the first field that needs fixing keeps the focus there, so the
+  // list has to be a new alert each time to be read out.
+  async 'the-same-problems-are-read-out-again'({ page, url, expect }) {
+    await pickTable(page, url);
+    await page.evaluate(() => {
+      window.alerts = 0;
+      new window.MutationObserver(changes => {
+        for (const { addedNodes } of changes)
+          for (const node of addedNodes)
+            if (node.nodeType === 1 && node.closest('[role="alert"]'))
+              window.alerts += 1;
+      }).observe(document.body, { childList: true, subtree: true });
+    });
+    const name = page.getByLabel('First name');
+    for (const times of [1, 2]) {
+      await name.press('Enter');
+      const read = await page
+        .waitForFunction(least => window.alerts >= least, times, {
+          timeout: 5000,
+        })
+        .then(
+          () => true,
+          () => false
+        );
+      expect(`read out ${times === 1 ? 'once' : 'twice'}`, read);
+    }
+  },
+
   // A full day shows the template's waitlist and holds the button.
   async 'a-full-day-offers-the-waitlist'({ page, url, expect }) {
     await page.goto(`${url}?day=${next(6)}`);
@@ -137,10 +165,10 @@ const SCENARIOS = {
       .locator('[aria-label="Open tables"] button:not([disabled])')
       .first()
       .click();
-    expect('step 1 done', await page.getByLabel('Step 1, done').isVisible());
+    expect('step 1 done', await page.getByText('Step 1, done').isVisible());
     expect(
       'step 2 not done',
-      await page.getByLabel('Step 2', { exact: true }).isVisible()
+      await page.getByText('Step 2', { exact: true }).isVisible()
     );
   },
 

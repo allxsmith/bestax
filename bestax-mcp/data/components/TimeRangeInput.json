@@ -306,7 +306,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs still submit the range, in every mode, where a disabled input submits nothing.",
+          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs are disabled too, so a disabled picker submits nothing, in every mode.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1042,7 +1042,7 @@
           "name": "disabled",
           "type": "boolean",
           "default": "false",
-          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs still submit the range, in every mode, where a disabled input submits nothing.",
+          "description": "Disable both inputs and the launcher. An `inline` picker's wheels leave the tab order and carry `aria-disabled`, and nothing turns them. The hidden inputs are disabled too, so a disabled picker submits nothing, in every mode.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1871,31 +1871,31 @@
       "css": "--bulma-timerangeinput-ends-gap",
       "sass": "$timerangeinput-ends-gap",
       "default": "1.5rem",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-timerangeinput-heading-color",
       "sass": "$timerangeinput-heading-color",
       "default": "var(--bulma-text)",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-timerangeinput-heading-size",
       "sass": "$timerangeinput-heading-size",
       "default": "var(--bulma-size-7)",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-timerangeinput-heading-weight",
       "sass": "$timerangeinput-heading-weight",
       "default": "var(--bulma-weight-semibold)",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-timerangeinput-heading-gap",
       "sass": "$timerangeinput-heading-gap",
       "default": "0.25rem",
-      "scope": "root"
+      "scope": "root-and-element"
     },
     {
       "css": "--bulma-input-h",

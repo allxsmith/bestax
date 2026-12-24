@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw/http';
+import { authConfig } from '../../config.ts';
 import { db, resetDb } from '../db.ts';
 import {
   body,
@@ -61,7 +62,7 @@ export const demoHandlers = [
         return {
           ...account,
           // Its role as it is now: an owner may have changed it.
-          role: user.role,
+          role: authConfig.personalAccounts ? account.role : user.role,
           password: passwordWorks ? account.password : undefined,
           recoveryCode: codeWorks ? account.recoveryCode : undefined,
           // Whether a password alone signs it in, as it stands now.

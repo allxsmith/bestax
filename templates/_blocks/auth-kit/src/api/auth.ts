@@ -31,10 +31,12 @@ export interface SessionInfo {
 
 // How long the session has left with no activity, as the API answers:
 // null for no limit, 0 once it's over, with timedOut when it ended for want
-// of activity rather than another way (signed out elsewhere, say).
+// of activity, or removed when an owner took the account off the team,
+// rather than another way (signed out elsewhere, say).
 export interface IdleLeft {
   idleMs: number | null;
   timedOut?: boolean;
+  removed?: boolean;
 }
 
 // What the API says about a signed-in account's passkeys, so the browser
@@ -75,6 +77,21 @@ export interface PendingSignUp {
   email: string;
   name: string;
   verified: boolean;
+  // A sign-up an invitation started: the role it gives, who sent it, and
+  // the team's name, if it has one.
+  invitation?: { role: Role; invitedBy: string; team: string | null };
+}
+
+// What an invitation's link is for: who invited which address to what, and
+// until when. `hasAccount` when the address has an account by now, so it's
+// on the team already and there's nothing to accept.
+export interface InvitationLink {
+  email: string;
+  role: Role;
+  invitedBy: string;
+  expiresAt: number;
+  team: { name: string | null; members: number };
+  hasAccount: boolean;
 }
 
 // An account recovery under way: the address its code went to, whether the
@@ -87,10 +104,15 @@ export interface Recovery {
 
 export const authApi = {
   // Signed out is an answer, not an error: the API says 200 with
-  // `user: null`, so no navigation logs a failed request.
+  // `user: null`, so no navigation logs a failed request. `removed` when the
+  // session ended because an owner took the account off the team.
   async session() {
-    const body = await get<SessionInfo | { user: null }>('/api/session');
-    return body.user ? (body as SessionInfo) : null;
+    const body = await get<SessionInfo | { user: null; removed?: boolean }>(
+      '/api/session'
+    );
+    return body.user
+      ? { session: body as SessionInfo, removed: false }
+      : { session: null, removed: 'removed' in body && Boolean(body.removed) };
   },
 
   signOut: () => post('/api/sign-out'),
@@ -129,6 +151,19 @@ export const authApi = {
 
   finishSignUpWithPassword: (password: string) =>
     post<SignedIn>('/api/sign-up/password', { password }),
+
+  // An invitation to the team: what its link is for, accepting it, which
+  // starts a sign-up that needs no emailed code, and declining it.
+  invitation: (token: string) =>
+    get<InvitationLink>(`/api/invitation?token=${encodeURIComponent(token)}`),
+
+  acceptInvitation: (input: { token: string; name: string; terms: boolean }) =>
+    post<{ email: string }>('/api/invitation/accept', input),
+
+  declineInvitation: (token: string) =>
+    post<{ email: string; invitedBy: string }>('/api/invitation/decline', {
+      token,
+    }),
 
   // Sign in.
   signInWithPassword: (input: { email: string; password: string }) =>

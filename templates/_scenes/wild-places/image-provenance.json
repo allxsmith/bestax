@@ -1,0 +1,55 @@
+{
+  "scene": "wild-places",
+  "images": [
+    {
+      "path": "test/wild-places.svg",
+      "sha256": "bb0d14e0b5bbf573e807d828363234a8accc989438662876b34abce1c5350398",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wild-places/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A snowy ridge under northern lights, with a small cabin below it among pines, its windows lit.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wild-places-mountain-lake.svg",
+      "sha256": "055aa8ba200f68085b0850c3da66ef4dbaa594e7224aafd49727dc2ac2c173a0",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wild-places/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Snow-topped peaks over a still lake that mirrors them, with a line of pines along the far shore and stones in the shallows.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wild-places-sea-stacks.svg",
+      "sha256": "5dd26d065fe8c6f30b3d4420c227442707bd9ca08ec802607c0ae8d6b279ed8b",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wild-places/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Tall sea stacks standing off a cliff, with light on the water between them and foam round their feet.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wild-places-dunes.svg",
+      "sha256": "91d3e0da0865d74a45f1ee0f31651eae2657e91041c0ef4444b7d7d247545a95",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wild-places/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "Layers of dunes with curving crests and ripples drawn by the wind, and tufts of grass on the nearest.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    },
+    {
+      "path": "test/wild-places-pine-forest.svg",
+      "sha256": "080129886699cf9ee110564ca8da647339f8f8cb2680c0296c9f7c886129ad58",
+      "origin": "original",
+      "made": "2026-12-22",
+      "madeBy": "Alex Smith, for the bestax scene library",
+      "method": "Drawn by code: templates/_scenes/wild-places/src/index.tsx draws every shape as SVG paths, gradients and filters with the scene kit in templates/_scenes/scene-kit, and places every scattered detail from a fixed seed. No photograph, stock image or other third-party image was used as an input or as a tracing reference.",
+      "depicts": "A forest of tall pines standing in layers of mist, with soft light spreading between them.",
+      "license": "MIT, under the LICENSE of the bestax repository"
+    }
+  ]
+}

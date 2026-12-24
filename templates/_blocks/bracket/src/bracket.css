@@ -1,0 +1,162 @@
+/*
+ * What the components' props can't draw on a bracket: the lines that join
+ * its rounds, and the measures that keep those lines true. The classes are
+ * unprefixed, as in the stylesheet every template loads.
+ *
+ * The rounds sit side by side with a gap the joining lines cross. Each takes
+ * an equal share and never less than a card needs, so a bracket too wide for
+ * its box scrolls inside it, and never so much that a card of two short
+ * names runs the width of the page. The champion's column comes after them
+ * and keeps one width. `--league-bracket-count` is how many rounds there are.
+ */
+.league-bracket-rounds {
+  --league-bracket-gap: 2rem;
+
+  grid-template-columns: repeat(
+    var(--league-bracket-count),
+    minmax(13.5rem, 26rem)
+  );
+  grid-template-rows: auto 1fr;
+  grid-auto-columns: 13rem;
+  column-gap: var(--league-bracket-gap);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Every column shares the two rows, its heading and its matches. The
+ * headings are then as tall as the tallest, and the matches start level even
+ * where one round's date takes two lines. Its own column is never wider
+ * than its share, however long a name in it is.
+ */
+.league-bracket-round,
+.league-bracket-champion {
+  display: grid;
+  grid-row: 1 / 3;
+  grid-template-rows: subgrid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+/*
+ * A round's matches share its height equally, each centered in its share.
+ * A pair's two shares then meet level with the middle of the match the pair
+ * feeds, which is what lets a straight line join them. Rows of one fraction
+ * are all as tall as the tallest, whatever is in the others.
+ */
+.league-bracket-matches {
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+
+.league-bracket-tie {
+  position: relative;
+  display: grid;
+}
+
+/*
+ * A match's note sits over its card, and the room under the card is always
+ * as tall as the room over it. The card is then in the middle, where the
+ * lines meet it, however many lines its note takes.
+ */
+.league-bracket-round .league-bracket-match {
+  display: grid;
+  grid-template-rows: minmax(1.5rem, 1fr) auto minmax(1.5rem, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.league-bracket-round .league-bracket-note {
+  align-self: end;
+  padding-bottom: 0.25rem;
+}
+
+.league-bracket-round .league-bracket-card {
+  grid-row: 2;
+}
+
+/*
+ * The joining lines, drawn with borders. Each match but the last round's
+ * reaches on to the middle of the gap, then up or down to where its pair
+ * meets: the first of a pair turns down, the second up.
+ */
+.league-bracket-round:not(:last-of-type) .league-bracket-tie::after {
+  position: absolute;
+  inset-inline-start: 100%;
+  width: calc(var(--league-bracket-gap) / 2);
+  border: 0 solid var(--bulma-border);
+  border-inline-end-width: 2px;
+  content: '';
+}
+
+.league-bracket-round:not(:last-of-type)
+  .league-bracket-tie:nth-child(odd)::after {
+  top: calc(50% - 1px);
+  bottom: 0;
+  border-top-width: 2px;
+}
+
+.league-bracket-round:not(:last-of-type)
+  .league-bracket-tie:nth-child(even)::after {
+  top: 0;
+  bottom: calc(50% - 1px);
+  border-bottom-width: 2px;
+}
+
+/* Each match after the first round reaches back to meet that line. */
+.league-bracket-round:not(:first-of-type) .league-bracket-tie::before {
+  position: absolute;
+  top: calc(50% - 1px);
+  inset-inline-end: 100%;
+  width: calc(var(--league-bracket-gap) / 2);
+  border-top: 2px solid var(--bulma-border);
+  content: '';
+}
+
+/* The card's edge, in the color of the lines that reach it. */
+.league-bracket-card {
+  border: 1px solid var(--bulma-border);
+}
+
+/*
+ * A side of a match is one height, with or without a mark in it, and its
+ * words a step between the two sizes the text helpers have on either side.
+ */
+.league-bracket-slot {
+  height: 2.5rem;
+  font-size: 0.875rem;
+}
+
+/* Seeds take one width, so the marks line up down a card. */
+.league-bracket-seed {
+  width: 1.5rem;
+}
+
+/*
+ * The name takes the room the seed and the score leave, cut short with an
+ * ellipsis where it runs out. No helper clips a line.
+ */
+.league-bracket-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The winner's caret points at its name, right to left too. */
+[dir='rtl'] .league-bracket-caret {
+  transform: scaleX(-1);
+}
+
+/* A live match's dot. */
+.league-bracket-live {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+/*
+ * On a phone the cards line up with the tabs over them: the panels drop the
+ * padding the Tabs give them, through the variable that sets it.
+ */
+.league-bracket-panels {
+  --bulma-tabs-content-padding: 0;
+}

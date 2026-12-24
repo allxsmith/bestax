@@ -1,4 +1,4 @@
-The button on the right edge of every page. It opens a panel listing every page, with a
+The button on the right edge of every page, a slim tab on a phone. It opens a panel listing every page, with a
 search box, the demo accounts and the messages the app would have sent. It is a demo tool from the
 bestax template gallery, not part of the app's design.
 
@@ -33,4 +33,6 @@ bestax template gallery, not part of the app's design.
   only where the template keeps its scheme in `./blocks/color-scheme`'s store, so it never falls
   out of step with a switch of the template's own.
 - It reads the demo accounts and the messages from `/api/demo/*` with `fetch`, and shows them only
-  when a mock answers there, so a real backend needs none of those paths.
+  when a mock answers there, so a real backend needs none of those paths. A mock with
+  messages and no accounts, whose `/api/demo/accounts` answers an empty list, gets the inbox
+  alone.

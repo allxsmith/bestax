@@ -14,6 +14,7 @@ import {
   Tour,
 } from '@allxsmith/bestax-bulma';
 import { useSession } from '../../blocks/auth-kit';
+import { useScrollPlace } from '../../blocks/scroll-memory';
 import { PERSON, STARTERS, type ProjectId } from '../../chat/seed.ts';
 import { useChats } from '../../chat/store.tsx';
 import { Mark } from '../../composites/Brand.tsx';
@@ -23,6 +24,7 @@ import {
   DRAFT_KEY,
   DRAFT_MODEL_KEY,
 } from '../../composites/site/PromptBox.tsx';
+import { useKeepFocus } from '../../composites/useKeepFocus.ts';
 import { COLUMN } from './Chat.tsx';
 
 /** The greeting for the hour: morning to noon, afternoon to six, then evening. */
@@ -58,6 +60,8 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
     if (kept) setModelId(kept);
   }, [setModelId]);
   const capped = store.capped(store.modelId);
+  const keepFocus = useKeepFocus();
+  const place = useScrollPlace();
   const [touring, setTouring] = useState(false);
   const first = (session?.user.name ?? PERSON.name).split(' ')[0];
   const start = (text: string, files: File[] = []) => {
@@ -66,6 +70,7 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
   };
   return (
     <Flex
+      ref={place}
       flexDirection="column"
       flexGrow="1"
       py="5"
@@ -82,10 +87,12 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
         flexDirection="column"
         alignItems="center"
         textAlign="centered"
+        // Keeps the greeting clear of the page viewer's button on a phone.
+        px="5"
         mb="5"
       >
         <Mark size={56} />
-        <Title as="h2" textSize="3" mt="4" mb="2">
+        <Title as="h2" textSize="3" textSizeMobile="4" mt="4" mb="2">
           {greeting()}, {first}
         </Title>
         <Paragraph textColor="grey" textSize="5">
@@ -94,7 +101,13 @@ export function NewChat({ projectId }: { projectId?: ProjectId }) {
       </Flex>
       {capped ? (
         <>
-          <CapNotice modelId={store.modelId} onSwitch={store.setModelId} />
+          <CapNotice
+            modelId={store.modelId}
+            onSwitch={picked => {
+              store.setModelId(picked);
+              keepFocus('#new-chat-composer textarea');
+            }}
+          />
           {draft && (
             <Paragraph textSize="7" textColor="grey" mt="3">
               Your question is kept until you switch: “{draft}”

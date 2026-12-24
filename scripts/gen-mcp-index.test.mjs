@@ -91,6 +91,7 @@ test('each record imports from its own package, a chart from the charts (#2454)'
   const packageOf = {
     charts: '@allxsmith/bestax-charts',
     ai: '@allxsmith/bestax-ai',
+    forms: '@allxsmith/bestax-forms',
   };
   for (const [name, record] of components) {
     const pkg = packageOf[record.category] ?? '@allxsmith/bestax-bulma';
@@ -202,9 +203,10 @@ test('the catalog says what an app adds for each package, and stamps only the li
       '@allxsmith/bestax-bulma',
       '@allxsmith/bestax-charts',
       '@allxsmith/bestax-ai',
+      '@allxsmith/bestax-forms',
     ]
   );
-  const [library, charts, ai] = catalog.packages;
+  const [library, charts, ai, forms] = catalog.packages;
   assert.deepEqual(library.install, [{ name: '@allxsmith/bestax-bulma' }]);
   assert.deepEqual(charts.install, [
     { name: '@allxsmith/bestax-charts' },
@@ -238,6 +240,23 @@ test('the catalog says what an app adds for each package, and stamps only the li
     Object.keys(aiManifest.peerDependencies)
   );
   assert.equal(ai.homepage, aiManifest.homepage);
+  // The forms package adds React Hook Form, the one peer of its own, at the
+  // range its manifest gives, and no validator: that's the app's choice.
+  const formsManifest = JSON.parse(
+    await readFile(join(REPO, 'bestax-forms', 'package.json'), 'utf8')
+  );
+  assert.deepEqual(forms.install, [
+    { name: '@allxsmith/bestax-forms' },
+    {
+      name: 'react-hook-form',
+      range: formsManifest.peerDependencies['react-hook-form'],
+    },
+  ]);
+  assert.deepEqual(
+    forms.needs.map(need => need.name),
+    ['@allxsmith/bestax-bulma', 'react', 'react-dom']
+  );
+  assert.equal(forms.homepage, formsManifest.homepage);
   // Only the library's version is stamped: a chart record carries its
   // package's name and peers, which a charts release does not change.
   assert.equal(catalog.generatedFrom.package, '@allxsmith/bestax-bulma');

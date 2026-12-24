@@ -34,6 +34,7 @@ import { template } from './template.ts';
 import { useDemo } from './useDemo.ts';
 import { useSchemeOnScreen } from './useSchemeOnScreen.ts';
 import { useSite } from './useSite.ts';
+import './page-viewer.css';
 
 export interface PageViewerProps {
   router?: RouterLike;
@@ -59,6 +60,8 @@ function usePhone() {
 // down. A corner belongs to the template, whose chat keeps Send in one and
 // whose panels keep their buttons in the others, none of which scroll out
 // from under it. Here it sits mostly in the page's margin, over what scrolls.
+// A phone's margin is too narrow for that, so there it's a tab on the edge,
+// placed by page-viewer.css.
 const BUTTON_PLACE = {
   '--bulma-affix-offset-vertical': '25%',
   '--bulma-affix-offset-horizontal': '0.25rem',
@@ -89,6 +92,9 @@ export function PageViewer(props: PageViewerProps) {
   );
 }
 
+// Each tab keeps its index when there is no Accounts tab between them.
+const TAB = { pages: 0, accounts: 1, inbox: 2 } as const;
+
 function Viewer({
   router,
   pages: given,
@@ -98,11 +104,18 @@ function Viewer({
   const site = useSite(router, given);
   const demo = useDemo(site.settled);
   const phone = usePhone();
+  // A demo with an inbox may sign no one in, as a store without accounts
+  // does. One whose accounts were all deleted keeps the tab while someone is
+  // signed in, and its reset, on the inbox then, puts them back.
+  const hasAccounts =
+    demo !== null && (demo.accounts.length > 0 || demo.user !== null);
   const [open, setOpen] = useState(defaultOpen);
   // The panel is drawn from the first time it opens, so a page that never
   // opens it pays nothing for it, and shows no edge of it.
   const [drawn, setDrawn] = useState(defaultOpen);
-  const [tab, setTab] = useState(0);
+  const [picked, setTab] = useState<number>(TAB.pages);
+  // The accounts can go while their tab is the one showing.
+  const tab = picked === TAB.accounts && !hasAccounts ? TAB.pages : picked;
   // The file of the page it was found for, so a page opened since shows
   // none until its own is found.
   const [found, setFound] = useState<{ page: ViewerPage; file: string }>();
@@ -122,7 +135,7 @@ function Viewer({
   const source = found && found.page === here ? found.file : undefined;
 
   // The inbox's tab counts as read once it's showing.
-  const inboxShown = open && tab === 2 && demo !== null;
+  const inboxShown = open && tab === TAB.inbox && demo !== null;
   const markSeen = demo?.markSeen;
   useEffect(() => {
     if (inboxShown) markSeen?.();
@@ -141,7 +154,7 @@ function Viewer({
 
   const pagesTab = (
     <PagesTab
-      active={open && (demo === null || tab === 0)}
+      active={open && (demo === null || tab === TAB.pages)}
       pages={site.pages}
       current={here}
       signedIn={Boolean(demo?.user)}
@@ -155,10 +168,17 @@ function Viewer({
 
   return (
     <>
-      <FloatButtons position="top-right" style={BUTTON_PLACE}>
+      <FloatButtons
+        position="top-right"
+        className={phone ? 'page-viewer-tab-place' : undefined}
+        style={phone ? undefined : BUTTON_PLACE}
+      >
+        {/* The tab has no room for a number, so it has a dot, and its name
+            says how many. */}
         <Badge
-          content={unread}
-          overlap="circle"
+          {...(phone
+            ? { dot: true, position: 'top-left' }
+            : { content: unread, overlap: 'circle' })}
           color="danger"
           invisible={unread === 0}
         >
@@ -166,8 +186,7 @@ function Viewer({
             aria-label={name}
             icon={<Icon name="compass" variant="regular" />}
             color={neutral}
-            // A phone's margin is narrow, so the button is smaller there.
-            size={phone ? 'small' : undefined}
+            className={phone ? 'page-viewer-tab' : undefined}
             aria-expanded={open}
             aria-haspopup="dialog"
             onClick={() => {
@@ -228,14 +247,14 @@ function Viewer({
                 ) : (
                   <IconText
                     iconProps={
-                      demo
+                      hasAccounts
                         ? { name: 'circle-user', variant: 'regular' }
                         : { name: 'sitemap' }
                     }
                     textSize="7"
                     textColor="grey"
                   >
-                    {demo
+                    {hasAccounts
                       ? 'Signed out'
                       : `${site.pages.length} ${site.pages.length === 1 ? 'page' : 'pages'}`}
                   </IconText>
@@ -306,18 +325,20 @@ function Viewer({
                 onChange={setTab}
               >
                 <Tabs.List>
-                  <Tabs.Tab index={0}>
+                  <Tabs.Tab index={TAB.pages}>
                     <Icon name="sitemap" />
                     <Span>Pages</Span>
                     <Tag isRounded ml="2">
                       {site.pages.length}
                     </Tag>
                   </Tabs.Tab>
-                  <Tabs.Tab index={1}>
-                    <Icon name="users" />
-                    <Span>Accounts</Span>
-                  </Tabs.Tab>
-                  <Tabs.Tab index={2}>
+                  {hasAccounts && (
+                    <Tabs.Tab index={TAB.accounts}>
+                      <Icon name="users" />
+                      <Span>Accounts</Span>
+                    </Tabs.Tab>
+                  )}
+                  <Tabs.Tab index={TAB.inbox}>
                     <Icon name="inbox" />
                     <Span>Inbox</Span>
                     {unread > 0 && (
@@ -328,20 +349,29 @@ function Viewer({
                   </Tabs.Tab>
                 </Tabs.List>
                 <Tabs.Content>
-                  <Tabs.Content.Item index={0}>{pagesTab}</Tabs.Content.Item>
-                  <Tabs.Content.Item index={1}>
-                    <AccountsTab
-                      demo={demo}
-                      onChange={() => {
-                        site.reopen();
-                        demo.reload();
-                        afterPick();
-                      }}
-                    />
+                  <Tabs.Content.Item index={TAB.pages}>
+                    {pagesTab}
                   </Tabs.Content.Item>
-                  <Tabs.Content.Item index={2}>
+                  {hasAccounts && (
+                    <Tabs.Content.Item index={TAB.accounts}>
+                      <AccountsTab
+                        demo={demo}
+                        onChange={() => {
+                          site.reopen();
+                          demo.reload();
+                          afterPick();
+                        }}
+                      />
+                    </Tabs.Content.Item>
+                  )}
+                  <Tabs.Content.Item index={TAB.inbox}>
                     <InboxTab
                       messages={demo.messages}
+                      hasAccounts={hasAccounts}
+                      onReset={() => {
+                        site.reopen();
+                        demo.reload();
+                      }}
                       onOpen={path => {
                         site.open(path);
                         afterPick();

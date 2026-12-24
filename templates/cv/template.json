@@ -13,8 +13,10 @@
       "title": "CV"
     }
   ],
+  "blocks": ["color-scheme"],
   "scenes": ["drafting-compass"],
   "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.93.4",
     "@fortawesome/fontawesome-free": "^7.2.0",
     "bulma-social": "^3.2.0"
   },

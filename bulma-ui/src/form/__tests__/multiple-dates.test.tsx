@@ -302,7 +302,7 @@ describe('a min with a time of day', () => {
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
 
-  it('rules its day out in a Calendar, which picks nothing before it', () => {
+  it('allows its day in a Calendar, whose keys stop there', () => {
     const onChange = vi.fn();
     render(
       <Calendar
@@ -311,12 +311,11 @@ describe('a min with a time of day', () => {
         onChange={onChange}
       />
     );
-    expect(day(9)).toBeDisabled();
+    expect(day(8)).toBeDisabled();
+    fireEvent.keyDown(grid(), { key: 'ArrowLeft' });
     fireEvent.keyDown(grid(), { key: 'ArrowLeft' });
     fireEvent.keyDown(grid(), { key: 'Enter' });
-    for (const [dates] of onChange.mock.calls) {
-      expect(dates).not.toContainEqual(june(9));
-    }
+    expect(onChange).toHaveBeenCalledExactlyOnceWith([june(9)]);
   });
 });
 

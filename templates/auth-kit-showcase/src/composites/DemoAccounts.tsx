@@ -178,7 +178,7 @@ function AccountCard({
   );
 }
 
-/** First names in a list: "Avery, Rosa and Mateo". */
+/** First names in a list: "Casey, Rosa and Mateo". */
 function namesOf(accounts: DemoAccount[]) {
   const names = accounts.map(account => account.name.split(' ')[0]);
   return names.length > 1
@@ -296,9 +296,13 @@ export function DemoAccounts({
           </Paragraph>
           <Stack gap="2" mb="3">
             {resets(accounts).map(([icon, text]) => (
-              <IconText key={icon}>
-                <Icon name={icon} textColor="grey" />
-                <span>{text}</span>
+              <IconText
+                key={icon}
+                iconProps={{ name: icon, textColor: 'grey' }}
+                display="inline-flex"
+                flexWrap="nowrap"
+              >
+                {text}
               </IconText>
             ))}
           </Stack>

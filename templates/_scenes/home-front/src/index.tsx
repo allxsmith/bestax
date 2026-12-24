@@ -1,6 +1,6 @@
 /**
  * Home front: one home seen from the front, across its lawn, for a listing's
- * picture. Five kinds, by the `kind` prop: a two-storey house (the default),
+ * picture. Five kinds, by the `kind` prop: a two-story house (the default),
  * a cottage, a row of townhouses, a block of flats and a modern home. Each
  * stands in the middle of the frame between trees, with a path from its door
  * to the bottom edge, hills behind and the sky above, and keeps inside the
@@ -40,7 +40,7 @@ const GROUND = 440;
 /** What each kind shows, its default label, in block.json's order. */
 const KINDS = {
   house:
-    'A two-storey house with a gabled roof and a chimney, its front door between windows, a path across the lawn and trees either side.',
+    'A two-story house with a gabled roof and a chimney, its front door between windows, a path across the lawn and trees either side.',
   cottage:
     'A cottage with a low roof and a chimney, window boxes of flowers and a round-topped door, a path across the lawn and trees either side.',
   townhouse:

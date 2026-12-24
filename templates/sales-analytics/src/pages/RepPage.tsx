@@ -13,7 +13,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
-import { ComposedChart, RadarChart } from '@allxsmith/bestax-charts';
+import { BarChart, ComposedChart, RadarChart } from '@allxsmith/bestax-charts';
 import { ActivityFeed } from '../blocks/activity-feed';
 import { ChartPanel, Sparkline } from '../blocks/chart-panel';
 import { KpiTile } from '../blocks/kpi-tile';
@@ -234,29 +234,50 @@ export function RepPage() {
             note={`${first} against the team's average`}
             flexGrow="1"
           >
-            <RadarChart
-              label={`${rep.name}'s win rate at each stage, against the team`}
-              data={skills}
-              dataKey="skill"
-              series={[
-                { name: 'rep', label: first, color: 'primary' },
-                {
-                  name: 'team',
-                  label: 'Team',
-                  color: 'grey',
-                  fillOpacity: 0.1,
-                  strokeDasharray: '3 3',
-                },
-              ]}
-              radiusAxisProps={{ domain: [0, 100] }}
-              // Room round the spokes for their names in a third of the page.
-              chartProps={{
-                outerRadius: '58%',
-                margin: { top: 8, right: 44, bottom: 8, left: 44 },
-              }}
-              hasLegend
-              height={260}
-            />
+            {/* A radar needs its spokes' names round it, which leave it a
+                sliver on a phone, so there the same rates are bars, a stage
+                to a row, across the card. */}
+            {narrow ? (
+              <BarChart
+                label={`${rep.name}'s win rate at each stage, against the team`}
+                data={skills}
+                dataKey="skill"
+                orientation="vertical"
+                series={[
+                  { name: 'rep', label: first, color: 'primary' },
+                  { name: 'team', label: 'Team', color: 'grey' },
+                ]}
+                valueFormatter={value => `${value}%`}
+                xAxisProps={{ domain: [0, 100] }}
+                yAxisProps={{ width: 88 }}
+                hasLegend
+                height={320}
+              />
+            ) : (
+              <RadarChart
+                label={`${rep.name}'s win rate at each stage, against the team`}
+                data={skills}
+                dataKey="skill"
+                series={[
+                  { name: 'rep', label: first, color: 'primary' },
+                  {
+                    name: 'team',
+                    label: 'Team',
+                    color: 'grey',
+                    fillOpacity: 0.1,
+                    strokeDasharray: '3 3',
+                  },
+                ]}
+                radiusAxisProps={{ domain: [0, 100] }}
+                // Room round the spokes for their names in a third of the page.
+                chartProps={{
+                  outerRadius: '58%',
+                  margin: { top: 8, right: 44, bottom: 8, left: 44 },
+                }}
+                hasLegend
+                height={260}
+              />
+            )}
           </ChartPanel>
         </Column>
         <Column sizeDesktop="half" display="flex" flexDirection="column">

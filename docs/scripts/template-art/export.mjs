@@ -24,15 +24,15 @@
  *
  * The first renders again each export the template's record names that is
  * out of date, and writes every export's entry again from its source's. The
- * second adds an export, or changes the one at that path. Either
- * way, the source's own entry is written first, by hand or by the command
- * that draws it, since the export's entry takes its maker, what it depicts
- * and its license from the source's. --scale is 1 unless given. If Chromium is missing, install it once:
+ * second adds an export, or changes the one at that path. Either way, the
+ * source's own entry is written first, by hand, since the export's entry
+ * takes its maker, what it depicts and its license from the source's.
+ * --scale is 1 unless given. If Chromium is missing, install it once:
  *   pnpm --filter @allxsmith/bestax-docs exec playwright install chromium
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   RECORD,
   entryFieldProblems,
@@ -40,7 +40,8 @@ import {
   sha256,
   svgSize,
 } from '../../../scripts/lib/template-images.mjs';
-import { REPO } from './draw.mjs';
+
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 
 const USAGE =
   'usage: export.mjs <slug> [--force], or export.mjs <slug> ' +

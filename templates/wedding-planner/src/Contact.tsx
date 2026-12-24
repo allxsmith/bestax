@@ -1,4 +1,5 @@
 import {
+  Block,
   Box,
   Button,
   Checkbox,
@@ -12,8 +13,9 @@ import {
   Section,
   TextArea,
 } from '@allxsmith/bestax-bulma';
+import { WeddingSpots } from './scenes/wedding-spots';
 
-/** The contact box: an illustration beside the message form. */
+/** The contact box: a mailbox picture beside the message form. */
 function Contact() {
   return (
     <Section id="contact">
@@ -24,18 +26,21 @@ function Contact() {
         <Box>
           <Columns>
             <Column>
-              <img
-                src="/img/contact-mailbox.svg"
-                alt=""
-                className="contact-art"
-              />
+              {/* In place of the original's letterbox. It is decoration, so
+                  screen readers pass over it. */}
+              <Block mb="0" aria-hidden>
+                <WeddingSpots kind="mailbox" />
+              </Block>
               <Paragraph
                 textColor="black"
                 textAlign="centered"
-                className="contact-note"
+                className="wedding-note"
               >
                 One of our team members will contact you soon{' '}
-                <i className="fa-solid fa-heart heart" aria-hidden="true" />
+                <i
+                  className="fa-solid fa-heart wedding-heart"
+                  aria-hidden="true"
+                />
               </Paragraph>
             </Column>
             <Column>
@@ -75,8 +80,10 @@ function Contact() {
                 />
                 <Field>
                   <Control>
+                    {/* Plain words until the site has a terms page to link: a press
+                        on a link with no href would tick the box. */}
                     <Checkbox name="terms">
-                      I agree to the <a href="#">terms and conditions</a>
+                      I agree to the terms and conditions
                     </Checkbox>
                   </Control>
                 </Field>

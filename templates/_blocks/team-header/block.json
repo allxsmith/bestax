@@ -1,0 +1,10 @@
+{
+  "$schema": "../../block.schema.json",
+  "title": "Team header",
+  "description": "The head of a team's page: its mark, its name as the page's heading, tags and facts, actions, and its next game, in a box or on a band of its color.",
+  "blocks": ["league-kit"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.87.0",
+    "@fortawesome/fontawesome-free": "^7.2.0"
+  }
+}

@@ -174,6 +174,9 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
     const checkClass = usePrefixedClassNames('check');
     const controlLabelClass = usePrefixedClassNames('control-label');
 
+    // React 18 writes `value={undefined}` as `value=""`, and a checked input
+    // then posts '' where the browser sends 'on', so the attribute is spread
+    // only when a value was given (#3035).
     return (
       <label className={radioClass}>
         <input
@@ -181,7 +184,7 @@ export const Radio = forwardRef<HTMLInputElement, RadioProps>(
           type="radio"
           disabled={disabled}
           name={effectiveName}
-          value={value}
+          {...(value !== undefined && { value })}
           checked={effectiveChecked}
           defaultChecked={effectiveDefaultChecked}
           onChange={handleChange}

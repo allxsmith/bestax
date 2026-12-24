@@ -14,6 +14,7 @@ import {
 } from '../helpers/useBulmaClasses';
 import { warnOnce } from '../helpers/devWarnings';
 import { useControlled } from '../helpers/useControlled';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { Calendar as CalendarGrid } from './_pickerInternals/Calendar';
 import {
   PickerPresets,
@@ -69,9 +70,11 @@ export type CalendarSelectionMode = 'single' | 'multiple' | 'range';
  * What every Calendar takes. The helper props, the other attributes and the
  * `ref` land on the root `<div>`.
  *
- * @extraProp {React.Ref<HTMLDivElement>} [ref] - Forwarded to the root `<div>`.
+ * @extraProp {React.Ref<HTMLDivElement>} [ref] - Forwarded to the root `<div>`. It doesn't take focus itself, so focus the control through it with `focusControl`.
  * @extraProp {string} [aria-label] - Names the Calendar, which makes its root a `role="group"`. Each month's grid keeps its own name, its month and year.
  * @extraProp {string} [aria-labelledby] - The ids of what names the Calendar, such as a heading above it, which makes its root a `role="group"`.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: the header buttons and the days.
+ * @extraProp {React.FocusEventHandler<HTMLDivElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: the header buttons and the days.
  */
 interface CalendarBaseProps
   extends
@@ -159,7 +162,8 @@ interface CalendarBaseProps
   /** Stretches the grid to the width of its container (Bulma's `is-fullwidth`). */
   isFullwidth?: boolean;
   /**
-   * Earliest day that can be picked. Days before it show disabled, and a
+   * Earliest day that can be picked. Its time of day doesn't count, so
+   * `min={new Date()}` allows today. Days before it show disabled, and a
    * `value` before it opens on its month rather than the value's, unless
    * `month` or `defaultMonth` says otherwise. One before year 1, or none,
    * counts as the start of year 1.
@@ -483,6 +487,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       backgroundColor: bgColor,
       ...props_,
     });
+    const focusWithin = useFocusWithin(rest.onFocus, rest.onBlur);
 
     // A LocaleProvider around it sets its default locale and, through that,
     // the day its week starts on, as it does for the pickers.
@@ -738,6 +743,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
         aria-labelledby={ariaLabelledBy}
         {...localeScope.rootAttrs}
         {...rest}
+        {...focusWithin}
         ref={ref}
         className={classNames(rootClass, bulmaHelperClasses, className)}
       >

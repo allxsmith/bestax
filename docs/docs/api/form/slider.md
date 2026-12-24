@@ -323,6 +323,30 @@ Inside a `Control` with no `Field` around it, `Slider` renders no `Field` of its
 
 ---
 
+### With bestax-forms
+
+[`FormSlider`](../forms/formslider.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the number, or the pair with `range`, validates it with a schema, and shows the field's error as the slider's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function Display() {
+  const schema = z.object({
+    brightness: z.number().min(20, 'Too dark to read below 20'),
+  });
+  const form = useForm({ schema, defaultValues: { brightness: 10 } });
+
+  return (
+    <Form form={form} aria-label="Display" onSubmit={() => {}}>
+      <FormSlider name="brightness" label="Brightness" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Controlled vs Uncontrolled
 
 ### Controlled Mode
@@ -354,6 +378,8 @@ Without one, a single Slider starts at the value it holds nearest 0, which is 0 
 | ------ | -------------------------------------------------------------------------------------------------------- |
 | Single | `name` (forwarded to the single `<input type="range">`)                                                  |
 | Range  | `nameLow` (low thumb), `nameHigh` (high thumb) — both render as separate `<input type="range">` elements |
+
+To submit with a form the `Slider` sits outside of, pass that form's `id` as `form`. In range mode both thumbs take it.
 
 ```tsx live
 function SliderRangeFormDemo() {
@@ -408,6 +434,7 @@ function SliderRangeFormDemo() {
 - Focus states clearly visible
 - On a right-to-left page the native range mirrors, and the fill, the tick marks and the value bubble follow it, so a value of 25 fills from the right. A vertical slider still fills from the bottom.
 - In forced colors (Windows' contrast themes) the value bubble takes the page's own background, and every side of its arrow would be painted, drawing it as a square. bestax's styles outline the bubble in the system's text color there, and keep the arrow a triangle in that color, pointing at the thumb whichever side the bubble sits on.
+- `aria-invalid`, `aria-errormessage`, `aria-readonly` and `aria-disabled` go on the slider's input, and on both thumbs in range mode, since the error and the state are the range's.
 - The `message` describes the slider through `aria-describedby`, both thumbs in range mode. Ids you pass in `aria-describedby` go first, on the only thumb or the low one, where the other attributes go.
 
 ---
@@ -468,7 +495,9 @@ Use the `formatOutput` prop to display values with units like percentages, curre
 | `disabled`         | `boolean`                                                                       | `false`        | Whether the slider is disabled.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `className`        | `string`                                                                        | —              | Additional CSS classes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `ref`              | `React.Ref<HTMLInputElement>`                                                   | —              | Ref forwarded to the `<input>`, the low thumb's in range mode.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `...`              | All standard `<input>` attributes and Bulma helper props                        | —              | Helper props go on the `.slider` wrapper `<div>`, with `className`. The other attributes go on the `<input>`, the low thumb's in range mode. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `onFocus`          | `React.FocusEventHandler<HTMLInputElement>`                                     | —              | Called once, as focus comes into the control from outside it, and not as it moves between its parts: both thumbs of a `range`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `onBlur`           | `React.FocusEventHandler<HTMLInputElement>`                                     | —              | Called once, as focus leaves the control as a whole, and not as it moves between its parts: both thumbs of a `range`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `...`              | All standard `<input>` attributes and Bulma helper props                        | —              | Helper props go on the `.slider` wrapper `<div>`, with `className`. The other attributes go on the `<input>`, the low thumb's in range mode, where `form`, `aria-invalid`, `aria-errormessage`, `aria-readonly` and `aria-disabled` go on both thumbs. See [Helper Props](../helpers/usebulmaclasses.md)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
 <!-- /bestax:generated props -->
 

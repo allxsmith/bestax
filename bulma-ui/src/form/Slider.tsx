@@ -17,6 +17,7 @@ import { useClassPrefix } from '../helpers/Config';
 import { warnIfUnnamed, warnOnce } from '../helpers/devWarnings';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
 import { useClientLayoutEffect } from '../helpers/useClientLayoutEffect';
+import { useFocusWithin } from '../helpers/useFocusWithin';
 import { hoverHandlers } from '../helpers/hoverHandlers';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { isEventInside } from '../helpers/shadowDom';
@@ -31,7 +32,7 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelId } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { splitControlState, useFieldMessage } from './useFieldMessage';
 
 /** Valid sizes for the Slider component. */
 export type SliderSize = 'small' | 'medium' | 'large';
@@ -214,10 +215,13 @@ export interface SliderRangeProps extends SliderBaseProps {
  * `Field`.
  * @helperProps Helper props go on the `.slider` wrapper `<div>`, with
  * `className`. The other attributes go on the `<input>`, the low thumb's in
- * range mode.
+ * range mode, where `form`, `aria-invalid`, `aria-errormessage`,
+ * `aria-readonly` and `aria-disabled` go on both thumbs.
  * @extraProp {boolean} [disabled=false] - Whether the slider is disabled.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the `<input>`, the low thumb's in range mode.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onFocus] - Called once, as focus comes into the control from outside it, and not as it moves between its parts: both thumbs of a `range`.
+ * @extraProp {React.FocusEventHandler<HTMLInputElement>} [onBlur] - Called once, as focus leaves the control as a whole, and not as it moves between its parts: both thumbs of a `range`.
  */
 export type SliderProps = SliderSingleProps | SliderRangeProps;
 
@@ -579,6 +583,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
     const hover = hoverHandlers<HTMLInputElement>(setPointerOnLow, rest);
     const hoverHigh = hoverHandlers<HTMLInputElement>(setPointerOnHigh);
     const inputRef = useRef<HTMLInputElement>(null);
+    // A range's two thumbs are one control: the caller's handlers hear focus
+    // enter and leave the pair, from either thumb, as the low thumb's event.
+    const rangeFocus = useFocusWithin<HTMLElement>(rest.onFocus, rest.onBlur, {
+      target: inputRef,
+      currentTarget: inputRef,
+    });
     const inputHighRef = useRef<HTMLInputElement>(null);
     const outputRef = useRef<HTMLOutputElement>(null);
     const outputHighRef = useRef<HTMLOutputElement>(null);
@@ -1119,6 +1129,11 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
         className={combinedClasses}
         style={wrapperStyle}
         {...rearmTips}
+        onFocus={e => {
+          rearmTips.onFocus(e);
+          rangeFocus.onFocus(e);
+        }}
+        onBlur={rangeFocus.onBlur}
       >
         {/* Visible track background */}
         <div
@@ -1158,14 +1173,10 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           {...getAriaProps(currentRange[0])}
           {...thumbRest}
           {...hover}
-          onFocus={e => {
-            setFocusedLow(true);
-            thumbRest.onFocus?.(e);
-          }}
-          onBlur={e => {
-            setFocusedLow(false);
-            thumbRest.onBlur?.(e);
-          }}
+          // After the spread, in place of the caller's handlers, which are
+          // on the wrapper for both thumbs.
+          onFocus={() => setFocusedLow(true)}
+          onBlur={() => setFocusedLow(false)}
           id={controlId}
           aria-describedby={describedBy}
           {...(nameLow !== undefined ? { name: nameLow } : {})}
@@ -1194,6 +1205,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           aria-orientation={isVertical ? 'vertical' : undefined}
           {...highThumb.aria}
           {...getAriaProps(currentRange[1])}
+          // The state a caller reports is the whole range's (#2930), and so is
+          // the form it posts to (#3145), so the high thumb takes them too.
+          {...splitControlState(thumbRest).control}
+          form={thumbRest.form}
+          aria-readonly={thumbRest['aria-readonly']}
+          aria-disabled={thumbRest['aria-disabled']}
           aria-describedby={messageId}
           name={nameHigh}
         />
