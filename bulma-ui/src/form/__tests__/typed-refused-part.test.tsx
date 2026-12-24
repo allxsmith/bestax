@@ -415,6 +415,37 @@ describe('an entry the picker refuses as a whole', () => {
     expect(onChange).toHaveBeenLastCalledWith([day(6, 10), day(6, 11)]);
   });
 
+  it('brings back no end the owner set and then cleared while typing', () => {
+    const onChange = vi.fn();
+    let setEnd: (end: Date | null) => void = () => {};
+    const Owner = () => {
+      const [range, setRange] = useState<[Date | null, Date | null]>([
+        day(6, 10),
+        day(6, 20),
+      ]);
+      setEnd = end => setRange(([start]) => [start, end]);
+      return (
+        <DateRangeInput
+          openOnFocus={false}
+          value={range}
+          unselectableDates={[day(7, 1), day(7, 15)]}
+          onChange={next => {
+            onChange(next);
+            setRange(next);
+          }}
+        />
+      );
+    };
+    render(<Owner />);
+    typeInto(fields()[0]!, '202407');
+    act(() => setEnd(day(8, 1)));
+    // Held, so nothing is committed between the owner's two changes.
+    press(fields()[0]!, '1');
+    act(() => setEnd(null));
+    press(fields()[0]!, '5');
+    expect(onChange).toHaveBeenLastCalledWith([day(6, 10), null]);
+  });
+
   it('reports nothing for a refused start that changed neither end', () => {
     const { onChange } = setUp(DateRangeInput, {
       defaultValue: [day(6, 10), day(6, 20)],

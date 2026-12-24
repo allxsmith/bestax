@@ -256,6 +256,18 @@ export function useSegmentedEntry(
     seenTimeRef.current = valueTime;
     if (entryRef.current) entryRef.current.commits = false;
   }, [valueTime, text, endEntry]);
+  // An end that isn't the one the entry left is the owner's: that's the one a
+  // refused entry brings back, or none where the owner cleared it.
+  const otherTime = otherEnd?.getTime();
+  useClientLayoutEffect(() => {
+    const entry = entryRef.current;
+    if (entry && (entry.endLeft || null)?.getTime() !== otherTime) {
+      entry.endBefore = otherEnd;
+      entry.endLeft = otherEnd;
+    }
+    // Only a change of the end is news, not a new Date for the same one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [otherTime]);
   // The text focus seeded an empty picker with, until the user edits it or
   // leaves.
   const seedRef = useRef<string | null>(null);
@@ -345,11 +357,6 @@ export function useSegmentedEntry(
         endBefore: otherEnd,
         endLeft: otherEnd,
       });
-      // An end the owner has changed since the last commit is the one to
-      // bring back, or none where the owner cleared it.
-      if ((entry.endLeft || null)?.getTime() !== otherEnd?.getTime()) {
-        entry.endBefore = otherEnd;
-      }
       if (isAllowed(next)) {
         entry.held = null;
         entry.commits = next.getTime() !== valueTime;
