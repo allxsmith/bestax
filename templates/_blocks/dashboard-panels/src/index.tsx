@@ -31,6 +31,7 @@ import {
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { Sparkline } from '../chart-panel';
 import { usePanel, type PanelData } from '../dashboard-shell';
+import { PaleTag } from '../pale-tones';
 import { placeMarks, useWidth, type Mark } from './marks.ts';
 import './dashboard-panels.css';
 
@@ -571,11 +572,7 @@ const LEVELS: Record<LogLevel, { color?: Tone; label: string }> = {
 /** A log line's level, as a tag. */
 export function LevelTag({ level }: { level: LogLevel }) {
   const { color, label } = LEVELS[level];
-  return (
-    <Tag color={color} isLight={color !== undefined}>
-      {label}
-    </Tag>
-  );
+  return color ? <PaleTag color={color}>{label}</PaleTag> : <Tag>{label}</Tag>;
 }
 
 /** Log lines, newest first, each opening to its fields. */
@@ -713,6 +710,7 @@ export function AlertList({ alerts }: { alerts: AlertRule[] }) {
       {sorted.map((alert, k) => {
         const state = STATES[alert.state];
         const firing = alert.state === 'firing';
+        const StateTag = state.color && !firing ? PaleTag : Tag;
         return (
           <li key={alert.id}>
             {k > 0 && <Divider my="0" />}
@@ -736,14 +734,9 @@ export function AlertList({ alerts }: { alerts: AlertRule[] }) {
                     </Paragraph>
                   )}
                 </Block>
-                <Tag
-                  color={state.color}
-                  isLight={state.color !== undefined && !firing}
-                  isRounded
-                  flexShrink="0"
-                >
+                <StateTag color={state.color} isRounded flexShrink="0">
                   {state.label}
-                </Tag>
+                </StateTag>
               </Flex>
             </Block>
           </li>
