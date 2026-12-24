@@ -20,6 +20,7 @@
     "FormDateTimeInput",
     "FormField",
     "FormTimeGrid",
+    "FormTimeRangeInput",
     "TimeInput",
     "useForm"
   ],

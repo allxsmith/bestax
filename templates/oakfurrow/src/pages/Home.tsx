@@ -118,6 +118,14 @@ export function Home() {
             </Column>
           ))}
         </Columns>
+        <Buttons>
+          <Button as={Link} to="/stocks">
+            Every stock
+          </Button>
+          <Button as={Link} to="/funds">
+            Every fund
+          </Button>
+        </Buttons>
       </Band>
 
       <Section id="card" aria-labelledby="card-title">
@@ -137,8 +145,8 @@ export function Home() {
                   <Span>{line}</Span>
                 </Flex>
               ))}
-              <Button as={Link} to="/app/card" color="primary" mt="4">
-                See it in the app
+              <Button as={Link} to="/card" color="primary" mt="4">
+                How the card works
               </Button>
             </Column>
             <Column sizeDesktop="5">

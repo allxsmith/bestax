@@ -1,7 +1,21 @@
 import { Avatar, Block, Flex, Paragraph } from '@allxsmith/bestax-bulma';
 import type { Stock } from '../data/stocks';
 
-/** A company's mark, its ticker's first letters, beside both its names. */
+/**
+ * Two letters of its ticker. Oakfurrow's own funds all start with OF, so they
+ * have their name's instead.
+ */
+const initials = ({ symbol, name }: Stock) =>
+  symbol.startsWith('OF')
+    ? name
+        .split(' ')
+        .filter(word => /^[A-Z]/.test(word))
+        .slice(0, 2)
+        .map(word => word[0])
+        .join('')
+    : symbol.slice(0, 2);
+
+/** A company's or fund's mark, two letters beside both names. */
 export function StockName({
   stock,
   size = 36,
@@ -13,7 +27,7 @@ export function StockName({
     <Flex alignItems="center" gap="3">
       <Avatar
         aria-hidden="true"
-        initials={stock.symbol.slice(0, 2)}
+        initials={initials(stock)}
         shape="square"
         color="primary"
         size={size}

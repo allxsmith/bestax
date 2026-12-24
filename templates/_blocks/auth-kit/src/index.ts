@@ -44,6 +44,7 @@ export {
 } from './components/AuthLayout.tsx';
 export { DemoInbox } from './components/DemoInbox.tsx';
 export { CardTitle, PageHeading } from './components/PageHeading.tsx';
+export { PageResult } from './components/PageResult.tsx';
 export { StepUpDialog } from './components/StepUpDialog.tsx';
 export {
   askToStepUp,

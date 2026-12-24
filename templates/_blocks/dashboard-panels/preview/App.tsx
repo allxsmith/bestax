@@ -139,6 +139,7 @@ function Panels() {
     read: row.user,
     write: row.system,
   }));
+  const low = times.map(time => ({ time, user: 50, system: 30 }));
   const busy = Math.round((user[POINTS - 1] + system[POINTS - 1]) * 10) / 10;
   // Each core's load in the last eight moments, from the same walk.
   const heat = CORES.flatMap((core, c) =>
@@ -210,7 +211,7 @@ function Panels() {
           </DashPanel>
         </DashLine>
       </DashRow>
-      <DashRow id="charts" title="Charts" count={3}>
+      <DashRow id="charts" title="Charts" count={4}>
         <DashLine id="charts-line" sizes={[60, 40]}>
           <DashPanel
             id="cpu"
@@ -253,6 +254,17 @@ function Panels() {
               data={flows}
               series={FLOWS}
               unit="MB/s"
+              height={160}
+            />
+          </DashPanel>
+          {/* The line is low on the stack, and not on either series alone. */}
+          <DashPanel id="low" title="CPU in all" hasLegend>
+            <TimeSeries
+              label="CPU in all"
+              data={low}
+              series={LINES.map(line => ({ ...line, stackId: 'low' }))}
+              unit="%"
+              threshold={{ value: 9, label: 'Idle under 9%' }}
               height={160}
             />
           </DashPanel>
