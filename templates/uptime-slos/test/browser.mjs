@@ -324,11 +324,15 @@ export async function run({
           .evaluateAll(panels =>
             panels.flatMap(panel =>
               [...panel.querySelectorAll('dd, p')]
-                .filter(
-                  text =>
-                    text.getBoundingClientRect().right >
-                    panel.getBoundingClientRect().right
-                )
+                .filter(text => {
+                  // The words themselves, which can run past their box.
+                  const words = document.createRange();
+                  words.selectNodeContents(text);
+                  return (
+                    words.getBoundingClientRect().right >
+                    panel.getBoundingClientRect().right - 8
+                  );
+                })
                 .map(text => text.textContent)
             )
           );
