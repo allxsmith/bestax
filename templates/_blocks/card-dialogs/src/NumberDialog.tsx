@@ -37,15 +37,20 @@ export function NumberDialog({
    */
   onClose: () => void;
 }) {
-  // Counted from the time it ends, since a tab out of sight or a laptop asleep
+  // Counted from the time it began, since a tab out of sight or a laptop asleep
   // holds a timer back, and looked at again as the page comes back into sight.
-  // It only goes down, so a clock set back gives the number no longer.
-  const [ends] = useState(() => Date.now() + SECONDS * 1000);
+  // By two clocks, whichever is further on: the computer's can be set back, and
+  // the page's may stop while a laptop is asleep.
+  const [[began, start]] = useState(() => [Date.now(), performance.now()]);
   const [left, setLeft] = useState(SECONDS);
   useEffect(() => {
     const look = (step: number) =>
       setLeft(was =>
-        Math.min(was - step, Math.ceil((ends - Date.now()) / 1000))
+        Math.min(
+          was - step,
+          SECONDS - Math.floor((Date.now() - began) / 1000),
+          SECONDS - Math.floor((performance.now() - start) / 1000)
+        )
       );
     const back = () => look(0);
     const timer = setInterval(() => look(1), 1000);
@@ -54,7 +59,7 @@ export function NumberDialog({
       clearInterval(timer);
       document.removeEventListener('visibilitychange', back);
     };
-  }, [ends]);
+  }, [began, start]);
   useEffect(() => {
     if (left <= 0) onClose();
   }, [left, onClose]);

@@ -132,6 +132,9 @@ export function TravelDialog({
     setSaid(now => now.filter(({ end }) => end !== (refused[0] ? 0 : 1)));
     const saved = await run(async () => {
       if (wrong) throw new Error(`${wrong}. Type that day again, then save.`);
+      // A name pasted in as a tag doesn't meet the field's own limit.
+      if (next.countries.some(name => name.length > LETTERS))
+        throw new Error(`Name each country in ${LETTERS} letters at most.`);
       await onSave(next);
     });
     if (saved) onSaved();
