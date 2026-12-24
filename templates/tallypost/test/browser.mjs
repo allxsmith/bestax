@@ -1044,6 +1044,34 @@ async function twoTabs(browser, app, expect) {
     tab.url()
   );
 
+  // Reading it loads the mail, and that load is still going as it's done.
+  await open(tab, app, '/app/inbox/sunrise-photos');
+  await tab.evaluate(() => {
+    const real = window.fetch.bind(window);
+    const wait = ms =>
+      new Promise(done => {
+        setTimeout(done, ms);
+      });
+    window.fetch = async (url, options) => {
+      const isDone = String(options?.body).includes('"done"');
+      if (isDone) await wait(800);
+      const answer = await real(url, options);
+      if (String(url).endsWith('/api/mail')) await wait(400);
+      return answer;
+    };
+  });
+  const unreadOne = 'eighth-graders';
+  await row(tab, unreadOne).getByRole('link').first().click();
+  await comes(async () => isAt(tab, unreadOne));
+  await tab.waitForTimeout(200);
+  await tab.keyboard.press('e');
+  await goes(row(tab, unreadOne));
+  expect(
+    'and so does one made while the mail is loading',
+    await comes(async () => !isAt(tab, unreadOne)),
+    tab.url()
+  );
+
   // ---- a reply that fails in one
   await open(page, app, '/app/inbox/kid-size-paddles?view=full');
   await open(tab, app, '/app/drafts');

@@ -32,11 +32,15 @@ async function post<T>(url: string, body?: unknown) {
 
 /** How many calls this tab has made that can move a conversation. */
 let moves = 0;
+/** Settles once every one of those has been answered. */
+let moving: Promise<unknown> = Promise.resolve();
 
 /** The same, for a change that can take a conversation out of a list. */
 function move<T>(url: string, body?: unknown) {
   moves += 1;
-  return post<T>(url, body);
+  const answer = post<T>(url, body);
+  moving = Promise.allSettled([moving, answer]);
+  return answer;
 }
 
 /**
@@ -78,8 +82,14 @@ export interface Lists {
 
 export const mailApi = {
   all: async (): Promise<LoadedMail> => {
-    const mail = await get<Mail>(path());
-    return { ...mail, moves };
+    // The count and the mail have to agree, so a call that's on its way lands
+    // first, and one made meanwhile loads the mail again.
+    for (;;) {
+      await moving;
+      const counted = moves;
+      const mail = await get<Mail>(path());
+      if (counted === moves) return { ...mail, moves };
+    }
   },
   change: (ids: string[], change: Change) =>
     // Reading one leaves it where it is.
