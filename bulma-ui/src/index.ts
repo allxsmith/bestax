@@ -143,6 +143,7 @@ export { Calendar } from './form/Calendar';
 export type {
   CalendarProps,
   CalendarSingleProps,
+  CalendarMultipleProps,
   CalendarRangeProps,
   CalendarSelectionMode,
   CalendarDayState,
@@ -165,6 +166,7 @@ export { DateTimeInputBase } from './form/DateTimeInputBase';
 export type { DateTimeInputBaseProps } from './form/DateTimeInputBase';
 export { DateTimeInput } from './form/DateTimeInput';
 export type { DateTimeInputProps } from './form/DateTimeInput';
+export type { PickerPreset } from './form/_pickerInternals/PickerPresets';
 export { DateRangeInputBase } from './form/DateRangeInputBase';
 export type {
   DateRangeInputBaseProps,
@@ -172,6 +174,10 @@ export type {
 } from './form/DateRangeInputBase';
 export { DateRangeInput } from './form/DateRangeInput';
 export type { DateRangeInputProps } from './form/DateRangeInput';
+export { MultiDateInputBase } from './form/MultiDateInputBase';
+export type { MultiDateInputBaseProps } from './form/MultiDateInputBase';
+export { MultiDateInput } from './form/MultiDateInput';
+export type { MultiDateInputProps } from './form/MultiDateInput';
 export { TimeRangeInputBase } from './form/TimeRangeInputBase';
 export type {
   TimeRangeInputBaseProps,

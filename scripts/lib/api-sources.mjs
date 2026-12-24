@@ -300,6 +300,7 @@ export const SCSS_SOURCES = {
   FormTextArea: [],
   FormTimeGrid: [],
   FormTimeInput: [],
+  FormTimeRangeInput: [],
   FormTreeSelect: [],
   FunnelChart: [],
   Grid: [{ pkg: 'bulma', path: 'sass/grid/grid.scss' }],
@@ -339,6 +340,16 @@ export const SCSS_SOURCES = {
   ],
   Message: [{ pkg: 'bulma', path: 'sass/components/message.scss' }],
   Modal: [{ pkg: 'bulma', path: 'sass/components/modal.scss' }],
+  MultiDateInput: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_dateinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
+    { pkg: 'bulma', path: 'sass/form/shared.scss' },
+  ],
+  MultiDateInputBase: [
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_dateinput.scss' },
+    { pkg: 'repo', path: 'bulma-ui/src/scss/form/_picker-popover.scss' },
+    { pkg: 'bulma', path: 'sass/form/shared.scss' },
+  ],
   Navbar: [{ pkg: 'bulma', path: 'sass/components/navbar.scss' }],
   Notification: [
     { pkg: 'repo', path: 'bulma-ui/src/scss/elements/_notification.scss' },

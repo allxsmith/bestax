@@ -50,7 +50,7 @@
       "code": "import { z } from 'zod';\n\nfunction VisitForm() {\n  const schema = z.object({\n    at: z.date('Pick a time'),\n  });\n  const form = useForm({ schema });\n\n  return (\n    <Form form={form} aria-label=\"Visit\" onSubmit={() => {}}>\n      <FormTimeGrid name=\"at\" label=\"Time\" min=\"09:00\" max=\"11:00\" />\n      <FormSubmit>Book</FormSubmit>\n    </Form>\n  );\n}"
     }
   ],
-  "accessibility": "- The grid is a `role=\"radiogroup\"` and each slot a `<button role=\"radio\">` with `aria-checked`, the markup [`SegmentedControl`](https://bestax.io/docs/api/components/segmentedcontrol) renders, which the grid is built on.\n- The `label` names the group through `aria-labelledby`, and so does a labeled `Field` around it. An `aria-label` or `aria-labelledby` of your own wins over both. With none of these the group is named \"Choose time\", from `labels.chooseTime`, so it's never unnamed.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there.\n- The grid is one tab stop, a roving `tabindex`: the checked slot, or the first slot that can be picked while none is checked. On a server-rendered page with nothing checked, that tab stop arrives once the page has rendered in the browser.\n- The check follows focus, as in a native radio group, so each arrow key calls `onChange`.\n- A slot that `unselectableTimes`, `min` or `max` rules out is a disabled button. It keeps its place and its text, and the arrow keys skip it.\n- `disabled` disables every slot and puts `aria-disabled=\"true\"` on the group. A disabled `Fieldset` around the grid does the same.\n- The checked slot is filled and carries Bulma's `is-selected`. In forced colors (Windows' contrast themes) the fill is replaced, so bestax's styles draw the checked slot in the system's highlight colors there.\n- A slot's name is its text, the time as it's written, so what a screen reader says and what speech input takes are what's on the button.",
+  "accessibility": "- The grid is a `role=\"radiogroup\"` and each slot a `<button role=\"radio\">` with `aria-checked`, the markup [`SegmentedControl`](https://bestax.io/docs/api/components/segmentedcontrol) renders, which the grid is built on.\n- The `label` names the group through `aria-labelledby`, and so does a labeled `Field` around it. An `aria-label` or `aria-labelledby` of your own wins over both. With none of these the group is named \"Choose time\", from `labels.chooseTime`, so it's never unnamed.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there.\n- **Errors:** with a `message`, `color=\"danger\"` marks the group `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. The default `color` doesn't count as one you set.\n- The grid is one tab stop, a roving `tabindex`: the checked slot, or the first slot that can be picked while none is checked. On a server-rendered page with nothing checked, that tab stop arrives once the page has rendered in the browser.\n- The check follows focus, as in a native radio group, so each arrow key calls `onChange`.\n- A slot that `unselectableTimes`, `min` or `max` rules out is a disabled button. It keeps its place and its text, and the arrow keys skip it.\n- `disabled` disables every slot and puts `aria-disabled=\"true\"` on the group. A disabled `Fieldset` around the grid does the same.\n- The checked slot is filled and carries Bulma's `is-selected`. In forced colors (Windows' contrast themes) the fill is replaced, so bestax's styles draw the checked slot in the system's highlight colors there.\n- A slot's name is its text, the time as it's written, so what a screen reader says and what speech input takes are what's on the button.",
   "related": [
     "Calendar",
     "DateTimeInput",
@@ -101,7 +101,7 @@
           "name": "defaultValue",
           "type": "Date | null",
           "default": null,
-          "description": "The time picked to begin with, when the grid holds its own state.",
+          "description": "The time picked to begin with, when the grid holds its own state. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -344,7 +344,7 @@
           "name": "message",
           "type": "React.ReactNode",
           "default": null,
-          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color=\"danger\"`, or `messageColor=\"danger\"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -524,6 +524,34 @@
               "type": "string",
               "default": null,
               "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
               "required": false
             },
             {

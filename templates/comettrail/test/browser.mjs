@@ -3,27 +3,58 @@
  * docs/scripts/part-browser-test.mjs (`browser-test comettrail`): every page
  * fits its window, a market order fills, a limit order waits and cancels, an
  * order the balance can't cover is refused, the clock pauses, the card and
- * Reset, and the home page's card panel in both themes. Each scenario starts in
- * a browser context of its own.
+ * Reset, the days that run up to today, deposits, withdrawals and the
+ * history, the home page's card panel in both themes, and the public coin and
+ * fees pages, whose sums match the app's ticket. Each scenario starts in a
+ * browser context of its own.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
 /* global document, getComputedStyle, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
+const PUBLIC = [
+  '/',
+  '/coins/BMTH',
+  '/coins/FNNL',
+  '/fees',
+  '/security',
+  '/help',
+  '/help/market-and-limit-orders',
+  '/legal/terms',
+  '/legal/risk',
+];
 const SIGNED_IN = [
   '/app',
   '/app/markets',
   '/app/trade/BMTH',
   '/app/orders',
+  '/app/wallets',
+  '/app/deposit',
+  '/app/deposit?of=dollars',
+  '/app/withdraw',
+  '/app/history',
   '/app/card',
 ];
 
 /** A page signed in as the demo's first account. */
-async function signedIn(browser, app, width = 1280) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+async function signedIn(browser, app, width = 1280, { at, timezoneId } = {}) {
+  const page = await browser.newPage({
+    viewport: { width, height: 900 },
+    timezoneId,
+  });
+  // Only what the page reads as now: its timers still run.
+  if (at) await page.clock.setFixedTime(new Date(at));
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock controls the page a moment before it answers for it, and until
+  // then the API's address gives the site's own page. Asked from here, since
+  // waitForFunction takes an async function's promise for a yes.
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return Boolean(headers.get('content-type')?.includes('json'));
+    });
+  if (!(await settles(answers))) throw new Error('the mock never answered');
   await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();
     await fetch('/api/demo/sign-in-as', {
@@ -49,11 +80,20 @@ async function settles(read) {
   return false;
 }
 
+/** A date the data keeps, "2026-12-18", as a page writes it: "Dec 18". */
+const written = date =>
+  new Date(`${date}T12:00`).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+
 /** What the mock keeps, read back through its API. */
 const account = page =>
   page.evaluate(async () => (await fetch('/api/exchange/account')).json());
 
 const amount = page => page.getByRole('textbox', { name: /^Amount/ });
+/** What a form answers, which is on the page twice while it's read out. */
+const words = (page, text) => page.getByText(text).first();
 const submit = (page, side) =>
   page.getByRole('button', { name: new RegExp(`^${side} .*BMTH$`) });
 
@@ -61,7 +101,7 @@ const SCENARIOS = {
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of WIDTHS) {
       const page = await signedIn(browser, app, width);
-      for (const path of ['/', ...SIGNED_IN]) {
+      for (const path of [...PUBLIC, ...SIGNED_IN]) {
         await open(page, app, path);
         const [scroll, client] = await page.evaluate(() => [
           document.documentElement.scrollWidth,
@@ -74,6 +114,26 @@ const SCENARIOS = {
             .map(box => box.querySelector('table').getAttribute('aria-label'))
         );
         expect(`${path} cuts no table at ${width}px`, !cut.length, cut);
+        const over = await page.evaluate(() =>
+          [...document.querySelectorAll('.grid')]
+            .filter(grid => grid.scrollWidth > grid.clientWidth + 1)
+            .map(grid => grid.textContent)
+        );
+        expect(
+          `${path} keeps its grids whole at ${width}px`,
+          !over.length,
+          over
+        );
+        const out = await page.evaluate(() =>
+          [...document.querySelectorAll('main .buttons, main nav .tabs')]
+            .filter(row => row.scrollWidth > row.clientWidth + 1)
+            .map(row => row.textContent)
+        );
+        expect(
+          `${path} shows every button and tab at ${width}px`,
+          !out.length,
+          out
+        );
       }
       await page.close();
     }
@@ -113,7 +173,7 @@ const SCENARIOS = {
     await page.getByLabel('Limit price, in DDLR').fill('1');
     await amount(page).fill('20');
     await submit(page, 'Buy').click();
-    await page.getByText(/^Waiting for/).waitFor();
+    await words(page, /^Waiting for/).waitFor();
     const placed = await account(page);
     expect('the order waits', placed.orders[0].status === 'open');
     expect('and nothing is spent yet', placed.cash === before.cash);
@@ -170,14 +230,14 @@ const SCENARIOS = {
     await limit.fill('2,000');
     await amount(page).fill('1,05');
     await place.click();
-    await page.getByText('Enter an amount over zero.').waitFor();
+    await words(page, 'Enter an amount over zero.').waitFor();
     await limit.fill('2000.001');
     await amount(page).fill('1.05');
     await place.click();
     await page.getByText('Use 2 decimals at most.').waitFor();
     await limit.fill('2,000');
     await place.click();
-    await page.getByText(/^Waiting for/).waitFor();
+    await words(page, /^Waiting for/).waitFor();
     await page.getByText('Free 0.2 FNNL').waitFor();
     await page.getByLabel('Order type').selectOption('Market');
     await page.getByRole('button', { name: 'Max', exact: true }).click();
@@ -431,7 +491,9 @@ const SCENARIOS = {
       await page.getByRole('radio', { name: '1D', exact: true }).click();
       const day = page
         .getByRole('table', { name: /price in Demo Dollars/ })
-        .getByRole('row', { name: new RegExp(`^${when} `) });
+        .getByRole('row', {
+          name: new RegExp(`^${written(when).replace(' ', '\\s')} `),
+        });
       await day.waitFor({ state: 'attached' });
       const [high, low] = await day.evaluate(({ cells }) =>
         [2, 3].map(at => Number(cells[at].textContent.replace(/,/g, '')))
@@ -445,6 +507,161 @@ const SCENARIOS = {
       off
     );
     await page.close();
+  },
+
+  // One day in the browser: the charts, the orders and the history all count
+  // back from it, wherever the visitor is.
+  async 'the-days-run-up-to-today'({ browser, app, expect }) {
+    for (const [name, at, timezoneId, today, yesterday] of [
+      ['a new year', '2027-01-01T12:00Z', 'UTC', '2027-01-01', '2026-12-31'],
+      ['a leap day', '2028-02-29T12:00Z', 'UTC', '2028-02-29', '2028-02-28'],
+      [
+        'ahead of UTC',
+        '2027-03-09T18:00Z',
+        'Pacific/Kiritimati',
+        '2027-03-10',
+        '2027-03-09',
+      ],
+      [
+        'behind UTC',
+        '2027-03-10T04:00Z',
+        'Pacific/Honolulu',
+        '2027-03-09',
+        '2027-03-08',
+      ],
+    ]) {
+      const page = await signedIn(browser, app, 1280, { at, timezoneId });
+      const { orders } = await account(page);
+      expect(
+        `${name}: the newest order is today's, and none is later`,
+        orders[0].when === today && orders.every(({ when }) => when <= today),
+        orders.map(({ when }) => when)
+      );
+      await open(page, app, '/app/trade/BMTH');
+      const times = async range => {
+        await page
+          .getByRole('radio', { name: range, exact: true })
+          .check({ force: true });
+        const rows = page.getByRole('table', { name: /^Brightmoth price/ });
+        // The note under the title changes with the range.
+        await page.getByText(`Candles, ${range} each`).waitFor();
+        return rows
+          .locator('tbody tr')
+          .evaluateAll(all => all.map(row => row.cells[0].textContent));
+      };
+      const days = await times('1D');
+      expect(
+        `${name}: a chart of days ends today`,
+        days.at(-1) === written(today) && days.at(-2) === written(yesterday),
+        days.slice(-3)
+      );
+      const clocks = await times('4h');
+      expect(
+        `${name}: no two of a week's candles share a time`,
+        clocks.length === new Set(clocks).size &&
+          clocks.at(-1).startsWith(`${written(today)}, `) &&
+          clocks.every(time => / (AM|PM)$/.test(time)),
+        clocks.slice(-3)
+      );
+      await open(page, app, '/coins/BMTH');
+      const months = await page
+        .getByRole('table', { name: /how far each month moved/ })
+        .locator('tbody tr')
+        .evaluateAll(all => all.map(row => row.cells[0].textContent));
+      expect(
+        `${name}: twelve months, the last one this one`,
+        new Set(months).size === 12 &&
+          months.at(-1) === written(today).split(' ')[0],
+        months
+      );
+      await page.context().close();
+    }
+  },
+
+  // An older copy of the demo saved its days as "Dec 31".
+  async 'data-an-older-copy-saved-is-left-alone'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await page.evaluate(
+      () =>
+        new Promise((done, fail) => {
+          const asked = window.indexedDB.open('comettrail-data', 1);
+          asked.onupgradeneeded = () => asked.result.createObjectStore('kv');
+          asked.onerror = () => fail(asked.error);
+          asked.onsuccess = () => {
+            const tx = asked.result.transaction('kv', 'readwrite');
+            tx.objectStore('kv').put(
+              { cash: 1, coins: {}, orders: [{ id: 'old', when: 'Dec 31' }] },
+              'exchange'
+            );
+            tx.oncomplete = () => done(asked.result.close());
+          };
+        })
+    );
+    await open(page, app, '/app/orders');
+    const { cash, orders } = await account(page);
+    expect(
+      'the demo starts from its own data',
+      cash > 1 && !orders.some(({ id }) => id === 'old')
+    );
+    expect(
+      'and writes no broken day',
+      !(await page.getByText('Invalid').count())
+    );
+    await page.close();
+  },
+
+  // The same page either side of midnight, with no reload. Two minutes, since
+  // many more would sign an idle visitor out.
+  async 'a-page-left-open-overnight-keeps-up'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280, {
+      at: '2026-12-24T04:59:00Z',
+      timezoneId: 'America/New_York',
+    });
+    await open(page, app, '/app/trade/BMTH');
+    await page.clock.setFixedTime(new Date('2026-12-24T05:01:00Z'));
+    await page.getByLabel('Order type').selectOption('Market');
+    await amount(page).fill('10');
+    await submit(page, 'Buy').click();
+    await page
+      .getByText(/^Filled at/)
+      .first()
+      .waitFor();
+    const { orders } = await account(page);
+    expect(
+      'a trade after midnight has the new day',
+      orders[0].when === '2026-12-24',
+      orders[0]
+    );
+    expect(
+      "and the seed's count back from it",
+      orders[1].when === '2026-12-24' && orders[2].when === '2026-12-23',
+      orders.slice(1, 3)
+    );
+    const last = async range => {
+      await page
+        .getByRole('radio', { name: range, exact: true })
+        .check({ force: true });
+      await page.getByText(`Candles, ${range} each`).waitFor();
+      return page
+        .getByRole('table', { name: /^Brightmoth price/ })
+        .locator('tbody tr')
+        .last()
+        .locator('th, td')
+        .first()
+        .textContent();
+    };
+    const [day, hour] = [await last('1D'), await last('1h')];
+    expect('the days end on it', day === 'Dec 24', day);
+    expect('and so do the hours', hour === 'Dec 24, 12 AM', hour);
+    // Three weeks on, the visitor's own keeps its day and the seed moves up.
+    await page.clock.setFixedTime(new Date('2027-01-14T17:00:00Z'));
+    const later = (await account(page)).orders;
+    expect(
+      'weeks later an own order keeps its day',
+      later[0].when === '2026-12-24' && later[1].when === '2027-01-14',
+      later.slice(0, 2)
+    );
+    await page.context().close();
   },
 
   async 'the-clock-pauses'({ browser, app, expect }) {
@@ -469,6 +686,302 @@ const SCENARIOS = {
     );
   },
 
+  async 'a-deposit-arrives'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/app/wallets');
+    await page.getByRole('link', { name: 'Deposit Demo Dollar' }).click();
+    const field = page.getByRole('textbox', { name: /^Amount/ });
+    await field.fill('20000');
+    await page.getByRole('button', { name: /^Pretend/ }).click();
+    await page.getByText('One deposit brings $10,000 at most.').waitFor();
+    await field.fill('500');
+    await page.getByRole('button', { name: 'Pretend $500.00 arrived' }).click();
+    await page.getByText('$500.00 arrived.', { exact: true }).waitFor();
+    await page.getByRole('radio', { name: 'Coins' }).click();
+    await page.getByLabel('Coin', { exact: true }).selectOption('SRRL');
+    await page.getByText('demo-srrl-casey', { exact: false }).waitFor();
+    await page
+      .getByRole('button', { name: 'Pretend 300 SRRL arrived' })
+      .click();
+    await page.getByText('300 SRRL arrived.', { exact: true }).waitFor();
+    const after = await account(page);
+    expect('the dollars arrive', after.cash === before.cash + 500);
+    expect('and the coins', after.coins.SRRL === before.coins.SRRL + 300);
+    expect(
+      'the newest deposit is the first listed',
+      after.moves[0].symbol === 'SRRL' && after.moves[1].amount === 500
+    );
+    await page.close();
+  },
+
+  // On a phone the button is a screen away from the fields and the page's top.
+  async 'a-phone-shows-what-the-button-did'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 320);
+    await page.setViewportSize({ width: 320, height: 640 });
+    const shown = part =>
+      part.evaluate(node => {
+        const { top, bottom } = node.getBoundingClientRect();
+        return top >= 0 && bottom <= window.innerHeight;
+      });
+    await open(page, app, '/app/withdraw?coin=BMTH');
+    const check = page.getByRole('button', { name: 'Check it over' });
+    await check.click();
+    const problem = words(page, 'Enter an amount over zero.');
+    await problem.waitFor();
+    expect('what stops it is on screen', await settles(() => shown(problem)));
+    await amount(page).fill('100');
+    await check.click();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    // Longer than anyone's balance: each number is still on one line.
+    for (const typed of ['1839.42', '12345.678']) {
+      await amount(page).fill(typed);
+      const cut = await page.evaluate(() =>
+        [...document.querySelectorAll('form dd span')]
+          .filter(({ children }) => !children.length)
+          .filter(node => {
+            const { height } = node.getBoundingClientRect();
+            const line = parseFloat(window.getComputedStyle(node).lineHeight);
+            return height > line * 1.5;
+          })
+          .map(node => node.textContent)
+      );
+      expect(`no number breaks in two with ${typed}`, !cut.length, cut);
+    }
+    await amount(page).fill('100');
+    await check.click();
+    await page.getByRole('button', { name: 'Send it' }).click();
+    const sent = page.getByText('100 BMTH is on its way.');
+    await sent.waitFor();
+    expect('and so is the word that it went', await settles(() => shown(sent)));
+    await open(page, app, '/app/deposit?of=dollars');
+    await amount(page).fill('999999999');
+    await page.getByRole('button', { name: /^Pretend/ }).click();
+    const most = words(page, /^One deposit brings/);
+    await most.waitFor();
+    expect("a deposit's too", await settles(() => shown(most)));
+    expect(
+      'and the field says it is wrong',
+      (await amount(page).getAttribute('aria-invalid')) === 'true'
+    );
+    await page.close();
+  },
+
+  async 'a-withdrawal-is-checked-and-sent'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/app/withdraw?coin=BMTH');
+    const check = page.getByRole('button', { name: 'Check it over' });
+    await amount(page).fill('100');
+    await page.getByText('A new address').click();
+    const to = page.getByLabel('Made-up address');
+    // Shaped like a real one, though it's nobody's.
+    await to.fill(`0x${'0'.repeat(40)}`);
+    await check.click();
+    await words(page, /A real address is never taken here/).waitFor();
+    expect(
+      'an address that is not a demo one goes no further',
+      (await page.getByRole('dialog').count()) === 0
+    );
+    await to.fill('demo-bmth-a-friend-of-mine');
+    await check.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText('99.75 BMTH').waitFor();
+    await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByText('100 BMTH is on its way.').waitFor();
+    const after = await account(page);
+    expect(
+      'what is sent leaves, its fee with it',
+      after.coins.BMTH === before.coins.BMTH - 100 &&
+        after.moves[0].fee === 0.25,
+      after.moves[0]
+    );
+    // What it was worth counts against the day, before the fee.
+    const { worth } = after.moves[0];
+    expect(
+      "today's limit counts all of it",
+      (await page.getByText(/ sent today$/).innerText()).startsWith(
+        `$${worth.toFixed(2)} of $5,000`
+      ),
+      worth
+    );
+    await amount(page).fill('740');
+    await check.click();
+    // 740 are free and worth under the limit alone, but not with today's.
+    const over = 740 * (worth / 100) + worth > 5000;
+    expect(
+      'the day has a limit',
+      !over || (await page.getByText(/That goes over the \$5,000/).count()) > 0,
+      worth
+    );
+    await open(page, app, '/app/history');
+    const row = page.getByRole('row').nth(1);
+    expect(
+      'the history says it is on its way',
+      /Withdrew[^]*demo-bmth-a-friend-of-mine[^]*On its way/.test(
+        await row.innerText()
+      ),
+      await row.innerText()
+    );
+    await page.close();
+  },
+
+  async 'another-coin-keeps-the-focus'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/withdraw?coin=BMTH');
+    await page.getByRole('button', { name: 'Check it over' }).click();
+    // Said out loud, since the focus stays on the button.
+    await page
+      .getByRole('status')
+      .getByText('Enter an amount over zero.')
+      .waitFor({ state: 'attached' });
+    await amount(page).fill('100');
+    const coin = page.getByLabel('Coin', { exact: true });
+    await coin.focus();
+    await coin.selectOption('FNNL');
+    await page.getByText('Free 1.25 FNNL').waitFor();
+    expect(
+      'the list that picked it still has the focus',
+      await coin.evaluate(select => select === document.activeElement)
+    );
+    expect(
+      'and the amount starts again',
+      (await amount(page).inputValue()) === ''
+    );
+    await page.close();
+  },
+
+  // The hour the clocks skip has no candles, and the one they repeat has two
+  // names.
+  async 'no-two-candles-share-a-time'({ browser, app, expect }) {
+    for (const at of ['2027-03-14T16:00:00Z', '2027-11-07T17:00:00Z']) {
+      const page = await signedIn(browser, app, 1280, {
+        at,
+        timezoneId: 'America/New_York',
+      });
+      await open(page, app, '/app/trade/BMTH');
+      for (const range of ['15m', '1h']) {
+        await page
+          .getByRole('radio', { name: range, exact: true })
+          .check({ force: true });
+        await page.getByText(`Candles, ${range} each`).waitFor();
+        const times = await page
+          .getByRole('table', { name: /^Brightmoth price/ })
+          .locator('tbody tr')
+          .evaluateAll(rows =>
+            rows.map(({ cells }) => cells[0].textContent.trim())
+          );
+        const twice = times.filter((time, i) => times.indexOf(time) !== i);
+        expect(
+          `${range} candles have a time each on ${at.slice(0, 10)}`,
+          times.length > 40 && twice.length === 0,
+          twice
+        );
+      }
+      await page.context().close();
+    }
+  },
+
+  // The page checks first, and the mock checks again.
+  async 'the-mock-refuses-what-the-page-would'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    const send = (path, move) =>
+      page.evaluate(
+        async ([to, body]) =>
+          (
+            await fetch(`/api/exchange/${to}`, {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(body),
+            })
+          ).status,
+        [path, move]
+      );
+    const to = 'demo-bmth-drawer';
+    const bank = 'My demo bank account';
+    for (const [what, path, move] of [
+      [
+        'more than is free',
+        'withdraw',
+        { symbol: 'BMTH', amount: 841, to, price: 1 },
+      ],
+      [
+        'more than a day allows',
+        'withdraw',
+        { symbol: 'BMTH', amount: 500, to, price: 11 },
+      ],
+      [
+        'an address of another coin',
+        'withdraw',
+        { symbol: 'SRRL', amount: 1, to, price: 1 },
+      ],
+      [
+        'dollars to anywhere else',
+        'withdraw',
+        { symbol: 'DDLR', amount: 1, to },
+      ],
+      [
+        'what an order holds',
+        'withdraw',
+        { symbol: 'DDLR', amount: before.cash, to: bank },
+      ],
+      [
+        'nothing at all',
+        'withdraw',
+        { symbol: 'BMTH', amount: 0, to, price: 1 },
+      ],
+      ['a coin nobody lists', 'deposit', { symbol: 'NOPE', price: 1 }],
+      ['too many dollars', 'deposit', { symbol: 'DDLR', amount: 10001 }],
+    ])
+      expect(`${what} is refused`, (await send(path, move)) === 400);
+    expect(
+      'and nothing moved',
+      JSON.stringify(await account(page)) === JSON.stringify(before)
+    );
+    await page.close();
+  },
+
+  async 'the-history-narrows-and-saves'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/app/history');
+    const rows = () => page.locator('tbody tr').count();
+    const recent = await rows();
+    await page.getByLabel('When', { exact: true }).selectOption('All dates');
+    expect(
+      'all dates has more',
+      await settles(async () => (await rows()) > recent)
+    );
+    await page.getByLabel('What', { exact: true }).selectOption('Withdrawals');
+    await page.getByLabel('Coin', { exact: true }).selectOption('Saltlight');
+    expect(
+      'one withdrawal of Saltlight',
+      await settles(async () => (await rows()) === 1)
+    );
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Save as a CSV file' }).click(),
+    ]);
+    let text = '';
+    for await (const chunk of await download.createReadStream()) text += chunk;
+    const lines = text.split('\r\n');
+    expect(
+      'the file holds what the page shows',
+      lines.length === 2 &&
+        lines[0] === '"Day","What","Detail","Amount","Status"' &&
+        lines[1].includes('400 SLLT'),
+      text
+    );
+    expect(
+      'and no cell a spreadsheet would work out',
+      !/(^|,)"[=+@-]/m.test(text),
+      text
+    );
+    await page.getByLabel('What', { exact: true }).selectOption('Cashback');
+    await page.getByText(/Nothing like that here/).waitFor();
+    await page.close();
+  },
+
   async 'the-card-panel-reads-in-both-themes'({ browser, app, expect }) {
     for (const colorScheme of ['light', 'dark']) {
       const page = await browser.newPage({ colorScheme });
@@ -489,6 +1002,275 @@ const SCENARIOS = {
       });
       expect(`its title reads in ${colorScheme}`, ratio >= 4.5, ratio);
     }
+  },
+
+  // The public ticket's sum is the one the app's own ticket does.
+  async 'a-coin-page-leads-to-its-market'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/');
+    await page
+      .getByRole('table', { name: 'Invented coins' })
+      .getByRole('link', { name: /^Sorrel/ })
+      .click();
+    await page.getByRole('heading', { level: 1, name: 'Sorrel' }).waitFor();
+    expect('the markets table opens it', page.url().endsWith('/coins/SRRL'));
+    await page.getByRole('button', { name: /Live/ }).click();
+    const form = page.getByRole('form', { name: 'What Sorrel costs' });
+    const line = name =>
+      form
+        .locator('dl')
+        .evaluate(
+          (list, term) =>
+            [...list.querySelectorAll('dt')]
+              .find(dt => dt.textContent.startsWith(term))
+              ?.parentElement.querySelector('dd').textContent,
+          name
+        );
+    const number = text => Number(text.replace(/[^\d.]/g, ''));
+    await form.getByRole('textbox').fill('1,000');
+    const price = number(await line('Price'));
+    const got = number(await line('You get'));
+    expect(
+      'the fee comes out of what is paid',
+      Math.abs(got * price * 1.001 - 1000) < 0.01,
+      { price, got }
+    );
+    await form.getByRole('radio', { name: 'Sell' }).check({ force: true });
+    expect(
+      'and out of what a sale brings',
+      number(await line('You get')) === 999,
+      await line('You get')
+    );
+    await form.getByRole('textbox').fill('1,0');
+    await form.getByText('Enter an amount over zero.').waitFor();
+    await form.getByRole('button', { name: 'Sign in to trade' }).click();
+    await page.waitForURL(/sign-in/);
+    expect(
+      'signing in goes on to its market',
+      decodeURIComponent(page.url()).includes('/app/trade/SRRL'),
+      page.url()
+    );
+    await page.goto(`${app}/coins/NOPE`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(
+      'a coin that is not listed is not found',
+      (await page.getByText(/not found|not listed|404/i).count()) > 0
+    );
+    await page.close();
+  },
+
+  async 'a-coin-is-worth-what-its-page-says'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    const size = { M: 1e6, B: 1e9 };
+    const read = text =>
+      Number(text.match(/[\d.]+/)[0]) * size[text.match(/[MB]/)[0]];
+    for (const symbol of ['BMTH', 'FNNL', 'SRRL', 'MPTL', 'PDLS', 'SLLT']) {
+      await open(page, app, `/coins/${symbol}`);
+      const figure = label =>
+        page
+          .getByText(label, { exact: true })
+          .evaluate(node => node.nextElementSibling.textContent);
+      const price = Number(
+        (
+          await page.locator('dl').first().locator('dd').first().innerText()
+        ).replace(/[^\d.]/g, '')
+      );
+      const cap = read(await figure('Market cap'));
+      const all = read((await figure('In circulation')).split(' ')[0]);
+      expect(
+        `${symbol}'s market cap is its price times its coins`,
+        Math.abs((price * all) / cap - 1) < 0.02,
+        { price, all, cap }
+      );
+    }
+    await page.close();
+  },
+
+  async 'every-help-page-opens-and-leads-on'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/help');
+    const pages = await page
+      .locator('#main a[href*="/help/"]')
+      .evaluateAll(links => links.map(link => link.getAttribute('href')));
+    expect(
+      'the count it gives is the pages it lists',
+      (await page.getByText(`${pages.length} short pages`).count()) === 1,
+      pages.length
+    );
+    const leads = new Set();
+    for (const path of pages) {
+      await page.goto(new URL(path, `${app}/`).href);
+      await page.getByRole('list', { name: 'Steps' }).waitFor();
+      const lead = page.locator('article a.button');
+      leads.add(await lead.getAttribute('href'));
+      expect(
+        `${path} takes a visitor to do it`,
+        (await lead.count()) === 1 && (await lead.getAttribute('href')) !== '#'
+      );
+    }
+    const session = await signedIn(browser, app);
+    for (const path of leads) {
+      // Signed in, the sign-up page sends a visitor on to the app.
+      await session.goto(new URL(path, `${app}/`).href);
+      await session.locator('h1').first().waitFor();
+      expect(
+        `${path} is a page`,
+        !/not found/i.test(await session.locator('h1').first().innerText())
+      );
+    }
+    await session.close();
+    await page.goto(`${app}/help/nothing-here`);
+    await page.getByRole('heading', { level: 1 }).waitFor();
+    expect(
+      'a help page that is not there is not found',
+      await settles(async () =>
+        /not found/i.test(await page.locator('h1').first().innerText())
+      )
+    );
+    await page.close();
+  },
+
+  async 'the-help-search-finds-a-page'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/help');
+    await page.getByRole('button', { name: /Search help/ }).click();
+    const field = page.getByRole('combobox');
+    await field.fill('lost phone fingerprint');
+    await field.fill('fingerprint');
+    await page.getByRole('option', { name: /Add a passkey/ }).waitFor();
+    await field.press('Enter');
+    await page.waitForURL(/\/help\/|\/security/);
+    expect(
+      'the first result opens',
+      page.url().endsWith('/help/add-a-passkey'),
+      page.url()
+    );
+    await page.close();
+  },
+
+  // The kit has terms and a privacy page of its own at the same addresses.
+  async 'the-legal-pages-are-the-exchange-s-own'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/sign-up');
+    await page.getByRole('link', { name: 'terms of service' }).click();
+    const tabs = page.getByRole('navigation', { name: 'Terms and notices' });
+    await tabs.waitFor();
+    for (const [tab, title] of [
+      ['Privacy', 'Privacy policy'],
+      ['Card', 'Card terms'],
+      ['Risk', 'About risk'],
+      ['Terms', 'Terms of service'],
+    ]) {
+      const link = tabs.getByRole('link', { name: tab, exact: true });
+      await link.click();
+      await page.getByRole('heading', { level: 1, name: title }).waitFor();
+      expect(
+        `${tab} says it is the page on show`,
+        (await link.getAttribute('aria-current')) === 'page' &&
+          (await tabs.locator('[aria-current]').count()) === 1
+      );
+    }
+    await page.goto(`${app}/legal/privacy/`);
+    expect(
+      'an address with a slash at its end is the same page',
+      (await page.locator('h1').first().innerText()) === 'Privacy policy'
+    );
+    await page.close();
+  },
+
+  async 'something-wrong-lands-on-what-to-do'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/help');
+    await page.getByRole('link', { name: 'What to do first' }).click();
+    await page
+      .getByRole('heading', { level: 1, name: /more than a password/ })
+      .waitFor();
+    const top = () =>
+      page
+        .getByRole('heading', { name: 'If something looks wrong' })
+        .evaluate(node => node.getBoundingClientRect().top);
+    expect(
+      'its steps are in view',
+      await settles(async () => Math.abs(await top()) < 300),
+      await top()
+    );
+    await page.close();
+  },
+
+  // Fennelcoin has the widest prices.
+  async 'a-coin-chart-reads-whole'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    await open(page, app, '/coins/FNNL');
+    const chart = page.locator('figure').filter({
+      has: page.getByRole('table', { name: /^Fennelcoin price/ }),
+    });
+    const prices = chart.locator('svg text').filter({ hasText: /^[\d,.]+$/ });
+    for (const range of ['1D', '1W', '1M', '3M', '1Y']) {
+      await page
+        .getByRole('radio', { name: range, exact: true })
+        .check({ force: true });
+      await prices.first().waitFor();
+      const over = await prices.evaluateAll(texts =>
+        texts
+          .filter(
+            text =>
+              text.getBoundingClientRect().right >
+              text.closest('svg').getBoundingClientRect().right + 0.5
+          )
+          .map(text => text.textContent)
+      );
+      expect(`${range} cuts no price`, !over.length, over);
+    }
+    await page
+      .getByRole('radio', { name: '1W', exact: true })
+      .check({ force: true });
+    const times = await chart
+      .locator('table tbody tr')
+      .evaluateAll(rows => rows.map(row => row.cells[0].textContent));
+    expect(
+      'no two points in a week share a time',
+      times.length === 84 && new Set(times).size === 84,
+      times.slice(0, 14)
+    );
+    await open(page, app, '/app/trade/FNNL');
+    await page
+      .getByRole('radio', { name: '4h', exact: true })
+      .check({ force: true });
+    const candles = await page
+      .getByRole('table', { name: /^Fennelcoin price/ })
+      .locator('tbody tr')
+      .evaluateAll(rows => rows.map(row => row.cells[0].textContent));
+    expect(
+      "nor in the market's four-hour candles",
+      candles.length === 42 && new Set(candles).size === 42,
+      candles.slice(0, 7)
+    );
+    await page.close();
+  },
+
+  async 'the-fees-page-does-the-sum'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/fees');
+    const box = page.getByRole('group', { name: 'What would it cost?' });
+    const last = () => box.locator('dd').last().innerText();
+    await box.getByRole('radio', { name: 'Sell' }).check({ force: true });
+    expect('500 sold comes to 499.50', (await last()) === '$499.50');
+    const slider = box.getByRole('slider', { name: 'You sell, worth' });
+    await slider.focus();
+    await slider.press('End');
+    expect(
+      'the slider moves it',
+      await settles(async () => (await last()) === '$1,998.00'),
+      await last()
+    );
+    await box.getByRole('radio', { name: 'Buy' }).check({ force: true });
+    await box.getByLabel('Coin').selectOption('MPTL');
+    expect(
+      'and the coin picked is what comes back',
+      (await last()).endsWith('MPTL'),
+      await last()
+    );
+    await page.close();
   },
 
   async 'the-sign-in-art-fills-its-panel'({ browser, app, expect }) {

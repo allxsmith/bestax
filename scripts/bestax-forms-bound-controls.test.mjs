@@ -25,11 +25,7 @@ const FORMS = join(REPO, 'bestax-forms', 'src');
  * Controls whose bound component hasn't been written yet. The PR that binds
  * one removes its line, and the suite fails on a line left behind.
  */
-const NOT_BOUND_YET = [
-  // Dates and times
-  'DateTimeRangeInput',
-  'TimeRangeInput',
-];
+const NOT_BOUND_YET = ['DateTimeRangeInput', 'MultiDateInput'];
 
 /** Modules of the folder that get no bound component, each with its reason. */
 const NEVER_BOUND = {
@@ -47,6 +43,7 @@ const NEVER_BOUND = {
   ColorInputBase: 'a bare control, bound with FormField',
   DateInputBase: 'a bare control, bound with FormField',
   DateRangeInputBase: 'a bare control, bound with FormField',
+  MultiDateInputBase: 'a bare control, bound with FormField',
   DateTimeInputBase: 'a bare control, bound with FormField',
   DateTimeRangeInputBase: 'a bare control, bound with FormField',
   TimeInputBase: 'a bare control, bound with FormField',

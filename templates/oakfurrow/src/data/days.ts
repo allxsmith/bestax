@@ -1,37 +1,73 @@
-// The invented market's calendar. The market-data block counts every day, as
-// a market for coins does, and this one shuts at weekends and on Christmas
-// Day, so its charts take their dates from here.
+// The invented market's calendar. It runs up to the visitor's own today, so
+// nothing here is ever in the future. The market-data block counts every day,
+// as a market for coins does, and this one shuts at weekends, on Christmas Day
+// and on New Year's Day, so its charts take their dates from here.
 import type { Candle } from '../blocks/market-data';
 
-const CLOSED = ['Dec 25'];
-/** The demo's own today, as in seed.ts: Dec 31, a Thursday. */
-const LAST = Date.UTC(2026, 11, 31);
-const DAY_MS = 24 * 60 * 60 * 1000;
+const CLOSED = ['Dec 25', 'Jan 1'];
 
 const write = (day: Date) =>
-  day.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    timeZone: 'UTC',
-  });
+  day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const two = (value: number) => String(value).padStart(2, '0');
 
 // The days the market opened, the latest first, as far back as asked for.
-const open: string[] = [];
-let looked = 0;
+let open: Date[] = [];
+let today = '';
+let at = new Date();
 
-/** The last `count` days the market opened, oldest first: "Dec 31" ends them. */
-export function marketDays(count: number): string[] {
-  while (open.length < count) {
-    const day = new Date(LAST - looked++ * DAY_MS);
-    const name = write(day);
-    const isWeekend = [0, 6].includes(day.getUTCDay());
-    if (!isWeekend && !CLOSED.includes(name)) open.push(name);
+/** The last `count` days the market opened, the latest first. */
+function lastOpen(count: number): Date[] {
+  const now = new Date();
+  // Counted again once a page left open has passed midnight.
+  if (now.toDateString() !== today) {
+    today = now.toDateString();
+    open = [];
+    // Noon, which every day has, wherever the clocks change.
+    at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
   }
-  return open.slice(0, count).reverse();
+  while (open.length < count) {
+    if (![0, 6].includes(at.getDay()) && !CLOSED.includes(write(at))) {
+      open.push(new Date(at));
+    }
+    at.setDate(at.getDate() - 1);
+  }
+  return open.slice(0, count);
+}
+
+/** The last `count` days the market opened, oldest first: "Dec 18". */
+export const marketDays = (count: number): string[] =>
+  lastOpen(count).map(write).reverse();
+
+/** The day the market opened `back` days before its latest: "Dec 18". */
+export const daysBack = (back: number): string => marketDays(back + 1)[0];
+
+/** The same day as a date to keep: "2026-12-18". */
+export function dateBack(back: number): string {
+  const day = lastOpen(back + 1)[back];
+  return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
+}
+
+/** A kept date as a page writes it, with its year once that's in doubt. */
+export function writeDate(date: string): string {
+  const day = new Date(`${date}T12:00`);
+  const old = Date.now() - day.getTime() > 300 * 24 * 60 * 60 * 1000;
+  return old ? `${write(day)}, ${day.getFullYear()}` : write(day);
 }
 
 /** Candles of a day each, dated by the days the market opened. */
 export function onMarketDays(candles: Candle[]): Candle[] {
   const days = marketDays(candles.length);
-  return candles.map((candle, at) => ({ ...candle, time: days[at] }));
+  return candles.map((candle, index) => ({ ...candle, time: days[index] }));
+}
+
+/** The last twelve whole months, the oldest first: "January". */
+export function lastMonths(): string[] {
+  const now = new Date();
+  return Array.from({ length: 12 }, (_, index) =>
+    new Date(
+      now.getFullYear(),
+      now.getMonth() - 12 + index,
+      1
+    ).toLocaleDateString('en-US', { month: 'long' })
+  );
 }

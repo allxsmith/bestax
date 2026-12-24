@@ -9,6 +9,14 @@ Every price comes from a seed and a timer in your browser, nothing is advice, an
 type leaves your browser.
 
 - **Home:** live prices, every coin in a table with its last seven days, and the card.
+- **Coins:** a page for each coin, with its price over five ranges, what an amount of it costs
+  with the fee, how each month moved, and the tale we made up for it.
+- **Fees:** the one fee there is, a sum to try, every fee in two lists, and a year added up.
+- **Security:** what guards the account, what to do when something looks wrong, and what the demo
+  keeps in your browser.
+- **Help:** short pages by topic, each on something the demo does, with a search over the public
+  site on ⌘K or Ctrl K.
+- **Terms and notices:** the demo's own terms, privacy page, card terms and a page about risk.
 - **Dashboard:** what the demo account holds at prices that move, how it's split, and the orders
   still waiting.
 - **Markets:** every coin, filtered by the way it moved today or by the ones you watch.
@@ -16,13 +24,19 @@ type leaves your browser.
   row, a heatmap of the whole market, and a ticket for limit and market orders. A market order
   fills right away, and a limit order when the price gets to it.
 - **Orders:** every order, open, filled or canceled.
+- **Wallets:** every coin and the demo dollars, what open orders hold, and how it's all split.
+- **Deposit** and **Withdraw:** a button pretends that something arrived, and a coin goes out to a
+  made-up address, with a fee and a limit for the day.
+- **History:** trades, deposits, withdrawals and cashback, narrowed by kind, coin and time, and
+  saved as a CSV file.
 - **Card:** freeze it, and pick the coin its cashback lands in.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
-**Live** in the header, and beside the prices on the home page, pauses every number that moves, and
-keeps them paused after a reload. What you change stays in your browser, in IndexedDB, until
-**Reset the data** in the app's sidebar puts it back.
+**Live** in the header, and beside the prices on the public pages, pauses every number that moves, and
+keeps them paused after a reload. The days count back from your own today, from one place,
+`src/data/days.ts`. What you change stays in your browser, in IndexedDB, until **Reset the data** in
+the app's sidebar puts it back.
 
 ## Run it
 

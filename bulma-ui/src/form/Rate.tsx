@@ -1,4 +1,4 @@
-import React, { forwardRef, useState, useCallback, useId } from 'react';
+import React, { forwardRef, useState, useCallback, useId, useRef } from 'react';
 import {
   classNames,
   prefixedClassNames,
@@ -7,6 +7,8 @@ import {
 import { useBulmaClasses, BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useControlled } from '../helpers/useControlled';
 import { useFocusWithin } from '../helpers/useFocusWithin';
+import { useFormReset } from '../helpers/useFormReset';
+import { useMergedRef } from '../helpers/mergeRefs';
 import { Icon } from '../elements/Icon';
 import { useClassPrefix, useIconLibrary } from '../helpers/Config';
 import { useScopedNumberFormat } from '../helpers/localeFormat';
@@ -22,7 +24,7 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelledBy } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 
 /** Available size modifiers for the Rate component. */
 export type RateSize = 'small' | 'medium' | 'large';
@@ -105,6 +107,14 @@ export interface RateProps
     [key: string]: unknown;
   };
   /**
+   * Help or validation text under the rating. It describes the rating group
+   * through `aria-describedby`, after any ids you pass there.
+   * With `messageColor="danger"` it's an error, so the group is also marked
+   * `aria-invalid`, whatever the icons' `color`. Pass `aria-invalid={false}`
+   * for a red message that isn't an error.
+   */
+  message?: React.ReactNode;
+  /**
    * Form field name. When set, a hidden input is rendered. It's disabled with
    * the Rate, so a disabled Rate posts nothing.
    */
@@ -113,7 +123,11 @@ export interface RateProps
   form?: string | undefined;
   /** Controlled value (0 to max). */
   value?: number | undefined;
-  /** Default value for uncontrolled usage. */
+  /**
+   * Default value for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: number | undefined;
   /** Maximum rating value. */
   max?: number | undefined;
@@ -159,7 +173,11 @@ export interface RateProps
   iconVariant?: string;
   /** Additional icon modifiers. */
   iconFeatures?: string | string[];
-  /** Color of the active rating icons. */
+  /**
+   * Color of the active rating icons. It's their look and never an error, so
+   * `danger` with a `message` doesn't mark the rating `aria-invalid`. A danger
+   * `messageColor` does.
+   */
   color?: BulmaColor | undefined;
   /** Rating precision (e.g., `0.5` for half stars). */
   precision?: number;
@@ -295,6 +313,20 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
       defaultValue
     );
     const [hoverValue, setHoverValue] = useState<number | null>(null);
+
+    // A reset of the form puts the rating back to `defaultValue`. A held value
+    // stays as its owner has it.
+    const groupRef = useRef<HTMLDivElement>(null);
+    const setGroupRef = useMergedRef(groupRef, ref);
+    useFormReset(
+      groupRef,
+      () => {
+        if (controlledValue !== undefined) return;
+        setOwnValue(defaultValue);
+        if (defaultValue !== currentValue) onChange?.(defaultValue);
+      },
+      { form }
+    );
 
     const defaultIconLibrary = useIconLibrary();
     const resolvedLibrary = iconLibraryProp || defaultIconLibrary || 'fa';
@@ -637,7 +669,7 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
 
     const rateElement = (
       <div
-        ref={ref}
+        ref={setGroupRef}
         className={combinedClasses}
         role="radiogroup"
         // Fallback name only: a wired label names the group via labelledby.
@@ -656,6 +688,13 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
         {...rest}
         {...focusWithin}
         aria-describedby={describedBy}
+        // `color` is the icons' look, such as red hearts, and not an error.
+        aria-invalid={fieldInvalid(
+          message,
+          undefined,
+          messageColor,
+          props['aria-invalid']
+        )}
       >
         <div className={rateItemsClass}>{renderIcons()}</div>
         {showScore && (

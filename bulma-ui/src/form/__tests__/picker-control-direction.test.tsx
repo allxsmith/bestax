@@ -9,6 +9,7 @@ import { DateInput } from '../DateInput';
 import { TimeInput } from '../TimeInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { TimeRangeInput } from '../TimeRangeInput';
 import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { LocaleProvider } from '../../helpers/LocaleProvider';
@@ -25,6 +26,7 @@ const pickers: [string, (props: Props) => React.ReactElement][] = [
     'DateRangeInput',
     p => <DateRangeInput label="Stay" mobileNative={false} {...p} />,
   ],
+  ['MultiDateInput', p => <MultiDateInput label="Days" {...p} />],
   [
     'TimeRangeInput',
     p => <TimeRangeInput label="Hours" mobileNative={false} {...p} />,

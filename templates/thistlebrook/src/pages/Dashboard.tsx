@@ -57,13 +57,13 @@ export function Dashboard() {
         description="Where the money stands on December 16, 2026, the demo's today."
         actions={
           <>
-            <Button as={Link} to="/app/statements">
-              <Icon name="file-invoice-dollar" />
-              <Span>Statements</Span>
+            <Button as={Link} to="/app/bills">
+              <Icon name="file-invoice" />
+              <Span>Pay bills</Span>
             </Button>
-            <Button as={Link} to="/app/cards" color="primary">
-              <Icon name="credit-card" />
-              <Span>Card controls</Span>
+            <Button as={Link} to="/app/move" color="primary">
+              <Icon name="right-left" />
+              <Span>Move money</Span>
             </Button>
           </>
         }
@@ -176,9 +176,9 @@ export function Dashboard() {
             style={{ height: '100%' }}
           >
             <Timeline titleAs="h3" aria-label="Coming up">
-              {data.upcoming.map(next => (
+              {data.upcoming.slice(0, 4).map(next => (
                 <Timeline.Item
-                  key={next.title}
+                  key={next.id}
                   title={next.title}
                   time={shortDay(next.date)}
                   dateTime={next.date}
@@ -193,6 +193,9 @@ export function Dashboard() {
                 </Timeline.Item>
               ))}
             </Timeline>
+            <Button as={Link} to="/app/move#on-its-way" size="small" mt="4">
+              Everything on its way
+            </Button>
           </SectionBox>
         </Column>
       </Columns>

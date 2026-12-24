@@ -165,6 +165,8 @@ const PUBLIC_EXPORTS = [
   'ModalCardTitle',
   'ModalClose',
   'ModalContent',
+  'MultiDateInput',
+  'MultiDateInputBase',
   'Navbar',
   'NavbarBrand',
   'NavbarBurger',

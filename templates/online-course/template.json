@@ -1,0 +1,69 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Online course",
+  "description": "A course's site and its student area, with video lessons and notes, practice marked a step at a time, a calendar of live classes and a certificate.",
+  "kind": "marketing-site",
+  "industries": ["education/online-course"],
+  "style": ["playful"],
+  "scheme": "both",
+  "layout": ["top-navbar"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/syllabus", "title": "Syllabus" },
+    { "path": "/enroll", "title": "Enroll" },
+    { "path": "/enrolled", "title": "You’re enrolled" },
+    { "path": "/my-course", "title": "My course" },
+    { "path": "/lessons/find-your-latitude", "title": "Lesson" },
+    { "path": "/practice", "title": "Practice" },
+    { "path": "/practice/three-noons", "title": "Practice set" },
+    { "path": "/schedule", "title": "Schedule" },
+    { "path": "/tables", "title": "Tables and worksheet" },
+    { "path": "/certificate", "title": "Certificate" }
+  ],
+  "blocks": [
+    "color-scheme",
+    "marketing-kit",
+    "site-navbar",
+    "hero",
+    "testimonials",
+    "pricing",
+    "faq",
+    "booking-form",
+    "audio-player",
+    "chart-panel",
+    "event-list",
+    "file-save",
+    "site-footer",
+    "scroll-memory"
+  ],
+  "scenes": ["sextant"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.93.0",
+    "@allxsmith/bestax-charts": "^1.10.0",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "online-course",
+    "lessons",
+    "video-player",
+    "notes",
+    "practice",
+    "event-calendar",
+    "progress",
+    "certificate",
+    "enrollment",
+    "charts",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-23"
+}

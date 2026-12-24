@@ -7,9 +7,10 @@ import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
 
 const NAV = [
-  { label: 'Stocks', to: '/#stocks' },
-  { label: 'Card', to: '/#card' },
-  { label: 'Portfolio', to: '/app' },
+  { label: 'Stocks', to: '/stocks' },
+  { label: 'Funds', to: '/funds' },
+  { label: 'Pricing', to: '/pricing' },
+  { label: 'Card', to: '/card' },
 ];
 
 /** The public frame: the demo band, the navbar, the page, and the footer. */
@@ -46,14 +47,15 @@ export function SiteLayout() {
           {
             title: 'Invest',
             items: [
-              { label: 'Stocks', to: '/#stocks' },
-              { label: 'Portfolio', to: '/app' },
+              { label: 'Stocks', to: '/stocks' },
+              { label: 'Funds', to: '/funds' },
+              { label: 'Pricing', to: '/pricing' },
             ],
           },
           {
             title: 'Card',
             items: [
-              { label: 'The card', to: '/#card' },
+              { label: 'The card', to: '/card' },
               { label: 'Rewards', to: '/app/card' },
             ],
           },
@@ -61,6 +63,7 @@ export function SiteLayout() {
             title: 'Account',
             items: [
               { label: 'Sign in', to: '/sign-in' },
+              { label: 'Portfolio', to: '/app' },
               { label: 'Terms of service', to: '/legal/terms' },
             ],
           },
@@ -70,7 +73,8 @@ export function SiteLayout() {
       <Section bgColor="scheme-main-bis" pt="0" pb="5">
         <Container>
           <NotReal name="Oakfurrow" kind="brokerage">
-            None of its companies exist, and nothing here is investment advice.
+            None of its companies or funds exist, and nothing here is investment
+            advice.
           </NotReal>
         </Container>
       </Section>

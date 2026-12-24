@@ -14,6 +14,22 @@
       "title": "Home"
     },
     {
+      "path": "/stocks",
+      "title": "Stocks, for a visitor"
+    },
+    {
+      "path": "/funds",
+      "title": "Funds"
+    },
+    {
+      "path": "/pricing",
+      "title": "Pricing"
+    },
+    {
+      "path": "/card",
+      "title": "The card"
+    },
+    {
       "path": "/sign-in",
       "title": "Sign in"
     },
@@ -34,12 +50,20 @@
       "title": "A stock"
     },
     {
+      "path": "/app/watchlists",
+      "title": "Watchlists"
+    },
+    {
       "path": "/app/activity",
       "title": "Activity"
     },
     {
       "path": "/app/card",
       "title": "Card"
+    },
+    {
+      "path": "/app/plan",
+      "title": "Plan"
     },
     {
       "path": "/app/account/security",
@@ -52,16 +76,18 @@
     "auth-kit",
     "chart-panel",
     "color-scheme",
+    "faq",
     "fintech-kit",
     "hero",
     "live-data",
     "market-data",
     "marketing-kit",
     "order-ticket",
+    "pricing",
+    "scroll-memory",
     "section-box",
     "site-footer",
-    "site-navbar",
-    "scroll-memory"
+    "site-navbar"
   ],
   "scenes": ["card-art", "sapling-on-a-chart"],
   "dependencies": {

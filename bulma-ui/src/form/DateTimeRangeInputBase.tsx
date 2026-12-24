@@ -4,12 +4,14 @@ import React, {
   useEffect,
   useId,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFormReset } from '../helpers/useFormReset';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import { getActiveElementInTree } from '../helpers/shadowDom';
 import { inertProps } from '../helpers/inertProps';
@@ -121,7 +123,11 @@ export interface DateTimeRangeInputBaseProps extends Omit<
    * handler. Go by the `value` you hold there.
    */
   value?: DateTimeRangeValue | undefined;
-  /** Initial range for uncontrolled usage. */
+  /**
+   * Initial range for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: DateTimeRangeValue | undefined;
   /**
    * Fired when the range changes, with the start first. Typing and the time
@@ -754,21 +760,22 @@ export const DateTimeRangeInputBase = forwardRef<
   // Each input is its own picker field. Its blur counts focus leaving it,
   // even for the other input, so text typed into one is read as focus moves
   // to the other.
-  const { inputHandlers: startHandlers } = useSegmentedEntry({
-    ...shared,
-    value: start,
-    commitValue: commitStart,
-    text: startText,
-    setText: setStartText,
-    makeBaseDate: makeStartBase,
-    isBlocked: isBlockedMoment,
-    isUnfinishedBlocked: startCostsEnd,
-    inputRef: startRef,
-    containerRef: startRef,
-    onFocus: noteStartFocus,
-    onBlur: forgetHeldEnd,
-  });
-  const { inputHandlers: endHandlers } = useSegmentedEntry({
+  const { inputHandlers: startHandlers, dropTyped: dropStart } =
+    useSegmentedEntry({
+      ...shared,
+      value: start,
+      commitValue: commitStart,
+      text: startText,
+      setText: setStartText,
+      makeBaseDate: makeStartBase,
+      isBlocked: isBlockedMoment,
+      isUnfinishedBlocked: startCostsEnd,
+      inputRef: startRef,
+      containerRef: startRef,
+      onFocus: noteStartFocus,
+      onBlur: forgetHeldEnd,
+    });
+  const { inputHandlers: endHandlers, dropTyped: dropEnd } = useSegmentedEntry({
     ...shared,
     value: end,
     commitValue: commitEnd,
@@ -780,6 +787,32 @@ export const DateTimeRangeInputBase = forwardRef<
     containerRef: endRef,
     onFocus: noteEndFocus,
   });
+
+  // A reset of the form puts the range back to `defaultValue` and drops what
+  // wasn't committed: typed text, an end held for a start on its way back, and
+  // a start picked in the calendar with no end yet, which a calendar started
+  // over forgets. A held range stays as its owner has it.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  useFormReset(
+    containerRef,
+    () => {
+      setStartText(start ? formatDateTime(start, resolvedFormat, locale) : '');
+      setEndText(end ? formatDateTime(end, resolvedFormat, locale) : '');
+      dropStart();
+      dropEnd();
+      forgetHeldEnd();
+      countReset();
+      if (controlledValue !== undefined) return;
+      const back = defaultValue ?? EMPTY_RANGE;
+      if (
+        !Object.is(back[0]?.getTime(), start?.getTime()) ||
+        !Object.is(back[1]?.getTime(), end?.getTime())
+      ) {
+        commitRange(back);
+      }
+    },
+    { form }
+  );
 
   const combinedRef = useMergedRef(startRef, ref);
 
@@ -964,6 +997,8 @@ export const DateTimeRangeInputBase = forwardRef<
       <div className={calendarWrapClass}>
         <div {...inertProps(!!timeOpen)}>
           <Calendar
+            // A reset of the form starts it over without a start picked.
+            key={resets}
             // A first pick waits in the calendar for its second. A change made
             // to the range another way meanwhile, on the wheels or by typing,
             // starts the calendar over from the range, as it does in

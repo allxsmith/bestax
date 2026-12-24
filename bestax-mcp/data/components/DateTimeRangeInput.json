@@ -54,7 +54,7 @@
       "code": "<Field label=\"Stay\">\n  <Control iconLeftName=\"calendar-alt\">\n    <DateTimeRangeInput />\n  </Control>\n</Field>"
     }
   ],
-  "accessibility": "- The root is a `role=\"group\"` named by `label` through `aria-labelledby`, since the label names two inputs rather than one. Inside a labeled `Field`, that `Field`'s label names the group the same way, whether the `Field` holds `DateTimeRangeInput` or a `DateTimeRangeInputBase` you composed in a `Control` yourself, `inline` or not. An `aria-label` or `aria-labelledby` you give the group wins over either label.\n- Each input is a `role=\"combobox\"` with `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`, and its own name: \"Start date\" or \"End date\", from the `labels` keys `rangeStart` and `rangeEnd`. The separator between them is hidden from assistive technology.\n- `aria-invalid` and `aria-errormessage` go on both inputs, marking the range as a whole, while the other attributes you pass go on the group, so a screen reader hears an input is invalid when it takes focus. An `inline` picker has no input, and they stay on its group.\n- The popover is a `role=\"dialog\"` named \"Choose date and time range\" (`labels.chooseDateTimeRange`). Opening it puts focus on the calendar's focused day, and closing it returns focus to the input you were last in.\n- The calendar is the `role=\"grid\"` `DateRangeInput` has, and names the range's ends and the days between them the same way.\n- With `weekNumbers`, each week's row starts with a `role=\"rowheader\"` named by the `week` label and its number, and the column has a `role=\"columnheader\"` named by that label. The numbers aren't buttons and take no focus.\n- Each time button is named by its label and the time beside it, \"Start time 15:00\", and says with `aria-expanded` whether its wheels are open. While they are, `aria-controls` points at them, the calendar under them is inert, and they sit in a `role=\"group\"` named \"Start time\" or \"End time\", so the wheel named \"hours\" reads as that end's.\n- Each wheel is the `role=\"spinbutton\"` `TimeInput` has. A wheel turned to a time its end can't take goes back to the value, so its `aria-valuetext` says the time the range holds. On the start's day, the end's wheels dim the times before the start, as they dim what `unselectableTimes` blocks.\n- An empty end's wheels rest on the start's time and an empty start's on midnight, and that end stays empty until a wheel turns. The time button beside the wheels shows a dash until then.\n- `Escape` on the wheels closes them and returns focus to the button that opened them. The next `Escape` closes the popover.\n- In forced colors (Windows' contrast themes), the calendar and the wheels draw their picked values in the system's highlight colors, as `DateTimeInput`'s do, and while an input that can't be typed in, with `readOnly` or `editable={false}`, is focused, the field around the two inputs draws an outline in Bulma's focus style and width, painted in a system color.\n- On a small viewport the two inputs stack, the start over the end, so neither date and time is cut off, and the separator between them is left out. The reading and tab order stay start, then end.\n- On a right-to-left page the launcher sits at the end of the line and the calendar icon at the start. The wheels keep `dir=\"ltr\"`, so hours stay to the left of minutes.\n- Honors `prefers-reduced-motion`, as `DateTimeInput` does.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it.",
+  "accessibility": "- The root is a `role=\"group\"` named by `label` through `aria-labelledby`, since the label names two inputs rather than one. Inside a labeled `Field`, that `Field`'s label names the group the same way, whether the `Field` holds `DateTimeRangeInput` or a `DateTimeRangeInputBase` you composed in a `Control` yourself, `inline` or not. An `aria-label` or `aria-labelledby` you give the group wins over either label.\n- Each input is a `role=\"combobox\"` with `aria-haspopup=\"dialog\"`, `aria-expanded` and `aria-controls`, and its own name: \"Start date\" or \"End date\", from the `labels` keys `rangeStart` and `rangeEnd`. The separator between them is hidden from assistive technology.\n- `aria-invalid` and `aria-errormessage` go on both inputs, marking the range as a whole, while the other attributes you pass go on the group, so a screen reader hears an input is invalid when it takes focus. An `inline` picker has no input, and they stay on its group.\n- **Errors:** with a `message`, `color=\"danger\"` marks both inputs `aria-invalid`, and so does `messageColor=\"danger\"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.\n- The popover is a `role=\"dialog\"` named \"Choose date and time range\" (`labels.chooseDateTimeRange`). Opening it puts focus on the calendar's focused day, and closing it returns focus to the input you were last in.\n- The calendar is the `role=\"grid\"` `DateRangeInput` has, and names the range's ends and the days between them the same way.\n- With `weekNumbers`, each week's row starts with a `role=\"rowheader\"` named by the `week` label and its number, and the column has a `role=\"columnheader\"` named by that label. The numbers aren't buttons and take no focus.\n- Each time button is named by its label and the time beside it, \"Start time 15:00\", and says with `aria-expanded` whether its wheels are open. While they are, `aria-controls` points at them, the calendar under them is inert, and they sit in a `role=\"group\"` named \"Start time\" or \"End time\", so the wheel named \"hours\" reads as that end's.\n- Each wheel is the `role=\"spinbutton\"` `TimeInput` has. A wheel turned to a time its end can't take goes back to the value, so its `aria-valuetext` says the time the range holds. On the start's day, the end's wheels dim the times before the start, as they dim what `unselectableTimes` blocks.\n- An empty end's wheels rest on the start's time and an empty start's on midnight, and that end stays empty until a wheel turns. The time button beside the wheels shows a dash until then.\n- `Escape` on the wheels closes them and returns focus to the button that opened them. The next `Escape` closes the popover.\n- In forced colors (Windows' contrast themes), the calendar and the wheels draw their picked values in the system's highlight colors, as `DateTimeInput`'s do, and while an input that can't be typed in, with `readOnly` or `editable={false}`, is focused, the field around the two inputs draws an outline in Bulma's focus style and width, painted in a system color.\n- On a small viewport the two inputs stack, the start over the end, so neither date and time is cut off, and the separator between them is left out. The reading and tab order stay start, then end.\n- On a right-to-left page the launcher sits at the end of the line and the calendar icon at the start. The wheels keep `dir=\"ltr\"`, so hours stay to the left of minutes.\n- Honors `prefers-reduced-motion`, as `DateTimeInput` does.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it.",
   "related": ["DateRangeInput", "DateTimeInput", "Field", "TimeRangeInput"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-datetimerangeinput",
   "summary": "The `DateTimeRangeInput` component is a form input for a range from one date and time to another, picked on a calendar with a set of time wheels for each end, or typed into two segmented inputs.",
@@ -207,7 +207,7 @@
           "name": "message",
           "type": "React.ReactNode",
           "default": null,
-          "description": "Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there.",
+          "description": "Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there. With `color=\"danger\"`, or `messageColor=\"danger\"` and no `color`, it's an error, so both inputs are also marked `aria-invalid`. Inline there's nothing to mark. Pass `aria-invalid={false}` for a red field that isn't invalid.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -252,7 +252,7 @@
           "name": "defaultValue",
           "type": "DateTimeRangeValue",
           "default": null,
-          "description": "Initial range for uncontrolled usage.",
+          "description": "Initial range for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -496,6 +496,15 @@
           "type": "boolean",
           "default": "true",
           "description": "Open the popover when focus arrives in the field. Moving focus between the two inputs, or back from the launcher, leaves it closed, and so does the focus a closing popover hands back. A click on either input opens it. With it off, the launcher or Alt+ArrowDown opens it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "presets",
+          "type": "PickerPreset<DateRangeValue>[]",
+          "default": null,
+          "description": "Ready-made ranges to pick from a list of buttons, such as \"This week\". The `value` of each is a `[start, end]` pair, start first. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen, so native inputs (`mobileNative`) have none. A click picks both ends at once: it goes through `onChange` and follows `closeOnSelect`. One with a single end leaves the popover open for the other. `[null, null]` clears the field. With `granularity`, an end anywhere in a period picks that period. One the calendar can't pick, with an end outside `min` and `max` or a disabled day the range can't include, is disabled. Give `value` a function for a range that moves, so it's worked out on the click.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -856,6 +865,34 @@
               "required": false
             },
             {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
+              "required": false
+            },
+            {
               "name": "hours",
               "type": "string",
               "default": null,
@@ -1066,7 +1103,7 @@
           "name": "defaultValue",
           "type": "DateTimeRangeValue",
           "default": null,
-          "description": "Initial range for uncontrolled usage.",
+          "description": "Initial range for uncontrolled usage. A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -1310,6 +1347,15 @@
           "type": "boolean",
           "default": "true",
           "description": "Open the popover when focus arrives in the field. Moving focus between the two inputs, or back from the launcher, leaves it closed, and so does the focus a closing popover hands back. A click on either input opens it. With it off, the launcher or Alt+ArrowDown opens it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "presets",
+          "type": "PickerPreset<DateRangeValue>[]",
+          "default": null,
+          "description": "Ready-made ranges to pick from a list of buttons, such as \"This week\". The `value` of each is a `[start, end]` pair, start first. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen, so native inputs (`mobileNative`) have none. A click picks both ends at once: it goes through `onChange` and follows `closeOnSelect`. One with a single end leaves the popover open for the other. `[null, null]` clears the field. With `granularity`, an end anywhere in a period picks that period. One the calendar can't pick, with an end outside `min` and `max` or a disabled day the range can't include, is disabled. Give `value` a function for a range that moves, so it's worked out on the click.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -1679,6 +1725,34 @@
               "required": false
             },
             {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
+              "required": false
+            },
+            {
               "name": "hours",
               "type": "string",
               "default": null,
@@ -1998,6 +2072,48 @@
       "css": "--bulma-dateinput-cell-content-loading-opacity",
       "sass": "$dateinput-cell-content-loading-opacity",
       "default": "0.4",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-presets-gap",
+      "sass": "$dateinput-presets-gap",
+      "default": "0.75rem",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-color",
+      "sass": "$dateinput-preset-color",
+      "default": "var(--bulma-text)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-hover-bg",
+      "sass": "$dateinput-preset-hover-bg",
+      "default": "$dateinput-cell-hover-bg",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-padding",
+      "sass": "$dateinput-preset-padding",
+      "default": "0.375em 0.75em",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-radius",
+      "sass": "$dateinput-preset-radius",
+      "default": "var(--bulma-radius-small)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-disabled-color",
+      "sass": "$dateinput-preset-disabled-color",
+      "default": "var(--bulma-text-weak)",
+      "scope": "element"
+    },
+    {
+      "css": "--bulma-dateinput-preset-focus-ring-color",
+      "sass": "$dateinput-preset-focus-ring-color",
+      "default": "var(--bulma-primary-on-scheme)",
       "scope": "element"
     },
     {

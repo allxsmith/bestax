@@ -133,6 +133,35 @@ export function endOfPeriod(
   return r;
 }
 
+/**
+ * A list of picked days, weeks, months, quarters or years as a calendar holds
+ * it: the first day of each, at local midnight, once each and earliest first.
+ * Anything that isn't a date is left out.
+ */
+export function pickedPeriods(
+  dates: readonly (Date | null)[],
+  granularity: DateGranularity = 'day',
+  firstDayOfWeek: DayOfWeek = 0
+): Date[] {
+  const byTime = new Map<number, Date>();
+  for (const d of dates) {
+    if (!(d instanceof Date) || Number.isNaN(d.getTime())) continue;
+    const start = startOfPeriod(d, granularity, firstDayOfWeek);
+    byTime.set(start.getTime(), start);
+  }
+  return [...byTime.values()].sort((a, b) => a.getTime() - b.getTime());
+}
+
+/**
+ * The list {@link pickedPeriods} gives after a pick of `day`, itself the first
+ * day of its period: without it when the list has it, and with it when not.
+ */
+export function togglePicked(picked: readonly Date[], day: Date): Date[] {
+  const time = day.getTime();
+  const rest = picked.filter(d => d.getTime() !== time);
+  return rest.length < picked.length ? rest : pickedPeriods([...picked, day]);
+}
+
 /** A week's place in a numbering of weeks: the year it counts in, and its number there. */
 export interface WeekOfYear {
   year: number;
@@ -216,6 +245,25 @@ export function isPeriodUnselectable(
     if (!isDayUnselectable(day, days)) return false;
   }
   return true;
+}
+
+/**
+ * Whether a calendar can't pick the day, week, month, quarter or year that
+ * `d` falls in, as its cell shows: a day is judged at midnight, and any other
+ * period by {@link isPeriodUnselectable}. A value that isn't a date can't be
+ * picked either.
+ */
+export function isPickRuledOut(
+  d: Date,
+  granularity: DateGranularity,
+  c: DayConstraints,
+  firstDayOfWeek: DayOfWeek = 0
+): boolean {
+  if (!(d instanceof Date) || Number.isNaN(d.getTime())) return true;
+  const bounded = { ...c, min: floorMin(c.min) };
+  return granularity === 'day'
+    ? isDayUnselectable(startOfDay(d), bounded)
+    : isPeriodUnselectable(d, granularity, bounded, firstDayOfWeek);
 }
 
 /**

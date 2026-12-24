@@ -151,6 +151,8 @@ const SUMMARISED_AS_FORM_CONTROLS = [
   'File',
   'Input',
   'InputBase',
+  'MultiDateInput',
+  'MultiDateInputBase',
   'NumberInput',
   'PasswordInput',
   'PasswordInputBase',

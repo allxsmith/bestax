@@ -10,6 +10,7 @@ import React, {
 import { classNames, usePrefixedClassNames } from '../helpers/classNames';
 import { useMergedRef } from '../helpers/mergeRefs';
 import { useControlled } from '../helpers/useControlled';
+import { useFormReset } from '../helpers/useFormReset';
 import { BulmaClassesProps } from '../helpers/useBulmaClasses';
 import { useFieldHelperClasses } from '../helpers/useFieldHelperClasses';
 import {
@@ -104,7 +105,11 @@ export interface TimeRangeInputBaseProps
    * handler. Go by the `value` you hold there.
    */
   value?: TimeRangeValue | undefined;
-  /** Initial range for uncontrolled usage. */
+  /**
+   * Initial range for uncontrolled usage. A reset of the control's form puts
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
+   */
   defaultValue?: TimeRangeValue | undefined;
   /**
    * Fired when the range changes, with the start first. Typing and the
@@ -734,22 +739,23 @@ export const TimeRangeInputBase = forwardRef<
   // Each input is its own picker field. Its blur counts focus leaving it,
   // even for the other input, so text typed into one is read as focus moves
   // to the other.
-  const { inputHandlers: startHandlers } = useSegmentedEntry({
-    ...shared,
-    value: start,
-    commitValue: commitStart,
-    tryParse: tryParseStart,
-    onBlur: forgetHeldEnd,
-    text: startText,
-    setText: setStartText,
-    makeBaseDate: todayAtNoon,
-    isBlocked: isBlockedTime,
-    isUnfinishedBlocked: startCostsEnd,
-    inputRef: startRef,
-    containerRef: startRef,
-    onFocus: handleStartFocus,
-  });
-  const { inputHandlers: endHandlers } = useSegmentedEntry({
+  const { inputHandlers: startHandlers, dropTyped: dropStart } =
+    useSegmentedEntry({
+      ...shared,
+      value: start,
+      commitValue: commitStart,
+      tryParse: tryParseStart,
+      onBlur: forgetHeldEnd,
+      text: startText,
+      setText: setStartText,
+      makeBaseDate: todayAtNoon,
+      isBlocked: isBlockedTime,
+      isUnfinishedBlocked: startCostsEnd,
+      inputRef: startRef,
+      containerRef: startRef,
+      onFocus: handleStartFocus,
+    });
+  const { inputHandlers: endHandlers, dropTyped: dropEnd } = useSegmentedEntry({
     ...shared,
     value: end,
     commitValue: commitEnd,
@@ -762,6 +768,29 @@ export const TimeRangeInputBase = forwardRef<
     containerRef: endRef,
     onFocus: handleEndFocus,
   });
+
+  // A reset of the form puts the range back to `defaultValue` and drops what
+  // wasn't committed: typed text, and an end held for a start on its way
+  // back. A held range stays as its owner has it.
+  useFormReset(
+    containerRef,
+    () => {
+      setStartText(start ? formatTime(start, resolvedFormat, locale) : '');
+      setEndText(end ? formatTime(end, resolvedFormat, locale) : '');
+      dropStart();
+      dropEnd();
+      forgetHeldEnd();
+      if (controlledValue !== undefined) return;
+      const back = defaultValue ?? EMPTY_RANGE;
+      if (
+        !Object.is(back[0]?.getTime(), start?.getTime()) ||
+        !Object.is(back[1]?.getTime(), end?.getTime())
+      ) {
+        commitRange(back);
+      }
+    },
+    { form }
+  );
 
   const combinedRef = useMergedRef(startRef, ref);
 

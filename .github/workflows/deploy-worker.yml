@@ -1,13 +1,14 @@
-# Deploys telemetry-worker to Cloudflare Workers on every main-branch change
-# under telemetry-worker/**, mirroring the Pages deploy in deploy.yml: build
-# happens here (wrangler bundles src/index.ts), Cloudflare only receives the
-# artifact. workflow_dispatch allows a manual redeploy from the Actions tab.
+# Deploys telemetry-worker and demos-worker to Cloudflare Workers on every
+# main-branch change under either, mirroring the Pages deploy in deploy.yml:
+# build happens here (wrangler bundles src/index.ts), Cloudflare only receives
+# the artifact. A change to one deploys both, which leaves the other as it
+# was. workflow_dispatch allows a manual redeploy from the Actions tab.
 #
 # The only credential in this job is CLOUDFLARE_WORKERS_DEPLOY_TOKEN, an API
 # token scoped to Workers Scripts:Edit + Workers Routes:Edit on bestax.io —
 # deliberately separate from CLOUDFLARE_API_TOKEN (Pages) so each pipeline
 # holds only what it deploys.
-name: Deploy telemetry worker
+name: Deploy workers
 
 on:
   push:
@@ -15,6 +16,7 @@ on:
       - main
     paths:
       - 'telemetry-worker/**'
+      - 'demos-worker/**'
   workflow_dispatch:
 
 permissions:
@@ -133,9 +135,16 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Deploy with wrangler
+      - name: Deploy telemetry-worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_DEPLOY_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           WRANGLER_SEND_METRICS: 'false'
         run: pnpm --filter telemetry-worker exec wrangler deploy
+
+      - name: Deploy demos-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_DEPLOY_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: pnpm --filter demos-worker exec wrangler deploy

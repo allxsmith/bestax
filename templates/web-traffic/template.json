@@ -1,0 +1,46 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Web traffic and CDN",
+  "description": "A dashboard for a site's traffic: requests by status and region, what the edge answers from its cache, the top paths and what reaches the origin.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/developer-tools"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Web traffic and CDN"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "dashboard-frame",
+    "dashboard-panels",
+    "dashboard-shell",
+    "live-data",
+    "pale-tones"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "monitoring",
+    "web-traffic",
+    "cdn",
+    "cache",
+    "observability",
+    "alerts",
+    "live-data"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22"
+}

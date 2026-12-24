@@ -51,7 +51,8 @@ export interface CalendarDayState {
   /**
    * It can't be picked: the Calendar is `disabled`, or the day is outside
    * `min` and `max`, or ruled out by `shouldDisableDate` or
-   * `unselectableDates`.
+   * `unselectableDates`, or `maxSelected` days are picked and it isn't one
+   * of them.
    */
   isDisabled: boolean;
   /** It belongs to the month before or after, shown because of `nearbyMonthDays`. */
@@ -105,6 +106,23 @@ export interface PickerLabels {
   rangeSeparator?: string;
   /** Range picking: names the launcher and the popover. */
   chooseDateRange?: string;
+  /** Picking several dates: names the launcher and the popover. */
+  chooseDates?: string;
+  /**
+   * Picking several dates: goes before how many are picked, which a screen
+   * reader hears after each pick, "Selected dates: 3".
+   */
+  selectedDates?: string;
+  /**
+   * Picking several dates: written between the dates in the field.
+   * @defaultValue ', '
+   */
+  dateSeparator?: string;
+  /**
+   * Names the list of `presets` beside the calendar.
+   * @defaultValue 'Presets'
+   */
+  presets?: string;
   // Time spinner
   hours?: string;
   minutes?: string;
@@ -169,6 +187,10 @@ export const DEFAULT_PICKER_LABELS: Required<PickerLabels> = {
   rangePreviewEnd: 'Choose as end date',
   rangeSeparator: '–',
   chooseDateRange: 'Choose date range',
+  chooseDates: 'Choose dates',
+  selectedDates: 'Selected dates',
+  dateSeparator: ', ',
+  presets: 'Presets',
   hours: 'hours',
   minutes: 'minutes',
   seconds: 'seconds',

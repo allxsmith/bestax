@@ -11,6 +11,7 @@ import { DateInputBase } from '../DateInputBase';
 import { TimeInputBase } from '../TimeInputBase';
 import { DateTimeInputBase } from '../DateTimeInputBase';
 import { DateRangeInputBase } from '../DateRangeInputBase';
+import { MultiDateInputBase } from '../MultiDateInputBase';
 import { TimeRangeInputBase } from '../TimeRangeInputBase';
 import { DateTimeRangeInputBase } from '../DateTimeRangeInputBase';
 import { ColorInputBase } from '../ColorInputBase';
@@ -72,6 +73,15 @@ const CASES: [string, Case][] = [
       rootText: true,
       inline: true,
       native: 'as typed',
+    },
+  ],
+  [
+    'MultiDateInputBase',
+    {
+      render: p => <MultiDateInputBase aria-label="Days" {...p} />,
+      container: 'multidateinput',
+      rootText: true,
+      inline: true,
     },
   ],
   [

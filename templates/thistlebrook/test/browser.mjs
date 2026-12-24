@@ -2,8 +2,9 @@
  * Thistlebrook in a real browser, against a build of the project, by
  * docs/scripts/part-browser-test.mjs (`browser-test thistlebrook`): every
  * page fits its window, the application's three decisions, the card's
- * controls, the number behind a fresh check, the one card form refusing a
- * real number, and Reset putting it all back. Each scenario starts in a
+ * controls, money moved and bills paid, the number behind a fresh check, the one card form refusing a
+ * real number, the branch finder, the savings calculator, the help search,
+ * and Reset putting it all back. Each scenario starts in a
  * browser context of its own, so no change outlives it.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
@@ -11,9 +12,26 @@
 /* global document, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
-const PUBLIC = ['/', '/card', '/apply', '/apply/form'];
+const PUBLIC = [
+  '/',
+  '/checking',
+  '/savings',
+  '/rates',
+  '/card',
+  '/apply',
+  '/apply/form',
+  '/branches',
+  '/security',
+  '/help',
+  '/legal/account-agreement',
+  '/legal/fee-schedule',
+];
 const SIGNED_IN = [
   '/app',
+  '/app/accounts/checking',
+  '/app/accounts/savings',
+  '/app/move',
+  '/app/bills',
   '/app/cards',
   '/app/cards/autopay',
   '/app/rewards',
@@ -71,7 +89,14 @@ async function newPage(browser, width = 1280, phone = false) {
 async function signedIn(browser, app, width, phone) {
   const page = await newPage(browser, width, phone);
   await page.goto(`${app}/`);
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
+  // The mock answers a moment after its worker takes the page over. Until then
+  // a path of its own gets the site's HTML.
+  const answers = () =>
+    page.evaluate(async () => {
+      const { headers } = await fetch('/api/demo/accounts');
+      return Boolean(headers.get('content-type')?.includes('json'));
+    });
+  if (!(await settles(answers))) throw new Error('The mock never answered.');
   const password = await page.evaluate(async () => {
     const { accounts } = await (await fetch('/api/demo/accounts')).json();
     await fetch('/api/demo/sign-in-as', {
@@ -91,6 +116,10 @@ async function open(page, app, path) {
 }
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+
+// The account's list, and not the table of figures under its chart.
+const payments = page =>
+  page.getByRole('table', { name: /^Payments in and out/ });
 
 /**
  * Turns on a switch, a radio card or a checkbox by keyboard: its input is
@@ -158,6 +187,248 @@ const SCENARIOS = {
     expect(
       'no notice about a team and its owner',
       (await page.getByText(/only owner|\bteam\b/i).count()) === 0
+    );
+    await page.close();
+  },
+
+  // Every link on a public page opens a page of the template, and one to a
+  // section opens a page that has it.
+  async 'public-links-lead-somewhere'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    const seen = new Map();
+    for (const path of PUBLIC) {
+      await open(page, app, path);
+      const links = await page
+        .locator('a[href^="/"]')
+        .evaluateAll(all => all.map(link => link.getAttribute('href')));
+      for (const link of links) if (!seen.has(link)) seen.set(link, path);
+    }
+    for (const [link, from] of seen) {
+      await open(page, app, link);
+      expect(
+        `${link}, on ${from}, is a page`,
+        (await page.getByText('Page not found').count()) === 0
+      );
+      const id = link.split('#')[1];
+      if (id) {
+        expect(
+          `${link}, on ${from}, has its section`,
+          await settles(async () => (await page.locator(`#${id}`).count()) > 0)
+        );
+      }
+    }
+    await page.close();
+  },
+
+  async 'the-finder-finds'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/branches');
+    const count = page.getByRole('status').filter({ hasText: /place/ });
+    const places = page.getByRole('listitem').filter({
+      has: page.getByRole('heading', { level: 3 }),
+    });
+    const all = parseInt(await count.innerText(), 10);
+    expect('five to a page, nearest first', (await places.count()) === 5);
+    await page.getByLabel('Name, street or neighborhood').fill('larkmere');
+    await button(page, 'Search').click();
+    await page.waitForURL(/q=larkmere/);
+    const larkmere = parseInt(await count.innerText(), 10);
+    expect('a neighborhood narrows it', larkmere > 0 && larkmere < all, {
+      larkmere,
+      all,
+    });
+    await press(page.getByRole('radio', { name: 'Branches' }));
+    await page.waitForURL(/kind=branch/);
+    expect(
+      'and so does the kind',
+      /^1 place$/.test((await count.innerText()).trim())
+    );
+    // The map's card says what the list's does, and Escape puts it away.
+    const show = page.getByRole('button', {
+      name: 'Show Larkmere branch on the map',
+    });
+    await show.click();
+    await page.getByText('Mon to Fri 9 to 5, Sat 9 to 1').waitFor();
+    expect(
+      'the button says its place is on the map',
+      (await show.getAttribute('aria-pressed')) === 'true'
+    );
+    // What was asked for is in the address, so a reload keeps it.
+    await page.reload();
+    await page.locator('h1').first().waitFor();
+    expect(
+      'a reload keeps the search',
+      (await page.getByLabel('Name, street or neighborhood').inputValue()) ===
+        'larkmere' && /^1 place$/.test((await count.innerText()).trim())
+    );
+    await page.getByLabel('Name, street or neighborhood').fill('nowhere');
+    await button(page, 'Search').click();
+    await page.getByText('No place matches all of that').waitFor();
+    await button(page, 'Clear filters').click();
+    expect(
+      'clearing brings every place back',
+      await settles(async () => parseInt(await count.innerText(), 10) === all)
+    );
+    expect(
+      'and leaves the focus over them',
+      await page.evaluate(() => document.activeElement?.id === 'places')
+    );
+    await page.close();
+  },
+
+  // Over the list, the map would answer out of sight.
+  async 'the-map-comes-back-on-a-phone'({ browser, app, expect }) {
+    const page = await newPage(browser, 390);
+    await open(page, app, '/branches');
+    const show = page.getByRole('button', { name: /on the map$/ }).nth(4);
+    await show.scrollIntoViewIfNeeded();
+    await show.click();
+    expect(
+      'picking a place shows the whole map',
+      await settles(() =>
+        page.evaluate(() => {
+          const { top, bottom } = document
+            .getElementById('map')
+            .getBoundingClientRect();
+          return top >= -1 && bottom <= window.innerHeight + 1;
+        })
+      )
+    );
+    await page.close();
+  },
+
+  async 'the-next-page-starts-at-its-top'({ browser, app, expect }) {
+    const page = await newPage(browser, 320);
+    await open(page, app, '/branches');
+    await page.getByRole('button', { name: /next/i }).click();
+    const first = page.getByRole('button', { name: /on the map$/ }).first();
+    expect(
+      'the first place of the next page is in view',
+      await settles(() =>
+        first.evaluate(node => {
+          const { top, bottom } = node.getBoundingClientRect();
+          return top >= 0 && bottom <= window.innerHeight;
+        })
+      )
+    );
+    await page.close();
+  },
+
+  // On a phone the topics would push what a search found off the screen.
+  async 'a-search-answers-on-a-phone'({ browser, app, expect }) {
+    const page = await newPage(browser, 320);
+    await open(page, app, '/help');
+    await page.getByLabel('Search the answers').fill('lost card');
+    const count = page.getByRole('status').filter({ hasText: '1 answer' });
+    await count.waitFor();
+    expect(
+      'how many it found shows under the field',
+      await count.evaluate(
+        node => node.getBoundingClientRect().bottom <= 640 + window.scrollY
+      )
+    );
+    expect(
+      'and the topics make room',
+      !(await page.getByRole('link', { name: 'Everything' }).isVisible())
+    );
+    await page.close();
+  },
+
+  // The demo's today is a Wednesday, when one branch is shut.
+  async 'open-now-means-open'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/branches?kind=branch');
+    // Two filters in a row, the second before the first has settled.
+    await press(page.getByRole('radio', { name: 'ATMs' }));
+    await press(page.getByLabel('Open now', { exact: true }));
+    expect(
+      'two quick filters both count',
+      await settles(() => /kind=atm&open=now/.test(page.url()))
+    );
+    await open(page, app, '/branches?kind=branch');
+    const shut = page.getByText('Closed today');
+    expect('a shut branch says so', (await shut.count()) === 1);
+    await press(page.getByLabel('Open now', { exact: true }));
+    expect(
+      'and goes when only open ones are asked for',
+      await settles(async () => (await shut.count()) === 0)
+    );
+    await open(page, app, '/branches?service=nonsense&kind=nonsense');
+    expect(
+      'an address it cannot mean shows everything',
+      (await page.getByText('No place matches').count()) === 0
+    );
+    await page.close();
+  },
+
+  async 'savings-add-up'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/savings');
+    const years = page.getByRole('slider', { name: 'For how long' });
+    const monthly = page.getByRole('slider', { name: 'Add each month' });
+    await years.focus();
+    await years.press('Home');
+    await monthly.focus();
+    await monthly.press('Home');
+    // $2,000 for one year at 3.80% APY, with nothing added.
+    expect(
+      'a year on $2,000 earns $76',
+      await settles(async () => (await page.getByText('$2,076').count()) > 0)
+    );
+    expect(
+      'the slider says its value in words',
+      (await years.getAttribute('aria-valuetext')) === '1 year'
+    );
+    await page.close();
+  },
+
+  async 'the-help-search-finds'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/help');
+    const search = page.getByLabel('Search the answers');
+    await search.fill('lost card');
+    const lost = page.getByRole('button', {
+      name: 'I lost my card. What now?',
+    });
+    expect(
+      'the one answer that matches is open',
+      (await settles(
+        async () =>
+          (await lost.count()) === 1 &&
+          (await lost.getAttribute('aria-expanded')) === 'true'
+      )) && (await page.getByText('Which card should I pick?').count()) === 0
+    );
+    await search.fill('zebra');
+    await page.getByText('No answer has all of those words').waitFor();
+    await button(page, 'Clear the search').click();
+    expect(
+      'clearing goes back to the search',
+      await page.evaluate(() => document.activeElement?.id === 'help-search')
+    );
+    await page.getByRole('link', { name: 'Security' }).first().click();
+    await page.waitForURL(/topic=security/);
+    await search.fill('zebra');
+    await page.getByText('0 answers in Security').waitFor();
+    await search.fill('');
+    expect(
+      'a topic shows its own answers',
+      (await settles(async () => (await lost.count()) === 0)) &&
+        (await page.getByText('How do I set up a passkey?').count()) === 1
+    );
+    await page.close();
+  },
+
+  async 'a-legal-page-that-is-not-there'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/legal/nonsense');
+    expect(
+      'says it was not found',
+      (await page.getByText('Page not found').count()) > 0
+    );
+    await open(page, app, '/legal/terms');
+    expect(
+      "the kit's own terms still open",
+      (await page.getByText('Page not found').count()) === 0
     );
     await page.close();
   },
@@ -462,6 +733,335 @@ const SCENARIOS = {
         { type, text, room }
       );
     }
+    await page.close();
+  },
+
+  // The balance, the list and the home page are one set of figures.
+  async 'money-sent-is-gone-everywhere'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/move');
+    await press(page.getByRole('radio', { name: /Teodor Achterberg/ }));
+    await button(page, 'Review').click();
+    expect(
+      'no amount keeps the form, and takes the focus',
+      (await page.getByText('Give an amount, such as 48.00.').isVisible()) &&
+        (await page.evaluate(
+          () => document.activeElement?.id === 'move-amount'
+        ))
+    );
+    await page.getByLabel('Amount', { exact: true }).fill('99999');
+    expect(
+      'nor does more than the account holds go',
+      await page.getByText('Checking holds $3,482.16.').isVisible()
+    );
+    await page.getByLabel('Amount', { exact: true }).fill('48.16');
+    await page.getByLabel("What it's for").fill('Lunch');
+    await button(page, 'Review').click();
+    const review = page.getByRole('dialog', { name: 'Send $48.16?' });
+    await review.getByText('$3,434.00').waitFor();
+    await button(review, 'Send $48.16').click();
+    await page.getByText('Sent $48.16 to Teodor Achterberg.').waitFor();
+    expect(
+      'the form starts again',
+      (await page.getByLabel('Amount', { exact: true }).inputValue()) === ''
+    );
+    await open(page, app, '/app/accounts/checking');
+    const first = payments(page).getByRole('row').nth(1);
+    const row = await first.innerText();
+    expect(
+      'the account lists it, over the balance it left',
+      /To Teodor Achterberg/.test(row) &&
+        /48\.16/.test(row) &&
+        /3,434\.00/.test(row),
+      row
+    );
+    await open(page, app, '/app');
+    expect(
+      'and home has the same balance',
+      (await page.getByText('$3,434.00').count()) > 0 &&
+        (await page.getByText('To Teodor Achterberg').count()) > 0
+    );
+    const found = await page.evaluate(async () => {
+      const { payees } = await (await fetch('/api/bank/layout')).json();
+      return payees.filter(({ id }) => !document.getElementById(id));
+    });
+    expect('every payment the search finds is on the page', !found.length, {
+      found,
+    });
+    await button(page, 'Reset the data').click();
+    await page.getByText('$3,434.00').first().waitFor({ state: 'detached' });
+    expect(
+      'Reset puts it back',
+      (await page.getByText('$3,482.16').count()) > 0
+    );
+    await page.close();
+  },
+
+  async 'a-later-payment-can-be-canceled'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/move');
+    await press(page.getByRole('radio', { name: 'My accounts' }));
+    expect(
+      "the card's autopay is on its way too",
+      (await page.getByText('Everyday card, statement balance').count()) === 1
+    );
+    await page.getByLabel('Amount', { exact: true }).fill('25');
+    const when = page.getByRole('combobox', { name: 'When' });
+    await when.fill('');
+    await button(page, 'Review').click();
+    await page.getByText('Pick the day to send it.').waitFor();
+    expect('the day stays out', (await when.inputValue()) === '');
+    await when.fill('01/20/2027');
+    await when.press('Tab');
+    await button(page, 'Review').click();
+    await page.getByText('Wednesday, January 20').waitFor();
+    await button(page, 'Send $25.00').click();
+    await page.getByText(/\$25\.00 goes to Savings on Jan 20\./).waitFor();
+    expect(
+      'nothing has left yet',
+      await page.getByText('Holds $3,482.16').isVisible()
+    );
+    const cancel = page.getByRole('button', {
+      name: 'Cancel $25.00, To Savings ••0004, on Jan 20',
+    });
+    await cancel.click();
+    await cancel.waitFor({ state: 'detached' });
+    expect(
+      'the list it was in takes the focus',
+      await settles(() =>
+        page.evaluate(() => document.activeElement?.id === 'on-its-way')
+      )
+    );
+    await page.close();
+  },
+
+  async 'a-day-it-refuses-stops-a-payment'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/move');
+    await page.getByLabel('Amount', { exact: true }).fill('25');
+    const when = page.getByRole('combobox', { name: 'When' });
+    await when.fill('15/01/2027');
+    await when.press('Tab');
+    expect(
+      'it is said aloud',
+      await saidAloud(page, "“15/01/2027” isn't a date")
+    );
+    await button(page, 'Review').click();
+    expect(
+      'and stops the review',
+      (await page.getByRole('dialog').count()) === 0 &&
+        (await when.getAttribute('aria-invalid')) === 'true'
+    );
+    await when.fill('12/01/2026');
+    await when.press('Tab');
+    await page.getByText('12/01/2026 is too early').first().waitFor();
+    await when.fill('01/15/2027');
+    await when.press('Tab');
+    expect(
+      'a good day clears it',
+      await settles(
+        async () => (await when.getAttribute('aria-invalid')) === null
+      )
+    );
+    await page.close();
+  },
+
+  // Someone new takes a check, and only a made-up number.
+  async 'paying-someone-new-asks'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    await open(page, app, '/app/move');
+    await button(page, 'Someone new').click();
+    const dialog = page.getByRole('dialog');
+    const number = dialog.getByLabel('Their account number');
+    await number.pressSequentially('12');
+    expect(
+      'a number that could be real never gets in',
+      (await number.inputValue()) === '' &&
+        (await dialog.getByText("That isn't a demo number").isVisible())
+    );
+    await dialog.getByLabel('Their name').fill('Rosa Castellanos');
+    await number.pressSequentially('00000014');
+    await button(page, "Check it's me").click();
+    const typed = dialog.getByLabel('Your password');
+    const added = page.getByText('Rosa Castellanos is on your list.');
+    await typed.or(added).first().waitFor();
+    if (await typed.isVisible()) {
+      await typed.fill(password);
+      await button(page, 'Confirm with your password').click();
+    }
+    await added.waitFor();
+    expect(
+      'the new person is picked',
+      await page.getByRole('radio', { name: /Rosa Castellanos/ }).isChecked()
+    );
+    await page.close();
+  },
+
+  async 'a-bill-is-paid'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/bills');
+    const tags = await page.getByText('On autopay', { exact: true }).count();
+    // One is the figure's own label.
+    expect(
+      'the autopay count is the rows that say so',
+      await page.getByText(`${tags - 1} of 6`).isVisible(),
+      tags
+    );
+    await button(page, 'Pay Dunmarrow Water').click();
+    await page
+      .getByRole('dialog', { name: 'Pay Dunmarrow Water' })
+      .getByRole('button', { name: 'Pay $41.75' })
+      .click();
+    await page.getByText('Paid $41.75 to Dunmarrow Water.').waitFor();
+    expect(
+      'it no longer asks to be paid',
+      (await button(page, 'Pay Dunmarrow Water').count()) === 0
+    );
+    expect(
+      'the calendar says the day is paid, in words',
+      (await page
+        .getByRole('button', { name: /December 16.*Dunmarrow Water, paid/ })
+        .or(
+          page.getByRole('gridcell', {
+            name: /December 16.*Dunmarrow Water, paid/,
+          })
+        )
+        .count()) > 0
+    );
+    await open(page, app, '/app/accounts/checking');
+    expect(
+      'and it came out of checking',
+      (await page.getByText('$3,440.41').count()) > 0
+    );
+    await page.close();
+  },
+
+  async 'a-calendar-marks-only-the-demo-day'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    // A day of the visitor's own, in the month the demo opens on.
+    await page.clock.setFixedTime(new Date('2026-12-23T12:00:00'));
+    const look = cell =>
+      cell.evaluate(node => {
+        const { color, fontWeight, backgroundColor } =
+          window.getComputedStyle(node);
+        return [color, fontWeight, backgroundColor].join(' ');
+      });
+    const onlyOne = async (where, grid) => {
+      // A date field's popup names a day by its number alone.
+      const day = date =>
+        look(
+          grid
+            .getByRole('gridcell')
+            .filter({ hasText: new RegExp(`^${date}$`) })
+        );
+      const [demo, own, plain] = [await day(16), await day(23), await day(24)];
+      expect(`${where} fills the demo's day`, demo !== plain, demo);
+      expect(`${where} marks no other`, own === plain, `${own} / ${plain}`);
+    };
+    await open(page, app, '/app/bills');
+    await onlyOne('the bill calendar', page.getByLabel('Bills by day'));
+    await open(page, app, '/app/move');
+    await button(page, 'Choose date').click();
+    await onlyOne('a date field', page.getByRole('grid'));
+    await page.close();
+  },
+
+  // A bill set for later has still to go out, and a part paid is off it.
+  async 'a-bill-in-parts-adds-up'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/bills');
+    await button(page, 'Pay Dunmarrow Water').click();
+    const dialog = page.getByRole('dialog');
+    await press(dialog.getByRole('radio', { name: /Another amount/ }));
+    await dialog.getByLabel('Amount', { exact: true }).fill('20');
+    const day = dialog.getByRole('combobox', { name: 'On' });
+    await day.fill('12/19/2026');
+    await day.press('Tab');
+    await press(dialog.getByLabel('Pay it by itself from now on'));
+    await button(dialog, 'Pay $20.00').click();
+    await page.getByText('$20.00 goes to Dunmarrow Water on Dec 19.').waitFor();
+    expect(
+      'what is still to go out is the same three bills and amount',
+      (await page.getByText('$1,530.75').count()) === 1 &&
+        (await page
+          .getByText('3 bills still to go out before the new year.')
+          .count()) === 1
+    );
+    expect(
+      'autopay went on with the payment',
+      await page.getByText('5 of 6').isVisible()
+    );
+    await button(page, 'Change Dunmarrow Water').click();
+    expect(
+      'and has only the rest to pay',
+      await dialog.getByText('$21.75, due Sunday, December 20.').isVisible()
+    );
+    await page.close();
+  },
+
+  async 'an-account-filters-and-saves'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/accounts/checking');
+    await page.getByLabel('Category').selectOption('Income');
+    const rows = payments(page).getByRole('row');
+    await settles(async () => (await rows.count()) === 7);
+    expect(
+      'only paydays are left',
+      (await rows.count()) === 7 &&
+        (await rows.filter({ hasText: 'Payroll' }).count()) === 6
+    );
+    await page.getByLabel('Category').selectOption('');
+    await page.getByRole('button', { name: /next/i }).click();
+    await page.getByLabel('Category').selectOption('Bills');
+    await page.getByLabel('Category').selectOption('');
+    expect(
+      'a filter starts from the newest again',
+      await settles(async () =>
+        /Quillhaven Mutual/.test(await rows.nth(1).innerText())
+      )
+    );
+    await page.getByLabel('Search payments', { exact: true }).fill('1,450');
+    expect(
+      'the search finds an amount as it is written',
+      await settles(async () => (await rows.count()) === 4)
+    );
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      button(page, 'Save as CSV').click(),
+    ]);
+    expect(
+      'the file is named after the account',
+      file.suggestedFilename() === 'thistlebrook-checking.csv'
+    );
+    const saved = await new Promise((done, fail) => {
+      let text = '';
+      file.createReadStream().then(stream => {
+        stream.on('data', part => (text += part));
+        stream.on('end', () => done(text));
+        stream.on('error', fail);
+      }, fail);
+    });
+    expect(
+      'and holds the rows the search left',
+      saved.trim().split('\n').length === 4 && /Brannock/.test(saved),
+      saved
+    );
+    await page
+      .getByRole('link', { name: 'Savings', exact: true })
+      .first()
+      .click();
+    await page
+      .getByRole('heading', { name: 'Savings ••0004', level: 1 })
+      .waitFor();
+    expect(
+      'another account starts with no filter',
+      (await page.getByLabel('Category').inputValue()) === ''
+    );
+    await open(page, app, '/app/accounts/nonsense');
+    expect(
+      'an account there is none of says so',
+      (await page.getByText('Page not found').count()) > 0
+    );
     await page.close();
   },
 

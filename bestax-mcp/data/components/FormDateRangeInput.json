@@ -231,7 +231,7 @@
           "name": "message",
           "type": "React.ReactNode",
           "default": null,
-          "description": "Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there.",
+          "description": "Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there. With `color=\"danger\"`, or `messageColor=\"danger\"` and no `color`, it's an error, so both inputs are also marked `aria-invalid`. Inline there's nothing to mark. Pass `aria-invalid={false}` for a red field that isn't invalid.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -412,6 +412,15 @@
           "type": "boolean",
           "default": "true",
           "description": "Close the popover once the range is picked. The first pick, which only marks the start, never closes it.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
+          "name": "presets",
+          "type": "PickerPreset<DateRangeValue>[]",
+          "default": null,
+          "description": "Ready-made ranges to pick from a list of buttons, such as \"This week\". The `value` of each is a `[start, end]` pair, start first. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen, so native inputs (`mobileNative`) have none. A click picks both ends at once: it goes through `onChange` and follows `closeOnSelect`. One with a single end leaves the popover open for the other. `[null, null]` clears the field. With `granularity`, an end anywhere in a period picks that period. One the calendar can't pick, with an end outside `min` and `max` or a disabled day the range can't include, is disabled. Give `value` a function for a range that moves, so it's worked out on the click.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -778,6 +787,34 @@
               "type": "string",
               "default": null,
               "description": "Range picking: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "chooseDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: names the launcher and the popover.",
+              "required": false
+            },
+            {
+              "name": "selectedDates",
+              "type": "string",
+              "default": null,
+              "description": "Picking several dates: goes before how many are picked, which a screen reader hears after each pick, \"Selected dates: 3\".",
+              "required": false
+            },
+            {
+              "name": "dateSeparator",
+              "type": "string",
+              "default": "', '",
+              "description": "Picking several dates: written between the dates in the field.",
+              "required": false
+            },
+            {
+              "name": "presets",
+              "type": "string",
+              "default": "'Presets'",
+              "description": "Names the list of `presets` beside the calendar.",
               "required": false
             },
             {

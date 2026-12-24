@@ -16,7 +16,7 @@ bestax-forms** below). Use it when the project has it installed or the user asks
 Form, zod or schema validation; don't add it to a project unasked. Without it you own your form
 state with plain React (`useState` / `useReducer` or any library you choose) and feed validation
 results back via each input's own `color`, `message` and `messageColor` props on the convenience inputs
-(`Input`, `Select`, `TextArea`, …), and `aria-invalid` where it reaches the input (see below). Always put validation state on the **input**: `Field` has no
+(`Input`, `Select`, `TextArea`, …), which mark the control `aria-invalid` for you (see below). Always put validation state on the **input**: `Field` has no
 `message`/`messageColor`, and although `FieldProps` types a `color`, `Field` discards it — it
 renders no class, so setting it looks right and does nothing. (`FieldLabel`/`FieldBody` do honor
 `color`, as the `has-text-*` helper.) See **Validation without a library** below.
@@ -140,10 +140,16 @@ All import from `@allxsmith/bestax-bulma`. Convenience components auto-wrap Fiel
 | `ColorInput` (+ `ColorInputBase`) / `ColorPicker`       | A color as a CSS string, HSL by default: a field with a popover / a panel. |
 | `DateInput` / `TimeInput` / `DateTimeInput` (+ `*Base`) | Date / time / datetime pickers; week to year via `granularity`.            |
 | `DateRangeInput` (+ `*Base`)                            | Start and end `[Date \| null, Date \| null]`; months via `granularity`.    |
+| `MultiDateInput` (+ `*Base`)                            | Several dates, `Date[]`, one calendar; caps with `maxSelected`.            |
 | `TimeRangeInput` (+ `*Base`)                            | Start and end time: `[Date \| null, Date \| null]`, wheels for each end.   |
 | `DateTimeRangeInput` (+ `*Base`)                        | Start and end date-time: one calendar, time wheels for each end.           |
-| `Calendar`                                              | Months on the page that pick a day or a range, with content in each day.   |
+| `Calendar`                                              | Months on the page: pick a day, several or a range; content in each day.   |
 | `TimeGrid` (+ `getTimeSlots`)                           | A grid of time slots where one is picked, for a booking flow's free times. |
+
+`DateInput`, `DateRangeInput`, `DateTimeInput`, `MultiDateInput` and `Calendar` take `presets`, a
+`{ label, value }[]` of buttons beside the calendar ("Today", "Last 7 days"). `value` has the
+picker's own value type. Pass a function for one that moves with the clock (`value: () => new Date()`), so it's right when it's clicked. It runs on each render
+too, so keep it quick, with no side effects.
 
 (`NumberInput` and `TagInput` also exist as deprecated aliases of `Numberinput`/`Taginput` —
 same components; prefer the lowercase-second-word spellings.)
@@ -198,7 +204,7 @@ Across the convenience inputs (`Input`, `Select`, `TextArea`, and similar):
 | `color`                          | `'primary' \| 'link' \| 'info' \| 'success' \| 'warning' \| 'danger'` | Visual state — use `'danger'` for errors, `'success'` for valid.                                               |
 | `size`                           | `'small' \| 'medium' \| 'large'`                                      | Input size.                                                                                                    |
 | `value` / `onChange`             | controlled value + handler                                            | Standard React controlled inputs.                                                                              |
-| `defaultValue`                   | uncontrolled initial value                                            | When not controlling state.                                                                                    |
+| `defaultValue`                   | uncontrolled initial value                                            | A form reset goes back to it. A control that keeps its own value then calls `onChange` if it changed.          |
 | `disabled`, `readOnly`           | `boolean`                                                             | Native states (`readOnly` on `*Base`).                                                                         |
 | `label`                          | `ReactNode`                                                           | Field label (convenience components; auto-associated via `htmlFor`).                                           |
 | `message`                        | `ReactNode`                                                           | Help / validation text rendered as `<p class="help">`, which describes the control through `aria-describedby`. |
@@ -222,7 +228,7 @@ and wire `htmlFor`/`id`, to your `id` when you pass one
 (`<Input label="Email" id="email" horizontal />`); an explicit `labelProps={{ htmlFor }}` wins. `Combobox` renders its `Field` and label too, and wires
 them to its field. Given `data`, its `id`, `aria-label` and `aria-labelledby` go to the field;
 built from parts, put them on `Combobox.Input`, since on the `Combobox` they land on its wrapper
-`div`. `DateInput`, `TimeInput` and `DateTimeInput` (and each `*Base`) put `aria-label`,
+`div`. `DateInput`, `MultiDateInput`, `TimeInput` and `DateTimeInput` (and each `*Base`) put `aria-label`,
 `aria-labelledby` and `aria-describedby` on their wrapper `div`, not the field, except on the native
 input `mobileNative` renders: name the field with `label` (or a labeled `Field` around a `*Base`, or
 an `id` and your own `<label htmlFor>`) and describe it with the wrapper's `message`, since a
@@ -285,7 +291,7 @@ keeps it. `labelProps={{ htmlFor: undefined }}` opts out of the association enti
 ## Validation without a library
 
 There is no built-in validation. The pattern is: **own your state, compute errors yourself, and
-reflect them with `color` + `message` + `messageColor` + `aria-invalid`.**
+reflect them with `color` + `message` + `messageColor`.**
 
 ```tsx
 import { useState } from 'react';
@@ -317,7 +323,6 @@ function SignupForm() {
         onChange={e => setEmail(e.target.value)}
         onBlur={() => setTouched(true)}
         color={error ? 'danger' : undefined}
-        aria-invalid={!!error}
         message={error}
         messageColor={error ? 'danger' : undefined}
         iconLeftName="envelope"
@@ -333,11 +338,19 @@ function SignupForm() {
 Rules of thumb:
 
 - Set `color="danger"` on the input **and** `messageColor="danger"` on the help text so both the
-  control and the message look like an error, and `aria-invalid` on the input so a screen reader
-  hears it: the colors say nothing to one. The `message` describes the input through
+  control and the message look like an error. With a `message`, that red also marks the control
+  `aria-invalid`, so a screen reader hears it. Always give the error a `message`: the color alone
+  marks nothing. A red field that isn't an error (a warning on a delete form) takes
+  `aria-invalid={false}`, and an `aria-invalid` you pass always wins. The `message` describes the input through
   `aria-describedby`, so the error is read when the field takes focus. Use `'success'` to signal a
   valid field.
-- `aria-invalid` reaches the input on `Input`, `TextArea`, `Select`, `PasswordInput`,
+- `messageColor="danger"` marks it on its own where the control has no `color` set. A `color` that
+  isn't danger wins over it. On `Rate`, `color` is the icons' look and marks nothing, so an error
+  there needs `messageColor="danger"`. `Checkboxes`, `Fieldset`, a `ColorPicker` with no `ColorPicker.Input`
+  and the `inline` date and time pickers mark nothing, since ARIA doesn't support `aria-invalid` on
+  a group: say what's wrong in their `message`. `Checkbox`, `Switch` and the `*Base` controls have
+  no `message`, so set `aria-invalid` on those yourself.
+- An `aria-invalid` of your own reaches the input on `Input`, `TextArea`, `Select`, `PasswordInput`,
   `Numberinput`, `PinInput`, `File`, `ColorInput` and `Combobox.Input`. `DateInput`,
   `TimeInput`, `DateTimeInput`, `Autocomplete`, `Taginput`, `TreeSelect`, `Cascader` and a
   `Combobox` with `data` put their other attributes on a wrapper, and `aria-invalid` and
@@ -368,7 +381,8 @@ Rules of thumb:
 
 `@allxsmith/bestax-forms` is a separate package: `npm install @allxsmith/bestax-forms
 react-hook-form zod` (React Hook Form is a peer; zod can be any Standard Schema validator, such as
-valibot). It doesn't change the controls. It holds the values, validates them, and hands each
+valibot). A new app gets these packages, and a working form to copy, from
+`npm create bestax@latest my-app -- --forms`. It doesn't change the controls. It holds the values, validates them, and hands each
 control its error through the same `color`, `aria-invalid` and `message` props as above.
 
 ```tsx
@@ -480,7 +494,7 @@ for the expected classes/states, and say plainly that the visual pass is still o
       search box or a second control beside an addon row's labeled input.
 - [ ] Controlled inputs have both `value` and `onChange` (or use `defaultValue` uncontrolled).
 - [ ] Error state shows via `color="danger"` + `message` + `messageColor="danger"`, and
-      `aria-invalid` marks the control.
+      every error has a `message`, which is what gets the control marked `aria-invalid`.
 - [ ] Grouped/addon layouts use explicit `Field` + `Control` composition.
 - [ ] No assumption that bestax-bulma has a built-in validation/form library: state is owned by
       the app, or by React Hook Form through `@allxsmith/bestax-forms` when the project uses it.

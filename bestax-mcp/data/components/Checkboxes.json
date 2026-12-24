@@ -42,7 +42,7 @@
       "code": "<Checkboxes name=\"frameworks\" label=\"Frameworks\">\n  <Checkboxes.Checkbox value=\"react\">React</Checkboxes.Checkbox>\n  <Checkboxes.Checkbox value=\"vue\">Vue</Checkboxes.Checkbox>\n</Checkboxes>"
     }
   ],
-  "accessibility": "- By default the group is rendered as a `<div class=\"checkboxes\" role=\"group\">` containing labeled checkboxes.\n- The `label` prop names the whole group: the rendered `<label>` gets an id (yours via `labelProps.id`, or a generated one) and the group points at it with `aria-labelledby`.\n- Inside a labeled `Field`, that `Field`'s label names the group the same way.\n- With `as=\"fieldset\"`, the group is a native `<fieldset>`, named by its `<legend>` where it renders its own `Field`, or by an outer `Field`'s label through `aria-labelledby` inside one.\n- An `aria-label` or `aria-labelledby` you give the group wins over either label, whether that label sits on the Checkboxes or on a `Field` around them.\n- Each child should be a `Checkbox` for proper labeling and accessibility.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it. That holds with `as=\"fieldset\"` too.\n- `onFocus` and `onBlur` on the group fire once as focus enters and leaves it, not for each box, so an error shown on blur appears when the user has left the group and not while they're still choosing.\n- A disabled group disables each box natively, so they leave the Tab order and are announced as unavailable. As a `<div>` the group itself carries no disabled state. With `as=\"fieldset\"` the `<fieldset>` is disabled too.",
+  "accessibility": "- By default the group is rendered as a `<div class=\"checkboxes\" role=\"group\">` containing labeled checkboxes.\n- The `label` prop names the whole group: the rendered `<label>` gets an id (yours via `labelProps.id`, or a generated one) and the group points at it with `aria-labelledby`.\n- Inside a labeled `Field`, that `Field`'s label names the group the same way.\n- With `as=\"fieldset\"`, the group is a native `<fieldset>`, named by its `<legend>` where it renders its own `Field`, or by an outer `Field`'s label through `aria-labelledby` inside one.\n- An `aria-label` or `aria-labelledby` you give the group wins over either label, whether that label sits on the Checkboxes or on a `Field` around them.\n- Each child should be a `Checkbox` for proper labeling and accessibility.\n- The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it. That holds with `as=\"fieldset\"` too.\n- **Errors:** a danger `messageColor` marks nothing `aria-invalid`, since ARIA doesn't support it on a group of checkboxes. The `message` is what a screen reader reads, so say what's wrong in it.\n- `onFocus` and `onBlur` on the group fire once as focus enters and leaves it, not for each box, so an error shown on blur appears when the user has left the group and not while they're still choosing.\n- A disabled group disables each box natively, so they leave the Tab order and are announced as unavailable. As a `<div>` the group itself carries no disabled state. With `as=\"fieldset\"` the `<fieldset>` is disabled too.",
   "related": ["Checkbox", "Field"],
   "storybook": "https://bestax.io/storybook/?path=/story/form-checkboxes--default",
   "summary": "The `Checkboxes` component wraps multiple `Checkbox` components in a Bulma-styled group.",
@@ -105,7 +105,7 @@
           "name": "defaultValue",
           "type": "string[]",
           "default": null,
-          "description": "Initial selected values (uncontrolled mode).",
+          "description": "Initial selected values (uncontrolled mode). A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called. With no `defaultValue`, the boxes go back to their own `defaultChecked`.",
           "required": false,
           "inherited": false,
           "deprecated": false
@@ -186,7 +186,7 @@
           "name": "message",
           "type": "React.ReactNode",
           "default": null,
-          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there.",
+          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color=\"danger\"`, or `messageColor=\"danger\"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins.",
           "required": false,
           "inherited": true,
           "deprecated": false

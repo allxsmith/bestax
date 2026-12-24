@@ -4,6 +4,14 @@
 
 Describe the bug this PR fixes and how you fixed it.
 
+## Screenshots / Demos
+
+If your change looks different, show it before and after, in light and dark, and on a phone if the layout changes. For something new, "after" pictures are enough. If nothing looks different, write "None".
+
+| Before | After |
+| ------ | ----- |
+|        |       |
+
 ## Related Issue(s)
 
 Closes #
@@ -18,8 +26,8 @@ Resolves #
 
 ## Checklist
 
-- [ ] I have added a test to confirm the fix
-- [ ] All tests are passing after my change
+- [ ] I have added a test that fails without the fix
+- [ ] I ran my change on my own machine, and `pnpm format` and then `pnpm all` pass, or I say below which checks I ran
 - [ ] I have documented the fix if necessary
 
 ## Origin and references
@@ -34,4 +42,4 @@ References used and code copied (libraries, docs or specs, each with its license
 
 ## Additional Context
 
-Add screenshots, error logs, or any other context for reviewers.
+Add error logs or any other context for reviewers.

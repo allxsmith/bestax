@@ -731,6 +731,17 @@ built from `useDataTable`'s props looks the same with no `.data-table` around it
 `--bulma-dateinput-header-padding`, `--bulma-dateinput-min-width`,
 `--bulma-dateinput-nav-button-size`
 
+The list of `presets` beside a picker's calendar, or a `Calendar`'s, sits outside `.dateinput`, so
+it declares its own on `.dateinput-with-presets`, which holds both:
+
+`--bulma-dateinput-preset-color`, `--bulma-dateinput-preset-disabled-color`,
+`--bulma-dateinput-preset-focus-ring-color`, `--bulma-dateinput-preset-hover-bg`,
+`--bulma-dateinput-preset-padding`, `--bulma-dateinput-preset-radius`,
+`--bulma-dateinput-presets-gap`
+
+`MultiDateInput` registers no variables of its own: its calendar is this one, and its field is
+Bulma's `.input`.
+
 The two `range` variables paint a range calendar (`DateRangeInput`): the band between a range's
 ends, and the fainter band shown while the end is still being picked. Both are mixed from
 `--bulma-dateinput-cell-selected-bg`, so `color` and an override of the selected fill re-tint
@@ -835,8 +846,8 @@ one of Bulma's scheme tokens, so events follow dark mode with no override. The r
 class and an event's own set those from that Bulma color, so retheme a color through Bulma's
 (`--bulma-primary-h` and the rest) and not here. Sizes are in `em`, so `textSize` scales them.
 `--bulma-event-calendar-slot-height` is the height of one slot of the time grid, and with the
-number of slots it sets the grid's height. `--bulma-event-calendar-day-min-height` is a month
-view day's.
+number of slots it sets the grid's height, which scrolls inside the calendar's `maxHeight` when it
+has one. `--bulma-event-calendar-day-min-height` is a month view day's.
 
 `--bulma-event-calendar-background-color`, `--bulma-event-calendar-border-color`,
 `--bulma-event-calendar-border-width`, `--bulma-event-calendar-day-min-height`,
@@ -1070,7 +1081,7 @@ in `em`, so they follow the size of the boxes, and the caret is `currentColor`, 
 `--bulma-pin-input-caret-color`, `--bulma-pin-input-caret-height`, `--bulma-pin-input-caret-width`,
 `--bulma-pin-input-gap`
 
-### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / TimeRangeInput / DateTimeRangeInput / ColorInput / TreeSelect / Cascader)
+### Picker popover (DateInput / TimeInput / DateTimeInput / DateRangeInput / TimeRangeInput / DateTimeRangeInput / MultiDateInput / ColorInput / TreeSelect / Cascader)
 
 ColorInput's, TreeSelect's and Cascader's panels take the `--bulma-picker-popover-*` variables here. The `--bulma-picker-trigger-*`
 ones are the date and time pickers' launcher, which sits at the inline end, with the calendar or
