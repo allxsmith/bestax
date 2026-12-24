@@ -156,6 +156,10 @@ While the field has an error, `field` also has:
 | `message`      | `string`   | The error's message. Left out for an error that has none, so the caller's help text stays. |
 | `messageColor` | `'danger'` | Draws the message in the danger color. Set along with `message`.                           |
 
+A control that's red and has a `message` marks itself invalid. So when the props you pass in are
+red with a `message` (a danger `color`, `inputColor` or `messageColor`) and the field has no error,
+`field` has `aria-invalid={false}`, unless you passed an `aria-invalid` of your own.
+
 A control that holds a list or an object, such as a tag input or a date range, can have errors on
 its items rather than on the field itself. Then `message` is the first message found among them,
 so the control still says what's wrong.
