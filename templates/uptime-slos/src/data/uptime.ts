@@ -180,25 +180,33 @@ export function burnRows(
   objective: Objective,
   { times, labels }: Moments
 ) {
-  const hour = burnRate(shown, objective, 1);
-  const six = burnRate(shown, objective, 6);
   // The most it reached since the moment before, which a short incident would
-  // otherwise fall between on a long range.
+  // otherwise fall between on a long range. A rate over some hours turns where
+  // an incident begins or ends, or leaves those hours, so it peaks at one of
+  // those times.
   const step = times.length > 1 ? times[1] - times[0] : 0;
-  const looks = Math.max(1, Math.ceil(step / (15 * MINUTE)));
-  const most = (rate: (at: number) => number, time: number) =>
-    round(
-      Math.max(
-        ...Array.from({ length: looks }, (_, k) =>
-          rate(time - (k * step) / looks)
-        )
-      ),
-      2
-    );
+  const edges = shown.incidents
+    .filter(({ check }) => check === objective.check)
+    .flatMap(incident => [beganAt(incident), endedAt(incident)])
+    .filter(Number.isFinite);
+  const most = (hours: number) => {
+    const rate = burnRate(shown, objective, hours);
+    const turns = edges.flatMap(edge => [edge, edge + hours * HOUR]);
+    return (time: number) =>
+      round(
+        Math.max(
+          rate(time),
+          ...turns.filter(turn => turn > time - step && turn < time).map(rate)
+        ),
+        2
+      );
+  };
+  const hour = most(1);
+  const six = most(6);
   return times.map((time, k) => ({
     time: labels[k],
-    hour: most(hour, time),
-    six: most(six, time),
+    hour: hour(time),
+    six: six(time),
   }));
 }
 
