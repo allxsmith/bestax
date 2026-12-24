@@ -9,7 +9,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, window */
+/* global document, getComputedStyle, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const PUBLIC = [
@@ -1205,7 +1205,7 @@ const SCENARIOS = {
       )
     );
     await page.reload();
-    await byText.waitFor();
+    await page.getByText('Nothing new').waitFor();
     expect(
       'the switch and what was read are kept',
       (await byText.isChecked()) &&
