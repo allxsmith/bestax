@@ -1150,6 +1150,8 @@ const SCENARIOS = {
       facts
     );
     const agree = page.getByRole('checkbox', { name: /I agree/ });
+    // The box is drawn over the real one, so its words are what is pressed.
+    const tick = () => page.getByText('I agree to the card terms').click();
     await next.click();
     await page.getByText('Tick the box to agree').first().waitFor();
     expect(
@@ -1168,7 +1170,7 @@ const SCENARIOS = {
     await page.getByRole('heading', { name: 'Card terms' }).waitFor();
     await page.goBack();
     await terms.waitFor();
-    await agree.check();
+    await tick();
     await next.click();
     await page.getByRole('heading', { name: 'Is this right?' }).waitFor();
     const words = await page.locator('main').innerText();
@@ -1185,7 +1187,8 @@ const SCENARIOS = {
     expect('whose terms it asks about again', !(await agree.isChecked()));
     await open(page, app, '/card/apply?card=long-tail');
     await terms.waitFor();
-    await agree.check();
+    await page.locator('main').getByText('Long Tail').first().waitFor();
+    expect('and the first one is still agreed to', await agree.isChecked());
     await next.click();
     expect(
       'the mock refuses one that has not agreed',
