@@ -105,7 +105,7 @@
           "name": "defaultValue",
           "type": "string",
           "default": null,
-          "description": "Initial selected value (uncontrolled mode).",
+          "description": "Initial selected value (uncontrolled mode). A reset of the group's form puts the choice back to this and calls `onChange` with it. With no `defaultValue` the radios go back to their own `defaultChecked`, and `onChange`, which takes a radio's value, isn't called unless a radio is picked again. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": false,
           "deprecated": false

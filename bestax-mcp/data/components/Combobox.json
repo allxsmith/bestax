@@ -122,7 +122,7 @@
           "name": "defaultValue",
           "type": "string | null | string[]",
           "default": null,
-          "description": "The value to start with when uncontrolled, with `data`.",
+          "description": "The value to start with when uncontrolled, with `data`. A reset of the control's form puts the value back to this and calls `onChange` with it. A `value` you hold is left as it is, and `onChange` isn't called.",
           "required": false,
           "inherited": true,
           "deprecated": false
