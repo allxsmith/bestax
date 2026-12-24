@@ -232,7 +232,7 @@
           "name": "message",
           "type": "React.ReactNode",
           "default": null,
-          "description": "Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there.",
+          "description": "Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there. With `color=\"danger\"`, or `messageColor=\"danger\"` and no `color`, it's an error, so both inputs are also marked `aria-invalid`. Inline there's nothing to mark. Pass `aria-invalid={false}` for a red field that isn't invalid.",
           "required": false,
           "inherited": true,
           "deprecated": false

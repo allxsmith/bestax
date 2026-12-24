@@ -24,7 +24,7 @@ import { Field } from './Field';
 import { Control } from './Control';
 import { FormFieldProps } from './fieldProps';
 import { useAutoLabelledBy } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 
 /** Available size modifiers for the Rate component. */
 export type RateSize = 'small' | 'medium' | 'large';
@@ -107,6 +107,14 @@ export interface RateProps
     [key: string]: unknown;
   };
   /**
+   * Help or validation text under the rating. It describes the rating group
+   * through `aria-describedby`, after any ids you pass there.
+   * With `messageColor="danger"` it's an error, so the group is also marked
+   * `aria-invalid`, whatever the icons' `color`. Pass `aria-invalid={false}`
+   * for a red message that isn't an error.
+   */
+  message?: React.ReactNode;
+  /**
    * Form field name. When set, a hidden input is rendered. It's disabled with
    * the Rate, so a disabled Rate posts nothing.
    */
@@ -165,7 +173,11 @@ export interface RateProps
   iconVariant?: string;
   /** Additional icon modifiers. */
   iconFeatures?: string | string[];
-  /** Color of the active rating icons. */
+  /**
+   * Color of the active rating icons. It's their look and never an error, so
+   * `danger` with a `message` doesn't mark the rating `aria-invalid`. A danger
+   * `messageColor` does.
+   */
   color?: BulmaColor | undefined;
   /** Rating precision (e.g., `0.5` for half stars). */
   precision?: number;
@@ -676,6 +688,13 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
         {...rest}
         {...focusWithin}
         aria-describedby={describedBy}
+        // `color` is the icons' look, such as red hearts, and not an error.
+        aria-invalid={fieldInvalid(
+          message,
+          undefined,
+          messageColor,
+          props['aria-invalid']
+        )}
       >
         <div className={rateItemsClass}>{renderIcons()}</div>
         {showScore && (

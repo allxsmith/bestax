@@ -13,7 +13,11 @@ import {
   rendersOwnControl,
 } from './FormContext';
 import { useAutoLabelId, useAutoLabelledBy } from './useAutoLabelId';
-import { FieldMessageIdProvider, useFieldMessage } from './useFieldMessage';
+import {
+  fieldInvalid,
+  FieldMessageIdProvider,
+  useFieldMessage,
+} from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
 
 /**
@@ -163,6 +167,16 @@ export const MultiDateInput = forwardRef<HTMLInputElement, MultiDateInputProps>(
           ref={ref}
           {...(labelsGroup && { 'aria-labelledby': group.ariaLabelledBy })}
           {...baseProps}
+          aria-invalid={
+            baseProps.inline
+              ? baseProps['aria-invalid']
+              : fieldInvalid(
+                  message,
+                  baseProps.color,
+                  messageColor,
+                  baseProps['aria-invalid']
+                )
+          }
           id={controlId}
         />
       </FieldMessageIdProvider>
