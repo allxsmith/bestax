@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
   Block,
@@ -334,7 +334,12 @@ export function Apply() {
   // The card a link asked for wins over the one in a half-filled draft, once:
   // the address then lets go of it, so a reload keeps what was picked since.
   const asked = params.get('card');
+  // The form's functions are new on each render, so this runs on each too:
+  // taking the same address twice would never let the page settle.
+  const takenRef = useRef<string>(null);
   useEffect(() => {
+    if (asked === takenRef.current) return;
+    takenRef.current = asked;
     if (!asked) return;
     const { id } = cardOf(asked);
     set('card', id);

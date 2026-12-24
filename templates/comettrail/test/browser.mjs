@@ -1092,6 +1092,37 @@ const SCENARIOS = {
     await page
       .getByRole('radio', { name: /^Long Tail/, checked: true })
       .waitFor({ state: 'attached' });
+    expect(
+      'and the address lets go of it',
+      await settles(() => !new URL(page.url()).search)
+    );
+    // Each time the page draws the form anew it writes the draft again.
+    const draws = await page.evaluate(async () => {
+      let count = 0;
+      const watch = new window.MutationObserver(() => count++);
+      watch.observe(document.querySelector('main'), {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        characterData: true,
+      });
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (...entry) {
+        count++;
+        return write.apply(this, entry);
+      };
+      await new Promise(done => setTimeout(done, 500));
+      Storage.prototype.setItem = write;
+      watch.disconnect();
+      return count;
+    });
+    expect('then the page rests', draws < 5, draws);
+    await page.getByRole('link', { name: 'Card terms' }).click();
+    expect(
+      'and a link leaves it',
+      await settles(() => new URL(page.url()).pathname === '/legal/card')
+    );
+    await page.goBack();
     await page.getByLabel('Pay me back in').selectOption('SRRL');
     const holder = page.getByLabel('Name on the card');
     await holder.fill('');
