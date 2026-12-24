@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Link, useLoaderData, useSearchParams } from 'react-router';
 import {
   Block,
@@ -11,6 +11,7 @@ import {
   Progress,
   RadioCard,
   Radios,
+  Span,
 } from '@allxsmith/bestax-bulma';
 import {
   AccountDialog,
@@ -67,20 +68,22 @@ export function Withdraw() {
         title="Withdraw"
         description="Send demo dollars or a coin out. Nothing really leaves."
       />
-      <Block role="status" mb="0">
-        {said && (
-          <Callout color="success" icon="paper-plane" title={said}>
-            It lands tomorrow. <Link to="/app/history">See the history</Link>
-          </Callout>
-        )}
-      </Block>
       <Send
         account={account}
         symbol={symbol}
         onCash={cash => go(cash ? { of: 'dollars' } : {})}
         onCoin={coin => go({ coin })}
         onSaid={setSaid}
-      />
+      >
+        {/* Under the button that sent it, where the reader still is. */}
+        <Block role="status" mt="4" mb="0">
+          {said && (
+            <Callout color="success" icon="paper-plane" title={said}>
+              It lands tomorrow. <Link to="/app/history">See the history</Link>
+            </Callout>
+          )}
+        </Block>
+      </Send>
     </>
   );
 }
@@ -91,19 +94,21 @@ function Send({
   onCash,
   onCoin,
   onSaid,
+  children,
 }: {
   account: ExchangeState;
   symbol: string;
   onCash: (isCash: boolean) => void;
   onCoin: (symbol: string) => void;
   onSaid: (words: string) => void;
+  children: ReactNode;
 }) {
   const isCash = symbol === DDLR;
   const coin = askedCoin(symbol);
   const quote = useQuote(coin);
   const price = isCash ? 1 : quote.price;
   const id = useId();
-  const { say, region } = useSay();
+  const { stop, region } = useSay();
   const [text, setText] = useState('');
   const [where, setWhere] = useState('other');
   const [typed, setTyped] = useState('');
@@ -189,13 +194,18 @@ function Send({
                       ? `${write(fee)}, ${money(fee * price)}`
                       : write(0),
                   },
-              { label: 'Arrives', value: write(left), strong: true },
+              {
+                label: 'Arrives',
+                // Small enough on a phone to keep a long amount whole.
+                value: <Span textSizeMobile="6">{write(left)}</Span>,
+                strong: true,
+              },
             ]}
             submit="Check it over"
             onSubmit={() => {
               setChecked(true);
               if (problem || badAddress)
-                say([badAddress, problem].filter(Boolean).join(' '));
+                stop([badAddress, problem].filter(Boolean).join(' '));
               else setConfirming(true);
             }}
             notice="Nothing leaves your browser, and nothing arrives anywhere."
@@ -235,6 +245,7 @@ function Send({
                     placeholder={`${addressStart(coin)}…`}
                     value={typed}
                     color={checked && badAddress ? 'danger' : undefined}
+                    aria-invalid={(checked && Boolean(badAddress)) || undefined}
                     message={
                       (checked && badAddress) ||
                       `Starts with ${addressStart(coin)}. Never give a real one.`
@@ -248,6 +259,7 @@ function Send({
               </>
             )}
           </OrderTicket>
+          {children}
         </Column>
         <Column>
           <SectionBox

@@ -122,7 +122,7 @@ export function Deposit() {
 
 function CashIn({ onDone }: { onDone: (words: string) => void }) {
   const { busy, error, run } = useChange();
-  const { say, region } = useSay();
+  const { stop, region } = useSay();
   const [text, setText] = useState('500');
   const [checked, setChecked] = useState(false);
   const amount = Math.round(typedAmount(text) * 100) / 100;
@@ -138,7 +138,7 @@ function CashIn({ onDone }: { onDone: (words: string) => void }) {
       onSubmit={async event => {
         event.preventDefault();
         setChecked(true);
-        if (problem) say(problem);
+        if (problem) stop(problem);
         if (problem || busy) return;
         if (await run(() => exchangeApi.deposit({ symbol: 'DDLR', amount })))
           onDone(`${money(amount)} arrived.`);
@@ -150,6 +150,7 @@ function CashIn({ onDone }: { onDone: (words: string) => void }) {
         autoComplete="off"
         value={text}
         color={checked && problem ? 'danger' : undefined}
+        aria-invalid={(checked && Boolean(problem)) || undefined}
         message={checked ? problem : undefined}
         onChange={event => {
           setText(event.target.value);

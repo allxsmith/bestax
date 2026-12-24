@@ -262,7 +262,7 @@ function Ticket({
   const [isMost, setIsMost] = useState(false);
   const [checked, setChecked] = useState(false);
   const [said, setSaid] = useState('');
-  const { say, region } = useSay();
+  const { say, stop, region } = useSay();
   const price = type === 'Limit' ? typedAmount(limit) : market;
   const badPrice = !(price > 0)
     ? 'Enter a price over zero.'
@@ -363,7 +363,7 @@ function Ticket({
           setChecked(true);
           setSaid('');
           if (problem || badPrice) {
-            say([badPrice, problem].filter(Boolean).join(' '));
+            stop([badPrice, problem].filter(Boolean).join(' '));
             return;
           }
           let words = '';
@@ -396,6 +396,7 @@ function Ticket({
             autoComplete="off"
             value={limit}
             color={checked && badPrice ? 'danger' : undefined}
+            aria-invalid={(checked && Boolean(badPrice)) || undefined}
             message={checked ? badPrice : undefined}
             onChange={event => {
               onLimit(event.target.value);

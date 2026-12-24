@@ -713,6 +713,40 @@ const SCENARIOS = {
     await page.close();
   },
 
+  // On a phone the button is a screen away from the fields and the page's top.
+  async 'a-phone-shows-what-the-button-did'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 320);
+    await page.setViewportSize({ width: 320, height: 640 });
+    const shown = part =>
+      part.evaluate(node => {
+        const { top, bottom } = node.getBoundingClientRect();
+        return top >= 0 && bottom <= window.innerHeight;
+      });
+    await open(page, app, '/app/withdraw?coin=BMTH');
+    const check = page.getByRole('button', { name: 'Check it over' });
+    await check.click();
+    const problem = page.getByText('Enter an amount over zero.').first();
+    await problem.waitFor();
+    expect('what stops it is on screen', await settles(() => shown(problem)));
+    await amount(page).fill('100');
+    await check.click();
+    await page.getByRole('button', { name: 'Send it' }).click();
+    const sent = page.getByText('100 BMTH is on its way.');
+    await sent.waitFor();
+    expect('and so is the word that it went', await settles(() => shown(sent)));
+    await open(page, app, '/app/deposit?of=dollars');
+    await amount(page).fill('999999999');
+    await page.getByRole('button', { name: /^Pretend/ }).click();
+    const most = page.getByText(/^One deposit brings/).first();
+    await most.waitFor();
+    expect("a deposit's too", await settles(() => shown(most)));
+    expect(
+      'and the field says it is wrong',
+      (await amount(page).getAttribute('aria-invalid')) === 'true'
+    );
+    await page.close();
+  },
+
   async 'a-withdrawal-is-checked-and-sent'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     const before = await account(page);
