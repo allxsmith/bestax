@@ -51,7 +51,15 @@ async function saidAloud(where, text) {
   }
 }
 
-export const SCENARIOS = ['bar', 'typed', 'rows', 'layout', 'panel', 'phone'];
+export const SCENARIOS = [
+  'bar',
+  'typed',
+  'rows',
+  'layout',
+  'panel',
+  'phone',
+  'longTitle',
+];
 
 /** The words of the panels' titles that are broken across two lines. */
 const brokenWords = page =>
@@ -774,6 +782,33 @@ export async function run({
         'the full screen button opens the panel',
         (await page.getByRole('dialog', { name: 'Memory used' }).count()) === 1
       );
+      await page.context().close();
+    },
+
+    async longTitle() {
+      const record = recorder('longTitle');
+      const page = await open({ width: 390, height: 844 });
+      await page
+        .getByRole('button', { name: 'View Memory used full screen' })
+        .click();
+      const card = page.locator('.dashboard-fullscreen.is-active .modal-card');
+      await card.waitFor();
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        const box = await card.evaluate(node => {
+          const title = node.querySelector('.modal-card-title');
+          title.textContent = 'Memory used, and the seconds between blocks';
+          const words = document.createRange();
+          words.selectNodeContents(title);
+          const { left, right } = node.getBoundingClientRect();
+          return { left, right, words: words.getBoundingClientRect().right };
+        });
+        record(
+          `a panel with a long title fits a ${width} px phone full screen`,
+          box.left >= 0 && box.right <= width && box.words <= box.right,
+          JSON.stringify(box)
+        );
+      }
       await page.context().close();
     },
 
