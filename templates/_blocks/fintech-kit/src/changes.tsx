@@ -61,8 +61,9 @@ export function useSavedChoice<T>(
     });
     lastRef.current = turn;
     await turn;
-    // The router draws the new figures in a transition, so letting go of the
-    // pick in one too keeps the old figure from showing in between.
+    // A router left to draw the new figures in a transition may not have drawn
+    // them yet, so the pick is let go in one too, and the old figure doesn't
+    // show in between.
     if (pick === newestRef.current) {
       startTransition(() => setPicked(undefined));
     }
