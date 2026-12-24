@@ -178,7 +178,7 @@ export function CardPage() {
           <SectionBox
             icon="sliders"
             title="Spending limits"
-            note="For the card and the virtual one together. The month starts again on the 1st"
+            note="Both cards together, from the 1st"
             actions={
               <Button size="small" onClick={() => setOpen('limits')}>
                 <Icon name="pen" />

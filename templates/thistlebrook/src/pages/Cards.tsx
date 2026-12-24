@@ -232,7 +232,7 @@ export function Cards() {
           <SectionBox
             icon="snowflake"
             title="Freeze this card"
-            note="Can't find it? Freeze it now and unfreeze it when it turns up. The virtual card stops and starts with it."
+            note="Can't find it? Freeze it and the virtual card until it turns up."
             actions={
               <FreezeSwitch frozen={card.frozen} onFreeze={bankApi.freeze} />
             }
@@ -241,7 +241,7 @@ export function Cards() {
           <SectionBox
             icon="sliders"
             title="Spending limits"
-            note="For the card and the virtual one together. The month starts again on the 1st"
+            note="Both cards together, from the 1st"
             actions={
               <Button size="small" onClick={() => setOpen('limits')}>
                 <Icon name="pen" />

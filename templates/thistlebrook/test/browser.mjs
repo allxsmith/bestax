@@ -1597,7 +1597,7 @@ const SCENARIOS = {
           ).number
       );
     const works = page.getByText('The virtual card works in the meantime.');
-    await page.getByText(/The virtual card stops and starts with it/).waitFor();
+    await page.getByText('Freeze it and the virtual card until').waitFor();
     await press('Edit limits');
     await dialog
       .getByText(/^They count the card and the virtual one together\./)

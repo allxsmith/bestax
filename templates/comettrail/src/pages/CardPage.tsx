@@ -197,7 +197,7 @@ export function CardPage() {
           <SectionBox
             icon="sliders"
             title="Limits"
-            note="For the card and the virtual one together"
+            note="Both cards together"
             actions={
               <Button
                 size="small"
