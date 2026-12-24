@@ -345,9 +345,10 @@ export function useSegmentedEntry(
         endBefore: otherEnd,
         endLeft: otherEnd,
       });
-      // An end the owner has changed since the last commit is the owner's.
+      // An end the owner has changed since the last commit is the one to
+      // bring back, or none where the owner cleared it.
       if ((entry.endLeft || null)?.getTime() !== otherEnd?.getTime()) {
-        entry.endBefore = null;
+        entry.endBefore = otherEnd;
       }
       if (isAllowed(next)) {
         entry.held = null;
@@ -367,7 +368,7 @@ export function useSegmentedEntry(
         const shown = entry.from ? formatFn(entry.from, format, locale) : '';
         submittedRef.current = shown;
         setText(shown);
-        commitValue(entry.from, lostEnd ? entry.endBefore : null);
+        commitValue(entry.from, entry.endBefore);
       }
       return false;
     },

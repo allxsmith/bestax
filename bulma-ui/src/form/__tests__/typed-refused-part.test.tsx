@@ -374,6 +374,47 @@ describe('an entry the picker refuses as a whole', () => {
     }
   );
 
+  it('puts back a range the picker would not close itself', () => {
+    const { onChange } = setUp(DateRangeInput, {
+      defaultValue: [day(6, 10), day(6, 20)],
+      unselectableDates: [day(6, 15)],
+      min: day(1, 1),
+      format: 'DD/MM/YYYY',
+    });
+    typeInto(fields()[0]!, '18062023');
+    // The end was still there when the year was refused.
+    expect(onChange).toHaveBeenCalledWith([day(6, 18), day(6, 20)]);
+    expect(onChange).toHaveBeenLastCalledWith([day(6, 10), day(6, 20)]);
+  });
+
+  it('brings back the end the owner set while typing, once cleared', () => {
+    const onChange = vi.fn();
+    const Owner = () => {
+      const [range, setRange] = useState<[Date | null, Date | null]>([
+        day(6, 10),
+        day(6, 20),
+      ]);
+      return (
+        <DateRangeInput
+          openOnFocus={false}
+          value={range}
+          format="DD/MM/YYYY"
+          unselectableDates={[new Date(2025, 6, 15)]}
+          onChange={next => {
+            onChange(next);
+            const [start, end] = next;
+            setRange([start, start && end && day(6, start.getDate() + 10)]);
+          }}
+        />
+      );
+    };
+    render(<Owner />);
+    typeInto(fields()[0]!, '15072025');
+    expect(onChange).toHaveBeenCalledWith([day(7, 15), null]);
+    // The 1 of 15 made it 1 June, which the owner answered with 11 June.
+    expect(onChange).toHaveBeenLastCalledWith([day(6, 10), day(6, 11)]);
+  });
+
   it('reports nothing for a refused start that changed neither end', () => {
     const { onChange } = setUp(DateRangeInput, {
       defaultValue: [day(6, 10), day(6, 20)],
