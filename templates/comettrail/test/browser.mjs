@@ -782,6 +782,62 @@ const SCENARIOS = {
     await page.close();
   },
 
+  async 'a-withdrawal-waits-for-slow-figures'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/app/withdraw?coin=BMTH');
+    const check = page.getByRole('button', { name: 'Check it over' });
+    const dialog = page.getByRole('dialog');
+    const send = dialog.getByRole('button', { name: 'Send it' });
+    await amount(page).fill('100');
+    await check.click();
+    await send.click();
+    await page.getByLabel('Your password').waitFor();
+    // From here the page's own figures take two seconds to come back.
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = async (...asked) => {
+        const answer = await real(...asked);
+        if (String(asked[0].url ?? asked[0]).endsWith('/exchange/account'))
+          await new Promise(done => setTimeout(done, 2000));
+        return answer;
+      };
+    });
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.waitFor({ state: 'detached' });
+    await amount(page).fill('10');
+    await check.click();
+    await dialog.waitFor();
+    expect(
+      'a canceled check never comes back for the old amount',
+      (await dialog.innerText()).includes('Send 10 BMTH?'),
+      await dialog.innerText()
+    );
+    await send.click();
+    await page.getByLabel('Your password').waitFor();
+    // Every dialog shown from here on, by its words.
+    await page.evaluate(() => {
+      window.shown = [];
+      new window.MutationObserver(() => {
+        const words = document.querySelector('[role="dialog"]')?.textContent;
+        if (words) window.shown.push(words);
+      }).observe(document.body, { subtree: true, childList: true });
+    });
+    await confirm(page);
+    await page.getByText('10 BMTH is on its way.').waitFor();
+    const shown = await page.evaluate(() => window.shown);
+    expect(
+      'a passed check never asks to send it again',
+      !shown.some(words => words.includes('Send 10 BMTH?')),
+      shown
+    );
+    expect(
+      'and what goes is the amount on the page',
+      (await account(page)).coins.BMTH === before.coins.BMTH - 10
+    );
+    await page.close();
+  },
+
   async 'a-withdrawal-is-checked-and-sent'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     const before = await account(page);
