@@ -17,6 +17,7 @@ import { whenInFull } from '../dates';
 import { Face } from './Bits';
 import { useApp } from './useApp';
 import { useMail } from './useMail';
+import { isSendKey } from './useShortcuts';
 
 /** A note's words, with each "@name" in it standing out. */
 function Words({ text }: { text: string }) {
@@ -120,6 +121,7 @@ export function NoteForm({
         labelProps={{ className: 'is-sr-only' }}
         placeholder="Add a note, or @ someone"
         value={text}
+        readOnly={isBusy}
         color={isMissing ? 'danger' : undefined}
         message={isMissing ? 'Write a few words first.' : undefined}
         messageColor="danger"
@@ -129,8 +131,7 @@ export function NoteForm({
           setMissing(false);
         }}
         onKeyDown={event => {
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey))
-            void submit();
+          if (isSendKey(event)) void submit();
         }}
       />
       <Flex gap="1" alignItems="center" mt="2">
@@ -138,7 +139,13 @@ export function NoteForm({
           <Icon name="lock" />
           <Span>Add note</Span>
         </Button>
-        <Dropdown up icon="at" label="Name a teammate" className="is-small">
+        <Dropdown
+          up
+          icon="at"
+          label="Name a teammate"
+          className="is-small"
+          disabled={isBusy}
+        >
           {PEOPLE.filter(who => who !== 'me').map(who => (
             <Dropdown.Item
               key={who}
@@ -169,7 +176,7 @@ export function Notes({ mail: one }: { mail: Conversation }) {
       {one.notes.map(note => (
         <TeamNote key={note.id} note={note} />
       ))}
-      <NoteForm conversation={one.id} />
+      <NoteForm key={one.id} conversation={one.id} />
     </Flex>
   );
 }

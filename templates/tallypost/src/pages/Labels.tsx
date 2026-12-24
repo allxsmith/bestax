@@ -185,7 +185,7 @@ export function LabelSettings() {
         type="danger"
         isOpen={dropping !== null}
         title={`Delete ${dropping?.name ?? ''}?`}
-        message="It comes off every conversation that has it, and rules that add it stop. The mail stays."
+        message="It comes off every conversation that has it, and rules stop adding it. The mail stays."
         confirmText="Delete it"
         cancelText="Keep it"
         onCancel={() => setDropping(null)}

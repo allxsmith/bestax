@@ -143,7 +143,9 @@ export const mailHandlers = [
         Object.assign(one, fields);
         if (label) {
           one.labels = one.labels.filter(l => l !== label.id);
-          if (label.had) one.labels.push(label.id);
+          // Unless the label itself has gone since.
+          if (label.had && mail.labels.some(l => l.id === label.id))
+            one.labels.push(label.id);
         }
         happen(mail, one, 'Undone');
       }

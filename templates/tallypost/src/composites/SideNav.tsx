@@ -214,7 +214,7 @@ export function SideNav({ onShortcuts }: { onShortcuts: () => void }) {
             </Dropdown.Item>
             <Dropdown.Item
               as="button"
-              onClick={() => navigate('/app/account/security')}
+              onClick={() => navigate(kept('/app/account/security'))}
             >
               <Icon name="shield-halved" mr="2" />
               Security

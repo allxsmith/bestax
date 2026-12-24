@@ -26,6 +26,14 @@
       "title": "A conversation"
     },
     {
+      "path": "/app/mine",
+      "title": "Mine"
+    },
+    {
+      "path": "/app/unassigned",
+      "title": "Unassigned"
+    },
+    {
       "path": "/app/labels/bookings",
       "title": "A label"
     },

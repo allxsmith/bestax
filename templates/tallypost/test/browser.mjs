@@ -107,6 +107,151 @@ const heading = (page, name) => page.getByRole('heading', { name });
 const toast = (page, text) => page.locator('.toast').getByText(text);
 
 const SCENARIOS = {
+  async 'what-is-written-goes-where-it-should'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    const note = page.getByRole('textbox', { name: 'Team note' });
+    await open(page, app, '/app/inbox/saturday-to-sunday?view=full');
+    expect(
+      'a fact is the definition of its term',
+      await shows(page.locator('dd', { hasText: 'Sat, Mar 21' }))
+    );
+    await note.fill('Hold the canoes.');
+    await page.getByRole('button', { name: /^Next/ }).click();
+    await heading(page, '34 eighth graders, May 21').waitFor();
+    expect(
+      'a note begun stays with its own conversation',
+      await comes(async () => (await note.inputValue()) === '')
+    );
+    await page.getByRole('button', { name: /^Previous/ }).click();
+    expect(
+      'and is there on the way back',
+      await comes(async () => (await note.inputValue()) === 'Hold the canoes.')
+    );
+
+    const reply = page.locator('.reply-box');
+    await reply.locator('textarea').fill('Sunday it is, and only once.');
+    await reply.getByRole('button', { name: 'Send and mark waiting' }).click();
+    await toast(page, /^Sent to/).waitFor();
+    // Marking it waiting moves on to the next, so go back for it.
+    await page.waitForTimeout(400);
+    await open(page, app, '/app/inbox/saturday-to-sunday?view=full');
+    const sent = page.locator('.message-line', {
+      hasText: 'Sunday it is, and only once.',
+    });
+    expect(
+      'a reply sent and marked waiting goes once',
+      (await shows(sent)) && (await sent.count()) === 1
+    );
+
+    await open(page, app, '/app/drafts/summer-help');
+    await page.getByRole('button', { name: 'Add Cc' }).click();
+    await page.getByRole('button', { name: 'Start over' }).click();
+    expect(
+      'starting a draft over empties it',
+      await comes(
+        async () =>
+          (await page.getByLabel('Message', { exact: true }).inputValue()) ===
+          ''
+      )
+    );
+    await page.waitForTimeout(400);
+    expect(
+      'and neither it nor adding a Cc sends the draft',
+      (await page.locator('.toast').count()) === 0 &&
+        /drafts\/summer-help/.test(page.url())
+    );
+
+    await open(page, app, '/app/settings/rules');
+    await page.getByRole('button', { name: 'New rule' }).click();
+    await page.getByRole('button', { name: 'Add a condition' }).click();
+    await page.getByRole('button', { name: 'Remove condition 2' }).waitFor();
+    expect(
+      'adding a condition doesn’t save the rule',
+      (await page.getByText('Say what to look for.').count()) === 0
+    );
+    await page.context().close();
+  },
+  async 'a-message-stays-open-from-page-to-page'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    const docked = page.locator('.docked');
+    await open(page, app, '/app/inbox');
+    await page.getByRole('button', { name: 'New message' }).click();
+    await docked.getByLabel('Subject').fill('Paddles');
+    await page.getByRole('link', { name: /^Drafts/ }).click();
+    await page
+      .getByRole('link', { name: 'Field day on May 21', exact: true })
+      .click();
+    await page.locator('main .composer').first().waitFor();
+    expect(
+      'another draft opens beside it',
+      (await docked.getByLabel('Subject').inputValue()) === 'Paddles'
+    );
+    await page
+      .locator('main .composer')
+      .getByRole('button', { name: 'Close and keep the draft' })
+      .click();
+    expect('and closes without it', await shows(docked));
+    await page.getByRole('link', { name: 'Paddles', exact: true }).click();
+    expect(
+      'its own draft moves to the page, in one place',
+      await comes(async () => (await page.locator('.composer').count()) === 1)
+    );
+    await page.context().close();
+  },
+  async 'a-draft-that-did-not-save-is-saved-later'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1360);
+    const body = page.locator('main .composer').getByLabel('Message');
+    await open(page, app, '/app/drafts/summer-help');
+    await body.waitFor();
+    await page.evaluate(() => {
+      const real = window.fetch;
+      window.fetch = (...all) =>
+        window.savesFail && String(all[0]?.url ?? all[0]).includes('/drafts/')
+          ? Promise.reject(new TypeError('Failed to fetch'))
+          : real(...all);
+      window.savesFail = true;
+    });
+    await body.fill('Two evenings a week in June.');
+    await page.waitForTimeout(1500);
+    const drafts = page.getByRole('link', { name: /^Drafts/ });
+    await drafts.click();
+    await body.waitFor({ state: 'detached' });
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      window.savesFail = false;
+    });
+    await page.locator('main a[href*="/drafts/summer-help"]').first().click();
+    expect(
+      'what was typed is still there',
+      await comes(
+        async () => (await body.inputValue()) === 'Two evenings a week in June.'
+      )
+    );
+    await page.waitForTimeout(1500);
+    await open(page, app, '/app/drafts/summer-help');
+    expect(
+      'and it is saved without another key',
+      await comes(
+        async () => (await body.inputValue()) === 'Two evenings a week in June.'
+      )
+    );
+    await page.context().close();
+  },
+  async 'x-picks-the-row-with-the-focus'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 390, true);
+    await open(page, app, '/app/inbox');
+    await page.locator('#mail-green-dry-bag').focus();
+    await page.keyboard.press('x');
+    expect(
+      'on a phone, X picks it and not the first',
+      await comes(
+        async () =>
+          (await row(page, 'green-dry-bag').locator('input').isChecked()) &&
+          (await page.locator('[data-mail] input:checked').count()) === 1
+      )
+    );
+    await page.context().close();
+  },
   async 'notices-turn-dark'({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1360);
     // How light a color's background is, from 0 to 255.

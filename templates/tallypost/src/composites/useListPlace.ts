@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useState, type RefCallback } from 'react';
 
 const STORE = 'tallypost-lists';
 
@@ -30,10 +30,10 @@ function write() {
  * the list and not to a page: whichever way someone comes back to it, it's
  * where they left it.
  */
-export function useListPlace(name: string): RefObject<HTMLDivElement | null> {
-  const ref = useRef<HTMLDivElement>(null);
+export function useListPlace(name: string): RefCallback<HTMLDivElement> {
+  // State, since a window made narrower or wider draws another list.
+  const [element, setElement] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
-    const element = ref.current;
     if (!element) return;
     element.scrollTo({ top: read()[name] ?? 0, behavior: 'instant' });
     const keep = () => {
@@ -44,7 +44,8 @@ export function useListPlace(name: string): RefObject<HTMLDivElement | null> {
     return () => {
       element.removeEventListener('scroll', keep);
       window.removeEventListener('pagehide', write);
+      write();
     };
-  }, [name]);
-  return ref;
+  }, [element, name]);
+  return setElement;
 }

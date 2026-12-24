@@ -20,6 +20,7 @@ import { useApp } from './useApp';
 import { useDraft } from './useDraft';
 import { useMail } from './useMail';
 import { useSender } from './useSender';
+import { isSendKey } from './useShortcuts';
 
 export type Writing = 'reply' | 'note';
 
@@ -103,8 +104,7 @@ function ReplyForm({
           setProblem(null);
         }}
         onKeyDown={event => {
-          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey))
-            void submit();
+          if (isSendKey(event)) void submit();
         }}
       />
       <Flex alignItems="center" flexWrap="wrap" gap="1" mt="2">
@@ -113,6 +113,7 @@ function ReplyForm({
           <Span>{failed ? 'Try again' : 'Send'}</Span>
         </Button>
         <Button
+          type="button"
           size="small"
           isDisabled={isBusy}
           onClick={() => void submit('waiting')}

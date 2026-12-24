@@ -164,6 +164,7 @@ function RuleForm({ rule, onDone }: { rule: Rule; onDone: () => void }) {
         </Columns>
       ))}
       <Button
+        type="button"
         color="ghost"
         size="small"
         onClick={() => change({ any: [...now.any, blank()] })}

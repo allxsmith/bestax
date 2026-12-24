@@ -17,9 +17,7 @@ export function About({ mail: { person } }: { mail: Conversation }) {
       </Title>
       <DescriptionList orientation="horizontal" className="facts">
         {[['Email', person.email], ...person.facts].map(([term, detail]) => (
-          <DescriptionList.Item key={term} label={term}>
-            {detail}
-          </DescriptionList.Item>
+          <DescriptionList.Item key={term} label={term} value={detail} />
         ))}
       </DescriptionList>
     </>

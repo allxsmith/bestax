@@ -17,6 +17,7 @@ import { when } from '../dates';
 import { howMany } from '../composites/Bits';
 import { Composer } from '../composites/Composer';
 import { useNarrow } from '../composites/media';
+import { useKept } from '../composites/useKept';
 import { PhoneBar, WriteButton } from '../composites/PhoneBar';
 import { useListPlace } from '../composites/useListPlace';
 import { useContacts } from '../composites/useContacts';
@@ -26,6 +27,7 @@ import { Panes } from './Mailbox';
 function DraftRow({ draft: d, isOpen }: { draft: Draft; isOpen: boolean }) {
   const { find } = useMail();
   const contacts = useContacts();
+  const kept = useKept();
   const one = find(d.conversation);
   const to = d.to.map(address => contacts.get(address) ?? address).join(', ');
   return (
@@ -47,7 +49,10 @@ function DraftRow({ draft: d, isOpen }: { draft: Draft; isOpen: boolean }) {
           </Span>
         </Flex>
         <Link
-          to={one ? `/app/inbox/${one.id}?view=full` : `/app/drafts/${d.id}`}
+          to={kept(
+            one ? `/app/inbox/${one.id}?view=full` : `/app/drafts/${d.id}`,
+            d.id
+          )}
           className="mail-link one-line"
           preventScrollReset
           aria-current={isOpen ? 'page' : undefined}
@@ -73,6 +78,7 @@ export function Drafts() {
   const { id } = useParams();
   const navigate = useNavigate();
   const isNarrow = useNarrow();
+  const kept = useKept();
   const list = [...drafts].sort((a, b) => b.savedAt.localeCompare(a.savedAt));
   const placeRef = useListPlace(isNarrow && id ? 'drafts away' : 'drafts');
   const open = drafts.find(d => d.id === id);
@@ -83,8 +89,8 @@ export function Drafts() {
       key={id}
       id={id}
       titleAs={isNarrow ? 'h1' : 'h2'}
-      onClose={() => navigate('/app/drafts')}
-      onSent={() => navigate('/app/drafts', { replace: true })}
+      onClose={() => navigate(kept('/app/drafts'))}
+      onSent={() => navigate(kept('/app/drafts'), { replace: true })}
     />
   );
   if (isNarrow && composer) return <div className="screen">{composer}</div>;

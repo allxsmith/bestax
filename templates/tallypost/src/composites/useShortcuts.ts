@@ -1,4 +1,9 @@
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useRef,
+  useSyncExternalStore,
+  type KeyboardEvent as Press,
+} from 'react';
 import { keep, readKept } from './keep';
 
 // Whether one key on its own does something. It can be turned off, since
@@ -81,3 +86,11 @@ if (typeof window !== 'undefined')
       if (!busy(event.target)) last = { key, at };
     });
   });
+
+/** Ctrl or Cmd with Enter, but not the Enter that picks an input method's word. */
+export const isSendKey = ({ key, metaKey, ctrlKey, nativeEvent }: Press) =>
+  key === 'Enter' &&
+  (metaKey || ctrlKey) &&
+  !nativeEvent.isComposing &&
+  // Safari's name for the same Enter, once its composing has ended.
+  nativeEvent.keyCode !== 229;

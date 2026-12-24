@@ -24,7 +24,8 @@ components for Bulma v1.
 domain reserved for examples. A mock API answers the app's requests in your browser, keeping what
 you change in IndexedDB, and **Reset the demo's mail**, in the menu beside your name, puts it back.
 A file you attach stays on your computer: only its name and size are kept. The demo's day is
-always Monday, March 16, 2026.
+always Monday, March 16, 2026, so a conversation snoozed past it stays that way until you mark it
+open.
 
 ## Run it
 
@@ -52,8 +53,9 @@ server's work. Set `TODAY` in `src/data/seed.ts` to the real day. The auth kit's
 ## Images
 
 The favicon is a hand-written SVG drawn for this template, and `image-provenance.json` records it,
-with the scene on the sign-in page, which the bestax scene library draws. The icons are Font
-Awesome's free set.
+with the scene on the sign-in page, which the bestax scene library draws. The mark beside the name,
+in `src/composites/Mark.tsx`, is the same tally drawn in code. The icons are Font Awesome's free
+set.
 
 ## License
 

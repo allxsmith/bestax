@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { isAddress, type DraftFields } from '../api';
 import { errorMessage } from '../blocks/auth-kit';
 import type { Status } from '../data/seed';
@@ -26,12 +26,15 @@ export function checkMessage({ to, cc, text }: DraftFields): Problem | null {
 export function useSender(send: (then?: Status) => Promise<string>) {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [isBusy, setBusy] = useState(false);
+  // Known at once, where the state is only known once it's drawn.
+  const isBusyRef = useRef(false);
   /** Returns the conversation it's in, or nothing when it didn't go. */
   const trySend = async (fields: DraftFields, then?: Status) => {
-    if (isBusy) return undefined;
+    if (isBusyRef.current) return undefined;
     const found = checkMessage(fields);
     setProblem(found);
     if (found) return undefined;
+    isBusyRef.current = true;
     setBusy(true);
     try {
       return await send(then);
@@ -39,6 +42,7 @@ export function useSender(send: (then?: Status) => Promise<string>) {
       setProblem({ part: 'send', words: errorMessage(error) });
       return undefined;
     } finally {
+      isBusyRef.current = false;
       setBusy(false);
     }
   };

@@ -32,6 +32,7 @@ import { MailRow } from '../composites/MailRow';
 import { useNarrow } from '../composites/media';
 import { Place, Reader } from '../composites/Reader';
 import { useApp } from '../composites/useApp';
+import { useKept } from '../composites/useKept';
 import { useListPlace } from '../composites/useListPlace';
 import { newestAt, useMail } from '../composites/useMail';
 import { useMenuSide } from '../composites/useMenuSide';
@@ -103,6 +104,7 @@ export function Search() {
   const { search, state } = useLocation();
   const navigate = useNavigate();
   const isNarrow = useNarrow();
+  const kept = useKept();
   const params = new URLSearchParams(search);
   // The message being written isn't part of the search.
   params.delete('compose');
@@ -391,7 +393,7 @@ export function Search() {
                 <Button
                   onClick={() => {
                     setTyped('');
-                    void navigate('/app/search', { replace: true });
+                    void navigate(kept('/app/search'), { replace: true });
                   }}
                 >
                   Start again

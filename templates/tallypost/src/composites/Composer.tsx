@@ -31,6 +31,7 @@ import { useContacts } from './useContacts';
 import { useDraft } from './useDraft';
 import { useMail } from './useMail';
 import { useSender } from './useSender';
+import { isSendKey } from './useShortcuts';
 
 const EMPTY = { to: [], cc: [], subject: '', text: '', files: [] };
 
@@ -152,6 +153,14 @@ export function Composer({
   useEffect(() => {
     if (startsFilled) textRef.current?.focus();
   }, [startsFilled]);
+  // It may be closed, and another opened, while this one is still going out.
+  const isHereRef = useRef(false);
+  useEffect(() => {
+    isHereRef.current = true;
+    return () => {
+      isHereRef.current = false;
+    };
+  }, []);
   const Heading = titleAs;
 
   /** Adds an address that's typed and has no tag yet, and returns it all. */
@@ -185,7 +194,7 @@ export function Composer({
       () => Promise.resolve(),
       'Sent. It’s a demo, so nothing left your browser.'
     );
-    onSent();
+    if (isHereRef.current) onSent();
   };
   const failed = problem?.part === 'send' ? problem.words : kept?.failed;
 
@@ -195,7 +204,7 @@ export function Composer({
       onSubmit={submit}
       noValidate
       onKeyDown={event => {
-        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+        if (isSendKey(event)) {
           event.preventDefault();
           void submit();
         }
@@ -237,6 +246,7 @@ export function Composer({
                 Picked up where you left off {onDay(found)}.
               </Span>
               <Button
+                type="button"
                 size="small"
                 onClick={async () => {
                   setFound(undefined);
@@ -268,6 +278,7 @@ export function Composer({
           />
           {!hasCc && (
             <Button
+              type="button"
               color="ghost"
               size="small"
               className="add-cc"

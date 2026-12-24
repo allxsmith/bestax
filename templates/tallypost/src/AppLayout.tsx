@@ -104,6 +104,7 @@ export function AppLayout() {
   );
   // The last change that can be undone, which Z knows after its line is gone.
   const undoRef = useRef('');
+  const isUndoingRef = useRef(false);
   const act = useCallback<App['act']>(
     async (ids: string[], change: Change, words?: string) => {
       try {
@@ -123,8 +124,13 @@ export function AppLayout() {
   );
   const undo = useCallback(() => {
     const last = undoRef.current;
-    undoRef.current = '';
-    if (last) void send(() => mailApi.undo(last), 'Undone');
+    if (!last || isUndoingRef.current) return;
+    isUndoingRef.current = true;
+    void send(() => mailApi.undo(last), 'Undone').then(isUndone => {
+      isUndoingRef.current = false;
+      // One that failed can be tried again, and a newer change keeps its own.
+      if (isUndone && undoRef.current === last) undoRef.current = '';
+    });
   }, [send]);
 
   // ---- the message being written, which the address names, so Back closes it

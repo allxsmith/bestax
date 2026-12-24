@@ -321,15 +321,23 @@ function Shown({ box, id }: { box: Box; id?: string }) {
     navigate(pathOf(open, queryWith({ view: null })), { replace: true });
 
   // ---- keys
+  /** The one a key is about: on a phone's list, the row with the focus. */
+  const here = () =>
+    cursor ||
+    open?.id ||
+    document.activeElement?.closest<HTMLElement>('[data-mail]')?.dataset.mail;
   const step = (by: 1 | -1, adds = false) => {
     if (isPicking || adds) {
-      const from = list.findIndex(m => m.id === (cursor || open?.id));
+      const from = list.findIndex(m => m.id === here());
       const to = list[Math.max(0, Math.min(list.length - 1, from + by))];
       if (!to) return;
       setCursor(to.id);
       if (adds)
         setPicks(now => [
-          ...new Set([...(now ?? (open ? [open.id] : [])), to.id]),
+          ...new Set([
+            ...(now ?? list.slice(from, from + 1).map(m => m.id)),
+            to.id,
+          ]),
         ]);
       return;
     }
@@ -358,7 +366,7 @@ function Shown({ box, id }: { box: Box; id?: string }) {
     'Shift+J': isNarrow && id ? undefined : () => step(1, true),
     'Shift+K': isNarrow && id ? undefined : () => step(-1, true),
     x: () => {
-      const one = cursor || open?.id || list[0]?.id;
+      const one = here() ?? list[0]?.id;
       if (one && !(isNarrow && id)) toggle(one);
     },
     Escape: isPicking
