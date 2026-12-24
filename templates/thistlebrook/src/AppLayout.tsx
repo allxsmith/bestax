@@ -21,8 +21,8 @@ export async function layoutLoader() {
   return bankApi.layout();
 }
 
-// Puts the bank back as it started: the card, its limits, the points and any
-// half-filled application. The accounts stay, so a visitor stays signed in.
+// Puts the bank back as it started: the card, its limits, the points, what
+// was moved or paid, and any half-filled application. The accounts stay, so a visitor stays signed in.
 async function resetBank() {
   await bankApi.resetData();
   clearDraft(APPLICATION_DRAFT);
@@ -38,6 +38,19 @@ export function AppLayout() {
     {
       label: 'Overview',
       items: [{ to: '/app', label: 'Home', icon: 'house', end: true }],
+    },
+    {
+      label: 'Money',
+      items: [
+        {
+          to: '/app/accounts/checking',
+          label: 'Checking',
+          icon: 'building-columns',
+        },
+        { to: '/app/accounts/savings', label: 'Savings', icon: 'piggy-bank' },
+        { to: '/app/move', label: 'Move money', icon: 'right-left' },
+        { to: '/app/bills', label: 'Pay bills', icon: 'file-invoice' },
+      ],
     },
     {
       label: 'Cards',

@@ -10,10 +10,20 @@ import { demoStore, money, shortDay } from '../blocks/fintech-kit';
 import { checkTestCard } from '../blocks/test-card-field';
 import { CARD_DESIGNS } from '../scenes/card-art';
 import { nextPayment } from '../data/autopay';
+import { BALANCES } from '../data/ledger';
+import {
+  ACCOUNT_LAST4,
+  ACCOUNT_NAMES,
+  comingUp,
+  movedEntries,
+  movedIn,
+  type AccountId,
+  type Entry,
+} from '../data/moves';
+import { seedMoney } from '../data/payees';
 import {
   ACCOUNTS,
   ACTIVITY,
-  BALANCES,
   BUDGETS,
   CARD,
   CATEGORIES,
@@ -22,11 +32,12 @@ import {
   SPEND_GRID,
   STATEMENTS,
   STATEMENT_SPEND,
-  UPCOMING,
+  TODAY,
   seedState,
   seeded,
   type BankState,
 } from '../data/seed';
+import { moneyHandlers } from './money';
 import type {
   Application,
   AutopayData,
@@ -38,8 +49,26 @@ import type {
   StatementsData,
 } from '../api';
 
-const store = () =>
-  demoStore<BankState>(`${authConfig.appId}-data`, 'bank', seedState);
+// What a visitor's browser kept before the bank could move money has none of
+// its data, so the seed's stands in until something changes it.
+const withMoney = (state: BankState): BankState => ({
+  ...seedMoney(),
+  ...state,
+});
+
+const store = () => {
+  const kept = demoStore<BankState>(
+    `${authConfig.appId}-data`,
+    'bank',
+    seedState
+  );
+  return {
+    read: async () => withMoney(await kept.read()),
+    update: (change: (state: BankState) => BankState) =>
+      kept.update(state => change(withMoney(state))),
+    reset: () => kept.reset(),
+  };
+};
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -86,10 +115,42 @@ function balancesOf(state: BankState) {
     card: cents(
       CARD.balance - redeemedAs(state, STATEMENT_CREDIT) - (state.paid ?? 0)
     ),
-    checking: cents(ACCOUNTS[0].balance - (state.paid ?? 0)),
-    savings: cents(ACCOUNTS[1].balance + redeemedAs(state, INTO_SAVINGS)),
+    checking: cents(
+      ACCOUNTS[0].balance - (state.paid ?? 0) + movedIn(state, 'checking')
+    ),
+    savings: cents(
+      ACCOUNTS[1].balance +
+        redeemedAs(state, INTO_SAVINGS) +
+        movedIn(state, 'savings')
+    ),
   };
 }
+
+/** What the card and its rewards did to an account today. */
+function cardEntries(state: BankState, account: AccountId): Entry[] {
+  const [title, category, icon, amount] =
+    account === 'checking'
+      ? ['Everyday card payment', 'Card', 'credit-card', -(state.paid ?? 0)]
+      : ['Rewards', 'Rewards', 'gift', redeemedAs(state, INTO_SAVINGS)];
+  return amount
+    ? [{ id: `card-${account}`, date: TODAY, title, category, icon, amount }]
+    : [];
+}
+
+/** What the visitor moved, as the home page's activity lists it. */
+const movedToday = (state: BankState) =>
+  (['checking', 'savings'] as const)
+    .flatMap(account =>
+      movedEntries(state, account)
+        // Between the two accounts, one line does for both.
+        .filter(({ amount }) => amount < 0)
+        .map(entry => ({
+          ...entry,
+          when: 'Today',
+          account: `${ACCOUNT_NAMES[account]} ••${ACCOUNT_LAST4[account]}`,
+        }))
+    )
+    .sort((a, b) => Number(b.id.slice(1)) - Number(a.id.slice(1)));
 
 /** What's left to pay, the least of it, and when. */
 function owedOf(state: BankState) {
@@ -131,6 +192,13 @@ const NEXT_TITLES = {
 };
 
 export const bankHandlers = [
+  ...moneyHandlers<BankState>({
+    read: () => store().read(),
+    update: change => store().update(change),
+    held: balancesOf,
+    others: cardEntries,
+  }),
+
   http.get('/api/bank/layout', async () => {
     const state = await store().read();
     const { next } = cardOf(state);
@@ -197,12 +265,13 @@ export const bankHandlers = [
         const category = CATEGORIES.find(c => c.id === budget.id)!;
         return { ...budget, name: category.name, icon: category.icon };
       }),
-      activity: ACTIVITY,
+      activity: [...movedToday(state), ...ACTIVITY].slice(0, 6),
       upcoming: [
-        ...UPCOMING,
+        ...comingUp(state),
         ...(card.next
           ? [
               {
+                id: 'card',
                 date: card.next.date,
                 title: NEXT_TITLES[state.autopay.amount],
                 amount: -card.next.amount,
@@ -210,7 +279,7 @@ export const bankHandlers = [
               },
             ]
           : []),
-      ],
+      ].sort((a, b) => a.date.localeCompare(b.date)),
     };
     return json(overview);
   }),
