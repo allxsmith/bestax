@@ -43,6 +43,7 @@ const COLUMNS: DataTableColumn<PathRow>[] = [
       ) : (
         <CellBar
           value={row.cached}
+          display={`${row.cached.toFixed(1)}%`}
           label={`Requests for ${row.path} answered from the cache`}
           thresholds={{ warning: 90, danger: 50, below: true }}
         />
@@ -93,13 +94,17 @@ export function Paths({ id }: { id: RowId }) {
             ],
             rows: rows.map(row => ({
               ...row,
-              cached: row.cached ?? 'Never cached',
+              cached:
+                row.cached === null
+                  ? 'Never cached'
+                  : Number(row.cached.toFixed(1)),
               sent: Number(row.sent.toPrecision(3)),
             })),
           }}
         >
           <Block mb="0" textSize="7">
             <DataTable
+              aria-label="Most requested"
               columns={COLUMNS}
               data={rows}
               getRowId={row => row.path}

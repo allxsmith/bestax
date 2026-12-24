@@ -87,7 +87,8 @@ export function Traffic({ id }: { id: RowId }) {
         <DashPanel id="from-cache" title="From cache" compact>
           {cachedContentOf(shown).length > 0 ? (
             <GaugeBody
-              value={Math.round(cachedIn(now))}
+              value={cachedIn(now)}
+              display={`${Math.round(cachedIn(now))}%`}
               label="Requests answered from the cache"
               thresholds={{ warning: 85, danger: 50, below: true }}
               note="of requests"

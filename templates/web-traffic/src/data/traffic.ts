@@ -364,7 +364,7 @@ export function pathRows(shown: Shown, at: number): PathRow[] {
     return {
       path: own.path.path,
       requests: round(requests),
-      cached: own.path.cached === 0 ? null : round(cachedIn([own]), 1),
+      cached: own.path.cached === 0 ? null : cachedIn([own]),
       firstByte: firstByte(shown, [own], at, 0.95),
       sent: (requests * own.path.size) / 1000,
     };
