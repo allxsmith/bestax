@@ -14,6 +14,14 @@
       "title": "Home"
     },
     {
+      "path": "/coins/BMTH",
+      "title": "A coin"
+    },
+    {
+      "path": "/fees",
+      "title": "Fees"
+    },
+    {
       "path": "/sign-in",
       "title": "Sign in"
     },
@@ -50,8 +58,10 @@
   "blocks": [
     "app-shell",
     "auth-kit",
+    "call-to-action",
     "chart-panel",
     "color-scheme",
+    "faq",
     "fintech-kit",
     "hero",
     "kpi-tile",
