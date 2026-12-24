@@ -15,18 +15,20 @@ import {
   seedState,
   type KeptState,
   type Trade,
+  type Transfer,
   type WaitingOrder,
   type Watchlist,
 } from '../data/seed';
-import { dateBack, writeDate } from '../data/days';
+import { dateBack, nextOn, todaysDate, writeDate } from '../data/days';
 import { planOf, writeRoom } from '../data/plans';
 import { stockOf } from '../data/stocks';
+import { taxYears } from '../data/tax';
 import type { CardData, OrderRequest, WaitRequest } from '../api';
 
 // The key changes with what's kept: an account an older build saved, whose
 // trades had the days of an invented year, starts over on real ones.
 const store = () =>
-  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-3', seedState);
+  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-4', seedState);
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -47,7 +49,7 @@ const round = (value: number, scale: number) =>
 /** The account once a trade is made, or why it can't be. */
 function traded(
   data: KeptState,
-  trade: Omit<Trade, 'when'>,
+  trade: Omit<Trade, 'when' | 'date'>,
   least = 0
 ): KeptState | string {
   const { symbol, side, shares, price } = trade;
@@ -60,14 +62,14 @@ function traded(
   if (side === 'sell' && shares > freeShares(data, symbol)) {
     return `That's more ${symbol} than you have free to sell.`;
   }
+  const sold = side === 'sell' ? held.cost * (shares / held.shares) : 0;
   const left = round(held.shares + (side === 'buy' ? shares : -shares), 1e4);
   const holdings = { ...data.holdings };
   if (left > 0) {
     holdings[symbol] = {
       shares: left,
       // A sale takes its part of what the shares cost.
-      cost:
-        side === 'buy' ? held.cost + comes : held.cost * (left / held.shares),
+      cost: side === 'buy' ? held.cost + comes : held.cost - sold,
     };
   } else {
     delete holdings[symbol];
@@ -76,7 +78,14 @@ function traded(
     ...data,
     cash: round(data.cash + (side === 'buy' ? -comes : comes), 100),
     holdings,
-    trades: [{ ...trade, day: dateBack(0) }, ...data.trades],
+    trades: [
+      {
+        ...trade,
+        ...(side === 'sell' && { cost: round(sold, 100) }),
+        day: dateBack(0),
+      },
+      ...data.trades,
+    ],
   };
 }
 
@@ -93,7 +102,9 @@ async function change<T>(
 ) {
   let refused = '';
   let made: T | undefined;
-  await store().update(data => {
+  await store().update(kept => {
+    // What came due while the page was open lands before anything else.
+    const data = caughtUp(kept);
     const next = make(data);
     if (typeof next === 'string') {
       refused = next;
@@ -103,6 +114,46 @@ async function change<T>(
     return next.data;
   });
   return refused ? fail(400, refused) : json(made);
+}
+
+/** The account once dollars move, or why they can't. */
+function moved(
+  data: KeptState,
+  transfer: Omit<Transfer, 'id' | 'when' | 'date'>,
+  day = todaysDate()
+): KeptState | string {
+  const { way, amount } = transfer;
+  if (way === 'out' && amount > buyingPower(data)) {
+    return "That's more than the demo dollars you have free.";
+  }
+  return {
+    ...data,
+    cash: round(data.cash + (way === 'in' ? amount : -amount), 100),
+    transfers: [
+      { ...transfer, id: nextId('m', data.transfers), day },
+      ...data.transfers,
+    ],
+  };
+}
+
+/** The account with every monthly transfer that has come due since. */
+function caughtUp(data: KeptState): KeptState {
+  let now = data;
+  while (now.monthly && now.monthly.next <= todaysDate()) {
+    const { amount, day, next } = now.monthly;
+    const paid = moved(now, { way: 'in', amount, isMonthly: true }, next);
+    // Money in is never refused.
+    if (typeof paid === 'string') break;
+    now = { ...paid, monthly: { amount, day, next: nextOn(day, next) } };
+  }
+  return now;
+}
+
+/** The account as it stands today. */
+async function readAccount() {
+  const kept = await store().read();
+  const isDue = kept.monthly && kept.monthly.next <= todaysDate();
+  return dated(isDue ? await store().update(caughtUp) : kept);
 }
 
 const ok = { ok: true };
@@ -131,9 +182,7 @@ function listName(
 }
 
 export const brokerHandlers = [
-  http.get('/api/broker/account', async () =>
-    json(dated(await store().read()))
-  ),
+  http.get('/api/broker/account', async () => json(await readAccount())),
 
   http.post('/api/broker/trades', async ({ request }) => {
     const asked = await body<OrderRequest>(request);
@@ -144,7 +193,7 @@ export const brokerHandlers = [
     if (!shares) return fail(400, 'Give an amount over zero.');
     if (!positive(price)) return fail(400, 'Give a price over zero.');
     return change(data => {
-      const trade: Omit<Trade, 'when'> = {
+      const trade: Omit<Trade, 'when' | 'date'> = {
         id: nextId('t', data.trades),
         symbol: stock.symbol,
         side: asked.side === 'sell' ? 'sell' : 'buy',
@@ -174,7 +223,7 @@ export const brokerHandlers = [
       if (data.waiting.length >= orders) {
         return `${name} lets ${writeRoom(orders, 'order')} wait. Cancel one, or change your plan.`;
       }
-      const order: Omit<WaitingOrder, 'when'> = {
+      const order: Omit<WaitingOrder, 'when' | 'date'> = {
         id: nextId('w', data.waiting),
         symbol: stock.symbol,
         side: asked.side === 'sell' ? 'sell' : 'buy',
@@ -219,7 +268,7 @@ export const brokerHandlers = [
       if (!order) return NO_ORDER;
       if (!isReached(order, price)) return "The price hasn't got there.";
       const { symbol, side, shares } = order;
-      const trade: Omit<Trade, 'when'> = {
+      const trade: Omit<Trade, 'when' | 'date'> = {
         id: nextId('t', data.trades),
         symbol,
         side,
@@ -309,6 +358,46 @@ export const brokerHandlers = [
     });
   }),
 
+  http.post('/api/broker/transfers', async ({ request }) => {
+    const asked = await body<Transfer>(request);
+    const amount = positive(asked.amount) ? round(asked.amount, 100) : 0;
+    if (!amount) return fail(400, 'Give an amount over zero.');
+    const way = asked.way === 'out' ? 'out' : 'in';
+    if (way === 'in' && amount > 10000) {
+      return fail(400, 'The most that moves in at once is $10,000.00.');
+    }
+    return change(data => {
+      const next = moved(data, { way, amount });
+      return typeof next === 'string' ? next : { data: next, made: ok };
+    });
+  }),
+
+  http.post('/api/broker/transfers/monthly', async ({ request }) => {
+    const asked = await body<{ amount: number; day: number }>(request);
+    const amount = positive(asked.amount) ? round(asked.amount, 100) : 0;
+    const { day = 0 } = asked;
+    if (!amount) return fail(400, 'Give an amount over zero.');
+    if (amount > 10000) {
+      return fail(400, 'The most that moves in at once is $10,000.00.');
+    }
+    if (!Number.isInteger(day) || day < 1 || day > 28) {
+      return fail(400, 'Pick a day every month has.');
+    }
+    return change(data => ({
+      data: { ...data, monthly: { amount, day, next: nextOn(day) } },
+      made: ok,
+    }));
+  }),
+
+  http.post('/api/broker/transfers/stop', () =>
+    change(data => ({ data: { ...data, monthly: null }, made: ok }))
+  ),
+
+  http.get('/api/broker/tax', async () => {
+    const { trades, since } = await readAccount();
+    return json({ years: taxYears(trades, since) });
+  }),
+
   http.post('/api/broker/plan', async ({ request }) => {
     const plan = planOf((await body<{ plan: string }>(request)).plan);
     if (!plan) return fail(400, "That isn't one of the plans.");
@@ -328,7 +417,7 @@ export const brokerHandlers = [
 
   http.get('/api/broker/card', async () => {
     const data: CardData = {
-      state: dated(await store().read()),
+      state: await readAccount(),
       rate: CARD.rate,
       spent: CARD.spent,
       rewards: rewards(),

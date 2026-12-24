@@ -8,10 +8,10 @@ import {
   Columns,
   Input,
   Modal,
-  Notification,
   Paragraph,
   Strong,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from '../blocks/pale-tones';
 import { errorMessage } from '../blocks/auth-kit';
 import { dollars, salesApi, type CallRow } from '../api';
 
@@ -73,9 +73,9 @@ export function EditCall({
       {call && (
         <form id="edit-call" key={call.id} onSubmit={submit}>
           {error && (
-            <Notification color="danger" isLight role="alert">
+            <PaleNotice color="danger" role="alert">
               {error}
-            </Notification>
+            </PaleNotice>
           )}
           <Paragraph mb="4">
             Quota <Strong>{dollars(call.quota)}</Strong>, already won{' '}

@@ -33,6 +33,7 @@ import { SectionBox } from '../blocks/section-box';
 import { bankApi, type Overview } from '../api';
 import { CardFace } from '../composites/CardFace';
 import { useNarrow } from '../composites/useNarrow';
+import { exact } from '../data/budgets';
 
 export async function dashboardLoader() {
   return bankApi.overview();
@@ -320,14 +321,25 @@ function Budgets({ data }: { data: Overview }) {
       icon="chart-pie"
       title="Budgets"
       note="December, 15 days left"
+      actions={
+        <Button as={Link} to="/app/budgets" size="small">
+          All budgets
+        </Button>
+      }
       style={{ height: '100%' }}
     >
-      {data.budgets.map(({ id, name, icon, spent, limit }) => {
-        const over = spent > limit;
-        const near = !over && spent > limit * 0.9;
+      {data.budgets.map(({ id, name, icon, spent, limit, status }) => {
+        const over = status === 'over';
+        const near = status === 'near';
         return (
           <Block key={id} mb="4">
-            <Flex justifyContent="space-between" gap="2" mb="1">
+            {/* On a narrow screen a long amount goes under the name, whole. */}
+            <Flex
+              justifyContent="space-between"
+              flexWrap="wrap"
+              columnGap="2"
+              mb="1"
+            >
               <Span>
                 <Icon name={icon} size="small" textColor="grey" mr="2" />
                 {name}
@@ -336,9 +348,11 @@ function Budgets({ data }: { data: Overview }) {
                 textColor={over ? 'danger' : 'grey'}
                 colorShade={over ? 'on-scheme' : undefined}
                 textWeight={over ? 'semibold' : undefined}
+                style={{ whiteSpace: 'nowrap' }}
               >
-                {dollars(spent)} of {dollars(limit)}
+                {exact(spent)} of {dollars(limit)}
                 {over && ', over'}
+                {near && ', nearly gone'}
               </Span>
             </Flex>
             <Progress
@@ -353,7 +367,9 @@ function Budgets({ data }: { data: Overview }) {
         );
       })}
       <Paragraph textSize="7" textColor="grey" mt="4" mb="0">
-        Card and account spending, by category.
+        {data.budgets.length
+          ? 'Card and account spending, by category.'
+          : 'No budgets yet.'}
       </Paragraph>
     </SectionBox>
   );

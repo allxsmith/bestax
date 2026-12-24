@@ -3,6 +3,7 @@
 // demo's own "today", December 16, 2026, so every load shows the same bank.
 import type { CardDesign } from '../scenes/card-art';
 import { seedMoney, type MoneyState } from './payees';
+import { seedPlans, type PlansState } from './plans';
 
 export const TODAY = '2026-12-16';
 
@@ -106,7 +107,7 @@ export interface AutopayState {
 }
 
 /** What the mock keeps and a visitor can change. */
-export interface BankState extends MoneyState {
+export interface BankState extends MoneyState, PlansState {
   frozen: boolean;
   design: CardDesign;
   /** The name on the card, when an application set one. */
@@ -131,6 +132,7 @@ export interface BankState extends MoneyState {
 
 export const seedState = (): BankState => ({
   ...seedMoney(),
+  ...seedPlans(),
   frozen: false,
   design: 'night',
   holder: null,
@@ -207,14 +209,6 @@ export const SPEND_GRID = (() => {
   );
   return { rows, days, weeks };
 })();
-
-export const BUDGETS: { id: CategoryId; spent: number; limit: number }[] = [
-  { id: 'groceries', spent: 412, limit: 600 },
-  { id: 'dining', spent: 238, limit: 250 },
-  { id: 'transport', spent: 96, limit: 180 },
-  { id: 'fun', spent: 164, limit: 150 },
-  { id: 'bills', spent: 318, limit: 400 },
-];
 
 export interface Payment {
   id: string;

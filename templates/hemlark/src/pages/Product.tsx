@@ -18,9 +18,9 @@ import {
   Span,
   Stack,
   Strong,
-  Tag,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { lookAt } from '../alerts';
 import { MediaGallery, type MediaItem } from '../blocks/media-gallery';
 import { RatingLine } from '../blocks/reviews';
@@ -178,13 +178,13 @@ function ProductView({ piece }: { piece: Piece }) {
                   items={pictures}
                   badge={
                     piece.isBestseller ? (
-                      <Tag color="primary" isLight isRounded>
+                      <PaleTag color="primary" isRounded>
                         Bestseller
-                      </Tag>
+                      </PaleTag>
                     ) : piece.isNew ? (
-                      <Tag color="success" isLight isRounded>
+                      <PaleTag color="success" isRounded>
                         New
-                      </Tag>
+                      </PaleTag>
                     ) : undefined
                   }
                 />

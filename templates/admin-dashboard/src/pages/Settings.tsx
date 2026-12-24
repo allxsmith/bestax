@@ -19,7 +19,6 @@ import {
   Flex,
   Icon,
   Input,
-  Notification,
   Paragraph,
   Progress,
   Select,
@@ -28,6 +27,7 @@ import {
   Switch,
   Toast,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from '../blocks/pale-tones';
 import { SectionBox } from '../blocks/section-box';
 import { errorMessage } from '../blocks/auth-kit';
 import { adminApi, type Settings as SettingsData } from '../api';
@@ -128,9 +128,9 @@ export function Settings() {
               flush
             >
               {result && 'error' in result && (
-                <Notification color="danger" isLight role="alert" mx="5">
+                <PaleNotice color="danger" role="alert" mx="5">
                   {result.error}
-                </Notification>
+                </PaleNotice>
               )}
               <Columns isMultiline px="5" mb="0">
                 <Column sizeTablet="half">

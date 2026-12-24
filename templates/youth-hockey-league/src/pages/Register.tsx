@@ -31,6 +31,7 @@ import {
   TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { Callout, useSession } from '../blocks/auth-kit';
 import { NightPanel } from '../composites/NightPanel.tsx';
 import { PageHead } from '../composites/PageHead.tsx';
@@ -615,9 +616,7 @@ function RegisterForm({
                         {session?.user.email}
                       </Paragraph>
                     </Block>
-                    <Tag color="primary" isLight>
-                      You
-                    </Tag>
+                    <PaleTag color="primary">You</PaleTag>
                   </Flex>
                 </Box>
                 <Columns isMultiline gap="4">
