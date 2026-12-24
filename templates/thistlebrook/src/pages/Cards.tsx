@@ -25,6 +25,7 @@ import {
 } from '@allxsmith/bestax-bulma';
 import { PieChart, type ChartSlice } from '@allxsmith/bestax-charts';
 import { StepUpDialog, useSession, withStepUp } from '../blocks/auth-kit';
+import { LimitsDialog, ReplaceDialog } from '../blocks/card-dialogs';
 import { ChartPanel } from '../blocks/chart-panel';
 import {
   StatusTag,
@@ -42,8 +43,6 @@ import {
 } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi, type CardsData } from '../api';
-import { LimitsDialog } from '../composites/LimitsDialog';
-import { ReplaceDialog } from '../composites/ReplaceDialog';
 import { RevealDialog } from '../composites/RevealDialog';
 import { TravelDialog } from '../composites/TravelDialog';
 import { CardFace } from '../composites/CardFace';
@@ -365,6 +364,8 @@ export function Cards() {
         <LimitsDialog
           limits={limits}
           most={card.limit}
+          kinds={CATEGORIES}
+          onSave={bankApi.setLimits}
           onClose={() => setOpen(undefined)}
           onSaved={() => done('Spending limits saved.')}
         />
@@ -372,6 +373,7 @@ export function Cards() {
       {open === 'replace' && (
         <ReplaceDialog
           last4={card.last4}
+          onReplace={bankApi.replace}
           onClose={() => setOpen(undefined)}
           onSaved={() => done('A new card is on its way.')}
         />

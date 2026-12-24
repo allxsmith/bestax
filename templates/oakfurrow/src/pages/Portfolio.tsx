@@ -40,6 +40,11 @@ const COLORS = [
   'danger',
   'info-40',
   'grey',
+  'danger-80',
+  'warning-40',
+  'info-80',
+  'success-80',
+  'danger-30',
 ];
 const SEASON = { count: 66, minutes: 1440 };
 const cents = (value: number) => Math.round(value * 100) / 100;
