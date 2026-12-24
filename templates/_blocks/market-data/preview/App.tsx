@@ -19,9 +19,12 @@ import {
   Change,
   candles,
   formatPrice,
+  marketCalendar,
+  todaysDate,
   useBook,
   useCandles,
   useQuote,
+  writeDate,
   type Instrument,
 } from './blocks/market-data';
 
@@ -61,6 +64,40 @@ const DUST: Instrument = {
   price: 0.0004,
   decimals: 4,
 };
+
+// Two markets' calendars: one that never shuts, and one that shuts at weekends.
+const EVERY_DAY = marketCalendar();
+const WEEKDAYS = marketCalendar({
+  isOpen: day => ![0, 6].includes(day.getDay()),
+});
+
+/** Each calendar's last days, and the times on its hourly candles. */
+function Calendars({ coin }: { coin: Instrument }) {
+  // Read, so the page is drawn again as the clock ticks.
+  useLive();
+  const span = { count: 30, minutes: 60 };
+  const hours = candles(coin, span);
+  return (
+    <Paragraph id="calendars">
+      Today is <Span id="today">{writeDate(todaysDate())}</Span>.
+      {[EVERY_DAY, WEEKDAYS].map((calendar, at) => (
+        <Span key={at} data-calendar={at ? 'weekdays' : 'every-day'}>
+          {' '}
+          A market open {at ? 'on weekdays' : 'every day'} last opened on{' '}
+          <Span data-days>{calendar.marketDays(4).join(', ')}</Span>, and its
+          hours were{' '}
+          <Span data-hours>
+            {calendar
+              .onMarketTimes(hours, span)
+              .map(({ time }) => time)
+              .join('; ')}
+          </Span>
+          .
+        </Span>
+      ))}
+    </Paragraph>
+  );
+}
 
 function Row({ coin }: { coin: Instrument }) {
   const quote = useQuote(coin);
@@ -187,6 +224,7 @@ export default function App() {
                 </Tbody>
               </Table>
               <Detail coin={COINS[0]} />
+              <Calendars coin={COINS[0]} />
             </Column>
           </Columns>
         </Container>
