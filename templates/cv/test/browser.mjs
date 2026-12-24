@@ -1,16 +1,37 @@
 /**
- * The timing of the CV's last pieces: the toggle and the profile links come in
- * late and fast, and carry no timing of their own with reduced motion on.
+ * The CV's entrance: the toggle slides down first, and the profile links come in
+ * last and fast, with no timing of their own with reduced motion on.
  *
  * docs/scripts/part-browser-test.mjs (`browser-test cv`) runs it in Chromium
  * against a build of the project, and hands in Playwright and the build, so this
  * file imports nothing.
  */
-/* global document */
+/* global document, DOMMatrix, getComputedStyle, performance, requestAnimationFrame, window */
 
-/** The delay and duration written on each of the last pieces. */
+/**
+ * Notes where each piece starts, and when it first shows after that, frame by
+ * frame. Reveal's first render shows every piece before it hides them, and a
+ * slow machine can paint that.
+ */
+const watch = () => {
+  window.pieces = {};
+  const look = () => {
+    for (const name of ['cv-toggle', 'cv-name', 'cv-social']) {
+      const piece = document.querySelector(`.${name}`);
+      if (!piece) continue;
+      const { opacity, transform } = getComputedStyle(piece);
+      const seen = (window.pieces[name] ??= {});
+      if (opacity === '0') seen.from = new DOMMatrix(transform).m42;
+      else if ('from' in seen) seen.shown ??= performance.now();
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+};
+
+/** The delay and duration written on the profile links' row. */
 const timings = page =>
-  page.locator('.cv-toggle, .cv-social').evaluateAll(pieces =>
+  page.locator('.cv-social').evaluateAll(pieces =>
     pieces.map(({ style }) => ({
       delay: style.transitionDelay,
       duration: style.transitionDuration,
@@ -18,7 +39,24 @@ const timings = page =>
   );
 
 const SCENARIOS = {
-  async 'last-pieces-timing'({ browser, app, expect }) {
+  async 'toggle-slides-down-first'({ browser, app, expect }) {
+    const page = await browser.newPage({ reducedMotion: 'no-preference' });
+    await page.addInitScript(watch);
+    await page.goto(`${app}/`);
+    await page.waitForFunction(() => window.pieces['cv-social']?.shown);
+    const pieces = await page.evaluate(() => window.pieces);
+    const { 'cv-toggle': toggle, 'cv-name': name, 'cv-social': links } = pieces;
+    expect('the toggle starts above its place', toggle.from < 0, pieces);
+    expect('the profile links start below theirs', links.from > 0, pieces);
+    expect(
+      'the toggle shows no later than the name, and the links after both',
+      toggle.shown <= name.shown && name.shown < links.shown,
+      pieces
+    );
+    await page.close();
+  },
+
+  async 'last-piece-timing'({ browser, app, expect }) {
     for (const reducedMotion of ['no-preference', 'reduce']) {
       const page = await browser.newPage({ reducedMotion });
       await page.goto(`${app}/`);
@@ -29,9 +67,8 @@ const SCENARIOS = {
         await page
           .waitForFunction(
             () =>
-              [...document.querySelectorAll('.cv-toggle, .cv-social')].every(
-                ({ style }) => style.transitionDelay !== '900ms'
-              ),
+              document.querySelector('.cv-social').style.transitionDelay !==
+              '900ms',
             null,
             { timeout: 2000 }
           )
@@ -39,8 +76,8 @@ const SCENARIOS = {
       const found = await timings(page);
       if (reducedMotion === 'reduce')
         expect(
-          'no timing of their own with reduced motion on',
-          found.length === 2 &&
+          "no timing of the links' own with reduced motion on",
+          found.length === 1 &&
             found.every(
               ({ delay, duration }) => delay !== '900ms' && duration !== '500ms'
             ),
@@ -48,8 +85,8 @@ const SCENARIOS = {
         );
       else
         expect(
-          'their own timing with motion on',
-          found.length === 2 &&
+          "the links' own timing with motion on",
+          found.length === 1 &&
             found.every(
               ({ delay, duration }) => delay === '900ms' && duration === '500ms'
             ),

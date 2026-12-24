@@ -77,18 +77,18 @@ main {
 }
 
 /* The entrance: the original's distance and easing for Reveal, which declares
-   them on itself. The name comes down, the short rule grows from the left, and
-   the rest comes up, the buttons with a small bounce. */
+   them on itself. The toggle and the name come down, the short rule grows from
+   the left, and the rest comes up, the buttons with a small bounce. */
 .reveal {
   --bulma-reveal-easing: cubic-bezier(0, 0.5, 0, 1);
   --bulma-reveal-offset: 1rem;
 }
 
+.cv-toggle,
 .cv-name {
   --bulma-reveal-offset: -1rem;
 }
 
-.cv-toggle,
 .cv-social {
   --bulma-reveal-easing: cubic-bezier(0.5, 0, 0.5, 1.5);
 }
