@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router';
+import { z } from 'zod';
 import {
   Box,
   Breadcrumb,
@@ -9,23 +11,29 @@ import {
   Columns,
   Container,
   Divider,
-  Dropzone,
   Flex,
   Grid,
   Icon,
-  Input,
   Paragraph,
   Radio,
-  Radios,
   Section,
-  Select,
   Span,
   Stack,
   Steps,
   Strong,
-  TextArea,
   Title,
 } from '@allxsmith/bestax-bulma';
+import {
+  Form,
+  FormDropzone,
+  FormField,
+  FormInput,
+  FormRadios,
+  FormSelect,
+  FormSubmit,
+  FormTextArea,
+  useForm,
+} from '@allxsmith/bestax-forms';
 import { useSession } from '../blocks/auth-kit';
 import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { api } from '../api';
@@ -33,12 +41,75 @@ import { DayField, dayFromNow, dayProblem } from '../composites/DayField';
 import { CompanyLogo } from '../composites/CompanyLogo';
 import { Facts } from '../composites/Facts';
 import { Missing } from '../composites/Missing';
+import { problemsIn } from '../composites/problemsIn';
 import { companyById, jobById, payText } from '../data/jobs';
 import { applications, useList } from '../stores';
 
 const STEPS = ['You', 'Résumé', 'Questions', 'Review'];
 const NEXT = ['Next: résumé', 'Next: questions', 'Review'];
 const LETTER_MAX = 2000;
+
+/** Every answer, whichever step asks for it. */
+const answers = z.object({
+  first: z.string().trim(),
+  last: z.string().trim(),
+  // Trimmed, since a phone can fill in an address with a space after it.
+  email: z.string().trim(),
+  phone: z.string().trim(),
+  town: z.string(),
+  visa: z.string(),
+  resume: z.array(z.instanceof(File)),
+  letter: z.string(),
+  portfolio: z.string(),
+  start: z.string(),
+  why: z.string().trim(),
+  notice: z.string(),
+});
+
+type Answers = z.output<typeof answers>;
+
+/**
+ * What each step checks before the next one opens, with what to say when an
+ * answer isn't right. The last only shows them.
+ */
+const checksFor = (company: string): z.ZodType<Answers, Answers>[] => [
+  answers.extend({
+    first: answers.shape.first.min(1, 'Enter your first name'),
+    last: answers.shape.last.min(1, 'Enter your last name'),
+    email: answers.shape.email.pipe(
+      z.email('Enter an email address like name@example.com')
+    ),
+    phone: answers.shape.phone.refine(
+      phone => phone.replace(/\D/g, '').length >= 7,
+      `Add a phone number, so ${company} can call you about an interview`
+    ),
+  }),
+  answers.extend({
+    resume: answers.shape.resume.min(1, 'Add your résumé'),
+    start: z.string().superRefine((day, context) => {
+      const message = dayProblem(day);
+      if (message) context.addIssue({ code: 'custom', message });
+    }),
+  }),
+  answers.extend({
+    why: answers.shape.why.min(
+      1,
+      `Say in a line or two why you want to work at ${company}`
+    ),
+  }),
+  answers,
+];
+
+/** The answers that can need another look, in the order the steps ask. */
+const CHECKED = [
+  'first',
+  'last',
+  'email',
+  'phone',
+  'resume',
+  'start',
+  'why',
+] as const;
 
 /**
  * The application, in four steps. Each step checks its own fields before
@@ -54,23 +125,35 @@ export function Apply() {
   const [first = '', ...rest] = (user?.name ?? '').split(' ');
   const [step, setStep] = useState(0);
   const [problems, setProblems] = useState<FormProblem[]>([]);
-  const [sending, setSending] = useState(false);
   // Read once, as the page opens, so sending this one doesn't swap the form.
   const [already] = useState(() => sent.some(each => each.job === id));
-  const [form, setForm] = useState(() => ({
-    first,
-    last: rest.join(' '),
-    email: user?.email ?? '',
-    phone: '',
-    town: 'Sablewater',
-    visa: 'yes',
-    letter: '',
-    portfolio: '',
-    start: dayFromNow(14),
-    why: '',
-    notice: '2 weeks',
-  }));
-  const [files, setFiles] = useState<File[]>([]);
+  const checks = useMemo(() => checksFor(company?.name ?? ''), [company]);
+  const form = useForm({
+    schema: checks[step],
+    defaultValues: {
+      first,
+      last: rest.join(' '),
+      email: user?.email ?? '',
+      phone: '',
+      town: 'Sablewater',
+      visa: 'yes',
+      resume: [],
+      letter: '',
+      portfolio: '',
+      start: dayFromNow(14),
+      why: '',
+      notice: '2 weeks',
+    },
+    // The summary takes the focus, not the first field.
+    shouldFocusError: false,
+  });
+  const letter = useWatch({ control: form.control, name: 'letter' });
+  // A step that passed starts the next one afresh, with every answer kept, so
+  // its fields aren't checked before they're sent.
+  const { isSubmitSuccessful } = form.formState;
+  useEffect(() => {
+    if (isSubmitSuccessful) form.reset(undefined, { keepValues: true });
+  }, [form, isSubmitSuccessful]);
   // Each step takes focus to its heading, so a screen reader hears where it
   // is. The first one leaves focus where the page put it.
   const shownStepRef = useRef(0);
@@ -105,85 +188,33 @@ export function Apply() {
       </Missing>
     );
   }
-  const set = (field: keyof typeof form) => (value: string) =>
-    setForm(now => ({ ...now, [field]: value }));
-  const problem = (field: string) =>
-    problems.find(found => found.field === field)?.message;
-  const invalid = (field: string) =>
-    problem(field)
-      ? ({
-          color: 'danger',
-          message: problem(field),
-          messageColor: 'danger',
-        } as const)
-      : {};
 
-  const check = (): FormProblem[] => {
-    const found: FormProblem[] = [];
-    if (step === 0) {
-      if (!form.first.trim()) {
-        found.push({ field: 'first', message: 'Enter your first name' });
-      }
-      if (!form.last.trim()) {
-        found.push({ field: 'last', message: 'Enter your last name' });
-      }
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email)) {
-        found.push({
-          field: 'email',
-          message: 'Enter an email address like name@example.com',
-        });
-      }
-      if (form.phone.replace(/\D/g, '').length < 7) {
-        found.push({
-          field: 'phone',
-          message: `Add a phone number, so ${company.name} can call you about an interview`,
-        });
-      }
-    }
-    if (step === 1) {
-      if (files.length === 0) {
-        found.push({ field: 'resume', message: 'Add your résumé' });
-      }
-      const start = dayProblem(form.start);
-      if (start) found.push({ field: 'start', message: start });
-    }
-    if (step === 2 && !form.why.trim()) {
-      found.push({
-        field: 'why',
-        message: `Say in a line or two why you want to work at ${company.name}`,
-      });
-    }
-    return found;
-  };
-
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    const found = check();
-    setProblems(found);
-    if (found.length > 0) return;
+  const submit = async (values: Answers) => {
+    setProblems([]);
     if (step < 3) {
       setStep(step + 1);
       return;
     }
-    setSending(true);
     try {
       await api.apply({
-        to: form.email,
+        to: values.email,
         subject: `Your application to ${company.name}`,
         text: `We sent your application for ${job.title} to ${company.name}. They usually reply within 6 days, and every step shows up in My applications.`,
         link: '/applications',
       });
     } catch {
-      setSending(false);
       setProblems([{ field: 'send', message: "It didn't send. Try again." }]);
       return;
     }
     applications.set([{ job: job.id, sentAt: Date.now(), stage: 0 }, ...sent]);
     await navigate(`/jobs/${job.id}/applied`, {
-      state: { sentTo: form.email },
+      state: { sentTo: values.email },
     });
   };
+  // What the last step shows. Nothing on it changes them.
+  const answered = form.getValues();
   const back = () => {
+    form.reset(undefined, { keepValues: true });
     setProblems([]);
     setStep(step - 1);
   };
@@ -218,7 +249,11 @@ export function Apply() {
         <Columns gap="6">
           <Column>
             <Box mb="0">
-              <form noValidate onSubmit={event => void submit(event)}>
+              <Form
+                form={form}
+                onSubmit={submit}
+                onInvalid={errors => setProblems(problemsIn(errors, CHECKED))}
+              >
                 <Title as="h2" id="apply-step" tabIndex={-1} textSize="5">
                   Step {step + 1} of 4: {STEPS[step]}
                 </Title>
@@ -227,73 +262,62 @@ export function Apply() {
                   <>
                     <Grid minCol={10} columnGap="3" mb="3">
                       <Cell>
-                        <Input
+                        <FormInput
                           id="first"
                           label="First name"
                           autoComplete="given-name"
-                          value={form.first}
-                          onChange={event => set('first')(event.target.value)}
-                          {...invalid('first')}
+                          name="first"
                         />
                       </Cell>
                       <Cell>
-                        <Input
+                        <FormInput
                           id="last"
                           label="Last name"
                           autoComplete="family-name"
-                          value={form.last}
-                          onChange={event => set('last')(event.target.value)}
-                          {...invalid('last')}
+                          name="last"
                         />
                       </Cell>
                     </Grid>
-                    <Input
+                    <FormInput
                       id="email"
                       type="email"
                       label="Email"
                       autoComplete="email"
                       iconLeftName="envelope"
-                      value={form.email}
-                      onChange={event => set('email')(event.target.value)}
-                      {...invalid('email')}
+                      name="email"
                     />
-                    <Input
+                    <FormInput
                       id="phone"
                       type="tel"
                       label="Phone"
                       autoComplete="tel"
                       iconLeftName="phone"
                       placeholder="(555) 014-0000"
-                      value={form.phone}
-                      onChange={event => set('phone')(event.target.value)}
-                      {...invalid('phone')}
+                      name="phone"
                     />
-                    <Select
+                    <FormSelect
                       label="Where do you live?"
                       iconLeftName="location-dot"
-                      value={form.town}
-                      onChange={event => set('town')(event.target.value)}
+                      name="town"
                     >
                       <option>Sablewater</option>
                       <option>Brackenport</option>
                       <option>Fennick Hollow</option>
                       <option>Somewhere else</option>
-                    </Select>
-                    <Radios
+                    </FormSelect>
+                    <FormRadios
                       as="fieldset"
                       label="Can you work in the US without a visa?"
                       name="visa"
-                      value={form.visa}
-                      onChange={set('visa')}
                     >
                       <Radio value="yes">Yes</Radio>
                       <Radio value="no">No, I would need one</Radio>
-                    </Radios>
+                    </FormRadios>
                   </>
                 )}
                 {step === 1 && (
                   <>
-                    <Dropzone
+                    <FormDropzone
                       id="resume"
                       label="Résumé"
                       accept=".pdf,.doc,.docx"
@@ -301,39 +325,39 @@ export function Apply() {
                       maxSize={5 * 1024 * 1024}
                       hint="PDF or Word, up to 5 MB. It stays in this browser tab."
                       buttonLabel="Choose a file"
-                      files={files}
-                      onFilesChange={setFiles}
-                      {...invalid('resume')}
+                      name="resume"
                     />
-                    <TextArea
+                    <FormTextArea
                       label="Cover letter (optional)"
                       rows={5}
                       maxLength={LETTER_MAX}
-                      value={form.letter}
-                      onChange={event => set('letter')(event.target.value)}
-                      message={`${String(form.letter.length)} of ${LETTER_MAX.toLocaleString('en-US')} characters`}
+                      name="letter"
+                      message={`${String(letter.length)} of ${LETTER_MAX.toLocaleString('en-US')} characters`}
                     />
                     <Grid minCol={10} columnGap="3" mb="3">
                       <Cell>
-                        <Input
+                        <FormInput
                           label="Portfolio link (optional)"
                           type="url"
                           iconLeftName="link"
                           placeholder="yourname.example/work"
-                          value={form.portfolio}
-                          onChange={event =>
-                            set('portfolio')(event.target.value)
-                          }
+                          name="portfolio"
                         />
                       </Cell>
                       <Cell>
-                        <DayField
-                          id="start"
-                          label="Earliest start date"
-                          icon="briefcase"
-                          value={form.start}
-                          onChange={set('start')}
-                          problems={problems}
+                        <FormField
+                          name="start"
+                          control={form.control}
+                          render={({ field: { value, onChange } }) => (
+                            <DayField
+                              id="start"
+                              label="Earliest start date"
+                              icon="briefcase"
+                              value={value}
+                              onChange={onChange}
+                              problems={problems}
+                            />
+                          )}
                         />
                       </Cell>
                     </Grid>
@@ -341,24 +365,21 @@ export function Apply() {
                 )}
                 {step === 2 && (
                   <>
-                    <TextArea
+                    <FormTextArea
                       id="why"
                       label={`Why do you want to work at ${company.name}?`}
                       rows={4}
-                      value={form.why}
-                      onChange={event => set('why')(event.target.value)}
-                      {...invalid('why')}
+                      name="why"
                     />
-                    <Select
+                    <FormSelect
                       label="How much notice do you need to give?"
-                      value={form.notice}
-                      onChange={event => set('notice')(event.target.value)}
+                      name="notice"
                     >
                       <option>None</option>
                       <option>2 weeks</option>
                       <option>1 month</option>
                       <option>3 months</option>
-                    </Select>
+                    </FormSelect>
                   </>
                 )}
                 {step === 3 && (
@@ -368,19 +389,19 @@ export function Apply() {
                     </Paragraph>
                     <Facts
                       items={[
-                        ['Name', `${form.first} ${form.last}`, 'user'],
-                        ['Email', form.email, 'envelope'],
-                        ['Phone', form.phone, 'phone'],
-                        ['Lives in', form.town, 'location-dot'],
-                        ['Résumé', files[0]?.name ?? 'None', 'file'],
+                        ['Name', `${answered.first} ${answered.last}`, 'user'],
+                        ['Email', answered.email, 'envelope'],
+                        ['Phone', answered.phone, 'phone'],
+                        ['Lives in', answered.town, 'location-dot'],
+                        ['Résumé', answered.resume[0]?.name ?? 'None', 'file'],
                         [
                           'Cover letter',
-                          form.letter
-                            ? `${String(form.letter.length)} characters`
+                          answered.letter
+                            ? `${String(answered.letter.length)} characters`
                             : 'None',
                           'pen',
                         ],
-                        ['Notice', form.notice, 'hourglass-half'],
+                        ['Notice', answered.notice, 'hourglass-half'],
                       ]}
                     />
                   </>
@@ -395,12 +416,7 @@ export function Apply() {
                   ) : (
                     <span />
                   )}
-                  <Button
-                    id="send"
-                    type="submit"
-                    color="primary"
-                    isLoading={sending}
-                  >
+                  <FormSubmit id="send" color="primary">
                     {step === 3 ? (
                       <>
                         <Icon name="paper-plane" />
@@ -412,9 +428,9 @@ export function Apply() {
                         <Icon name="arrow-right" />
                       </>
                     )}
-                  </Button>
+                  </FormSubmit>
                 </Flex>
-              </form>
+              </Form>
             </Box>
           </Column>
           <Column size="one-third">

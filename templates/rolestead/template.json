@@ -48,6 +48,12 @@
     "scroll-memory"
   ],
   "scenes": ["city-skyline", "town-map", "scene-kit"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.93.0",
+    "@allxsmith/bestax-forms": "^1.3.0",
+    "react-hook-form": "^7.93.0",
+    "zod": "^4.6.7"
+  },
   "tags": [
     "jobs",
     "job-board",
