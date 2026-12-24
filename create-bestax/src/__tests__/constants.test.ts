@@ -297,6 +297,30 @@ describe('constants', () => {
   });
 
   describe('CLAUDE_MD', () => {
+    it('names the forms package only for an app made with --forms', () => {
+      const options = { bulmaFlavor: 'complete', iconLibrary: 'none' };
+      const withForms = CLAUDE_MD('my-app', { ...options, forms: true });
+      expect(withForms).toContain('- Forms: `@allxsmith/bestax-forms`');
+      expect(withForms).toContain('`src/ContactForm`');
+      expect(withForms).toContain(
+        'https://bestax.io/docs/guides/library/forms'
+      );
+
+      for (const without of [
+        CLAUDE_MD('my-app', options),
+        CLAUDE_MD('my-app', { ...options, forms: false }),
+      ]) {
+        expect(without).not.toContain('bestax-forms');
+        // Leaving it out changes nothing else in the file.
+        expect(without).toBe(
+          withForms
+            .split('\n')
+            .filter(line => !line.startsWith('- Forms:'))
+            .join('\n')
+        );
+      }
+    });
+
     it('describes the routing only for a router app, for its router', () => {
       const routed = CLAUDE_MD('my-app', {
         bulmaFlavor: 'complete',
