@@ -52,3 +52,13 @@ export function onMarketDays(candles: Candle[]): Candle[] {
   const days = marketDays(candles.length);
   return candles.map((candle, index) => ({ ...candle, time: days[index] }));
 }
+
+/** The last twelve whole months, the oldest first: "January". */
+export const lastMonths = (): string[] =>
+  Array.from({ length: 12 }, (_, index) =>
+    new Date(
+      now.getFullYear(),
+      now.getMonth() - 12 + index,
+      1
+    ).toLocaleDateString('en-US', { month: 'long' })
+  );

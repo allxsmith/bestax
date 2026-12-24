@@ -11,10 +11,12 @@
 /* global document, NodeFilter, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
+const PUBLIC = ['/', '/stocks', '/funds', '/card'];
 const SIGNED_IN = [
   '/app',
   '/app/stocks',
   '/app/stocks/HRWG',
+  '/app/stocks/OFKL',
   '/app/activity',
   '/app/card',
 ];
@@ -61,7 +63,7 @@ const SCENARIOS = {
   async 'pages-fit-the-window'({ browser, app, expect }) {
     for (const width of WIDTHS) {
       const page = await signedIn(browser, app, width);
-      for (const path of ['/', ...SIGNED_IN]) {
+      for (const path of [...PUBLIC, ...SIGNED_IN]) {
         await open(page, app, path);
         const [scroll, client] = await page.evaluate(() => [
           document.documentElement.scrollWidth,
@@ -497,11 +499,142 @@ const SCENARIOS = {
     await context.close();
   },
 
+  async 'a-phone-reads-the-figures-too'({ browser, app, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await browser.newPage({
+        viewport: { width: 390, height: 900 },
+        colorScheme,
+      });
+      await open(page, app, '/stocks');
+      const figures = page.locator('.recharts-surface text', {
+        hasText: /^(\+|-)?\d+\.\d$/,
+      });
+      const shown = () => figures.filter({ visible: true }).count();
+      expect(
+        `every sector's move is written, ${colorScheme}`,
+        await settles(async () => (await shown()) === 24),
+        await shown()
+      );
+      for (const words of ['a year', 'in three months']) {
+        await open(page, app, '/funds');
+        const said = page
+          .getByRole('table', { name: 'Invented funds' })
+          .getByText(words)
+          .filter({ visible: true });
+        expect(`each fund says "${words}"`, (await said.count()) === 6);
+      }
+      await page.close();
+    }
+  },
+
+  async 'the-heatmap-reads-on-every-cell'({ browser, app, expect }) {
+    for (const colorScheme of ['light', 'dark']) {
+      const page = await browser.newPage({ colorScheme });
+      await open(page, app, '/stocks');
+      const worst = () =>
+        page.evaluate(() => {
+          const pen = document
+            .createElement('canvas')
+            .getContext('2d', { willReadFrequently: true });
+          const light = color => {
+            pen.fillStyle = color;
+            pen.fillRect(0, 0, 1, 1);
+            const [r, g, b] = [...pen.getImageData(0, 0, 1, 1).data]
+              .map(one => one / 255)
+              .map(one =>
+                one <= 0.04045 ? one / 12.92 : ((one + 0.055) / 1.055) ** 2.4
+              );
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const ratios = [...document.querySelectorAll('g > rect + text')]
+            .filter(text => text.getBoundingClientRect().width)
+            .map(text => {
+              const [a, b] = [text, text.previousElementSibling]
+                .map(one => light(window.getComputedStyle(one).fill))
+                .sort((x, y) => y - x);
+              return (a + 0.05) / (b + 0.05);
+            });
+          return [ratios.length, Math.min(...ratios)];
+        });
+      await settles(async () => (await worst())[0] === 60);
+      const [cells, ratio] = await worst();
+      expect(`all sixty are written, ${colorScheme}`, cells === 60, cells);
+      expect(`the faintest is 4.5:1, ${colorScheme}`, ratio >= 4.5, ratio);
+      await page.close();
+    }
+  },
+
+  async 'funds-compare-one-to-three'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/funds');
+    await page.getByRole('button', { name: 'Pick funds' }).click();
+    const box = name => page.getByRole('checkbox', { name });
+    // The library draws the box itself, over an input with no size.
+    const press = name =>
+      page.locator('label.checkbox').filter({ hasText: name }).click();
+    expect(
+      'a fourth waits for a place',
+      await box('Hedgerow Small Company').isDisabled()
+    );
+    await press('Even Keel');
+    await press('Hedgerow Small Company');
+    const table = page
+      .locator('figure')
+      .filter({ hasText: 'How far each fund moved' })
+      .locator('table');
+    expect(
+      'the chart draws the new pick',
+      await settles(async () =>
+        /OFHR/.test(await table.locator('thead').textContent())
+      )
+    );
+    await press('Hedgerow Small Company');
+    await press('Quiet Bond');
+    expect(
+      'the last one stays',
+      await box('Broad Market Demo Index').isDisabled()
+    );
+    await page.close();
+  },
+
+  async 'the-card-page-adds-up'({ browser, app, expect }) {
+    const page = await browser.newPage();
+    await open(page, app, '/card');
+    const line = page.getByRole('status').filter({ hasText: 'would plant' });
+    await page.getByText('Harrowgate Robotics', { exact: true }).click();
+    expect(
+      'the example follows the pick',
+      await settles(async () => /HRWG/.test(await line.textContent()))
+    );
+    const [spent, planted] = await page.evaluate(() =>
+      ['Spent', 'Planted'].map(label => {
+        const words = document.querySelector('main').innerText;
+        const found = words.match(new RegExp(`${label}\\s+\\$([\\d,.]+)`, 'i'));
+        return Number(found?.[1].replace(/,/g, ''));
+      })
+    );
+    expect(
+      'what was planted is 1.5% of what was spent',
+      Math.abs(planted - spent * 0.015) < 0.01,
+      [spent, planted]
+    );
+    await page.close();
+  },
+
   async 'every-slice-has-its-own-color'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     // A share of everything listed, so the donut draws all of it.
     await page.evaluate(async () => {
-      for (const symbol of ['PLQF', 'OLSW', 'TZBT'])
+      for (const symbol of [
+        'PLQF',
+        'OLSW',
+        'TZBT',
+        'OFHR',
+        'OFGT',
+        'OFLN',
+        'OFKL',
+        'OFQB',
+      ])
         await fetch('/api/broker/trades', {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
@@ -523,8 +656,8 @@ const SCENARIOS = {
         return fills.length === held && fills.every(Boolean);
       });
       expect(
-        `each company held has a color of its own, ${colorScheme}`,
-        held === 7 && new Set(fills).size === held,
+        `each holding has a color of its own, ${colorScheme}`,
+        held === 12 && new Set(fills).size === held,
         `${held} held: ${fills.join(' ')}`
       );
     }

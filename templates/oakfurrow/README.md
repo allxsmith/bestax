@@ -1,21 +1,25 @@
 # Oakfurrow
 
-An invented brokerage for shares in invented companies: the public site, and the investing app
-behind a sign-in. It's built with [bestax](https://bestax.io), React components for Bulma v1, and
-its charts with bestax-charts.
+An invented brokerage for shares in invented companies and funds: the public site, and the
+investing app behind a sign-in. It's built with [bestax](https://bestax.io), React components for
+Bulma v1, and its charts with bestax-charts.
 
-**It's a demo, with no real money.** Oakfurrow isn't a broker, and none of its companies exist.
-Every price comes from a seed and a timer in your browser, nothing is investment advice, and
-nothing you type leaves your browser.
+**It's a demo, with no real money.** Oakfurrow isn't a broker, and none of its companies or funds
+exist. Every price comes from a seed and a timer in your browser, nothing is investment advice,
+and nothing you type leaves your browser.
 
 - **Home:** what the brokerage lists at live prices, and the card.
+- **Stocks:** every company, what it does and how it moved, and each sector day by day.
+- **Funds:** what each one holds, costs and swings, up to three of them side by side, what one is
+  made of, and what its cost comes to in a year.
+- **Card:** how a purchase buys a sliver of a share, a year of them, and the terms.
 - **Portfolio:** what the shares are worth now and were worth over the last months, how they're
   split, what each cost, and the watchlist.
-- **Stocks:** every company and the index, or only the ones you watch or hold.
-- **A stock's page:** its price over four ranges against the index, its figures, a heatmap of the
-  sectors, and a ticket that buys and sells in dollars or in shares.
+- **Stocks in the app:** every company and fund, or only the funds, or the ones you watch or hold.
+- **A stock's or fund's page:** its price over four ranges against the index, its figures, a heatmap
+  of the sectors, and a ticket that buys and sells in dollars or in shares.
 - **Activity:** every trade.
-- **Card:** freeze it, and pick what its rewards buy.
+- **Your card:** freeze it, and pick what its rewards buy.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
