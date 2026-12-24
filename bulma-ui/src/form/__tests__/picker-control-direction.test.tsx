@@ -11,6 +11,7 @@ import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
 import { MultiDateInput } from '../MultiDateInput';
 import { TimeRangeInput } from '../TimeRangeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { LocaleProvider } from '../../helpers/LocaleProvider';
 
 type Props = { locale?: string; dir?: string };
@@ -29,6 +30,10 @@ const pickers: [string, (props: Props) => React.ReactElement][] = [
   [
     'TimeRangeInput',
     p => <TimeRangeInput label="Hours" mobileNative={false} {...p} />,
+  ],
+  [
+    'DateTimeRangeInput',
+    p => <DateTimeRangeInput label="Booking" mobileNative={false} {...p} />,
   ],
 ];
 

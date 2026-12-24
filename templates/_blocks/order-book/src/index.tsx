@@ -10,13 +10,13 @@ import {
   Span,
   Strong,
   Table,
-  Tag,
   Tbody,
   Td,
   Th,
   Thead,
   Tr,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../pale-tones';
 import { SectionBox, type SectionBoxProps } from '../section-box';
 
 export interface BookLevel {
@@ -134,9 +134,7 @@ export function OrderBook({
   const side = (name: string, color: 'danger' | 'success') => (
     <Tr>
       <Th colSpan={3} scope="rowgroup" pl="5" py="2">
-        <Tag color={color} isLight>
-          {name}
-        </Tag>
+        <PaleTag color={color}>{name}</PaleTag>
       </Th>
     </Tr>
   );

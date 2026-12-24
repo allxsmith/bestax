@@ -176,6 +176,7 @@
   "scenes": ["skim-lake"],
   "dependencies": {
     "@allxsmith/bestax-ai": "^1.6.0",
+    "@allxsmith/bestax-bulma": "^5.94.0",
     "@allxsmith/bestax-charts": "^1.8.0",
     "@fortawesome/fontawesome-free": "^7.2.0",
     "react-router": "^8.5.4"

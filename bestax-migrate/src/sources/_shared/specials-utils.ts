@@ -608,6 +608,7 @@ export const FIELD_SCOPED: ReadonlySet<string> = new Set([
   'DateInput',
   'DateRangeInput',
   'DateTimeInput',
+  'DateTimeRangeInput',
   'Dropzone',
   'File',
   'Input',

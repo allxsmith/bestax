@@ -6,6 +6,8 @@ import { TimeInput } from '../TimeInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
 import type { DateRangeValue } from '../DateRangeInputBase';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
+import type { DateTimeRangeValue } from '../DateTimeRangeInputBase';
 import { TimeRangeInput } from '../TimeRangeInput';
 import type { TimeRangeValue } from '../TimeRangeInputBase';
 
@@ -649,6 +651,60 @@ describe('TimeRangeInput, controlled', () => {
       return (
         <TimeRangeInput
           aria-label="Hours"
+          mobileNative={false}
+          openOnFocus={false}
+          value={value}
+          onChange={setValue}
+        />
+      );
+    };
+    render(<Owner />);
+    const input = fields()[1];
+    edit(input);
+    const typed = input.value;
+    leave(input);
+    expect(input.value).toBe(typed);
+  });
+});
+
+describe('DateTimeRangeInput, controlled', () => {
+  const start = new Date(2024, 5, 7, 9, 0);
+  const end = new Date(2024, 5, 7, 17, 0);
+
+  it.each([
+    ['start', 0],
+    ['end', 1],
+  ])(
+    'shows its owner’s %s again once the user leaves a refused change',
+    (_end, index) => {
+      const onChange = vi.fn();
+      render(
+        <DateTimeRangeInput
+          aria-label="Booking"
+          mobileNative={false}
+          openOnFocus={false}
+          value={[start, end]}
+          onChange={onChange}
+        />
+      );
+      const input = fields()[index];
+      const held = fields().map(field => field.value);
+
+      edit(input);
+      expect(onChange).toHaveBeenCalled();
+      expect(input.value).not.toBe(held[index]);
+
+      leave(input);
+      expect(fields().map(field => field.value)).toEqual(held);
+    }
+  );
+
+  it('keeps a change its owner takes', () => {
+    const Owner = () => {
+      const [value, setValue] = useState<DateTimeRangeValue>([start, end]);
+      return (
+        <DateTimeRangeInput
+          aria-label="Booking"
           mobileNative={false}
           openOnFocus={false}
           value={value}

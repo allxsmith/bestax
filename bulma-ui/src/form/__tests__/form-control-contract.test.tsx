@@ -21,6 +21,8 @@ import { DateRangeInput } from '../DateRangeInput';
 import { DateRangeInputBase } from '../DateRangeInputBase';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateTimeInputBase } from '../DateTimeInputBase';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
+import { DateTimeRangeInputBase } from '../DateTimeRangeInputBase';
 import { Dropzone } from '../Dropzone';
 import { File as FileInput } from '../File';
 import { Input } from '../Input';
@@ -731,6 +733,63 @@ const timeRanges = (
   ];
 };
 
+/** A range of dates and times, wrapper or base, in each of its modes. */
+const dateTimeRanges = (
+  control: string,
+  Range: React.ElementType,
+  field: boolean
+): Row[] => {
+  const base = (mode: PickerMode) => ({
+    control,
+    mode,
+    render: (props: Props) => <Range {...pickerProps[mode]} {...props} />,
+    field,
+    value: { sample: [FIRST, SECOND], empty: [null, null] },
+  });
+  const local: [string, string][] = [
+    ['f[start]', '2026-01-15T09:30'],
+    ['f[end]', '2026-01-20T09:30'],
+  ];
+  return [
+    {
+      ...base('text'),
+      change: { shape: 'value', drive: pickDays(22, 25), to: span(22, 25) },
+      clear: { drive: selectAllAndDelete, to: [null, null] },
+      posts: local,
+      known: { empty: gap(2927) },
+    },
+    {
+      ...base('native'),
+      change: {
+        shape: 'value',
+        drive: () => pickNative(0, '2026-01-10T09:30'),
+        to: span(10, 20),
+      },
+      clear: {
+        drive: () => {
+          pickNative(0, '');
+          pickNative(1, '');
+        },
+        to: [null, null],
+      },
+      posts: local,
+    },
+    {
+      ...base('inline'),
+      change: {
+        shape: 'value',
+        drive: pickInlineDays(22, 25),
+        to: span(22, 25),
+      },
+      posts: local,
+      known: {
+        ref: gap(2949),
+        empty: na('inlineNoField'),
+      },
+    },
+  ];
+};
+
 const openList: Drive = async user => {
   await user.click(field());
   await settle();
@@ -1134,6 +1193,8 @@ const rows: Row[] = [
   ...pickers('DateTimeInputBase', DateTimeInputBase, false, 'dateTime'),
   ...ranges('DateRangeInput', DateRangeInput, true),
   ...ranges('DateRangeInputBase', DateRangeInputBase, false),
+  ...dateTimeRanges('DateTimeRangeInput', DateTimeRangeInput, true),
+  ...dateTimeRanges('DateTimeRangeInputBase', DateTimeRangeInputBase, false),
   ...timeRanges('TimeRangeInput', TimeRangeInput, true),
   ...timeRanges('TimeRangeInputBase', TimeRangeInputBase, false),
   {

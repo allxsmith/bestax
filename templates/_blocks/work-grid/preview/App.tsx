@@ -13,6 +13,7 @@ import {
   Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import {
   PaletteCover,
   SlotCover,
@@ -253,10 +254,10 @@ export default function App() {
                     to={`/projects/${p.name}`}
                     tag={
                       p.archived ? (
-                        <Tag color="warning" isLight>
+                        <PaleTag color="warning">
                           <Icon name="box-archive" size="small" />
                           <span>Archived</span>
-                        </Tag>
+                        </PaleTag>
                       ) : (
                         <Link href={`#${p.kind}`}>
                           <Tag>{p.kind}</Tag>

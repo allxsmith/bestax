@@ -5,9 +5,9 @@ import {
   Container,
   Paragraph,
   Section,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import { ProductCard, salePercent } from './blocks/product-card';
 import type { Product } from './blocks/store-kit';
 import { Potted, type Plant } from './Pictures';
@@ -112,11 +112,11 @@ export default function App() {
                   }
                   badge={
                     badge ? (
-                      <Tag color={TAG_COLORS[badge]} isLight isRounded>
+                      <PaleTag color={TAG_COLORS[badge]} isRounded>
                         {badge === 'Sale' && product.was
                           ? `Sale -${salePercent(product.price, product.was)}%`
                           : badge}
-                      </Tag>
+                      </PaleTag>
                     ) : undefined
                   }
                   saved={saved.includes(product.id)}

@@ -13,9 +13,9 @@ import {
   Span,
   Steps,
   Strong,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../pale-tones';
 import { cartSummaryRows, type SummaryRow } from '../cart';
 import { formatMoney, type CartLine, type MoneyOptions } from '../store-kit';
 import type { Order, OrderTotals } from './types';
@@ -219,9 +219,9 @@ export function OrderThanks({
 }) {
   return (
     <Block mb="6" textAlign={centered ? 'centered' : undefined}>
-      <Tag color="success" isLight size="large" mb="4" aria-hidden="true">
+      <PaleTag color="success" size="large" mb="4" aria-hidden="true">
         <Icon name="check" />
-      </Tag>
+      </PaleTag>
       <Title as="h1" textSize="2" mb="3">
         {title}
       </Title>
@@ -233,16 +233,10 @@ export function OrderThanks({
           </>
         )}
       </Paragraph>
-      <Tag
-        color="info"
-        isLight
-        isRounded
-        size="medium"
-        className="checkout-demo"
-      >
+      <PaleTag color="info" isRounded size="medium" className="checkout-demo">
         <Icon name="compass" variant="regular" size="small" />
         <span>Demo: see the viewer's inbox</span>
-      </Tag>
+      </PaleTag>
     </Block>
   );
 }

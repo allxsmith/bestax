@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import {
+  Block,
   Button,
   Buttons,
   Cascader,
@@ -7,7 +8,6 @@ import {
   ColorSwatch,
   Combobox,
   Dialog,
-  Fieldset,
   Flex,
   Icon,
   LocaleProvider,
@@ -21,8 +21,9 @@ import {
   Slider,
   Span,
   Switch,
-  TimeInput,
+  TimeRangeInput,
   Toast,
+  type TimeRangeValue,
 } from '@allxsmith/bestax-bulma';
 import { useColorMode, type ColorMode } from '../../blocks/color-scheme';
 import { saveFile } from '../../blocks/file-save';
@@ -76,8 +77,13 @@ export function SettingsGeneral() {
     'Europe/London'
   );
   const [quiet, setQuiet] = useVisitState('general:quiet', false);
-  const [from, setFrom] = useVisitState<Date | null>('general:from', at(22));
-  const [until, setUntil] = useVisitState<Date | null>('general:until', at(7));
+  const [hours, setHours] = useVisitState<TimeRangeValue>('general:hours', [
+    at(22),
+    at(7),
+  ]);
+  const [from, until] = hours;
+  // Only the time of day counts, and an end at the start is a whole day later.
+  const overnight = from && until && TIME.format(until) <= TIME.format(from);
   const [asking, setAsking] = useState(false);
   const [note, setNote] = useState<string>();
 
@@ -259,12 +265,28 @@ export function SettingsGeneral() {
         >
           Hold notifications during quiet hours
         </Switch>
-        <Fieldset legend="Quiet hours" disabled={!quiet}>
-          <Flex gap="4" flexWrap="wrap">
-            <TimeInput label="From" value={from} onChange={setFrom} />
-            <TimeInput label="Until" value={until} onChange={setUntil} />
-          </Flex>
-        </Fieldset>
+        <Block mt="4" style={{ maxWidth: '26rem' }}>
+          <TimeRangeInput
+            label="Quiet hours"
+            value={hours}
+            onChange={setHours}
+            disabled={!quiet}
+            allowOvernight
+            hourFormat="12"
+            format="h:mm A"
+            locale="en-US"
+            mobileNative={false}
+            // One icon rather than two, so both times fit on a narrow phone.
+            iconLeftName=""
+            triggerIconName="clock"
+            message={
+              overnight &&
+              (until.getHours() < 12
+                ? 'Ends the next morning.'
+                : 'Ends the next day.')
+            }
+          />
+        </Block>
       </Panel>
 
       <Panel icon="shield-halved" title="Privacy and your data">
