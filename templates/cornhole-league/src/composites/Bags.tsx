@@ -69,16 +69,33 @@ export function BagDots({
 export function BagLegend() {
   return (
     <Flex gap="4" flexWrap="wrap" textSize="7" textColor="grey">
-      <IconText>
-        <Icon name="circle" size="small" />
+      <IconText
+        iconProps={{ name: 'circle', size: 'small' }}
+        display="inline-flex"
+        alignItems="center"
+        flexWrap="nowrap"
+      >
         <span>In the hole, 3</span>
       </IconText>
-      <IconText>
-        <Icon name="square" size="small" colorShade="70" textColor="grey" />
+      <IconText
+        iconProps={{
+          name: 'square',
+          size: 'small',
+          colorShade: '70',
+          textColor: 'grey',
+        }}
+        display="inline-flex"
+        alignItems="center"
+        flexWrap="nowrap"
+      >
         <span>On the board, 1</span>
       </IconText>
-      <IconText>
-        <Icon name="circle" variant="regular" size="small" />
+      <IconText
+        iconProps={{ name: 'circle', variant: 'regular', size: 'small' }}
+        display="inline-flex"
+        alignItems="center"
+        flexWrap="nowrap"
+      >
         <span>Off, 0</span>
       </IconText>
     </Flex>

@@ -1,5 +1,6 @@
 // What the signed-in person has in a market: a position while it trades, and
 // what it paid once it is over.
+import { useId } from 'react';
 import { useNavigate } from 'react-router';
 import {
   Block,
@@ -19,6 +20,7 @@ import type { Position } from '../data/account.ts';
 import { outcomeName, type Market } from '../data/markets.ts';
 import { count, percent, play, price } from './format.ts';
 import { Fact, Gain, SideTag } from './marks.tsx';
+import { useNextFocus } from './useNextFocus.ts';
 import { useSay } from './useSay.tsx';
 
 /** A position's Yes or No, which answer it is on, and how much of it. */
@@ -94,8 +96,11 @@ export function ResultCard({ market }: { market: Market }) {
   const pays = settled.reduce((sum, { value }) => sum + value, 0);
   const gain = settled.reduce((sum, position) => sum + position.gain, 0);
   const cost = pays - gain;
+  const claimedId = useId();
+  const focusNext = useNextFocus();
   const claim = async () => {
     let cents = 0;
+    focusNext(() => document.getElementById(claimedId));
     const done = await run(async () => {
       ({ cents } = await marketApi.claim(market.id));
     });
@@ -135,7 +140,7 @@ export function ResultCard({ market }: { market: Market }) {
           </Button>
         </>
       ) : claimed?.length ? (
-        <Paragraph mb="3">
+        <Paragraph id={claimedId} tabIndex={-1} mb="3">
           Claimed.{' '}
           <Strong>
             {play(claimed.reduce((sum, { cents }) => sum + cents, 0))}

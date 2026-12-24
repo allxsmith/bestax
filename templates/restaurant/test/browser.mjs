@@ -24,6 +24,58 @@
 
 const PHONES = [320, 360, 375, 390, 768];
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Leaves `field` for its form's send button, pressed before a word is said. */
+const leaveToSend = async field => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(async input => {
+    input.focus();
+    input.blur();
+    await new Promise(done => setTimeout(done));
+    input.form.querySelector('[type="submit"]').click();
+  });
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** A Wednesday and a Sunday evening, open both nights. */
 const EVENINGS = {
   wednesday: '2026-12-23T18:00:00',
@@ -326,11 +378,46 @@ const SCENARIOS = {
     expect(
       'a day that is not one is refused beside the field',
       (await date.getAttribute('aria-invalid')) === 'true' &&
-        (await form.getByText('Enter the day as MM/DD/YYYY').count()) === 1
+        (await form
+          .locator('.help')
+          .filter({ hasText: 'Enter the day as MM/DD/YYYY' })
+          .count()) === 1
+    );
+    expect(
+      'and said aloud',
+      await saidAloud(form, 'Enter the day as MM/DD/YYYY')
+    );
+    await leaveThenFill(date, '02/30/2027', '2027-02-14');
+    expect(
+      'a day filled in at once leaves nothing to say',
+      await staysQuiet(form, 'Enter the day as MM/DD/YYYY')
+    );
+    // The focus goes to the name, which says nothing of the date.
+    await date.fill('02/30/2027');
+    await leaveToSend(date);
+    expect(
+      'a send that stops at the name still says it',
+      await saidAloud(form, 'Enter the day as MM/DD/YYYY')
     );
     await leave('02/14/2027');
+    expect(
+      'until a day is read',
+      (await date.getAttribute('aria-invalid')) === null
+    );
     await form.getByLabel('Your name').fill('Ruth Adebayo');
     await form.getByRole('textbox', { name: 'Email' }).fill('ruth@example.com');
+    await date.fill('02/30/2027');
+    await leaveToSend(date);
+    expect(
+      'a send that stops at the date keeps how to write it, and says it once',
+      (await date.evaluate(input => input === document.activeElement)) &&
+        (await form
+          .locator('.help')
+          .filter({ hasText: 'Enter the day as MM/DD/YYYY' })
+          .count()) === 1 &&
+        (await staysQuiet(form, 'Enter the day as MM/DD/YYYY'))
+    );
+    await leave('02/14/2027');
     await form.getByRole('button', { name: /send|inquir/i }).click();
     await page
       .getByText(/February 14/)

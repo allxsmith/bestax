@@ -215,7 +215,8 @@ export interface SliderRangeProps extends SliderBaseProps {
  * `Field`.
  * @helperProps Helper props go on the `.slider` wrapper `<div>`, with
  * `className`. The other attributes go on the `<input>`, the low thumb's in
- * range mode, where `aria-invalid` and `aria-errormessage` go on both thumbs.
+ * range mode, where `form`, `aria-invalid`, `aria-errormessage`,
+ * `aria-readonly` and `aria-disabled` go on both thumbs.
  * @extraProp {boolean} [disabled=false] - Whether the slider is disabled.
  * @extraProp {string} [className] - Additional CSS classes.
  * @extraProp {React.Ref<HTMLInputElement>} [ref] - Ref forwarded to the `<input>`, the low thumb's in range mode.
@@ -1204,9 +1205,12 @@ export const Slider = forwardRef<HTMLInputElement, SliderProps>(
           aria-orientation={isVertical ? 'vertical' : undefined}
           {...highThumb.aria}
           {...getAriaProps(currentRange[1])}
-          // The state a caller reports is the whole range's, so the high
-          // thumb says it too (#2930).
+          // The state a caller reports is the whole range's (#2930), and so is
+          // the form it posts to (#3145), so the high thumb takes them too.
           {...splitControlState(thumbRest).control}
+          form={thumbRest.form}
+          aria-readonly={thumbRest['aria-readonly']}
+          aria-disabled={thumbRest['aria-disabled']}
           aria-describedby={messageId}
           name={nameHigh}
         />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Block,
   Box,
@@ -18,6 +18,7 @@ import { Band } from '../blocks/marketing-kit';
 import { saveEvents } from '../composites/calendar';
 import { isEmail, problemProps, send, type Problems } from '../composites/form';
 import { IconLine } from '../composites/IconLine';
+import { OnTheList, onTheListId } from '../composites/OnTheList';
 import { Optional } from '../composites/Optional';
 import { PageHead } from '../composites/PageHead';
 import { SHIFTS } from '../content';
@@ -69,6 +70,23 @@ export function Volunteer() {
   // answer after the fields have changed, or the dialog has moved on.
   const [sent, setSent] = useState<Partial<Record<string, typeof EMPTY>>>({});
   const thanks = shift && sent[shift.id];
+  // The shifts this visitor is on, by id, which stay when `sent` starts over.
+  const [mine, setMine] = useState<string[]>([]);
+  // A shift signed up for loses its button, and the focus with it when the
+  // dialog closes or a late answer lands. Its note takes the focus instead.
+  const landedRef = useRef<string>(undefined);
+  useEffect(() => {
+    const id = landedRef.current;
+    if (shift || !id) return;
+    landedRef.current = undefined;
+    const { activeElement: now, body } = document;
+    // The closed dialog's own button can still hold it, out of sight.
+    if (!now || now === body || now.getClientRects().length === 0)
+      document
+        .getElementById(onTheListId(id))
+        // They may have scrolled on to another shift by now.
+        ?.focus({ preventScroll: true });
+  }, [shift, mine]);
 
   const open = groups
     .flatMap(({ items }) => items)
@@ -89,6 +107,7 @@ export function Volunteer() {
     setProblems({});
     // Picked again, a shift starts over, for somebody else to join it.
     setSent(now => ({ ...now, [event.id]: undefined }));
+    if (mine.includes(event.id)) setValues(EMPTY);
   };
 
   const submit = async () => {
@@ -113,6 +132,8 @@ export function Volunteer() {
       }))
     );
     setSent(now => ({ ...now, [shift.id]: values }));
+    setMine(now => [...new Set([...now, shift.id])]);
+    landedRef.current = shift.id;
   };
 
   return (
@@ -142,7 +163,17 @@ export function Volunteer() {
               layout="lines"
               boxed
               tile={false}
-              signUp={{ label: 'Sign up', icon: 'hand', onSelect: pick }}
+              signUp={{
+                label: 'Sign up',
+                icon: 'hand',
+                onSelect: pick,
+                for: ({ id }) => !mine.includes(id),
+              }}
+              actions={event =>
+                mine.includes(event.id) && (
+                  <OnTheList shift={event} onAdd={pick} />
+                )
+              }
             />
           </Column>
           <Column sizeDesktop="4">

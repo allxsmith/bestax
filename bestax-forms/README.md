@@ -18,8 +18,7 @@ npm install @allxsmith/bestax-forms react-hook-form zod
 
 ```tsx
 import { z } from 'zod';
-import { Input } from '@allxsmith/bestax-bulma';
-import { Form, FormField, FormSubmit, useForm } from '@allxsmith/bestax-forms';
+import { Form, FormInput, FormSubmit, useForm } from '@allxsmith/bestax-forms';
 
 const schema = z.object({
   name: z.string().min(1, 'Enter your name'),
@@ -31,16 +30,8 @@ function Signup() {
 
   return (
     <Form form={form} onSubmit={values => save(values)}>
-      <FormField
-        name="name"
-        control={form.control}
-        render={({ field }) => <Input label="Name" {...field} />}
-      />
-      <FormField
-        name="email"
-        control={form.control}
-        render={({ field }) => <Input label="Email" type="email" {...field} />}
-      />
+      <FormInput name="name" label="Name" autoComplete="name" />
+      <FormInput name="email" label="Email" type="email" autoComplete="email" />
       <FormSubmit color="primary">Sign up</FormSubmit>
     </Form>
   );
@@ -52,13 +43,48 @@ function Signup() {
   Form returns, unchanged.
 - **[`Form`](https://bestax.io/docs/api/forms/form)** renders the `<form>`, provides the form to
   everything inside, and calls `onSubmit` with the valid values.
-- **[`FormField`](https://bestax.io/docs/api/forms/formfield)** binds one field to any control. Its
-  `render` gets props to spread on a bestax control, with the field's error among them as
-  `color="danger"`, `aria-invalid` and `message`.
+- **A bound control** is a bestax-bulma form control with `Form` in front of its name:
+  [`FormInput`](https://bestax.io/docs/api/forms/forminput) is `Input`. It takes the control's own
+  props and the `name` of its field, and shows the field's error. They're
+  [listed below](#bound-controls).
 - **[`FormSubmit`](https://bestax.io/docs/api/forms/formsubmit)** is a submit `Button` that loads
   while the form submits.
+- **[`FormField`](https://bestax.io/docs/api/forms/formfield)** binds one field to a
+  control that has no bound component, such as one of your own. Its `render` gets props to spread
+  on a bestax control, with the field's error among them as `color="danger"`, `aria-invalid` and
+  `message`.
 - **[`useFormField`](https://bestax.io/docs/api/forms/useformfield)** is the hook `FormField` is
   written with, for a bound control of your own.
+
+## Bound controls
+
+- **Text:** [`FormInput`](https://bestax.io/docs/api/forms/forminput),
+  [`FormTextArea`](https://bestax.io/docs/api/forms/formtextarea),
+  [`FormPasswordInput`](https://bestax.io/docs/api/forms/formpasswordinput),
+  [`FormPinInput`](https://bestax.io/docs/api/forms/formpininput),
+  [`FormAutocomplete`](https://bestax.io/docs/api/forms/formautocomplete)
+- **Choices:** [`FormCheckbox`](https://bestax.io/docs/api/forms/formcheckbox),
+  [`FormCheckboxes`](https://bestax.io/docs/api/forms/formcheckboxes),
+  [`FormCheckboxCard`](https://bestax.io/docs/api/forms/formcheckboxcard),
+  [`FormSwitch`](https://bestax.io/docs/api/forms/formswitch),
+  [`FormRadios`](https://bestax.io/docs/api/forms/formradios),
+  [`FormSelect`](https://bestax.io/docs/api/forms/formselect),
+  [`FormCombobox`](https://bestax.io/docs/api/forms/formcombobox),
+  [`FormTreeSelect`](https://bestax.io/docs/api/forms/formtreeselect),
+  [`FormCascader`](https://bestax.io/docs/api/forms/formcascader)
+- **Numbers:** [`FormNumberinput`](https://bestax.io/docs/api/forms/formnumberinput),
+  [`FormSlider`](https://bestax.io/docs/api/forms/formslider),
+  [`FormRate`](https://bestax.io/docs/api/forms/formrate)
+- **Dates and times:** [`FormDateInput`](https://bestax.io/docs/api/forms/formdateinput),
+  [`FormDateRangeInput`](https://bestax.io/docs/api/forms/formdaterangeinput),
+  [`FormTimeInput`](https://bestax.io/docs/api/forms/formtimeinput),
+  [`FormDateTimeInput`](https://bestax.io/docs/api/forms/formdatetimeinput),
+  [`FormTimeGrid`](https://bestax.io/docs/api/forms/formtimegrid)
+- **Colors, tags and files:** [`FormColorInput`](https://bestax.io/docs/api/forms/formcolorinput),
+  [`FormColorPicker`](https://bestax.io/docs/api/forms/formcolorpicker),
+  [`FormTaginput`](https://bestax.io/docs/api/forms/formtaginput),
+  [`FormFile`](https://bestax.io/docs/api/forms/formfile),
+  [`FormDropzone`](https://bestax.io/docs/api/forms/formdropzone)
 
 ## Design
 
@@ -76,13 +102,10 @@ function Signup() {
 
 ## Documentation
 
-- [Form](https://bestax.io/docs/api/forms/form), with the install steps
-- [FormField](https://bestax.io/docs/api/forms/formfield)
-- [FormSubmit](https://bestax.io/docs/api/forms/formsubmit)
-- [useForm](https://bestax.io/docs/api/forms/useform)
-- [useFormField](https://bestax.io/docs/api/forms/useformfield)
-- [The plan](https://github.com/allxsmith/bestax/issues/2911): a bound component for each form
-  control, a guide and recipes are on the way.
+- [Forms guide](https://bestax.io/docs/guides/library/forms)
+- [API reference](https://bestax.io/docs/category/forms)
+- [Storybook](https://bestax.io/storybook/?path=/docs/forms-form--docs)
+- [Forms tracker](https://github.com/allxsmith/bestax/issues/2911), for what's planned
 
 ## License
 

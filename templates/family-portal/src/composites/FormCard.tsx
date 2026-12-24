@@ -1,16 +1,15 @@
 // A form in a modal card, which closes once what it sends has gone through.
-// Each opening starts a fresh one, and
-// what it did is said to a screen reader.
+// What's wrong shows beside each field and in a line over the form, which
+// takes focus so it's heard. Each opening starts a fresh one, and what it did
+// is said to a screen reader.
 import { useRef, useState, type FormEvent, type ReactNode } from 'react';
-import {
-  Box,
-  Button,
-  Buttons,
-  Modal,
-  StatusRegion,
-} from '@allxsmith/bestax-bulma';
+import { Button, Buttons, Modal, StatusRegion } from '@allxsmith/bestax-bulma';
 import { errorMessage } from '../blocks/auth-kit';
+import { ErrorNote } from './ErrorNote';
 import { usePortal } from './usePortal';
+
+/** What's wrong with each field that needs a look, by its name. */
+export type Wrong = Partial<Record<string, string>>;
 
 interface Line {
   id: string;
@@ -24,6 +23,7 @@ export function FormCard({
   submitLabel,
   open,
   onClose,
+  check,
   send,
   sent,
   children,
@@ -33,13 +33,19 @@ export function FormCard({
   submitLabel: string;
   open: boolean;
   onClose: () => void;
+  /** What needs a look before it's sent. Nothing found, it goes. */
+  check: (form: FormData) => Wrong;
   send: (form: FormData) => Promise<unknown>;
   /** What to say once it has gone through, where the page stays as it is. */
   sent?: string;
-  children: ReactNode;
+  /** The fields, given what's wrong with them. */
+  children: (wrong: Wrong) => ReactNode;
 }) {
   const { refresh } = usePortal();
-  const [error, setError] = useState<string>();
+  const [wrong, setWrong] = useState<Wrong>({});
+  const [failed, setFailed] = useState<string>();
+  // Each try shows its own error, so each moves focus to it.
+  const [tries, setTries] = useState(0);
   const [busy, setBusy] = useState(false);
   const [said, setSaid] = useState<Line[]>([]);
   const sending = useRef(false);
@@ -49,9 +55,11 @@ export function FormCard({
     setWasOpen(open);
     if (open) {
       setOpening(n => n + 1);
-      setError(undefined);
+      setWrong({});
+      setFailed(undefined);
     }
   }
+  const count = Object.keys(wrong).length;
   // A form that's sending stays open, so what comes back has a place to show.
   const close = () => {
     if (!busy) onClose();
@@ -59,10 +67,16 @@ export function FormCard({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (sending.current) return;
-    sending.current = true;
     const form = new FormData(event.currentTarget);
+    const found = check(form);
+    setWrong(found);
+    setFailed(undefined);
+    if (Object.keys(found).length) {
+      setTries(n => n + 1);
+      return;
+    }
+    sending.current = true;
     setBusy(true);
-    setError(undefined);
     try {
       await send(form);
       onClose();
@@ -72,7 +86,8 @@ export function FormCard({
         ]);
       await refresh();
     } catch (problem) {
-      setError(errorMessage(problem));
+      setFailed(errorMessage(problem));
+      setTries(n => n + 1);
     } finally {
       sending.current = false;
       setBusy(false);
@@ -96,21 +111,16 @@ export function FormCard({
           </Buttons>
         }
       >
-        <form id={id} key={opening} onSubmit={submit}>
-          {error && (
-            <Box
-              shadow="shadowless"
-              bgColor="danger"
-              backgroundColorShade="soft"
-              textColor="danger"
-              colorShade="bold"
-              role="alert"
-              mb="5"
-            >
-              {error}
-            </Box>
+        <form id={id} key={opening} onSubmit={submit} noValidate>
+          {(count > 0 || failed) && (
+            <ErrorNote tries={tries}>
+              {failed ??
+                (count === 1
+                  ? 'One field needs a look before this can go.'
+                  : `${count} fields need a look before this can go.`)}
+            </ErrorNote>
           )}
-          {children}
+          {children(wrong)}
         </form>
       </Modal>
       <StatusRegion items={said} describe={textOf} />

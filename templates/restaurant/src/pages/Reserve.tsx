@@ -132,13 +132,17 @@ export function Reserve() {
                 </Button>
               </AskUs>
               <Box shadow="shadowless" bgColor="scheme-main-ter">
-                <IconText textWeight="semibold">
-                  <Icon
-                    name="phone"
-                    textColor="primary"
-                    colorShade="on-scheme"
-                  />
-                  <span>Rather call?</span>
+                <IconText
+                  iconProps={{
+                    name: 'phone',
+                    textColor: 'primary',
+                    colorShade: 'on-scheme',
+                  }}
+                  display="inline-flex"
+                  flexWrap="nowrap"
+                  textWeight="semibold"
+                >
+                  Rather call?
                 </IconText>
                 <Paragraph mt="1">
                   We answer from 2 PM, Tuesday to Sunday.

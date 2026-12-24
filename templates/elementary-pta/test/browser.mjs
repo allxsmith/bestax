@@ -136,8 +136,11 @@ const SCENARIOS = {
   async buttons({ browser, app, expect }) {
     for (const path of PAGES) {
       const page = await open(browser, app, path, 390);
+      // The page viewer's tab has a shape of its own, and it mounts in a root
+      // outside the template's.
       const square = await page.locator('.button').evaluateAll(all =>
         all
+          .filter(one => !one.closest('[data-page-viewer-root]'))
           .filter(one => !one.closest('.has-addons, .field.is-grouped'))
           .filter(
             one =>
@@ -230,6 +233,96 @@ const SCENARIOS = {
       }
     );
     await page.close();
+  },
+
+  async 'on the list'({ browser, app, expect }) {
+    for (const width of [1280, 320]) {
+      const page = await open(browser, app, '/volunteer', width, holdSends);
+      const dialog = page.getByRole('dialog');
+      const row = shift =>
+        page.getByRole('listitem').filter({
+          has: page.getByRole('heading', { name: shift, exact: true }),
+        });
+      const signs = async (button, name) => {
+        await button.click();
+        const field = dialog.getByLabel('Your name');
+        const email = dialog.getByRole('textbox', { name: 'Email' });
+        const start = [await field.inputValue(), await email.inputValue()];
+        await field.fill(name);
+        await email.fill('sam.rivera@example.com');
+        await dialog.getByRole('button', { name: 'Sign me up' }).click();
+        return start;
+      };
+      const isNoted = shift =>
+        row(shift)
+          .getByText('You’re on the list')
+          .evaluate(words => words.closest('.tag') === document.activeElement);
+      const done = async () => {
+        await release(page);
+        await dialog.getByRole('button', { name: 'Done' }).click();
+        await dialog.waitFor({ state: 'hidden' });
+      };
+
+      const clean = row('Clean up');
+      await signs(clean.getByRole('button', { name: /^Sign up:/ }), 'Sam');
+      await done();
+      expect(
+        `a shift signed up for says so, and not to sign up, at ${width}px`,
+        (await clean.getByText('You’re on the list').isVisible()) &&
+          (await clean.getByRole('button', { name: /^Sign up:/ }).count()) ===
+            0,
+        await clean.innerText()
+      );
+      expect(
+        `and its note takes the focus the button had at ${width}px`,
+        await isNoted('Clean up')
+      );
+      expect(
+        `the page is no wider than a ${width}px window`,
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth
+        )
+      );
+
+      const start = await signs(
+        clean.getByRole('button', { name: /^Add someone:/ }),
+        'Alex'
+      );
+      await done();
+      expect(
+        `somebody else can take a spot, from an empty form, at ${width}px`,
+        start.join('') === '' && (await clean.innerText()).includes('2 of 3'),
+        { start, row: await clean.innerText() }
+      );
+
+      const last = row('Set up the tables');
+      await signs(last.getByRole('button', { name: /^Sign up:/ }), 'Sam');
+      await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const footer = () =>
+        page
+          .getByRole('contentinfo')
+          .evaluate(foot => Math.round(foot.getBoundingClientRect().top));
+      const before = await footer();
+      await release(page);
+      await last.getByText('You’re on the list').waitFor();
+      expect(
+        `the last spot leaves nothing to add, at ${width}px`,
+        (await last.getByRole('button').count()) === 0
+      );
+      expect(
+        `a sign-up that lands after the dialog closes moves the focus too, at ${width}px`,
+        await isNoted('Set up the tables')
+      );
+      const after = await footer();
+      expect(
+        `and leaves the page where they scrolled it, at ${width}px`,
+        Math.abs(after - before) <= 1,
+        { before, after }
+      );
+      await page.close();
+    }
   },
 
   async 'two shifts'({ browser, app, expect }) {
@@ -434,6 +527,57 @@ const SCENARIOS = {
       await page.close();
     }
   },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-after-a-section-link'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.endsWith(address));
+          // Some browsers go to the section a moment after the address changes.
+          await page.waitForTimeout(300);
+        };
+        await page.goto(new URL('/events', app).href);
+        await page.locator('a[href="#main"]').first().waitFor();
+        await leaveAt('the page scrolls', 150);
+        await press('a[href="#main"]', '#main');
+        await leaveAt('and so does its section', 500);
+        await page.goBack();
+        await isAt('Back returns to where the link was followed', 150);
+        await page.goForward();
+        await isAt('and Forward to where the section was left', 500);
+        // Keeps its place: the filter changes only the list.
+        await leaveAt('the page scrolls again', 60);
+        await press('main [role="radio"]:text-is("Meeting")', 'kind=Meeting');
+        await isAt('a filter leaves the page where it is', 60);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -459,7 +603,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         results.push({ scenario: name, step, ok: Boolean(ok), detail: said });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

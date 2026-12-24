@@ -43,6 +43,8 @@ import { TextAreaBase } from '../TextAreaBase';
 import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
 import { TimeInputBase } from '../TimeInputBase';
+import { TimeRangeInput } from '../TimeRangeInput';
+import { TimeRangeInputBase } from '../TimeRangeInputBase';
 import { TreeSelect } from '../TreeSelect';
 import { focusControl } from '../../helpers/focusControl';
 
@@ -622,6 +624,66 @@ const ranges = (
   ];
 };
 
+/** A time range, wrapper or base, in each of its modes. */
+const timeRanges = (
+  control: string,
+  Range: React.ElementType,
+  field: boolean
+): Row[] => {
+  const hours = (start: number, end: number) => (value: unknown) =>
+    Array.isArray(value) &&
+    value.length === 2 &&
+    atHour(start)(value[0]) &&
+    atHour(end)(value[1]);
+  const base = (mode: PickerMode) => ({
+    control,
+    mode,
+    render: (props: Props) => <Range {...pickerProps[mode]} {...props} />,
+    field,
+    value: {
+      sample: [FIRST, new Date(2026, 0, 15, 17, 0)],
+      empty: [null, null],
+    },
+    posts: [
+      ['f[start]', '09:30'],
+      ['f[end]', '17:00'],
+    ] as [string, string][],
+  });
+  return [
+    {
+      ...base('text'),
+      change: { shape: 'value', drive: stepHour(true), to: hours(10, 17) },
+      clear: { drive: selectAllAndDelete, to: [null, null] },
+      known: { empty: gap(2927), reset: gap(2920) },
+    },
+    {
+      ...base('native'),
+      change: {
+        shape: 'value',
+        drive: () => pickNative(0, '10:30'),
+        to: hours(10, 17),
+      },
+      clear: {
+        drive: () => {
+          pickNative(0, '');
+          pickNative(1, '');
+        },
+        to: [null, null],
+      },
+      known: { reset: gap(2920) },
+    },
+    {
+      ...base('inline'),
+      change: { shape: 'value', drive: stepHour(false), to: hours(10, 17) },
+      known: {
+        ref: gap(2949),
+        empty: na('inlineNoField'),
+        reset: gap(2920),
+      },
+    },
+  ];
+};
+
 const openList: Drive = async user => {
   await user.click(field());
   await settle();
@@ -1033,6 +1095,8 @@ const rows: Row[] = [
   ...pickers('DateTimeInputBase', DateTimeInputBase, false, 'dateTime'),
   ...ranges('DateRangeInput', DateRangeInput, true),
   ...ranges('DateRangeInputBase', DateRangeInputBase, false),
+  ...timeRanges('TimeRangeInput', TimeRangeInput, true),
+  ...timeRanges('TimeRangeInputBase', TimeRangeInputBase, false),
   {
     control: 'Calendar',
     mode: 'single',

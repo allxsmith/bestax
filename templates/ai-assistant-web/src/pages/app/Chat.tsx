@@ -252,7 +252,11 @@ function ConversationView({
           />
         )}
         {!busy && !queued && !capped && next.length > 0 && (
-          <Buttons mb="2" aria-label="Follow-ups the demo can answer">
+          <Buttons
+            mb="2"
+            role="group"
+            aria-label="Follow-ups the demo can answer"
+          >
             {next.slice(0, 2).map(prompt => (
               <Button
                 key={prompt.prompt}

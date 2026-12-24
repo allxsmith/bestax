@@ -19,7 +19,9 @@ says how to move to a real backend.
   `requireFreshCheck` from `mocks/freshCheck.ts`, wrap the route's action in `withStepUp`, and
   show `StepUpDialog` with the `stepUp` it answers. Never write a second "confirm it's you".
 - Roles live on the account (`owner`, `admin`, `member`), and the team is every account. Change
-  one through `teamApi.setRole`, which keeps the team an owner. If the app has a team page, give
+  one through `teamApi.setRole`, which keeps the team an owner. Take someone off the team with
+  `RemoveButton`, `RemoveDialog` and `removeAction(form)`, which only an owner may do and which
+  deletes their account, never by hiding them in the page. If the app has a team page, give
   its path to `configureAuth` as `teamPath`, so the security center sends the team's only owner
   there before deleting the account.
 - People join the team by invitation: put `InviteButton`, `InviteDialog` and `PendingInvitations`

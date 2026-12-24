@@ -60,7 +60,8 @@
     "order-ticket",
     "section-box",
     "site-footer",
-    "site-navbar"
+    "site-navbar",
+    "scroll-memory"
   ],
   "scenes": ["card-art", "sapling-on-a-chart"],
   "dependencies": {

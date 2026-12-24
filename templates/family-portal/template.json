@@ -11,15 +11,15 @@
   "pages": [
     {
       "path": "/",
+      "title": "Today"
+    },
+    {
+      "path": "/sign-in",
       "title": "Sign in"
     },
     {
       "path": "/sign-up",
       "title": "Sign up"
-    },
-    {
-      "path": "/app",
-      "title": "Today"
     },
     {
       "path": "/app/timetable",
@@ -56,13 +56,8 @@
     {
       "path": "/app/account/security",
       "title": "Security"
-    },
-    {
-      "path": "/app/account/two-factor",
-      "title": "Two-factor sign-in"
     }
   ],
-  "card": "/app",
   "blocks": [
     "activity-feed",
     "app-shell",

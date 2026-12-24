@@ -39,6 +39,16 @@ const NOON = new Date('2027-02-19T12:00:00Z');
 /** A day whose next wave opens on September 30, as long as a date gets. */
 const LONG = new Date('2027-09-18T12:00:00Z');
 
+/** Presses a plain link to a section, as a visitor does. */
+const pressLink = (page, hash) =>
+  page.evaluate(to => {
+    const link = document.createElement('a');
+    link.href = to;
+    document.querySelector('main').append(link);
+    link.click();
+    link.remove();
+  }, hash);
+
 export async function run({
   playwright,
   url,
@@ -103,8 +113,8 @@ export async function run({
     await page.getByRole('button', { name: 'Remove me from the list' }).click();
     await titled(page, 'You’re off the list');
   };
-  // Through the site's own links, since a load starts the line again. The page
-  // before may have a field of the same name, so this waits for the title.
+  // The page before may have a field of the same name, so this waits for the
+  // title.
   const askForSpot = async page => {
     await page.getByRole('link', { name: 'Check your spot' }).first().click();
     await titled(page, 'Check your spot');
@@ -138,6 +148,14 @@ export async function run({
         'at the end of it',
         (await shows(page.getByText('#413', { exact: true }))) &&
           (await shows(page.getByText('413 developers in line')))
+      );
+      await page.reload();
+      await titled(page, 'You’re in line');
+      const kept = await page.locator('main').innerText();
+      record(
+        'and still their own when the page is loaded again',
+        kept.includes('We saved a spot for ines@example.com') &&
+          kept.includes('#413')
       );
       await page.getByRole('link', { name: 'tapewright' }).first().click();
       record(
@@ -289,7 +307,29 @@ export async function run({
         (await titled(page, 'Your spot')) &&
           (await shows(page.getByText('The spot for ines@example.com')))
       );
+      await page.goto(`${base}joined`);
+      record(
+        'which is still confirmed when a page is loaded again',
+        await shows(page.getByText('We’ll write to ines@example.com'))
+      );
       await page.close();
+
+      const phone = await open('confirm', 320);
+      const card = await phone.locator('main .box').boundingBox();
+      const boxes = await phone.locator('.pin-input-box').evaluateAll(all =>
+        all.map(box => {
+          const { left, right } = box.getBoundingClientRect();
+          return { left, right };
+        })
+      );
+      record(
+        'the boxes for the code keep inside the card at 320 px',
+        boxes.length === 6 &&
+          boxes[0].left > card.x &&
+          boxes[5].right < card.x + card.width,
+        `${boxes[0]?.left} to ${boxes[5]?.right} in ${card.x} to ${card.x + card.width}`
+      );
+      await phone.close();
     }
 
     if (scenarios.includes('spot')) {
@@ -357,6 +397,10 @@ export async function run({
         'nobody is offered the wave they are already in',
         !(await card.innerText()).includes('friends put you in wave')
       );
+      record(
+        'the steps say how many friends have joined',
+        (await page.getByLabel('2 of 3 friends have joined').count()) === 1
+      );
       await page.goto(`${base}spot/${link.split('/').pop()}`);
       record(
         'the link shared doesn’t open the spot',
@@ -387,11 +431,13 @@ export async function run({
         'and stops offering places after the third',
         await shows(page.getByText('as far as friends go'))
       );
-      await page.goto(`${base}joined`);
+      await page.goto(`${base}w/no-such-code`);
       record(
-        'the steps say how many friends have joined',
-        (await page.getByLabel('2 of 3 friends have joined').count()) === 1
+        'an invite nobody has says so',
+        await titled(page, 'We don’t know that invite link')
       );
+      await join(page, 'noor@example.com');
+      record('and still lets you join', await titled(page, 'You’re in line'));
       await page.close();
     }
 
@@ -578,9 +624,7 @@ export async function run({
       await page.goto('about:blank');
       await page.goto(`${base}why`);
       await go(page, '/build-log', '#release-week-7');
-      await page.evaluate(() => {
-        window.location.hash = '#release-week-7';
-      });
+      await pressLink(page, '#release-week-7');
       await page.waitForTimeout(200);
       await scrollTo(page, 150);
       await go(page, '/why', '.tape-why');
@@ -603,9 +647,7 @@ export async function run({
       await page.setViewportSize({ width: 1280, height: 500 });
       await page.goto(`${base}build-log#release-week-9`);
       await near(page, 'release-week-9');
-      await page.evaluate(() => {
-        window.location.hash = '#release-week-7';
-      });
+      await pressLink(page, '#release-week-7');
       const moved = await settled(
         page,
         () =>

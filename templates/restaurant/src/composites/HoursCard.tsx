@@ -137,9 +137,16 @@ export function HoursCard() {
           </Table.Tbody>
         </Table>
         <Box shadow="shadowless" bgColor="scheme-main-ter" p="3" mb="0">
-          <IconText>
-            <Icon name="snowflake" textColor="primary" colorShade="on-scheme" />
-            <span>Closed December 24 to 26 for the holidays.</span>
+          <IconText
+            iconProps={{
+              name: 'snowflake',
+              textColor: 'primary',
+              colorShade: 'on-scheme',
+            }}
+            display="inline-flex"
+            flexWrap="nowrap"
+          >
+            Closed December 24 to 26 for the holidays.
           </IconText>
         </Box>
       </Card.Content>

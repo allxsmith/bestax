@@ -20,6 +20,46 @@ const SIGNED_IN = [
   '/app/statements',
 ];
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Types over each of `ends` in turn, then does `last`, before a word is said. */
+async function typeAtOnce(ends, last) {
+  // Lets the last line go, so it can't pass for a new one.
+  await last.page().waitForTimeout(1200);
+  const button = await last.elementHandle();
+  for (const [field, text] of ends) {
+    await field.focus();
+    await field.evaluate((input, typed) => {
+      Object.getOwnPropertyDescriptor(
+        Object.getPrototypeOf(input),
+        'value'
+      ).set.call(input, typed);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }, text);
+  }
+  await button.evaluate(async node => {
+    node.focus();
+    await new Promise(done => setTimeout(done));
+    node.click();
+  });
+}
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function newPage(browser, width = 1280, phone = false) {
   return browser.newPage({
     viewport: { width, height: 900 },
@@ -242,6 +282,158 @@ const SCENARIOS = {
       await settles(
         async () => (await page.getByText(/Jan 15 to Jan 22/).count()) === 1
       )
+    );
+    await page.close();
+  },
+
+  // A day that can't be read, or a last one before the first, is named.
+  async 'a-trip-names-a-day-it-refuses'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await open(page, app, '/app/cards');
+    await button(page, 'Travel').click();
+    const trip = page.getByRole('dialog', { name: 'Travel notice' });
+    await trip.getByRole('combobox').first().fill('Japan');
+    await page.keyboard.press('Enter');
+    const start = trip.getByLabel('Start date');
+    const end = trip.getByLabel('End date');
+    const line = text => trip.locator('.help').filter({ hasText: text });
+    const marked = async () =>
+      (await start.getAttribute('aria-invalid')) === 'true';
+    await start.fill('15/01/2027');
+    await end.focus();
+    expect(
+      'a day that is none is said aloud',
+      await saidAloud(trip, "“15/01/2027” isn't a date")
+    );
+    expect(
+      'and shown under the days, which are marked',
+      (await line("isn't a date").isVisible()) && (await marked())
+    );
+    await button(trip, 'Save the notice').click();
+    expect(
+      'and stops the notice, which says why',
+      await settles(async () =>
+        /15\/01\/2027.*then save/.test(
+          (await trip.getByRole('alert').allInnerTexts()).join()
+        )
+      )
+    );
+    await start.fill('01/15/2027');
+    await end.fill('01/22/2027');
+    // Each field now goes back to a good day, which isn't the one typed.
+    await start.fill('15/01/2027');
+    await end.fill('22/01/2027');
+    await end.press('Tab');
+    const stops = async () => {
+      await button(trip, 'Save the notice').click();
+      return settles(async () =>
+        /save\.$/.test(
+          (await trip.getByRole('alert').allInnerTexts()).join().trim()
+        )
+      );
+    };
+    expect('two days it refuses stop the notice', await stops());
+    await page.waitForTimeout(300);
+    expect(
+      'and stop it again when nothing has changed',
+      (await stops()) && (await trip.isVisible()) && (await marked())
+    );
+    await end.fill('01/23/2027');
+    await start.focus();
+    expect(
+      'putting one right leaves the other marked',
+      (await line('“15/01/2027”').isVisible()) && (await marked())
+    );
+    await start.fill('01/15/2027');
+    await end.fill('01/10/2027');
+    await start.focus();
+    expect(
+      'a last day before the first is said aloud',
+      await saidAloud(trip, '01/10/2027 comes before the first day')
+    );
+    expect(
+      'and shown',
+      (await line('comes before').isVisible()) && (await marked())
+    );
+    await end.fill('01/22/2027');
+    await start.focus();
+    expect(
+      'a good day clears it',
+      (await line('as MM/DD/YYYY').isVisible()) && !(await marked())
+    );
+
+    // The day each end holds is one the calendar can pick again.
+    await start.fill('01/15/2027');
+    await end.fill('01/22/2027');
+    await button(trip, 'Save the notice').focus();
+    await typeAtOnce(
+      [
+        [start, '15/01/2027'],
+        [end, '22/01/2027'],
+      ],
+      button(trip, 'Save the notice')
+    );
+    expect(
+      'an alert that gives one reason leaves the other to be said',
+      (await saidAloud(trip, '22/01/2027')) &&
+        (await trip.getByRole('alert').innerText()).includes('15/01/2027')
+    );
+    await typeAtOnce(
+      [
+        [start, '15/01/2027'],
+        [end, '15/01/2027'],
+      ],
+      button(trip, 'Save the notice')
+    );
+    expect(
+      'even when both were typed the same',
+      await saidAloud(trip, '15/01/2027')
+    );
+    const calendar = page.getByRole('grid');
+    const openCalendar = async () => {
+      await trip.getByRole('button', { name: /^Choose date/ }).click();
+      await calendar.waitFor();
+    };
+    const pick = date =>
+      calendar
+        .locator('button:not([class*="outside"])')
+        .filter({ hasText: new RegExp(`^${date}$`) })
+        .click();
+    await openCalendar();
+    await page.keyboard.press('Escape');
+    await calendar.waitFor({ state: 'detached' });
+    expect(
+      'closing the calendar with nothing picked clears nothing',
+      await line('“15/01/2027”').isVisible()
+    );
+    await openCalendar();
+    await pick(15);
+    await pick(22);
+    await calendar.waitFor({ state: 'detached' });
+    expect(
+      'picking the days it already had clears both',
+      (await start.getAttribute('aria-invalid')) === null &&
+        !(await line("isn't a date").isVisible())
+    );
+    await start.fill('15/01/2027');
+    await end.focus();
+    await start.focus();
+    await button(trip, 'Save the notice').focus();
+    expect(
+      'and so does leaving the day the field put back',
+      (await start.getAttribute('aria-invalid')) === null
+    );
+    await typeAtOnce(
+      [
+        [start, '15/01/2027'],
+        [end, '01/22/2027'],
+        [start, '01/15/2027'],
+      ],
+      end
+    );
+    expect(
+      'a day put right at once leaves nothing to say',
+      await staysQuiet(trip, '15/01/2027')
     );
     await page.close();
   },
@@ -572,6 +764,85 @@ const SCENARIOS = {
     );
     await page.close();
   },
+
+  async 'the-search-lands-on-a-payment'({ browser, app, expect }) {
+    const { page } = await signedIn(browser, app);
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await open(page, app, '/app/statements');
+    const pick = async () => {
+      await page.keyboard.press('Control+k');
+      await page.keyboard.type('Tinplate');
+      await page.getByRole('option', { name: 'Tinplate Coffee' }).waitFor();
+      await page.keyboard.press('Enter');
+      await page.waitForURL(url => url.hash);
+    };
+    const rowOnShow = () =>
+      page.evaluate(() => {
+        const row = document.getElementById(window.location.hash.slice(1));
+        const top = row?.getBoundingClientRect().top;
+        return top >= 0 && top < window.innerHeight;
+      });
+    const onShow = () => settles(rowOnShow);
+    await pick();
+    expect('a payment is on show, from another page', await onShow());
+    await page.evaluate(() => window.scrollTo(0, 0));
+    expect(
+      'the page goes back up, past the payment',
+      (await page.evaluate(() => window.scrollY === 0)) && !(await rowOnShow())
+    );
+    await pick();
+    expect('and again, picked a second time', await onShow());
+    await page.close();
+  },
+
+  // Each browser restores a page's place in its own way, so each is tried.
+  async 'back-to-a-section'({ playwright, app, expect }) {
+    for (const type of ['chromium', 'firefox', 'webkit']) {
+      const browser = await playwright[type].launch();
+      try {
+        const page = await browser.newPage({
+          viewport: { width: 1000, height: 400 },
+          reducedMotion: 'reduce',
+        });
+        /** Checks the window comes to `y` and is still there a moment later. */
+        const isAt = async (step, y) => {
+          const at = () => page.evaluate(() => window.scrollY);
+          const near = async () => Math.abs((await at()) - y) <= 2;
+          for (let i = 0; i < 100 && !(await near()); i++)
+            await page.waitForTimeout(50);
+          await page.waitForTimeout(300);
+          expect(`${step} in ${type}`, await near(), { at: await at(), y });
+        };
+        const leaveAt = async (step, y) => {
+          await page.evaluate(top => window.scrollTo(0, top), y);
+          await isAt(step, y);
+        };
+        // Pressed where it is, since a mouse would scroll to it first.
+        const press = async (selector, address) => {
+          const found = page.locator(selector).first();
+          await found.waitFor({ state: 'attached' });
+          await found.evaluate(node => node.click());
+          await page.waitForURL(url => url.href.endsWith(address));
+          // Some browsers go to the section a moment after the address changes.
+          await page.waitForTimeout(300);
+        };
+        await page.goto(new URL('/', app).href);
+        await press('a[href$="/#controls"]', '/#controls');
+        await page.waitForFunction(() => window.scrollY > 0);
+        await page.waitForTimeout(300);
+        const section = await page.evaluate(() => window.scrollY);
+        expect(`the link goes to its section in ${type}`, section > 0, section);
+        await leaveAt('the page is read on from there', section + 120);
+        await press('a[href$="/card"]', '/card');
+        await isAt('another page opens at its top', 0);
+        await page.goBack();
+        await isAt('Back returns to where the page was left', section + 120);
+        await page.close();
+      } finally {
+        await browser.close();
+      }
+    }
+  },
 };
 
 export async function run({ playwright, url, scenarios = [], log }) {
@@ -595,7 +866,7 @@ export async function run({ playwright, url, scenarios = [], log }) {
         });
       };
       try {
-        await SCENARIOS[name]({ browser, app, expect });
+        await SCENARIOS[name]({ playwright, browser, app, expect });
       } catch (error) {
         log?.(`  failed: runs (${String(error).split('\n')[0]})`);
         results.push({

@@ -28,7 +28,8 @@
     "faq",
     "steps",
     "contact-form",
-    "site-footer"
+    "site-footer",
+    "scroll-memory"
   ],
   "scenes": ["wild-places", "city-skyline", "night-camera", "scene-kit"],
   "dependencies": {

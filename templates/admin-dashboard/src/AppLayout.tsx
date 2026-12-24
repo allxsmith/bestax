@@ -99,7 +99,7 @@ function DemoNote() {
   );
 }
 
-// Puts the customers, settings and team back as they started, for a visitor
+// Puts the customers and settings back as they started, for a visitor
 // who deleted or changed them. The accounts stay, so they stay signed in.
 function ResetData() {
   const { revalidate } = useRevalidator();

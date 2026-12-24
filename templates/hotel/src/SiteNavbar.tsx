@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import { Button, Control, Field, Icon, Navbar } from '@allxsmith/bestax-bulma';
 
+/** The hotel's page: put your own here. */
+const FACEBOOK = 'https://www.facebook.com/your-hotel';
+
 /** The in-page links, in the order the menu shows them. */
 const links = [
   { label: 'Rooms', href: '#rooms' },
@@ -43,7 +46,7 @@ function SiteNavbar() {
         </Navbar.Item>
         <Navbar.Item
           visibilityDesktop="hidden"
-          href="#"
+          href={FACEBOOK}
           target="_blank"
           aria-label="Facebook"
         >
@@ -57,7 +60,7 @@ function SiteNavbar() {
       </Navbar.Brand>
       <Navbar.Menu id="navMenuBlogHero" active={open}>
         <Navbar.Start>
-          <Navbar.Item active href="#">
+          <Navbar.Item active href="#welcome">
             Home
           </Navbar.Item>
           {links.map(link => (
@@ -70,7 +73,12 @@ function SiteNavbar() {
           <Navbar.Item as="div">
             <Field grouped>
               <Control as="p">
-                <Button as="a" size="normal" className="is-facebook" href="#">
+                <Button
+                  as="a"
+                  size="normal"
+                  className="is-facebook"
+                  href={FACEBOOK}
+                >
                   <Icon name="facebook-f" variant="brands" />
                   <span>Facebook</span>
                 </Button>

@@ -2,7 +2,6 @@ import {
   Card,
   Cell,
   Grid,
-  Icon,
   IconText,
   ListItem,
   Paragraph,
@@ -28,13 +27,16 @@ export function PaymentOptions() {
               <UnorderedList mt="4">
                 {option.points.map(point => (
                   <ListItem key={point} mb="2">
-                    <IconText>
-                      <Icon
-                        name="check"
-                        textColor="primary"
-                        colorShade="on-scheme"
-                      />
-                      <span>{point}</span>
+                    <IconText
+                      iconProps={{
+                        name: 'check',
+                        textColor: 'primary',
+                        colorShade: 'on-scheme',
+                      }}
+                      display="inline-flex"
+                      flexWrap="nowrap"
+                    >
+                      {point}
                     </IconText>
                   </ListItem>
                 ))}

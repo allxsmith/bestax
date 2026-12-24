@@ -7,6 +7,46 @@
  */
 /* global document, window, getComputedStyle */
 
+/** Whether no status region in `where` says `text` in the time it takes to. */
+async function staysQuiet(where, text) {
+  await new Promise(done => setTimeout(done, 400));
+  return !(await where.getByRole('status').filter({ hasText: text }).count());
+}
+
+/** Leaves `field` with `bad` in it, and fills it with `good` before a word is said, as a browser fills a form. */
+const leaveThenFill = async (field, bad, good) => {
+  // Lets the last line go, so it can't pass for a new one.
+  await field.page().waitForTimeout(1200);
+  await field.evaluate(
+    (input, texts) => {
+      const put = text => {
+        Object.getOwnPropertyDescriptor(
+          Object.getPrototypeOf(input),
+          'value'
+        ).set.call(input, text);
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      input.focus();
+      put(texts[0]);
+      input.blur();
+      put(texts[1]);
+    },
+    [bad, good]
+  );
+};
+
+/** Whether a status region in `where` comes to say `text`, and is then cleared. */
+async function saidAloud(where, text) {
+  const line = where.getByRole('status').filter({ hasText: text });
+  try {
+    await line.first().waitFor({ state: 'attached', timeout: 3000 });
+    await line.first().waitFor({ state: 'detached', timeout: 3000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** Pick a reason, the second day the Calendar allows, and its first open time. */
 async function pickVisit(page) {
   await page.getByText('A haircut').first().click();
@@ -90,6 +130,73 @@ const SCENARIOS = {
       'request ready',
       await page.getByRole('button', { name: 'Request this visit' }).isEnabled()
     );
+  },
+
+  // A finished step's badge is the scheme's soft success color, in both
+  // schemes, with a tick that reads on it, and the props that set it don't
+  // land in the HTML as attributes of their own. What it says is text beside
+  // it, read with the step's title, since a plain span can't carry a label.
+  async 'a-finished-step-is-green'({ page, expect }) {
+    await page.getByText('A haircut').first().click();
+    const badge = page.locator('legend .tag').first();
+    await badge.locator('.icon').waitFor();
+    const room = await badge.evaluate(node => {
+      const [box, tick] = [node, node.querySelector('.icon')].map(part =>
+        part.getBoundingClientRect()
+      );
+      return [tick.left - box.left, box.right - tick.right];
+    });
+    expect('its tick is in the middle', Math.abs(room[0] - room[1]) < 1, room);
+    for (const name of [/^Step 1, done What/, /^Step 2 /])
+      expect(
+        `a step's group is named by its badge and title, ${name}`,
+        (await page.getByRole('group', { name }).count()) === 1
+      );
+    for (const colorScheme of ['light', 'dark']) {
+      await page.emulateMedia({ colorScheme });
+      const seen = await badge.evaluate(node => {
+        // An icon eases into the new scheme's color, so skip to its end.
+        for (const easing of node.getAnimations({ subtree: true }))
+          easing.finish();
+        const probe = document.createElement('i');
+        probe.style.background = 'var(--bulma-success-soft)';
+        document.body.append(probe);
+        const soft = getComputedStyle(probe).backgroundColor;
+        probe.remove();
+        const back = getComputedStyle(node).backgroundColor;
+        const tick = getComputedStyle(node.querySelector('.icon')).color;
+        // WCAG's contrast ratio.
+        const light = color => {
+          const [r, g, b] = color
+            .match(/[\d.]+/g)
+            .slice(0, 3)
+            .map(part => part / 255)
+            .map(c =>
+              c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+            );
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        const [low, high] = [light(back), light(tick)].sort((x, y) => x - y);
+        return {
+          back,
+          soft,
+          tick,
+          contrast: (high + 0.05) / (low + 0.05),
+          attributes: node.getAttributeNames(),
+        };
+      });
+      expect(`it is soft green, ${colorScheme}`, seen.back === seen.soft, seen);
+      expect(
+        `its tick reads on it, ${colorScheme}`,
+        seen.contrast >= 4.5,
+        seen
+      );
+      expect(
+        `no prop is left in the HTML, ${colorScheme}`,
+        seen.attributes.every(name => ['class', 'aria-hidden'].includes(name)),
+        seen.attributes
+      );
+    }
   },
 
   // An address has one @, and a domain with a dot after it.
@@ -515,6 +622,34 @@ const SCENARIOS = {
       half === "“0517” isn't a date. Use MM/DD/YYYY" &&
         (await birthday.evaluate(input => document.activeElement === input)),
       half
+    );
+    await birthday.fill('30/11/1988');
+    await page.getByLabel('Mobile phone').focus();
+    expect(
+      'a bad date is said aloud as the field is left',
+      (await saidAloud(page, "“30/11/1988” isn't a date")) &&
+        (await birthday.getAttribute('aria-invalid')) === 'true'
+    );
+    // The focus goes to the first name, which says nothing of the date.
+    // Lets the last line go, so it can't pass for this one.
+    await page.waitForTimeout(1200);
+    await page.getByLabel('First name').fill('');
+    await birthday.fill('30/11/1988');
+    await send.click();
+    expect(
+      'a send that stops elsewhere still says it',
+      await saidAloud(page, "“30/11/1988” isn't a date")
+    );
+    await page.getByLabel('First name').fill('Jordan');
+    await leaveThenFill(birthday, '30/11/1988', '1988-11-30');
+    expect(
+      'a birthday filled in at once leaves nothing to say',
+      await staysQuiet(page, "“30/11/1988” isn't a date")
+    );
+    await type('11/30/1988');
+    expect(
+      'and a good one clears the mark',
+      (await birthday.getAttribute('aria-invalid')) === null
     );
     await type('01/01/2999');
     await send.click();

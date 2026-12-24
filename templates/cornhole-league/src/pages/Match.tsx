@@ -313,8 +313,14 @@ export function Match() {
           ))}
         </Tabs.Content>
       </Tabs>
-      <IconText mt="5" textSize="7" textColor="grey">
-        <Icon name="user-check" />
+      <IconText
+        mt="5"
+        textSize="7"
+        textColor="grey"
+        iconProps={{ name: 'user-check' }}
+        display="inline-flex"
+        flexWrap="nowrap"
+      >
         <span>
           Entered by the league admin on the night and confirmed by both
           captains.

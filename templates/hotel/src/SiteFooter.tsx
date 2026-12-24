@@ -18,14 +18,33 @@ import {
 /**
  * The brand colors come from bulma-social (imported in main.tsx): its
  * modifiers style Bulma's `.button`, which `Button` renders, so they go on it
- * through `className`. Their links are placeholders to point at the
- * hotel's own pages.
+ * through `className`. Put the hotel's own pages in the addresses.
  */
 const social = [
-  { name: 'Facebook', className: 'is-facebook', icon: 'facebook-f' },
-  { name: 'Foursquare', className: 'is-foursquare', icon: 'foursquare' },
-  { name: 'Twitter', className: 'is-twitter', icon: 'twitter' },
-  { name: 'LinkedIn', className: 'is-linkedin', icon: 'linkedin-in' },
+  {
+    name: 'Facebook',
+    className: 'is-facebook',
+    icon: 'facebook-f',
+    href: 'https://www.facebook.com/your-hotel',
+  },
+  {
+    name: 'Foursquare',
+    className: 'is-foursquare',
+    icon: 'foursquare',
+    href: 'https://foursquare.com/your-hotel',
+  },
+  {
+    name: 'Twitter',
+    className: 'is-twitter',
+    icon: 'twitter',
+    href: 'https://x.com/your-hotel',
+  },
+  {
+    name: 'LinkedIn',
+    className: 'is-linkedin',
+    icon: 'linkedin-in',
+    href: 'https://www.linkedin.com/company/your-hotel',
+  },
 ];
 
 /** The sign-up stays on the page; send the address from here. */
@@ -78,7 +97,7 @@ function SiteFooter() {
                         as="a"
                         size="medium"
                         className={brand.className}
-                        href="#"
+                        href={brand.href}
                         aria-label={brand.name}
                       >
                         <Icon

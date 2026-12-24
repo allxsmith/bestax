@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLoaderData, useRevalidator } from 'react-router';
 import { BarChart } from '@allxsmith/bestax-charts';
 import {
@@ -34,6 +34,7 @@ import {
   errorMessage,
   teamApi,
   useSession,
+  type Invitation,
   type Role,
   type User,
 } from '../../blocks/auth-kit';
@@ -60,6 +61,12 @@ const A_ROLE: Record<Role, string> = {
 /** What a seat costs a month, as the pricing page says it. */
 const SEAT = PLANS.find(plan => plan.name === 'Team')?.price ?? 0;
 
+/** The day an invitation went, such as "Dec 18". */
+const DAY = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+});
+
 /** Who is on the team and their roles, from the auth kit's team API. */
 export const teamLoader = () => teamApi.members();
 
@@ -76,30 +83,22 @@ const initialsOf = (name: string) =>
  */
 export function SettingsTeam() {
   const { settings, set } = useSettings();
-  const { members, canChangeRoles } = useLoaderData<typeof teamLoader>();
+  const { members, canChangeRoles, inviteRoles, invitations } =
+    useLoaderData<typeof teamLoader>();
   const { revalidate } = useRevalidator();
   const you = useSession()?.user.id;
-  // The API has no way to remove an account, so who was removed is kept for
-  // the visit.
-  const [removed, setRemoved] = useVisitState<string[]>('team-removed', []);
-  const people = members
-    .filter(member => !removed.includes(member.id))
-    .map(member => {
-      const did = ACTIVITY[knownAs(member) ?? ''];
-      return {
-        ...member,
-        active: member.id === you ? 'Now' : (did?.active ?? 'Today'),
-        messages: did?.messages ?? 0,
-      };
-    });
-  const [invites, setInvites] = useVisitState<
-    { email: string; role: Role; sent: string }[]
-  >('team-invites', [
-    { email: 'petra@halyard.example', role: 'member', sent: 'Dec 18' },
-  ]);
+  const people = members.map(member => {
+    const did = ACTIVITY[knownAs(member) ?? ''];
+    return {
+      ...member,
+      active: member.id === you ? 'Now' : (did?.active ?? 'Today'),
+      messages: did?.messages ?? 0,
+    };
+  });
   const [paidSeats, setSeats] = useVisitState('team-seats', TEAM.seats);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<Role>('member');
+  const [sending, setSending] = useState(false);
   const [leaving, setLeaving] = useState<User>();
   const [note, setNote] = useState<string>();
   // The workspace's rule, apart from each person's own choice in General.
@@ -109,56 +108,86 @@ export function SettingsTeam() {
     true
   );
 
-  const used = people.length + invites.length;
+  // An address that has an account by now is counted among the people.
+  const held = invitations.filter(each => !each.hasAccount).length;
+  const used = people.length + held;
   // A new account joins the team, and takes a seat of its own.
   const seats = Math.max(paidSeats, used);
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
-  const invite = () => {
-    if (used >= seats) return;
+  const invite = async () => {
+    if (used >= seats || sending) return;
     // Enter gets here with the button resting.
     if (!valid) {
       setNote('Enter a whole email address, like name@example.com');
       return;
     }
-    // One seat a person: nobody already here or already asked is asked again.
-    const to = email.trim().toLowerCase();
-    if (people.some(person => person.email.toLowerCase() === to)) {
-      setNote(`${to} is already on the team`);
-      return;
+    setSending(true);
+    try {
+      const { invitation } = await teamApi.invite(email, role);
+      setNote(
+        `Invitation sent to ${invitation.email}. The demo's inbox has it.`
+      );
+      setEmail('');
+      // The button rests until there's another address, so the field takes it.
+      document.getElementById('invite-email')?.focus();
+    } catch (error) {
+      setNote(errorMessage(error));
     }
-    if (invites.some(sent => sent.email.toLowerCase() === to)) {
-      setNote(`${to} already has an invitation`);
-      return;
-    }
-    setInvites(list => [...list, { email: to, role, sent: 'Today' }]);
-    setNote(`Invitation sent to ${to} (demo: no email goes out)`);
-    setEmail('');
-    // The button rests until there's another address, so the field takes it.
-    document.getElementById('invite-email')?.focus();
+    setSending(false);
+    await revalidate();
   };
+  // Where focus goes once the team comes back without the row that had it.
   const keepFocus = useKeepFocus();
-  const revoke = (gone: string) => {
-    const at = invites.findIndex(each => each.email === gone);
-    const near = invites[at + 1] ?? invites[at - 1];
-    keepFocus(
-      ...(near ? [`[data-revoke="${CSS.escape(near.email)}"]`] : []),
-      '#invite-email'
-    );
-    setInvites(list => list.filter(each => each.email !== gone));
+  const nextRef = useRef<string[]>(undefined);
+  useEffect(() => {
+    if (nextRef.current) keepFocus(...nextRef.current);
+    nextRef.current = undefined;
+    // Only a new answer from the API takes a row away.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [members, invitations]);
+  const resend = async (invitation: Invitation) => {
+    try {
+      await teamApi.resendInvitation(invitation.id);
+      setNote(
+        `A new link went to ${invitation.email}. The old one no longer works.`
+      );
+    } catch (error) {
+      setNote(errorMessage(error));
+    }
+    await revalidate();
   };
-  const remove = (person: User) => {
+  const revoke = async (gone: Invitation) => {
+    const at = invitations.indexOf(gone);
+    const near = invitations[at + 1] ?? invitations[at - 1];
+    try {
+      await teamApi.revokeInvitation(gone.id);
+      nextRef.current = [
+        ...(near ? [`[data-revoke="${CSS.escape(near.id)}"]`] : []),
+        '#invite-email',
+      ];
+    } catch (error) {
+      setNote(errorMessage(error));
+    }
+    await revalidate();
+  };
+  const remove = async (person: User) => {
     // The table can be sorted, so what is next comes from the page.
     const order = [
       ...document.querySelectorAll<HTMLElement>('[data-role-menu]'),
     ].map(menu => menu.dataset.roleMenu ?? '');
     const at = order.indexOf(person.id);
     const near = [...order.slice(at + 1), ...order.slice(0, at).reverse()];
-    keepFocus(
-      ...near.map(id => `[data-role-menu="${CSS.escape(id)}"]`),
-      '#invite-email'
-    );
-    setRemoved(list => [...list, person.id]);
-    setNote(`${person.name} was removed`);
+    try {
+      await teamApi.removeMember(person.id);
+      nextRef.current = [
+        ...near.map(id => `[data-role-menu="${CSS.escape(id)}"]`),
+        '#invite-email',
+      ];
+      setNote(`${person.name} was removed`);
+    } catch (error) {
+      setNote(errorMessage(error));
+    }
+    await revalidate();
   };
   const change = async (person: User, next: Role) => {
     if (person.role === next) return;
@@ -189,8 +218,7 @@ export function SettingsTeam() {
           <Block mb="0" style={{ flex: '1 1 12rem' }}>
             <Paragraph textWeight="semibold" mb="1">
               {people.length} of {seats} seats in use
-              {invites.length > 0 &&
-                `, ${invites.length} held for an invitation`}
+              {held > 0 && `, ${held} held for an invitation`}
             </Paragraph>
             <Progress
               size="small"
@@ -234,12 +262,12 @@ export function SettingsTeam() {
             <Popover.Header>What each role can do</Popover.Header>
             <Popover.Body>
               <Paragraph textSize="7">
-                <Span textWeight="semibold">Owner</Span> pays, and sets everyone
-                else's role.
+                <Span textWeight="semibold">Owner</Span> pays, sets everyone
+                else's role and removes people.
               </Paragraph>
               <Paragraph textSize="7">
-                <Span textWeight="semibold">Admin</Span> invites and removes
-                people and sets the rules.
+                <Span textWeight="semibold">Admin</Span> invites people and sets
+                the rules.
               </Paragraph>
               <Paragraph textSize="7" mb="0">
                 <Span textWeight="semibold">Member</Span> chats, and shares
@@ -293,9 +321,9 @@ export function SettingsTeam() {
               header: 'Role',
               sortable: true,
               cell: row =>
-                // An owner sets everyone's role but their own. An admin sees
-                // them, and can remove anyone but an owner.
-                row.id === you || (!canChangeRoles && row.role === 'owner') ? (
+                // An owner sets everyone's role but their own, and removes
+                // anyone but themselves. An admin sees the roles.
+                row.id === you || !canChangeRoles ? (
                   <Tag
                     color={row.role === 'owner' ? 'primary' : undefined}
                     isLight
@@ -317,14 +345,14 @@ export function SettingsTeam() {
                       </Button>
                     }
                     choices={[
-                      ...(canChangeRoles ? ROLES : []).map(each => ({
+                      ...ROLES.map(each => ({
                         label: ROLE_NAMES[each],
                         picked: row.role === each,
                         onPick: () => void change(row, each),
                       })),
                       {
                         label: 'Remove from the team',
-                        isApart: canChangeRoles,
+                        isApart: true,
                         onPick: () => setLeaving(row),
                       },
                     ]}
@@ -365,13 +393,13 @@ export function SettingsTeam() {
       </ChartPanel>
 
       <Panel icon="envelope" title="Invitations">
-        {invites.length === 0 && (
+        {invitations.length === 0 && (
           <Paragraph textColor="grey">
             No one is waiting on an invitation.
           </Paragraph>
         )}
-        {invites.map(each => (
-          <Group key={each.email} justifyContent="space-between" mb="3">
+        {invitations.map(each => (
+          <Group key={each.id} justifyContent="space-between" mb="3">
             <Block mb="0" style={{ minWidth: 0 }}>
               <Paragraph
                 textWeight="medium"
@@ -381,25 +409,29 @@ export function SettingsTeam() {
                 {each.email}
               </Paragraph>
               <Paragraph textSize="7" textColor="grey" mb="0">
-                Invited as {A_ROLE[each.role]}, {each.sent}
+                Invited as {A_ROLE[each.role]},{' '}
+                {each.hasAccount
+                  ? 'and has an account now'
+                  : DAY.format(each.sentAt)}
               </Paragraph>
             </Block>
             <Buttons mb="0">
-              <Button
-                size="small"
-                onClick={() =>
-                  setNote(`Invitation sent again to ${each.email} (demo)`)
-                }
-              >
-                Resend
-              </Button>
+              {!each.hasAccount && inviteRoles.includes(each.role) && (
+                <Button
+                  size="small"
+                  aria-label={`Resend the invitation to ${each.email}`}
+                  onClick={() => void resend(each)}
+                >
+                  Resend
+                </Button>
+              )}
               <Button
                 size="small"
                 color="danger"
                 isOutlined
-                data-revoke={each.email}
+                data-revoke={each.id}
                 aria-label={`Revoke the invitation to ${each.email}`}
-                onClick={() => revoke(each.email)}
+                onClick={() => void revoke(each)}
               >
                 Revoke
               </Button>
@@ -418,7 +450,7 @@ export function SettingsTeam() {
               placeholder="name@halyard.example"
               value={email}
               onChange={event => setEmail(event.target.value)}
-              onKeyDown={event => event.key === 'Enter' && invite()}
+              onKeyDown={event => event.key === 'Enter' && void invite()}
             />
           </Control>
           <Control>
@@ -435,7 +467,8 @@ export function SettingsTeam() {
             <Button
               color="primary"
               isDisabled={!valid || used >= seats}
-              onClick={invite}
+              isLoading={sending}
+              onClick={() => void invite()}
             >
               Send invitation
             </Button>
@@ -489,11 +522,11 @@ export function SettingsTeam() {
         isOpen={leaving !== undefined}
         type="danger"
         title={`Remove ${leaving?.name ?? ''}?`}
-        message="They lose the workspace's projects straight away. Their own chats stay theirs."
+        message="Their account is deleted and they're signed out everywhere. Invitations they sent stop working."
         confirmText="Remove"
         onCancel={() => setLeaving(undefined)}
         onConfirm={() => {
-          if (leaving) remove(leaving);
+          if (leaving) void remove(leaving);
           setLeaving(undefined);
         }}
       />

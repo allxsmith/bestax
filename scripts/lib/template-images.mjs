@@ -163,6 +163,7 @@ export const ALLOWED_HOSTS = [
   'github.com',
   // Social profile links, placeholders for the reader's own.
   'facebook.com',
+  'foursquare.com',
   'instagram.com',
   'linkedin.com',
   'twitter.com',

@@ -30,3 +30,5 @@ Router's `ScrollRestoration`, which mixes up the page a tab opened at with the o
 - A link to the top is `#top`. A bare `#` isn't a section, and may open the page at an old place.
 - A plain link's page is kept by its address, so one address reached twice that way has one
   place: the last.
+- In Firefox, typing another section into the address bar loses the place on the page before it,
+  so Back stays where the page is. Following a link to the section keeps it.

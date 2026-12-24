@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router';
 import {
   Block,
@@ -38,6 +38,8 @@ import { SectionBox } from '../blocks/section-box';
 import { MarketLink } from '../composites/MarketCard.tsx';
 import { count, percent, play, price, sideName } from '../composites/format.ts';
 import { Gain, SideTag, TopicTile, marketPath } from '../composites/marks.tsx';
+import { StartOver } from '../composites/StartOver.tsx';
+import { useNextFocus } from '../composites/useNextFocus.ts';
 import { useSay } from '../composites/useSay.tsx';
 import {
   START,
@@ -89,6 +91,7 @@ function Held({ account, sums }: { account: Account; sums: Summary }) {
   const topics = new Set(positions.map(({ market }) => market.topic)).size;
   const { busy, error, run } = useChange();
   const [say, said] = useSay();
+  const [asking, setAsking] = useState(false);
   const startOver = async () => {
     if (await run(() => marketApi.reset(true))) {
       say('Started over. Your play balance is $1,000.00.');
@@ -100,11 +103,15 @@ function Held({ account, sums }: { account: Account; sums: Summary }) {
       <Container>
         {said}
         <PageHeader
-          title="Portfolio"
+          title={
+            <Span id={TITLE_ID} tabIndex={-1}>
+              Portfolio
+            </Span>
+          }
           description="What you hold, what it's worth now, and what you've won. All of it is play money."
           actions={
             <>
-              <Button isLoading={busy} onClick={() => void startOver()}>
+              <Button isLoading={busy} onClick={() => setAsking(true)}>
                 <Icon name="rotate-left" />
                 <Span>Start over with $1,000</Span>
               </Button>
@@ -116,6 +123,11 @@ function Held({ account, sums }: { account: Account; sums: Summary }) {
               )}
             </>
           }
+        />
+        <StartOver
+          asking={asking}
+          onClose={() => setAsking(false)}
+          onStart={() => void startOver()}
         />
         {error && (
           <Callout
@@ -180,14 +192,24 @@ function Held({ account, sums }: { account: Account; sums: Summary }) {
   );
 }
 
+/** Where the focus goes once the winnings are claimed. */
+const TITLE_ID = 'portfolio-title';
+/** And once the last open order is canceled. */
+const ORDERS_TAB_ID = 'open-orders';
+
 /** Says what a change did, from a region the change doesn't take away. */
 type Say = (text: string) => void;
 
 /** What resolved the person's way and hasn't been claimed. */
 function Claim({ sums, say }: { sums: Summary; say: Say }) {
   const { busy, error, run } = useChange();
+  const focusNext = useNextFocus();
+  const buttonRef = useRef<HTMLButtonElement>(null);
   const claim = async () => {
     let cents = 0;
+    focusNext(() =>
+      buttonRef.current ? undefined : document.getElementById(TITLE_ID)
+    );
     const done = await run(async () => {
       ({ cents } = await marketApi.claim());
     });
@@ -211,7 +233,12 @@ function Claim({ sums, say }: { sums: Summary; say: Say }) {
           : `${won.length} markets resolved your way`
       }
       action={
-        <Button color="primary" isLoading={busy} onClick={() => void claim()}>
+        <Button
+          ref={buttonRef}
+          color="primary"
+          isLoading={busy}
+          onClick={() => void claim()}
+        >
           <Icon name="coins" />
           <Span>Claim {play(sums.toClaim)}</Span>
         </Button>
@@ -440,6 +467,8 @@ function Lists({
 }) {
   const [words, setWords] = useState('');
   const [topic, setTopic] = useState('');
+  // Out here, since canceling the last order takes the list away.
+  const focusNext = useNextFocus();
   const fits = (market: Market) =>
     (!topic || market.topic === topic) &&
     market.title.toLowerCase().includes(words.trim().toLowerCase());
@@ -505,7 +534,7 @@ function Lists({
               {positions.length}
             </Span>
           </Tabs.Tab>
-          <Tabs.Tab index={1}>
+          <Tabs.Tab index={1} id={ORDERS_TAB_ID}>
             Open orders
             <Span ml="1" textSize="7">
               {orders.length}
@@ -547,7 +576,7 @@ function Lists({
                 py="6"
               />
             ) : orderRows.length ? (
-              <Orders rows={orderRows} say={say} />
+              <Orders rows={orderRows} say={say} focusNext={focusNext} />
             ) : (
               none
             )}
@@ -647,9 +676,33 @@ function Positions({ rows }: { rows: Position[] }) {
   );
 }
 
-function Orders({ rows, say }: { rows: Account['orders']; say: Say }) {
+function Orders({
+  rows,
+  say,
+  focusNext,
+}: {
+  rows: Account['orders'];
+  say: Say;
+  focusNext: ReturnType<typeof useNextFocus>;
+}) {
   const { busy, error, run } = useChange();
+  const [canceling, setCanceling] = useState<string>();
   const cancel = async (id: string, title: string) => {
+    if (busy) return;
+    setCanceling(id);
+    const at = rows.findIndex(order => order.id === id);
+    // To the order that takes its place, the one before, or the tab over the
+    // empty list.
+    focusNext(() => {
+      if (document.getElementById(`cancel-${id}`)) return undefined;
+      const left = document.querySelectorAll<HTMLElement>(
+        'button[id^="cancel-"]'
+      );
+      return (
+        left[Math.min(at, left.length - 1)] ??
+        document.getElementById(ORDERS_TAB_ID)
+      );
+    });
     if (await run(() => marketApi.cancel(id))) {
       say(`Order canceled: ${title}`);
     }
@@ -705,7 +758,10 @@ function Orders({ rows, say }: { rows: Account['orders']; say: Say }) {
                 <Td textAlign="right" isVcentered>
                   <Button
                     size="small"
-                    disabled={busy}
+                    isLoading={busy && canceling === id}
+                    // `disabled` would take the focus off it.
+                    aria-disabled={busy || undefined}
+                    id={`cancel-${id}`}
                     aria-label={`Cancel: ${verb} ${sideName(side)}, ${market.title}`}
                     onClick={() => void cancel(id, market.title)}
                   >

@@ -41,8 +41,9 @@ function Heading({ children, count }: { children: string; count: number }) {
   return (
     <Title as="h2" textSize="5">
       {children}{' '}
-      <Tag isRounded aria-label={`${String(count)} in all`}>
+      <Tag isRounded>
         {count}
+        <Span visibility="sr-only"> in all</Span>
       </Tag>
     </Title>
   );

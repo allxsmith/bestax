@@ -34,6 +34,50 @@ const read = (key: string): unknown[] | undefined => {
   }
 };
 
+interface MockOrderMeta {
+  /** Bumped on every `clear()` so in-flight orders from before a reset are dropped. */
+  epoch: number;
+  /** Highest order number ever issued, so numbers never repeat after `clear()`. */
+  lastId: number;
+}
+
+/** A tiny metadata record shared across tabs (or held in memory if storage is blocked). */
+function createMeta(key: string, initialLastId: number) {
+  let memory: MockOrderMeta = { epoch: 0, lastId: initialLastId };
+  let unsaved = false;
+  const get = (): MockOrderMeta => {
+    if (!unsaved) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw) {
+          const parsed: unknown = JSON.parse(raw);
+          if (
+            typeof parsed === 'object' &&
+            parsed !== null &&
+            typeof (parsed as MockOrderMeta).epoch === 'number' &&
+            typeof (parsed as MockOrderMeta).lastId === 'number'
+          ) {
+            memory = parsed as MockOrderMeta;
+          }
+        }
+      } catch {
+        // Storage blocked or malformed; keep in-memory copy.
+      }
+    }
+    return memory;
+  };
+  const set = (next: MockOrderMeta) => {
+    memory = next;
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+      unsaved = false;
+    } catch {
+      unsaved = true;
+    }
+  };
+  return { get, set };
+}
+
 /** A list kept in the browser, or for the visit where storage is blocked. */
 function createList<T>(key: string, isOne: (value: unknown) => value is T) {
   let memory: T[] = [];
@@ -145,13 +189,26 @@ export function createMockOrders({
   delay = 700,
 }: MockOrdersOptions) {
   const list = createList(key, isOrder);
+  const meta = createMeta(`${key}:meta`, first - 1);
   const orders = () =>
     [...list.all(), ...seed].sort((a, b) =>
       b.placedAt.localeCompare(a.placedAt)
     );
 
   const placeOrder: PlaceOrder = async (draft: CheckoutDraft) => {
+    const startEpoch = meta.get().epoch;
     await new Promise(resolve => setTimeout(resolve, delay));
+    const currentMeta = meta.get();
+    if (currentMeta.epoch !== startEpoch) {
+      return {
+        ok: false,
+        problems: [
+          {
+            message: 'The demo was reset before this order finished.',
+          },
+        ],
+      };
+    }
     const { payment, shipping, letter: _letter, ...rest } = draft;
     if (payment.outcome === 'declined') {
       const good = TEST_CARDS.find(card => card.outcome === 'approved');
@@ -166,13 +223,15 @@ export function createMockOrders({
         ],
       };
     }
-    const last = orders().reduce(
+    const highestOrder = orders().reduce(
       (top, each) => Math.max(top, Number(each.id.split('-').pop()) || 0),
-      first - 1
+      currentMeta.lastId
     );
+    const nextId = highestOrder + 1;
+    meta.set({ epoch: currentMeta.epoch, lastId: nextId });
     const order: Order = {
       ...rest,
-      id: `${prefix}-${last + 1}`,
+      id: `${prefix}-${nextId}`,
       placedAt: new Date().toISOString(),
       ...(shipping
         ? {
@@ -201,7 +260,15 @@ export function createMockOrders({
     /** One order, by its number. */
     order: (id: string) => orders().find(each => each.id === id),
     /** Forget the orders placed here. The `seed` ones stay. */
-    clear: () => list.write([]),
+    clear: () => {
+      const currentMeta = meta.get();
+      const highestOrder = orders().reduce(
+        (top, each) => Math.max(top, Number(each.id.split('-').pop()) || 0),
+        currentMeta.lastId
+      );
+      list.write([]);
+      meta.set({ epoch: currentMeta.epoch + 1, lastId: highestOrder });
+    },
   };
 }
 

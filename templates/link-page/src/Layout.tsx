@@ -1,9 +1,4 @@
-import {
-  Link as RouterLink,
-  Outlet,
-  ScrollRestoration,
-  useLocation,
-} from 'react-router';
+import { Link as RouterLink, Outlet, useLocation } from 'react-router';
 import {
   Block,
   Button,
@@ -14,6 +9,7 @@ import {
   Theme,
 } from '@allxsmith/bestax-bulma';
 import { SchemeToggle, useColorMode } from './blocks/color-scheme';
+import { ScrollMemory } from './blocks/scroll-memory';
 import { Backdrop } from './composites/Backdrop';
 import { LookPicker } from './composites/LookPicker';
 import { BAND } from './content';
@@ -73,7 +69,7 @@ export function Layout() {
           </Flex>
         </Block>
       </Block>
-      <ScrollRestoration />
+      <ScrollMemory />
     </Theme>
   );
 }

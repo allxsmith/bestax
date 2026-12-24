@@ -29,7 +29,7 @@ import {
   FormNotice,
   OrDivider,
 } from '../components/AuthLayout.tsx';
-import { authConfig } from '../config.ts';
+import { authConfig, teamName } from '../config.ts';
 import { errorMessage } from '../errors.ts';
 import {
   finishPasskeySignIn,
@@ -167,6 +167,8 @@ export function SignIn() {
       : undefined;
   // Signed out by the idle timeout.
   const timedOut = !result && params.get('timedout') === '1';
+  // Signed out because an owner took the account off the team.
+  const removed = !result && params.get('removed') === '1';
 
   if (result && 'locked' in result)
     return <AccountLocked inbox={result.inbox} />;
@@ -193,6 +195,19 @@ export function SignIn() {
         >
           You were away for a while, so we signed you out to keep your account
           safe. Sign in to pick up where you left off.
+        </Callout>
+      )}
+      {removed && (
+        <Callout
+          icon="user-xmark"
+          tone="info"
+          title={`You're no longer on ${teamName()}`}
+          mb="4"
+          role="status"
+          data-testid="notice"
+        >
+          An owner removed you, so you're signed out and your account is gone.
+          If that's a surprise, ask them to invite you again.
         </Callout>
       )}
       {demo && (

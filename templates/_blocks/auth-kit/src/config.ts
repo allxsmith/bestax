@@ -2,6 +2,7 @@
 // these once, in its main.tsx, with configureAuth before startApp; nothing
 // else in the kit names the app.
 import type { ReactNode } from 'react';
+import type { Role } from './api/auth.ts';
 
 export interface AuthConfig {
   // Names the mock API's database, so two templates opened on the same
@@ -51,6 +52,9 @@ export interface AuthConfig {
   // What the team is called, in an invitation's email and on the pages that
   // accept one: "Harbor Team". Left out, they say "the team".
   teamName?: string;
+  // Invitations the demo's owner has out from the start, so the team page
+  // has some to show. Only the mock reads it, as it fills an empty database.
+  demoInvitations?: { email: string; role: Role }[];
   // Whether each account is its own, as at a bank or a shop, with no team
   // around it. Set, anyone may delete their account after the fresh check,
   // and nothing speaks of a team or a role. Left out, the accounts make up
