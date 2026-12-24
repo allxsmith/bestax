@@ -734,7 +734,7 @@ const SCENARIOS = {
     const form = page.locator('form');
     expect(
       'the form says so, and gives the same day',
-      /First one\s*Jun 7/.test(await form.innerText()) &&
+      /First one\s*Jun\s7/.test(await form.innerText()) &&
         (await form.getByText(/next day the market is open/).count()) === 1 &&
         (await form.getByText(/lands at once/).count()) === 0,
       await form.innerText()

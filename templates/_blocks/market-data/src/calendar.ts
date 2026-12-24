@@ -23,10 +23,10 @@ export const isToday = (date: string): boolean => date === todaysDate();
 /** A kept date as a page writes it, with its year once that's in doubt. */
 export function writeDate(date: string): string {
   const day = new Date(`${date}T12:00`);
-  const old = Date.now() - day.getTime() > 300 * DAY_MS;
+  const isFar = Math.abs(Date.now() - day.getTime()) > 300 * DAY_MS;
   // Held together, so a narrow line never ends between "Dec" and "18".
   const short = write(day).replace(' ', '\u00a0');
-  return old ? `${short}, ${day.getFullYear()}` : short;
+  return isFar ? `${short}, ${day.getFullYear()}` : short;
 }
 
 /** The name of the time zone's clock at a moment: "EST", or "EDT" in summer. */
