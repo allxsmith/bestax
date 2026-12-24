@@ -49,7 +49,10 @@ export function Sync({ id }: { id: RowId }) {
   // Every third moment is enough for a tile's trend.
   const every = <T,>(list: readonly T[]) =>
     list.filter((_, k) => (list.length - 1 - k) % 3 === 0);
-  const state = rules.find(rule => rule.id === 'behind')?.state;
+  const statusOf = (name: string) => {
+    const state = rules.find(rule => rule.id === name)?.state;
+    return state === 'firing' || state === 'pending' ? state : undefined;
+  };
   const regions = byRegion(now);
   return (
     <DashRow
@@ -81,7 +84,7 @@ export function Sync({ id }: { id: RowId }) {
           id="behind"
           title="Blocks behind"
           compact
-          status={state === 'firing' || state === 'pending' ? state : undefined}
+          status={statusOf('behind')}
         >
           <StatBody
             value={whole(late)}
@@ -100,7 +103,12 @@ export function Sync({ id }: { id: RowId }) {
             trendLabel="Blocks behind over the range"
           />
         </DashPanel>
-        <DashPanel id="peers-now" title="Peers" compact>
+        <DashPanel
+          id="peers-now"
+          title="Peers"
+          compact
+          status={statusOf('lonely')}
+        >
           <StatBody
             value={now.length}
             unit={`/ ${node.slots}`}

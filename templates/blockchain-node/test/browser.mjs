@@ -104,6 +104,24 @@ export async function run({
         'its restart is marked on both charts',
         (await page.getByText('Restarted for 2.4.1').count()) === 2
       );
+      await page.setViewportSize({ width: 1024, height: 800 });
+      await page
+        .getByRole('button', { name: 'Navigation', exact: true })
+        .click();
+      await page.waitForTimeout(500);
+      const [figure, tile] = await page.locator('#height').evaluate(node => {
+        const text = [...node.querySelectorAll('p')].find(p =>
+          /^[\d,]{9,}$/.test(p.textContent)
+        );
+        const words = document.createRange();
+        words.selectNodeContents(text);
+        return [words, node].map(it => it.getBoundingClientRect().right);
+      });
+      record(
+        'the height fits its tile beside an open column',
+        figure < tile - 8,
+        `${Math.round(figure)} in ${Math.round(tile)}`
+      );
       await page.context().close();
     },
 
@@ -174,6 +192,17 @@ export async function run({
       await page.getByRole('button', { name: 'Last hour' }).click();
       await page.getByRole('button', { name: 'Step back one range' }).click();
       await page.locator('#behind').getByText('Down for a restart').waitFor();
+      record(
+        'and its Peers tile fires with it',
+        await page
+          .locator('#peers-now')
+          .getByText('Firing', { exact: true })
+          .waitFor({ timeout: 5000 })
+          .then(
+            () => true,
+            () => false
+          )
+      );
       record(
         'a node that is down holds its height and has no peers',
         (await page
