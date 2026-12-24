@@ -60,6 +60,8 @@ export interface UseSegmentedEntryParams {
    * this one can clear it.
    */
   otherEnd?: Date | null;
+  /** Whether a range of this end from `from` to `otherEnd` can be. */
+  closesRange?: (from: Date, otherEnd: Date) => boolean;
   /** Host formatter: formatDate | formatTime | formatDateTime. */
   formatFn: (
     d: Date,
@@ -170,6 +172,7 @@ export function useSegmentedEntry(
     value,
     commitValue,
     otherEnd,
+    closesRange,
     formatFn,
     tryParse,
     text,
@@ -223,6 +226,9 @@ export function useSegmentedEntry(
   const typedDayRef = useRef<{ day: number; on: Date; from?: Date } | null>(
     null
   );
+  // The text last handed to the owner as a change, by a segment edit, a
+  // fill or Enter, until the user types over it.
+  const submittedRef = useRef<string | null>(null);
   // The entry under way: one run of typing, from the first digit through the
   // segments after it (#3310). A part the picker refuses is `held`, unseen,
   // as the date it makes with the parts not typed yet, which are still the
@@ -246,23 +252,28 @@ export function useSegmentedEntry(
   }, []);
   // A value the entry didn't commit ends it. The owner's answer to a commit
   // renders with the text the commit wrote, so a change after that is not the
-  // entry's.
+  // entry's, unless it reads as that text.
   const valueTime = value?.getTime();
   const seenTimeRef = useRef(valueTime);
   useClientLayoutEffect(() => {
     if (seenTimeRef.current !== valueTime && !entryRef.current?.commits) {
-      endEntry();
+      const shown = value && formatFn(value, format, locale);
+      if (!shown || shown !== submittedRef.current) endEntry();
     }
     seenTimeRef.current = valueTime;
     if (entryRef.current) entryRef.current.commits = false;
-  }, [valueTime, text, endEntry]);
+  }, [value, valueTime, text, formatFn, format, locale, endEntry]);
   // An end that isn't the one the entry left is the owner's: that's the one a
-  // refused entry brings back, or none where the owner cleared it.
+  // refused entry brings back, or none where the owner cleared it or set one
+  // the start that comes back can't have.
   const otherTime = otherEnd?.getTime();
   useClientLayoutEffect(() => {
     const entry = entryRef.current;
     if (entry && (entry.endLeft || null)?.getTime() !== otherTime) {
-      entry.endBefore = otherEnd;
+      const { from } = entry;
+      const closes =
+        !otherEnd || !from || !closesRange || closesRange(from, otherEnd);
+      entry.endBefore = closes ? otherEnd : null;
       entry.endLeft = otherEnd;
     }
     // Only a change of the end is news, not a new Date for the same one.
@@ -271,9 +282,6 @@ export function useSegmentedEntry(
   // The text focus seeded an empty picker with, until the user edits it or
   // leaves.
   const seedRef = useRef<string | null>(null);
-  // The text last handed to the owner as a change, by a segment edit, a
-  // fill or Enter, until the user types over it.
-  const submittedRef = useRef<string | null>(null);
 
   // Whether the text is still what the picker put there, so nothing in it was
   // typed: the value's display, or an empty picker's seed until an edit drops
@@ -359,7 +367,11 @@ export function useSegmentedEntry(
       });
       if (isAllowed(next)) {
         entry.held = null;
-        entry.commits = next.getTime() !== valueTime;
+        // Without new text, a commit the owner refuses renders nothing, and
+        // the mark would stay for a later change.
+        entry.commits =
+          next.getTime() !== valueTime &&
+          formatFn(next, format, locale) !== text;
         applyDateFromSegment(next);
         if (last) entryRef.current = null;
         return true;
@@ -389,6 +401,7 @@ export function useSegmentedEntry(
       formatFn,
       format,
       locale,
+      text,
       setText,
       commitValue,
     ]

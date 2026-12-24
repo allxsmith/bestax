@@ -913,6 +913,7 @@ export const DateRangeInputBase = forwardRef<
       value: start,
       commitValue: commitStart,
       otherEnd: end,
+      closesRange: canClose,
       text: startText,
       setText: setStartText,
       makeBaseDate: makeStartBase,

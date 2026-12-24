@@ -722,6 +722,7 @@ export const TimeRangeInputBase = forwardRef<
       value: start,
       commitValue: commitStart,
       otherEnd: end,
+      closesRange,
       tryParse: tryParseStart,
       onBlur: forgetHeldEnd,
       text: startText,

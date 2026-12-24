@@ -429,6 +429,7 @@ describe('an entry the picker refuses as a whole', () => {
           openOnFocus={false}
           value={range}
           unselectableDates={[day(7, 1), day(7, 15)]}
+          allowDisabledInRange
           onChange={next => {
             onChange(next);
             setRange(next);
@@ -444,6 +445,83 @@ describe('an entry the picker refuses as a whole', () => {
     act(() => setEnd(null));
     press(fields()[0]!, '5');
     expect(onChange).toHaveBeenLastCalledWith([day(6, 10), null]);
+  });
+
+  it.each<[string, unknown, Props, string, (start: Date) => Date]>([
+    [
+      'DateRangeInput',
+      DateRangeInput,
+      {
+        defaultValue: [day(6, 10), day(6, 20)],
+        max: day(12, 31),
+        format: 'DD/MM/YYYY',
+      },
+      '05072025',
+      start => day(6, start.getDate() + 1),
+    ],
+    [
+      'TimeRangeInput',
+      TimeRangeInput,
+      {
+        defaultValue: [at(9), at(11)],
+        unselectableTimes: d => d.getHours() === 7 && d.getMinutes() === 15,
+      },
+      '0715',
+      start => at(start.getHours() + 1),
+    ],
+    [
+      'DateTimeRangeInput',
+      DateTimeRangeInput,
+      {
+        defaultValue: [at(9), at(11)],
+        unselectableTimes: d => d.getHours() === 7 && d.getMinutes() === 15,
+      },
+      '202406100715',
+      start => at(start.getHours() + 1),
+    ],
+  ])(
+    'brings back no end the owner of %s set before the start',
+    (_name, Control, { defaultValue, ...props }, typed, endFor) => {
+      const Component = Control as Picker;
+      const onChange = vi.fn();
+      const Owner = () => {
+        const [range, setRange] = useState(defaultValue);
+        return (
+          <Component
+            openOnFocus={false}
+            {...props}
+            value={range}
+            onChange={next => {
+              onChange(next);
+              const [start, end] = next as [Date | null, Date | null];
+              setRange([start, start && end && endFor(start)]);
+            }}
+          />
+        );
+      };
+      render(<Owner />);
+      typeInto(fields()[0]!, typed);
+      const [start] = defaultValue as [Date, Date];
+      expect(onChange).toHaveBeenLastCalledWith([start, null]);
+    }
+  );
+
+  it('keeps a value set from outside after the owner refused a part', () => {
+    const onChange = vi.fn();
+    const ui = (value: Date) => (
+      <TimeInput
+        openOnFocus={false}
+        value={value}
+        unselectableTimes={d => d.getMinutes() === 45}
+        onChange={onChange}
+      />
+    );
+    const { rerender } = render(ui(at(9)));
+    // The owner keeps 09:00 both times, and the second 0 writes no new text.
+    typeInto(fields()[0]!, '00');
+    rerender(ui(at(16)));
+    press(fields()[0]!, '4', '5');
+    expect(onChange).not.toHaveBeenCalledWith(at(9));
   });
 
   it('reports nothing for a refused start that changed neither end', () => {
