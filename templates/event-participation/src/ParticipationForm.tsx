@@ -108,7 +108,7 @@ function ParticipationForm() {
                   ))}
                   <Table.Tr>
                     <Table.Td />
-                    <Table.Td>Select All</Table.Td>
+                    <Table.Td textAlign="right">Select All</Table.Td>
                     <Table.Td>
                       <Checkbox
                         id="select-all"
