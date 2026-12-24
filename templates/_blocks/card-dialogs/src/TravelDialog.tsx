@@ -239,6 +239,7 @@ export function TravelDialog({
         )}
         {notice && onRemove && (
           <Button
+            type="button"
             size="small"
             mt="4"
             isLoading={removing}

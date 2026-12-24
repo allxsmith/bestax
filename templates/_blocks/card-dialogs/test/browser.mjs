@@ -162,6 +162,11 @@ const SCENARIOS = {
         (await end.inputValue()) === '01/22/2027' &&
         (await dialog.getByText('Japan').first().isVisible())
     );
+    // It sits in the form, where a button of no type would save the notice too.
+    expect(
+      'removing it is no save',
+      (await remove.getAttribute('type')) === 'button'
+    );
     await remove.click();
     await page.getByText('Not planned').waitFor();
     expect('and can be taken back', (await dialog.count()) === 0);
