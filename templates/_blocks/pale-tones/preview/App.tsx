@@ -8,6 +8,7 @@ import {
   Tags,
   Title,
 } from '@allxsmith/bestax-bulma';
+import '@fortawesome/fontawesome-free/css/all.min.css';
 import { PaleNotice, PaleTag, type PaleColor } from './blocks/pale-tones';
 
 // The block on its own, for an invented bakery's order board: each color as a
