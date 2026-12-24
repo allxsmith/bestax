@@ -19,6 +19,7 @@ import { Slider } from '../Slider';
 import { Taginput } from '../Taginput';
 import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
+import { TimeRangeInput } from '../TimeRangeInput';
 
 // #2920: a reset of its form puts a control that keeps its own value back to
 // `defaultValue` and calls `onChange` with it, as the browser puts a native
@@ -366,6 +367,35 @@ const cases: Case[] = [
     change: stepUp,
     back: [null, null],
     held: [OTHER, OTHER],
+  },
+  {
+    name: 'TimeRangeInput',
+    render: p => (
+      <TimeRangeInput
+        aria-label="Hours"
+        mobileNative={false}
+        openOnFocus={false}
+        {...p}
+      />
+    ),
+    start: [at(9), at(17)],
+    change: stepUp,
+    back: [at(9), at(17)],
+    held: [at(10), at(11)],
+  },
+  {
+    name: 'TimeRangeInput with no default',
+    render: p => (
+      <TimeRangeInput
+        aria-label="Hours"
+        mobileNative={false}
+        openOnFocus={false}
+        {...p}
+      />
+    ),
+    change: stepUp,
+    back: [null, null],
+    held: [at(10), at(11)],
   },
   {
     name: 'TimeGrid',

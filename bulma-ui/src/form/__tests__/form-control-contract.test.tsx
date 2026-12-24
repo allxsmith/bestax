@@ -647,7 +647,7 @@ const timeRanges = (
       ...base('text'),
       change: { shape: 'value', drive: stepHour(true), to: hours(10, 17) },
       clear: { drive: selectAllAndDelete, to: [null, null] },
-      known: { empty: gap(2927), reset: gap(2920) },
+      known: { empty: gap(2927) },
     },
     {
       ...base('native'),
@@ -663,7 +663,6 @@ const timeRanges = (
         },
         to: [null, null],
       },
-      known: { reset: gap(2920) },
     },
     {
       ...base('inline'),
@@ -671,7 +670,6 @@ const timeRanges = (
       known: {
         ref: gap(2949),
         empty: na('inlineNoField'),
-        reset: gap(2920),
       },
     },
   ];
