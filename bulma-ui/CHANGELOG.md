@@ -1,3 +1,20 @@
+# [5.98.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.97.0...@allxsmith/bestax-bulma@5.98.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** ask DateTimeRangeInput's wheels about times on each end's own date ([62e3be9](https://github.com/allxsmith/bestax/commit/62e3be90e9ffe0398c59a7f53d5cf66bcde62979)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** bring a cleared end back after a turn of several steps ([29852e1](https://github.com/allxsmith/bestax/commit/29852e13b1b3577350a5b6344072591ae5d38971))
+* **bulma-ui:** give DateTimeRangeInput's several months their own width ([9f5941d](https://github.com/allxsmith/bestax/commit/9f5941d87e1179b9fffef2228a2c324d0531ee56)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** hold DateTimeRangeInput's wheels to the days the caller allows ([e5c6255](https://github.com/allxsmith/bestax/commit/e5c6255367a2ad1cce1e402a1300352d84298c1c)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** leave granularity out of DateTimeRangeInput's props ([eb068b8](https://github.com/allxsmith/bestax/commit/eb068b84444c5a5026904090943eb5fcc7a25880)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+* **bulma-ui:** post nothing from a disabled DateTimeRangeInput ([c2f7c21](https://github.com/allxsmith/bestax/commit/c2f7c21cc2c1cee9b6edf2cdf2638fb954d8f278)), closes [#2921](https://github.com/allxsmith/bestax/issues/2921) [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
+
+### Features
+
+* **bulma-ui:** add DateTimeRangeInput ([7fe5c8b](https://github.com/allxsmith/bestax/commit/7fe5c8b50740adc93b31853f9d0a21bf0620e6d4)), closes [#2906](https://github.com/allxsmith/bestax/issues/2906)
+
 # [5.97.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-bulma@5.96.0...@allxsmith/bestax-bulma@5.97.0) (2026-12-24)
 
 
