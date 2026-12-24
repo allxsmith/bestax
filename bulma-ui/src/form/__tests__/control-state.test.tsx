@@ -15,7 +15,9 @@ import { DateRangeInput } from '../DateRangeInput';
 import { DateRangeInputBase } from '../DateRangeInputBase';
 import { MultiDateInput } from '../MultiDateInput';
 import { TimeRangeInput } from '../TimeRangeInput';
+import { DateTimeRangeInput } from '../DateTimeRangeInput';
 import { TimeRangeInputBase } from '../TimeRangeInputBase';
+import { DateTimeRangeInputBase } from '../DateTimeRangeInputBase';
 import { ColorInput } from '../ColorInput';
 import { ColorPicker } from '../ColorPicker';
 import { Checkbox } from '../Checkbox';
@@ -184,6 +186,8 @@ describe.each([
   ['DateRangeInputBase', DateRangeInputBase],
   ['TimeRangeInput', TimeRangeInput],
   ['TimeRangeInputBase', TimeRangeInputBase],
+  ['DateTimeRangeInput', DateTimeRangeInput],
+  ['DateTimeRangeInputBase', DateTimeRangeInputBase],
 ] as const)('%s', (_name, Range) => {
   const inputs = () =>
     Array.from(
@@ -478,6 +482,16 @@ describe('a danger color with a message', () => {
     expect(group()).toHaveAttribute('aria-invalid', 'true');
   });
 
+  it("marks both of a DateTimeRangeInput's inputs, and not its group", () => {
+    const { rerender } = render(<DateTimeRangeInput label="Stay" {...red} />);
+    expect([...invalid()]).toEqual(screen.getAllByRole('combobox'));
+    expect(invalid()).toHaveLength(2);
+    rerender(<DateTimeRangeInput label="Stay" {...red} aria-invalid={false} />);
+    screen
+      .getAllByRole('combobox')
+      .forEach(input => expect(input).toHaveAttribute('aria-invalid', 'false'));
+  });
+
   it('marks nothing on a group, which has no aria-invalid in ARIA', () => {
     render(
       <>
@@ -488,6 +502,7 @@ describe('a danger color with a message', () => {
         <DateInput label="Day" inline {...red} />
         <DateRangeInput label="Stay" inline {...red} />
         <TimeRangeInput label="Hours" inline {...red} />
+        <DateTimeRangeInput label="Visit" inline {...red} />
         <MultiDateInput label="Days" inline {...red} />
       </>
     );

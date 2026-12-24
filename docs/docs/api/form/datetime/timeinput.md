@@ -1169,6 +1169,7 @@ Combine `incrementMinutes={5}` (or `15`/`30`) with `min` and `max` to build a ti
   - `timeRangeEnd`: `string` — Time range picking: names the end input and the end's wheels.
   - `chooseTimeRange`: `string` — Time range picking: names the launcher and the popover.
   - `chooseDateTime`: `string`
+  - `chooseDateTimeRange`: `string` — Date and time range picking: names the launcher and the popover.
   - `now`: `string`
   - `today`: `string`
   - `clear`: `string`
