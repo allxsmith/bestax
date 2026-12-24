@@ -123,7 +123,7 @@ function Card() {
             limits={limits}
             most={4000}
             intro="Purchases over a limit are refused."
-            monthly={{ label: 'A month', hint: 'In demo dollars', min: 25 }}
+            monthly={{ label: 'A month', hint: 'In demo dollars', min: 200 }}
             perPurchase={{ hint: 'In demo dollars', min: 10, step: 10 }}
             overMonthly="This can't be more than the month's."
             onSave={save}

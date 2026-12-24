@@ -70,7 +70,8 @@ const SCENARIOS = {
   },
 
   // The browser counts steps from the minimum, so the bank's steps with a
-  // template's minimum would refuse the very limits that are saved.
+  // template's minimum would refuse the very limits that are saved. This one
+  // is the bank's own number, given by the template.
   async 'a-minimum-of-its-own-takes-any-dollar'({ page, url, expect }) {
     await openPlain(page, url);
     await button(page, 'Limits').click();

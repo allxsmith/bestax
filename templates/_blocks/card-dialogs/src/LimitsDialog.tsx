@@ -56,7 +56,7 @@ function rangeOf(
   return {
     min: least,
     max: most,
-    step: field.step ?? (least === min ? step : 1),
+    step: field.step ?? (field.min === undefined && least === min ? step : 1),
   };
 }
 
