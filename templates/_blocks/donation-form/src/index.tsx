@@ -39,6 +39,7 @@ import {
   Title,
   UnorderedList,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../pale-tones';
 import { BookingSection, isEmail, problemProps } from '../booking-form';
 import { saveFile } from '../file-save';
 import {
@@ -608,10 +609,10 @@ export function DonationForm({
                 A demo: the fields start with test values, and no card is
                 charged.
               </Paragraph>
-              <Tag color="info" isLight isRounded>
+              <PaleTag color="info" isRounded>
                 <Icon name="flask" />
                 <span>Test values</span>
-              </Tag>
+              </PaleTag>
             </Flex>
             <TestCardField
               id={`${id}-card`}

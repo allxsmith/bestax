@@ -321,7 +321,10 @@ in every template that uses the piece, in one change.
 - **A part on its own.** `pnpm --filter @allxsmith/bestax-docs template dev block:<name>`, or
   `scene:<name>`, runs the project its preview is the `src/` of, with no template, as `dev` runs
   a template by its slug. `build` builds either one and `test` runs its `test` script, which
-  `preview.scripts` in its manifest gives, with the packages only its own project gets.
+  `preview.scripts` in its manifest gives, with the packages only its own project gets
+  (`preview.dependencies`, `preview.devDependencies`). A block only its preview imports goes in
+  `preview.blocks`, and no template that uses the part gets it. One its `src/` imports goes in
+  `blocks`.
   For a test that drives one in a browser, `buildTemplate` in `docs/scripts/template-build.mjs`
   takes a part's name as it takes a slug, and `serveBuild` serves the `dist/` it builds.
 - **A project's `CLAUDE.md` is written** too (#2700's rule 4), the name the create-bestax

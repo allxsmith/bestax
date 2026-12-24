@@ -531,6 +531,50 @@ describe('a part', () => {
     );
   });
 
+  it('names the blocks its preview alone uses, each a block it may', () => {
+    const preview = { 'preview/App.tsx': 'export default () => null;\n' };
+    const root = tree({
+      before: r => {
+        const named = (id, blocks, fields = {}, files = preview) =>
+          writePart(r, id, {
+            files,
+            fields: { preview: { blocks }, ...fields },
+          });
+        named('block:good', ['tones']);
+        named('block:itself', ['itself']);
+        named('block:lost', ['gone']);
+        named('block:twice', ['tones'], { blocks: ['tones'] });
+        named('block:round', ['a']);
+        named('block:bare', ['tones'], {}, {});
+        writePart(r, 'block:a', { fields: { blocks: ['b'] } });
+        writePart(r, 'block:b', { fields: { blocks: ['a'] } });
+        // Needs the block whose preview shows it, which is no loop.
+        writePart(r, 'block:tones', { fields: { blocks: ['good'] } });
+      },
+    });
+    const { problems } = readParts(root);
+    const from = name =>
+      problems.filter(p => p.startsWith(`templates/_blocks/${name}/`));
+    assert.deepEqual(from('good'), []);
+    assertOne(
+      from('itself'),
+      /`preview\.blocks` names "itself", the block itself/
+    );
+    assertOne(
+      from('lost'),
+      /`preview\.blocks` uses block:gone, and templates\/_blocks\/ has no folder "gone"/
+    );
+    assertOne(
+      from('twice'),
+      /`preview\.blocks` names "tones", which `blocks` names too/
+    );
+    assertOne(
+      from('round'),
+      /`preview\.blocks`: block:a needs block:b needs block:a, a loop/
+    );
+    assertOne(from('bare'), /has no preview\/ to use them/);
+  });
+
   it('closes over what each part needs, each once', () => {
     const parts = new Map([
       ['block:a', { requires: ['block:b', 'scene:s'] }],
@@ -1092,6 +1136,65 @@ describe("a part's own project", () => {
     const out = scratch();
     const written = await materializeTemplate(root, 'block:hero', out);
     assert.deepEqual(written, files);
+  });
+
+  it("holds the blocks its preview alone uses, and no template's does", async () => {
+    const root = tree({
+      slugs: ['login'],
+      fields: { login: { blocks: ['hero'] } },
+      before: r => {
+        // The published tree carries both.
+        write(r, 'LICENSE', 'MIT License\n');
+        write(r, 'NOTICE', 'Notice\n');
+        writePart(r, 'block:tones', {
+          fields: { dependencies: { 'tone-kit': '^1.0.0' } },
+        });
+        writePart(r, 'block:hero', {
+          fields: { preview: { blocks: ['tones'] } },
+          files: {
+            ...HERO,
+            'preview/App.tsx':
+              "import { name } from './blocks/tones';\nexport default () => name;\n",
+          },
+        });
+      },
+    });
+    assert.deepEqual(problemsOf(root), []);
+    const tones = 'src/blocks/tones/index.tsx';
+    assert.ok(listTemplateFiles(root, 'block:hero').includes(tones));
+
+    // The template holds the hero, and nothing of what only its preview uses:
+    // not in its project, its record, its packages or the published tree.
+    const files = await projectFiles(root, 'login');
+    const paths = files.map(file => file.path);
+    assert.ok(paths.includes('src/blocks/hero/index.tsx'));
+    assert.deepEqual(
+      paths.filter(path => path.includes('tones')),
+      []
+    );
+    const pkg = files.find(file => file.path === 'package.json');
+    assert.doesNotMatch(pkg.content.toString(), /tone-kit/);
+    const [record] = readTemplates(root).templates;
+    assert.deepEqual(record.parts, ['block:hero']);
+    assert.deepEqual(
+      [...buildTree(await readSources(root)).keys()].filter(path =>
+        path.includes('tones')
+      ),
+      []
+    );
+
+    // So a change to it captures the hero's preview again, and not the
+    // template.
+    const [preview] = partPreviews(readShared(root));
+    assert.deepEqual(preview.parts, ['block:tones']);
+    assert.deepEqual(
+      touchedTemplates(
+        ['templates/_blocks/tones/src/index.tsx'],
+        ['login', 'block-hero'],
+        slug => (slug === 'login' ? record.parts : preview.parts)
+      ).slugs,
+      ['block-hero']
+    );
   });
 
   it("takes the part's own entry in place of the shell's", async () => {
