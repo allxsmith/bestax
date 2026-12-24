@@ -9,7 +9,7 @@
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
  */
-/* global document, getComputedStyle, window */
+/* global document, getComputedStyle, MutationObserver, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
 const PUBLIC = [
@@ -118,6 +118,34 @@ async function open(page, app, path) {
 }
 
 const button = (page, name) => page.getByRole('button', { name, exact: true });
+
+/**
+ * Watches for the page to say `words`, and answers whether `where` had caught
+ * up at that moment: it holds `text`, or doesn't when `gone`.
+ */
+async function wordsAreTrue(page, words, { where, text, gone = false }) {
+  await page.evaluate(
+    ([words, where, text, gone]) => {
+      window.inStep = undefined;
+      new MutationObserver((_, watch) => {
+        const said = [...document.querySelectorAll('[role=status]')];
+        if (!said.some(node => node.textContent.includes(words))) return;
+        watch.disconnect();
+        const now = document.querySelector(where)?.textContent ?? '';
+        window.inStep = now.includes(text) !== gone;
+      }).observe(document.body, {
+        childList: true,
+        subtree: true,
+        characterData: true,
+      });
+    },
+    [words, where, text, gone]
+  );
+  return async () => {
+    await page.getByText(words).waitFor();
+    return page.evaluate(() => window.inStep);
+  };
+}
 
 // The account's list, and not the table of figures under its chart.
 const payments = page =>
@@ -1342,6 +1370,141 @@ const SCENARIOS = {
       await settles(async () => !(await all.count()))
     );
     expect('and hands it the focus', await onPage());
+    await page.close();
+  },
+
+  // What a page says it did is on the page by the time it says so.
+  async 'words-wait-for-the-page'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    const dialog = page.getByRole('dialog');
+    const confirm = async words => {
+      await button(page, "Check it's me").click();
+      const typed = dialog.getByLabel('Your password');
+      await typed.or(page.getByText(words)).first().waitFor();
+      if (!(await typed.isVisible())) return;
+      // Whether the form it came from shows again on the way out.
+      await page.evaluate(() => {
+        window.cameBack = false;
+        new MutationObserver(() => {
+          const shown = document.querySelector('[role=dialog]')?.textContent;
+          if (shown?.includes('Their account number')) window.cameBack = true;
+        }).observe(document.body, { childList: true, subtree: true });
+      });
+      await typed.fill(password);
+      await button(page, 'Confirm with your password').click();
+    };
+
+    await open(page, app, '/app/budgets');
+    let isTrue = await wordsAreTrue(page, 'Fun has no budget now.', {
+      where: '#by-category',
+      text: 'Fun',
+      gone: true,
+    });
+    await button(page, 'Change the Fun budget').click();
+    await button(dialog, 'Remove').click();
+    expect('a budget is gone once the page says so', await isTrue());
+
+    await open(page, app, '/app/alerts');
+    isTrue = await wordsAreTrue(page, 'Every alert is read.', {
+      where: '#lately',
+      text: 'Nothing new',
+    });
+    await button(page, 'Mark all read').click();
+    expect('alerts are read once the page says so', await isTrue());
+
+    await open(page, app, '/app/move');
+    isTrue = await wordsAreTrue(page, 'Rosa Castellanos is on your list.', {
+      where: '[role=radiogroup]:has([name=payee])',
+      text: 'Rosa Castellanos',
+    });
+    await button(page, 'Someone new').click();
+    await dialog.getByLabel('Their name').fill('Rosa Castellanos');
+    await dialog
+      .getByLabel('Their account number')
+      .pressSequentially('00000014');
+    await confirm('Rosa Castellanos is on your list.');
+    expect('someone new is listed once the page says so', await isTrue());
+    expect(
+      'and the form to add them is gone for good after the check',
+      (await page.evaluate(() => window.cameBack)) === false
+    );
+
+    await open(page, app, '/app/bills');
+    isTrue = await wordsAreTrue(page, 'Bellows Cinema is on your list.', {
+      where: 'main [role=list]',
+      text: 'Bellows Cinema',
+    });
+    await button(page, 'Add a biller').click();
+    await dialog.getByLabel('Company').fill('Bellows Cinema');
+    await dialog
+      .getByLabel('Your account number with them')
+      .pressSequentially('00000022');
+    await dialog.getByLabel('This bill').fill('20.00');
+    await confirm('Bellows Cinema is on your list.');
+    expect('a biller is listed once the page says so', await isTrue());
+
+    await open(page, app, '/app/cards/autopay');
+    isTrue = await wordsAreTrue(page, 'Card added.', {
+      where: 'main form',
+      text: 'Debit card',
+    });
+    await button(page, 'Add a demo debit card').click();
+    await dialog.getByLabel('Card number').fill('0000000000000000');
+    await dialog.getByLabel(/Expir/).fill('1230');
+    await dialog.getByLabel(/code/i).fill('000');
+    await button(page, 'Add card').click();
+    expect('a card is there to pay from once the page says so', await isTrue());
+    await page.close();
+  },
+
+  // Someone just added is picked once they're listed, and never in place of
+  // who was picked, or was being looked over, while the list loaded.
+  async 'a-new-payee-takes-no-ones-place'({ browser, app, expect }) {
+    const { page, password } = await signedIn(browser, app);
+    await open(page, app, '/app/move');
+    // A server that takes its time.
+    await page.evaluate(() => {
+      const { fetch } = window;
+      window.fetch = async (...args) => {
+        const answer = await fetch(...args);
+        const { method } =
+          args[0] instanceof Request ? args[0] : (args[1] ?? {});
+        if (!method || method === 'GET')
+          await new Promise(done => setTimeout(done, 2000));
+        return answer;
+      };
+    });
+    const dialog = page.getByRole('dialog');
+    const payees = page.locator('[name=payee]');
+    const add = async (name, number) => {
+      await button(page, 'Someone new').click();
+      await dialog.getByLabel('Their name').fill(name);
+      await dialog.getByLabel('Their account number').pressSequentially(number);
+      await button(page, "Check it's me").click();
+    };
+    const listed = name => page.getByText(`${name} is on your list.`).waitFor();
+
+    await add('Rosa Castellanos', '00000014');
+    await dialog.getByLabel('Your password').fill(password);
+    await button(page, 'Confirm with your password').click();
+    await dialog.waitFor({ state: 'detached' });
+    await payees.nth(1).press('Space');
+    const early = await page.getByText('Rosa Castellanos').count();
+    await listed('Rosa Castellanos');
+    expect('someone can be picked before the list loads', early === 0, early);
+    expect('who was picked meanwhile stays', await payees.nth(1).isChecked());
+
+    await page.getByLabel('Amount', { exact: true }).fill('12.00');
+    await add('Bea Castellanos', '00000022');
+    await dialog.waitFor({ state: 'detached' });
+    await button(page, 'Review').click();
+    const before = await dialog.textContent();
+    await listed('Bea Castellanos');
+    const after = await dialog.textContent();
+    expect('and so does who is being looked over', before === after, [
+      before,
+      after,
+    ]);
     await page.close();
   },
 

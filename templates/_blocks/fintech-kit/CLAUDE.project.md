@@ -19,10 +19,11 @@
 - `StatusTag` says how something stands in a tag that follows the color mode. Use it rather than
   Tag's `isLight`, which stays pale in dark mode.
 - `useChange` runs a change to that data, loads the page's figures again and keeps what went
-  wrong. `useSavedChoice` does the same for a choice that saves as it's picked, one save at a
-  time, so the newest pick is what's kept. `SavedSwitch` is a switch built on it, and
-  `FreezeSwitch` the one that freezes a card. `ResetButton` puts the seed back, and `ChoiceGrid`
-  sets the radio cards of a `Radios` in even columns.
+  wrong. Start the router with `useTransitions: false`, a `startApp` option, or what a page says
+  after `run` can come before the figures do. `useSavedChoice` does the same for a choice that
+  saves as it's picked, one save at a time, so the newest pick is what's kept. `SavedSwitch` is a
+  switch built on it, and `FreezeSwitch` the one that freezes a card. `ResetButton` puts the seed
+  back, and `ChoiceGrid` sets the radio cards of a `Radios` in even columns.
 - `useAnswer` is React Router's `useActionData`, kept until the page calls `drop`. The router forgets
   an answer as the page loads again, which `useChange` or an order that fills makes any page do. Draw
   a dialog from this one, and it stays until it's closed.
