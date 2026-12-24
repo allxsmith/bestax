@@ -576,6 +576,39 @@ describe('MultiDateInput', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it.each(['keys', 'field', 'launcher'] as const)(
+    'reads no free text as the %s open the popover, in a format of words',
+    from => {
+      const onChange = vi.fn();
+      const onOpen = vi.fn();
+      render(
+        <MultiDateInput
+          required
+          openOnFocus={from === 'field'}
+          locale="en-US"
+          format={{ dateStyle: 'medium' }}
+          defaultValue={[june(3)]}
+          onChange={onChange}
+          onOpen={onOpen}
+        />
+      );
+      fireEvent.change(field(), { target: { value: 'Jun 4, 2024' } });
+      if (from === 'keys') {
+        fireEvent.keyDown(field(), { key: 'ArrowDown', altKey: true });
+      } else if (from === 'field') {
+        fireEvent.click(field());
+      } else {
+        act(() => field().focus());
+        act(() => screen.getByRole('button', { name: 'Choose dates' }).focus());
+        fireEvent.click(screen.getByRole('button', { name: 'Choose dates' }));
+      }
+      expect(onOpen).toHaveBeenCalledTimes(1);
+      expect(day(3)).toHaveFocus();
+      expect(field()).toHaveValue('Jun 3, 2024');
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  );
+
   it('is held to required, though it takes no text', () => {
     render(<MultiDateInput required label="Days off" />);
     // jsdom, like a browser, bars a read-only input from validation.
