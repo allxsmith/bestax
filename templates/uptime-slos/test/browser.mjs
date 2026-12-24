@@ -323,7 +323,7 @@ export async function run({
           .locator('#objectives .dashboard-panel')
           .evaluateAll(panels =>
             panels.flatMap(panel =>
-              [...panel.querySelectorAll('dd, p')]
+              [...panel.querySelectorAll('dl, p')]
                 .filter(text => {
                   // The words themselves, which can run past their box.
                   const words = document.createRange();
