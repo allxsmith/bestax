@@ -231,7 +231,7 @@ export async function run({
           widths.join(' in ')
         );
         const cut = await page
-          .locator('.dashboard-panel [role="progressbar"]')
+          .locator('.dashboard-panel progress')
           .evaluateAll(bars =>
             bars
               .map(bar => bar.previousElementSibling?.firstElementChild)
