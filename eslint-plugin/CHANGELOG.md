@@ -1,3 +1,10 @@
+# [1.11.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.10.0...@allxsmith/eslint-plugin-bestax@1.11.0) (2026-12-24)
+
+
+### Features
+
+* **eslint-plugin:** check helper props on FormMultiDateInput ([5e5e13a](https://github.com/allxsmith/bestax/commit/5e5e13ad4b51f76ed265a97c4ee863b811f6684b)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
 # [1.10.0](https://github.com/allxsmith/bestax/compare/@allxsmith/eslint-plugin-bestax@1.9.0...@allxsmith/eslint-plugin-bestax@1.10.0) (2026-12-24)
 
 
