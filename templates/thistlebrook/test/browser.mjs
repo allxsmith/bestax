@@ -1140,7 +1140,7 @@ const SCENARIOS = {
     const list = page.locator('#by-category');
     expect(
       'a bill paid today counts',
-      await list.getByText('$40 left of $400').isVisible()
+      await list.getByText('$40.25 left of $400').isVisible()
     );
     expect(
       'one budget is nearly gone',
@@ -1157,12 +1157,26 @@ const SCENARIOS = {
       'an earlier alert marks another',
       (await list.getByText('Nearly gone').count()) === 2
     );
+    await button(page, 'Change the Bills budget').click();
+    await dialog.getByLabel('Limit a month').fill('359');
+    await button(dialog, 'Save').click();
+    await list.getByText('$0.75 over $359').waitFor();
     await page.close();
   },
 
   async 'alerts-are-kept-and-read'({ browser, app, expect }) {
     const { page } = await signedIn(browser, app);
-    await open(page, app, '/app/alerts');
+    await open(page, app, '/app');
+    await page.getByRole('button', { name: 'Notifications, 2 new' }).click();
+    await page.getByRole('link', { name: 'All alerts' }).click();
+    await page.getByRole('heading', { name: 'Alerts', level: 1 }).waitFor();
+    expect(
+      'the bell closes on the page it opened',
+      await settles(
+        async () =>
+          !(await page.getByRole('link', { name: 'All alerts' }).count())
+      )
+    );
     const byText = page.getByLabel('Low balance by text', { exact: true });
     await press(byText);
     await page.waitForTimeout(500);

@@ -1,6 +1,16 @@
 // What the customer spends by category, a month at a time, all made up. The
 // limits they set on it are in plans.ts.
+import { dollars, money } from '../blocks/fintech-kit';
 import { TODAY, type CategoryId } from './seed';
+
+/**
+ * What was spent, or is left: whole dollars, or with the cents when there
+ * are any, so a budget that's 12 cents over doesn't read as $0 over.
+ */
+export const exact = (amount: number) => {
+  const cents = Math.round(amount * 100) / 100;
+  return Number.isInteger(cents) ? dollars(cents) : money(cents);
+};
 
 type Spent = Record<CategoryId, number>;
 

@@ -1,6 +1,7 @@
 import {
   Link,
   Outlet,
+  useLocation,
   useLoaderData,
   useNavigate,
   useSubmit,
@@ -39,6 +40,7 @@ export function AppLayout() {
   const { cards, payees, notices } = useLoaderData<typeof layoutLoader>();
   const session = useSession();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const submit = useSubmit();
   const unread = notices.filter(notice => notice.unread).length;
 
@@ -144,7 +146,9 @@ export function AppLayout() {
           <Block mb="0" mr="2" displayMobile="none">
             <DemoTag />
           </Block>
+          {/* A new page starts with the bell's list closed. */}
           <Notifications
+            key={pathname}
             notices={notices.slice(0, 4)}
             footer={<Link to="/app/alerts">All alerts</Link>}
           />

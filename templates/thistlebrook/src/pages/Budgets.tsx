@@ -20,6 +20,7 @@ import { Callout, PageHeader, StatusTag, dollars } from '../blocks/fintech-kit';
 import { SectionBox } from '../blocks/section-box';
 import { bankApi, type BudgetLine, type BudgetsData } from '../api';
 import { BudgetDialog } from '../composites/BudgetDialog';
+import { exact } from '../data/budgets';
 import type { CategoryId } from '../data/seed';
 
 export const budgetsLoader = () => bankApi.budgets();
@@ -39,8 +40,8 @@ const add = (list: number[]) => list.reduce((sum, one) => sum + one, 0);
 /** What's left of a budget, or how far over it is. */
 const standing = ({ spent, limit }: BudgetLine) =>
   spent > limit
-    ? `${dollars(spent - limit)} over ${dollars(limit)}`
-    : `${dollars(limit - spent)} left of ${dollars(limit)}`;
+    ? `${exact(spent - limit)} over ${dollars(limit)}`
+    : `${exact(limit - spent)} left of ${dollars(limit)}`;
 
 /** The month's spending against the limits the customer set. */
 export function Budgets() {
@@ -133,7 +134,7 @@ function SoFar({ data: { budgets, daysLeft } }: { data: BudgetsData }) {
         isDonut
         hasLegend
         label="This month's spending by budget"
-        description={`${dollars(spent)} of ${dollars(limit)} spent.`}
+        description={`${exact(spent)} of ${dollars(limit)} spent.`}
         data={budgets.map(one => ({
           name: one.name,
           value: one.spent,
@@ -146,12 +147,12 @@ function SoFar({ data: { budgets, daysLeft } }: { data: BudgetsData }) {
       <Paragraph textAlign="centered" mt="3" mb="0">
         {left >= 0 ? (
           <>
-            {dollars(left)} left of {dollars(limit)}, about{' '}
+            {exact(left)} left of {dollars(limit)}, about{' '}
             <Strong>{dollars(Math.floor(left / daysLeft))} a day</Strong>
           </>
         ) : (
           <Strong>
-            {dollars(-left)} over {dollars(limit)}
+            {exact(-left)} over {dollars(limit)}
           </Strong>
         )}
       </Paragraph>

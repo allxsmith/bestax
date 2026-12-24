@@ -33,6 +33,7 @@ import { SectionBox } from '../blocks/section-box';
 import { bankApi, type Overview } from '../api';
 import { CardFace } from '../composites/CardFace';
 import { useNarrow } from '../composites/useNarrow';
+import { exact } from '../data/budgets';
 
 export async function dashboardLoader() {
   return bankApi.overview();
@@ -342,7 +343,7 @@ function Budgets({ data }: { data: Overview }) {
                 colorShade={over ? 'on-scheme' : undefined}
                 textWeight={over ? 'semibold' : undefined}
               >
-                {dollars(spent)} of {dollars(limit)}
+                {exact(spent)} of {dollars(limit)}
                 {over && ', over'}
                 {near && ', nearly gone'}
               </Span>
