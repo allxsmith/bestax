@@ -13,9 +13,11 @@ import { page } from './blocks/page-viewer';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
+import { Account, accountLoader } from './pages/Account.tsx';
 import { Apply } from './pages/Apply.tsx';
 import { ApplyForm } from './pages/ApplyForm.tsx';
 import { Autopay, autopayAction, autopayLoader } from './pages/Autopay.tsx';
+import { Bills, billsAction, billsLoader } from './pages/Bills.tsx';
 import { Branches } from './pages/Branches.tsx';
 import { CardPage } from './pages/CardPage.tsx';
 import { Cards, cardsAction, cardsLoader } from './pages/Cards.tsx';
@@ -24,6 +26,7 @@ import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
 import { Help } from './pages/Help.tsx';
 import { Home } from './pages/Home.tsx';
 import { Legal, legalLoader } from './pages/Legal.tsx';
+import { MoveMoney, moveAction, moveLoader } from './pages/MoveMoney.tsx';
 import { Rates } from './pages/Rates.tsx';
 import { Rewards, rewardsLoader } from './pages/Rewards.tsx';
 import { Savings } from './pages/Savings.tsx';
@@ -129,6 +132,26 @@ export function createAppRouter() {
               Component: Dashboard,
               loader: dashboardLoader,
               ...page('Home', 'App'),
+            },
+            {
+              path: 'accounts/:id',
+              Component: Account,
+              loader: accountLoader,
+              ...page('An account', 'App'),
+            },
+            {
+              path: 'move',
+              Component: MoveMoney,
+              loader: moveLoader,
+              action: moveAction,
+              ...page('Move money', 'App'),
+            },
+            {
+              path: 'bills',
+              Component: Bills,
+              loader: billsLoader,
+              action: billsAction,
+              ...page('Pay bills', 'App'),
             },
             {
               path: 'cards',
