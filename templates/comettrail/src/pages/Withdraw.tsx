@@ -1,5 +1,15 @@
-import { useId, useState, type ReactNode } from 'react';
-import { Link, useLoaderData, useSearchParams } from 'react-router';
+import { useId, useState } from 'react';
+import {
+  Link,
+  useActionData,
+  useLoaderData,
+  useLocation,
+  useNavigate,
+  useNavigation,
+  useSearchParams,
+  useSubmit,
+  type ActionFunctionArgs,
+} from 'react-router';
 import {
   Block,
   Button,
@@ -12,6 +22,7 @@ import {
   RadioCard,
   Radios,
 } from '@allxsmith/bestax-bulma';
+import { StepUpDialog, withStepUp } from '../blocks/auth-kit';
 import {
   AccountDialog,
   DialogActions,
@@ -23,7 +34,6 @@ import {
   dollars,
   money,
   typedAmount,
-  useChange,
 } from '../blocks/fintech-kit';
 import { useQuote } from '../blocks/market-data';
 import { OrderTicket } from '../blocks/order-ticket';
@@ -51,17 +61,36 @@ export async function withdrawLoader() {
   return exchangeApi.account();
 }
 
+// Sends it, which the API answers with a check that it's you.
+export const withdrawAction = ({ request }: ActionFunctionArgs) =>
+  withStepUp(request, ({ symbol, amount, to, price }) =>
+    exchangeApi.withdraw({
+      symbol,
+      amount: Number(amount),
+      to,
+      price: Number(price),
+    })
+  );
+
 /** Sends demo dollars or a coin out, checked over first. */
 export function Withdraw() {
-  const account = useLoaderData<typeof withdrawLoader>();
+  const loaded = useLoaderData<typeof withdrawLoader>();
+  // A withdrawal answers with what it left, which stands in for the figures the
+  // page had then until newer ones load.
+  const answer = useActionData<typeof withdrawAction>();
+  const [heard, setHeard] = useState(answer);
+  const [left, setLeft] = useState<{ account: ExchangeState; over: unknown }>();
+  if (answer !== heard) {
+    setHeard(answer);
+    if (answer && 'done' in answer)
+      setLeft({ account: answer.done, over: loaded });
+  }
+  const account = left?.over === loaded ? left.account : loaded;
   const [asked, ask] = useSearchParams();
   const isCash = asked.get('of') === 'dollars';
   const symbol = isCash ? DDLR : askedCoin(asked.get('coin')).symbol;
-  const [said, setSaid] = useState('');
-  const go = (next: Record<string, string>) => {
-    setSaid('');
+  const go = (next: Record<string, string>) =>
     ask(next, { replace: true, preventScrollReset: true });
-  };
   return (
     <>
       <PageHeader
@@ -73,20 +102,7 @@ export function Withdraw() {
         symbol={symbol}
         onCash={cash => go(cash ? { of: 'dollars' } : {})}
         onCoin={coin => go({ coin })}
-        onSaid={setSaid}
-      >
-        {/* Under the button that sent it, where the reader still is. */}
-        <Block role="status" mb="0">
-          {said && (
-            <Block mt="4">
-              <Callout color="success" icon="paper-plane" title={said}>
-                It lands tomorrow.{' '}
-                <Link to="/app/history">See the history</Link>
-              </Callout>
-            </Block>
-          )}
-        </Block>
-      </Send>
+      />
     </>
   );
 }
@@ -96,15 +112,11 @@ function Send({
   symbol,
   onCash,
   onCoin,
-  onSaid,
-  children,
 }: {
   account: ExchangeState;
   symbol: string;
   onCash: (isCash: boolean) => void;
   onCoin: (symbol: string) => void;
-  onSaid: (words: string) => void;
-  children: ReactNode;
 }) {
   const isCash = symbol === DDLR;
   const coin = askedCoin(symbol);
@@ -117,6 +129,16 @@ function Send({
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [said, setSaid] = useState('');
+  const submit = useSubmit();
+  const navigate = useNavigate();
+  const { search } = useLocation();
+  const navigation = useNavigation();
+  const latest = useActionData<typeof withdrawAction>();
+  // An answer whose dialog was closed counts no more, however long the page
+  // takes to forget it: a check it asked for would send the old amount.
+  const [dropped, setDropped] = useState<typeof latest>();
+  const answer = latest === dropped ? undefined : latest;
   // Another coin starts the amount and the address again. The form itself
   // stays, so the list that picked it keeps the focus.
   const [shown, setShown] = useState(symbol);
@@ -126,6 +148,7 @@ function Send({
     setTyped('');
     setChecked(false);
     setConfirming(false);
+    setSaid('');
   }
 
   const free = isCash ? freeCash(account) : freeCoins(account, symbol);
@@ -155,6 +178,24 @@ function Send({
     isCash || where === 'other' ? undefined : addressProblem(coin, typed);
   const share = Math.min(100, ((sent + worth) / DAY_LIMIT) * 100);
 
+  // Said as soon as it's sent, while the form still holds what went.
+  const [heard, setHeard] = useState(answer);
+  if (answer !== heard) {
+    setHeard(answer);
+    if (answer && 'done' in answer) {
+      setSaid(`${write(amount)} is on its way.`);
+      setConfirming(false);
+      setText('');
+      setChecked(false);
+    }
+  }
+  // Going to the page again forgets the action's answer.
+  const stay = () => {
+    setConfirming(false);
+    setDropped(latest);
+    void navigate({ search }, { replace: true, preventScrollReset: true });
+  };
+
   return (
     <>
       <Columns isDesktop>
@@ -172,7 +213,7 @@ function Send({
             onAmount={next => {
               setText(next);
               setChecked(false);
-              onSaid('');
+              setSaid('');
             }}
             problem={checked ? problem : undefined}
             prefix={isCash ? '$' : undefined}
@@ -274,7 +315,17 @@ function Send({
               </>
             )}
           </OrderTicket>
-          {children}
+          {/* Under the button that sent it, where the reader still is. */}
+          <Block role="status" mb="0">
+            {said && (
+              <Block mt="4">
+                <Callout color="success" icon="paper-plane" title={said}>
+                  It lands tomorrow.{' '}
+                  <Link to="/app/history">See the history</Link>
+                </Callout>
+              </Block>
+            )}
+          </Block>
         </Column>
         <Column>
           <SectionBox
@@ -307,22 +358,31 @@ function Send({
         </Column>
       </Columns>
       {region}
-      {confirming && (
-        <Confirm
-          what={write(amount)}
-          to={to}
-          fee={isCash ? 'Free' : write(fee)}
-          arrives={write(left)}
-          onSend={() => exchangeApi.withdraw({ symbol, amount, to, price })}
-          onSent={() => {
-            setConfirming(false);
-            setText('');
-            setChecked(false);
-            onSaid(`${write(amount)} is on its way.`);
-          }}
-          onClose={() => setConfirming(false)}
-        />
-      )}
+      {confirming &&
+        (answer && 'stepUp' in answer ? (
+          <StepUpDialog
+            {...answer.stepUp}
+            error={answer.error}
+            what={`Sending ${write(amount)}`}
+            onClose={stay}
+          />
+        ) : (
+          <Confirm
+            what={write(amount)}
+            to={to}
+            fee={isCash ? 'Free' : write(fee)}
+            arrives={write(left)}
+            busy={navigation.state === 'submitting'}
+            error={answer && 'error' in answer ? answer.error : undefined}
+            onSend={() =>
+              void submit(
+                { symbol, amount, to, price },
+                { method: 'post', preventScrollReset: true }
+              )
+            }
+            onClose={stay}
+          />
+        ))}
     </>
   );
 }
@@ -333,19 +393,20 @@ function Confirm({
   to,
   fee,
   arrives,
+  busy,
+  error,
   onSend,
-  onSent,
   onClose,
 }: {
   what: string;
   to: string;
   fee: string;
   arrives: string;
-  onSend: () => Promise<unknown>;
-  onSent: () => void;
+  busy: boolean;
+  error?: string;
+  onSend: () => void;
   onClose: () => void;
 }) {
-  const { busy, error, run } = useChange();
   const close = busy ? undefined : onClose;
   return (
     <AccountDialog
@@ -355,13 +416,7 @@ function Confirm({
       onClose={close}
       footer={
         <DialogActions onCancel={close}>
-          <Button
-            color="primary"
-            isLoading={busy}
-            onClick={async () => {
-              if (await run(onSend)) onSent();
-            }}
-          >
+          <Button color="primary" isLoading={busy} onClick={onSend}>
             Send it
           </Button>
         </DialogActions>
@@ -387,6 +442,12 @@ function Confirm({
         <DescriptionList.Item label="Fee" value={fee} />
         <DescriptionList.Item label="Arrives tomorrow" value={arrives} />
       </DescriptionList>
+      <Block mt="4">
+        <Callout icon="fingerprint" title="Next, we check it's you">
+          Unless you showed us in the last five minutes. It keeps someone with
+          your phone from sending your coins away.
+        </Callout>
+      </Block>
     </AccountDialog>
   );
 }

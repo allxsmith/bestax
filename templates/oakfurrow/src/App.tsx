@@ -8,6 +8,7 @@ import {
   authRoutes,
   errorRoutes,
   requireSignedIn,
+  requireSignedOut,
 } from './blocks/auth-kit';
 import { LiveProvider } from './blocks/live-data';
 import { page } from './blocks/page-viewer';
@@ -18,8 +19,13 @@ import { CardPage, cardLoader } from './pages/CardPage.tsx';
 import { PlanPage, planLoader } from './pages/PlanPage.tsx';
 import { Pricing } from './pages/Pricing.tsx';
 import { TaxDocuments, taxLoader } from './pages/TaxDocuments.tsx';
-import { Transfers, transfersLoader } from './pages/Transfers.tsx';
+import {
+  Transfers,
+  transfersAction,
+  transfersLoader,
+} from './pages/Transfers.tsx';
 import { Watchlists, watchlistsLoader } from './pages/Watchlists.tsx';
+import { Apply } from './pages/Apply.tsx';
 import { Activity, activityLoader } from './pages/Activity.tsx';
 import { Funds } from './pages/Funds.tsx';
 import { Home } from './pages/Home.tsx';
@@ -79,6 +85,13 @@ export function createAppRouter() {
             },
             { path: 'funds', Component: Funds, ...page('Funds', 'Public') },
             {
+              path: 'apply',
+              // Opening an account replaces the one in this browser.
+              middleware: [requireSignedOut],
+              Component: Apply,
+              ...page('Open an account', 'Public'),
+            },
+            {
               path: 'pricing',
               Component: Pricing,
               ...page('Pricing', 'Public'),
@@ -123,6 +136,7 @@ export function createAppRouter() {
               path: 'transfers',
               Component: Transfers,
               loader: transfersLoader,
+              action: transfersAction,
               ...page('Transfers', 'App'),
             },
             {

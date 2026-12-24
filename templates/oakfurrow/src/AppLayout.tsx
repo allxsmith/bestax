@@ -109,6 +109,11 @@ export function AppLayout() {
             <LiveToggle />
           </Block>
           <Notifications
+            footer={
+              trades.length
+                ? undefined
+                : 'Nothing yet. Your trades show up here.'
+            }
             notices={trades
               .slice(0, 4)
               .map(({ id, side, shares, symbol, price, when }) => ({

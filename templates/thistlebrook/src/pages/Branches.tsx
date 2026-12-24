@@ -29,6 +29,7 @@ import {
 } from '../blocks/results-bar';
 import { SearchBar } from '../blocks/search-bar';
 import { PageOpener } from '../composites/PageOpener';
+import { oneLine } from '../data/days';
 import {
   HOODS,
   PLACES,
@@ -251,7 +252,7 @@ export function Branches() {
                     <Paragraph textSize="7" textColor="grey" mb="2">
                       {picked.street}, {picked.hood}
                       <br />
-                      {picked.hoursText}
+                      {oneLine(picked.hoursText)}
                     </Paragraph>
                     <Services place={picked} />
                   </>

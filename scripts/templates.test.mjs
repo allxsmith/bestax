@@ -1133,6 +1133,29 @@ describe("the repo's templates and parts on React Router", () => {
       );
     assert.deepEqual(own, []);
   });
+
+  it('render ScrollMemory in every template on React Router but a one-page dashboard', () => {
+    const tracked = trackedTemplates(REPO);
+    const without = readTemplates(REPO, { tracked })
+      // A dashboard on the dashboard-frame block is one page, and Back and
+      // Forward between its rows work without the block. With it, its search
+      // goes to the top of the page: a panel's address, `#disk/space`, names
+      // no element, and the frame brings the panel into view itself.
+      .templates.filter(({ parts }) => !parts.includes('block:dashboard-frame'))
+      .map(({ slug }) => slug)
+      .filter(slug => {
+        const source = tracked
+          .filter(path => path.startsWith(`templates/${slug}/src/`))
+          .filter(path => /\.[jt]sx?$/.test(path))
+          .map(path => readFileSync(join(REPO, path), 'utf8'))
+          .join('\n');
+        return (
+          /from 'react-router(?:\/dom)?'/.test(source) &&
+          !source.includes('<ScrollMemory')
+        );
+      });
+    assert.deepEqual(without, []);
+  });
 });
 
 describe('addresses', () => {

@@ -29,6 +29,7 @@ import {
   clampFocus,
   pickedPeriods,
   startOfDay,
+  startOfPeriod,
   togglePicked,
   isPickRuledOut,
 } from './_pickerInternals/dateUtils';
@@ -38,6 +39,7 @@ import {
   type PickerPreset,
 } from './_pickerInternals/PickerPresets';
 import { PickerPopover } from './_pickerInternals/PickerPopover';
+import { useFollowValue } from './_pickerInternals/useFollowValue';
 import { useSegmentedEntry } from './_pickerInternals/useSegmentedEntry';
 import {
   hasOwnDayNames,
@@ -98,7 +100,8 @@ export interface MultiDateInputBaseProps extends Omit<
 > {
   /**
    * The picked dates when you hold the state, in any order. `[]` is empty. A
-   * date given twice counts once.
+   * date given twice counts once. The calendar turns to a date you add
+   * later, or once the user has left the calendar if they're in it then.
    */
   value?: Date[] | undefined;
   /**
@@ -348,19 +351,34 @@ export const MultiDateInputBase = forwardRef<
   );
   const handlePopoverClose = useCallback(() => setOpen(false), [setOpen]);
 
+  const containerRef = useRef<HTMLDivElement>(null);
+  // The calendar turns to a date the user didn't pick, as a preset turns it.
+  const { noteOwn, noteReset } = useFollowValue({
+    // Each date itself, since its period can start in the month before.
+    dates: pickedPeriods(held),
+    unitOf: d => startOfPeriod(d, granularity, firstDayOfWeek),
+    inline,
+    open,
+    containerRef,
+    turnTo: date => {
+      setFocusedDate(reachable(date));
+      setPresetPicks(n => n + 1);
+    },
+  });
+
   // Enter hands over the focused date, which can carry a time of day.
   const handleSelect = useCallback(
     (picked: Date) => {
       const next = togglePicked(dates, startOfDay(picked));
+      noteOwn(next);
       setHeld(next);
       onChange?.(next);
       if (closeOnSelect) setOpen(false);
     },
-    [dates, setHeld, onChange, closeOnSelect, setOpen]
+    [dates, noteOwn, setHeld, onChange, closeOnSelect, setOpen]
   );
 
   const inputRef = useRef<HTMLInputElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
   const combinedRef = useMergedRef(inputRef, ref);
   const reactId = useId();
   const popoverId = id ? `${id}-popover` : `picker-${reactId}`;
@@ -404,6 +422,7 @@ export const MultiDateInputBase = forwardRef<
         back.every((d, i) => d.getTime() === dates[i]?.getTime());
       if (unchanged) return;
       setHeld(back);
+      noteReset(pickedPeriods(defaultValue ?? NO_DATES));
       onChange?.(back);
     },
     { form }
@@ -463,6 +482,7 @@ export const MultiDateInputBase = forwardRef<
   const handlePreset = (list: Date[]) => {
     setPresetPicks(n => n + 1);
     const next = pickedPeriods(list, granularity, firstDayOfWeek);
+    noteOwn(next);
     setHeld(next);
     if (next.length) setFocusedDate(reachable(pickedPeriods(list)[0]));
     onChange?.(next);

@@ -8,6 +8,7 @@ import {
   lastOn,
   nextOn,
   marketYear,
+  todaysDate,
   writeDate,
 } from './days';
 import type { PlanId } from './plans';
@@ -100,6 +101,8 @@ export interface BrokerState {
   /** The year the demo was first opened in: the ones before it are invented. */
   since: number;
   frozen: boolean;
+  /** The demo's first account, with a past. One a visitor opens has none. */
+  hasPast: boolean;
   /** What the card's rewards buy. */
   rewardsBuy: string;
 }
@@ -240,6 +243,7 @@ export const seedState = (): KeptState => ({
   monthly: { amount: 250, day: 5, next: nextOn(5) },
   since: marketYear(),
   frozen: false,
+  hasPast: true,
   rewardsBuy: 'BMDX',
 });
 
@@ -282,6 +286,30 @@ export const rewards = (): Reward[] => [
     symbol: 'SNML',
   },
 ];
+
+/** A new account, opened from the site. */
+export const openedState = ({
+  plan,
+  deposit,
+  rewardsBuy,
+}: Pick<BrokerState, 'plan' | 'rewardsBuy'> & {
+  deposit: number;
+}): KeptState => ({
+  cash: deposit,
+  holdings: {},
+  trades: [],
+  plan,
+  lists: [{ id: 'l1', name: 'Watching', symbols: [] }],
+  waiting: [],
+  transfers: deposit
+    ? [{ id: 'm1', way: 'in', amount: deposit, day: todaysDate() }]
+    : [],
+  monthly: null,
+  since: marketYear(),
+  frozen: false,
+  hasPast: false,
+  rewardsBuy,
+});
 
 /** What an account's waiting orders are read from, kept or written. */
 type Waiting = Pick<BrokerState, 'cash' | 'holdings'> & {

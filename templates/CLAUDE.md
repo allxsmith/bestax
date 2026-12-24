@@ -305,7 +305,11 @@ in every template that uses the piece, in one change.
   `ScrollRestoration`. The router alone keeps one place for the page a tab opened at and every
   page a plain `#section` link reaches, and Firefox and Safari move to the section before it has
   noted the place left. `browser-test block:scroll-memory` covers both. `scripts/templates.test.mjs`
-  fails on a template or a part's preview that renders `ScrollRestoration` itself.
+  fails on a template or a part's preview that renders `ScrollRestoration` itself, and on a
+  template on React Router without `ScrollMemory`. A one-page dashboard on the `dashboard-frame`
+  block is the exception: Back and Forward work between its rows as it is, and `ScrollMemory`
+  would send its search to the top of the page and not to a panel. A page that fills the app's
+  frame scrolls inside it, so it takes the block's `useScrollPlace` too.
 - **A project's `package.json` is written**, never copied: the base's, named after the template,
   with the packages of each part and of the template's manifest (`dependencies`,
   `devDependencies`, `overrides`). Two that name one package merge when both are carets on one
