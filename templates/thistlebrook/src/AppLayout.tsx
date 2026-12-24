@@ -2,7 +2,6 @@ import { useState } from 'react';
 import {
   Link,
   Outlet,
-  useLocation,
   useLoaderData,
   useNavigate,
   useSubmit,
@@ -41,7 +40,6 @@ export function AppLayout() {
   const { cards, payees, notices } = useLoaderData<typeof layoutLoader>();
   const session = useSession();
   const navigate = useNavigate();
-  const { key } = useLocation();
   const [resets, setResets] = useState(0);
   const submit = useSubmit();
   const reset = async () => {
@@ -152,9 +150,7 @@ export function AppLayout() {
           <Block mb="0" mr="2" displayMobile="none">
             <DemoTag />
           </Block>
-          {/* Following a link closes the bell's list, to this page too. */}
           <Notifications
-            key={key}
             notices={notices.slice(0, 4)}
             footer={<Link to="/app/alerts">All alerts</Link>}
           />
