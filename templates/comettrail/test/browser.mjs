@@ -1109,6 +1109,36 @@ const SCENARIOS = {
     await page.reload();
     await page.getByRole('heading', { name: 'Where should it go?' }).waitFor();
     await next.click();
+    const terms = page.getByRole('heading', { name: 'What you agree to' });
+    await terms.waitFor();
+    const facts = await page.locator('main').innerText();
+    expect(
+      'the terms are the picked card and coin',
+      facts.includes('3% on everything, in Sorrel') &&
+        facts.includes('6 demo dollars a month'),
+      facts
+    );
+    const agree = page.getByRole('checkbox', { name: /I agree/ });
+    await next.click();
+    await page.getByText('Tick the box to agree').first().waitFor();
+    expect(
+      'the box says why it stops',
+      await agree.evaluate(
+        box =>
+          box.getAttribute('aria-invalid') === 'true' &&
+          /^Tick the box/.test(
+            document.getElementById(box.getAttribute('aria-describedby'))
+              .textContent
+          )
+      )
+    );
+    // Reading them in full loses nothing.
+    await page.getByRole('link', { name: 'Read the card terms' }).click();
+    await page.getByRole('heading', { name: 'Card terms' }).waitFor();
+    await page.goBack();
+    await terms.waitFor();
+    await agree.check();
+    await next.click();
     await page.getByRole('heading', { name: 'Is this right?' }).waitFor();
     const words = await page.locator('main').innerText();
     expect(
@@ -1119,9 +1149,30 @@ const SCENARIOS = {
     );
     // Another card's link, with the draft still there, picks that card.
     await open(page, app, '/card/apply?card=short-tail');
-    await page.getByRole('heading', { name: 'Is this right?' }).waitFor();
+    await terms.waitFor();
     await page.locator('main').getByText('Short Tail').first().waitFor();
+    expect('whose terms it asks about again', !(await agree.isChecked()));
     await open(page, app, '/card/apply?card=long-tail');
+    await terms.waitFor();
+    await agree.check();
+    await next.click();
+    expect(
+      'the mock refuses one that has not agreed',
+      (await page.evaluate(
+        async () =>
+          (
+            await fetch('/api/exchange/apply', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                card: 'long-tail',
+                coin: 'SRRL',
+                name: 'Casey Miller',
+              }),
+            })
+          ).status
+      )) === 400
+    );
     await page.getByRole('button', { name: 'Send the application' }).click();
     await page
       .getByRole('heading', { name: 'Your Long Tail is approved' })

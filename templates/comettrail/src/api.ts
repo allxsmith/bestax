@@ -72,7 +72,11 @@ export const exchangeApi = {
     post<{ ok: true }>('/api/exchange/deposit', move),
   withdraw: (move: WithdrawRequest) =>
     post<{ ok: true }>('/api/exchange/withdraw', move),
-  apply: (application: { card: string; coin: string; name: string }) =>
-    post<{ reference: string }>('/api/exchange/apply', application),
+  apply: (application: {
+    card: string;
+    coin: string;
+    name: string;
+    agreed: boolean;
+  }) => post<{ reference: string }>('/api/exchange/apply', application),
   reset: () => post<{ ok: true }>('/api/demo-data/reset'),
 };

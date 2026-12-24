@@ -307,15 +307,17 @@ export const exchangeHandlers = [
   // Every application is approved, and nothing comes of it: the account
   // keeps the card it has.
   http.post('/api/exchange/apply', async ({ request }) => {
-    const { card, coin, name } = await body<{
+    const { card, coin, name, agreed } = await body<{
       card: string;
       coin: string;
       name: string;
+      agreed: boolean;
     }>(request);
     if (!CARDS.some(({ id }) => id === card))
       return fail(400, "That card isn't one of ours.");
     if (!coinOf(coin)) return fail(400, "That coin isn't listed here.");
     if (!name?.trim()) return fail(400, 'Give a name.');
+    if (agreed !== true) return fail(400, 'Agree to the card terms first.');
     return json({ reference: `CT-${Date.now().toString().slice(-6)}` });
   }),
 
