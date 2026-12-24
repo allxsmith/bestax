@@ -1,5 +1,5 @@
 // A deal's stage as a tag, tinted by how far along it is.
-import { Tag } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import type { Stage } from '../api';
 
 const COLOR: Record<
@@ -16,8 +16,8 @@ const COLOR: Record<
 
 export function StageTag({ stage }: { stage: Stage }) {
   return (
-    <Tag color={COLOR[stage]} isLight isRounded>
+    <PaleTag color={COLOR[stage]} isRounded>
       {stage}
-    </Tag>
+    </PaleTag>
   );
 }

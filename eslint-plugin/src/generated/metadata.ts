@@ -227,6 +227,7 @@ export const HELPER_PROPS_LEFT_OUT: ReadonlyMap<string, readonly string[]> =
     ],
     ['FormFile', ['bgColor', 'textColor']],
     ['FormInput', ['bgColor', 'textColor']],
+    ['FormMultiDateInput', ['bgColor', 'textColor']],
     ['FormNumberinput', ['backgroundColor', 'bgColor', 'textColor']],
     ['FormPasswordInput', ['bgColor', 'textColor']],
     ['FormPinInput', ['backgroundColor', 'bgColor', 'textColor']],

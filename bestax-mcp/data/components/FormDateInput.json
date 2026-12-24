@@ -25,6 +25,7 @@
     "FormDateRangeInput",
     "FormDateTimeInput",
     "FormField",
+    "FormMultiDateInput",
     "useForm"
   ],
   "storybook": "https://bestax.io/storybook/?path=/story/forms-formdateinput--default",

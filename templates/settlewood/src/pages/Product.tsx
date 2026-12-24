@@ -11,7 +11,6 @@ import {
   DescriptionList,
   Flex,
   Icon,
-  Notification,
   Numberinput,
   Paragraph,
   Progress,
@@ -23,6 +22,7 @@ import {
   Title,
   useScrollSpy,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from '../blocks/pale-tones';
 import { Faq, AskUs } from '../blocks/faq';
 import { Band, IconTile, SectionHead, SoftTag } from '../blocks/marketing-kit';
 import { MediaGallery } from '../blocks/media-gallery';
@@ -372,11 +372,11 @@ function Dimensions() {
               ))}
             </DescriptionList>
           </Box>
-          <Notification color="info" isLight>
+          <PaleNotice color="info">
             <Strong>Will it fit?</Strong> It passes doorways {SHARED.doorway}{' '}
             inches wide and up. The legs unscrew, and the corner size comes
             apart in two.
-          </Notification>
+          </PaleNotice>
         </Column>
       </Columns>
     </Band>

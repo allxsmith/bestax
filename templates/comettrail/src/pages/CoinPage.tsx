@@ -114,7 +114,7 @@ export function CoinPage() {
                       The card pays 2% of every purchase back in {coin.name}, or
                       in any coin here.
                     </Paragraph>
-                    <Link to="/#card">See the card</Link>
+                    <Link to="/card">See the card</Link>
                   </Block>
                 </Flex>
               </Box>

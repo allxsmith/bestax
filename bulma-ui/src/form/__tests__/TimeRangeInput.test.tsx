@@ -610,6 +610,26 @@ describe('TimeRangeInput', () => {
       expect(endInput()).toHaveValue('17:00');
     });
 
+    it('gives the end back after turns of several steps at once', () => {
+      const onChange = vi.fn();
+      render(
+        <TimeRangeInput defaultValue={[at(10), at(11)]} onChange={onChange} />
+      );
+      open();
+      const hours = wheels('Start time')[0];
+      // Each event crosses two steps, and reports both before a render.
+      const wheel = (deltaY: number) =>
+        act(() => {
+          fireEvent.wheel(hours, { deltaY });
+        });
+      wheel(120);
+      wheel(120);
+      expect(lastRange(onChange)).toEqual([at(14), null]);
+      wheel(-120);
+      wheel(-120);
+      expect(lastRange(onChange)).toEqual([at(10), at(11)]);
+    });
+
     it('gives back no held end the bounds have since ruled out', () => {
       const onChange = vi.fn();
       const props = {

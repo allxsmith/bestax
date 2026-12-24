@@ -24,6 +24,9 @@ and nothing you type leaves your browser.
   them.
 - **Activity:** the orders that wait for their price, how far each has to go, and every trade.
 - **Plan:** the one you're on, and what it has room for.
+- **Transfers:** demo dollars in and out, once, or in every month on a day you pick.
+- **Tax documents:** three years of sales, dividends and card rewards, each saved as a CSV. None is
+  a tax form, and each one says so.
 - **Your card:** freeze it, and pick what its rewards buy.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.

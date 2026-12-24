@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.5.1...@allxsmith/bestax-forms@1.6.0) (2026-12-24)
+
+
+### Features
+
+* **bestax-forms:** add FormMultiDateInput, the bound MultiDateInput ([d72acba](https://github.com/allxsmith/bestax/commit/d72acba23800e83f1e11e9aaee5588d7a759785d)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
 ## [1.5.1](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.5.0...@allxsmith/bestax-forms@1.5.1) (2026-12-24)
 
 

@@ -34,7 +34,8 @@
     "app-shell",
     "live-data",
     "file-save",
-    "scroll-memory"
+    "scroll-memory",
+    "pale-tones"
   ],
   "scenes": ["spa-stones"],
   "dependencies": {

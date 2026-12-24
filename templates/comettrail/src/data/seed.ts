@@ -42,6 +42,42 @@ export interface Cashback {
   symbol: string;
 }
 
+export interface CardLimits {
+  monthly: number;
+  perPurchase: number;
+  cashDay: number;
+  /** Kinds of shop it turns down. Comettrail's card has none. */
+  blocked: string[];
+}
+
+/** The highest a month or a purchase may go, in demo dollars. */
+export const MOST = 5000;
+/** The highest a day of cash may go, and what turning cash on starts it at. */
+export const CASH = { most: 500, start: 200 };
+
+export type Place = 'online' | 'abroad' | 'cash';
+
+/** The reasons for a new card, in the replacement dialog's shape. */
+export const REASONS = [
+  {
+    id: 'lost',
+    title: "It's lost or stolen",
+    description: 'A new number, and the old one stops now',
+    newNumber: true,
+  },
+  {
+    id: 'damaged',
+    title: "It's damaged",
+    description: 'The same number on a new card',
+    newNumber: false,
+  },
+] as const;
+
+export const SPEEDS = [
+  { id: 'post', title: 'By post', description: '5 to 7 days, free' },
+  { id: 'courier', title: 'By courier', description: '2 days, free as well' },
+] as const;
+
 /** What the mock keeps and a visitor can change. */
 export interface ExchangeState {
   /** Demo dollars, held for open buys included. */
@@ -54,6 +90,13 @@ export interface ExchangeState {
   moves: Move[];
   watched: string[];
   frozen: boolean;
+  /** Its last four digits. A card that's lost gets new ones. */
+  last4: string;
+  limits: CardLimits;
+  /** Where it works. Cash is a limit instead: 0 a day is off. */
+  works: { online: boolean; abroad: boolean };
+  /** The new card on its way, once one has been asked for. */
+  replacement?: { last4: string; arrives: string; isNewNumber: boolean };
   /** The coin the card pays back in. */
   cashbackIn: string;
 }
@@ -210,10 +253,13 @@ export const seedState = (): ExchangeState => ({
   ],
   watched: ['BMTH', 'SRRL'],
   frozen: false,
+  last4: '0001',
+  limits: { monthly: 2000, perPurchase: 500, cashDay: 200, blocked: [] },
+  works: { online: true, abroad: false },
   cashbackIn: 'BMTH',
 });
 
-export const CARD = { last4: '0001', rate: 2, spent: 642.15 };
+export const CARD = { rate: 2, spent: 642.15 };
 
 /** Dated each time it's asked for, so a page left open keeps up. */
 export const cashback = (): Cashback[] => [

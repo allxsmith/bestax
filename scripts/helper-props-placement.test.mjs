@@ -161,6 +161,7 @@ const UNRENDERED = new Map([
     'FormDropzone',
     'FormFile',
     'FormInput',
+    'FormMultiDateInput',
     'FormNumberinput',
     'FormPasswordInput',
     'FormPinInput',
