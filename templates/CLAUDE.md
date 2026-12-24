@@ -125,9 +125,9 @@ and the fix.
   library's shared mixins, such as its focus outline, for Sass.
 - **A pale tag or notice is the pale-tones block's,** `PaleTag` or `PaleNotice`, never a `Tag` or
   `Notification` with `isLight`, which stays pale on a dark page. The block's two look as `isLight`
-  does on a light page and turn to a dark tint on a dark one. A solid tag stays a `Tag`, and a `Message`
-  turns dark on its own. The AI templates (`ai-assistant`, `ai-assistant-web`, `ai-chat-app`) and
-  the chat and page viewer blocks they are built with keep `isLight`.
+  does on a light page and turn to a dark tint on a dark one. A solid tag stays a `Tag`, and a
+  `Message` turns dark on its own. The AI templates (`ai-assistant`, `ai-assistant-web`,
+  `ai-chat-app`) and the chat and page viewer blocks they are built with keep `isLight`.
 - **Write `backdrop-filter` alone,** and the build adds `-webkit-backdrop-filter`. With the prefixed
   one written after it, as an original's CSS often has it, the build keeps only that one, and Chrome
   and Firefox lose the blur. `scripts/template-blur.test.mjs` builds each stylesheet to check.
