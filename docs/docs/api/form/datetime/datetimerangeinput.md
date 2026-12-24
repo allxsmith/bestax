@@ -75,7 +75,7 @@ function ControlledRange() {
 }
 ```
 
-An end of the range you set after the picker mounts, such as one loaded from a server, turns the calendar to its month. So does a form reset that puts a range back. Clearing one leaves the calendar where it is. With several months on show, a start that isn't among them comes in as the first, and an end that changed alone as the last. The month doesn't move under someone using the calendar: a popover turns once it closes, and an inline calendar once focus leaves it, unless they've picked another range by then. Safari gives a clicked button no focus, so there an inline calendar can turn while someone pages it with a mouse.
+An end of the range you set after the picker mounts, such as one loaded from a server, turns the calendar to its month. So does a form reset that puts a range back. Clearing one leaves the calendar where it is. With several months on show, a start that isn't among them comes in as the first, and an end that changed alone as the last. The month doesn't move under someone using the calendar: a popover turns once it closes, and an inline calendar once focus leaves it, unless they've started picking another range by then. Safari gives a clicked button no focus, so there an inline calendar can turn while someone pages it with a mouse.
 
 ---
 
