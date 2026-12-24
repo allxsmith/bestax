@@ -240,6 +240,29 @@ describe('an entry the picker refuses as a whole', () => {
     }
   );
 
+  it.each<[string, unknown, Props, number, string, Value]>([
+    // An empty field starts from today, 10 June, so 2024 and 06 commit.
+    ['DateInput', DateInput, { min: day(6, 8) }, 0, '20240605', null],
+    [
+      "DateRangeInput's end",
+      DateRangeInput,
+      { defaultValue: [day(6, 8), null], format: 'MM/DD/YYYY' },
+      1,
+      '07012023',
+      [day(6, 8), null],
+    ],
+  ])(
+    'puts back no value where %s had none',
+    (_name, Control, props, index, typed, before) => {
+      const { onChange } = setUp(Control, props);
+      typeInto(fields()[index]!, typed);
+      expect(onChange).toHaveBeenLastCalledWith(before);
+      act(() => fields()[index]!.blur());
+      expect(fields()[index]).toHaveValue('');
+      expect(onChange).toHaveBeenLastCalledWith(before);
+    }
+  );
+
   it('keeps an entry finished before it', () => {
     const { onChange } = setUp(TimeInput, {
       defaultValue: at(14, 30),
