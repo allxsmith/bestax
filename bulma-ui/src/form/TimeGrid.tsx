@@ -96,8 +96,9 @@ export interface TimeGridProps
   value?: Date | null | undefined;
   /**
    * The time picked to begin with, when the grid holds its own state. A reset
-   * of the control's form puts the value back to this and calls `onChange`
-   * with it. A `value` you hold is left as it is, and `onChange` isn't called.
+   * of the control's form puts the value back to this, and calls `onChange`
+   * with it when that changes the value. A `value` you hold is left as it is,
+   * and `onChange` isn't called.
    */
   defaultValue?: Date | null | undefined;
   /**
@@ -354,7 +355,7 @@ export const TimeGrid = forwardRef<HTMLDivElement, TimeGridProps>(
       () => {
         if (controlledValue !== undefined) return;
         const back = defaultValue ?? null;
-        if (back?.getTime() !== held?.getTime()) commit(back);
+        if (!Object.is(back?.getTime(), held?.getTime())) commit(back);
       },
       { form }
     );

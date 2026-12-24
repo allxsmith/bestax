@@ -117,8 +117,8 @@ export interface RateProps
   value?: number | undefined;
   /**
    * Default value for uncontrolled usage. A reset of the control's form puts
-   * the value back to this and calls `onChange` with it. A `value` you hold is
-   * left as it is, and `onChange` isn't called.
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
    */
   defaultValue?: number | undefined;
   /** Maximum rating value. */
@@ -306,11 +306,15 @@ export const Rate = forwardRef<HTMLDivElement, RateProps>(
     // stays as its owner has it.
     const groupRef = useRef<HTMLDivElement>(null);
     const setGroupRef = useMergedRef(groupRef, ref);
-    useFormReset(groupRef, () => {
-      if (controlledValue !== undefined) return;
-      setOwnValue(defaultValue);
-      if (defaultValue !== currentValue) onChange?.(defaultValue);
-    });
+    useFormReset(
+      groupRef,
+      () => {
+        if (controlledValue !== undefined) return;
+        setOwnValue(defaultValue);
+        if (defaultValue !== currentValue) onChange?.(defaultValue);
+      },
+      { form }
+    );
 
     const defaultIconLibrary = useIconLibrary();
     const resolvedLibrary = iconLibraryProp || defaultIconLibrary || 'fa';

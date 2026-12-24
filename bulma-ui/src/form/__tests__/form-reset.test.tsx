@@ -1017,3 +1017,230 @@ describe('the form a control answers to', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 });
+
+const resetForm = async (form: HTMLFormElement) => {
+  act(() => form.reset());
+  await act(async () => {
+    await new Promise(resolve => setTimeout(resolve, 0));
+  });
+};
+
+describe('a form prop on a control with no field to carry it', () => {
+  it.each([
+    [
+      'a Rate with no name',
+      (onChange: () => void) => (
+        <Rate form="other" defaultValue={2} onChange={onChange} />
+      ),
+      () => press(3),
+    ],
+    [
+      'an inline TimeInput with no name',
+      (onChange: () => void) => (
+        <TimeInput
+          aria-label="At"
+          inline
+          form="other"
+          defaultValue={at(9, 30)}
+          onChange={onChange}
+        />
+      ),
+      () => () => {
+        fireEvent.keyDown(screen.getAllByRole('spinbutton')[0]!, {
+          key: 'ArrowUp',
+        });
+      },
+    ],
+  ])('names the form for %s', async (_name, control, change) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <form aria-label="Around">{control(onChange)}</form>
+        <form id="other" aria-label="Other" />
+      </>
+    );
+    await change()(user);
+    expect(onChange).toHaveBeenCalled();
+    onChange.mockClear();
+    const [around, other] = Array.from(document.querySelectorAll('form'));
+    await resetForm(around!);
+    expect(onChange).not.toHaveBeenCalled();
+    await resetForm(other!);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops a ColorPicker's typed value with the form it names", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <form aria-label="Around">
+          <ColorPicker
+            aria-label="Accent"
+            format="hex"
+            name="accent"
+            form="other"
+            defaultValue="#ff0000"
+          />
+        </form>
+        <form id="other" aria-label="Other" />
+      </>
+    );
+    await user.clear(hex());
+    await user.type(hex(), '#00ff00');
+    const [around, other] = Array.from(document.querySelectorAll('form'));
+    await resetForm(around!);
+    expect(hex().value).toBe('#00ff00');
+    await resetForm(other!);
+    expect(hex().value).toBe('#ff0000');
+  });
+});
+
+describe('what a reset reports and forgets', () => {
+  it('puts back a Numberinput whose owner let go of its value', async () => {
+    const onChange = vi.fn();
+    const number = (value: number | undefined) => (
+      <form>
+        <Numberinput
+          aria-label="Count"
+          value={value}
+          defaultValue={3}
+          onChange={onChange}
+        />
+      </form>
+    );
+    const view = render(number(5));
+    view.rerender(number(undefined));
+    stepUp();
+    onChange.mockClear();
+    await reset();
+    expect(onChange).toHaveBeenCalledWith(3);
+    expect(field().value).toBe('3');
+  });
+
+  it("doesn't trip on a tag that holds what JSON can't write", async () => {
+    const onChange = vi.fn();
+    const tags = () => (
+      <form>
+        <Taginput
+          aria-label="Tags"
+          defaultValue={[{ value: 'a', id: BigInt(1) }]}
+          onChange={onChange}
+        />
+      </form>
+    );
+    const view = render(tags());
+    view.rerender(tags());
+    await reset();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('reports tags that differ in a field', async () => {
+    const onChange = vi.fn();
+    const tags = (label: string) => (
+      <form>
+        <Taginput
+          aria-label="Tags"
+          defaultValue={[{ value: 'a', label }, 'b']}
+          onChange={onChange}
+        />
+      </form>
+    );
+    const view = render(tags('A'));
+    view.rerender(tags('B'));
+    await reset();
+    expect(onChange).toHaveBeenCalledWith([{ value: 'a', label: 'B' }, 'b']);
+  });
+
+  it("doesn't report a default that isn't a date at each reset", async () => {
+    const onChange = vi.fn();
+    render(
+      <form>
+        <TimeGrid
+          aria-label="Slot"
+          data={['09:00', '09:30']}
+          defaultValue={new Date(NaN)}
+          onChange={onChange}
+        />
+      </form>
+    );
+    await reset();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("reports a range of periods by each period's first day", async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <form>
+        <DateRangeInput
+          aria-label="Months"
+          mobileNative={false}
+          openOnFocus={false}
+          granularity="month"
+          format="M/YYYY"
+          defaultValue={[HELD, OTHER]}
+          onChange={onChange}
+        />
+      </form>
+    );
+    await retype('1/2020')(user);
+    expect(onChange).toHaveBeenCalled();
+    onChange.mockClear();
+    await reset();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    const [from, to] = onChange.mock.calls[0]![0] as [Date, Date];
+    expect(from.getTime()).toBe(new Date(2024, 5, 1).getTime());
+    expect(to.getTime()).toBe(new Date(2030, 0, 1).getTime());
+  });
+
+  it('forgets a start picked in an inline range calendar', async () => {
+    const onChange = vi.fn();
+    render(
+      <form>
+        <DateRangeInput
+          aria-label="Stay"
+          inline
+          defaultValue={[new Date(2024, 5, 3), new Date(2024, 5, 5)]}
+          onChange={onChange}
+        />
+      </form>
+    );
+    const day = (text: string) =>
+      Array.from(document.querySelectorAll('[role="gridcell"]')).find(
+        cell =>
+          !cell.className.includes('is-other-month') &&
+          cell.textContent === text
+      )!;
+    fireEvent.click(day('10'));
+    await reset();
+    // A first pick again, so there's no range from the 10th to report.
+    fireEvent.click(day('20'));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(day('22'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect((onChange.mock.calls[0]![0] as [Date, Date])[0].getDate()).toBe(20);
+  });
+
+  it('forgets the digits typed toward a segment', async () => {
+    render(
+      <form>
+        <DateInput
+          aria-label="When"
+          mobileNative={false}
+          openOnFocus={false}
+          defaultValue={HELD}
+        />
+      </form>
+    );
+    act(() => field().focus());
+    fireEvent.keyDown(field(), { key: 'ArrowRight' });
+    // The month, which waits after a 1 for what could be 10 to 12.
+    fireEvent.keyDown(field(), { key: '1' });
+    expect(field().value).toBe('2024-01-07');
+    await reset();
+    expect(field().value).toBe('2024-06-07');
+    fireEvent.keyDown(field(), { key: '2' });
+    expect(field().value).toBe('2024-02-07');
+  });
+});

@@ -58,9 +58,10 @@ export interface CheckboxesProps
   value?: string[] | undefined;
   /**
    * Initial selected values (uncontrolled mode). A reset of the control's form
-   * puts the value back to this and calls `onChange` with it. A `value` you
-   * hold is left as it is, and `onChange` isn't called. With no
-   * `defaultValue`, the boxes go back to their own `defaultChecked`.
+   * puts the value back to this, and calls `onChange` with it when that changes
+   * the value. A `value` you hold is left as it is, and `onChange` isn't
+   * called. With no `defaultValue`, the boxes go back to their own
+   * `defaultChecked`.
    */
   defaultValue?: string[] | undefined;
   /**

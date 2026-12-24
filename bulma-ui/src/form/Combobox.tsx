@@ -265,8 +265,9 @@ export interface ComboboxSingleDataProps extends ComboboxDataBaseProps {
   value?: string | null | undefined;
   /**
    * The value to start with when uncontrolled, with `data`. A reset of the
-   * control's form puts the value back to this and calls `onChange` with it. A
-   * `value` you hold is left as it is, and `onChange` isn't called.
+   * control's form puts the value back to this, and calls `onChange` with it
+   * when that changes the value. A `value` you hold is left as it is, and
+   * `onChange` isn't called.
    */
   defaultValue?: string | null | undefined;
   /**
@@ -296,8 +297,9 @@ export interface ComboboxMultipleDataProps extends ComboboxDataBaseProps {
   value?: string[] | undefined;
   /**
    * The values to start with when uncontrolled. A reset of the control's form
-   * puts the value back to this and calls `onChange` with it. A `value` you
-   * hold is left as it is, and `onChange` isn't called.
+   * puts the value back to this, and calls `onChange` with it when that changes
+   * the value. A `value` you hold is left as it is, and `onChange` isn't
+   * called.
    */
   defaultValue?: string[] | undefined;
   /** Called with the new array when a pick or a tag's button changes it. */

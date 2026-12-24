@@ -75,6 +75,19 @@ const isComposing = (e: React.KeyboardEvent): boolean =>
 // Autocomplete's list does, and the click still adds the tag.
 const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
+// Whether two tags hold the same: the same string, or objects with the same
+// fields.
+const sameTag = (a: TaginputTag, b: TaginputTag): boolean => {
+  if (typeof a === 'string' || typeof b === 'string') return a === b;
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every(key => key in b && Object.is(a[key], b[key]))
+  );
+};
+const sameTags = (a: TaginputTag[], b: TaginputTag[]): boolean =>
+  a.length === b.length && a.every((tag, index) => sameTag(tag, b[index]!));
+
 /**
  * Props for the Taginput component. The other attributes go on the wrapper
  * `<div>`, except `aria-invalid` and `aria-errormessage`, which report the
@@ -107,8 +120,8 @@ export interface TaginputProps
   value?: TaginputTag[] | undefined;
   /**
    * Default tags (uncontrolled). A reset of the control's form puts the value
-   * back to this and calls `onChange` with it. A `value` you hold is left as
-   * it is, and `onChange` isn't called.
+   * back to this, and calls `onChange` with it when that changes the value. A
+   * `value` you hold is left as it is, and `onChange` isn't called.
    */
   defaultValue?: TaginputTag[] | undefined;
   /**
@@ -446,14 +459,15 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
     // A reset of the form puts the tags back to `defaultValue` and drops what
     // was typed toward the next one. Held tags stay as their owner has them.
     // Tags are compared by what they hold, since a `defaultValue` written
-    // inline is new objects on each render.
+    // inline is new objects on each render, and field by field, since a tag
+    // can carry what JSON can't write.
     useFormReset(
       containerRef,
       () => {
         setInputValue('');
         if (controlledValue !== undefined) return;
         setInternalTags(defaultValue);
-        if (JSON.stringify(defaultValue) !== JSON.stringify(tags)) {
+        if (!sameTags(defaultValue, tags)) {
           onChange?.(defaultValue);
         }
       },

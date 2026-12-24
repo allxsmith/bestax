@@ -85,10 +85,11 @@ export interface NumberinputProps
   /** Controlled value. With `allowEmpty`, `null` is an empty field. */
   value?: number | undefined;
   /**
-   * Default value for uncontrolled usage. With `allowEmpty`, `null` is an
-   * empty field. A reset of the control's form puts the value back to this and
-   * calls `onChange` with it. Without `allowEmpty`, `onChange` only takes a
-   * number, so a reset that empties the field isn't reported. A `value` you
+   * Default value for uncontrolled usage. With `allowEmpty`, `null` is an empty
+   * field. A reset of the control's form puts the value back to this, and calls
+   * `onChange` with it when that changes the value, as given: a default outside
+   * `min` and `max` isn't clamped. Without `allowEmpty`, `onChange` only takes
+   * a number, so a reset that empties the field isn't reported. A `value` you
    * hold is left as it is, and `onChange` isn't called.
    */
   defaultValue?: number | undefined;
@@ -219,9 +220,10 @@ export interface NumberinputEmptyProps extends Omit<
    */
   value?: number | null | undefined;
   /**
-   * Default value for uncontrolled usage, or `null` for an empty field. A
-   * reset of the control's form puts the value back to this and calls
-   * `onChange` with it. A `value` you hold is left as it is, and `onChange`
+   * Default value for uncontrolled usage, or `null` for an empty field. A reset
+   * of the control's form puts the value back to this, and calls `onChange`
+   * with it when that changes the value, as given: a default outside `min` and
+   * `max` isn't clamped. A `value` you hold is left as it is, and `onChange`
    * isn't called.
    */
   defaultValue?: number | null | undefined;
@@ -423,7 +425,7 @@ export const Numberinput = forwardRef<HTMLInputElement, NumberinputAnyProps>(
     // reset that lands on no number isn't reported.
     useFormReset(inputRef, () => {
       setDraft(null);
-      if (controlledValue !== undefined || wasGiven) return;
+      if (controlledValue !== undefined || (allowEmpty && wasGiven)) return;
       const back = defaultValue ?? undefined;
       setOwnValue(back);
       if (back === currentValue) return;

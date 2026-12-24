@@ -86,9 +86,10 @@ export interface PinInputProps
   value?: string | undefined;
   /**
    * The code to start with (uncontrolled). Only its first `length` characters
-   * are kept. A reset of the control's form puts the value back to this and
-   * calls `onChange` with it. A `value` you hold is left as it is, and
-   * `onChange` isn't called. A reset doesn't call `onComplete`.
+   * are kept. A reset of the control's form puts the value back to this, and
+   * calls `onChange` with it when that changes the value. A `value` you hold is
+   * left as it is, and `onChange` isn't called. A reset doesn't call
+   * `onComplete`.
    */
   defaultValue?: string | undefined;
   /**

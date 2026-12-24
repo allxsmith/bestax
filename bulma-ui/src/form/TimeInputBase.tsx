@@ -106,8 +106,8 @@ export interface TimeInputBaseProps
   value?: Date | null | undefined;
   /**
    * Initial value for uncontrolled usage. A reset of the control's form puts
-   * the value back to this and calls `onChange` with it. A `value` you hold is
-   * left as it is, and `onChange` isn't called.
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
    */
   defaultValue?: Date | null | undefined;
   /** Fired when the value changes. */
@@ -470,11 +470,14 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
       containerRef,
       () => {
         setText(value ? formatTime(value, defaultFormat, locale) : '');
+        dropTyped();
         if (controlledValue !== undefined) return;
         const back = defaultValue ?? null;
-        if (back?.getTime() !== value?.getTime()) commitValue(back);
+        if (!Object.is(back?.getTime(), value?.getTime())) {
+          commitValue(back);
+        }
       },
-      { otherRef: inputRef }
+      { otherRef: inputRef, form }
     );
 
     // An empty field starts from today, at the whole minute or second the
@@ -526,7 +529,7 @@ export const TimeInputBase = forwardRef<HTMLInputElement, TimeInputBaseProps>(
     const inputReadOnlyAttr = !!readOnly || !editable;
     const canOpen = !!popover && !disabled && !readOnly;
 
-    const { inputHandlers, leave } = useSegmentedEntry({
+    const { inputHandlers, leave, dropTyped } = useSegmentedEntry({
       format: defaultFormat,
       value,
       commitValue,

@@ -4,6 +4,7 @@ import React, {
   useEffect,
   useId,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
@@ -110,8 +111,8 @@ export interface DateRangeInputBaseProps
   value?: DateRangeValue | undefined;
   /**
    * Initial range for uncontrolled usage. A reset of the control's form puts
-   * the value back to this and calls `onChange` with it. A `value` you hold is
-   * left as it is, and `onChange` isn't called.
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
    */
   defaultValue?: DateRangeValue | undefined;
   /**
@@ -690,27 +691,36 @@ export const DateRangeInputBase = forwardRef<
     [setOwnRange, onChange]
   );
 
-  // A reset of the form puts the range back to `defaultValue` and drops text
-  // that was typed and not committed. A held range stays as its owner has it.
-  useFormReset(containerRef, () => {
-    setStartText(start ? formatValue(start, resolvedFormat, locale) : '');
-    setEndText(end ? formatValue(end, resolvedFormat, locale) : '');
-    if (controlledValue !== undefined) return;
-    const back = defaultValue ?? EMPTY_RANGE;
-    // Against each period's first day, which is what the range shows.
-    const startOf = (date: Date | null) =>
-      date &&
-      (isDayGranularity
-        ? date
-        : startOfPeriod(date, granularity, firstDayOfWeek)
-      ).getTime();
-    if (
-      startOf(back[0]) !== (start?.getTime() ?? null) ||
-      startOf(back[1]) !== (end?.getTime() ?? null)
-    ) {
-      commitRange(back);
-    }
-  });
+  // A reset of the form puts the range back to `defaultValue` and drops what
+  // wasn't committed: typed text, and a start picked in the calendar with no
+  // end yet, which a calendar started over forgets. A held range stays as its
+  // owner has it.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  useFormReset(
+    containerRef,
+    () => {
+      setStartText(start ? formatValue(start, resolvedFormat, locale) : '');
+      setEndText(end ? formatValue(end, resolvedFormat, locale) : '');
+      dropStart();
+      dropEnd();
+      countReset();
+      if (controlledValue !== undefined) return;
+      // Each end as its period's first day, which is what a pick reports.
+      const unitOf = (date: Date | null) =>
+        date && !isDayGranularity
+          ? startOfPeriod(date, granularity, firstDayOfWeek)
+          : date;
+      const [from, to] = defaultValue ?? EMPTY_RANGE;
+      const back: DateRangeValue = [unitOf(from), unitOf(to)];
+      if (
+        !Object.is(back[0]?.getTime(), start?.getTime()) ||
+        !Object.is(back[1]?.getTime(), end?.getTime())
+      ) {
+        commitRange(back);
+      }
+    },
+    { form }
+  );
 
   const constraints = useMemo(
     () => ({ shouldDisableDate, unselectableDates }),
@@ -901,22 +911,23 @@ export const DateRangeInputBase = forwardRef<
   // Each input is its own picker field. Its blur counts focus leaving it,
   // even for the other input, so text typed into one is read as focus moves
   // to the other.
-  const { inputHandlers: startHandlers } = useSegmentedEntry({
-    ...shared,
-    value: start,
-    commitValue: commitStart,
-    text: startText,
-    setText: setStartText,
-    makeBaseDate: makeStartBase,
-    isBlocked: isBlockedDay,
-    isUnfinishedBlocked: startCostsEnd,
-    inputRef: startRef,
-    containerRef: startRef,
-    onFocus: () => {
-      openerRef.current = startRef.current;
-    },
-  });
-  const { inputHandlers: endHandlers } = useSegmentedEntry({
+  const { inputHandlers: startHandlers, dropTyped: dropStart } =
+    useSegmentedEntry({
+      ...shared,
+      value: start,
+      commitValue: commitStart,
+      text: startText,
+      setText: setStartText,
+      makeBaseDate: makeStartBase,
+      isBlocked: isBlockedDay,
+      isUnfinishedBlocked: startCostsEnd,
+      inputRef: startRef,
+      containerRef: startRef,
+      onFocus: () => {
+        openerRef.current = startRef.current;
+      },
+    });
+  const { inputHandlers: endHandlers, dropTyped: dropEnd } = useSegmentedEntry({
     ...shared,
     value: end,
     commitValue: commitEnd,
@@ -1042,8 +1053,9 @@ export const DateRangeInputBase = forwardRef<
 
   const calendar = (
     <Calendar
-      // A new granularity starts the calendar over on its own view.
-      key={granularity}
+      // A new granularity starts the calendar over on its own view, and a
+      // reset of the form starts it over without a start picked.
+      key={`${granularity}:${resets}`}
       granularity={granularity}
       range={range}
       onRangeSelect={handleRangeSelect}

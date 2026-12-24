@@ -777,6 +777,10 @@ const CheckIcon = ({ haloClass }: { haloClass: string }) => (
 // one too and has its own field for them.
 const PickerStateContext = createContext<ControlStateProps>({});
 
+// The ColorPicker's `form`, which only its hidden input carries, so the value
+// field follows the same form's reset.
+const PickerFormContext = createContext<string | undefined>(undefined);
+
 /**
  * Props for ColorPicker.Input. The helper props, the other attributes and
  * the `ref` land on the row's `<div>`, except `aria-invalid` and
@@ -826,7 +830,8 @@ export const ColorPickerInput = forwardRef<
   const [draft, setDraft] = useState<string | null>(null);
   // A reset of the form drops what was typed, as it does a native field's.
   const valueRef = useRef<HTMLInputElement>(null);
-  useFormReset(valueRef, () => setDraft(null));
+  const form = useContext(PickerFormContext);
+  useFormReset(valueRef, () => setDraft(null), { form });
   const invalid = draft !== null && !parseColor(draft);
   const inputClass = usePrefixedClassNames('input', {
     'is-small': true,
@@ -940,9 +945,9 @@ export interface ColorPickerProps
   value?: string | undefined;
   /**
    * The color to start with, uncontrolled. Black without one. A reset of the
-   * control's form puts the value back to this and calls `onChange` with it. A
-   * `value` you hold is left as it is, and `onChange` isn't called. A reset
-   * doesn't call `onChangeEnd`.
+   * control's form puts the value back to this, and calls `onChange` with it
+   * when that changes the value. A `value` you hold is left as it is, and
+   * `onChange` isn't called. A reset doesn't call `onChangeEnd`.
    */
   defaultValue?: string | undefined;
   /**
@@ -1116,15 +1121,17 @@ const ColorPickerRoot = forwardRef<HTMLDivElement, ColorPickerProps>(
       >
         <ColorPickerContext.Provider value={context}>
           <PickerStateContext.Provider value={pickerState}>
-            {children ?? (
-              <>
-                <ColorPickerArea />
-                <ColorPickerHueSlider />
-                {alpha && <ColorPickerAlphaSlider />}
-                <ColorPickerInput />
-                {swatches && <ColorPickerSwatches />}
-              </>
-            )}
+            <PickerFormContext.Provider value={form}>
+              {children ?? (
+                <>
+                  <ColorPickerArea />
+                  <ColorPickerHueSlider />
+                  {alpha && <ColorPickerAlphaSlider />}
+                  <ColorPickerInput />
+                  {swatches && <ColorPickerSwatches />}
+                </>
+              )}
+            </PickerFormContext.Provider>
           </PickerStateContext.Provider>
         </ColorPickerContext.Provider>
         {name && (

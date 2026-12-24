@@ -143,8 +143,8 @@ export interface DateTimeInputBaseProps
   value?: Date | null | undefined;
   /**
    * Initial value for uncontrolled usage. A reset of the control's form puts
-   * the value back to this and calls `onChange` with it. A `value` you hold is
-   * left as it is, and `onChange` isn't called.
+   * the value back to this, and calls `onChange` with it when that changes the
+   * value. A `value` you hold is left as it is, and `onChange` isn't called.
    */
   defaultValue?: Date | null | undefined;
   /**
@@ -663,11 +663,14 @@ export const DateTimeInputBase = forwardRef<
     containerRef,
     () => {
       setText(value ? formatDateTime(value, defaultFormat, locale) : '');
+      dropTyped();
       if (controlledValue !== undefined) return;
       const back = defaultValue ?? null;
-      if (back?.getTime() !== value?.getTime()) commitValue(back);
+      if (!Object.is(back?.getTime(), value?.getTime())) {
+        commitValue(back);
+      }
     },
-    { otherRef: inputRef }
+    { otherRef: inputRef, form }
   );
 
   // A picked day takes the value's whole time of day, seconds and all, or
@@ -748,7 +751,7 @@ export const DateTimeInputBase = forwardRef<
       !!unselectableTimes?.(d);
   }, [shouldDisableDate, unselectableDates, unselectableTimes]);
 
-  const { inputHandlers, leave } = useSegmentedEntry({
+  const { inputHandlers, leave, dropTyped } = useSegmentedEntry({
     format: defaultFormat,
     value,
     commitValue,

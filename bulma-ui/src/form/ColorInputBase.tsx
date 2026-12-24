@@ -78,9 +78,9 @@ export interface ColorInputBaseProps
   value?: string | undefined;
   /**
    * The color to start with, uncontrolled; empty without one. A reset of the
-   * control's form puts the value back to this and calls `onChange` with it. A
-   * `value` you hold is left as it is, and `onChange` isn't called. A reset
-   * doesn't call `onChangeEnd`.
+   * control's form puts the value back to this, and calls `onChange` with it
+   * when that changes the value. A `value` you hold is left as it is, and
+   * `onChange` isn't called. A reset doesn't call `onChangeEnd`.
    */
   defaultValue?: string | undefined;
   /**
