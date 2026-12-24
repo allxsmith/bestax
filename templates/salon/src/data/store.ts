@@ -415,12 +415,23 @@ export function removeVisit(id: string) {
   return true;
 }
 
-export const setStatus = (id: string, status: Status) =>
+/** Cancels a visit for its client, or answers false once it's too late to do online. */
+export function cancelVisit(id: string) {
+  const visit = fresh().visits.find(each => each.id === id);
+  return visit && !canChange(visit) ? false : removeVisit(id);
+}
+
+/** Takes a visit on a step, or answers false when it isn't at `from` any more. */
+export function setStatus(id: string, from: Status, to: Status) {
+  const { visits } = fresh();
+  if (visits.find(each => each.id === id)?.status !== from) return false;
   change({
-    visits: fresh().visits.map(visit =>
-      visit.id === id ? { ...visit, status } : visit
+    visits: visits.map(visit =>
+      visit.id === id ? { ...visit, status: to } : visit
     ),
   });
+  return true;
+}
 
 /** Blocks a break, on this day or on every day left of its week, where it fits. */
 export function blockBreak(

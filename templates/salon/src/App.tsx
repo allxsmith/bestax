@@ -14,7 +14,7 @@ import { LiveProvider } from './blocks/live-data';
 import { page } from './blocks/page-viewer';
 import { ScrollMemory } from './blocks/scroll-memory';
 import { DeskLayout } from './DeskLayout';
-import { SiteLayout } from './SiteLayout';
+import { AccountFrame, SiteLayout } from './SiteLayout';
 import { isStaff, requireStaff } from './data/staff';
 import { BookConfirm } from './pages/BookConfirm';
 import { BookService } from './pages/BookService';
@@ -113,6 +113,13 @@ export function createAppRouter() {
               Component: MyVisits,
               ...page('My visits', 'App', 'signed-in'),
             },
+            // Everyone's own account, a client's and the staff's alike.
+            {
+              middleware: [requireSignedIn],
+              handle: { access: 'signed-in' },
+              Component: AccountFrame,
+              children: accountRoutes,
+            },
           ],
         },
         // Where signing in lands: the desk for staff, their visits for a client.
@@ -152,7 +159,6 @@ export function createAppRouter() {
               Component: Hours,
               ...page('Front desk: hours', 'App'),
             },
-            ...accountRoutes,
           ],
         },
         ...authRoutes,

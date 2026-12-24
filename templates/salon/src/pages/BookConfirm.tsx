@@ -29,6 +29,12 @@ import {
   span,
   time,
 } from '../data/dates';
+import {
+  dropDetails,
+  keepDetails,
+  keptDetails,
+  type Details,
+} from '../data/details';
 import { SALON, SERVICES, doers, personOf, serviceOf } from '../data/salon';
 import {
   book,
@@ -77,14 +83,22 @@ export function BookConfirm() {
   const { day, at } = chosen;
   const person = personOf(chosen.who);
   const known = session ? byEmail(salon, session.user.email) : undefined;
-  const [form, setForm] = useState({
-    name: session?.user.name ?? '',
-    phone: known?.phone ?? '',
-    email: session?.user.email ?? '',
-    note: '',
-    reminder: !known || !salon.quiet.includes(known.id),
-    card: false,
-  });
+  const by = session?.user.email ?? '';
+  const [form, setTyped] = useState<Details>(
+    () =>
+      keptDetails(by) ?? {
+        name: session?.user.name ?? '',
+        phone: known?.phone ?? '',
+        email: by,
+        note: '',
+        reminder: !known || !salon.quiet.includes(known.id),
+        card: false,
+      }
+  );
+  const setForm = (next: Details) => {
+    setTyped(next);
+    keepDetails(by, next);
+  };
   const [showing, setShowing] = useState(false);
   const problems = showing ? check(form) : {};
   const free =
@@ -120,8 +134,12 @@ export function BookConfirm() {
           session?.user.email.toLowerCase() === form.email.trim().toLowerCase(),
       }
     );
-    if (visit) void navigate('/book/booked', { replace: true });
-    else setSent(false);
+    if (!visit) {
+      setSent(false);
+      return;
+    }
+    dropDetails();
+    void navigate('/book/booked', { replace: true });
   };
   const text = (field: Field, hint?: string) => ({
     id: `${id}-${field}`,

@@ -92,7 +92,7 @@ export function DeskLayout() {
             </Dropdown.Item>
             <Dropdown.Item
               as="button"
-              onClick={() => void navigate('/desk/account/security')}
+              onClick={() => void navigate('/account/security')}
             >
               <Icon name="shield-halved" mr="2" />
               Security

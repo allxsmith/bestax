@@ -60,7 +60,7 @@ export function Team() {
               <Block mb="0" flexShrink="0" style={{ width: '13rem' }}>
                 <Button
                   as={RouterLink}
-                  to={`/team/${person.id}`}
+                  to={`/team/${person.id}?service=${quickest.id}`}
                   color="primary"
                   aria-label={`See ${person.first}'s times`}
                 >

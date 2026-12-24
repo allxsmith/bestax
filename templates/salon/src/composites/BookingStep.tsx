@@ -6,6 +6,7 @@ import {
   Columns,
   DescriptionList,
   Flex,
+  Paragraph,
   Steps,
   Title,
 } from '@allxsmith/bestax-bulma';
@@ -64,7 +65,12 @@ export function BookingStep({
         />
         <PageHead title={title} lead={lead} />
         <Columns isDesktop gap="5">
-          <Column>{children}</Column>
+          <Column>
+            {children}
+            <Paragraph textSize="7" textColor="grey" displayDesktop="none">
+              {note}
+            </Paragraph>
+          </Column>
           <Column sizeDesktop="4" displayTouch="none">
             <Box>
               <Title as="h2" textSize="4" mb="4">

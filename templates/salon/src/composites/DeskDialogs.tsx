@@ -84,7 +84,6 @@ export function AddDialog({
   const [form, setForm] = useState({ name: '', phone: '', email: '' });
   const [note, setNote] = useState('');
   const [showing, setShowing] = useState(false);
-  const [gone, setGone] = useState(false);
   const same =
     client === NEW && form.email.trim()
       ? byEmail(salon, form.email)
@@ -140,8 +139,8 @@ export function AddDialog({
             }
           : client
       );
+    // Not booked when the time has just gone, which the alerts then say.
     if (visit) onAdded(visit);
-    else setGone(true);
   };
   const clients = [...salon.clients].sort((a, b) =>
     a.name.localeCompare(b.name)
@@ -155,7 +154,7 @@ export function AddDialog({
     >
       <Where where={where} />
       <Block role="alert" mb="0">
-        {(gone || !fits.length) && (
+        {!fits.length && (
           <Paragraph textColor="danger" colorShade="on-scheme" mb="4">
             Someone booked this time while the dialog was open. Close it and
             pick another.

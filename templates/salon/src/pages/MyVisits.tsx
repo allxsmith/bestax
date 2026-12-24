@@ -41,9 +41,9 @@ import { SALON, personOf, serviceOf } from '../data/salon';
 import {
   byEmail,
   canChange,
+  cancelVisit,
   historyOf,
   moveVisit,
-  removeVisit,
   setNote,
   setReminder,
   slotsOn,
@@ -92,7 +92,7 @@ export function MyVisits() {
               key={visit.id}
               visit={visit}
               start={k === 0}
-              onMoved={words => say(words)}
+              onMoved={(words, done) => say(words, { failed: !done })}
               onCanceled={(words, gone) => {
                 say(words, { failed: !gone });
                 // Once the dialog has handed the focus back, to a button now gone.
@@ -188,6 +188,12 @@ export function MyVisits() {
               </Paragraph>
             </Box>
           )}
+          <Box>
+            <Heading small>Your account</Heading>
+            <RouterLink to="/account/security">
+              Password, passkeys and security
+            </RouterLink>
+          </Box>
         </Column>
       </Columns>
     </Band>
@@ -204,8 +210,8 @@ function VisitCard({
   visit: Visit;
   /** Opens with its other times showing, as the next visit does. */
   start: boolean;
-  onMoved: (words: string) => void;
-  /** `gone` is false for a visit that started meanwhile, and so stays. */
+  onMoved: (words: string, done: boolean) => void;
+  /** `gone` is false for a visit it got too late to cancel, and so stays. */
   onCanceled: (words: string, gone: boolean) => void;
 }) {
   const salon = useSalon();
@@ -332,7 +338,8 @@ function VisitCard({
                 onMoved(
                   done
                     ? `Moved to ${longDay(day)}, ${time(at)}.`
-                    : 'That time has just gone. Pick another one.'
+                    : 'That time has just gone. Pick another one.',
+                  done
                 );
                 if (done) close();
               }}
@@ -361,11 +368,11 @@ function VisitCard({
           onClose={() => setAsking(false)}
           onSubmit={() => {
             setAsking(false);
-            const gone = removeVisit(visit.id);
+            const gone = cancelVisit(visit.id);
             onCanceled(
               gone
                 ? `Your ${service.name.toLowerCase()} on ${longDay(visit.day)} is canceled.`
-                : 'You are already checked in for this visit, so it stays.',
+                : `It's too late to cancel this visit here. Call us on ${SALON.phone}.`,
               gone
             );
           }}

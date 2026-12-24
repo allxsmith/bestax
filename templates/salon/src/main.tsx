@@ -16,6 +16,7 @@ configureAuth({
   appName: SALON.name,
   signedInPath: '/welcome',
   personalAccounts: true,
+  securityPath: '/account/security',
   tagline: 'Your visits, your notes and a quiet hour, in one place.',
   art: <SignInArt />,
   artFit: 'cover',

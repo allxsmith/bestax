@@ -56,9 +56,17 @@ export function useTaking(
         )
         .map(slot => ({ person, at: slot.at }))
     );
-    // The last few of a day stay, so there's always something to pick.
-    if (open.length < 6) return;
-    const { person, at } = open[Math.floor(next() * open.length)];
+    // The last few of a day stay, and a long visit may cover all of them, so
+    // it's one that leaves another time to pick.
+    const spare = open.filter(one =>
+      open.some(
+        other =>
+          other.person.id !== one.person.id ||
+          Math.abs(other.at - one.at) >= service.slots
+      )
+    );
+    if (open.length < 6 || !spare.length) return;
+    const { person, at } = spare[Math.floor(next() * spare.length)];
     const added = book(
       { who: person.id, day, at, service },
       OTHERS[countRef.current % OTHERS.length]

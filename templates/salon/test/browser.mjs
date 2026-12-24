@@ -11,7 +11,10 @@
  *                          the last step says so, and a tab that shows no
  *                          visits doesn't save over it
  *   live                   made-up bookings take times while the page is open
+ *                          and always leave another one to pick
  *   links                  a broken link and a time soon to come
+ *   details-kept           what was typed is still there after going back for
+ *                          another time
  *   my-visits              a client moves a visit and cancels one
  *   who-gets-in            a client can't open the desk
  *   desk-lines-up          each visit covers exactly the times it takes, at
@@ -105,6 +108,21 @@ const today = page =>
     () => JSON.parse(localStorage.getItem('ribbonfern-salon')).today
   );
 
+/** Changes the book in storage without telling the page, as a tab a moment ahead would. */
+const behindItsBack = (page, id, part) =>
+  page.evaluate(
+    ([id, part]) => {
+      const book = JSON.parse(localStorage.getItem('ribbonfern-salon'));
+      book.visits = book.visits.map(visit =>
+        visit.client === id && visit.status === 'expected'
+          ? { ...visit, ...part }
+          : visit
+      );
+      localStorage.setItem('ribbonfern-salon', JSON.stringify(book));
+    },
+    [id, part]
+  );
+
 const focused = page =>
   page.evaluate(() => ({
     tag: document.activeElement?.tagName,
@@ -148,7 +166,7 @@ const SCENARIOS = {
     };
     await run(PUBLIC);
     await signIn(page, app, CLIENT);
-    await run(['/my-visits']);
+    await run(['/my-visits', '/account/security']);
     await signIn(page, app, STAFF);
     await run(DESK);
     await page.close();
@@ -397,6 +415,33 @@ const SCENARIOS = {
       'and the switch stops it',
       (await toggle.getAttribute('aria-pressed')) === 'false'
     );
+
+    // A short Sunday with one person in, and a visit that takes two hours.
+    const sunday = await page.evaluate(() => {
+      const book = JSON.parse(localStorage.getItem('ribbonfern-salon'));
+      book.hours[0] = { open: true, from: 18, to: 27 };
+      book.works.bastian = [0, ...book.works.bastian];
+      localStorage.setItem('ribbonfern-salon', JSON.stringify(book));
+      localStorage.setItem('live-switch', 'live');
+      const day = new Date(`${book.today}T12:00`);
+      day.setDate(day.getDate() + 7 - day.getDay());
+      return day.toLocaleDateString('en-CA');
+    });
+    await open(page, app, `/book/time?service=full-color&day=${sunday}`);
+    if ((await toggle.getAttribute('aria-pressed')) === 'false')
+      await toggle.click();
+    const left = page.locator('.time-grid button:enabled');
+    expect('a short day has six times', (await left.count()) === 6, {
+      left: await left.count(),
+    });
+    await page
+      .getByText(/^Someone just took /)
+      .first()
+      .waitFor();
+    expect(
+      'a booking made up by the demo leaves another to pick',
+      (await left.count()) > 0
+    );
     await page.close();
   },
 
@@ -435,10 +480,59 @@ const SCENARIOS = {
       'a visit too soon to change online says so',
       await page
         .getByText(/less than two hours away, so call/)
-        .first()
-        .isVisible({ timeout: 1 })
-        .catch(() => false),
+        .locator('visible=true')
+        .isVisible(),
       { text: await page.locator('main').innerText() }
+    );
+    await page.close();
+  },
+
+  async 'details-kept'({ browser, app, expect }) {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    });
+    await open(page, app, '/book/confirm?service=gloss&who=bastian');
+    expect(
+      'a phone says until when a visit can change',
+      await page
+        .getByText(/^You pay at the salon\./)
+        .locator('visible=true')
+        .isVisible()
+    );
+    await page.getByLabel('Name').fill('Wren Calloway');
+    await page.getByLabel('Anything we should know?').fill('Quiet chair.');
+    await page.getByLabel(/^I have a gift card/).press('Space');
+    await page.getByRole('link', { name: 'Change the time' }).click();
+    await page
+      .getByRole('heading', { level: 1, name: 'Pick a time' })
+      .waitFor();
+    await page.locator('.time-grid button:enabled').last().click();
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await page
+      .getByRole('heading', { level: 1, name: 'Nearly there' })
+      .waitFor();
+    expect(
+      'another time keeps what was typed',
+      (await page.getByLabel('Name').inputValue()) === 'Wren Calloway' &&
+        (await page.getByLabel('Anything we should know?').inputValue()) ===
+          'Quiet chair.' &&
+        (await page.getByLabel(/^I have a gift card/).isChecked())
+    );
+
+    // The team page's first time is for the service its link opens on.
+    await open(page, app, '/team');
+    await page.getByRole('link', { name: "See Maren's times" }).click();
+    await page
+      .getByRole('heading', { level: 1, name: 'Maren Tillery' })
+      .waitFor();
+    expect(
+      'a profile opens on the service the team page named',
+      (await page.getByLabel('For', { exact: true }).inputValue()) ===
+        'short-cut' &&
+        (await page
+          .getByRole('radio', { name: '12:00 PM', exact: true })
+          .first()
+          .isEnabled())
     );
     await page.close();
   },
@@ -476,12 +570,44 @@ const SCENARIOS = {
     expect('a move is saved, and the focus stays with the visit', true);
     await page.getByRole('button', { name: 'Cancel this visit' }).click();
     const dialog = page.getByRole('alertdialog', { name: /Cancel this visit/ });
+    // The salon moves it to noon, too soon to cancel, while the dialog is open.
+    await behindItsBack(page, 'rosa-lindqvist', { at: 24 });
+    await dialog.getByRole('button', { name: 'Cancel the visit' }).click();
+    await page
+      .locator('.toast')
+      .getByText(/^It's too late to cancel this visit here/)
+      .waitFor();
+    await page
+      .getByRole('heading', { name: 'Cut and finish, 12:00 PM' })
+      .waitFor();
+    expect('a visit it got too late to cancel stays', true);
+    await behindItsBack(page, 'rosa-lindqvist', { at: 33 });
+    await page.reload();
+    await page
+      .getByRole('heading', { name: 'Cut and finish, 4:30 PM' })
+      .waitFor();
+    await page.getByRole('button', { name: 'Cancel this visit' }).click();
     await dialog.getByRole('button', { name: 'Cancel the visit' }).click();
     await page.getByRole('heading', { name: 'Nothing booked' }).waitFor();
     await page.waitForFunction(
       () => document.activeElement?.id === 'coming-up'
     );
     expect('canceling it empties the list and keeps the focus', true);
+    await page
+      .getByRole('link', { name: 'Password, passkeys and security' })
+      .click();
+    await page.waitForURL(/\/account\/security$/);
+    expect(
+      'a client can open their own account',
+      await page
+        .getByRole('heading', { level: 1, name: 'Security' })
+        .waitFor({ timeout: 10000 })
+        .then(
+          () => true,
+          () => false
+        ),
+      { h1: await page.locator('h1').allInnerTexts() }
+    );
     await page.close();
   },
 
@@ -573,6 +699,19 @@ const SCENARIOS = {
     );
     await page.getByRole('button', { name: 'Check in' }).click();
     await held();
+    // Someone checks the next one in from another window, a moment before.
+    await page.getByRole('button', { name: /^Ottilie Marsh, Full/ }).click();
+    await behindItsBack(page, 'ottilie-marsh', { status: 'done' });
+    await page.getByRole('button', { name: 'Check in' }).click();
+    await page
+      .locator('.toast', {
+        hasText: "Ottilie Marsh's visit was just changed in another window.",
+      })
+      .waitFor();
+    await page
+      .getByRole('button', { name: /^Ottilie Marsh, Full color, .*Done$/ })
+      .waitFor();
+    expect('a step already taken elsewhere is not undone', true);
     await page.getByRole('button', { name: 'Start: Theo Brackley' }).click();
     await held();
     await page.getByRole('button', { name: 'Done: Theo Brackley' }).click();

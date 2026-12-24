@@ -140,6 +140,11 @@
   line-height: 1.3;
   text-align: start;
 }
+/* What the focus goes to after a press stops clear of the header and the toast. */
+.desk-details,
+.desk-visit {
+  scroll-margin-block: 5rem 10rem;
+}
 .desk-visit-break {
   border-style: dashed;
 }

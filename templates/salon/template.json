@@ -18,12 +18,13 @@
     { "path": "/team/odalys", "title": "One of the team" },
     { "path": "/gift-cards", "title": "Gift cards" },
     { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/sign-up", "title": "Sign up" },
     { "path": "/my-visits", "title": "My visits" },
     { "path": "/desk", "title": "Front desk: today" },
     { "path": "/desk/clients", "title": "Front desk: clients" },
     { "path": "/desk/clients/rosa-lindqvist", "title": "Front desk: a client" },
     { "path": "/desk/hours", "title": "Front desk: hours" },
-    { "path": "/desk/account/security", "title": "Security" }
+    { "path": "/account/security", "title": "Security" }
   ],
   "blocks": [
     "auth-kit",

@@ -1,5 +1,10 @@
 import { useState } from 'react';
-import { Link as RouterLink, useNavigate, useParams } from 'react-router';
+import {
+  Link as RouterLink,
+  useNavigate,
+  useParams,
+  useSearchParams,
+} from 'react-router';
 import {
   Block,
   Box,
@@ -129,7 +134,11 @@ function OpenTimes({ person }: { person: Person }) {
   const salon = useSalon();
   const navigate = useNavigate();
   const theirs = SERVICES.filter(service => service.by.includes(person.id));
-  const [service, setService] = useState(theirs[0]);
+  // The team page's link names the service whose first time it gives.
+  const [params] = useSearchParams();
+  const [service, setService] = useState(
+    () => theirs.find(each => each.id === params.get('service')) ?? theirs[0]
+  );
   const [picked, setPicked] = useState<{ day: string; at: number } | null>(
     null
   );

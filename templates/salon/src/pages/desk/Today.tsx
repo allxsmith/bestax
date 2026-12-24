@@ -115,8 +115,12 @@ export function Today() {
   const step = (visit: Visit) => {
     const next = NEXT[visit.status];
     if (!next) return;
-    setStatus(visit.id, next.to);
-    say(`${name(visit)}: ${LOOK[next.to].word}.`);
+    if (setStatus(visit.id, visit.status, next.to))
+      say(`${name(visit)}: ${LOOK[next.to].word}.`);
+    else
+      say(`${name(visit)}'s visit was just changed in another window.`, {
+        failed: true,
+      });
     show(visit);
     // The button pressed may have moved to another list or gone.
     focusPanel();
@@ -593,7 +597,14 @@ function Details({
   const today = visit.day === TODAY;
   return (
     <>
-      <Title as="h2" textSize="5" mb="1" id="desk-details" tabIndex={-1}>
+      <Title
+        as="h2"
+        className="desk-details"
+        textSize="5"
+        mb="1"
+        id="desk-details"
+        tabIndex={-1}
+      >
         {client?.name ?? visit.what ?? 'Break'}
       </Title>
       {client && (

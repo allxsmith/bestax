@@ -5,6 +5,7 @@ import { useSession } from './blocks/auth-kit';
 import { SiteFooter } from './blocks/site-footer';
 import { SiteNavbar } from './blocks/site-navbar';
 import { Brand } from './composites/Brand';
+import { Band } from './composites/Parts';
 import { SALON } from './data/salon';
 import { isStaff } from './data/staff';
 
@@ -27,6 +28,15 @@ function usePageTitle() {
         ? `${title} - ${SALON.name}`
         : `${SALON.name} - salon and day spa in ${SALON.town}`;
   }, [title]);
+}
+
+/** The room round the auth kit's account pages, which leave it to the app. */
+export function AccountFrame() {
+  return (
+    <Band muted>
+      <Outlet />
+    </Band>
+  );
 }
 
 /** Every public page: the navbar, the page, the footer. */
