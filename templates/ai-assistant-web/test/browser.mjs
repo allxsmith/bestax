@@ -7,9 +7,10 @@
  * inside the window with room round its content, including the ones at the
  * foot of the nav, in a table's last row and near the top of a page (#2720).
  *
- * The runner hands in Playwright and the build, so this file imports nothing.
+ * The runner hands in Playwright and the build.
  */
 /* global document, getComputedStyle, MutationObserver, requestAnimationFrame, window */
+import { mockAnswers } from '../../_blocks/auth-kit/test/mock.mjs';
 
 const SIZES = [
   { width: 1280, height: 800 },
@@ -30,15 +31,7 @@ async function signedIn(
   const page = await browser.newPage({ viewport: size, reducedMotion });
   page.setDefaultTimeout(20_000);
   await page.goto(`${app}/`);
-  // The mock API answers a little after its worker has the page.
-  await page.waitForFunction(() => navigator.serviceWorker?.controller);
-  const answers = () =>
-    page.evaluate(async () => {
-      const { headers } = await fetch('/api/demo/accounts');
-      return headers.get('content-type')?.includes('json');
-    });
-  for (let i = 0; i < 100 && !(await answers()); i++)
-    await page.waitForTimeout(50);
+  await mockAnswers(page);
   const problem = await page.evaluate(async email => {
     const listed = await fetch('/api/demo/accounts');
     const [first] = listed.ok ? (await listed.json()).accounts : [];
