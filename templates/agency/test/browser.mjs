@@ -119,9 +119,19 @@ const SCENARIOS = {
       (await alert.innerText()).includes('5 things to fix'),
       await alert.innerText()
     );
+    // The focus follows the summary, a frame after it's drawn.
     expect(
       'the summary has the focus',
-      await alert.evaluate(node => node === document.activeElement)
+      await page
+        .waitForFunction(
+          () => document.activeElement?.getAttribute('role') === 'alert',
+          null,
+          { timeout: 5000 }
+        )
+        .then(
+          () => true,
+          () => false
+        )
     );
     await alert.getByRole('link', { name: 'Your email address' }).click();
     expect(

@@ -18,6 +18,7 @@ import {
   promptTemplate,
   promptLinter,
   promptIconLibrary,
+  promptForms,
   promptBulmaFlavor,
   promptInstallSkills,
   promptImmediate,
@@ -50,6 +51,10 @@ import {
   REACT_COMPILER_TYPESCRIPT_DEV_DEPENDENCIES,
   REACT_COMPILER_README,
   ROUTER_SETUPS,
+  FORMS_PACKAGE,
+  FORMS_DEPENDENCIES,
+  FORMS_COMPONENT,
+  FORMS_README,
   NEXT_STARTER_EDITS,
   NEXT_ESLINT_CONFIG,
   NEXT_ESLINT_DEV_DEPENDENCIES,
@@ -63,7 +68,7 @@ import {
   type ClaudeMdOptions,
 } from './constants.js';
 import { detectPackageManager } from './package-manager.js';
-import { LIBRARY, libraryRange } from './library-range.js';
+import { LIBRARY, libraryRange, formsRange } from './library-range.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -89,6 +94,7 @@ export interface CLIOptions {
   lint?: string;
   bulma?: string;
   icon?: string;
+  forms?: boolean;
   skills?: boolean;
   telemetry?: boolean;
   yes?: boolean;
@@ -680,6 +686,84 @@ export class ProjectCreator {
     }
   }
 
+  /**
+   * --forms: the form example, `src/ContactForm`, from
+   * templates/overlays/forms, shown on the starter page under its last box,
+   * with the forms package, React Hook Form and zod in the dependencies and a
+   * README section. The file uses no helper prop, so a no-helpers flavor
+   * needs nothing from it, and it sits inside any ConfigProvider the entry
+   * file wraps App in. Each edit to App must match, so a change to the
+   * starter page that breaks one fails the scaffold, and templates.test.ts,
+   * rather than writing a form no page shows.
+   */
+  async setupForms(
+    targetPath: string,
+    template: string,
+    range: string
+  ): Promise<void> {
+    const ext = template.includes('-ts') ? 'tsx' : 'jsx';
+    const next = isNext(template);
+    const file = `${FORMS_COMPONENT}.${ext}`;
+    const component = await fs.readFile(
+      path.join(
+        this.templatesDir,
+        'overlays',
+        'forms',
+        ext === 'tsx' ? 'vite-ts' : 'vite',
+        'src',
+        file
+      ),
+      'utf8'
+    );
+
+    // The starter page imports its own files with their extension in a Vite
+    // app and without it in a Next.js one, as each template's App is imported.
+    const appFile = `src/App.${ext}`;
+    const appPath = path.join(targetPath, appFile);
+    let app = await fs.readFile(appPath, 'utf8');
+    const edits: Array<[RegExp, string]> = [
+      [
+        /^import '\.\/App\.css';$/m,
+        `import ${FORMS_COMPONENT} from './${next ? FORMS_COMPONENT : file}';\n$&`,
+      ],
+      [
+        /^([ \t]*)<\/Box>\n([ \t]*)<\/Container>$/m,
+        `$1</Box>\n\n$1<${FORMS_COMPONENT} />\n$2</Container>`,
+      ],
+    ];
+    for (const [pattern, replacement] of edits) {
+      if (!pattern.test(app)) {
+        throw new Error(MESSAGES.FORMS_NOT_ADDED(appFile, String(pattern)));
+      }
+      app = app.replace(pattern, replacement);
+    }
+    await fs.writeFile(appPath, app);
+    // It keeps state, so in a Next.js app it's a client component wherever
+    // it's rendered from, not only under the starter page.
+    await fs.writeFile(
+      path.join(targetPath, 'src', file),
+      next ? `'use client';\n\n${component}` : component
+    );
+
+    const packageJsonPath = path.join(targetPath, 'package.json');
+    const packageJson = await fs.readJson(packageJsonPath);
+    packageJson.dependencies = sortedByName({
+      ...packageJson.dependencies,
+      [FORMS_PACKAGE]: range,
+      ...FORMS_DEPENDENCIES,
+    });
+    await fs.writeJson(packageJsonPath, packageJson, { spaces: 2 });
+
+    const readmePath = path.join(targetPath, 'README.md');
+    if (fs.existsSync(readmePath)) {
+      const readme = await fs.readFile(readmePath, 'utf8');
+      await fs.writeFile(
+        readmePath,
+        readme.replace(/\n*$/, '\n') + FORMS_README(ext)
+      );
+    }
+  }
+
   async setupSkills(
     targetPath: string,
     projectName: string,
@@ -1186,6 +1270,22 @@ export class ProjectCreator {
       }
     }
 
+    // Add the forms example? (use option -> no under -y or without a
+    // terminal, since the question is newer than the others, so a scripted
+    // run writes what it wrote before the question existed -> prompt)
+    let addForms: boolean | null;
+    if (options?.forms !== undefined) {
+      addForms = options.forms;
+    } else if (options?.yes || !process.stdin.isTTY) {
+      addForms = false;
+    } else {
+      addForms = await promptForms();
+      if (addForms === null) {
+        displayCancelled();
+        process.exit(1);
+      }
+    }
+
     // Install AI skills? (use option -> --yes default -> prompt)
     let installSkills: boolean | null;
     if (options?.skills !== undefined) {
@@ -1219,6 +1319,7 @@ export class ProjectCreator {
     try {
       // Read before the directory is emptied, so a failed read costs nothing.
       const libraryDependency = { [LIBRARY]: libraryRange() };
+      const formsDependency = addForms ? formsRange() : null;
 
       if (directoryPlan === 'overwrite') {
         console.log(chalk.yellow(MESSAGES.EMPTYING_DIRECTORY(targetDir)));
@@ -1248,12 +1349,16 @@ export class ProjectCreator {
       await this.setupLinter(targetPath, linter, template);
       await this.setupReactCompiler(targetPath, template);
       await this.setupRouter(targetPath, template);
+      if (formsDependency !== null) {
+        await this.setupForms(targetPath, template, formsDependency);
+      }
       if (installSkills) {
         await this.setupSkills(targetPath, projectName, {
           bulmaFlavor,
           iconLibrary,
           router: TEMPLATES.find(t => t.name === template)?.router,
           framework: isNext(template) ? 'next' : 'vite',
+          forms: addForms,
         });
       }
       displaySuccess(targetDir, immediate);

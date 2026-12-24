@@ -147,6 +147,7 @@ const BESTAX = {
   DateTimeInput: 'form/datetime/datetimeinput',
   TimeInput: 'form/datetime/timeinput',
   TimeGrid: 'form/datetime/timegrid',
+  TimeRangeInput: 'form/datetime/timerangeinput',
   Column: 'columns/column',
   Columns: 'columns', // columns.md is the folder-index doc → /docs/api/columns
   Cell: 'grid/cell',
@@ -197,6 +198,7 @@ const BESTAX = {
   '@allxsmith/bestax-charts': '/docs/guides/library/charts',
   'RadialBarChart (DORA metrics demo)':
     '/docs/guides/library/charts/gallery/devops-delivery#dora-metrics',
+  Form: 'forms/form',
   ChatEntry: 'ai/chatentry',
   FileCard: 'ai/filecard',
   Markdown: 'ai/markdown',
@@ -243,6 +245,7 @@ const MANTINE = {
   'baseline.css': 'styles/global-styles',
   Schedule: 'schedule/schedule',
   DirectionProvider: 'styles/rtl',
+  useForm: 'form/use-form',
   useClickOutside: 'hooks/use-click-outside',
   useMounted: 'hooks/use-mounted',
   useInViewport: 'hooks/use-in-viewport',
@@ -317,6 +320,7 @@ const MUI = {
   TimePicker: 'x/react-date-pickers/time-picker',
   DigitalClock: 'x/react-date-pickers/digital-clock',
   DateRangePicker: 'x/react-date-pickers/date-range-picker',
+  TimeRangePicker: 'x/react-date-pickers/time-range-picker',
   DateCalendar: 'x/react-date-pickers/date-calendar',
   MonthCalendar:
     'https://mui.com/x/react-date-pickers/date-calendar/#month-and-year-calendar',
@@ -385,6 +389,8 @@ const CHAKRA = {
     'https://chakra-ui.com/docs/components/listbox#emoji-grid',
   'CodeBlock (diff lines)':
     'https://chakra-ui.com/docs/components/code-block#diff',
+  'Input (React Hook Form example)':
+    'https://chakra-ui.com/docs/components/input#hook-form',
   // Exported from @chakra-ui/react without a docs page; link the source.
   Toggle:
     'https://github.com/chakra-ui/chakra-ui/tree/main/packages/react/src/components/toggle',
@@ -419,6 +425,8 @@ const SHADCN = {
   ThemeProvider: 'https://ui.shadcn.com/docs/dark-mode',
   cn: 'https://ui.shadcn.com/docs/installation/manual#add-a-cn-helper',
   'CodeBlock (diff lines)': 'code-block#diff',
+  'Field (React Hook Form guide)':
+    'https://ui.shadcn.com/docs/forms/react-hook-form',
 };
 const shadcnHref = name => {
   const v = SHADCN[name];
@@ -441,6 +449,7 @@ const RB = {
   'Form.Range': 'forms/range',
   'Form.Group': 'forms/layout',
   'Form.Label visuallyHidden': 'forms/layout',
+  'Form (Formik example)': 'forms/validation',
   FloatingLabel: 'forms/floating-labels',
   InputGroup: 'forms/input-group',
   Navbar: 'components/navbar',
@@ -508,6 +517,7 @@ const ANTD = {
   'Checkbox.Group': 'checkbox/#checkbox-demo-group',
   'Radio.Group': 'radio/#radio-demo-radiogroup',
   'DatePicker.RangePicker': 'date-picker/#date-picker-demo-range-picker',
+  'TimePicker.RangePicker': 'time-picker/#time-picker-demo-range-picker',
   'FloatButton.Group': 'float-button/#float-button-demo-group-menu',
   'Avatar.Group': 'avatar/#avatar-demo-group',
   'Tag.CheckableTag': 'tag/#tag-demo-checkable',
@@ -1176,6 +1186,17 @@ export const categories = [
         'Form.Item',
       ],
       [
+        'Form state & validation',
+        'Form',
+        '~useForm',
+        '~Form (Formik example)',
+        0,
+        0,
+        '~Input (React Hook Form example)',
+        '~Field (React Hook Form guide)',
+        'Form',
+      ],
+      [
         'Input addons / adornments',
         'Control',
         '~Input',
@@ -1258,6 +1279,17 @@ export const categories = [
         'TimePicker',
       ],
       ['Time slot grid', 'TimeGrid', 'TimeGrid', 0, 'DigitalClock', 0, 0, 0, 0],
+      [
+        'Time range picker',
+        'TimeRangeInput',
+        0,
+        0,
+        'TimeRangePicker',
+        0,
+        0,
+        0,
+        'TimePicker.RangePicker',
+      ],
       [
         'Calendar (inline)',
         'Calendar',

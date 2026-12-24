@@ -1,4 +1,3 @@
-import { Tag } from '@allxsmith/bestax-bulma';
 import {
   AlertList,
   GaugeBody,
@@ -13,6 +12,7 @@ import {
   DashRow,
   formatMoment,
 } from '../blocks/dashboard-shell';
+import { PaleTag } from '../blocks/pale-tones';
 import { HostPanel } from '../composites/HostPanel.tsx';
 import {
   cpuBusy,
@@ -148,9 +148,9 @@ export function Overview({ id }: { id: RowId }) {
           flush
           extra={
             firing > 0 && (
-              <Tag color="danger" isLight isRounded>
+              <PaleTag color="danger" isRounded>
                 {firing} firing
-              </Tag>
+              </PaleTag>
             )
           }
         >

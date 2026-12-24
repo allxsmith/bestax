@@ -105,7 +105,7 @@
           "name": "defaultValue",
           "type": "string[]",
           "default": null,
-          "description": "Initial selected values (uncontrolled mode).",
+          "description": "Initial selected values (uncontrolled mode). A reset of the control's form puts the value back to this, and calls `onChange` with it when that changes the value. A `value` you hold is left as it is, and `onChange` isn't called. With no `defaultValue`, the boxes go back to their own `defaultChecked`.",
           "required": false,
           "inherited": false,
           "deprecated": false
