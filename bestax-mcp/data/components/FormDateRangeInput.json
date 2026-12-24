@@ -420,7 +420,7 @@
           "name": "presets",
           "type": "PickerPreset<DateRangeValue>[]",
           "default": null,
-          "description": "Ready-made ranges to pick from a list of buttons, such as \"This week\", each a `[start, end]` pair, start first. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen, so native inputs (`mobileNative`) have none. A click picks both ends at once: it goes through `onChange` and follows `closeOnSelect`. `[null, null]` clears the field. With `granularity`, an end anywhere in a period picks that period. One the calendar can't pick, with an end outside `min` and `max` or a disabled day the range can't include, is disabled. Give `value` a function for a range that moves, so it's worked out on the click.",
+          "description": "Ready-made ranges to pick from a list of buttons, such as \"This week\". The `value` of each is a `[start, end]` pair, start first. They sit in the popover, or beside an `inline` calendar, and above it on a narrow screen, so native inputs (`mobileNative`) have none. A click picks both ends at once: it goes through `onChange` and follows `closeOnSelect`. One with a single end leaves the popover open for the other. `[null, null]` clears the field. With `granularity`, an end anywhere in a period picks that period. One the calendar can't pick, with an end outside `min` and `max` or a disabled day the range can't include, is disabled. Give `value` a function for a range that moves, so it's worked out on the click.",
           "required": false,
           "inherited": true,
           "deprecated": false
