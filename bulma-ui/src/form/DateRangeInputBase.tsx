@@ -674,7 +674,6 @@ export const DateRangeInputBase = forwardRef<
     startRef,
     endRef,
     requestOpen,
-    focusWithin,
     rootHandlers,
     noteStartFocus,
     noteEndFocus,
@@ -684,10 +683,10 @@ export const DateRangeInputBase = forwardRef<
     setOpen,
     opensOnPress: openOnFocus && canOpen,
     disabled,
+    popoverId,
     onFocus,
-    onFocusCapture,
     onBlur: cleanRest.onBlur,
-    portaledId: popoverId,
+    onFocusCapture,
   });
 
   const commitRange = useCallback(
@@ -968,8 +967,7 @@ export const DateRangeInputBase = forwardRef<
           textClasses,
           className
         )}
-        {...focusWithin}
-        onFocusCapture={onFocusCapture}
+        {...rootHandlers}
       >
         <div className={classNames(fieldClass, backgroundClasses)}>
           <input
@@ -1094,8 +1092,7 @@ export const DateRangeInputBase = forwardRef<
         ref={containerRef}
         role="group"
         className={classNames(containerClass, bulmaHelperClasses, className)}
-        {...focusWithin}
-        onFocusCapture={onFocusCapture}
+        {...rootHandlers}
       >
         {calendar}
         {hiddenInputs}

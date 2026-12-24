@@ -287,6 +287,30 @@ function DayAndTime() {
 
 ---
 
+### With bestax-forms
+
+[`FormTimeGrid`](../../forms/formtimegrid.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the picked time as a `Date`, validates it with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function VisitForm() {
+  const schema = z.object({
+    at: z.date('Pick a time'),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Visit" onSubmit={() => {}}>
+      <FormTimeGrid name="at" label="Time" min="09:00" max="11:00" />
+      <FormSubmit>Book</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 | Key                         | What it does                                                                                  |

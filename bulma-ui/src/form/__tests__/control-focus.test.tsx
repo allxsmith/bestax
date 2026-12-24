@@ -17,6 +17,7 @@ import { Slider } from '../Slider';
 import { Taginput } from '../Taginput';
 import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
+import { TimeRangeInput } from '../TimeRangeInput';
 import { TreeSelect } from '../TreeSelect';
 
 // `onFocus` and `onBlur` are a control's, not its parts': each is called
@@ -228,6 +229,10 @@ const cases: Case[] = [
       render: h => (
         <DateRangeInput label="Quarter" granularity="month" {...props} {...h} />
       ),
+    },
+    {
+      name: `TimeRangeInput ${mode}`,
+      render: h => <TimeRangeInput label="Hours" {...props} {...h} />,
     },
   ]),
 ];

@@ -280,6 +280,7 @@ export const SCSS_SOURCES = {
   FormSwitch: [],
   FormTaginput: [],
   FormTextArea: [],
+  FormTimeGrid: [],
   FormTimeInput: [],
   FormTreeSelect: [],
   FunnelChart: [],
