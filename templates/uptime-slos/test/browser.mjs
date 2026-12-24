@@ -173,7 +173,8 @@ export async function run({
       record(
         'a day says how it went, pointed at or with the keyboard',
         hovered === 1 &&
-          /no failures/.test(label) &&
+          // The day before today, which the incident that's on may reach back into.
+          /^\w+ \d+: .*(no failures|minutes failed)/.test(label) &&
           (await line.getByText(label, { exact: true }).count()) === 1,
         label
       );
