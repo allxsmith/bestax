@@ -1,0 +1,70 @@
+.section {
+  padding: 3rem 0;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 2.5rem;
+  align-items: center;
+}
+
+.eyebrow {
+  color: var(--ifm-color-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.heading {
+  font-size: 2rem;
+  margin-bottom: 0.75rem;
+}
+
+.lede {
+  color: var(--ifm-color-emphasis-700);
+}
+
+.note {
+  color: var(--ifm-color-emphasis-700);
+  font-size: 0.9rem;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-weight: 600;
+}
+
+/* Holds the demo's place while its chunk loads, and only then: about its
+   own height. */
+.slot:empty {
+  min-height: 340px;
+}
+
+@media screen and (max-width: 996px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+
+  .slot:empty {
+    min-height: 420px;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .section {
+    padding: 2rem 0;
+  }
+
+  .heading {
+    font-size: 1.5rem;
+  }
+}
