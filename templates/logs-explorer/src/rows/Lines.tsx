@@ -19,6 +19,7 @@ import {
   useDashboard,
   useWide,
 } from '../blocks/dashboard-shell';
+import { PaleTag } from '../blocks/pale-tones';
 import { LEVELS, fieldsOf } from '../data/lines.ts';
 import { HOSTS, SERVICES } from '../data/patterns.ts';
 import { countValues, toggle, valuesOf } from '../data/query.ts';
@@ -150,9 +151,9 @@ export function Lines({ id }: { id: RowId }) {
           extra={
             wide &&
             (live ? (
-              <Tag color="success" isLight isRounded>
+              <PaleTag color="success" isRounded>
                 Following new lines
-              </Tag>
+              </PaleTag>
             ) : (
               <Tag isRounded>Paused</Tag>
             ))

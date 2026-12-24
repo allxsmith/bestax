@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import { Block, Flex, Span, Table, Tag } from '@allxsmith/bestax-bulma';
+import { Block, Flex, Span, Table } from '@allxsmith/bestax-bulma';
 import { Sparkline } from '../blocks/chart-panel';
 import { AlertList, LevelTag, PanelEmpty } from '../blocks/dashboard-panels';
 import { DashLine, DashPanel, DashRow } from '../blocks/dashboard-shell';
+import { PaleTag } from '../blocks/pale-tones';
 import { patternRows } from '../data/lines.ts';
 import { rowProps, type RowId } from '../rows.ts';
 import { useLogs } from '../useLogs.tsx';
@@ -20,9 +21,9 @@ function PatternText({ text }: { text: string }) {
     <Span fontFamily="monospace">
       {text.split(/(\{\w+\})/).map((part, k) =>
         part.startsWith('{') ? (
-          <Tag key={k} color="link" isLight>
+          <PaleTag key={k} color="link">
             {part.slice(1, -1)}
-          </Tag>
+          </PaleTag>
         ) : (
           part
         )

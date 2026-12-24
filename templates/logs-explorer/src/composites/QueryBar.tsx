@@ -14,6 +14,7 @@ import {
   Tag,
   Tags,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from '../blocks/pale-tones';
 import { describe, write, type Term } from '../data/query.ts';
 import { useLogs } from '../useLogs.tsx';
 
@@ -84,9 +85,8 @@ export function QueryBar() {
               alignItems="stretch"
               mb="0"
             >
-              <Tag
+              <PaleTag
                 color="link"
-                isLight
                 py="1"
                 // A long one wraps, where a phone would cut it.
                 style={{
@@ -97,7 +97,7 @@ export function QueryBar() {
                 }}
               >
                 {describe(term)}
-              </Tag>
+              </PaleTag>
               <Tag
                 isDelete
                 flexShrink="0"
