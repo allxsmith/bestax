@@ -9,6 +9,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const two = (value: number) => String(value).padStart(2, '0');
 const write = (day: Date) =>
   day.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+/** The same, held together, so a narrow line never ends between "Dec" and "18". */
+const writeHeld = (day: Date) => write(day).replace(' ', '\u00a0');
 
 /** A day as a date to keep: "2026-12-18". */
 export const keepDate = (day: Date): string =>
@@ -24,8 +26,7 @@ export const isToday = (date: string): boolean => date === todaysDate();
 export function writeDate(date: string): string {
   const day = new Date(`${date}T12:00`);
   const isFar = Math.abs(Date.now() - day.getTime()) > 300 * DAY_MS;
-  // Held together, so a narrow line never ends between "Dec" and "18".
-  const short = write(day).replace(' ', '\u00a0');
+  const short = writeHeld(day);
   return isFar ? `${short}, ${day.getFullYear()}` : short;
 }
 
@@ -34,9 +35,9 @@ const zoneOf = (day: Date) =>
   day.toLocaleTimeString('en-US', { timeZoneName: 'short' }).split(' ').pop();
 
 export interface MarketCalendar {
-  /** The last `count` days the market opened, oldest first: "Dec 18". */
+  /** The last `count` days the market opened, oldest first, for a chart: "Dec 18". */
   marketDays: (count: number) => string[];
-  /** The day the market opened `back` days before its latest: "Dec 18". */
+  /** The day it opened `back` days before its latest, as `writeDate` writes one. */
   daysBack: (back: number) => string;
   /** The same day as a date to keep: "2026-12-18". */
   dateBack: (back: number) => string;
@@ -118,7 +119,7 @@ export function marketCalendar({
 
   return {
     marketDays,
-    daysBack: back => write(lastOpen(back + 1)[back]),
+    daysBack: back => writeHeld(lastOpen(back + 1)[back]),
     dateBack: back => keepDate(lastOpen(back + 1)[back]),
     onMarketDays(candles) {
       const days = marketDays(candles.length);

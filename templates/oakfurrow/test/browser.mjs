@@ -1071,6 +1071,16 @@ const SCENARIOS = {
     });
     await open(page, app, '/research');
     const listed = page.locator('main h2 a[href^="/research/"]');
+    const dated = await page
+      .locator('main p')
+      .filter({ hasText: / min$/ })
+      .evaluateAll(lines => lines.map(line => line.textContent));
+    expect(
+      'a day never breaks between its month and its number',
+      dated.length > 0 &&
+        dated.every(line => /· [A-Z][a-z]{2}\u00a0\d+ ·/.test(line)),
+      dated
+    );
     const all = await listed.count();
     await page.getByRole('radio', { name: 'Funds' }).click();
     expect(
