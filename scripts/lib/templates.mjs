@@ -345,6 +345,9 @@ export const GENERATED_FACETS = {
  */
 export const TEMPLATES_REPO = 'allxsmith/bestax-templates';
 
+/** The template gallery, where each template has a page of its own by slug. */
+export const GALLERY_PAGE = 'https://bestax.io/templates';
+
 /** A template's folder in the mirror, as StackBlitz opens it. */
 export const stackblitzFolder = slug =>
   `https://stackblitz.com/github/${TEMPLATES_REPO}/tree/main/${slug}`;
@@ -2359,11 +2362,11 @@ export function scenePreviewApp(part) {
 /**
  * The page viewer's PAGE_VIEWER_INFO for a project: what the viewer knows of
  * the template it sits in, as a module. A template's comes from its
- * manifest: its title, its folder in the mirror as StackBlitz opens it, its
- * color schemes and its pages. A part's own project, the one its preview
+ * manifest: its title, its page in the gallery, its folder in the mirror as
+ * StackBlitz opens it, its color schemes and its pages. A part's own project, the one its preview
  * runs in, has no manifest and nothing in the mirror, so it gets the part's
- * `title`, both schemes, no link and no pages, and its preview passes the
- * viewer its own. `demo` says whether a part the project holds answers the
+ * `title`, the gallery's Blocks page, both schemes, no StackBlitz link and no
+ * pages, and its preview passes the viewer its own. `demo` says whether a part the project holds answers the
  * demo paths (its manifest's `demoApi`), so the viewer asks for them only
  * then, and `schemeSwitch` whether the viewer may set the scheme, through
  * the color-scheme block's store, which a template showing both schemes
@@ -2386,6 +2389,7 @@ export function pageViewerInfo(
   const info = slug
     ? {
         title: typeof about.title === 'string' ? about.title : slug,
+        gallery: `${GALLERY_PAGE}/${slug}`,
         stackblitz: stackblitzFolder(slug),
         scheme: typeof about.scheme === 'string' ? about.scheme : 'both',
         pages,
@@ -2394,6 +2398,7 @@ export function pageViewerInfo(
       }
     : {
         title,
+        gallery: `${GALLERY_PAGE}/blocks`,
         stackblitz: null,
         scheme: 'both',
         pages: [],
@@ -2402,10 +2407,10 @@ export function pageViewerInfo(
       };
   return [
     '// What the page viewer knows about the template this project was made',
-    '// from: its name, where its source opens in StackBlitz, the color',
-    '// schemes it shows, its pages, whether its mock API answers the demo',
-    '// paths, and whether the viewer may switch its scheme. Written from the',
-    "// template's manifest when the project was made.",
+    '// from: its name, its page on bestax.io, where its source opens in',
+    '// StackBlitz, the color schemes it shows, its pages, whether its mock',
+    '// API answers the demo paths, and whether the viewer may switch its',
+    "// scheme. Written from the template's manifest when the project was made.",
     "import type { TemplateInfo } from './info.ts';",
     '',
     `export const template: TemplateInfo = ${JSON.stringify(info, null, 2)};`,

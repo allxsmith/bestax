@@ -2167,7 +2167,7 @@ describe('the page viewer every template holds', () => {
     assert.ok(!paths.some(path => path.startsWith('src/blocks/')), paths);
   });
 
-  it("tells the viewer each template's title, link, schemes and pages", async () => {
+  it("tells the viewer each template's title, links, schemes and pages", async () => {
     const root = viewerTree({
       fields: {
         one: {
@@ -2183,6 +2183,7 @@ describe('the page viewer every template holds', () => {
     assert.deepEqual(problemsOf(root), []);
     assert.deepEqual(infoOf(await projectFiles(root, 'one')), {
       title: 'One',
+      gallery: 'https://bestax.io/templates/one',
       stackblitz: stackblitzFolder('one'),
       scheme: 'both',
       pages: [
@@ -2198,10 +2199,11 @@ describe('the page viewer every template holds', () => {
     );
   });
 
-  it("tells it its own project's title, with no link and no pages", async () => {
+  it("tells it its own project's title, with no StackBlitz link and no pages", async () => {
     const root = viewerTree();
     assert.deepEqual(infoOf(await projectFiles(root, PAGE_VIEWER)), {
       title: 'page-viewer',
+      gallery: 'https://bestax.io/templates/blocks',
       stackblitz: null,
       scheme: 'both',
       pages: [],
