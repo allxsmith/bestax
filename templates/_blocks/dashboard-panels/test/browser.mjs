@@ -282,7 +282,8 @@ export async function run({
         )
       );
       await axes(page, record);
-      for (const width of [390, 320]) {
+      // The tiles share a line at 1024 px, where each is narrower than on a phone.
+      for (const width of [1024, 390]) {
         await page.setViewportSize({ width, height: 844 });
         const [figure, room] = await page.locator('#sent').evaluate(node => {
           const line = [...node.querySelectorAll('p')].find(({ textContent }) =>
@@ -296,7 +297,7 @@ export async function run({
           ];
         });
         record(
-          `a long figure and its unit fit a ${width} px phone's tile`,
+          `a long figure and its unit fit their tile at ${width} px`,
           figure <= room + 1,
           `${figure} in ${room}`
         );
