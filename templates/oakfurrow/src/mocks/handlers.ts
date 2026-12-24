@@ -9,6 +9,8 @@ import { currentSession } from '../blocks/auth-kit/mocks/http.ts';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
+  KINDS,
+  MOST,
   buyingPower,
   dated,
   freeShares,
@@ -16,6 +18,7 @@ import {
   openedState,
   rewards,
   seedState,
+  type CardState,
   type KeptState,
   type Trade,
   type Transfer,
@@ -31,7 +34,7 @@ import type { CardData, OrderRequest, WaitRequest } from '../api';
 // The key changes with what's kept: an account an older build saved, whose
 // trades had the days of an invented year, starts over on real ones.
 const store = () =>
-  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-5', seedState);
+  demoStore<KeptState>(`${authConfig.appId}-data`, 'broker-6', seedState);
 
 const json = (body: unknown, status = 200) =>
   HttpResponse.json(body as object, { status });
@@ -470,6 +473,62 @@ export const brokerHandlers = [
     const { frozen } = await body<{ frozen: boolean }>(request);
     await store().update(data => ({ ...data, frozen: frozen === true }));
     return json({ ok: true });
+  }),
+
+  http.post('/api/broker/card/limits', async ({ request }) => {
+    const { monthly, perPurchase, blocked } =
+      await body<CardState['limits']>(request);
+    const isLimit = (value: unknown, least: number): value is number =>
+      Number.isInteger(value) &&
+      Number(value) >= least &&
+      Number(value) <= MOST;
+    if (!isLimit(monthly, 200) || !isLimit(perPurchase, 50)) {
+      return fail(
+        400,
+        `Give whole dollars: 200 to ${MOST} a month, and 50 to ${MOST} a purchase.`
+      );
+    }
+    if (perPurchase > monthly) {
+      return fail(400, "A purchase can't be more than the month's limit.");
+    }
+    if (!Array.isArray(blocked)) {
+      return fail(400, 'Say which kinds of purchase to turn down.');
+    }
+    const ids = KINDS.map(({ id }) => id).filter(id => blocked.includes(id));
+    return change(data => ({
+      data: {
+        ...data,
+        card: { ...data.card, limits: { monthly, perPurchase, blocked: ids } },
+      },
+      made: ok,
+    }));
+  }),
+
+  http.post('/api/broker/card/replace', async ({ request }) => {
+    const { reason = '' } = await body<{ reason: string }>(request);
+    if (!['lost', 'stolen', 'damaged'].includes(reason)) {
+      return fail(400, 'Say what happened to the card.');
+    }
+    return change(data => {
+      // A damaged card keeps its number. A lost or stolen one's stops, so
+      // nothing is left to keep frozen.
+      const isKept = reason === 'damaged';
+      const last4 = isKept
+        ? data.card.last4
+        : String((Number(data.card.last4) + 4) % 10000).padStart(4, '0');
+      return {
+        data: {
+          ...data,
+          frozen: isKept && data.frozen,
+          card: {
+            ...data.card,
+            last4,
+            replacement: { last4, date: todaysDate() },
+          },
+        },
+        made: ok,
+      };
+    });
   }),
 
   http.post('/api/broker/card/rewards', async ({ request }) => {

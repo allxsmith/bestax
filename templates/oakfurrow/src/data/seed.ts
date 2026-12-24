@@ -84,6 +84,27 @@ export interface Reward {
   symbol: string;
 }
 
+/** What the card can be told to turn down. */
+export const KINDS = [
+  { id: 'travel', name: 'Travel' },
+  { id: 'online', name: 'Online shops' },
+  { id: 'restaurants', name: 'Restaurants' },
+  { id: 'cash', name: 'Cash machines' },
+] as const;
+
+/** The card itself: its number, its limits, and a new one if it's coming. */
+export interface CardState {
+  last4: string;
+  /** In whole dollars, and the kinds of purchase it turns down. */
+  limits: {
+    monthly: number;
+    perPurchase: number;
+    blocked: (typeof KINDS)[number]['id'][];
+  };
+  /** The new card ordered last, and the day it was: "2026-12-18". */
+  replacement: { last4: string; date: string } | null;
+}
+
 /** What the account holds, as a page gets it. */
 export interface BrokerState {
   /** Demo dollars not in shares: the buying power. */
@@ -101,6 +122,7 @@ export interface BrokerState {
   /** The year the demo was first opened in: the ones before it are invented. */
   since: number;
   frozen: boolean;
+  card: CardState;
   /** The demo's first account, with a past. One a visitor opens has none. */
   hasPast: boolean;
   /** What the card's rewards buy. */
@@ -243,6 +265,7 @@ export const seedState = (): KeptState => ({
   monthly: { amount: 250, day: 5, next: nextOn(5) },
   since: marketYear(),
   frozen: false,
+  card: { ...newCard(), limits: { ...newCard().limits, blocked: ['travel'] } },
   hasPast: true,
   rewardsBuy: 'BMDX',
 });
@@ -251,6 +274,20 @@ export const seedState = (): KeptState => ({
 export const BANK = 'Thistlebrook ••0003';
 
 export const CARD = { last4: '0001', rate: 1.5, spent: 918.4 };
+
+/** Whether a card ordered on `date` can still be in the mail, a week on. */
+export const isOnItsWay = (date: string) =>
+  Date.parse(todaysDate()) - Date.parse(date) <= 7 * 24 * 60 * 60 * 1000;
+
+/** The most a month's limit, or a purchase's, may be. */
+export const MOST = 5000;
+
+/** The card as it comes. */
+const newCard = (): CardState => ({
+  last4: CARD.last4,
+  limits: { monthly: 2000, perPurchase: 500, blocked: [] },
+  replacement: null,
+});
 
 export const rewards = (): Reward[] => [
   {
@@ -307,6 +344,7 @@ export const openedState = ({
   monthly: null,
   since: marketYear(),
   frozen: false,
+  card: newCard(),
   hasPast: false,
   rewardsBuy,
 });

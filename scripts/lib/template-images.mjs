@@ -152,6 +152,11 @@ export const ALLOWED_HOSTS = [
   // passkey made in a frame on this site, whose editor shows StackBlitz's
   // preview in one (allowedTopOrigins in the kit's mocks/rp.ts).
   'stackblitz.com',
+  // Never fetched by a template: where the page viewer's test checks its
+  // "Built with bestax" links go, and the live demo's address it answers for
+  // itself (the viewer's test/browser.mjs).
+  'bestax.io/templates',
+  'templates.bestax.io',
   // The top-level domain set aside for examples (RFC 2606): the stand-in
   // sites a part's browser tests serve to the browser themselves, which
   // never reach the network (the auth kit's test/browser.mjs).

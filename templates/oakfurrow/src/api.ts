@@ -6,6 +6,7 @@ import type { PlanId } from './data/plans';
 import type { TaxYear } from './data/tax';
 import type {
   BrokerState,
+  CardState,
   Holding,
   Reward,
   Side,
@@ -79,6 +80,11 @@ export const brokerApi = {
   setPlan: (plan: PlanId) => post<{ ok: true }>('/api/broker/plan', { plan }),
   freeze: (frozen: boolean) =>
     post<{ ok: true }>('/api/broker/card/freeze', { frozen }),
+  setLimits: (limits: CardState['limits']) =>
+    post<{ ok: true }>('/api/broker/card/limits', limits),
+  /** Orders a new card. A lost or stolen one's number stops at once. */
+  replaceCard: (order: { reason: 'lost' | 'stolen' | 'damaged' }) =>
+    post<{ ok: true }>('/api/broker/card/replace', order),
   rewardsBuy: (symbol: string) =>
     post<{ ok: true }>('/api/broker/card/rewards', { symbol }),
   reset: () => post<{ ok: true }>('/api/demo-data/reset'),

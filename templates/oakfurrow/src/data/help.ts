@@ -123,7 +123,17 @@ export const TOPICS: HelpTopic[] = [
       {
         question: "I can't find my card. What now?",
         answer:
-          'Freeze it with the switch on the Card page. Unfreeze it the same way when it turns up.',
+          "Freeze it with the switch on the Card page, and unfreeze it the same way when it turns up. If it doesn't, press Replace there. The old number stops at once, and the new card has one of its own.",
+      },
+      {
+        question: 'My card is damaged.',
+        answer:
+          "Press Replace on the Card page and pick It's damaged. The new card has the same number.",
+      },
+      {
+        question: 'Can I limit what it spends?',
+        answer:
+          'Yes, with Edit limits on the Card page: so much a month, so much a purchase, and kinds of shop to turn down. The card is only a drawing, so the page shows what a limit would do.',
       },
       {
         question: 'Can I buy something with it?',
