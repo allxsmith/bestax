@@ -46,8 +46,9 @@ import { FormMultiDateInput } from '@allxsmith/bestax-forms';
 
 ### Basic Usage
 
-The form holds a plain `Date[]`, earliest first, each date at local midnight. Submit this one empty,
-then pick a few days.
+Each pick gives the form a plain `Date[]`, earliest first, with every date at local midnight. A
+default list stays as you wrote it until the first pick. Submit this one empty, then pick a few
+days.
 
 ```tsx live
 import { z } from 'zod';
