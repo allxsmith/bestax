@@ -233,7 +233,17 @@ export interface TimeSeriesProps {
   /** Writes a value, in the tooltip, the axis and the legend table. */
   format?: (value: number) => string;
   /** A line across the chart where the alert fires. */
-  threshold?: { value: number; label: string; tone?: 'warning' | 'danger' };
+  threshold?: {
+    value: number;
+    label: string;
+    tone?: 'warning' | 'danger';
+    /**
+     * Which end of the line its label sits at, so it's clear of a line that
+     * crosses there. A label at the end moves off a late mark's.
+     * @defaultValue 'end'
+     */
+    labelAt?: 'start' | 'end';
+  };
   /** Moments marked on the chart, such as a deploy, by their `time`. A label with no room is left out, and its line stays. */
   marks?: Mark[];
   /**
@@ -339,7 +349,8 @@ export function TimeSeries({
             // Clear of a late mark, where the lines often jump.
             labelPosition: isLow
               ? ('insideBottomLeft' as const)
-              : placed.some(mark => mark.side === 'before')
+              : threshold.labelAt === 'start' ||
+                  placed.some(mark => mark.side === 'before')
                 ? ('insideTopLeft' as const)
                 : ('insideTopRight' as const),
           },
