@@ -5,6 +5,7 @@
 import { http, HttpResponse } from 'msw/http';
 import { authConfig } from '../blocks/auth-kit';
 import { requireFreshCheck } from '../blocks/auth-kit/mocks/freshCheck.ts';
+import { currentSession } from '../blocks/auth-kit/mocks/http.ts';
 import { demoStore } from '../blocks/fintech-kit';
 import {
   CARD,
@@ -405,8 +406,15 @@ export const brokerHandlers = [
     return json({ years: taxYears(trades, since, hasPast) });
   }),
 
-  // Before there's a sign-in, as the site opens it.
-  http.post('/api/broker/open', async ({ request }) => {
+  // Before there's a sign-in, as the site opens it. It replaces the account
+  // kept here, so not for somebody signed in to one.
+  http.post('/api/broker/open', async ({ request, cookies }) => {
+    if (await currentSession(cookies)) {
+      return fail(
+        409,
+        'You have an account already. Sign out to open another.'
+      );
+    }
     const asked = await body<{
       plan: string;
       deposit: number;

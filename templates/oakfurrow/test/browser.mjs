@@ -998,6 +998,19 @@ const SCENARIOS = {
     await page.waitForURL(/\/app\/plan$/);
     await page.goto(`${app}/apply`);
     await page.waitForURL(url => url.pathname === '/app');
+    const refused = await page.evaluate(async () => {
+      const answer = await fetch('/api/broker/open', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          plan: 'sapling',
+          deposit: 0,
+          rewardsBuy: 'HRWG',
+        }),
+      });
+      return answer.status;
+    });
+    expect('a request to open one is refused', refused === 409, refused);
     const after = await account(page);
     expect(
       'and the application sends them back to the one they have',
