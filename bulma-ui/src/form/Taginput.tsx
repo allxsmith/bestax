@@ -75,18 +75,42 @@ const isComposing = (e: React.KeyboardEvent): boolean =>
 // Autocomplete's list does, and the click still adds the tag.
 const keepFocus = (e: React.MouseEvent) => e.preventDefault();
 
-// Whether two tags hold the same: the same string, or objects with the same
-// fields.
-const sameTag = (a: TaginputTag, b: TaginputTag): boolean => {
-  if (typeof a === 'string' || typeof b === 'string') return a === b;
+// Whether two values hold the same, through plain objects and arrays, since
+// a tag written inline is new objects all the way down on each render.
+// Anything else, a Date or a class instance, is the same only as itself.
+// `seen` holds the pairs under comparison, so a tag that loops back on
+// itself ends.
+const sameValue = (
+  a: unknown,
+  b: unknown,
+  seen: [object, object][] = []
+): boolean => {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || !a || !b) return false;
+  const plain = (value: object) =>
+    Array.isArray(value) ||
+    [Object.prototype, null].includes(Object.getPrototypeOf(value));
+  if (!plain(a) || !plain(b) || Array.isArray(a) !== Array.isArray(b)) {
+    return false;
+  }
+  if (seen.some(([x, y]) => x === a && y === b)) return true;
+  seen.push([a, b]);
   const keys = Object.keys(a);
   return (
     keys.length === Object.keys(b).length &&
-    keys.every(key => key in b && Object.is(a[key], b[key]))
+    keys.every(
+      key =>
+        key in b &&
+        sameValue(
+          (a as Record<string, unknown>)[key],
+          (b as Record<string, unknown>)[key],
+          seen
+        )
+    )
   );
 };
 const sameTags = (a: TaginputTag[], b: TaginputTag[]): boolean =>
-  a.length === b.length && a.every((tag, index) => sameTag(tag, b[index]!));
+  sameValue(a, b);
 
 /**
  * Props for the Taginput component. The other attributes go on the wrapper
@@ -459,7 +483,7 @@ export const Taginput = forwardRef<HTMLInputElement, TaginputProps>(
     // A reset of the form puts the tags back to `defaultValue` and drops what
     // was typed toward the next one. Held tags stay as their owner has them.
     // Tags are compared by what they hold, since a `defaultValue` written
-    // inline is new objects on each render, and field by field, since a tag
+    // inline is new objects on each render, and value by value, since a tag
     // can carry what JSON can't write.
     useFormReset(
       containerRef,

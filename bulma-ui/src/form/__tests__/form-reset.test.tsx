@@ -1165,6 +1165,55 @@ describe('what a reset reports and forgets', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  it("isn't reported for tags that hold objects of their own", async () => {
+    const onChange = vi.fn();
+    const tags = () => {
+      const loop: Record<string, unknown> = { id: 1, list: [{ n: 1 }] };
+      loop['self'] = loop;
+      return (
+        <form>
+          <Taginput
+            aria-label="Tags"
+            defaultValue={[{ value: 'a', meta: loop, at: HELD }]}
+            onChange={onChange}
+          />
+        </form>
+      );
+    };
+    const view = render(tags());
+    view.rerender(tags());
+    await reset();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('reports tags that differ inside a field, or in its kind', async () => {
+    const onChange = vi.fn();
+    const tags = (meta: unknown) => (
+      <form>
+        <Taginput
+          aria-label="Tags"
+          defaultValue={[{ value: 'a', meta }]}
+          onChange={onChange}
+        />
+      </form>
+    );
+    const view = render(tags({ list: [1] }));
+    view.rerender(tags({ list: [2] }));
+    await reset();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    view.rerender(tags([]));
+    await reset();
+    view.rerender(tags({}));
+    await reset();
+    view.rerender(tags(new Date(1)));
+    await reset();
+    view.rerender(tags(new Date(1)));
+    await reset();
+    view.rerender(tags(null));
+    await reset();
+    expect(onChange).toHaveBeenCalledTimes(6);
+  });
+
   it('reports tags that differ in a field', async () => {
     const onChange = vi.fn();
     const tags = (label: string) => (
