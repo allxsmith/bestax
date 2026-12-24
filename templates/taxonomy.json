@@ -568,7 +568,8 @@
         {
           "id": "spa-beauty",
           "label": "Spa and beauty",
-          "description": "Spas, salons and barbers."
+          "description": "Spas, salons and barbers.",
+          "intro": "Spas, salons and barbers: the services with what each costs and how long it takes, the people who do them and the days they work, the hours, and a way to book a time and to move or cancel it later."
         }
       ]
     },

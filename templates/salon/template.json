@@ -1,0 +1,65 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Ribbonfern",
+  "description": "A salon and day spa with live booking by person and time, a client's own visits to move or cancel, gift cards, and the front desk's day.",
+  "kind": "marketing-site/small-business",
+  "industries": ["health/spa-beauty"],
+  "style": ["minimal"],
+  "scheme": "both",
+  "layout": ["top-navbar", "card-grid"],
+  "level": "complete",
+  "pages": [
+    { "path": "/", "title": "Home" },
+    { "path": "/book", "title": "Book: the service" },
+    { "path": "/book/time", "title": "Book: person and time" },
+    { "path": "/book/confirm", "title": "Book: confirm" },
+    { "path": "/book/booked", "title": "Booked" },
+    { "path": "/team", "title": "Team" },
+    { "path": "/team/odalys", "title": "One of the team" },
+    { "path": "/gift-cards", "title": "Gift cards" },
+    { "path": "/sign-in", "title": "Sign in" },
+    { "path": "/my-visits", "title": "My visits" },
+    { "path": "/desk", "title": "Front desk: today" },
+    { "path": "/desk/clients", "title": "Front desk: clients" },
+    { "path": "/desk/clients/rosa-lindqvist", "title": "Front desk: a client" },
+    { "path": "/desk/hours", "title": "Front desk: hours" },
+    { "path": "/desk/account/security", "title": "Security" }
+  ],
+  "blocks": [
+    "auth-kit",
+    "color-scheme",
+    "site-navbar",
+    "site-footer",
+    "app-shell",
+    "live-data",
+    "file-save",
+    "scroll-memory"
+  ],
+  "scenes": ["spa-stones"],
+  "dependencies": {
+    "@allxsmith/bestax-bulma": "^5.93.0",
+    "@fontsource/marcellus": "^5.3.1",
+    "@fortawesome/fontawesome-free": "^7.2.0",
+    "react-router": "^8.5.4"
+  },
+  "tags": [
+    "salon",
+    "spa",
+    "booking",
+    "appointments",
+    "time-slots",
+    "front-desk",
+    "gift-cards",
+    "sign-in",
+    "theme-toggle"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "Alex Smith",
+      "url": "https://github.com/allxsmith"
+    }
+  },
+  "license": "MIT",
+  "added": "2026-12-23"
+}
