@@ -125,6 +125,8 @@ export function Apply() {
   const [first = '', ...rest] = (user?.name ?? '').split(' ');
   const [step, setStep] = useState(0);
   const [problems, setProblems] = useState<FormProblem[]>([]);
+  // Busy until the next page takes over, so a second press can't send twice.
+  const [isDone, setIsDone] = useState(false);
   // Read once, as the page opens, so sending this one doesn't swap the form.
   const [already] = useState(() => sent.some(each => each.job === id));
   const checks = useMemo(() => checksFor(company?.name ?? ''), [company]);
@@ -207,6 +209,7 @@ export function Apply() {
       return;
     }
     applications.set([{ job: job.id, sentAt: Date.now(), stage: 0 }, ...sent]);
+    setIsDone(true);
     await navigate(`/jobs/${job.id}/applied`, {
       state: { sentTo: values.email },
     });
@@ -416,7 +419,7 @@ export function Apply() {
                   ) : (
                     <span />
                   )}
-                  <FormSubmit id="send" color="primary">
+                  <FormSubmit id="send" color="primary" isLoading={isDone}>
                     {step === 3 ? (
                       <>
                         <Icon name="paper-plane" />

@@ -137,6 +137,8 @@ function Numbered({ n, children }: { n: number; children: string }) {
 export function Post() {
   const navigate = useNavigate();
   const [problems, setProblems] = useState<FormProblem[]>([]);
+  // Busy until the next page takes over, so a second press can't send twice.
+  const [isDone, setIsDone] = useState(false);
   const form = useForm({
     schema,
     defaultValues: {
@@ -215,6 +217,7 @@ export function Post() {
         closing: job.closing,
       },
     ]);
+    setIsDone(true);
     await navigate('/post/done');
   };
 
@@ -465,7 +468,7 @@ export function Post() {
                         ? `We would invoice $${String(plan.cost)}. This is a demo: nothing is charged.`
                         : 'A standard post costs nothing.'}
                     </Paragraph>
-                    <FormSubmit id="send" color="primary">
+                    <FormSubmit id="send" color="primary" isLoading={isDone}>
                       <Icon name="paper-plane" />
                       <span>Post job</span>
                     </FormSubmit>
