@@ -469,6 +469,19 @@ export function momentCount(d: Date, withSeconds: boolean): number {
 }
 
 /**
+ * The time a native input's pick stands for. The input is as fine as the
+ * picker shows, so the earliest time it offers under a `min` that carries
+ * seconds reads as earlier than `min`. A pick in `min`'s own minute, or
+ * second, is `min` itself. Any other comes back as it is.
+ */
+export function pickFrom(min: Date, d: Date, withSeconds: boolean): Date {
+  return isBefore(d, min) &&
+    momentCount(d, withSeconds) === momentCount(min, withSeconds)
+    ? new Date(min)
+    : d;
+}
+
+/**
  * A copy of `d` moved into `[min, max]`. When `min` is after `max` nothing is
  * in range and `min` wins, so clamping twice gives the same date and a
  * picker's focus stays off the years before 1 under a `max` before then.

@@ -39,6 +39,7 @@ import {
   floorMin,
   isSameDay,
   isWithin,
+  pickFrom,
   momentCount,
   setTimeOfDay,
   startOfDay,
@@ -884,9 +885,10 @@ export const DateTimeRangeInputBase = forwardRef<
         // An empty value is the end cleared. The input gives nothing else
         // that doesn't read as a date and time.
         const parsed = fromIsoDateTime(e.target.value);
-        if (!parsed) commit(null);
-        else if (isWithin(parsed, lowerBound, max) && !isBlocked(parsed)) {
-          commit(parsed);
+        const next = parsed && pickFrom(lowerBound, parsed, enableSeconds);
+        if (!next) commit(null);
+        else if (isWithin(next, lowerBound, max) && !isBlocked(next)) {
+          commit(next);
         }
       };
     const minIso = min ? isoMoment(lowerBound) : undefined;
