@@ -138,11 +138,12 @@ function Send({
   // An answer whose dialog was closed counts no more, however long the page
   // takes to forget it: a check it asked for would send the old amount.
   const { answer, drop } = useAnswer<typeof withdrawAction>();
-  // Another coin starts the amount and the address again. The form itself
-  // stays, so the list that picked it keeps the focus.
+  // Another coin starts the amount and the address again, and drops a check that
+  // was asked for the last one. The form itself stays, so the list that picked it keeps the focus.
   const [shown, setShown] = useState(symbol);
   if (shown !== symbol) {
     setShown(symbol);
+    drop();
     setText('');
     setTyped('');
     setChecked(false);

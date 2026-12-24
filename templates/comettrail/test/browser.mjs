@@ -1687,7 +1687,10 @@ const SCENARIOS = {
         const real = Date.now;
         Date.now = () => real() + by * 1000;
       }, seconds);
-    await later(40);
+    await later(-3600);
+    await dialog.getByText(/^Hides in 0:5[0-8]$/).waitFor();
+    expect('a clock set back gives it no longer', true);
+    await later(3640);
     await dialog.getByText(/^Hides in 0:[01]\d$/).waitFor();
     expect('it counts down with the number up', !(await isGone()));
     await later(30);
@@ -1696,6 +1699,40 @@ const SCENARIOS = {
     );
     await dialog.waitFor({ state: 'detached' });
     expect('then hides itself, number and all', await isGone());
+    await page.close();
+  },
+
+  // Back to the coin before, with the check still asking about this one.
+  async 'another-coin-asks-from-the-start'({ browser, app, expect }) {
+    const page = await signedIn(browser, app);
+    const before = await account(page);
+    await open(page, app, '/app/withdraw?coin=SRRL');
+    await page
+      .getByRole('link', { name: 'Withdraw', exact: true })
+      .first()
+      .click();
+    await page.waitForURL(/\/app\/withdraw$/);
+    const first = await page.getByText(/^Free /).innerText();
+    const check = page.getByRole('button', { name: 'Check it over' });
+    const dialog = page.getByRole('dialog');
+    await amount(page).fill('0.01');
+    await check.click();
+    await dialog.getByRole('button', { name: 'Send it' }).click();
+    await page.getByLabel('Your password').waitFor();
+    await page.goBack();
+    await page.waitForURL(/coin=SRRL$/);
+    const second = await page.getByText(/^Free .* SRRL/).innerText();
+    expect('the coin is another', first !== second, { first, second });
+    await dialog.waitFor({ state: 'detached' });
+    await amount(page).fill('7');
+    await check.click();
+    await dialog.waitFor();
+    expect(
+      'it reads the new one back, and sends nothing yet',
+      (await dialog.innerText()).includes('Send 7 SRRL?') &&
+        JSON.stringify(await account(page)) === JSON.stringify(before),
+      await dialog.innerText()
+    );
     await page.close();
   },
 
