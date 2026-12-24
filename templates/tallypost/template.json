@@ -1,0 +1,96 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Tallypost",
+  "description": "A shared team inbox for an invented canoe outfitter: conversations with team notes, drafts, search, labels, rules and keyboard shortcuts, behind a sign-in.",
+  "kind": "app-screens/inbox",
+  "industries": ["travel/rentals"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Inbox"
+    },
+    {
+      "path": "/sign-in",
+      "title": "Sign in"
+    },
+    {
+      "path": "/sign-up",
+      "title": "Sign up"
+    },
+    {
+      "path": "/app/inbox/saturday-to-sunday",
+      "title": "A conversation"
+    },
+    {
+      "path": "/app/mine",
+      "title": "Mine"
+    },
+    {
+      "path": "/app/unassigned",
+      "title": "Unassigned"
+    },
+    {
+      "path": "/app/labels/bookings",
+      "title": "A label"
+    },
+    {
+      "path": "/app/drafts",
+      "title": "Drafts"
+    },
+    {
+      "path": "/app/drafts/field-day",
+      "title": "A draft that wasn't sent"
+    },
+    {
+      "path": "/app/search",
+      "title": "Search"
+    },
+    {
+      "path": "/app/settings/labels",
+      "title": "Labels"
+    },
+    {
+      "path": "/app/settings/rules",
+      "title": "Rules"
+    },
+    {
+      "path": "/app/settings/replies",
+      "title": "Saved replies"
+    },
+    {
+      "path": "/app/settings/team",
+      "title": "Team"
+    },
+    {
+      "path": "/app/account/security",
+      "title": "Security"
+    }
+  ],
+  "blocks": ["auth-kit", "color-scheme", "pale-tones", "scroll-memory"],
+  "scenes": ["skim-lake"],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "email",
+    "inbox",
+    "shared-inbox",
+    "help-desk",
+    "drafts",
+    "rules",
+    "keyboard-shortcuts"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-23"
+}
