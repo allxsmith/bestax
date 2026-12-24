@@ -27,6 +27,7 @@ import {
   MAX_CODE,
   bestaxImports,
   blockText,
+  firstPages,
   readingOrder,
   siteOf,
   templateText,
@@ -143,6 +144,50 @@ describe('readingOrder', () => {
   });
 });
 
+describe('firstPages', () => {
+  const pages = (app, ...files) =>
+    [
+      ...firstPages(
+        new Map([['src/App.tsx', app], ...files.map(file => [file, ''])])
+      ),
+    ].sort();
+
+  it("finds the index routes' components, whatever they are called", () => {
+    const app = `
+      import { redirect } from 'react-router';
+      import { Markets } from './pages/Markets.tsx';
+      import { Today, todayLoader } from './pages/Today';
+      import { Rules } from './pages/Rules';
+      const routes = [
+        { index: true, loader: () => redirect('/app') },
+        { index: true, Component: Markets },
+        { path: 'rules', Component: Rules },
+        {
+          path: '/',
+          Component: Today,
+          loader: todayLoader,
+        },
+      ];`.replace(/^ {6}/gm, '');
+    assert.deepEqual(
+      pages(
+        app,
+        'src/pages/Markets.tsx',
+        'src/pages/Rules.tsx',
+        'src/pages/Today.tsx'
+      ),
+      ['src/pages/Markets.tsx', 'src/pages/Today.tsx']
+    );
+  });
+
+  it('finds none without routes', () => {
+    assert.deepEqual(
+      pages("import { Hero } from './Hero';", 'src/Hero.tsx'),
+      []
+    );
+    assert.deepEqual([...firstPages(new Map())], []);
+  });
+});
+
 describe('bestaxImports', () => {
   it('counts the names a file takes from the bestax packages, once each', () => {
     assert.equal(
@@ -237,10 +282,13 @@ describe("a template's text", () => {
       `import { ${names} } from '@allxsmith/bestax-bulma';\n`.padEnd(length);
     const sources = new Map([
       ['src/main.tsx', "import App from './App';"],
-      ['src/App.tsx', ''],
+      [
+        'src/App.tsx',
+        "import { Start } from './pages/Start';\nconst r = { index: true, Component: Start };",
+      ],
       ['src/Layout.tsx', 'l'.repeat(100)],
       ['src/pages/About.tsx', uses('Box', 100)],
-      ['src/pages/Home.tsx', 'h'.repeat(100)],
+      ['src/pages/Start.tsx', 'h'.repeat(100)],
       ['src/pages/Shop.tsx', uses('Box, Card, Tag', 100)],
     ]);
     const text = templateText(
@@ -253,11 +301,11 @@ describe("a template's text", () => {
         origin: { type: 'original', author: { name: 'bestax' } },
         parts: [],
       },
-      { site: SITE, parts: new Map(), sources, license: 'MIT', max: 350 }
+      { site: SITE, parts: new Map(), sources, license: 'MIT', max: 450 }
     );
     assert.deepEqual(
       [...text.matchAll(/^### src\/(\S+)/gm)].map(([, path]) => path),
-      ['main.tsx', 'App.tsx', 'Layout.tsx', 'pages/Home.tsx', 'pages/Shop.tsx']
+      ['main.tsx', 'App.tsx', 'pages/Start.tsx', 'Layout.tsx', 'pages/Shop.tsx']
     );
     assert.match(text, /- \[src\/pages\/About\.tsx\]\(/);
   });
@@ -340,6 +388,26 @@ describe('the templates here', () => {
     );
     assert.ok(links.length > source.templates.length);
     for (const path of links) assert.ok(texts.has(path), path);
+  });
+
+  it('show the first pages of each one with routes', async () => {
+    const source = sourceOf(REPO);
+    const texts = await templateTexts(REPO, source, SITE);
+    for (const { slug, dir } of source.templates) {
+      const files = source.tracked
+        .filter(path => path.startsWith(`${dir}/src/`) && path.endsWith('.tsx'))
+        .map(path => path.slice(dir.length + 1));
+      const read = file => readFileSync(join(REPO, dir, file), 'utf8');
+      const sources = new Map(files.map(file => [file, read(file)]));
+      const first = [...firstPages(sources)];
+      if (/createBrowserRouter/.test(sources.get('src/App.tsx'))) {
+        assert.ok(first.length > 0, `${slug}: no first page found`);
+      }
+      const text = texts.get(`/templates/${slug}.md`);
+      for (const file of first) {
+        assert.ok(text.includes(`### ${file}\n`), `${slug}: ${file}`);
+      }
+    }
   });
 
   it("carry a port's upstream notice, and no generated marker", async () => {

@@ -17,7 +17,7 @@
  *
  * The code is what teaches how a template is composed: its components and
  * its stylesheets (isShown), in the order its imports reach them with the
- * stylesheets last, up to MAX_CODE, which its layouts, its first page and
+ * stylesheets last, up to MAX_CODE, which its layouts, its first pages and
  * then the files that use the most of bestax fill first (shownOf). Its data, its mock APIs and whatever does not fit are
  * listed with links to GitHub instead, and a scene, which is a drawing, with
  * a link to its folder.
@@ -116,11 +116,28 @@ export function readingOrder(sources, entry) {
   ];
 }
 
+/** A template's app, which holds its routes. */
+const APP = 'src/App.tsx';
+
 /**
- * A template's layouts and its first page, by the names the templates give
- * them, which show how the whole of it goes together.
+ * The files of a template's first pages: the component each index route in
+ * its App shows, and that of a route at `/`, found in the file App imports it
+ * from. A template that signs a visitor in has two, the site's and the app's.
+ * None for a template with no routes, or a block.
  */
-const isFrame = path => /(?:Layout|\/Home|\/Overview)\.tsx$/.test(path);
+export function firstPages(sources) {
+  const app = sources.get(APP) ?? '';
+  const pages = new Set();
+  const routes = /(?:\bindex:\s*true|\bpath:\s*'\/'),\s*Component:\s*(\w+)/g;
+  const names = new Set([...app.matchAll(routes)].map(([, name]) => name));
+  const imports = /^import\s+([^'";]+?)\s+from\s+['"]([^'"]+)['"]/gm;
+  for (const [, clause, specifier] of app.matchAll(imports)) {
+    if (!clause.match(/\w+/g)?.some(word => names.has(word))) continue;
+    const file = importedFile(APP, specifier, sources);
+    if (file) pages.add(file);
+  }
+  return pages;
+}
 
 /** How many of the bestax packages' exports `text` imports, by name. */
 export function bestaxImports(text) {
@@ -140,9 +157,12 @@ export function bestaxImports(text) {
  * Which of `sources` (path to text) to show, as a set of paths: each of
  * `always`, which say what the project or the block is made of, then the
  * code worth showing (isShown) as long as each fits in `max` characters: the
- * frame (isFrame) first, then the files that use the most of bestax.
+ * layouts and the first pages, which show how the whole goes together, then
+ * the files that use the most of bestax.
  */
 function shownOf(sources, always, max) {
+  const first = firstPages(sources);
+  const isFrame = path => path.endsWith('Layout.tsx') || first.has(path);
   const shown = new Set(always.filter(path => sources.has(path)));
   let size = [...shown].reduce(
     (sum, path) => sum + sources.get(path).length,
@@ -252,7 +272,7 @@ export function templateText(
       : []),
     ...codeSections(
       sources,
-      ['src/main.tsx', 'src/App.tsx'],
+      ['src/main.tsx', APP],
       `${RAW}/${record.dir}`,
       max
     ),
