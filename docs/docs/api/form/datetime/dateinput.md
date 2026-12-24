@@ -980,7 +980,7 @@ Digit auto-advance honors each segment's range: the month advances after a first
 
 Paste a whole date and it replaces the field and commits at once, when it reads in a token `format` or through your `parse` and the picker allows it. A date the browser writes into the field itself, as autofill does, commits the same way, with focus or without. Either keeps the parts of the value the format doesn't show, as typing does. Anything else commits nothing, and a paste that isn't a whole date changes nothing. In free-form entry, a paste or a write into the focused field is typed text, committed on blur or `Enter`, and a write into a field without focus commits as the parse reads it.
 
-In free-form entry there is no segment to step, so a plain `↓` opens the popover as well.
+In free-form entry there is no segment to step, so a plain `↓` opens the popover as well. Moving from the field to the picker's button, or opening the popover from the keyboard, commits a typed date the picker can read, so the calendar opens on it.
 
 A quarter picker's `Q` segment takes one digit, 1 to 4, and `↑` / `↓` step it in place. A week picker has no segments: its field is free-form text, read on blur or `Enter` as the week holding the typed date.
 
