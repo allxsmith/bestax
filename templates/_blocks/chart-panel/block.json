@@ -8,5 +8,8 @@
     "@allxsmith/bestax-charts": "^1.8.0",
     "react-is": "^19.2.7",
     "recharts": "^3.11.3"
+  },
+  "preview": {
+    "blocks": ["pale-tones"]
   }
 }

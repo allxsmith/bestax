@@ -3,7 +3,7 @@
  * docs/scripts/part-browser-test.mjs (`browser-test family-portal`), signed
  * in as the demo's first account: each page fits the window and cuts no
  * table, the child picked holds from page to page, a reset says so, an absence
- * is reported, a message is read and answered, homework is handed in, and the
+ * of several days is reported, a message is read and answered, homework is handed in, and the
  * slip is signed.
  *
  * Back, Forward, a reload and the page's own filters are tried in Firefox and
@@ -26,6 +26,9 @@ const PAGES = [
   '/app/forms',
   '/app/forms/science-center',
 ];
+
+/** The moment the seed is written for. */
+const SEED_NOW = new Date('2026-12-16T10:40:00');
 
 /** What a field's description says at the moment it takes focus. */
 const readAtFocus = field =>
@@ -198,6 +201,8 @@ const SCENARIOS = {
 
   async absence({ browser, app, expect }) {
     const page = await signedIn(browser, app, 1280);
+    // An empty calendar opens on the clock's month.
+    await page.clock.setFixedTime(SEED_NOW);
     await open(page, app, '/app');
     await page.getByRole('button', { name: 'Report an absence' }).click();
     const form = page.getByRole('dialog');
@@ -208,18 +213,38 @@ const SCENARIOS = {
       await shows(form.getByText('Pick who’s away.'))
     );
     await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
-    const day = form.getByLabel('Day', { exact: true });
-    await day.click();
-    await page
-      .getByRole('dialog', { name: 'Choose date' })
-      .getByRole('gridcell', { name: '18', exact: true })
-      .click();
     expect(
-      'its day is picked from a calendar',
-      (await day.inputValue()) === '12/18/2026',
-      await day.inputValue()
+      'and beside the days, with why some can’t be picked',
+      (await shows(form.getByText('Pick a day.'))) &&
+        (await shows(form.getByText('Weekends and days off can’t be picked.')))
     );
-    await form.getByRole('button', { name: 'Send to the office' }).click();
+    const days = form.getByLabel('Days', { exact: true });
+    await days.click();
+    const calendar = page.getByRole('dialog', { name: 'Choose dates' });
+    const day = (number, month) =>
+      calendar
+        .getByRole('gridcell', { name: number, exact: true })
+        .nth(month === 'next' ? -1 : 0);
+    const off = async number =>
+      (await day(number).getAttribute('aria-disabled')) === 'true' ||
+      (await day(number).isDisabled());
+    expect(
+      'a weekend and the winter break can’t be picked',
+      (await off('19')) && (await off('21')) && !(await off('18'))
+    );
+    await day('17').click();
+    await day('18').click();
+    expect(
+      'several days are picked in one go',
+      (await days.inputValue()) === 'Dec 17, Dec 18',
+      await days.inputValue()
+    );
+    await page.keyboard.press('Escape');
+    const send = async () => {
+      await form.getByRole('button', { name: 'Send to the office' }).click();
+      await form.waitFor({ state: 'hidden' });
+    };
+    await send();
     expect(
       'a sent absence is said to a screen reader',
       await page
@@ -231,14 +256,88 @@ const SCENARIOS = {
           () => false
         )
     );
+    const away = page
+      .getByRole('region', { name: 'Mila' })
+      .getByText('The office knows');
+    const saysAway = async text => {
+      const line = async () =>
+        (await away.allInnerTexts()).map(one =>
+          one.replace(/\s+/g, ' ').trim()
+        );
+      for (let i = 0; i < 40 && (await line()).join('|') !== text; i++)
+        await page.waitForTimeout(50);
+      return [(await line()).join('|') === text, await line()];
+    };
     expect(
-      'a reported absence shows on her card',
+      'the days she is away show on her card in one line',
+      ...(await saysAway(
+        'Away Dec 17 and Dec 18, the whole day. The office knows.'
+      ))
+    );
+    await page.getByRole('button', { name: 'Report an absence' }).click();
+    await form.getByRole('checkbox', { name: /Mila/ }).press('Space');
+    expect(
+      'the form says a day reported again is replaced',
+      await shows(form.getByText('this report replaces it'))
+    );
+    await days.click();
+    await day('18').click();
+    await page.keyboard.press('Escape');
+    await form.getByLabel('For').selectOption('The morning');
+    await send();
+    expect(
+      'and it is, with the other day kept',
+      ...(await saysAway(
+        'Away Dec 17, the whole day. The office knows.|Away Dec 18, the morning. The office knows.'
+      ))
+    );
+    await page.context().close();
+
+    const phone = await signedIn(browser, app, 320);
+    await phone.clock.setFixedTime(SEED_NOW);
+    await open(phone, app, '/app');
+    await phone.getByRole('button', { name: 'Report an absence' }).click();
+    const small = phone.getByRole('dialog', { name: 'Report an absence' });
+    await small.getByRole('checkbox', { name: /Mila/ }).press('Space');
+    const field = small.getByLabel('Days', { exact: true });
+    await field.click();
+    const sheet = phone.getByRole('dialog', { name: 'Choose dates' });
+    const next = sheet.getByRole('button', { name: /next month/i });
+    await next.click();
+    for (const number of '4 5 6 7 8 11 12 13 14 15'.split(' '))
+      await sheet
+        .getByRole('gridcell', { name: number, exact: true })
+        .first()
+        .click();
+    await phone.keyboard.press('Escape');
+    expect(
+      'ten days stay inside the field at 320px, and are counted',
+      (await shows(small.getByText('10 days picked.'))) &&
+        (await field.evaluate(input => {
+          const at = input.getBoundingClientRect();
+          return (
+            at.right <= window.innerWidth &&
+            document.documentElement.scrollWidth <=
+              document.documentElement.clientWidth
+          );
+        }))
+    );
+    await small.getByRole('button', { name: 'Send to the office' }).click();
+    expect(
+      'and fold into one stretch on the card',
       await shows(
-        page
+        phone
           .getByRole('region', { name: 'Mila' })
-          .getByText(/Away (Dec 18|Fri).*The office knows/)
+          .getByText(/Away Jan.4 to Jan.15, the whole day/)
       )
     );
+    await phone.context().close();
+  },
+
+  async 'message-from-today'({ browser, app, expect }) {
+    const page = await signedIn(browser, app, 1280);
+    await open(page, app, '/app');
+    const form = page.getByRole('dialog');
     await page.getByRole('button', { name: 'Message a teacher' }).click();
     // A stop by the browser's own check never reaches the form.
     await form.getByRole('button', { name: 'Send', exact: true }).click();

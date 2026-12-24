@@ -5,11 +5,11 @@ import {
   Cell,
   Container,
   Grid,
-  Notification,
   Paragraph,
   Section,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from './blocks/pale-tones';
 import { Countdown, fromToday } from './blocks/countdown';
 
 // Each target is set once, when the page loads, so the tiles count down
@@ -92,9 +92,9 @@ export default function App() {
                 label="Tickets open in"
                 until="until tickets open"
                 reached={
-                  <Notification color="success" isLight mb="0">
+                  <PaleNotice color="success" mb="0">
                     Tickets are open.
-                  </Notification>
+                  </PaleNotice>
                 }
                 onReached={() => setOpened(count => count + 1)}
               />

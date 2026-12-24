@@ -1,5 +1,8 @@
 {
   "$schema": "../../block.schema.json",
   "title": "Hero",
-  "description": "Two heroes: words beside a scene, stacked on a phone, or a dark one with a scene behind its words and the navbar in its head."
+  "description": "Two heroes: words beside a scene, stacked on a phone, or a dark one with a scene behind its words and the navbar in its head.",
+  "preview": {
+    "blocks": ["pale-tones"]
+  }
 }

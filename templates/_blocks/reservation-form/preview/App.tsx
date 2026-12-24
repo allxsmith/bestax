@@ -5,10 +5,10 @@ import {
   Container,
   EmptyState,
   Icon,
-  Notification,
   Paragraph,
   Section,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice } from './blocks/pale-tones';
 import {
   ReservationForm,
   type Reservation,
@@ -63,10 +63,10 @@ export default function App() {
     <Section>
       <Container>
         {reserved && (
-          <Notification color="success" isLight role="status">
+          <PaleNotice color="success" role="status">
             Reserved: a table for {reserved.party} on {formatDay(reserved.day)}{' '}
             at {formatTime(reserved.time)}, for {reserved.details.firstName}.
-          </Notification>
+          </PaleNotice>
         )}
         <ReservationForm
           maxParty={max}

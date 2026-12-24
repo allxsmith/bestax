@@ -1,13 +1,12 @@
 import {
   Box,
   Container,
-  Notification,
   Paragraph,
   Section,
   Span,
-  Tag,
   Title,
 } from '@allxsmith/bestax-bulma';
+import { PaleNotice, PaleTag } from './blocks/pale-tones';
 import { Timetable, type TimetableItem } from './blocks/timetable';
 
 interface Talk extends TimetableItem {
@@ -198,20 +197,13 @@ export default function App() {
             stickyTop="0.5rem"
             renderItem={lesson =>
               lesson.fill ? (
-                <Notification
-                  color="warning"
-                  isLight
-                  mb="0"
-                  data-item={lesson.id}
-                >
+                <PaleNotice color="warning" mb="0" data-item={lesson.id}>
                   {lesson.title}
-                </Notification>
+                </PaleNotice>
               ) : (
                 <Box p="2" shadow="shadowless" data-item={lesson.id}>
                   {lesson.color ? (
-                    <Tag color={lesson.color} isLight>
-                      {lesson.title}
-                    </Tag>
+                    <PaleTag color={lesson.color}>{lesson.title}</PaleTag>
                   ) : (
                     <Span>{lesson.title}</Span>
                   )}
@@ -231,9 +223,9 @@ export default function App() {
             items={[]}
             renderItem={() => null}
             empty={
-              <Notification isLight mb="0">
+              <PaleNotice mb="0">
                 No classes match. Clear a filter to see the week.
-              </Notification>
+              </PaleNotice>
             }
           />
         </Box>
