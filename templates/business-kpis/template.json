@@ -1,0 +1,45 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Business KPIs",
+  "description": "A live dashboard for a shop: orders and revenue against the same time yesterday, where checkouts stop, what's selling and what's about to run out.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/developer-tools"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Business KPIs"
+    }
+  ],
+  "blocks": [
+    "color-scheme",
+    "dashboard-frame",
+    "dashboard-panels",
+    "dashboard-shell",
+    "live-data"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "monitoring",
+    "kpi",
+    "ecommerce",
+    "orders",
+    "revenue",
+    "alerts",
+    "live-data"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22"
+}
