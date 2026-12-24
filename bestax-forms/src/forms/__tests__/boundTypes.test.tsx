@@ -36,6 +36,7 @@ import { FormTaginput } from '../FormTaginput';
 import { FormTextArea } from '../FormTextArea';
 import { FormTimeGrid } from '../FormTimeGrid';
 import { FormTimeInput } from '../FormTimeInput';
+import { FormTimeRangeInput } from '../FormTimeRangeInput';
 import { FormTreeSelect } from '../FormTreeSelect';
 import { useForm } from '../useForm';
 
@@ -167,6 +168,14 @@ describe("a bound control's types", () => {
           <FormTimeGrid name="email" control={control} />
           <FormDateTimeInput name="until" control={control} />
           <FormDateRangeInput name="stay" control={control} monthsToShow={2} />
+          <FormTimeRangeInput
+            name="stay"
+            control={control}
+            allowOvernight
+            onChange={hours =>
+              expectTypeOf(hours).toEqualTypeOf<[Date | null, Date | null]>()
+            }
+          />
           {/* One end of a range is a date field of its own. */}
           <FormDateInput name="stay.0" control={control} />
           {/* @ts-expect-error: not a field of the form */}
@@ -246,6 +255,8 @@ describe("a bound control's types", () => {
           <FormDateTimeInput name="seats" control={control} />
           {/* @ts-expect-error: `day` holds one date, not a pair */}
           <FormDateRangeInput name="day" control={control} />
+          {/* @ts-expect-error: `day` holds one date, not a pair */}
+          <FormTimeRangeInput name="day" control={control} />
           {/* @ts-expect-error: `stay` holds a pair, not one date */}
           <FormDateInput name="stay" control={control} />
         </>

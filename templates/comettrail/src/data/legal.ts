@@ -1,6 +1,7 @@
 // The demo's own terms and notices. They say what this is, in plain words: a
 // template with real customers replaces them with ones a lawyer wrote.
 import { FEE_TEXT } from './costs';
+import { SEND_FEE_TEXT } from './moves';
 
 export interface LegalPage {
   path: string;
@@ -61,7 +62,7 @@ export const LEGAL: LegalPage[] = [
   },
   {
     path: '/legal/card',
-    tab: 'Card terms',
+    tab: 'Card',
     title: 'Card terms',
     lead: 'Terms for a card that is only a drawing. Nobody can apply for one that works.',
     sections: [
@@ -96,7 +97,7 @@ export const LEGAL: LegalPage[] = [
       ],
       [
         'What a demo leaves out',
-        `The only cost here is the ${FEE_TEXT} fee, and every order fills in full at its price. Don't expect either of a real market.`,
+        `The only costs here are the ${FEE_TEXT} fee on a trade and the ${SEND_FEE_TEXT} fee for sending a coin out, and every order fills in full at its price. Don't expect either of a real market.`,
       ],
     ],
   },

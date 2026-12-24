@@ -1,0 +1,342 @@
+/*
+ * The few rules the components can't set. Each takes its values from
+ * Bulma's own variables, so it follows the color scheme.
+ */
+
+/* An address or a long name breaks rather than run past a phone's edge. */
+.noon-words {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A student's page fills the window, so its footer sits at the foot. */
+.noon-student {
+  min-height: 100vh;
+}
+
+.noon-main {
+  flex-grow: 1;
+}
+
+/* The hero's words keep to the scene's calm side. */
+.noon-hero {
+  max-width: 36rem;
+}
+
+/* The blue ring is lost on the scene, the primary card and the dark player. */
+.hero a:focus-visible,
+.box.has-background-primary .button:focus-visible,
+.noon-player .button:focus-visible,
+.noon-player .slider-input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Links in a trail take the color of links in text, which reads on both bands. */
+.noon-crumbs {
+  --bulma-breadcrumb-item-color: var(--bulma-link-text);
+  --bulma-breadcrumb-item-active-color: var(--bulma-text-strong);
+}
+
+/* A number, or a check, on a disc. */
+.noon-disc,
+.noon-portrait {
+  align-items: center;
+  border-radius: var(--bulma-radius-rounded);
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 2.5rem;
+  justify-content: center;
+  width: 2.5rem;
+}
+
+.noon-portrait {
+  font-size: 3rem;
+  height: 9rem;
+  width: 9rem;
+}
+
+/* A list whose numbers are drawn. */
+.noon-plain {
+  list-style: none;
+}
+
+/* A rule over each lesson in an open part. */
+.noon-row {
+  border-top: 1px solid var(--bulma-border-weak);
+}
+
+.noon-row a:hover {
+  background-color: var(--bulma-scheme-main-bis);
+}
+
+/* The columns at a lesson's end line up down the list. */
+.noon-kind {
+  width: 4rem;
+}
+
+.noon-minutes {
+  text-align: end;
+  white-space: nowrap;
+  width: 3.5rem;
+}
+
+/* The drawings. */
+.noon-figure {
+  display: block;
+  width: 100%;
+}
+
+.noon-figure text {
+  fill: #fff;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.noon-figure .noon-number {
+  font-family: var(--bulma-family-code);
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.noon-figure .is-green {
+  fill: #a6e6c9;
+}
+
+.noon-figure .is-ink {
+  fill: #08202e;
+}
+
+.noon-view {
+  flex-shrink: 0;
+  max-width: 10rem;
+  width: 45%;
+}
+
+/* The lesson that's next has its drawing beside it, from a tablet up. */
+@media (min-width: 769px) {
+  .noon-next {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* The drawing keeps its shape, and its sky and sea run on past it. */
+  .noon-next > svg {
+    background: linear-gradient(#0d3449 50%, #08202e 50%);
+    height: 100%;
+  }
+}
+
+/* The video: always dark, as a screen is. */
+.noon-player {
+  background-color: var(--bulma-scheme-main);
+  border-radius: var(--bulma-radius-large);
+  color: var(--bulma-text);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.noon-screen {
+  background-color: #0d3449;
+  flex-grow: 1;
+  min-height: 0;
+}
+
+.noon-player:fullscreen {
+  border-radius: 0;
+}
+
+.noon-player:fullscreen .noon-figure {
+  height: 100%;
+}
+
+/* Room for two lines, so the page keeps still as the words change. */
+.noon-captions {
+  align-content: center;
+  background-color: var(--bulma-scheme-main-bis);
+  color: var(--bulma-text-strong);
+  min-height: 4rem;
+  text-align: center;
+}
+
+.noon-time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Figures in columns. */
+.noon-lined.table td:not([align]),
+.noon-sheet.table td:not([align]) {
+  font-family: var(--bulma-family-code);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.noon-lined th {
+  font-weight: var(--bulma-weight-normal);
+}
+
+.noon-lined caption {
+  color: var(--bulma-text-strong);
+  font-weight: var(--bulma-weight-semibold);
+  padding-bottom: 0.75rem;
+  text-align: start;
+}
+
+.noon-lined tr:last-child > * {
+  color: var(--bulma-success-on-scheme);
+  font-weight: var(--bulma-weight-bold);
+}
+
+.noon-sheet.table th[scope='col']:not(:first-child) {
+  text-align: end;
+}
+
+.noon-blank th {
+  width: 60%;
+}
+
+.noon-blank td {
+  height: 2.75rem;
+}
+
+.noon-angle {
+  width: 6rem;
+}
+
+/* Times line up down a list. */
+.noon-at.button {
+  min-width: 4.75rem;
+}
+
+/* A note's box has a line round it in place of a shadow. */
+.noon-lineup {
+  border: 1px solid var(--bulma-border);
+}
+
+.noon-total {
+  border-top: 1px solid var(--bulma-border);
+}
+
+/* A button that names a lesson wraps rather than run past a phone's edge. */
+.noon-wrap.button,
+.noon-turn.button {
+  height: auto;
+  white-space: normal;
+}
+
+/* The two buttons at a lesson's foot hold a name over a line. */
+.noon-turn.button {
+  justify-content: flex-start;
+  padding-block: 0.75rem;
+  text-align: start;
+}
+
+/* A set's button sits at its card's foot, in line with its neighbors'. */
+.noon-set .card-content {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* An event on the calendar: its icon, then its words. */
+.noon-event {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+/* White paper in a dark page, so its bold words take the paper's own ink. */
+.noon-paper {
+  --bulma-strong-color: var(--bulma-text-strong);
+}
+
+/* A long name wraps beside a dialog's close button rather than push it off. */
+.noon-dialog .modal-card-title {
+  flex-shrink: 1;
+}
+
+/* The certificate, on paper: a line round it and a sextant's arc behind. */
+.noon-certificate {
+  border: 2px solid #0d3449;
+  border-radius: var(--bulma-radius);
+  overflow: hidden;
+  padding: 2.5rem 1.25rem;
+  position: relative;
+}
+
+.noon-certificate > svg {
+  bottom: 0;
+  fill: none;
+  inset-inline: 0;
+  margin-inline: auto;
+  max-width: 26rem;
+  opacity: 0.12;
+  position: absolute;
+  stroke: #1e6c99;
+  stroke-width: 1.5;
+}
+
+.noon-certificate > div {
+  position: relative;
+}
+
+.noon-says {
+  margin-inline: auto;
+  max-width: 30rem;
+}
+
+.noon-signed {
+  border-top: 1px solid currentcolor;
+  padding-top: 0.5rem;
+}
+
+@media (min-width: 769px) {
+  .noon-certificate {
+    padding: 3.5rem 3rem;
+  }
+}
+
+/* Follows the page down from the desktop up. */
+@media (min-width: 1024px) {
+  .noon-sticky {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* All four of a lesson's tabs fit across a phone. */
+@media (max-width: 480px) {
+  .noon-tabs .tabs {
+    --bulma-tabs-link-padding: 0.5em 0.6em;
+  }
+}
+
+@media (max-width: 360px) {
+  .noon-tabs .tabs {
+    --bulma-tabs-link-padding: 0.5em 0.2em;
+  }
+}
+
+/* A phone's drawings are small, so their words are drawn larger. */
+@media (max-width: 480px) {
+  .noon-figure text {
+    font-size: 22px;
+  }
+
+  .noon-figure .noon-number {
+    font-size: 25px;
+  }
+}
+
+/* On paper: the table, the worksheet or the certificate, and nothing else. */
+@media print {
+  .noon-no-print {
+    display: none !important;
+  }
+
+  .noon-paper {
+    box-shadow: none;
+  }
+}

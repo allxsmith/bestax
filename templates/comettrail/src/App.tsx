@@ -17,15 +17,19 @@ import { SiteLayout } from './SiteLayout.tsx';
 import { CardPage, cardLoader } from './pages/CardPage.tsx';
 import { CoinPage, coinLoader } from './pages/CoinPage.tsx';
 import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
+import { Deposit, depositLoader } from './pages/Deposit.tsx';
 import { Fees } from './pages/Fees.tsx';
 import { Help } from './pages/Help.tsx';
 import { HelpPage, helpLoader } from './pages/HelpPage.tsx';
+import { History, historyLoader } from './pages/History.tsx';
 import { Home } from './pages/Home.tsx';
 import { Legal } from './pages/Legal.tsx';
 import { Markets, marketsLoader } from './pages/Markets.tsx';
 import { Orders, ordersLoader } from './pages/Orders.tsx';
 import { Security } from './pages/Security.tsx';
 import { Trade, tradeLoader } from './pages/Trade.tsx';
+import { Wallets, walletsLoader } from './pages/Wallets.tsx';
+import { Withdraw, withdrawLoader } from './pages/Withdraw.tsx';
 
 // The lightness of the brand color as text, per scheme: Bulma's build works it out for
 // its own colors, and a new hue doesn't change it.
@@ -147,6 +151,30 @@ export function createAppRouter() {
               Component: Orders,
               loader: ordersLoader,
               ...page('Orders', 'App'),
+            },
+            {
+              path: 'wallets',
+              Component: Wallets,
+              loader: walletsLoader,
+              ...page('Wallets', 'App'),
+            },
+            {
+              path: 'deposit',
+              Component: Deposit,
+              loader: depositLoader,
+              ...page('Deposit', 'App'),
+            },
+            {
+              path: 'withdraw',
+              Component: Withdraw,
+              loader: withdrawLoader,
+              ...page('Withdraw', 'App'),
+            },
+            {
+              path: 'history',
+              Component: History,
+              loader: historyLoader,
+              ...page('History', 'App'),
             },
             {
               path: 'card',

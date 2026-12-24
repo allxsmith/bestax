@@ -126,6 +126,11 @@ $calendar-radius: cv.getVar('radius') !default;
   color: cv.getVar('text');
 }
 
+// MultiDateInput's field shows as many of its dates as fit.
+.#{iv.$class-prefix}multidateinput > .#{iv.$class-prefix}input {
+  text-overflow: ellipsis;
+}
+
 // Inline rendering: when the calendar is a direct child of the container
 // (no popover wrapper), give it a subtle frame so the grid doesn't look
 // orphaned on the page. Mirrors the popover's visual weight without the
@@ -394,6 +399,16 @@ $calendar-radius: cv.getVar('radius') !default;
     cursor: not-allowed;
     opacity: 0.55;
   }
+  // A day `maxSelected` rules out isn't `:disabled`, since the keys still
+  // reach it, so it takes no hover fill and shows its focus ring in full.
+  &.#{iv.$class-prefix}is-disabled:hover:not(:disabled):not(
+      .#{iv.$class-prefix}is-selected
+    ) {
+    background-color: transparent;
+  }
+  &.#{iv.$class-prefix}is-disabled:focus-visible {
+    opacity: 1;
+  }
   // A nearby month's day in the band reads like any day of the range. It
   // comes after today, as it does outside a band, so a day that is both
   // reads as the nearby month's day in either place.
@@ -415,7 +430,9 @@ $calendar-radius: cv.getVar('radius') !default;
   &:hover
     .#{iv.$class-prefix}dateinput-cell:not(:disabled):not(
       .#{iv.$class-prefix}is-selected
-    ):not(.#{iv.$class-prefix}is-in-range):not(.#{iv.$class-prefix}is-preview) {
+    ):not(.#{iv.$class-prefix}is-in-range):not(
+      .#{iv.$class-prefix}is-preview
+    ):not(.#{iv.$class-prefix}is-disabled) {
     background-color: cv.getVar('dateinput-cell-hover-bg');
   }
   &:has(.#{iv.$class-prefix}dateinput-cell:focus-visible) {
@@ -501,6 +518,15 @@ $calendar-radius: cv.getVar('radius') !default;
     color: cv.getVar('dateinput-cell-disabled-color');
     cursor: not-allowed;
     opacity: 0.55;
+  }
+  // One `maxSelected` rules out, as a day's is above.
+  &.#{iv.$class-prefix}is-disabled:hover:not(:disabled):not(
+      .#{iv.$class-prefix}is-selected
+    ) {
+    background-color: transparent;
+  }
+  &.#{iv.$class-prefix}is-disabled:focus-visible {
+    opacity: 1;
   }
   @include -range-cell;
 }

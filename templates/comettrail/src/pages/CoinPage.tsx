@@ -44,6 +44,7 @@ import { CoinMark, CoinName } from '../composites/CoinMark';
 import { useDatedCandles } from '../composites/useDatedCandles';
 import { COINS, coinOf, type Coin } from '../data/coins';
 import { FEE_TEXT, buying, selling } from '../data/costs';
+import { lastMonths } from '../data/days';
 import { storyOf } from '../data/stories';
 
 export function coinLoader({ params }: LoaderFunctionArgs) {
@@ -320,13 +321,15 @@ function Ticket({ coin }: { coin: Coin }) {
   );
 }
 
-const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
-
-/** How far each month took the price, from its first to its last. */
+/** How far each month took the price, from its first day to its last. */
 function MonthByMonth({ coin }: { coin: Coin }) {
-  const days = candles(coin, { count: 365, minutes: 1440 });
-  const months = MONTHS.map(month => {
-    const inIt = days.filter(({ time }) => time.startsWith(month));
+  const days = candles(coin, { count: 366, minutes: 1440 });
+  const months = lastMonths().map(({ name: month, first, last }) => {
+    // Counted back from today, which the last candle is.
+    const inIt = days.slice(
+      Math.max(0, days.length - 1 - first),
+      days.length - last
+    );
     const move = inIt[inIt.length - 1].close / inIt[0].open - 1;
     const percent = Math.round(move * 1000) / 10;
     // A series for each way, so the legend and the table name them.
@@ -338,7 +341,7 @@ function MonthByMonth({ coin }: { coin: Coin }) {
     <ChartPanel
       icon="chart-column"
       title="Month by month"
-      note="How far each invented month moved, first price to last"
+      note="How far each of the last twelve moved, first price to last"
       level="h3"
     >
       <BarChart

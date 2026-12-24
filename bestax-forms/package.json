@@ -1,6 +1,6 @@
 {
   "name": "@allxsmith/bestax-forms",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Forms for bestax-bulma: React Hook Form bound to the Bulma form controls, validated with zod or any Standard Schema validator",
   "main": "dist/index.cjs",
   "module": "dist/index.esm.js",
@@ -33,7 +33,7 @@
     "@standard-schema/spec": "^1.1.0"
   },
   "peerDependencies": {
-    "@allxsmith/bestax-bulma": "^5.93.0",
+    "@allxsmith/bestax-bulma": "^5.94.0",
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0",
     "react-hook-form": "^7.88.0"

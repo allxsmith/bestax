@@ -31,8 +31,10 @@ import {
   monthFromIndex,
   monthIndex,
   pageMonthCount,
+  pickedPeriods,
   startOfDay,
   startOfMonth,
+  togglePicked,
 } from './_pickerInternals/dateUtils';
 import {
   hasOwnDayNames,
@@ -45,8 +47,11 @@ import { useAutoLabelledBy } from './useAutoLabelId';
 
 export type { CalendarDayState };
 
-/** How a click on a day picks: one day, or a range's start and then its end. */
-export type CalendarSelectionMode = 'single' | 'range';
+/**
+ * How a click on a day picks: one day, several days one at a time, or a
+ * range's start and then its end.
+ */
+export type CalendarSelectionMode = 'single' | 'multiple' | 'range';
 
 /**
  * What every Calendar takes. The helper props, the other attributes and the
@@ -219,6 +224,7 @@ interface CalendarBaseProps
    * first day of that period, as on `DateInput`: for a week, the day it
    * starts on by `firstDayOfWeek`. A week can be picked while any day in it
    * can, so a day that is disabled on its own still picks its week. With
+   * `selectionMode="multiple"` the list holds each period's first day. With
    * `selectionMode="range"` a range runs from one period to another, and both
    * its ends are first days: June to August is 1 June and 1 August, so the
    * end is the first day of the last period, not the range's last day.
@@ -238,15 +244,18 @@ interface CalendarBaseProps
 /** Props for a Calendar that picks one day, or one week, month, quarter or year with `granularity`. */
 export interface CalendarSingleProps extends CalendarBaseProps {
   /**
-   * How a click, Enter or Space picks: `'single'` picks one day, and
-   * `'range'` a range's start and then its end, or with `granularity` one
-   * period or a range of them. The value's type follows it.
+   * How a click, Enter or Space picks: `'single'` picks one day,
+   * `'multiple'` adds a day to a list or takes it back out, and `'range'`
+   * picks a range's start and then its end. With `granularity` each picks
+   * weeks, months, quarters or years the same way. The value's type follows
+   * it.
    * @defaultValue 'single'
    */
   selectionMode?: 'single';
   /**
    * The picked day when you hold the state, or `null` for none: a `Date`,
-   * or with `selectionMode="range"` a `[start, end]` pair, start first, where
+   * with `selectionMode="multiple"` a list of them, where `[]` is empty, or
+   * with `selectionMode="range"` a `[start, end]` pair, start first, where
    * `[null, null]` is empty. Picking then only calls `onChange`, and nothing
    * changes until you pass the new value. With neither this nor
    * `defaultValue`, nothing shows as picked. A new value from outside
@@ -257,10 +266,41 @@ export interface CalendarSingleProps extends CalendarBaseProps {
   defaultValue?: Date | null | undefined;
   /**
    * Called with what was picked: the day, typed as `DateInput`'s so one
-   * handler fits both, or with `selectionMode="range"` both ends in one call,
-   * start first, once the second is picked.
+   * handler fits both, with `selectionMode="multiple"` the new list, earliest
+   * first, or with `selectionMode="range"` both ends in one call, start
+   * first, once the second is picked.
    */
   onChange?: ((value: Date | null) => void) | undefined;
+  /** Only a Calendar that picks several days takes it. */
+  maxSelected?: never;
+}
+
+/** Props for a Calendar that picks several days, or several weeks, months, quarters or years with `granularity`. */
+export interface CalendarMultipleProps extends CalendarBaseProps {
+  /** A pick adds a day to the list, and a pick of a day in it takes it out. */
+  selectionMode: 'multiple';
+  /**
+   * The picked days when you hold the state, in any order. `[]` is empty.
+   * Days given twice count once.
+   */
+  value?: Date[] | undefined;
+  /** The days picked to begin with, when the Calendar holds its own state. */
+  defaultValue?: Date[] | undefined;
+  /**
+   * Called with the whole new list after each pick, earliest first and each
+   * at local midnight. At a coarser `granularity` it holds the first day of
+   * each period.
+   */
+  onChange?: ((value: Date[]) => void) | undefined;
+  /**
+   * With `selectionMode="multiple"`, how many days can be picked. Once that
+   * many are, the others show disabled and can't be picked, though the keys
+   * still move through them, until one is taken out. A `value` with more
+   * keeps them all. A picked day that `min`, `max` or a disabled-day prop
+   * rules out counts too, and can't be taken out here, so leave room for any
+   * your `value` starts with.
+   */
+  maxSelected?: number;
 }
 
 /** Props for a Calendar that picks a range of days, or of weeks, months, quarters or years with `granularity`. */
@@ -284,36 +324,53 @@ export interface CalendarRangeProps extends CalendarBaseProps {
    * first day of its period.
    */
   onChange?: ((value: DateRangeValue) => void) | undefined;
+  /** Only a Calendar that picks several days takes it. */
+  maxSelected?: never;
 }
 
 /** Props for the Calendar component. */
-export type CalendarProps = CalendarSingleProps | CalendarRangeProps;
+export type CalendarProps =
+  CalendarSingleProps | CalendarMultipleProps | CalendarRangeProps;
 
 const EMPTY_RANGE: DateRangeValue = [null, null];
+const NO_DATES: Date[] = [];
 
 /** Warns once about a value whose shape doesn't fit `selectionMode`. */
-function warnMismatch(given: unknown, isRange: boolean, prop: string) {
+function warnMismatch(
+  given: unknown,
+  mode: CalendarSelectionMode,
+  prop: string
+) {
   if (given === undefined || given === null) return;
-  if (isRange && !Array.isArray(given)) {
+  if (mode === 'multiple') {
+    if (Array.isArray(given)) return;
+    warnOnce(
+      `calendar-${prop}-not-list`,
+      `[bestax-bulma] Calendar with selectionMode="multiple" was given a ` +
+        `${prop} that isn't an array of Dates, so it shows nothing as ` +
+        'picked. Pass an array, [] for none.'
+    );
+  } else if (mode === 'range' && !Array.isArray(given)) {
     warnOnce(
       `calendar-${prop}-not-range`,
       `[bestax-bulma] Calendar with selectionMode="range" was given a ` +
         `${prop} that isn't a [start, end] pair, so it shows nothing as ` +
         'picked. Pass [start, end], with null for a missing end.'
     );
-  } else if (!isRange && !(given instanceof Date)) {
+  } else if (mode === 'single' && !(given instanceof Date)) {
     warnOnce(
       `calendar-${prop}-not-date`,
       `[bestax-bulma] Calendar was given a ${prop} that isn't a Date, so it ` +
         'shows nothing as picked. Pass a Date, or set selectionMode="range" ' +
-        'to pick a [start, end] pair.'
+        'to pick a [start, end] pair, or "multiple" to pick a list.'
     );
   }
 }
 
 /**
  * The `Calendar` component shows months on the page, not behind an input,
- * where a click picks a day or a range and each day can show what's on it.
+ * where a click picks a day, several days or a range and each day can show
+ * what's on it.
  *
  * It's the grid the date pickers draw, with no `Field`, label or hidden
  * input: a form that posts a date uses `DateInput inline` instead.
@@ -324,6 +381,16 @@ function warnMismatch(given: unknown, isRange: boolean, prop: string) {
  *
  * @example
  * <Calendar aria-label="Pick a day" value={day} onChange={setDay} />
+ *
+ * @example
+ * // Up to three days, one click each
+ * <Calendar
+ *   aria-label="Days you can make"
+ *   selectionMode="multiple"
+ *   maxSelected={3}
+ *   value={days}
+ *   onChange={setDays}
+ * />
  *
  * @example
  * // A stay that crosses a month's end
@@ -343,6 +410,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       defaultValue,
       onChange,
       granularity = 'day',
+      maxSelected,
       month: monthProp,
       defaultMonth,
       onMonthChange,
@@ -372,6 +440,7 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
       ...props_
     } = props;
     const isRange = selectionMode === 'range';
+    const isMultiple = selectionMode === 'multiple';
 
     const { bulmaHelperClasses, rest } = useBulmaClasses({
       color: textColor,
@@ -391,19 +460,35 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     );
     const disabled = useFieldsetDisabled(disabledProp);
 
-    warnMismatch(valueProp, isRange, 'value');
-    warnMismatch(defaultValue, isRange, 'defaultValue');
+    warnMismatch(valueProp, selectionMode, 'value');
+    warnMismatch(defaultValue, selectionMode, 'defaultValue');
 
-    const [held, setHeld] = useControlled<Date | DateRangeValue | null>(
-      valueProp,
-      defaultValue ?? null
-    );
+    const [held, setHeld] = useControlled<
+      Date | Date[] | DateRangeValue | null
+    >(valueProp, defaultValue ?? null);
     // The value in the shape the mode reads, where one that doesn't fit
     // shows nothing as picked.
-    const single = !isRange && held instanceof Date ? held : null;
+    const single =
+      selectionMode === 'single' && held instanceof Date ? held : null;
     const range =
       isRange && Array.isArray(held) ? (held as DateRangeValue) : EMPTY_RANGE;
-    const valueStart = isRange ? (range[0] ?? range[1]) : single;
+    const picked = useMemo(
+      () =>
+        isMultiple && Array.isArray(held)
+          ? pickedPeriods(held, granularity, firstDayOfWeek)
+          : NO_DATES,
+      [isMultiple, held, granularity, firstDayOfWeek]
+    );
+    // The day itself rather than its period's first, which for a week can be
+    // in the month before.
+    const firstPicked = useMemo(
+      () =>
+        isMultiple && Array.isArray(held) ? pickedPeriods(held)[0] : undefined,
+      [isMultiple, held]
+    );
+    const valueStart = isRange
+      ? (range[0] ?? range[1])
+      : (single ?? firstPicked ?? null);
 
     // Nothing before year 1 is in range, as in HTML's date inputs.
     const lowerBound = useMemo(() => floorMin(min), [min]);
@@ -427,11 +512,15 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     // as the nearest day of them. The year list has no month on show, and
     // opens on the year of `month` before the value's. A new granularity
     // starts the grid over, so focus starts over too.
+    // It has no time of day, which the keys would carry from day to day, and
+    // which would put the last day of `max` past it.
     const startingFocus = () =>
-      clampDate(
-        granularity === 'year' ? month : (valueStart ?? month),
-        lowerBound,
-        max
+      startOfDay(
+        clampDate(
+          granularity === 'year' ? month : (valueStart ?? month),
+          lowerBound,
+          max
+        )
       );
     const [focusedDate, setFocusedDate] = useState<Date>(startingFocus);
     const [focusGranularity, setFocusGranularity] = useState(granularity);
@@ -444,7 +533,9 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     // cost no extra render.
     useEffect(() => {
       setFocusedDate(prev => {
-        const next = clampFocus(prev, min, max, granularity, firstDayOfWeek);
+        const next = startOfDay(
+          clampFocus(prev, min, max, granularity, firstDayOfWeek)
+        );
         return next.getTime() === prev.getTime() ? prev : next;
       });
     }, [min, max, granularity, firstDayOfWeek]);
@@ -460,12 +551,18 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
     // A pick is the day at midnight, as a click on its cell gives. Enter
     // hands over the focused day, which can carry a time of day.
     const handleSelect = useCallback(
-      (picked: Date) => {
-        const day = startOfDay(picked);
-        setHeld(day);
-        (onChange as CalendarSingleProps['onChange'])?.(day);
+      (date: Date) => {
+        const day = startOfDay(date);
+        if (isMultiple) {
+          const next = togglePicked(picked, day);
+          setHeld(next);
+          (onChange as CalendarMultipleProps['onChange'])?.(next);
+        } else {
+          setHeld(day);
+          (onChange as CalendarSingleProps['onChange'])?.(day);
+        }
       },
-      [setHeld, onChange]
+      [setHeld, onChange, isMultiple, picked]
     );
 
     const handleRangeSelect = useCallback(
@@ -545,7 +642,9 @@ export const Calendar = forwardRef<HTMLDivElement, CalendarProps>(
           <CalendarGrid
             key={granularity}
             {...shared}
-            value={single}
+            {...(isMultiple
+              ? { values: picked, maxSelected }
+              : { value: single })}
             onSelect={handleSelect}
           />
         )}

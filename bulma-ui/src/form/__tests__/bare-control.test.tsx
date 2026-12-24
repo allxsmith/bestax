@@ -9,6 +9,7 @@ import { TextArea } from '../TextArea';
 import { DateInput } from '../DateInput';
 import { DateTimeInput } from '../DateTimeInput';
 import { DateRangeInput } from '../DateRangeInput';
+import { MultiDateInput } from '../MultiDateInput';
 import { TimeGrid } from '../TimeGrid';
 import { TimeInput } from '../TimeInput';
 import { TimeRangeInput } from '../TimeRangeInput';
@@ -119,6 +120,11 @@ const wrappers: Wrapper[] = [
     name: 'DateRangeInput',
     render: p => <DateRangeInput {...p} />,
     root: '.daterangeinput',
+  },
+  {
+    name: 'MultiDateInput',
+    render: p => <MultiDateInput {...p} />,
+    root: '.multidateinput',
   },
   {
     name: 'TimeRangeInput',
@@ -761,6 +767,11 @@ const pickers = [
   {
     name: 'DateRangeInput',
     render: (p: PickerProps) => <DateRangeInput {...p} />,
+    defaultIcon: 'calendar',
+  },
+  {
+    name: 'MultiDateInput',
+    render: (p: PickerProps) => <MultiDateInput {...p} />,
     defaultIcon: 'calendar',
   },
   {

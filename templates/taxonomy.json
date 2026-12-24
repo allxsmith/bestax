@@ -568,7 +568,8 @@
         {
           "id": "spa-beauty",
           "label": "Spa and beauty",
-          "description": "Spas, salons and barbers."
+          "description": "Spas, salons and barbers.",
+          "intro": "Spas, salons and barbers: the services with what each costs and how long it takes, the people who do them and the days they work, the hours, and a way to book a time and to move or cancel it later, built from TimeGrid, Steps, SegmentedControl, DescriptionList and a Modal to confirm a change."
         }
       ]
     },
@@ -722,7 +723,8 @@
         {
           "id": "online-course",
           "label": "Online course",
-          "description": "Courses taught on the web."
+          "description": "Courses taught on the web.",
+          "intro": "A course is two sites in one: the pages that sell it, and the place a student comes back to. The first needs a syllabus open to read, a free lesson and one price a plan. The second needs the next lesson within a tap, a record of what's done, notes that keep their place, practice that says what went wrong, and an EventCalendar for the classes that happen live."
         },
         {
           "id": "tutoring",

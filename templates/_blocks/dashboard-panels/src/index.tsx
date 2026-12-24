@@ -30,7 +30,7 @@ import {
 } from '@allxsmith/bestax-charts';
 import '@fortawesome/fontawesome-free/css/all.min.css';
 import { Sparkline } from '../chart-panel';
-import { usePanel, type PanelData } from '../dashboard-shell';
+import { usePanel, useWide, type PanelData } from '../dashboard-shell';
 import { PaleTag } from '../pale-tones';
 import { placeMarks, useWidth, type Mark } from './marks.ts';
 import './dashboard-panels.css';
@@ -86,21 +86,41 @@ export function StatBody({
   trendLabel = 'Trend',
 }: StatBodyProps) {
   const { fullScreen } = usePanel();
+  // In the figure's characters: its unit is written half as large.
+  const length =
+    typeof value === 'string' || typeof value === 'number'
+      ? String(value).length + (unit ? (unit.length + 1) / 2 : 0)
+      : 0;
+  const fits = length > 0 && !fullScreen;
   return (
     <Flex flexDirection="column" flexGrow="1">
-      <Paragraph
-        textSize={fullScreen ? '1' : '3'}
-        textWeight="semibold"
-        textColor={tone}
-        mb="0"
-      >
-        {value}
-        {unit && (
-          <Span textSize="6" textWeight="normal" textColor="grey" ml="1">
-            {unit}
-          </Span>
-        )}
-      </Paragraph>
+      <Block mb="0" style={{ containerType: 'inline-size' }}>
+        <Paragraph
+          textSize={fullScreen ? '1' : fits ? undefined : '3'}
+          textWeight="semibold"
+          textColor={tone}
+          mb="0"
+          // Size 3, or as large as the tile has room for: a figure can't wrap.
+          style={
+            fits
+              ? { fontSize: `min(var(--bulma-size-3), ${155 / length}cqi)` }
+              : undefined
+          }
+        >
+          {value}
+          {unit && (
+            <Span
+              textSize={fits ? undefined : '6'}
+              textWeight="normal"
+              textColor="grey"
+              ml="1"
+              style={fits ? { fontSize: '0.5em' } : undefined}
+            >
+              {unit}
+            </Span>
+          )}
+        </Paragraph>
+      </Block>
       {(note || delta) && (
         <Paragraph textSize="7" textColor="grey" mb="2">
           {delta && <Strong mr="1">{delta}</Strong>}
@@ -213,7 +233,17 @@ export interface TimeSeriesProps {
   /** Writes a value, in the tooltip, the axis and the legend table. */
   format?: (value: number) => string;
   /** A line across the chart where the alert fires. */
-  threshold?: { value: number; label: string; tone?: 'warning' | 'danger' };
+  threshold?: {
+    value: number;
+    label: string;
+    tone?: 'warning' | 'danger';
+    /**
+     * Which end of the line its label sits at, so it's clear of a line that
+     * crosses there. A label at the end moves off a late mark's.
+     * @defaultValue 'end'
+     */
+    labelAt?: 'start' | 'end';
+  };
   /** Moments marked on the chart, such as a deploy, by their `time`. A label with no room is left out, and its line stays. */
   marks?: Mark[];
   /**
@@ -319,7 +349,8 @@ export function TimeSeries({
             // Clear of a late mark, where the lines often jump.
             labelPosition: isLow
               ? ('insideBottomLeft' as const)
-              : placed.some(mark => mark.side === 'before')
+              : threshold.labelAt === 'start' ||
+                  placed.some(mark => mark.side === 'before')
                 ? ('insideTopLeft' as const)
                 : ('insideTopRight' as const),
           },
@@ -622,11 +653,17 @@ export function LevelTag({ level }: { level: LogLevel }) {
 export function LogList({
   lines,
   empty = 'No log lines in this range.',
+  actions,
 }: {
   lines: LogLine[];
   empty?: string;
+  /** What to do with an open line, such as buttons, shown under its fields. */
+  actions?: (line: LogLine) => ReactNode;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  // On a phone the time and level go above the message, which has too little
+  // room beside them.
+  const roomy = useWide('tablet');
   if (lines.length === 0) return <PanelEmpty title={empty} />;
   return (
     <Table isFullwidth isNarrow isHoverable isResponsive textSize="7" mb="0">
@@ -635,14 +672,20 @@ export function LogList({
           <Table.Th>
             <Span visibility="sr-only">Fields</Span>
           </Table.Th>
-          <Table.Th>Time</Table.Th>
-          <Table.Th>Level</Table.Th>
-          <Table.Th>Message</Table.Th>
+          {roomy && <Table.Th>Time</Table.Th>}
+          {roomy && <Table.Th>Level</Table.Th>}
+          <Table.Th>{roomy ? 'Message' : 'Time, level and message'}</Table.Th>
         </Table.Tr>
       </Table.Thead>
       <Table.Tbody>
         {lines.map(line => {
           const shown = open === line.id;
+          const time = (
+            <Span fontFamily="monospace" textColor="grey">
+              {line.time}
+            </Span>
+          );
+          const level = <LevelTag level={line.level} />;
           return (
             <Table.Tr key={line.id}>
               <Table.Td>
@@ -657,15 +700,15 @@ export function LogList({
                   />
                 )}
               </Table.Td>
+              {roomy && <Table.Td>{time}</Table.Td>}
+              {roomy && <Table.Td>{level}</Table.Td>}
               <Table.Td>
-                <Span fontFamily="monospace" textColor="grey">
-                  {line.time}
-                </Span>
-              </Table.Td>
-              <Table.Td>
-                <LevelTag level={line.level} />
-              </Table.Td>
-              <Table.Td>
+                {!roomy && (
+                  <Flex alignItems="center" gap="2" mb="1">
+                    {time}
+                    {level}
+                  </Flex>
+                )}
                 <Span fontFamily="monospace">
                   {line.source && <Strong mr="2">{line.source}</Strong>}
                   {line.message}
@@ -678,6 +721,11 @@ export function LogList({
                       </Cell>
                     ))}
                   </Grid>
+                )}
+                {shown && line.fields && actions && (
+                  <Flex flexWrap="wrap" gap="2" mt="2">
+                    {actions(line)}
+                  </Flex>
                 )}
               </Table.Td>
             </Table.Tr>
