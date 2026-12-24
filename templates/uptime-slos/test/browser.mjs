@@ -319,6 +319,24 @@ export async function run({
           widths[0] <= widths[1],
           widths.join(' in ')
         );
+        const over = await page
+          .locator('#objectives .dashboard-panel')
+          .evaluateAll(panels =>
+            panels.flatMap(panel =>
+              [...panel.querySelectorAll('dd, p')]
+                .filter(
+                  text =>
+                    text.getBoundingClientRect().right >
+                    panel.getBoundingClientRect().right
+                )
+                .map(text => text.textContent)
+            )
+          );
+        record(
+          "and an objective's figures stay in its panel",
+          over.length === 0,
+          over.join(', ')
+        );
         const broken = await brokenWords(page);
         record(
           "and no panel's title breaks inside a word there",

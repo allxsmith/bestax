@@ -17,7 +17,7 @@ export function BudgetBody({ budget, days }: { budget: Budget; days: number }) {
   const { isOver, percent } = budget;
   const minutes = (value: number) => value.toLocaleString('en-US');
   return (
-    <Flex alignItems="center" gap="4">
+    <Flex alignItems="center" flexWrap="wrap" gap="4">
       <Block mb="0" flexShrink="0">
         <RingProgress
           // Full once it's over: how far is written in its middle, and what a screen reader says.
@@ -37,7 +37,8 @@ export function BudgetBody({ budget, days }: { budget: Budget; days: number }) {
           </Flex>
         </RingProgress>
       </Block>
-      <Block mb="0" flexGrow="1" textSize="7">
+      {/* Under the ring where a narrow phone leaves it no room beside it. */}
+      <Block mb="0" flexGrow="1" textSize="7" style={{ flexBasis: '8.5rem' }}>
         <DescriptionList orientation="horizontal" mb="2">
           <DescriptionList.Item label="Objective">
             {objective.goal}%
