@@ -3,7 +3,8 @@
  * docs/scripts/part-browser-test.mjs (`browser-test thistlebrook`): every
  * page fits its window, the application's three decisions, the card's
  * controls, the number behind a fresh check, the one card form refusing a
- * real number, and Reset putting it all back. Each scenario starts in a
+ * real number, the branch finder, the savings calculator, the help search,
+ * and Reset putting it all back. Each scenario starts in a
  * browser context of its own, so no change outlives it.
  *
  * The runner hands in Playwright and the build, so this file imports nothing.
@@ -11,7 +12,20 @@
 /* global document, window */
 
 const WIDTHS = [320, 390, 768, 1024, 1280];
-const PUBLIC = ['/', '/card', '/apply', '/apply/form'];
+const PUBLIC = [
+  '/',
+  '/checking',
+  '/savings',
+  '/rates',
+  '/card',
+  '/apply',
+  '/apply/form',
+  '/branches',
+  '/security',
+  '/help',
+  '/legal/account-agreement',
+  '/legal/fee-schedule',
+];
 const SIGNED_IN = [
   '/app',
   '/app/cards',
@@ -158,6 +172,179 @@ const SCENARIOS = {
     expect(
       'no notice about a team and its owner',
       (await page.getByText(/only owner|\bteam\b/i).count()) === 0
+    );
+    await page.close();
+  },
+
+  // Every link on a public page opens a page of the template, and one to a
+  // section opens a page that has it.
+  async 'public-links-lead-somewhere'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    const seen = new Map();
+    for (const path of PUBLIC) {
+      await open(page, app, path);
+      const links = await page
+        .locator('a[href^="/"]')
+        .evaluateAll(all => all.map(link => link.getAttribute('href')));
+      for (const link of links) if (!seen.has(link)) seen.set(link, path);
+    }
+    for (const [link, from] of seen) {
+      await open(page, app, link);
+      expect(
+        `${link}, on ${from}, is a page`,
+        (await page.getByText('Page not found').count()) === 0
+      );
+      const id = link.split('#')[1];
+      if (id) {
+        expect(
+          `${link}, on ${from}, has its section`,
+          await settles(async () => (await page.locator(`#${id}`).count()) > 0)
+        );
+      }
+    }
+    await page.close();
+  },
+
+  async 'the-finder-finds'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/branches');
+    const count = page.getByRole('status').filter({ hasText: /place/ });
+    const places = page.getByRole('listitem').filter({
+      has: page.getByRole('heading', { level: 3 }),
+    });
+    const all = parseInt(await count.innerText(), 10);
+    expect('five to a page, nearest first', (await places.count()) === 5);
+    await page.getByLabel('Name, street or neighborhood').fill('larkmere');
+    await button(page, 'Search').click();
+    await page.waitForURL(/q=larkmere/);
+    const larkmere = parseInt(await count.innerText(), 10);
+    expect('a neighborhood narrows it', larkmere > 0 && larkmere < all, {
+      larkmere,
+      all,
+    });
+    await press(page.getByRole('radio', { name: 'Branches' }));
+    await page.waitForURL(/kind=branch/);
+    expect(
+      'and so does the kind',
+      (await count.innerText()).startsWith('1 place ')
+    );
+    // The map's card says what the list's does, and Escape puts it away.
+    const show = page.getByRole('button', {
+      name: 'Show Larkmere branch on the map',
+    });
+    await show.click();
+    await page.getByText('Mon to Fri 9 to 5, Sat 9 to 1').waitFor();
+    expect(
+      'the button says its place is on the map',
+      (await show.getAttribute('aria-pressed')) === 'true'
+    );
+    // What was asked for is in the address, so a reload keeps it.
+    await page.reload();
+    await page.locator('h1').first().waitFor();
+    expect(
+      'a reload keeps the search',
+      (await page.getByLabel('Name, street or neighborhood').inputValue()) ===
+        'larkmere' && (await count.innerText()).startsWith('1 place ')
+    );
+    await page.getByLabel('Name, street or neighborhood').fill('nowhere');
+    await button(page, 'Search').click();
+    await page.getByText('No place matches all of that').waitFor();
+    await button(page, 'Clear filters').click();
+    expect(
+      'clearing brings every place back',
+      await settles(async () => parseInt(await count.innerText(), 10) === all)
+    );
+    expect(
+      'and leaves the focus over them',
+      await page.evaluate(() => document.activeElement?.id === 'places')
+    );
+    await page.close();
+  },
+
+  // The demo's today is a Wednesday, when one branch is shut.
+  async 'open-now-means-open'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/branches?kind=branch');
+    const shut = page.getByText('Closed today');
+    expect('a shut branch says so', (await shut.count()) === 1);
+    await press(page.getByLabel('Open now', { exact: true }));
+    expect(
+      'and goes when only open ones are asked for',
+      await settles(async () => (await shut.count()) === 0)
+    );
+    await open(page, app, '/branches?service=nonsense&kind=nonsense');
+    expect(
+      'an address it cannot mean shows everything',
+      (await page.getByText('No place matches').count()) === 0
+    );
+    await page.close();
+  },
+
+  async 'savings-add-up'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/savings');
+    const years = page.getByRole('slider', { name: 'For how long' });
+    const monthly = page.getByRole('slider', { name: 'Add each month' });
+    await years.focus();
+    await years.press('Home');
+    await monthly.focus();
+    await monthly.press('Home');
+    // $2,000 for one year at 3.80% APY, with nothing added.
+    expect(
+      'a year on $2,000 earns $76',
+      await settles(async () => (await page.getByText('$2,076').count()) > 0)
+    );
+    expect(
+      'the slider says its value in words',
+      (await years.getAttribute('aria-valuetext')) === '1 year'
+    );
+    await page.close();
+  },
+
+  async 'the-help-search-finds'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/help');
+    const search = page.getByLabel('Search the answers');
+    await search.fill('lost card');
+    const lost = page.getByRole('button', {
+      name: 'I lost my card. What now?',
+    });
+    expect(
+      'the one answer that matches is open',
+      (await settles(
+        async () =>
+          (await lost.count()) === 1 &&
+          (await lost.getAttribute('aria-expanded')) === 'true'
+      )) && (await page.getByText('Which card should I pick?').count()) === 0
+    );
+    await search.fill('zebra');
+    await page.getByText('No answer has all of those words').waitFor();
+    await button(page, 'Clear the search').click();
+    expect(
+      'clearing goes back to the search',
+      await page.evaluate(() => document.activeElement?.id === 'help-search')
+    );
+    await page.getByRole('link', { name: 'Security' }).first().click();
+    await page.waitForURL(/topic=security/);
+    expect(
+      'a topic shows its own answers',
+      (await settles(async () => (await lost.count()) === 0)) &&
+        (await page.getByText('How do I set up a passkey?').count()) === 1
+    );
+    await page.close();
+  },
+
+  async 'a-legal-page-that-is-not-there'({ browser, app, expect }) {
+    const page = await newPage(browser);
+    await open(page, app, '/legal/nonsense');
+    expect(
+      'says it was not found',
+      (await page.getByText('Page not found').count()) > 0
+    );
+    await open(page, app, '/legal/terms');
+    expect(
+      "the kit's own terms still open",
+      (await page.getByText('Page not found').count()) === 0
     );
     await page.close();
   },
