@@ -26,8 +26,8 @@ React component library for **Bulma v1** in TypeScript. pnpm monorepo orchestrat
 - `telemetry-worker/` — Cloudflare Worker ingesting the CLIs' opt-in telemetry
   (deployed from CI by `deploy-worker.yml` — a merged change under it ships to
   production immediately)
-- `demos-worker/`: Cloudflare Worker serving the templates' live demos from R2, deployed the
-  same way
+- `demos-worker/`: Cloudflare Worker serving the templates' live demos, which Pages holds, at
+  subdomains of templates.bestax.io, deployed the same way
 - `eval/agent-loop/` — cold-start eval harness: does an unassisted agent build correctly when
   given one of our guidance channels (the skills, the MCP server, both)? Frozen rubric, its
   own README

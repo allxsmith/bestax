@@ -1,26 +1,33 @@
 # demos-worker
 
-Cloudflare Worker that serves the templates' live demos. Each demo has a
-subdomain of its own under the `DEMO_DOMAIN` in `wrangler.toml`, named by the
-template's slug, and its files are the folder of that name in a private R2
-bucket, `bestax-template-demos`. A new template needs no setup here: once
-`.github/workflows/template-previews.yml` copies its build to the bucket, its
-address answers.
+Cloudflare Worker that gives the templates' live demos their bestax.io
+addresses (#3178). Each demo is a branch of the Pages project `bestax-demos`,
+named by the template's slug, and the Worker answers `<slug>` under the
+`DEMO_DOMAIN` in `wrangler.toml` with what that branch serves. Pages takes no
+wildcard custom domain, which is why there is a Worker at all. A new template
+needs no setup here: once `.github/workflows/template-previews.yml` deploys its
+branch, its address answers.
 
-It behaves as Cloudflare Pages, which served the demos before (#3178), does
-for a single-page app: a folder is its `index.html`, and a page the build has
-no file for gets the app, so a router's address can be opened or reloaded. A
-missing script or picture is a 404. Every answer carries
-`X-Robots-Tag: noindex`, and reads go through the edge's cache.
+Pages decides every answer. The Worker adds three things: it keeps
+`X-Robots-Tag: noindex` on every one, points a redirect at the address the
+visitor is on, and lets a browser keep a file named by its content's hash.
+
+## What it can cost
+
+Nothing past the plans the account already has, while the account is on the
+Workers Free plan. A Worker there has a daily request allowance, shared by
+every Worker in the account, and stops answering until midnight UTC once it is
+spent rather than charging. The Worker's own reads of Pages aren't billed, and
+Pages serves static files free. Every file a demo loads is one request. Keep
+it that way: a binding to something billed by use, such as an R2 bucket, has no
+such stop, and neither has a move to Workers Paid.
 
 ## Setup in Cloudflare
 
-Made by hand once, in the dashboard:
+Made by hand once, in the dashboard, on the bestax.io zone:
 
-- The R2 bucket, with no custom domain and its `r2.dev` address off.
-- A proxied wildcard DNS record on the bestax.io zone for the demos'
-  subdomains, `AAAA` to `100::`, Cloudflare's address for a host with no
-  server behind it.
+- A proxied wildcard DNS record for the demos' subdomains, `AAAA` to `100::`,
+  Cloudflare's address for a host with no server behind it.
 - An edge certificate that covers the wildcard. The zone's own certificate
   covers one level under bestax.io and no deeper.
 
@@ -32,8 +39,5 @@ never sees a request for bestax.io or its other hosts.
 `.github/workflows/deploy-worker.yml` deploys it on each push to `main` that
 touches `demos-worker/**`, beside telemetry-worker and with the same token, so
 a merged change ships at once. Changing `DEMO_DOMAIN` means the constant in
-`scripts/lib/template-demos.mjs`, the route and variable here, the workflow's
-egress list, and the DNS record and certificate.
-
-Every file a demo loads is one Worker request, cached or not, and the free
-plan's daily allowance is shared by every Worker in the account.
+`scripts/lib/template-demos.mjs`, the route and variable here, and the DNS
+record and certificate.

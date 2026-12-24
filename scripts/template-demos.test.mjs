@@ -11,7 +11,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'vitest';
 import {
-  DEMO_BUCKET,
   DEMO_DOMAIN,
   DEMO_INDEX_URL,
   DEMO_INDEX_VERSION,
@@ -19,7 +18,6 @@ import {
   DEMO_PROJECT,
   DEMO_SLUG_MAX,
   checkDemoIndex,
-  demoAddress,
   demoChange,
   demoSlugProblem,
   demoUrl,
@@ -32,18 +30,11 @@ import { templatePaths, trackedTemplates } from './lib/templates.mjs';
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const entry = (n = 1) => ({
-  domain: DEMO_DOMAIN,
   source: String(n).padStart(16, '0'),
   build: String(n + 1).padStart(16, '0'),
   commit: 'a'.repeat(40),
   bestax: '5.88.0',
 });
-
-/** An entry from before the demos moved to DEMO_DOMAIN (#3178). */
-const unmoved = (n = 1) => {
-  const { domain: _, ...rest } = entry(n);
-  return rest;
-};
 
 const index = templates => ({ ...emptyDemoIndex(), templates });
 
@@ -122,12 +113,20 @@ describe('the demos Worker', () => {
       [...config.matchAll(/pattern = "([^"]+)"/g)].map(match => match[1]),
       [`*.${DEMO_DOMAIN}/*`]
     );
-    assert.equal(/^bucket_name = "(.+)"$/m.exec(config)?.[1], DEMO_BUCKET);
+    assert.equal(/^DEMO_PROJECT = "(.+)"$/m.exec(config)?.[1], DEMO_PROJECT);
+  });
+
+  it('holds nothing Cloudflare bills by use', () => {
+    const tables = readFileSync(
+      join(REPO, 'demos-worker/wrangler.toml'),
+      'utf8'
+    ).match(/^\[+[^\]]+\]+/gm);
+    assert.deepEqual(tables, ['[vars]']);
   });
 });
 
 describe('the demo project', () => {
-  it('is the Pages project the index deploys to, with the index on its domain', () => {
+  it('is the Pages project the demos deploy to, with the index on its domain', () => {
     assert.equal(DEMO_PROJECT, 'bestax-demos');
     assert.equal(DEMO_INDEX_URL, 'https://demo.bestax.io/demos.json');
   });
@@ -140,23 +139,11 @@ describe('demoUrl', () => {
     assert.equal(demoUrl(deployed, 'cv'), null);
     assert.equal(demoUrl(null, 'hotel'), null);
   });
-
-  it("keeps a demo that hasn't moved at its branch of the Pages project", () => {
-    assert.equal(
-      demoUrl(index({ hotel: unmoved() }), 'hotel'),
-      `https://hotel.${DEMO_PROJECT}.pages.dev/`
-    );
-    assert.equal(
-      demoAddress('cv', { project: 'demos' }),
-      'https://cv.demos.pages.dev/'
-    );
-  });
 });
 
 describe('checkDemoIndex', () => {
   it('passes an index this module writes', () => {
     assert.deepEqual(checkDemoIndex(index({ hotel: entry() })), []);
-    assert.deepEqual(checkDemoIndex(index({ hotel: unmoved() })), []);
   });
 
   it('refuses what is not an index', () => {
@@ -177,12 +164,7 @@ describe('checkDemoIndex', () => {
         templates: {
           main: entry(),
           cv: 'x',
-          hotel: {
-            ...entry(),
-            domain: 'example.com',
-            source: 'ABC',
-            commit: 7,
-          },
+          hotel: { ...entry(), source: 'ABC', commit: 7 },
         },
       }),
       [
@@ -190,7 +172,6 @@ describe('checkDemoIndex', () => {
         "the demo index's project is not a Pages project's name",
         'templates.main: "main" is the demo project\'s production branch, which serves the index; give the template another slug',
         'templates.cv is not an object',
-        `templates.hotel.domain is not ${DEMO_DOMAIN}`,
         'templates.hotel.source is not 16 hex digits',
         'templates.hotel.commit is not a string',
       ]
@@ -251,10 +232,10 @@ describe('demoChange', () => {
     });
   });
 
-  it("copies and records a demo that hasn't moved, though its files are the same", () => {
-    assert.deepEqual(demoChange(unmoved(1), made), {
+  it('copies the same files again when the run refreshes the demos', () => {
+    assert.deepEqual(demoChange(entry(1), made, true), {
       copy: true,
-      record: true,
+      record: false,
     });
   });
 
@@ -300,6 +281,10 @@ describe('indexAction', () => {
     ]) {
       assert.equal(indexAction(last, next, 0), 'write');
     }
+  });
+
+  it('writes the same index again beside a demo the run hands on', () => {
+    assert.equal(indexAction(last, structuredClone(last), 1), 'write');
   });
 
   it('writes a first index for the demos a run hands on, and none without', () => {

@@ -45,6 +45,9 @@
  *                    last demos.json, and ends empty when nothing changed.
  *                    A template whose demo comes from a commit the checkout
  *                    doesn't reach, as on a re-run of an old run, keeps it
+ *   --refresh-demos  with --demos, hand on every demo the run builds, also
+ *                    one whose files are the ones deployed, so its
+ *                    deployment never ages out of the host
  *   --no-card-jpg    leave docs/static/img/templates/<slug>.jpg alone
  *
  * scripts/lib/template-shots.mjs decides what is captured, names each image
@@ -151,7 +154,6 @@ import {
   trackedTemplates,
 } from '../../scripts/lib/templates.mjs';
 import {
-  DEMO_DOMAIN,
   DEMO_INDEX_FILE,
   DEMO_PROJECT,
   checkDemoIndex,
@@ -227,8 +229,8 @@ function changedSince(ref) {
 
 const USAGE =
   'usage: screenshot-template.mjs [<slug>... | --all | --since <ref>] ' +
-  '[--stale] [--out <dir>] [--base <url>] [--demos <dir>] [--no-card-jpg], ' +
-  'with at least one of the choices or --stale';
+  '[--stale] [--out <dir>] [--base <url>] [--demos <dir>] [--refresh-demos] ' +
+  '[--no-card-jpg], with at least one of the choices or --stale';
 
 function options() {
   let parsed;
@@ -242,6 +244,7 @@ function options() {
         out: { type: 'string' },
         base: { type: 'string' },
         demos: { type: 'string' },
+        'refresh-demos': { type: 'boolean' },
         'no-card-jpg': { type: 'boolean' },
       },
     });
@@ -261,6 +264,7 @@ function options() {
   if (modes.length > 1 || (modes.length === 0 && !values.stale)) {
     throw new Failure(USAGE);
   }
+  if (values['refresh-demos'] && !values.demos) throw new Failure(USAGE);
   const base = values.base ?? BASE;
   const bad = checkShotIndex(emptyIndex(base));
   if (bad.length) throw new Failure(`--base "${base}": ${bad.join('; ')}`);
@@ -272,6 +276,7 @@ function options() {
     out: resolve(values.out ?? OUT),
     base,
     demos: values.demos ? resolve(values.demos) : null,
+    refreshDemos: Boolean(values['refresh-demos']),
     cardJpg: !values['no-card-jpg'],
   };
 }
@@ -587,13 +592,14 @@ async function capture(
  * `shots`, whose source is the hash of the files the build was made from.
  * With `demos`, a folder, its build is that template's demo too: `demo` is
  * its entry in the demo index, and the build is copied to `demos`/<slug>
- * unless `deployed`, the demo index's entry, already has the same files.
+ * unless `deployed`, the demo index's entry, already has the same files and
+ * `refreshDemos` isn't set.
  */
 async function shootTemplate(
   browser,
   encoder,
   record,
-  { out, cardJpg, demos },
+  { out, cardJpg, demos, refreshDemos },
   deployed
 ) {
   const work = mkdtempSync(join(tmpdir(), `template-${record.slug}-`));
@@ -664,13 +670,11 @@ async function shootTemplate(
     if (demos) {
       const dist = join(work, 'dist');
       const build = filesHash(treeFiles(dist));
-      const change = demoChange(deployed, { source, build });
+      const change = demoChange(deployed, { source, build }, refreshDemos);
       if (change.copy) {
         copyBuild(dist, join(demos, record.slug));
       }
-      if (change.record) {
-        demo = { domain: DEMO_DOMAIN, source, build, commit, bestax };
-      }
+      if (change.record) demo = { source, build, commit, bestax };
     }
     return { shots: templateEntry({ commit, bestax, source }, shots), demo };
   } finally {
