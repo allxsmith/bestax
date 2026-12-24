@@ -149,6 +149,7 @@ export function Storage({ id }: { id: RowId }) {
         >
           <Block mb="0" textSize="7">
             <DataTable
+              aria-label="Every table"
               columns={columns}
               data={rows}
               getRowId={row => row.name}

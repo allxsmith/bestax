@@ -252,7 +252,7 @@ export function cacheHits({ cluster, instance }: Shown) {
     base: cluster.cacheHits,
     spread: 0.25,
   });
-  return (time: number) => round(Math.min(100, figure(time)), 1);
+  return (time: number) => Math.min(100, figure(time));
 }
 
 /** The last deadlock before a moment, or nothing where there was none: they happen where rows are written. */

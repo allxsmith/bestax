@@ -223,6 +223,8 @@ export interface TimeSeriesProps {
   height?: number;
   /** The value axis's range, where it shouldn't start from zero. */
   domain?: [number | string, number | string];
+  /** The value axis's marks, where the chart's own steps wouldn't read evenly. It runs from the first to the last. */
+  ticks?: number[];
 }
 
 /** A chart's margins, with room at the right for half of its last time, which stands under the plot's edge. */
@@ -250,6 +252,7 @@ export function TimeSeries({
   marks = [],
   height = 220,
   domain,
+  ticks,
 }: TimeSeriesProps) {
   const { fullScreen, legend } = usePanel();
   const [chart, width] = useWidth();
@@ -275,6 +278,14 @@ export function TimeSeries({
     width,
     margin.right
   );
+  // A line this near the bottom has the axis's times right under it.
+  const isLow =
+    threshold !== undefined &&
+    threshold.value <
+      0.15 *
+        Math.max(
+          ...data.flatMap(row => series.map(({ name }) => Number(row[name])))
+        );
   const lines: ChartReferenceLine[] = [
     ...(threshold
       ? [
@@ -283,9 +294,11 @@ export function TimeSeries({
             label: threshold.label,
             color: threshold.tone ?? 'danger',
             // Clear of a late mark, where the lines often jump.
-            labelPosition: placed.some(mark => mark.side === 'before')
-              ? ('insideTopLeft' as const)
-              : ('insideTopRight' as const),
+            labelPosition: isLow
+              ? ('insideBottomLeft' as const)
+              : placed.some(mark => mark.side === 'before')
+                ? ('insideTopLeft' as const)
+                : ('insideTopRight' as const),
           },
         ]
       : []),
@@ -325,7 +338,11 @@ export function TimeSeries({
         xAxisProps={{ minTickGap: 32 }}
         chartProps={{ margin }}
         // As wide as its figures are, so one with its unit stays on a line.
-        yAxisProps={{ width: 'auto', ...(domain && { domain }) }}
+        yAxisProps={{
+          width: 'auto',
+          ...(domain && { domain }),
+          ...(ticks && { ticks, domain: [ticks[0], ticks[ticks.length - 1]] }),
+        }}
       />
       {legend && (
         <Table isFullwidth isNarrow textSize="7" mt="2" mb="0">

@@ -82,6 +82,8 @@ export function Overview({ id }: { id: RowId }) {
   const change = Math.round((rate(at) / rate(at - HOUR) - 1) * 100);
   const each = transactions(shown);
   const open = connections(cluster, instance)(at);
+  const inUse = (open / cluster.maxConnections) * 100;
+  const inMemory = cacheHits(shown)(at);
   const lags = replicasOf(cluster).map(replica => ({
     name: replica.name,
     lag: lagOf(cluster, replica)(at),
@@ -118,7 +120,8 @@ export function Overview({ id }: { id: RowId }) {
         </DashPanel>
         <DashPanel id="connections" title="Connections" compact>
           <GaugeBody
-            value={Math.round((open / cluster.maxConnections) * 100)}
+            value={inUse}
+            display={`${Math.round(inUse)}%`}
             label="Connections in use"
             thresholds={{ warning: 70, danger: LIMITS.connections }}
             note={`${open} of ${cluster.maxConnections}`}
@@ -126,7 +129,8 @@ export function Overview({ id }: { id: RowId }) {
         </DashPanel>
         <DashPanel id="cache-hits" title="Cache hits" compact>
           <GaugeBody
-            value={cacheHits(shown)(at)}
+            value={inMemory}
+            display={`${inMemory.toFixed(1)}%`}
             label="Blocks found in memory"
             thresholds={{ warning: 98, danger: 95, below: true }}
             note="from memory"

@@ -118,6 +118,7 @@ export function Queries({ id }: { id: RowId }) {
         >
           <Block mb="0" textSize="7">
             <DataTable
+              aria-label="Slowest statements"
               columns={COLUMNS}
               data={rows}
               getRowId={row => row.text}
