@@ -131,8 +131,6 @@ function GiveForm({ onSent }: { onSent: (values: Values) => void }) {
           <FormField
             name="amount"
             control={form.control}
-            // The other amount's problem goes with a pick of one of these.
-            rules={{ deps: ['other'] }}
             render={({ field: { value, onChange, onBlur, ref } }) => (
               <SegmentedControl
                 ref={ref}
@@ -140,7 +138,12 @@ function GiveForm({ onSent }: { onSent: (values: Values) => void }) {
                 color="primary"
                 hasAddons={false}
                 value={value}
-                onChange={onChange}
+                // A pick clears the other amount's problem, so its box opens
+                // with nothing wrong yet.
+                onChange={next => {
+                  onChange(next);
+                  form.clearErrors('other');
+                }}
                 onBlur={onBlur}
               >
                 {AMOUNTS.map(amount => (
