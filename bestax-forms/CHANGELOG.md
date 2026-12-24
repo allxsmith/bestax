@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.3.0...@allxsmith/bestax-forms@1.4.0) (2026-12-24)
+
+
+### Features
+
+* **bestax-forms:** add FormTimeGrid, the bound TimeGrid ([7a87c88](https://github.com/allxsmith/bestax/commit/7a87c887cc1df6f8cc6565112a131c1dc757a82e)), closes [#2911](https://github.com/allxsmith/bestax/issues/2911)
+
 # [1.3.0](https://github.com/allxsmith/bestax/compare/@allxsmith/bestax-forms@1.2.0...@allxsmith/bestax-forms@1.3.0) (2026-12-23)
 
 
