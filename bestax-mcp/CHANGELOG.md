@@ -1,3 +1,16 @@
+## [1.21.9](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.8...bestax-mcp@1.21.9) (2026-12-24)
+
+
+### Bug Fixes
+
+* **bulma-ui:** leave a Rate's icon color out of what marks it invalid ([b58c612](https://github.com/allxsmith/bestax/commit/b58c612382e604c52a2ce786aae27d33e75fde54)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+
+
+### Features
+
+* **bulma-ui:** announce a red form control with a message as invalid ([471f31e](https://github.com/allxsmith/bestax/commit/471f31eaa4738abf3743162a93958c8a46cf71d8)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+* **bulma-ui:** announce a red MultiDateInput with a message as invalid ([98d7bdd](https://github.com/allxsmith/bestax/commit/98d7bdd05c97eb7ba6a6edd75b08a957807b63af)), closes [#2917](https://github.com/allxsmith/bestax/issues/2917)
+
 ## [1.21.8](https://github.com/allxsmith/bestax/compare/bestax-mcp@1.21.7...bestax-mcp@1.21.8) (2026-12-24)
 
 
