@@ -1485,7 +1485,8 @@ const SCENARIOS = {
         (await trip.getByLabel('End date').inputValue()) === '12/26/2026' &&
         (await trip.getByText('Portugal').first().isVisible())
     );
-    await go('Morocco');
+    // Typed, with no Enter after it.
+    await trip.getByRole('combobox').first().fill('Morocco');
     await save.click();
     await trip.waitFor({ state: 'detached' });
     const { travel: kept } = await account(page);
@@ -1512,20 +1513,27 @@ const SCENARIOS = {
   async 'a-trip-can-be-taken-back'({ browser, app, expect }) {
     const page = await signedIn(browser, app);
     await page.evaluate(async () => {
-      const next = `${new Date().getFullYear() + 1}`;
+      const next = `${new Date().getFullYear() + 2}`;
       await fetch('/api/exchange/card/travel', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           countries: ['Iceland'],
-          from: `${next}-01-09`,
-          to: `${next}-01-20`,
+          from: `${next}-12-09`,
+          to: `${next}-12-20`,
         }),
       });
     });
     await open(page, app, '/app/card');
     const row = page.getByRole('status').filter({ hasText: 'Traveling' });
+    const year = new Date().getFullYear() + 1;
     await row.waitFor();
+    const text = (await row.innerText()).replace(/\s+/g, ' ');
+    expect(
+      'a trip most of a year off or more says its year',
+      text.includes(`Dec 9, ${year + 1} to Dec 20, ${year + 1}.`),
+      text
+    );
     await page.getByRole('button', { name: 'Travel', exact: true }).click();
     const trip = page.getByRole('dialog', { name: 'Travel notice' });
     await trip.getByRole('button', { name: 'Remove the notice' }).click();
@@ -1538,6 +1546,12 @@ const SCENARIOS = {
       const statuses = [];
       for (const notice of [
         { countries: [], from: '2099-01-09', to: '2099-01-20' },
+        {
+          countries: Array.from({ length: 13 }, (_, at) => `Place ${at}`),
+          from: '2099-01-09',
+          to: '2099-01-20',
+        },
+        { countries: ['I'.repeat(41)], from: '2099-01-09', to: '2099-01-20' },
         { countries: 'Iceland', from: '2099-01-09', to: '2099-01-20' },
         { countries: ['Iceland'], from: '2099-02-30', to: '2099-03-01' },
         { countries: ['Iceland'], from: '01/09/2099', to: '01/20/2099' },

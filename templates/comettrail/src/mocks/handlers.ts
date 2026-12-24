@@ -413,13 +413,14 @@ export const exchangeHandlers = [
   http.post('/api/exchange/card/travel', async ({ request }) => {
     const asked = await body<TravelNotice>(request);
     const countries = (Array.isArray(asked.countries) ? asked.countries : [])
-      .map(country => String(country).trim().slice(0, 40))
-      .filter(Boolean)
-      .slice(0, 12);
+      .map(country => String(country).trim())
+      .filter(Boolean);
     const { from, to } = asked;
     const isDay = (day: unknown): day is string =>
       typeof day === 'string' && /^\d{4}-/.test(day) && parseDay(day) !== null;
     if (!countries.length) return fail(400, "Say where you're going.");
+    if (countries.length > 12 || countries.some(name => name.length > 40))
+      return fail(400, 'Name 12 countries at most, each in 40 letters.');
     if (!isDay(from) || !isDay(to))
       return fail(400, 'Give the first and the last day of the trip.');
     if (to < from)

@@ -174,10 +174,12 @@ const SCENARIOS = {
     const where = dialog.getByRole('combobox').first();
     await where.fill('Pe');
     await page.getByRole('option', { name: 'Peru' }).click();
+    // Typed and never made a tag: the save takes it.
+    await where.fill('Bolivia');
     await dialog.getByLabel('Start date').fill('01/15/2027');
     await dialog.getByLabel('End date').fill('01/22/2027');
     await button(page, 'Save the notice').click();
-    await page.getByText('Peru, 2027-01-15 to 2027-01-22').waitFor();
+    await page.getByText('Peru, Bolivia, 2027-01-15 to 2027-01-22').waitFor();
     await button(page, 'Travel').click();
     await dialog.waitFor();
     expect(

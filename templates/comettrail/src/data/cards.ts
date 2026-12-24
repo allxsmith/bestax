@@ -114,6 +114,6 @@ export const CARD_TERMS: {
     title: 'If you lose it',
     short: () =>
       'Freeze it, then ask for one with a new number. Both are free.',
-    full: 'Freeze it on the Card page. A frozen card stays frozen until you turn the switch off. Replace the card gives you one with a new number.',
+    full: 'Freeze it on the Card page. A frozen card stays frozen until you turn the switch off. Replace gives you one with a new number.',
   },
 ];

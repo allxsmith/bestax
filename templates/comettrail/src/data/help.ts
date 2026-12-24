@@ -221,7 +221,7 @@ export const TOPICS: HelpTopic[] = [
           'Turn on Freeze the card.',
           'Found it? Turn the switch off.',
         ],
-        note: 'Gone for good? Replace the card gives you one with a new number.',
+        note: 'Gone for good? Replace gives you one with a new number.',
         link: { label: 'Open Card', to: '/app/card' },
       },
       {
@@ -229,7 +229,7 @@ export const TOPICS: HelpTopic[] = [
         title: 'Replace a lost or damaged card',
         lead: 'A lost card gets a new number. A damaged one keeps the number it has.',
         steps: [
-          'Open Card, then Replace the card.',
+          'Open Card, then Replace.',
           'Say what happened, and how the new one should come.',
           'A lost card stops as soon as you ask for a new one.',
         ],

@@ -76,6 +76,8 @@ export function TravelDialog({
 }) {
   const { busy, error, run } = useChange();
   const [countries, setCountries] = useState(notice?.countries ?? []);
+  // A country typed and not yet made a tag, which a save takes too.
+  const [typed, setTyped] = useState('');
   const [[from, to], setDays] = useState<DateRangeValue>(
     notice ? [localDay(notice.from), localDay(notice.to)] : [null, null]
   );
@@ -100,21 +102,25 @@ export function TravelDialog({
   };
   const wrong = refused[0] ?? refused[1];
   const readDay = (end: 0 | 1, text: string) => {
-    const typed = text.trim();
-    const day = parseDay(typed);
+    const asked = text.trim();
+    const day = parseDay(asked);
     settle(
       end,
-      typed && !day
-        ? `“${typed}” isn't a date`
+      asked && !day
+        ? `“${asked}” isn't a date`
         : day && end === 1 && from && day < from
-          ? `${typed} comes before the first day`
+          ? `${asked} comes before the first day`
           : undefined
     );
   };
   const save = async (event: FormEvent) => {
     event.preventDefault();
+    const last = typed.trim();
+    const isNew =
+      last &&
+      !countries.some(name => name.toLowerCase() === last.toLowerCase());
     const next = {
-      countries,
+      countries: isNew ? [...countries, last] : countries,
       from: from ? isoDay(from) : '',
       to: to ? isoDay(to) : '',
     };
@@ -167,6 +173,11 @@ export function TravelDialog({
           placeholder="Add a country"
           value={countries}
           onChange={tags => setCountries(tags.map(String))}
+          onTyping={setTyped}
+          onAdd={() => setTyped('')}
+          maxTags={12}
+          maxlength={40}
+          hasCounter={false}
         />
         {/* An Intl format makes each end plain text, read whole. The calendar
             opens from its button, since one that opened with the field would
