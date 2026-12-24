@@ -338,7 +338,8 @@ Rules of thumb:
   `aria-describedby`, so the error is read when the field takes focus. Use `'success'` to signal a
   valid field.
 - `messageColor="danger"` marks it on its own where the control has no `color` set. A `color` that
-  isn't danger wins over it. `Checkboxes`, `Fieldset`, a `ColorPicker` with no `ColorPicker.Input`
+  isn't danger wins over it. On `Rate`, `color` is the icons' look and marks nothing, so an error
+  there needs `messageColor="danger"`. `Checkboxes`, `Fieldset`, a `ColorPicker` with no `ColorPicker.Input`
   and the `inline` date and time pickers mark nothing, since ARIA doesn't support `aria-invalid` on
   a group: say what's wrong in their `message`. `Checkbox`, `Switch` and the `*Base` controls have
   no `message`, so set `aria-invalid` on those yourself.

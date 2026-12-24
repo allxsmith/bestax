@@ -181,7 +181,7 @@ interface Row {
   field: boolean;
   /**
    * Set where it has no `color` for the control: it takes none, or takes it as
-   * the text color helper. Only `messageColor` marks it invalid then.
+   * the text color helper, or for its icons (`Rate`). Only `messageColor` marks it invalid then.
    */
   noColor?: true;
   /** The elements that must all be marked invalid. Any one, by default. */
@@ -1080,6 +1080,7 @@ const rows: Row[] = [
   },
   {
     control: 'Rate',
+    noColor: true,
     render: p => <Rate {...p} />,
     field: true,
     value: { sample: 3, empty: 0 },

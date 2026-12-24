@@ -116,6 +116,15 @@
           "deprecated": false
         },
         {
+          "name": "message",
+          "type": "React.ReactNode",
+          "default": null,
+          "description": "Help or validation text under the rating. It describes the rating group through `aria-describedby`, after any ids you pass there. With `messageColor=\"danger\"` it's an error, so the group is also marked `aria-invalid`, whatever the icons' `color`. Pass `aria-invalid={false}` for a red message that isn't an error.",
+          "required": false,
+          "inherited": true,
+          "deprecated": false
+        },
+        {
           "name": "form",
           "type": "string",
           "default": null,
@@ -245,7 +254,7 @@
           "name": "color",
           "type": "'primary' | 'link' | 'info' | 'success' | 'warning' | 'danger'",
           "default": null,
-          "description": "Color of the active rating icons.",
+          "description": "Color of the active rating icons. It's their look and never an error, so `danger` with a `message` doesn't mark the rating `aria-invalid`. A danger `messageColor` does.",
           "required": false,
           "inherited": true,
           "deprecated": false
@@ -291,15 +300,6 @@
           "type": "boolean",
           "default": "false",
           "description": "Horizontal field layout.",
-          "required": false,
-          "inherited": true,
-          "deprecated": false
-        },
-        {
-          "name": "message",
-          "type": "React.ReactNode",
-          "default": null,
-          "description": "Help or validation text under the widget. It describes the control its label names through `aria-describedby`, so a screen reader reads it there. With `color=\"danger\"`, or `messageColor=\"danger\"` on a control with no `color` set, it's an error, so the control is also marked `aria-invalid`, except where only a group could take it, such as `Checkboxes`. Pass `aria-invalid={false}` for a red field that isn't invalid. An `aria-invalid` you pass always wins.",
           "required": false,
           "inherited": true,
           "deprecated": false

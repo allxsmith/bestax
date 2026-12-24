@@ -24,6 +24,7 @@ import { Fieldset } from '../Fieldset';
 import { Numberinput } from '../Numberinput';
 import { Radio } from '../Radio';
 import { Radios } from '../Radios';
+import { Rate } from '../Rate';
 import { TimeGrid } from '../TimeGrid';
 
 // #2002: these wrappers put the caller's other attributes on an element
@@ -447,6 +448,33 @@ describe('a danger color with a message', () => {
       'aria-invalid',
       'true'
     );
+  });
+
+  it("doesn't take a Rate's icon color for an error, only its message's", () => {
+    const { rerender } = render(
+      <Rate label="Field" color="danger" message="Tap a heart" />
+    );
+    const group = () => screen.getByRole('radiogroup', { name: 'Field' });
+    expect(group()).not.toHaveAttribute('aria-invalid');
+    rerender(
+      <Rate
+        label="Field"
+        color="danger"
+        message="Tap a heart"
+        messageColor="info"
+      />
+    );
+    expect(group()).not.toHaveAttribute('aria-invalid');
+    // A red message marks it, whatever the icons' color.
+    rerender(<Rate label="Field" color="warning" {...red} />);
+    expect(group()).toHaveAttribute('aria-invalid', 'true');
+    // The caller's own wins both ways.
+    rerender(<Rate label="Field" {...red} aria-invalid={false} />);
+    expect(group()).toHaveAttribute('aria-invalid', 'false');
+    rerender(
+      <Rate label="Field" color="danger" message="Tap a heart" aria-invalid />
+    );
+    expect(group()).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('marks nothing on a group, which has no aria-invalid in ARIA', () => {
