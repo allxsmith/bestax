@@ -22,12 +22,11 @@ import {
   A_ROLE,
   breakable,
   errorMessage,
-  FormError,
-  FormNotice,
   inviteAction,
   InviteButton,
   InviteDialog,
   PageHeading,
+  PageResult,
   PendingInvitations,
   removeAction,
   RemoveButton,
@@ -94,17 +93,16 @@ export function Team() {
         Owners and admins invite people; owners set roles and remove people. A
         member gets the 403 page here.
       </PageHeading>
-      <FormError
+      <PageResult
+        answer={result}
         error={
           result && 'error' in result
             ? result.error
             : // Someone else removed them first, so the dialog is gone too.
-              result && 'removeError' in result && !removing
+              result && 'removeError' in result && removingId && !removing
               ? result.removeError
               : undefined
         }
-      />
-      <FormNotice
         notice={result && 'notice' in result ? result.notice : undefined}
       />
       <Card
