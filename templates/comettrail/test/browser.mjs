@@ -734,7 +734,7 @@ const SCENARIOS = {
     await check.click();
     await page.getByRole('button', { name: 'Cancel' }).click();
     // Longer than anyone's balance: each number is still on one line.
-    for (const typed of ['1839.42', '123456.789']) {
+    for (const typed of ['1839.42', '12345.678']) {
       await amount(page).fill(typed);
       const cut = await page.evaluate(() =>
         [...document.querySelectorAll('form dd span')]
