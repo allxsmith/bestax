@@ -292,9 +292,11 @@ const SCENARIOS = {
     const heading = page.locator('#apply-step');
     const focused = () => page.evaluate(() => document.activeElement?.id);
     await next.click();
+    const alert = page.locator('main form [role="alert"]').first();
+    await alert.waitFor({ timeout: 5000 }).catch(() => {});
     expect(
       'a missing phone number is listed over the fields',
-      await page.locator('main form [role="alert"]').first().isVisible()
+      await alert.isVisible()
     );
     await page.locator('#phone').fill('(555) 014-0000');
     await page.locator('#email').fill('another@example.com');
