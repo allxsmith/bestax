@@ -35,7 +35,8 @@ and nothing you type leaves your browser.
   Money out asks for a fresh check that it's you.
 - **Tax documents:** three years of sales, dividends and card rewards, each saved as a CSV. None is
   a tax form, and each one says so.
-- **Your card:** freeze it, and pick what its rewards buy.
+- **Your card:** freeze it, set what it may spend, order a new one for one that's lost, stolen or
+  damaged, and pick what its rewards buy.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 
