@@ -193,6 +193,7 @@ const categories = [
       },
       { name: 'FormTimeInput', link: '/docs/api/forms/formtimeinput' },
       { name: 'FormDateTimeInput', link: '/docs/api/forms/formdatetimeinput' },
+      { name: 'FormTimeGrid', link: '/docs/api/forms/formtimegrid' },
       { name: 'FormColorInput', link: '/docs/api/forms/formcolorinput' },
       { name: 'FormColorPicker', link: '/docs/api/forms/formcolorpicker' },
       { name: 'FormTaginput', link: '/docs/api/forms/formtaginput' },
