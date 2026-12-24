@@ -11,6 +11,7 @@ import {
   Flex,
   Icon,
   Input,
+  Link as TextLink,
   Paragraph,
   RadioCard,
   Radios,
@@ -209,6 +210,16 @@ export function Apply() {
     review: {
       intro:
         'Opening it starts the demo over with this account. Reset the data, in the app, brings the first one back.',
+      acknowledgement: (
+        <>
+          I agree to the{' '}
+          <TextLink as={Link} to="/legal/terms" textTransform="underlined">
+            terms of service
+          </TextLink>
+          , for the account and the card that comes with it.
+        </>
+      ),
+      acknowledgementProblem: 'Agree to the terms to open the account',
     },
     submitLabel: 'Open the account',
     onSubmit: ({ plan, deposit, rewardsBuy }) =>
@@ -219,10 +230,10 @@ export function Apply() {
   // form has. The address lets go of it then, so a reload keeps a later pick.
   // The form hands out a new `set` each render, so the plan asked for is taken
   // once, not each time this runs.
-  const taken = useRef<PlanId>(undefined);
+  const takenRef = useRef<PlanId>(undefined);
   useEffect(() => {
-    if (wanted === taken.current) return;
-    taken.current = wanted;
+    if (wanted === takenRef.current) return;
+    takenRef.current = wanted;
     if (!wanted) return;
     set('plan', wanted);
     setAsked({}, { replace: true, preventScrollReset: true });
@@ -251,8 +262,9 @@ export function Apply() {
                 What comes with it
               </Title>
               <Paragraph>
-                Stocks and funds with no fee, and a card that gives {CARD.rate}%
-                back in shares.
+                Stocks and funds with no fee. The card comes with the account,
+                with nothing more to apply for, and gives {CARD.rate}% back in
+                shares.
               </Paragraph>
             </Box>
             <Box>
