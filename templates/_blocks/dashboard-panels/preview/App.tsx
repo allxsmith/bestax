@@ -153,7 +153,7 @@ function Panels() {
   );
   return (
     <DashRows>
-      <DashRow id="figures" title="Figures" count={6}>
+      <DashRow id="figures" title="Figures" count={7}>
         <DashLine id="figures-line">
           <DashPanel id="busy" title="CPU busy">
             <GaugeBody
@@ -173,6 +173,13 @@ function Panels() {
           </DashPanel>
           <DashPanel id="disk" title="Root disk" status="firing" tone="danger">
             <StatBody value="91.2" unit="%" note="38 GB free" />
+          </DashPanel>
+          <DashPanel id="sent" title="Sent in all">
+            <StatBody
+              value="21,204,881"
+              unit="packets"
+              note="since it started"
+            />
           </DashPanel>
           <DashPanel id="mounts" title="Space by mount">
             <BarGauge
