@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useNavigate, useParams } from 'react-router';
+import { z } from 'zod';
 import {
   Block,
   Box,
-  Button,
   Cell,
   Column,
   Columns,
@@ -12,27 +13,32 @@ import {
   Flex,
   Grid,
   Icon,
-  Input,
   Paragraph,
   Radio,
-  Radios,
   Section,
   SegmentedControl,
   Title,
 } from '@allxsmith/bestax-bulma';
 import {
+  Form,
+  FormField,
+  FormInput,
+  FormRadios,
+  FormSubmit,
+  useForm,
+} from '@allxsmith/bestax-forms';
+import {
   DayAndTime,
   bookingId,
   formatDay,
   formatTime,
-  isEmail,
   isPhone,
-  problemProps,
   useDayAndTime,
 } from '../blocks/booking-form';
 import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { Crumbs } from '../composites/Crumbs';
 import { TourSummary } from '../composites/TourSummary';
+import { problemsIn } from '../composites/problemsIn';
 import { agentById, firstName } from '../data/agents';
 import {
   homeById,
@@ -49,6 +55,20 @@ const WAYS: [way: string, icon: string][] = [
   ['In person', 'person-walking'],
   ['Video call', 'video'],
 ];
+
+/** What the form has to have beside the day and time, with what to say when it doesn't. */
+const schemaFor = (agent: string) =>
+  z.object({
+    how: z.string(),
+    name: z.string().trim().min(1, 'Enter your name'),
+    phone: z.string().refine(isPhone, `Enter a phone number ${agent} can text`),
+    // Trimmed first, since a phone can fill in an address with a space after it.
+    email: z
+      .string()
+      .trim()
+      .pipe(z.email('Enter your email address, so we can send the details')),
+    working: z.string(),
+  });
 
 const inDays = (count: number) => {
   const day = new Date();
@@ -68,50 +88,41 @@ function TourForm({ home }: { home: Home }) {
   const first = agent ? firstName(agent.name) : 'An agent';
   const [span] = useState(() => ({ first: inDays(0), last: inDays(42) }));
   const when = useDayAndTime({ openTimes, isClosed, ...span });
-  const [how, setHow] = useState(WAYS[0][0]);
-  const [form, setForm] = useState({ name: '', phone: '', email: '' });
-  const [working, setWorking] = useState('No');
+  const schema = useMemo(() => schemaFor(first), [first]);
+  const form = useForm({
+    schema,
+    defaultValues: {
+      how: WAYS[0][0],
+      name: '',
+      phone: '',
+      email: '',
+      working: 'No',
+    },
+    // The summary takes the focus, not the first field.
+    shouldFocusError: false,
+  });
+  const how = useWatch({ control: form.control, name: 'how' });
   const [problems, setProblems] = useState<FormProblem[]>([]);
   const open = openHouse(home);
 
-  const messageFor = (field: string) =>
-    problems.find(problem => problem.field === field)?.message;
-  const field = (name: keyof typeof form) => ({
-    value: form[name],
-    onChange: (event: { target: { value: string } }) => {
-      setForm({ ...form, [name]: event.target.value });
-    },
-    ...problemProps(name, messageFor(name)),
-  });
+  const noTime = problems.find(problem => problem.field === 'when')?.message;
 
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const found: FormProblem[] = [];
+  /** What's missing from the day and time, which the booking form's block holds. */
+  const checkWhen = (): FormProblem[] => {
     // A page left open can hold a time that has gone by.
-    const free = when.recheck();
-    if (!free || !when.day || !when.time) {
-      found.push({
+    if (when.recheck() && when.day && when.time) return [];
+    return [
+      {
         field: 'when',
         message: when.day
           ? 'Pick a time for your tour'
           : 'Pick a day and a time for your tour',
-      });
-    }
-    if (!form.name.trim()) {
-      found.push({ field: 'name', message: 'Enter your name' });
-    }
-    if (!isPhone(form.phone)) {
-      found.push({
-        field: 'phone',
-        message: `Enter a phone number ${first} can text`,
-      });
-    }
-    if (!isEmail(form.email.trim())) {
-      found.push({
-        field: 'email',
-        message: 'Enter your email address, so we can send the details',
-      });
-    }
+      },
+    ];
+  };
+
+  const submit = ({ how, email }: z.output<typeof schema>) => {
+    const found = checkWhen();
     setProblems(found);
     if (found.length > 0 || !when.day || !when.time) return;
     tour.set({
@@ -120,7 +131,7 @@ function TourForm({ home }: { home: Home }) {
       day: isoDay(when.day),
       time: when.time,
       how,
-      email: form.email.trim(),
+      email,
     });
     void navigate(`/homes/${home.id}/toured`);
   };
@@ -145,25 +156,42 @@ function TourForm({ home }: { home: Home }) {
               minutes and is free to cancel.
             </Paragraph>
             <Box mb="0">
-              <form noValidate onSubmit={submit}>
+              <Form
+                form={form}
+                onSubmit={submit}
+                onInvalid={errors =>
+                  setProblems([
+                    ...checkWhen(),
+                    ...problemsIn(errors, ['name', 'phone', 'email']),
+                  ])
+                }
+              >
                 <ErrorSummary problems={problems} />
                 <Title as="h2" textSize="5" id="how">
                   How would you like to see it?
                 </Title>
                 <Block>
-                  <SegmentedControl
-                    aria-labelledby="how"
-                    color="primary"
-                    value={how}
-                    onChange={setHow}
-                  >
-                    {WAYS.map(([way, icon]) => (
-                      <SegmentedControl.Segment key={way} value={way}>
-                        <Icon name={icon} />
-                        <span>{way}</span>
-                      </SegmentedControl.Segment>
-                    ))}
-                  </SegmentedControl>
+                  <FormField
+                    name="how"
+                    control={form.control}
+                    render={({ field: { value, onChange, onBlur, ref } }) => (
+                      <SegmentedControl
+                        ref={ref}
+                        aria-labelledby="how"
+                        color="primary"
+                        value={value}
+                        onChange={onChange}
+                        onBlur={onBlur}
+                      >
+                        {WAYS.map(([way, icon]) => (
+                          <SegmentedControl.Segment key={way} value={way}>
+                            <Icon name={icon} />
+                            <span>{way}</span>
+                          </SegmentedControl.Segment>
+                        ))}
+                      </SegmentedControl>
+                    )}
+                  />
                 </Block>
                 <Title as="h2" textSize="5">
                   When
@@ -181,9 +209,9 @@ function TourForm({ home }: { home: Home }) {
                       )
                     }
                   />
-                  {messageFor('when') && !when.time && (
+                  {noTime && !when.time && (
                     <Paragraph textColor="danger" colorShade="on-scheme">
-                      <Icon name="circle-exclamation" /> {messageFor('when')}
+                      <Icon name="circle-exclamation" /> {noTime}
                     </Paragraph>
                   )}
                 </Block>
@@ -192,41 +220,38 @@ function TourForm({ home }: { home: Home }) {
                 </Title>
                 <Grid minCol={10} columnGap="3" mb="3">
                   <Cell>
-                    <Input
+                    <FormInput
                       label="Name"
                       autoComplete="name"
-                      {...field('name')}
+                      id="name"
+                      name="name"
                     />
                   </Cell>
                   <Cell>
-                    <Input
+                    <FormInput
                       label="Phone"
                       type="tel"
                       autoComplete="tel"
                       iconLeftName="phone"
-                      {...field('phone')}
-                      messageColor={messageFor('phone') ? 'danger' : undefined}
-                      message={
-                        messageFor('phone') ??
-                        `${first} texts you the day before.`
-                      }
+                      id="phone"
+                      name="phone"
+                      message={`${first} texts you the day before.`}
                     />
                   </Cell>
                 </Grid>
-                <Input
+                <FormInput
                   label="Email"
                   type="email"
                   autoComplete="email"
                   iconLeftName="envelope"
                   placeholder="name@example.com"
-                  {...field('email')}
+                  id="email"
+                  name="email"
                 />
-                <Radios
+                <FormRadios
                   as="fieldset"
                   label="Are you working with an agent?"
                   name="working"
-                  value={working}
-                  onChange={setWorking}
                 >
                   {['No', 'Yes, with Gableway', 'Yes, with someone else'].map(
                     answer => (
@@ -235,7 +260,7 @@ function TourForm({ home }: { home: Home }) {
                       </Radio>
                     )
                   )}
-                </Radios>
+                </FormRadios>
                 <Divider />
                 <Flex
                   justifyContent="space-between"
@@ -246,12 +271,12 @@ function TourForm({ home }: { home: Home }) {
                   <Paragraph textColor="grey">
                     Free to cancel any time before.
                   </Paragraph>
-                  <Button type="submit" color="primary">
+                  <FormSubmit color="primary">
                     <Icon name="calendar-check" />
                     <span>Book tour</span>
-                  </Button>
+                  </FormSubmit>
                 </Flex>
-              </form>
+              </Form>
             </Box>
           </Column>
           <Column size="one-third">

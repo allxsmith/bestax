@@ -1,5 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useWatch } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router';
+import { z } from 'zod';
 import {
   Block,
   Box,
@@ -12,14 +14,10 @@ import {
   Flex,
   Grid,
   Icon,
-  Input,
-  Numberinput,
   Paragraph,
   RadioCard,
   Radio,
-  Radios,
   Section,
-  Select,
   Span,
   Stack,
   Steps,
@@ -27,13 +25,24 @@ import {
   Title,
 } from '@allxsmith/bestax-bulma';
 import { BarChart } from '@allxsmith/bestax-charts';
-import { isEmail, isPhone, problemProps } from '../blocks/booking-form';
+import {
+  Form,
+  FormField,
+  FormInput,
+  FormNumberinput,
+  FormRadios,
+  FormSelect,
+  FormSubmit,
+  useForm,
+} from '@allxsmith/bestax-forms';
+import { isPhone } from '../blocks/booking-form';
 import { ChartNote, ChartPanel } from '../blocks/chart-panel';
 import { AskUs, Faq } from '../blocks/faq';
 import { ErrorSummary, type FormProblem } from '../blocks/inquiry-form';
 import { Band, IconTile, SectionHead } from '../blocks/marketing-kit';
 import { FrontArt } from '../composites/Art';
 import { PageHead } from '../composites/PageHead';
+import { problemsIn } from '../composites/problemsIn';
 import { SOLD } from '../data/agents';
 import { HOODS, SITE, dollars } from '../data/homes';
 import { valuation } from '../stores';
@@ -183,23 +192,70 @@ export function Sell() {
   );
 }
 
+/** Every answer, whichever step asks for it. */
+const answers = z.object({
+  address: z.string().trim(),
+  type: z.string(),
+  beds: z.number(),
+  baths: z.number(),
+  condition: z.string(),
+  moving: z.string(),
+  name: z.string().trim(),
+  phone: z.string().trim(),
+  // Trimmed, since a phone can fill in an address with a space after it.
+  email: z.string().trim(),
+});
+
+type Answers = z.output<typeof answers>;
+
+/** What each step checks before it goes on, with what to say when an answer isn't right. */
+const CHECKS: z.ZodType<Answers, Answers>[] = [
+  answers.extend({
+    address: answers.shape.address.min(1, "Enter your home's address"),
+  }),
+  answers,
+  answers.extend({
+    name: answers.shape.name.min(1, 'Enter your name'),
+    phone: answers.shape.phone.refine(
+      isPhone,
+      'Enter a phone number, so we can set up the visit'
+    ),
+    email: answers.shape.email.pipe(
+      z.email('Enter your email address, so we can send the valuation')
+    ),
+  }),
+];
+
 function ValuationForm() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const [form, setForm] = useState({
-    address: params.get('address') ?? '',
-    type: 'House',
-    condition: 'Good',
-    moving: 'In 3 to 6 months',
-    name: '',
-    phone: '',
-    email: '',
-  });
-  const [beds, setBeds] = useState(3);
-  const [baths, setBaths] = useState(1.5);
+  const typed = params.get('address') ?? '';
   // An address typed on the home page has answered the first step.
-  const [step, setStep] = useState(form.address.trim() ? 1 : 0);
+  const [step, setStep] = useState(typed.trim() ? 1 : 0);
   const [problems, setProblems] = useState<FormProblem[]>([]);
+  const form = useForm({
+    schema: CHECKS[step],
+    defaultValues: {
+      address: typed,
+      type: 'House',
+      beds: 3,
+      baths: 1.5,
+      condition: 'Good',
+      moving: 'In 3 to 6 months',
+      name: '',
+      phone: '',
+      email: '',
+    },
+    // The summary takes the focus, not the first field.
+    shouldFocusError: false,
+  });
+  const address = useWatch({ control: form.control, name: 'address' });
+  // A step that passed starts the next one afresh, with every answer kept, so
+  // its fields aren't checked before they're sent.
+  const { isSubmitSuccessful } = form.formState;
+  useEffect(() => {
+    if (isSubmitSuccessful) form.reset(undefined, { keepValues: true });
+  }, [form, isSubmitSuccessful]);
   const movedRef = useRef(false);
   // Each step takes focus to its heading, but the page as it opens doesn't.
   useEffect(() => {
@@ -207,58 +263,17 @@ function ValuationForm() {
   }, [step]);
   const go = (next: number) => {
     movedRef.current = true;
+    form.reset(undefined, { keepValues: true });
     setProblems([]);
     setStep(next);
   };
 
-  const set = (field: keyof typeof form) => (value: string) => {
-    setForm({ ...form, [field]: value });
-  };
-  const text = (field: 'address' | 'name' | 'phone' | 'email') => ({
-    value: form[field],
-    onChange: (event: { target: { value: string } }) =>
-      set(field)(event.target.value),
-    ...problemProps(
-      field,
-      problems.find(problem => problem.field === field)?.message
-    ),
-  });
-
-  const submit = (event: FormEvent) => {
-    event.preventDefault();
-    const found: FormProblem[] = [];
-    if (step === 0 && !form.address.trim()) {
-      found.push({ field: 'address', message: "Enter your home's address" });
-    }
-    if (step === 2) {
-      if (!form.name.trim()) {
-        found.push({ field: 'name', message: 'Enter your name' });
-      }
-      if (!isPhone(form.phone)) {
-        found.push({
-          field: 'phone',
-          message: 'Enter a phone number, so we can set up the visit',
-        });
-      }
-      if (!isEmail(form.email.trim())) {
-        found.push({
-          field: 'email',
-          message: 'Enter your email address, so we can send the valuation',
-        });
-      }
-    }
-    if (found.length > 0) {
-      setProblems(found);
-      return;
-    }
+  const submit = ({ address, email }: Answers) => {
     if (step < 2) {
       go(step + 1);
       return;
     }
-    valuation.set({
-      address: form.address.trim(),
-      email: form.email.trim(),
-    });
+    valuation.set({ address, email });
     void navigate('/sell/sent');
   };
 
@@ -273,7 +288,13 @@ function ValuationForm() {
         mobileMode="compact"
         mb="5"
       />
-      <form noValidate onSubmit={submit}>
+      <Form
+        form={form}
+        onSubmit={submit}
+        onInvalid={errors =>
+          setProblems(problemsIn(errors, ['address', 'name', 'phone', 'email']))
+        }
+      >
         <Title as="h2" id="sell-step" tabIndex={-1} textSize="5">
           Step {step + 1} of 3: {STEPS[step]}
         </Title>
@@ -282,18 +303,19 @@ function ValuationForm() {
           hint={step < 2 ? 'Fix it below, then go on.' : undefined}
         />
         {step === 0 ? (
-          <Input
+          <FormInput
             label="Your home's address"
             autoComplete="street-address"
             iconLeftName="location-dot"
             placeholder="22 Gull Street, Old Harbor"
-            {...text('address')}
+            id="address"
+            name="address"
           />
         ) : (
           <Box bgColor="scheme-main-bis" shadow="shadowless" p="3">
             <Flex alignItems="center" gap="1">
               <Icon name="location-dot" textColor="primary" />
-              <Strong flexGrow="1">{form.address}</Strong>
+              <Strong flexGrow="1">{address}</Strong>
               <Button
                 type="button"
                 size="small"
@@ -310,73 +332,71 @@ function ValuationForm() {
           <>
             <Grid minCol={8} columnGap="2" mb="3">
               <Cell>
-                <Select
-                  label="Type"
-                  isFullwidth
-                  value={form.type}
-                  onChange={event => set('type')(event.target.value)}
-                >
+                <FormSelect label="Type" isFullwidth name="type">
                   <option>House</option>
                   <option>Condo</option>
                   <option>Townhouse</option>
-                </Select>
+                </FormSelect>
               </Cell>
               <Cell>
-                <Numberinput
+                <FormNumberinput
                   label="Bedrooms"
-                  value={beds}
+                  name="beds"
                   min={0}
                   max={12}
-                  onChange={setBeds}
                 />
               </Cell>
               <Cell>
-                <Numberinput
+                <FormNumberinput
                   label="Bathrooms"
-                  value={baths}
+                  name="baths"
                   min={0}
                   max={12}
                   step={0.5}
-                  onChange={setBaths}
                 />
               </Cell>
             </Grid>
             <Strong id="condition" display="block" mb="2">
               Its condition
             </Strong>
-            <Grid
-              minCol={8}
-              gap="2"
-              mb="4"
-              role="radiogroup"
-              aria-labelledby="condition"
-            >
-              {CONDITIONS.map(([icon, title, line]) => (
-                <Cell key={title}>
-                  <RadioCard
-                    name="condition"
-                    value={title}
-                    color="primary"
-                    hasIndicator
-                    fullHeight
-                    checked={form.condition === title}
-                    onChange={() => set('condition')(title)}
-                    title={
-                      <>
-                        <Icon name={icon} textColor="primary" /> {title}
-                      </>
-                    }
-                    description={line}
-                  />
-                </Cell>
-              ))}
-            </Grid>
-            <Radios
+            <FormField
+              name="condition"
+              control={form.control}
+              render={({ field: { name, value, onChange, onBlur } }) => (
+                <Grid
+                  minCol={8}
+                  gap="2"
+                  mb="4"
+                  role="radiogroup"
+                  aria-labelledby="condition"
+                >
+                  {CONDITIONS.map(([icon, title, line]) => (
+                    <Cell key={title}>
+                      <RadioCard
+                        name={name}
+                        value={title}
+                        color="primary"
+                        hasIndicator
+                        fullHeight
+                        checked={value === title}
+                        onBlur={onBlur}
+                        onChange={() => onChange(title)}
+                        title={
+                          <>
+                            <Icon name={icon} textColor="primary" /> {title}
+                          </>
+                        }
+                        description={line}
+                      />
+                    </Cell>
+                  ))}
+                </Grid>
+              )}
+            />
+            <FormRadios
               as="fieldset"
               label="When might you move?"
               name="moving"
-              value={form.moving}
-              onChange={set('moving')}
             >
               {['Within 3 months', 'In 3 to 6 months', 'Just curious'].map(
                 each => (
@@ -385,26 +405,28 @@ function ValuationForm() {
                   </Radio>
                 )
               )}
-            </Radios>
+            </FormRadios>
           </>
         )}
         {step === 2 && (
           <Block>
-            <Input label="Name" autoComplete="name" {...text('name')} />
-            <Input
+            <FormInput label="Name" autoComplete="name" id="name" name="name" />
+            <FormInput
               label="Phone"
               type="tel"
               autoComplete="tel"
               iconLeftName="phone"
-              {...text('phone')}
+              id="phone"
+              name="phone"
             />
-            <Input
+            <FormInput
               label="Email"
               type="email"
               autoComplete="email"
               iconLeftName="envelope"
               placeholder="name@example.com"
-              {...text('email')}
+              id="email"
+              name="email"
             />
           </Block>
         )}
@@ -418,12 +440,12 @@ function ValuationForm() {
           ) : (
             <span />
           )}
-          <Button type="submit" color="primary">
+          <FormSubmit color="primary">
             <span>{step < 2 ? 'Continue' : 'Get my valuation'}</span>
             <Icon name="arrow-right" />
-          </Button>
+          </FormSubmit>
         </Flex>
-      </form>
+      </Form>
     </Box>
   );
 }
