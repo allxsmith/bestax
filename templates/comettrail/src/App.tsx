@@ -18,14 +18,21 @@ import { CardPage, cardLoader } from './pages/CardPage.tsx';
 import { CoinPage, coinLoader } from './pages/CoinPage.tsx';
 import { Dashboard, dashboardLoader } from './pages/Dashboard.tsx';
 import { Fees } from './pages/Fees.tsx';
+import { Help } from './pages/Help.tsx';
+import { HelpPage, helpLoader } from './pages/HelpPage.tsx';
 import { Home } from './pages/Home.tsx';
+import { Legal } from './pages/Legal.tsx';
 import { Markets, marketsLoader } from './pages/Markets.tsx';
 import { Orders, ordersLoader } from './pages/Orders.tsx';
+import { Security } from './pages/Security.tsx';
 import { Trade, tradeLoader } from './pages/Trade.tsx';
 
 // The lightness of the brand color as text, per scheme: Bulma's build works it out for
 // its own colors, and a new hue doesn't change it.
 const INK = { light: '48%', dark: '75%' };
+
+// The kit's own terms and privacy pages give way to the exchange's.
+const kitRoutes = authRoutes.filter(({ path }) => !path?.startsWith('legal/'));
 
 // Every page sits in the color mode the header's switch sets, in the
 // exchange's purple, with one clock that moves every price.
@@ -73,9 +80,42 @@ export function createAppRouter() {
               ...page('A coin', 'Public'),
             },
             { path: 'fees', Component: Fees, ...page('Fees', 'Public') },
+            {
+              path: 'security',
+              Component: Security,
+              ...page('Security', 'Public'),
+            },
+            { path: 'help', Component: Help, ...page('Help center', 'Public') },
+            {
+              path: 'help/:slug',
+              Component: HelpPage,
+              loader: helpLoader,
+              ...page('A help page', 'Public'),
+            },
+            // The kit's sign-up form links to the first two.
+            {
+              path: 'legal/terms',
+              Component: Legal,
+              ...page('Terms of service', 'Public'),
+            },
+            {
+              path: 'legal/privacy',
+              Component: Legal,
+              ...page('Privacy policy', 'Public'),
+            },
+            {
+              path: 'legal/card',
+              Component: Legal,
+              ...page('Card terms', 'Public'),
+            },
+            {
+              path: 'legal/risk',
+              Component: Legal,
+              ...page('About risk', 'Public'),
+            },
           ],
         },
-        ...authRoutes,
+        ...kitRoutes,
         {
           path: 'app',
           middleware: [requireSignedIn],
