@@ -3,6 +3,7 @@ import { createRef, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { compilePartial } from '../../__tests__/css-cascade';
 import { ConfigProvider } from '../../helpers/Config';
 import { Calendar } from '../Calendar';
@@ -957,6 +958,135 @@ describe('a preset over what was in progress', () => {
     fireEvent.click(button('Choose date range'));
     fireEvent.click(button('Clear'));
     expect(start).toHaveValue('');
+  });
+});
+
+// A typed day is kept until its month or year arrives (#3094). A preset takes
+// its place, so nothing typed before the click comes back after it.
+describe('a preset clicked after a date was typed', () => {
+  const PRESET = new Date(2027, 2, 9, 14, 30);
+  const END = new Date(2027, 2, 12);
+  const fields = () => screen.getAllByRole<HTMLInputElement>('combobox');
+
+  beforeEach(() => {
+    // A year with no February 29.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 23, 10, 5));
+  });
+
+  const pickers: [
+    string,
+    string,
+    (props: { openOnFocus: boolean; onChange: () => void }) => ReactElement,
+    unknown,
+    string[],
+  ][] = [
+    [
+      'DateInput',
+      'Choose date',
+      props => (
+        <DateInput
+          label="When"
+          mobileNative={false}
+          format="MM/DD/YYYY"
+          presets={[{ label: 'P', value: PRESET }]}
+          {...props}
+        />
+      ),
+      new Date(2027, 2, 9),
+      ['03/09/2027'],
+    ],
+    [
+      'DateTimeInput',
+      'Choose date and time',
+      props => (
+        <DateTimeInput
+          label="When"
+          mobileNative={false}
+          format="MM/DD/YYYY HH:mm"
+          presets={[{ label: 'P', value: PRESET }]}
+          {...props}
+        />
+      ),
+      PRESET,
+      ['03/09/2027 14:30'],
+    ],
+    [
+      'DateRangeInput',
+      'Choose date range',
+      props => (
+        <DateRangeInput
+          label="When"
+          mobileNative={false}
+          format="MM/DD/YYYY"
+          presets={[{ label: 'P', value: [PRESET, END] }]}
+          {...props}
+        />
+      ),
+      [new Date(2027, 2, 9), END],
+      ['03/09/2027', '03/12/2027'],
+    ],
+  ];
+
+  describe.each(pickers)('in %s', (_name, launcher, picker, value, shown) => {
+    it.each([
+      ['one digit of a month', '1'],
+      ['a February 29 with no year yet', '0229'],
+      ['a February 29 with half its year', '022920'],
+      ['a whole February 29', '02292028'],
+    ])('stays as focus leaves, over %s', async (_typed, keys) => {
+      for (const openOnFocus of [true, false]) {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        const { unmount } = render(
+          <>
+            {picker({ openOnFocus, onChange })}
+            <button type="button">Outside</button>
+          </>
+        );
+        act(() => fields()[0]!.focus());
+        // Opening moved focus into the calendar: back to the field to type.
+        if (openOnFocus) act(() => fields()[0]!.focus());
+        expect(fields()[0]).toHaveFocus();
+        await user.keyboard(keys);
+        expect(onChange).toHaveBeenCalled();
+        if (!openOnFocus) await user.click(button(launcher));
+        await user.click(button('P'));
+        expect(onChange).toHaveBeenLastCalledWith(value);
+        expect(fields().map(el => el.value)).toEqual(shown);
+        onChange.mockClear();
+
+        await user.click(button('Outside'));
+        expect(onChange).not.toHaveBeenCalled();
+        expect(fields().map(el => el.value)).toEqual(shown);
+        unmount();
+      }
+    });
+  });
+
+  it('forgets the typed 29 where the preset is the 28th it was shown as', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <DateInput
+        label="When"
+        mobileNative={false}
+        openOnFocus={false}
+        format="MM/DD/YYYY"
+        onChange={onChange}
+        presets={[{ label: 'P', value: new Date(2026, 1, 28) }]}
+      />
+    );
+    const [input] = fields();
+    act(() => input!.focus());
+    await user.keyboard('0229');
+    expect(input).toHaveValue('02/28/2026');
+    await user.click(button('Choose date'));
+    await user.click(button('P'));
+    act(() => input!.focus());
+    // The month again, over the day to the year.
+    await user.keyboard('02{ArrowRight}2028');
+    expect(input).toHaveValue('02/28/2028');
   });
 });
 
