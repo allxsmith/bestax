@@ -15,9 +15,15 @@ import { ScrollMemory } from './blocks/scroll-memory';
 import { AppLayout, layoutLoader } from './AppLayout.tsx';
 import { SiteLayout } from './SiteLayout.tsx';
 import { CardPage, cardLoader } from './pages/CardPage.tsx';
+import { PlanPage, planLoader } from './pages/PlanPage.tsx';
+import { Pricing } from './pages/Pricing.tsx';
+import { Watchlists, watchlistsLoader } from './pages/Watchlists.tsx';
 import { Activity, activityLoader } from './pages/Activity.tsx';
+import { Funds } from './pages/Funds.tsx';
 import { Home } from './pages/Home.tsx';
 import { Portfolio, portfolioLoader } from './pages/Portfolio.tsx';
+import { PublicCard } from './pages/PublicCard.tsx';
+import { PublicStocks } from './pages/PublicStocks.tsx';
 import { StockPage, stockLoader } from './pages/StockPage.tsx';
 import { Stocks, stocksLoader } from './pages/Stocks.tsx';
 
@@ -53,7 +59,7 @@ function Root() {
   );
 }
 
-// The app is its routes: the public home, the auth kit's account pages, and
+// The app is its routes: the public site, the auth kit's account pages, and
 // the signed-in brokerage under /app. main.tsx hands this to the kit's
 // startApp.
 export function createAppRouter() {
@@ -64,6 +70,18 @@ export function createAppRouter() {
           Component: SiteLayout,
           children: [
             { index: true, Component: Home, ...page('Home', 'Public') },
+            {
+              path: 'stocks',
+              Component: PublicStocks,
+              ...page('Stocks', 'Public'),
+            },
+            { path: 'funds', Component: Funds, ...page('Funds', 'Public') },
+            {
+              path: 'pricing',
+              Component: Pricing,
+              ...page('Pricing', 'Public'),
+            },
+            { path: 'card', Component: PublicCard, ...page('Card', 'Public') },
           ],
         },
         ...authRoutes,
@@ -92,6 +110,18 @@ export function createAppRouter() {
               Component: StockPage,
               loader: stockLoader,
               ...page('A stock', 'App'),
+            },
+            {
+              path: 'watchlists',
+              Component: Watchlists,
+              loader: watchlistsLoader,
+              ...page('Watchlists', 'App'),
+            },
+            {
+              path: 'plan',
+              Component: PlanPage,
+              loader: planLoader,
+              ...page('Plan', 'App'),
             },
             {
               path: 'activity',

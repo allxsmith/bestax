@@ -246,6 +246,33 @@ Inside a `Control`, `TimeRangeInput` renders no `Control` of its own, so the pro
 
 ---
 
+### With bestax-forms
+
+[`FormTimeRangeInput`](../../forms/formtimerangeinput.md), from `@allxsmith/bestax-forms`, is this component bound to a field of a form: the form holds the two times, validates them with a schema, and shows the field's error as the control's `color` and `message`.
+
+```tsx live
+import { z } from 'zod';
+
+function HoursForm() {
+  const schema = z.object({
+    hours: z.tuple(
+      [z.date('Pick an opening time'), z.date('Pick a closing time')],
+      'Pick your hours'
+    ),
+  });
+  const form = useForm({ schema });
+
+  return (
+    <Form form={form} aria-label="Shop" onSubmit={() => {}}>
+      <FormTimeRangeInput name="hours" label="Opening hours" />
+      <FormSubmit>Save</FormSubmit>
+    </Form>
+  );
+}
+```
+
+---
+
 ## Keyboard Navigation
 
 ### On the inputs
@@ -317,6 +344,7 @@ function RangeFormDemo() {
 - Where the two sets of wheels don't fit side by side, as on a phone, they wrap to a column, start above end, so each keeps its width.
 - Honors `prefers-reduced-motion`, as `TimeInput` does.
 - The `message` describes the group through `aria-describedby`, after any ids you pass there, as the label names it.
+- **Errors:** with a `message`, `color="danger"` marks both inputs `aria-invalid`, and so does `messageColor="danger"` when you set no `color`, so a screen reader hears that it's invalid as well as why. Pass `aria-invalid={false}` when red doesn't mean an error. An `aria-invalid` you pass always wins. An `inline` picker has no input, so nothing is marked there, and its `message` is what says what's wrong.
 
 ---
 
@@ -355,7 +383,7 @@ function RangeFormDemo() {
 | `triggerIcon`       | `boolean`                                                                        | `true`           | Show a clickable launcher button on the right that toggles the popover. Hidden by default while a spinner shows at the same right edge: this component's `isLoading` when it renders its own `Control`, or the enclosing `Control`'s `isLoading` inside one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `isExpanded`        | `boolean`                                                                        | `false`          | Expand the control to fill its container.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `controlSize`       | `'small'` \| `'medium'` \| `'large'`                                             | —                | Size of the wrapping Control.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `message`           | `React.ReactNode`                                                                | —                | Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `message`           | `React.ReactNode`                                                                | —                | Help or validation text under the field. It describes the group through `aria-describedby`, after any ids you pass there. With `color="danger"`, or `messageColor="danger"` and no `color`, it's an error, so both inputs are also marked `aria-invalid`. Inline there's nothing to mark. Pass `aria-invalid={false}` for a red field that isn't invalid.                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `messageColor`      | `'primary'` \| `'link'` \| `'info'` \| `'success'` \| `'warning'` \| `'danger'`  | —                | Color modifier for the help message.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `fieldClassName`    | `string`                                                                         | —                | Additional CSS classes for the Field wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `controlClassName`  | `string`                                                                         | —                | Additional CSS classes for the Control wrapper.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
@@ -425,6 +453,10 @@ function RangeFormDemo() {
   - `rangePreviewEnd`: `string` — Range picking: describes the day a pending range would end on, the one the pointer or the keyboard is on, until it is picked.
   - `rangeSeparator`: `string` — Range picking: shown between the start and end inputs.
   - `chooseDateRange`: `string` — Range picking: names the launcher and the popover.
+  - `chooseDates`: `string` — Picking several dates: names the launcher and the popover.
+  - `selectedDates`: `string` — Picking several dates: goes before how many are picked, which a screen reader hears after each pick, "Selected dates: 3".
+  - `dateSeparator`: `string` — Picking several dates: written between the dates in the field. Default `', '`.
+  - `presets`: `string` — Names the list of `presets` beside the calendar. Default `'Presets'`.
   - `hours`: `string`
   - `minutes`: `string`
   - `seconds`: `string`

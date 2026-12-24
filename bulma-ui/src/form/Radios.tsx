@@ -28,7 +28,7 @@ import { FormFieldProps } from './fieldProps';
 import { useAutoLabelledBy } from './useAutoLabelId';
 import { Radio } from './Radio';
 import { GroupFieldset } from './groupFieldset';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 import { useChoiceGroupFocus } from './useChoiceGroupFocus';
 
 /**
@@ -311,6 +311,13 @@ const RadiosComponent = forwardRef<
       ...focusHandlers,
       ...(asFieldset && { disabled: disabled || undefined }),
       'aria-describedby': describedBy,
+      // `color` here is the text color helper, so only the message's counts.
+      'aria-invalid': fieldInvalid(
+        message,
+        undefined,
+        messageColor,
+        (props as React.AriaAttributes)['aria-invalid']
+      ),
     };
 
     const choices = (

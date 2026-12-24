@@ -255,13 +255,16 @@ export function incrementSegmentValue(
  * month, and day (00 isn't a valid display value for any of them) — the buffer
  * must reach `'0X'` first. Month/day writes clamp to range and re-clamp the
  * day to the month's length; year writes re-clamp the day across leap-year
- * boundaries.
+ * boundaries. The day they clamp is `typedDay`, the day the user typed, where
+ * the caller has one: a 29 typed before its leap year shows as the 28th until
+ * the year arrives. Without it, it's the day `currentDate` holds.
  */
 export function setSegmentValue(
   segment: Segment,
   currentDate: Date,
   rawDigits: string,
-  isPm: boolean
+  isPm: boolean,
+  typedDay = currentDate.getDate()
 ): { date: Date; advance: boolean } {
   if (rawDigits.length === 0) return { date: currentDate, advance: false };
   const value = parseInt(rawDigits, 10);
@@ -275,10 +278,9 @@ export function setSegmentValue(
       const yr = full ? value : 2000 + (value % 100);
       // Set day to 1 before changing the year so a Feb-29 source doesn't roll
       // into March on a non-leap target; then restore the clamped day.
-      const day = next.getDate();
       next.setDate(1);
       next.setFullYear(yr);
-      next.setDate(Math.min(day, daysInMonth(next)));
+      next.setDate(Math.min(typedDay, daysInMonth(next)));
       return { date: next, advance: rawDigits.length >= maxLen };
     }
     case 'month': {
@@ -287,10 +289,9 @@ export function setSegmentValue(
         return { date: currentDate, advance: false };
       }
       const clamped = clamp(value, 1, 12);
-      const day = next.getDate();
       next.setDate(1);
       next.setMonth(clamped - 1);
-      next.setDate(Math.min(day, daysInMonth(next)));
+      next.setDate(Math.min(typedDay, daysInMonth(next)));
       // Advance when buffer is full, or first digit >=2 (no month 20+). First
       // digit 1 still waits for 10/11/12.
       const advance = rawDigits.length >= 2 || value >= 2;
@@ -300,11 +301,10 @@ export function setSegmentValue(
       // One digit, 1 to 4, which is the whole segment. The month keeps its
       // place in the quarter, and the day clamps as it does for a month.
       const quarter = clamp(value, 1, 4);
-      const day = next.getDate();
       const place = next.getMonth() % 3;
       next.setDate(1);
       next.setMonth((quarter - 1) * 3 + place);
-      next.setDate(Math.min(day, daysInMonth(next)));
+      next.setDate(Math.min(typedDay, daysInMonth(next)));
       return { date: next, advance: true };
     }
     case 'day': {

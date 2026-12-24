@@ -22,6 +22,7 @@ import { DateInput } from '../form/DateInput';
 import { TimeInput } from '../form/TimeInput';
 import { DateTimeInput } from '../form/DateTimeInput';
 import { DateRangeInput } from '../form/DateRangeInput';
+import { MultiDateInput } from '../form/MultiDateInput';
 import { TimeRangeInput } from '../form/TimeRangeInput';
 
 beforeAll(() => {
@@ -293,6 +294,11 @@ describe('Escape in a popup inside a Modal', () => {
       'DateRangeInput',
       <DateRangeInput label="Stay" key="dr" />,
       'Choose date range',
+    ],
+    [
+      'MultiDateInput',
+      <MultiDateInput label="Days" key="md" />,
+      'Choose dates',
     ],
     [
       'TimeRangeInput',

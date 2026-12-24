@@ -9,7 +9,11 @@ import {
   rendersOwnControl,
 } from './FormContext';
 import { useAutoLabelId, useAutoLabelledBy } from './useAutoLabelId';
-import { FieldMessageIdProvider, useFieldMessage } from './useFieldMessage';
+import {
+  fieldInvalid,
+  FieldMessageIdProvider,
+  useFieldMessage,
+} from './useFieldMessage';
 import { usePickerDirAttrs } from './_pickerInternals/useLocaleDefaults';
 
 /**
@@ -90,6 +94,10 @@ export interface DateInputProps extends DateInputBaseProps {
    * Help or validation text under the input. It describes the input through
    * `aria-describedby`; inline, with no input, it describes the picker's
    * group when something names it.
+   * With `color="danger"`, or `messageColor="danger"` and no `color`, it's an
+   * error, so the input is also marked `aria-invalid`. Inline there's
+   * nothing to mark. Pass `aria-invalid={false}` for a red field that isn't
+   * invalid.
    */
   message?: React.ReactNode;
   /** Color modifier for the help message. */
@@ -209,6 +217,17 @@ export const DateInput = forwardRef<HTMLInputElement, DateInputProps>(
           {...(labelsGroup && { 'aria-labelledby': group.ariaLabelledBy })}
           {...baseProps}
           id={controlId}
+          // Inline there's no input, only the group, which can't take it.
+          aria-invalid={
+            baseProps.inline
+              ? baseProps['aria-invalid']
+              : fieldInvalid(
+                  message,
+                  baseProps.color,
+                  messageColor,
+                  baseProps['aria-invalid']
+                )
+          }
         />
       </FieldMessageIdProvider>
     );

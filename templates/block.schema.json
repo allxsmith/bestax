@@ -117,6 +117,12 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "blocks": {
+          "description": "The blocks its preview imports and its src/ doesn't, by folder name under templates/_blocks/. Only the block's own project gets them, never a template that uses the block. One its src/ imports goes in `blocks` above.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/id" },
+          "uniqueItems": true
+        },
         "dependencies": {
           "description": "Packages the preview or its tests import, beyond the block's own.",
           "$ref": "#/$defs/ranges"

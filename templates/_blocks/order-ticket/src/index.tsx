@@ -15,7 +15,6 @@ import {
   Flex,
   Icon,
   Input,
-  Notification,
   Paragraph,
   SegmentedControl,
   Select,
@@ -24,6 +23,7 @@ import {
   Strong,
 } from '@allxsmith/bestax-bulma';
 import '@fortawesome/fontawesome-free/css/all.min.css';
+import { PaleNotice } from '../pale-tones';
 
 type Tone = 'primary' | 'success' | 'danger' | 'link' | 'info' | 'warning';
 
@@ -310,9 +310,9 @@ export function OrderTicket({
             </Box>
           )}
           {failed && (
-            <Notification color="danger" isLight role="alert" mt="4" mb="0">
+            <PaleNotice color="danger" role="alert" mt="4" mb="0">
               {failure}
-            </Notification>
+            </PaleNotice>
           )}
           <Button
             type="submit"

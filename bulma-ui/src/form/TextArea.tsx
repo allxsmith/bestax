@@ -9,7 +9,7 @@ import {
   rendersOwnControl,
 } from './FormContext';
 import { useAutoLabelId } from './useAutoLabelId';
-import { useFieldMessage } from './useFieldMessage';
+import { fieldInvalid, useFieldMessage } from './useFieldMessage';
 
 /**
  * Props for the TextArea component.
@@ -53,6 +53,9 @@ export interface TextAreaProps extends TextAreaBaseProps {
   /**
    * Help or validation text under the textarea. It describes the textarea
    * through `aria-describedby`, after any ids you pass there.
+   * With `color="danger"`, or `messageColor="danger"` and no `color`, it's an
+   * error, so the textarea is also marked `aria-invalid`. Pass
+   * `aria-invalid={false}` for a red field that isn't invalid.
    */
   message?: React.ReactNode;
   /** Bulma color for the message. */
@@ -139,6 +142,12 @@ export const TextArea = forwardRef<HTMLTextAreaElement, TextAreaProps>(
         {...textAreaProps}
         id={controlId}
         aria-describedby={describedBy}
+        aria-invalid={fieldInvalid(
+          message,
+          textAreaProps.color,
+          messageColor,
+          textAreaProps['aria-invalid']
+        )}
       />
     );
 

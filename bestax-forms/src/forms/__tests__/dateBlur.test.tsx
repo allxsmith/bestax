@@ -7,6 +7,7 @@ import { FormDateInput } from '../FormDateInput';
 import { FormDateRangeInput } from '../FormDateRangeInput';
 import { FormDateTimeInput } from '../FormDateTimeInput';
 import { FormTimeInput } from '../FormTimeInput';
+import { FormTimeRangeInput } from '../FormTimeRangeInput';
 import { useForm } from '../useForm';
 
 type Props = { name: string; label: string; inline?: boolean };
@@ -18,10 +19,11 @@ describe.each([
   ['FormTimeInput', FormTimeInput],
   ['FormDateTimeInput', FormDateTimeInput],
   ['FormDateRangeInput', FormDateRangeInput],
+  ['FormTimeRangeInput', FormTimeRangeInput],
 ] as [string, React.ComponentType<Props>][])(
   '%s in a form that validates on blur',
   (title, Control) => {
-    const isRange = title === 'FormDateRangeInput';
+    const isRange = title.includes('Range');
 
     function Probe({ inline }: { inline?: boolean }) {
       const schema = z.object({

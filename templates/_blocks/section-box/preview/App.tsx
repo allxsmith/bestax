@@ -6,8 +6,8 @@ import {
   Paragraph,
   Section,
   Table,
-  Tag,
 } from '@allxsmith/bestax-bulma';
+import { PaleTag } from './blocks/pale-tones';
 import { SectionBox } from './blocks/section-box';
 
 // The block on its own: a padded box, a flush one round a table, and a tinted
@@ -49,12 +49,11 @@ export default function App() {
                     <Table.Tr key={id}>
                       <Table.Td pl="5">{id}</Table.Td>
                       <Table.Td>
-                        <Tag
+                        <PaleTag
                           color={status === 'Paid' ? 'success' : undefined}
-                          isLight
                         >
                           {status}
-                        </Tag>
+                        </PaleTag>
                       </Table.Td>
                       <Table.Td pr="5" textAlign="right">
                         {total}

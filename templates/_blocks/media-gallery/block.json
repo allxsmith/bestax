@@ -4,5 +4,8 @@
   "description": "Pictures in a Carousel with thumbnails that pick one, a badge and a count over it, and a Lightbox that opens it full screen, drawn pictures included.",
   "dependencies": {
     "@fortawesome/fontawesome-free": "^7.2.0"
+  },
+  "preview": {
+    "blocks": ["pale-tones"]
   }
 }
