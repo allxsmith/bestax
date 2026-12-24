@@ -15,6 +15,9 @@
  * taxonomy's labels in one module every gallery page shares, rather than
  * into global data, which every page of the site would load.
  *
+ * Once the site is built it also writes each template's main code as text
+ * beside its page, for agents (plugins/template-text.mjs).
+ *
  * The reader lists what git tracks, so the site builds from a checkout, as
  * the deploy workflow's is, and a template folder not yet added is not
  * shown.
@@ -58,6 +61,15 @@ function templatesPlugin(context) {
           exact: true,
         });
       }
+    },
+
+    async postBuild({ content, outDir, siteConfig }) {
+      const { siteOf, writeTemplateTexts } =
+        await import('./template-text.mjs');
+      await writeTemplateTexts(root, content.source, {
+        outDir,
+        site: siteOf(siteConfig),
+      });
     },
 
     getPathsToWatch() {

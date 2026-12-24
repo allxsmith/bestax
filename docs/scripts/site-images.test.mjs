@@ -2,8 +2,9 @@
  * The copies of the docs that agents read keep a live example's site image
  * paths and say they stand for the reader's own: `noteSiteImagesInFences`
  * (src/theme/CodeBlock/sandbox/site-images.mjs) over a markdown document, and
- * plugins/llms-site-images.js, which runs it over the `.md` twins and
- * llms-full.txt once docusaurus-plugin-llms has written them. The MCP index's
+ * plugins/llms.js, which runs it over the `.md` twins and llms-full.txt once
+ * docusaurus-plugin-llms has written them, and then lists the templates in
+ * llms.txt. The MCP index's
  * half is held by scripts/gen-mcp-index.test.mjs at the repo root, and the
  * sandbox's, which points the paths at the site, by sandbox.test.mjs.
  */
@@ -19,6 +20,7 @@ import {
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   SITE_IMAGES_NOTE,
   hasSiteImages,
@@ -26,7 +28,9 @@ import {
 } from '../src/theme/CodeBlock/sandbox/site-images.mjs';
 
 const require = createRequire(import.meta.url);
-const llmsSiteImages = require('../plugins/llms-site-images.js');
+const llms = require('../plugins/llms.js');
+
+const DOCS = dirname(dirname(fileURLToPath(import.meta.url)));
 
 const NOTE = `> ${SITE_IMAGES_NOTE}`;
 const lines = (...l) => l.join('\n');
@@ -212,7 +216,7 @@ const FENCED = lines(
 
 /** A site's build directory, with `files` (path to text) written. */
 function build(files) {
-  const root = mkdtempSync(join(tmpdir(), 'llms-site-images-'));
+  const root = mkdtempSync(join(tmpdir(), 'llms-'));
   temps.push(root);
   for (const [rel, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, rel)), { recursive: true });
@@ -221,7 +225,10 @@ function build(files) {
   return root;
 }
 
-describe('llms-site-images', () => {
+/** The step that notes the site images, as the plugin runs it. */
+const noteStep = ({ outDir }) => llms.noteSiteImagesIn(outDir);
+
+describe('plugins/llms.js', () => {
   it('notes the twins and llms-full.txt once the LLM plugin has written them', async () => {
     const outDir = build({ '.devto-publish/post.md': FENCED });
     const written = {
@@ -229,7 +236,7 @@ describe('llms-site-images', () => {
       'docs/guides/layout/index.md': PAGES,
       'llms-full.txt': JOINED,
     };
-    const plugin = llmsSiteImages.afterLlms({
+    const llmPlugin = {
       name: 'docusaurus-plugin-llms',
       async postBuild() {
         // Written after a turn of the event loop, as real file writes are.
@@ -239,7 +246,8 @@ describe('llms-site-images', () => {
           writeFileSync(join(outDir, rel), text);
         }
       },
-    });
+    };
+    const plugin = llms.afterLlms(llmPlugin, noteStep);
     assert.equal(plugin.name, 'docusaurus-plugin-llms');
     await plugin.postBuild({
       outDir,
@@ -266,19 +274,38 @@ describe('llms-site-images', () => {
       'docs/b.md': PAGES,
       'llms-full.txt': JOINED.replaceAll('\n---\n', '\n***\n'),
     });
-    const plugin = llmsSiteImages.afterLlms({
-      name: 'docusaurus-plugin-llms',
-      async postBuild() {},
-    });
+    const plugin = llms.afterLlms(
+      { name: 'docusaurus-plugin-llms', async postBuild() {} },
+      noteStep
+    );
     await assert.rejects(
       plugin.postBuild({ outDir, siteConfig: { url: 'https://bestax.io' } }),
       /joins them another way now/
     );
   });
 
+  it('lists the templates in llms.txt, after the docs pages', async () => {
+    const outDir = build({
+      'llms.txt': '# Bestax\n\n## Table of Contents\n\n- [Button](x.md)',
+    });
+    await llms.listTemplatesIn(dirname(DOCS), {
+      outDir,
+      siteConfig: { url: 'https://bestax.io', baseUrl: '/' },
+    });
+    const index = readFileSync(join(outDir, 'llms.txt'), 'utf8');
+    assert.match(
+      index,
+      /- \[Button\]\(x\.md\)\n\n## Templates, each with its source code\n\n- \[/
+    );
+    assert.match(
+      index,
+      /\n- \[CRM\]\(https:\/\/bestax\.io\/templates\/crm\.md\): [^\n]+\n/
+    );
+  });
+
   it('says so when the LLM plugin stops writing in postBuild', () => {
     assert.throws(
-      () => llmsSiteImages.afterLlms({ name: 'docusaurus-plugin-llms' }),
+      () => llms.afterLlms({ name: 'docusaurus-plugin-llms' }),
       /no longer writes its files in postBuild/
     );
   });
@@ -290,9 +317,9 @@ describe('llms-site-images', () => {
     );
     assert.deepEqual(
       entries.map(([name]) => name),
-      ['./plugins/llms-site-images.js']
+      ['./plugins/llms.js']
     );
-    const plugin = llmsSiteImages(
+    const plugin = llms(
       { siteDir: '/site', siteConfig: config, outDir: '/site/build' },
       entries[0][1]
     );
