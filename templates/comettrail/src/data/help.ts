@@ -198,7 +198,7 @@ export const TOPICS: HelpTopic[] = [
     id: 'card',
     icon: 'credit-card',
     title: 'The card',
-    text: 'Cashback, and a card you can’t find',
+    text: 'Cashback, limits and a card you can’t find',
     articles: [
       {
         slug: 'pick-your-cashback-coin',
@@ -220,6 +220,31 @@ export const TOPICS: HelpTopic[] = [
           'Turn on Freeze the card.',
           'Found it? Turn the switch off.',
         ],
+        note: 'Gone for good? Replace the card gives you one with a new number.',
+        link: { label: 'Open Card', to: '/app/card' },
+      },
+      {
+        slug: 'replace-the-card',
+        title: 'Replace a lost or damaged card',
+        lead: 'A lost card gets a new number. A damaged one keeps the number it has.',
+        steps: [
+          'Open Card, then Replace the card.',
+          'Say what happened, and how the new one should come.',
+          'A lost card stops as soon as you ask for a new one.',
+        ],
+        note: 'Your limits and your cashback coin stay as they are.',
+        link: { label: 'Open Card', to: '/app/card' },
+      },
+      {
+        slug: 'set-the-cards-limits',
+        title: "Set the card's limits",
+        lead: 'Say what the card may spend in a month, in one purchase and in cash a day.',
+        steps: [
+          'Open Card, then Change under Limits.',
+          'Set each amount and save. One purchase can’t be over the month.',
+          'Use the switches under Where it works to stop online shops, other countries or cash machines.',
+        ],
+        note: 'Cash machines are off while cash a day is 0.',
         link: { label: 'Open Card', to: '/app/card' },
       },
     ],

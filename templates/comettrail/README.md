@@ -16,6 +16,8 @@ type leaves your browser.
   keeps in your browser.
 - **Help:** short pages by topic, each on something the demo does, with a search over the public
   site on ⌘K or Ctrl K.
+- **The card:** what it does, three cards beside each other with what a year of spending brings
+  back on each, and an application that is always approved and comes to nothing.
 - **Terms and notices:** the demo's own terms, privacy page, card terms and a page about risk.
 - **Dashboard:** what the demo account holds at prices that move, how it's split, and the orders
   still waiting.
@@ -29,7 +31,8 @@ type leaves your browser.
   made-up address, with a fee and a limit for the day.
 - **History:** trades, deposits, withdrawals and cashback, narrowed by kind, coin and time, and
   saved as a CSV file.
-- **Card:** freeze it, and pick the coin its cashback lands in.
+- **Card:** its limits, where it works, freezing it, asking for a new one, and the coin its
+  cashback lands in.
 - **Accounts:** sign up, sign in with a password or a passkey, the security center and the error
   pages, from the auth kit.
 

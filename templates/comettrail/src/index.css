@@ -1,0 +1,8 @@
+/* On the narrowest phones a cashback's shop and its amount need the room the
+   coin beside them takes, or the name runs into the amount. The helper props
+   have no breakpoint this small. */
+@media screen and (max-width: 359px) {
+  .paid-back .box {
+    display: none;
+  }
+}

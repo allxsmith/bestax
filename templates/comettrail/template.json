@@ -22,6 +22,18 @@
       "title": "Fees"
     },
     {
+      "path": "/card",
+      "title": "The card"
+    },
+    {
+      "path": "/card/compare",
+      "title": "Compare the cards"
+    },
+    {
+      "path": "/card/apply",
+      "title": "Apply for a card"
+    },
+    {
       "path": "/security",
       "title": "Security"
     },
@@ -91,6 +103,7 @@
     "app-shell",
     "auth-kit",
     "call-to-action",
+    "card-dialogs",
     "chart-panel",
     "color-scheme",
     "doc-parts",
@@ -111,6 +124,7 @@
     "site-footer",
     "site-navbar",
     "site-search",
+    "step-form",
     "steps"
   ],
   "scenes": ["card-art", "comet-coin", "key-shield"],
