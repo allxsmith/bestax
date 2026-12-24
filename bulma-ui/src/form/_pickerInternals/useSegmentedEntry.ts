@@ -119,6 +119,11 @@ export interface UseSegmentedEntryResult {
    * owner text it was already handed and hasn't been typed over since.
    */
   leave: () => void;
+  /**
+   * Forgets the digits typed toward the segment under way. For a host whose
+   * form was reset and that put the text back itself.
+   */
+  dropTyped: () => void;
   /** Spread onto the combobox `<input>`. */
   inputHandlers: {
     onChange: React.ChangeEventHandler<HTMLInputElement>;
@@ -542,6 +547,11 @@ export function useSegmentedEntry(
     [containerRef, settle, isOpen, commitFreeText, onBlur]
   );
 
+  const dropTyped = useCallback(() => {
+    typedDigitsRef.current = '';
+    justAutoAdvancedRef.current = false;
+  }, []);
+
   const leave = useCallback(() => {
     if (!unsettledRef.current) return;
     unsettledRef.current = false;
@@ -826,6 +836,7 @@ export function useSegmentedEntry(
     segmentEditable,
     inSegmentMode,
     leave,
+    dropTyped,
     inputHandlers: {
       onChange: handleChange,
       onFocus: handleFocus,
