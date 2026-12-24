@@ -76,11 +76,14 @@ export function Withdraw() {
         onSaid={setSaid}
       >
         {/* Under the button that sent it, where the reader still is. */}
-        <Block role="status" mt="4" mb="0">
+        <Block role="status" mb="0">
           {said && (
-            <Callout color="success" icon="paper-plane" title={said}>
-              It lands tomorrow. <Link to="/app/history">See the history</Link>
-            </Callout>
+            <Block mt="4">
+              <Callout color="success" icon="paper-plane" title={said}>
+                It lands tomorrow.{' '}
+                <Link to="/app/history">See the history</Link>
+              </Callout>
+            </Block>
           )}
         </Block>
       </Send>
