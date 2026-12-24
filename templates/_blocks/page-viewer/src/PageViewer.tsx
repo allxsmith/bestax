@@ -9,6 +9,8 @@ import {
   Avatar,
   Badge,
   Box,
+  Button,
+  Buttons,
   Flex,
   FloatButton,
   FloatButtons,
@@ -23,8 +25,10 @@ import {
   Tabs,
   Tag,
   Tooltip,
+  classNames,
 } from '@allxsmith/bestax-bulma';
 import { AccountsTab } from './AccountsTab.tsx';
+import { CREDIT, onLiveDemo, REPOSITORY } from './credit.ts';
 import { InboxTab } from './InboxTab.tsx';
 import type { RouterLike, ViewerPage } from './pages.ts';
 import { PagesTab } from './PagesTab.tsx';
@@ -202,6 +206,25 @@ function Viewer({
             }}
           />
         </Badge>
+        {/* A template's visitor may never open the panel, so on the live
+            demos this says what the page is made with. It keeps the referrer,
+            as the panel's own links to bestax do, so bestax.io can tell a
+            visit came from a demo. */}
+        {onLiveDemo() && (
+          <FloatButton
+            as="a"
+            href={template.gallery}
+            target="_blank"
+            rel="noopener"
+            aria-label={CREDIT}
+            showLabel
+            color={neutral}
+            className={classNames(
+              'page-viewer-credit',
+              phone && 'page-viewer-tab'
+            )}
+          />
+        )}
       </FloatButtons>
       {drawn && (
         <Sidebar
@@ -385,6 +408,42 @@ function Viewer({
             )}
           </Sidebar.Body>
           <Sidebar.Footer>
+            <Flex
+              justifyContent="space-between"
+              alignItems="center"
+              gap="3"
+              mb="3"
+              data-testid="credit"
+            >
+              <IconText
+                iconProps={{ name: 'cubes' }}
+                textSize="7"
+                textColor="grey"
+              >
+                {CREDIT}
+              </IconText>
+              <Buttons mb="0">
+                <Button
+                  as="a"
+                  size="small"
+                  href={template.gallery}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  bestax.io
+                </Button>
+                <Button
+                  as="a"
+                  size="small"
+                  href={REPOSITORY}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  <Icon name="github" variant="brands" />
+                  <Span>GitHub</Span>
+                </Button>
+              </Buttons>
+            </Flex>
             <Flex justifyContent="space-between" alignItems="center" gap="3">
               {template.schemeSwitch ? (
                 <>

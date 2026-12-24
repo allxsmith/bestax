@@ -63,6 +63,7 @@ import {
 import { isMainModule } from './lib/main-module.mjs';
 import { byCodePoint, failureText, trackedRepoPaths } from './lib/skills.mjs';
 import {
+  GALLERY_PAGE,
   TEMPLATES_DIR,
   TemplateError,
   featuredFirst,
@@ -80,7 +81,6 @@ export const COPIED = ['LICENSE', 'NOTICE'];
 export const INPUT_FILES = [...COPIED];
 
 export const AWESOME = 'https://github.com/aldi/awesome-bulma-templates';
-export const SITE_PAGE = 'https://bestax.io/templates';
 
 /**
  * Everything a publish depends on: templates/, INPUT_FILES, every local
@@ -165,7 +165,7 @@ export function renderReadme(templates) {
       'project that runs on its own and credits the template it was ported ' +
       'from.',
     '',
-    `Browse them with screenshots and filters at [bestax.io/templates](${SITE_PAGE}).`,
+    `Browse them with screenshots and filters at [bestax.io/templates](${GALLERY_PAGE}).`,
     '',
     '## Templates',
     '',
