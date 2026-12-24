@@ -1,0 +1,45 @@
+{
+  "$schema": "../template.schema.json",
+  "title": "Logs explorer",
+  "description": "Every service's log lines in one place: search them with a query, narrow them by field, follow new ones as they land and see which ones repeat.",
+  "kind": "dashboard/analytics",
+  "industries": ["technology/developer-tools"],
+  "style": ["corporate"],
+  "scheme": "both",
+  "layout": ["sidebar"],
+  "level": "complete",
+  "pages": [
+    {
+      "path": "/",
+      "title": "Logs explorer"
+    }
+  ],
+  "blocks": [
+    "chart-panel",
+    "color-scheme",
+    "dashboard-frame",
+    "dashboard-panels",
+    "dashboard-shell",
+    "live-data"
+  ],
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1"
+  },
+  "tags": [
+    "monitoring",
+    "logs",
+    "search",
+    "observability",
+    "alerts",
+    "live-data"
+  ],
+  "origin": {
+    "type": "original",
+    "author": {
+      "name": "bestax"
+    }
+  },
+  "license": "MIT",
+  "featured": false,
+  "added": "2026-12-22"
+}

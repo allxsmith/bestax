@@ -1,0 +1,296 @@
+/**
+ * The logs explorer, in Chromium against a build of it
+ * (`browser-test logs-explorer`): the rows hold the panels the column counts,
+ * the query, the boxes and the chips keep to one another, the counts agree
+ * across the panels, a line opens and leads to its request, and a phone's
+ * page fits it.
+ *
+ * The runner hands in Playwright and the build, so this file imports
+ * nothing.
+ */
+
+/* global document */
+
+export const SCENARIOS = ['page', 'query', 'rewrites', 'lines', 'phone'];
+
+export async function run({
+  playwright,
+  url,
+  scenarios = SCENARIOS,
+  log = console.log,
+}) {
+  const results = [];
+  const app = url.replace(/\/$/, '');
+  const browser = await playwright.chromium.launch();
+  const errors = [];
+  const open = async (path = '/', size = { width: 1280, height: 900 }) => {
+    const context = await browser.newContext({
+      viewport: size,
+      reducedMotion: 'reduce',
+    });
+    const page = await context.newPage();
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(`${app}${path}`);
+    await page
+      .locator('#levels')
+      .getByText(/lines match/)
+      .waitFor();
+    return page;
+  };
+  const recorder =
+    scenario =>
+    (step, ok, detail = '') => {
+      results.push({ scenario, step, ok, detail });
+      log(
+        `${ok ? 'PASS' : 'FAIL'} [${scenario}] ${step}${detail ? ` :: ${detail}` : ''}`
+      );
+    };
+  /** How many lines the query matches, and out of how many. */
+  const counted = async page => {
+    const text = await page
+      .locator('#levels')
+      .getByText(/lines match/)
+      .innerText();
+    return text.match(/[\d,]+/g).map(part => Number(part.replaceAll(',', '')));
+  };
+  /** Waits for what an action changes the count to, since it's drawn a moment later. */
+  const recount = async (page, action) => {
+    const count = page.locator('#levels').getByText(/lines match/);
+    const before = await count.innerText();
+    await action();
+    await page.waitForFunction(
+      was => !document.querySelector('#levels').textContent.includes(was),
+      before
+    );
+  };
+  /** The lines a box says its value has. */
+  const boxed = async (page, value) => {
+    const bar = page.getByRole('progressbar', { name: `Lines with ${value}` });
+    return Number(await bar.getAttribute('value'));
+  };
+
+  const all = {
+    async page() {
+      const record = recorder('page');
+      const page = await open();
+      const rows = await page.locator('section[id]').evaluateAll(sections =>
+        sections.map(section => ({
+          id: section.id,
+          count: section.textContent.match(/(\d+) panels?/)?.[1],
+          panels: section.querySelectorAll('.dashboard-panel').length,
+        }))
+      );
+      record(
+        'each row holds as many panels as it says',
+        rows.length === 3 &&
+          rows.every(row => Number(row.count) === row.panels),
+        rows.map(row => `${row.id} ${row.count}/${row.panels}`).join(', ')
+      );
+      record(
+        'the payment trouble fires in the alerts',
+        (await page
+          .locator('#alerts')
+          .getByText('Firing', { exact: true })
+          .count()) > 0
+      );
+      await page.context().close();
+    },
+
+    async query() {
+      const record = recorder('query');
+      const page = await open();
+      await page.getByRole('button', { name: 'Live', exact: true }).click();
+      const box = page.getByRole('searchbox', { name: 'Search the lines' });
+      const [first, all] = await counted(page);
+      record(
+        'the boxes the query names are ticked, and add up to its lines',
+        (await page.getByRole('checkbox', { name: 'error' }).isChecked()) &&
+          (await boxed(page, 'level error')) +
+            (await boxed(page, 'level warn')) ===
+            first,
+        `${first} of ${all}`
+      );
+      await recount(page, () =>
+        page.locator('#fields').getByText('warn', { exact: true }).click()
+      );
+      record(
+        'a box changes the query',
+        (await box.inputValue()) === 'service:checkout-api and level:error',
+        await box.inputValue()
+      );
+      await box.fill('level:error and "timed out"');
+      await recount(page, () =>
+        page.getByRole('button', { name: 'Run' }).click()
+      );
+      const texts = await page.locator('#matches tbody tr').allInnerTexts();
+      record(
+        'the query keeps to its words',
+        texts.length > 0 && texts.every(text => text.includes('timed out')),
+        String(texts.length)
+      );
+      await recount(page, () =>
+        page.getByRole('button', { name: 'Clear all' }).click()
+      );
+      const [cleared, whole] = await counted(page);
+      record(
+        'with none, every line matches',
+        cleared === whole && whole === all
+      );
+      await box.fill('"no such line"');
+      await box.press('Enter');
+      record(
+        'a query nothing matches says so',
+        await page
+          .locator('#levels')
+          .getByText('Try fewer words, or a longer range.')
+          .waitFor({ timeout: 5000 })
+          .then(
+            () => true,
+            () => false
+          )
+      );
+      await page.goto(`${app}/?query=`);
+      await page.getByRole('button', { name: /^Last 6 hours/ }).click();
+      await page.getByRole('button', { name: 'Last hour' }).click();
+      await page.getByRole('button', { name: /^Last hour/ }).waitFor();
+      await page.getByRole('button', { name: 'Live', exact: true }).click();
+      const [hour] = await counted(page);
+      await page.getByRole('button', { name: 'Lines by level menu' }).click();
+      await page.getByRole('menuitem', { name: 'Inspect the data' }).click();
+      const bars = (
+        await page
+          .getByRole('dialog', { name: 'Lines by level' })
+          .getByRole('row')
+          .allInnerTexts()
+      )
+        .slice(1)
+        .map(row =>
+          row
+            .trim()
+            .split('\t')
+            .slice(1)
+            .reduce((sum, part) => sum + Number(part), 0)
+        );
+      const total = bars.reduce((sum, bar) => sum + bar, 0);
+      record(
+        "the bars add up to the lines, and the newest isn't two minutes' worth",
+        total === hour && bars.length >= 60,
+        `${bars.length} bars, ${total} of ${hour}`
+      );
+      await page.context().close();
+    },
+
+    async rewrites() {
+      const record = recorder('rewrites');
+      const page = await open();
+      await page.getByRole('button', { name: 'Live', exact: true }).click();
+      const box = page.getByRole('searchbox', { name: 'Search the lines' });
+      // What a query becomes once a box is ticked, which writes it anew.
+      const cases = [
+        ['constructor:x', 'constructor:x and host:web-01'],
+        ['level:error and level:warn', 'level:error,warn and host:web-01'],
+        [
+          'service:"foo bar",search',
+          'service:"foo bar",search and host:web-01',
+        ],
+        ['order:"81-1,81-2"', 'order:"81-1,81-2" and host:web-01'],
+        ['order:""', 'order:"" and host:web-01'],
+        ['foo"bar', '"foo" and "bar" and host:web-01'],
+        ['service:"search', 'service:search and host:web-01'],
+        ['level:ERROR,', 'level:error and host:web-01'],
+        ['level:error, warn', 'level:error,warn and host:web-01'],
+        [
+          'level:error, service:search',
+          'level:error and service:search and host:web-01',
+        ],
+      ];
+      const wrong = [];
+      for (const [query, wanted] of cases) {
+        await page.goto(`${app}/?query=${encodeURIComponent(query)}`);
+        const host = page
+          .locator('#fields')
+          .getByText('web-01', { exact: true });
+        await host.click();
+        await page.waitForFunction(
+          was => document.querySelector('input[type=search]').value !== was,
+          query
+        );
+        const got = await box.inputValue();
+        if (got !== wanted) wrong.push(`${query} became ${got}`);
+      }
+      record(
+        'a query keeps its meaning when a box writes it anew',
+        wrong.length === 0,
+        wrong.join('; ')
+      );
+      await page.goto(`${app}/?query=${encodeURIComponent('level:ERROR')}`);
+      const error = page.getByRole('checkbox', { name: 'error' });
+      record(
+        'a box is ticked whatever the case its value was written in',
+        await error.isChecked()
+      );
+      await page.context().close();
+    },
+
+    async lines() {
+      const record = recorder('lines');
+      const page = await open('/?query=');
+      await page.getByRole('button', { name: 'Live', exact: true }).click();
+      const lines = page.locator('#matches tbody tr');
+      record('the limit holds', (await lines.count()) === 50);
+      await page
+        .getByRole('button', { name: /^Fields of the line/ })
+        .first()
+        .click();
+      await page.getByRole('button', { name: 'Only this request' }).click();
+      await page.waitForURL(/trace/);
+      await lines.nth(49).waitFor({ state: 'detached' });
+      const count = await lines.count();
+      const minutes = new Set(
+        (await lines.allInnerTexts()).map(
+          text => text.match(/\d\d:\d\d(?=:\d\d\.)/)?.[0]
+        )
+      );
+      record(
+        'a line leads to the others its request wrote',
+        count > 0 && count < 50 && minutes.size === 1,
+        `${count} lines in ${[...minutes].join(', ')}`
+      );
+      await page.context().close();
+    },
+
+    async phone() {
+      const record = recorder('phone');
+      const page = await open('/', { width: 390, height: 844 });
+      await page.locator('#levels svg.recharts-surface').first().waitFor();
+      const widths = await page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        document.documentElement.clientWidth,
+      ]);
+      record(
+        'the page is no wider than the phone',
+        widths[0] <= widths[1],
+        widths.join(' in ')
+      );
+      record('no page threw an error', errors.length === 0, errors.join('; '));
+      await page.context().close();
+    },
+  };
+
+  try {
+    for (const scenario of scenarios) {
+      try {
+        await all[scenario]();
+      } catch (error) {
+        recorder(scenario)(
+          'ran to its end',
+          false,
+          String(error).slice(0, 400)
+        );
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+  return results;
+}
