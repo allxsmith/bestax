@@ -590,9 +590,9 @@ export function LogList({
   actions?: (line: LogLine) => ReactNode;
 }) {
   const [open, setOpen] = useState<string | null>(null);
-  // On the narrowest phones the time and level go above the message, which
-  // has no room beside them.
-  const roomy = useWide('phone');
+  // On a phone the time and level go above the message, which has too little
+  // room beside them.
+  const roomy = useWide('tablet');
   if (lines.length === 0) return <PanelEmpty title={empty} />;
   return (
     <Table isFullwidth isNarrow isHoverable isResponsive textSize="7" mb="0">
