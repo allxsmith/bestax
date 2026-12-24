@@ -59,6 +59,15 @@ the last prompt, so a typo or a Ctrl+C never costs the user their files (#945).
   (`NavbarLink`) rather than `as={Link}`, since `as` keeps the props but stops checking `to`
   against the routes.
 
+  `--forms` (`setupForms`) is an option, not a template, so it works with every one of them. It
+  copies `templates/overlays/forms/<vite|vite-ts>/src/ContactForm` into `src` and shows it on
+  the starter page with two edits to `App`, each of which must match, as the Next.js edits must.
+  It runs after the router step, and its file uses no helper prop, for the reason the router
+  files don't. The question is newer than the others and its answer changes what's written, so
+  it defaults to no at the prompt, under `-y` and without a TTY: a run that doesn't name it
+  writes what it wrote before the flag existed. The two example files are the same code, and
+  `templates.test.ts` holds them to that.
+
 ## Dependencies
 
 `@allxsmith/bestax-bulma` is a declared runtime dependency (#644). The scaffolder is built for
@@ -78,6 +87,16 @@ placeholder the scaffold always replaces: one that slipped through would fail th
 install rather than quietly ask for an old floor, and `src/__tests__/templates.test.ts` holds
 every template to it. When bulma-ui releases on its own, published CLIs keep their floor, and
 the next create-bestax release moves it. The docs sandboxes set the library's range themselves.
+
+`@allxsmith/bestax-forms` is a devDependency, spelled `workspace:^`, and that entry is where a
+`--forms` scaffold's range comes from (`formsRange` in `src/library-range.ts`). `pnpm publish`
+rewrites the protocol in devDependencies too, so a published CLI reads a plain caret on the forms
+release its checkout held, and nobody running `npm create bestax` installs the package, since
+the scaffolder never imports it. Being a devDependency, it needs no `SIBLING_RUNTIME_DEPS` row.
+React Hook Form and zod are plain ranges in `FORMS_DEPENDENCIES` (`src/constants.ts`), each floored
+at a release past the cooldown. `templates.test.ts` holds React Hook Form's inside the peer range
+bestax-forms asks for, zod's on the major its examples use, and the library release a scaffold
+gets inside bestax-forms' own peer range on it.
 
 `react` and `react-dom` are declared dependencies too, with the library's peer ranges, though
 nothing imports them either. npm installs a dependency's peers by itself, but Yarn 1 does not,

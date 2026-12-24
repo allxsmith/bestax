@@ -367,7 +367,8 @@ Rules of thumb:
 
 `@allxsmith/bestax-forms` is a separate package: `npm install @allxsmith/bestax-forms
 react-hook-form zod` (React Hook Form is a peer; zod can be any Standard Schema validator, such as
-valibot). It doesn't change the controls. It holds the values, validates them, and hands each
+valibot). A new app gets these packages, and a working form to copy, from
+`npm create bestax@latest my-app -- --forms`. It doesn't change the controls. It holds the values, validates them, and hands each
 control its error through the same `color`, `aria-invalid` and `message` props as above.
 
 ```tsx

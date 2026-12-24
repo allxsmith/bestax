@@ -1,3 +1,15 @@
+# [4.8.0](https://github.com/allxsmith/bestax/compare/create-bestax@4.7.12...create-bestax@4.8.0) (2026-12-24)
+
+
+### Bug Fixes
+
+* **create-bestax:** announce each send in the forms example, not only the first ([47049c3](https://github.com/allxsmith/bestax/commit/47049c360a56ec7984d6df00c32f50ec01a630b6))
+
+
+### Features
+
+* **create-bestax:** add a --forms option that starts the app with a form ([5d01864](https://github.com/allxsmith/bestax/commit/5d0186406e18faa591d57de6dbc5aa6dd635ccf6))
+
 ## [4.7.12](https://github.com/allxsmith/bestax/compare/create-bestax@4.7.11...create-bestax@4.7.12) (2026-12-23)
 
 

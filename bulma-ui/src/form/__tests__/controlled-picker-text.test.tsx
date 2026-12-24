@@ -35,6 +35,8 @@ type Single = React.ComponentType<{
   mobileNative?: boolean;
   openOnFocus?: boolean;
   format?: string;
+  appendToBody?: boolean;
+  onOpen?: () => void;
   onBlur?: React.FocusEventHandler<HTMLInputElement>;
   'aria-label'?: string;
 }>;
@@ -263,8 +265,11 @@ describe.each(singles)(
 
       act(() => input.focus());
       fireEvent.change(input, { target: { value: FREE_TEXT[freeFormat] } });
-      await user.tab();
       expect(onChange).not.toHaveBeenCalled();
+      // The button is out of the field, so the text is read there.
+      await user.tab();
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(input.value).toBe(held);
       await user.tab();
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(input.value).toBe(held);
@@ -274,6 +279,191 @@ describe.each(singles)(
       await user.tab({ shift: true });
       await user.tab({ shift: true });
       expect(onChange).toHaveBeenCalledTimes(1);
+    });
+  }
+);
+
+describe.each(singles)(
+  '%s, typed into as free text, then its button',
+  (_name, Picker, freeFormat) => {
+    const Owner = ({ onChange }: { onChange: (v: Date | null) => void }) => {
+      const [value, setValue] = useState<Date | null>(HELD);
+      return (
+        <Picker
+          aria-label="When"
+          mobileNative={false}
+          openOnFocus={false}
+          format={freeFormat}
+          value={value}
+          onChange={next => {
+            onChange(next);
+            setValue(next);
+          }}
+        />
+      );
+    };
+    const type = (input: HTMLInputElement, text: string) => {
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: text } });
+    };
+
+    // The popover drew the value from before the typing (#3095).
+    it.each([
+      ['the button', '{Tab}{Enter}'],
+      ['Alt+ArrowDown', '{Alt>}{ArrowDown}{/Alt}'],
+    ])('opens the popover on what was typed, from %s', async (_way, keys) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Owner onChange={onChange} />);
+      const [input] = fields();
+      type(input, FREE_TEXT[freeFormat]);
+      await user.keyboard(keys);
+
+      const panel = screen.getByRole('dialog');
+      if (freeFormat === 'H:mm') {
+        expect(
+          panel
+            .querySelector('[role="spinbutton"]')
+            ?.getAttribute('aria-valuenow')
+        ).toBe('8');
+      } else {
+        expect(panel.querySelector('[aria-live]')?.textContent).toBe(
+          'January 2030'
+        );
+      }
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('has committed the text by the time onOpen runs', async () => {
+      const user = userEvent.setup();
+      const opened = vi.fn();
+      const Watcher = () => {
+        const [value, setValue] = useState<Date | null>(HELD);
+        return (
+          <Picker
+            aria-label="When"
+            mobileNative={false}
+            openOnFocus={false}
+            format={freeFormat}
+            value={value}
+            onChange={setValue}
+            onOpen={() => opened(value)}
+          />
+        );
+      };
+      render(<Watcher />);
+      type(fields()[0], FREE_TEXT[freeFormat]);
+      await user.keyboard('{ArrowDown}');
+      expect(opened).toHaveBeenCalledTimes(1);
+      expect((opened.mock.lastCall![0] as Date).getHours()).not.toBe(13);
+    });
+
+    it('hands a refused text over once, with the popover in the body', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <Picker
+          aria-label="When"
+          mobileNative={false}
+          openOnFocus={false}
+          appendToBody
+          format={freeFormat}
+          value={HELD}
+          onChange={onChange}
+        />
+      );
+      type(fields()[0], FREE_TEXT[freeFormat]);
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+      expect(onChange).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps text it can’t read until the user leaves the picker', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Owner onChange={onChange} />);
+      const [input] = fields();
+      const held = input.value;
+
+      type(input, 'not yet');
+      await user.tab();
+      expect(input.value).toBe('not yet');
+      await user.tab();
+      expect(input.value).toBe(held);
+      expect(onChange).not.toHaveBeenCalled();
+    });
+  }
+);
+
+describe.each([
+  ['TimeInput', TimeInput as Single, 'H:mm', 'Cancel'],
+  ['DateTimeInput', DateTimeInput as Single, 'M/D/YYYY H:mm', 'Reset'],
+])('%s, typed into and then opened', (_name, Picker, freeFormat, undo) => {
+  // Typing comes before the popover opens, so undoing what was done in the
+  // popover goes back to what was typed.
+  it.each([
+    ['the button', '{Tab}{Enter}'],
+    ['Alt+ArrowDown', '{Alt>}{ArrowDown}{/Alt}'],
+  ])(`${undo} keeps what was typed, from %s`, async (_way, keys) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Picker
+        aria-label="When"
+        mobileNative={false}
+        openOnFocus={false}
+        format={freeFormat}
+        defaultValue={HELD}
+        onChange={onChange}
+      />
+    );
+    const [input] = fields();
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: FREE_TEXT[freeFormat] } });
+    await user.keyboard(keys);
+    const typed = onChange.mock.lastCall![0] as Date;
+    expect(typed.getHours()).toBe(8);
+
+    await user.click(screen.getByRole('button', { name: undo }));
+    expect(onChange.mock.lastCall![0]).toEqual(typed);
+    expect(input.value).toBe(FREE_TEXT[freeFormat]);
+  });
+});
+
+describe.each(singles.filter(([name]) => name !== 'TimeInput'))(
+  '%s, typed into as free text beside its open calendar',
+  (_name, Picker, freeFormat) => {
+    // Committing the text as the press takes focus would turn the calendar to
+    // the typed month, and the day pressed would be gone before the click.
+    it('picks the day that is clicked', async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <Picker
+          aria-label="When"
+          mobileNative={false}
+          format={freeFormat}
+          defaultValue={HELD}
+          onChange={onChange}
+        />
+      );
+      const [input] = fields();
+      await user.click(input);
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: FREE_TEXT[freeFormat] } });
+      const day = [
+        ...screen
+          .getByRole('dialog')
+          .querySelectorAll<HTMLElement>('[role="gridcell"]'),
+      ].find(cell => cell.textContent === '20');
+      await user.click(day!);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      const picked = onChange.mock.lastCall![0] as Date;
+      expect([
+        picked.getFullYear(),
+        picked.getMonth(),
+        picked.getDate(),
+      ]).toEqual([2024, 5, 20]);
     });
   }
 );
