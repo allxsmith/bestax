@@ -1307,7 +1307,9 @@ const SCENARIOS = {
     }
     // A day runs from the close before it to its own.
     const dayOf = ({ symbol, when }) => {
-      const at = closes[symbol].findIndex(([day]) => day === when);
+      // The chart writes its days with a plain space.
+      const written = when.replace('\u00a0', ' ');
+      const at = closes[symbol].findIndex(([day]) => day === written);
       return [closes[symbol][at - 1]?.[1], closes[symbol][at]?.[1]];
     };
     const off = trades.filter(trade => {
