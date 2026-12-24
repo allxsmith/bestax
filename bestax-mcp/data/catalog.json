@@ -1025,8 +1025,8 @@
       "package": "@allxsmith/bestax-bulma",
       "import": "import { EventCalendar } from '@allxsmith/bestax-bulma';",
       "compound": false,
-      "propCount": 26,
-      "exampleCount": 10
+      "propCount": 28,
+      "exampleCount": 11
     },
     {
       "name": "Field",
