@@ -92,6 +92,8 @@ const account = page =>
   page.evaluate(async () => (await fetch('/api/exchange/account')).json());
 
 const amount = page => page.getByRole('textbox', { name: /^Amount/ });
+/** What a form answers, which is on the page twice while it's read out. */
+const words = (page, text) => page.getByText(text).first();
 const submit = (page, side) =>
   page.getByRole('button', { name: new RegExp(`^${side} .*BMTH$`) });
 
@@ -171,7 +173,7 @@ const SCENARIOS = {
     await page.getByLabel('Limit price, in DDLR').fill('1');
     await amount(page).fill('20');
     await submit(page, 'Buy').click();
-    await page.getByText(/^Waiting for/).waitFor();
+    await words(page, /^Waiting for/).waitFor();
     const placed = await account(page);
     expect('the order waits', placed.orders[0].status === 'open');
     expect('and nothing is spent yet', placed.cash === before.cash);
@@ -228,14 +230,14 @@ const SCENARIOS = {
     await limit.fill('2,000');
     await amount(page).fill('1,05');
     await place.click();
-    await page.getByText('Enter an amount over zero.').waitFor();
+    await words(page, 'Enter an amount over zero.').waitFor();
     await limit.fill('2000.001');
     await amount(page).fill('1.05');
     await place.click();
     await page.getByText('Use 2 decimals at most.').waitFor();
     await limit.fill('2,000');
     await place.click();
-    await page.getByText(/^Waiting for/).waitFor();
+    await words(page, /^Waiting for/).waitFor();
     await page.getByText('Free 0.2 FNNL').waitFor();
     await page.getByLabel('Order type').selectOption('Market');
     await page.getByRole('button', { name: 'Max', exact: true }).click();
@@ -725,7 +727,7 @@ const SCENARIOS = {
     await open(page, app, '/app/withdraw?coin=BMTH');
     const check = page.getByRole('button', { name: 'Check it over' });
     await check.click();
-    const problem = page.getByText('Enter an amount over zero.').first();
+    const problem = words(page, 'Enter an amount over zero.');
     await problem.waitFor();
     expect('what stops it is on screen', await settles(() => shown(problem)));
     await amount(page).fill('100');
@@ -737,7 +739,7 @@ const SCENARIOS = {
     await open(page, app, '/app/deposit?of=dollars');
     await amount(page).fill('999999999');
     await page.getByRole('button', { name: /^Pretend/ }).click();
-    const most = page.getByText(/^One deposit brings/).first();
+    const most = words(page, /^One deposit brings/);
     await most.waitFor();
     expect("a deposit's too", await settles(() => shown(most)));
     expect(
@@ -758,7 +760,7 @@ const SCENARIOS = {
     // Shaped like a real one, though it's nobody's.
     await to.fill(`0x${'0'.repeat(40)}`);
     await check.click();
-    await page.getByText(/A real address is never taken here/).waitFor();
+    await words(page, /A real address is never taken here/).waitFor();
     expect(
       'an address that is not a demo one goes no further',
       (await page.getByRole('dialog').count()) === 0
@@ -791,8 +793,7 @@ const SCENARIOS = {
     const over = 740 * (worth / 100) + worth > 5000;
     expect(
       'the day has a limit',
-      !over ||
-        (await page.getByText(/That goes over the \$5,000/).count()) === 1,
+      !over || (await page.getByText(/That goes over the \$5,000/).count()) > 0,
       worth
     );
     await open(page, app, '/app/history');
