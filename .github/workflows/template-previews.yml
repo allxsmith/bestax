@@ -124,8 +124,10 @@ permissions: {}
 # captures into the index the last one uploaded, and a running one is never
 # cancelled. GitHub keeps one run waiting behind it and cancels an older
 # waiting run for a newer one, whose --since starts at its own push. The
-# templates only the cancelled push reached are still behind the indexes, so
-# the newer run captures them with --stale (see Choose the templates). A pull
+# templates whose own source only the cancelled push changed are still behind
+# the indexes, so the newer run captures them with --stale (see Choose the
+# templates). A cancelled push that changed only the capture code leaves the
+# indexes looking current, so its new captures wait for the weekly run. A pull
 # request's runs take a group of their own, and a newer push to it
 # supersedes one.
 concurrency:
