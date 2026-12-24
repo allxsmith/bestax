@@ -85,9 +85,10 @@ export function StatBody({
   trendLabel = 'Trend',
 }: StatBodyProps) {
   const { fullScreen } = usePanel();
+  // In the figure's characters: its unit is written about half as large.
   const length =
     typeof value === 'string' || typeof value === 'number'
-      ? String(value).length
+      ? String(value).length + (unit ? (unit.length + 1) / 2 : 0)
       : 0;
   return (
     <Flex flexDirection="column" flexGrow="1">

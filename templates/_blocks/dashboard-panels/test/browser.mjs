@@ -282,6 +282,25 @@ export async function run({
         )
       );
       await axes(page, record);
+      for (const width of [390, 320]) {
+        await page.setViewportSize({ width, height: 844 });
+        const [figure, room] = await page.locator('#sent').evaluate(node => {
+          const line = [...node.querySelectorAll('p')].find(({ textContent }) =>
+            textContent.startsWith('21,204,881')
+          );
+          const words = document.createRange();
+          words.selectNodeContents(line);
+          return [
+            words.getBoundingClientRect().right,
+            line.getBoundingClientRect().right,
+          ];
+        });
+        record(
+          `a long figure and its unit fit a ${width} px phone's tile`,
+          figure <= room + 1,
+          `${figure} in ${room}`
+        );
+      }
       await page.close();
     },
   };
