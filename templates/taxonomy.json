@@ -1020,7 +1020,7 @@
           "id": "forms",
           "label": "Forms",
           "description": "Has forms people fill in.",
-          "from": { "categories": ["form"] }
+          "from": { "categories": ["form", "forms"] }
         },
         {
           "id": "carousel",
