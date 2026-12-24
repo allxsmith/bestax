@@ -29,6 +29,7 @@ export * from './forms/FormSubmit';
 export * from './forms/FormSwitch';
 export * from './forms/FormTaginput';
 export * from './forms/FormTextArea';
+export * from './forms/FormTimeGrid';
 export * from './forms/FormTimeInput';
 export * from './forms/FormTreeSelect';
 export { useForm } from './forms/useForm';

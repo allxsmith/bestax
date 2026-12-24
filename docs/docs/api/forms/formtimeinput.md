@@ -139,6 +139,7 @@ With `control={form.control}`, `name` is held to the form's date fields, as
 - [`Form`](./form.md): The form a field binds to.
 - [`useForm`](./useform.md): Holds the values and validates them.
 - [`FormDateTimeInput`](./formdatetimeinput.md): A date with a time.
+- [`FormTimeGrid`](./formtimegrid.md): A fixed set of times to pick from.
 - [`FormField`](./formfield.md): Binds a control that has no bound component.
 
 ---
