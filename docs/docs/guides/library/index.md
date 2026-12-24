@@ -386,10 +386,11 @@ screen readers read.
 
 Components and hooks for the interface of an AI app, from a package of its own,
 `@allxsmith/bestax-ai`: a markdown renderer that streams a model's reply in and never renders it as
-HTML, and hooks that hold a chat through your own server route and the list of conversations beside
+HTML, the messages, thread, composer and file cards of a chat, a thinking mark that animates your
+logo, and hooks that hold a chat through your own server route and the list of conversations beside
 it.
 
-[Markdown](/docs/api/ai/markdown), [useChat](/docs/api/ai/usechat), [useConvos](/docs/api/ai/useconvos)
+[ChatEntry](/docs/api/ai/chatentry), [ChatThread](/docs/api/ai/chatthread), [Composer](/docs/api/ai/composer), [FileCard](/docs/api/ai/filecard), [Markdown](/docs/api/ai/markdown), [ThinkingMark](/docs/api/ai/thinkingmark), [useChat](/docs/api/ai/usechat), [useConvos](/docs/api/ai/useconvos)
 
 [Read the AI kit guide &rarr;](./ai.md) &nbsp;|&nbsp; [View the AI kit API &rarr;](/docs/api/ai/overview)
 
